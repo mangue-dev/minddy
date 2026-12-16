@@ -22,6 +22,8 @@ import type { PullRequestListItem } from "@/lib/agent-api";
 import type { IssueStatus } from "@/lib/issue-constants";
 import { useOrderedObjectives } from "@/lib/use-ordered-objectives";
 import type { Objective } from "@/lib/types";
+import { PageIconGlyph } from "@/components/page-icon";
+import { pageIconValue } from "@/lib/page-icon";
 
 /** What an issue row needs, whichever cache the issue comes from. */
 export interface PickerIssue {
@@ -93,8 +95,8 @@ export function pagePickerRow(
   return {
     id: `page-${page.id}`,
     title: page.title.trim() || untitled,
-    icon: page.icon
-      ? <span className="flex size-4 items-center justify-center text-sm leading-none">{page.icon}</span>
+    icon: pageIconValue(page.icon)
+      ? <span className="flex size-4 items-center justify-center text-sm leading-none"><PageIconGlyph icon={page.icon} /></span>
       : <HugeiconsIcon icon={File02Icon} className="size-4" />,
     filterCategory: category,
     entityType: "page",

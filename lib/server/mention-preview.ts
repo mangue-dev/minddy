@@ -305,6 +305,8 @@ function previewCell(
     });
     return { kind: "options", options, single: property.type === "select" };
   }
+  if (property.type === "pages")
+    return { kind: "pages", ids: Array.isArray(value) ? value.slice(0, 10) : [] };
   return { kind: "text", text: databaseValueText(value, names, property) };
 }
 

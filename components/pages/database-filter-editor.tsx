@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { AppIcon } from "@/components/icon";
 import { DatabaseChoice } from "./database-choice";
 import { PROPERTY_ICONS } from "./database-property-icons";
+import { DatabasePageFilterValue } from "./database-pages-cell";
 import { DateTimePicker } from "@/components/date-time-picker";
 import { SearchSelect } from "@/components/search-select";
 import { UserAvatar } from "@/components/user-avatar";
@@ -77,11 +78,13 @@ function conditionFor(property: DatabaseProperty): DatabaseFilterCondition {
 }
 
 export function DatabaseFilterEditor({
+  projectId,
   schema,
   filter,
   members,
   onChange,
 }: {
+  projectId: string;
   schema: readonly DatabaseProperty[];
   filter: DatabaseViewFilter;
   members: Member[];
@@ -169,6 +172,7 @@ export function DatabaseFilterEditor({
             )}
             {property && databaseFilterNeedsValue(condition.operator) && (
               <ConditionValue
+                projectId={projectId}
                 property={property}
                 operator={condition.operator}
                 value={condition.value ?? ""}
@@ -192,7 +196,8 @@ export function DatabaseFilterEditor({
   );
 }
 
-function ConditionValue({ property, operator, value, members, onChange }: {
+function ConditionValue({ projectId, property, operator, value, members, onChange }: {
+  projectId: string;
   property: DatabaseProperty;
   operator: DatabaseFilterOperator;
   value: string;
@@ -249,6 +254,17 @@ function ConditionValue({ property, operator, value, members, onChange }: {
             )}
           </Button>
         }
+      />
+    );
+  }
+  if (property.type === "pages") {
+    return (
+      <DatabasePageFilterValue
+        projectId={projectId}
+        value={value}
+        label={t("filterValue")}
+        placeholder={t("choosePage")}
+        onChange={onChange}
       />
     );
   }

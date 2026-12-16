@@ -292,6 +292,7 @@
                   "multi_select",
                   "date",
                   "people",
+                  "pages",
                   "checkbox",
                   "created_at",
                   "updated_at",
@@ -485,6 +486,7 @@
             "multi_select",
             "date",
             "people",
+            "pages",
             "checkbox",
             "created_at",
             "updated_at",
@@ -739,7 +741,7 @@
           "type": "string"
         },
         "icon": {
-          "description": "New emoji icon; null clears it. Omit to leave it as it is.",
+          "description": "New icon: an emoji, or a 'hugeicons:<Name>' or image value read from minddy_get_page; null clears it. Omit to leave it as it is.",
           "type": [
             "string",
             "null"

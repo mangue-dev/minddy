@@ -14,8 +14,10 @@ export const MAX_IMPORT_SOURCES = 1000;
 export const MAX_IMPORT_FILES = 100;
 export const MAX_IMPORT_PEOPLE = 5000;
 export const MAX_IMPORT_PAGE_CONTENT_BYTES = 1_000_000;
+/** An import maps a column to any stored type but linked pages, which
+    name pages of this workspace that a file from elsewhere cannot (MIN-1186). */
 export type ImportColumnType =
-  | Exclude<DatabasePropertyType, DatabaseMetadataType>
+  | Exclude<DatabasePropertyType, DatabaseMetadataType | "pages">
   | "title";
 export interface ImportColumn {
   name: string;

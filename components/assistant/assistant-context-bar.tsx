@@ -37,6 +37,7 @@ import { useNumoBoard, useNumoMembers } from "@/lib/use-numo-mentionables";
 import type { AssistantContextChip } from "@/lib/assistant-context";
 import type { AssistantPinnedContext } from "@/lib/assistant-types";
 import type { PendingResource } from "@/lib/use-attachment-uploads";
+import { PageIconGlyph } from "@/components/page-icon";
 
 // ── @ button: add context ─────────────────────────────────────────────
 
@@ -295,9 +296,9 @@ function AddContextButton({
                   {/* Her emoji when she has one, otherwise the figure from the wiki —
  that of the page tree and its context pill. */}
                   <span className="flex size-5 shrink-0 items-center justify-center text-sm">
-                    {page.icon ?? (
+                    <PageIconGlyph icon={page.icon} className="size-4" fallback={
                       <HugeiconsIcon icon={Book02Icon} className="size-4 text-muted-foreground" />
-                    )}
+                    } />
                   </span>
                   <span className="truncate">{page.title}</span>
                 </CommandItem>

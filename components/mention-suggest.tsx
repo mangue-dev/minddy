@@ -40,6 +40,8 @@ import type { IssueStatus } from "@/lib/issue-constants";
 import type { ObjectiveStatus } from "@/lib/objective-validation";
 import { isPlanMention, type MentionMeta } from "@/lib/mention-link";
 import { haptic } from "@/lib/mobile/haptics";
+import { PageIconGlyph } from "@/components/page-icon";
+import { pageIconValue } from "@/lib/page-icon";
 
 export interface MentionOption {
   /** Source project for contextual mentions retained across navigation. */
@@ -227,8 +229,8 @@ export function MentionFigure({
           className,
         )}
       >
-        {option.icon ? (
-          <span className="text-[0.7rem] leading-none">{option.icon}</span>
+        {pageIconValue(option.icon) ? (
+          <span className="text-[0.7rem] leading-none"><PageIconGlyph icon={option.icon} /></span>
         ) : (
           <HugeiconsIcon icon={Book02Icon} className="size-3" />
         )}

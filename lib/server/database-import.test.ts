@@ -16,6 +16,14 @@ vi.mock("@/lib/server/import-context", () => ({ loadImportContext: async () => (
 vi.mock("@/lib/server/storage-quota", () => ({ projectStorageAllowed: async () => true }));
 vi.mock("@/lib/server/page-links", () => ({ queuePageBodyLinks: vi.fn() }));
 vi.mock("@/lib/server/pages-search", () => ({ queueSearchText: vi.fn() }));
+vi.mock("./attachments", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./attachments")>()),
+  uploadPrivateAttachmentObject: async () => undefined,
+}));
+vi.mock("./attachment-content", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./attachment-content")>()),
+  shouldEncryptAttachmentMetadata: async () => false,
+}));
 import { importDatabase } from "./database-import";
 
 beforeEach(() => {
@@ -112,4 +120,76 @@ it("rejects oversized Markdown before rendering native page content", async () =
     importDatabase({ ...args, bytes, sourceId: "db" }),
   ).rejects.toThrow("importTooLarge");
   expect(h.rpc).not.toHaveBeenCalled();
+});
+
+it("carries each kind of page icon into the imported pages (MIN-1153)", async () => {
+  const root = "5a1e0000-0000-4000-8000-000000000001";
+  const ids = {
+    drawing: "5a1e0000-0000-4000-8000-000000000002",
+    image: "5a1e0000-0000-4000-8000-000000000003",
+    missing: "5a1e0000-0000-4000-8000-000000000004",
+    unknown: "5a1e0000-0000-4000-8000-000000000005",
+  };
+  const sourceProject = "5a1e0000-0000-4000-8000-0000000000aa";
+  const file = "5a1e0000-0000-4000-8000-0000000000f1";
+  const page = (id: string, title: string, icon: string | null, parent: string | null) => ({
+    id, parent_id: parent, title, icon, markdown: "Body",
+    database_schema: parent ? null : [], database_title_name: parent ? null : "Name",
+    property_values: {}, position: title,
+  });
+  const bytes = zipSync({
+    "minddy-database.json": strToU8(JSON.stringify({
+      format: "minddy-database",
+      version: 1,
+      pages: [
+        page(root, "Database", "📘", null),
+        page(ids.drawing, "Drawing", "hugeicons:Rocket01", root),
+        page(ids.image, "Image", `/api/projects/${sourceProject}/pages/files/${file}`, root),
+        page(ids.missing, "Missing", `/api/projects/${sourceProject}/pages/files/5a1e0000-0000-4000-8000-0000000000f2`, root),
+        page(ids.unknown, "Unknown", "hugeicons:NotAnIcon", root),
+      ],
+      files: [{ id: file, page_id: ids.image, path: "files/icon.webp", file_name: "icon.webp", mime_type: "image/webp" }],
+      people: [],
+    })),
+    "files/icon.webp": strToU8("RIFF0000WEBPVP8 "),
+  });
+
+  await importDatabase({ ...args, bytes, sourceId: root });
+  const call = h.rpc.mock.calls[0][1];
+  const pages = call.p_pages as ImportPage[];
+  const icon = (title: string) => pages.find((imported) => imported.title === title)!.icon;
+  const imported = (call.p_files as { id: string }[])[0];
+  expect(icon("Drawing")).toBe("hugeicons:Rocket01");
+  // The image follows its file into the importing project.
+  expect(icon("Image")).toBe(`/api/projects/${args.projectId}/pages/files/${imported.id}`);
+  expect(icon("Missing")).toBeNull();
+  expect(icon("Unknown")).toBeNull();
+});
+
+it("keeps links to pages the archive brings and drops the others", async () => {
+  const related = "49991390-0000-4000-8000-0000000000a1";
+  const outside = "49991390-0000-4000-8000-0000000000a2";
+  const [alphaId, betaId] = ["49991390-0000-4000-8000-0000000000b1", "49991390-0000-4000-8000-0000000000b2"];
+  const page = (id: string, parent: string | null, title: string, values: Record<string, unknown>) => ({
+    id, parent_id: parent, title, icon: null, markdown: "",
+    database_schema: parent ? null : [{ id: related, name: "Related", type: "pages" }],
+    database_title_name: parent ? null : "Name",
+    property_values: values, position: title,
+  });
+  const bytes = zipSync({
+    "minddy-database.json": strToU8(JSON.stringify({
+      format: "minddy-database", version: 1, files: [], people: [],
+      pages: [
+        page("db", null, "Database", {}),
+        page(alphaId, "db", "Alpha", { [related]: [betaId, outside] }),
+        page(betaId, "db", "Beta", { [related]: [outside] }),
+      ],
+    })),
+  });
+  await importDatabase({ ...args, bytes, sourceId: "db" });
+  const pages = h.rpc.mock.calls[0][1].p_pages as ImportPage[];
+  const beta = pages.find((imported) => imported.title === "Beta")!;
+  const alpha = pages.find((imported) => imported.title === "Alpha")!;
+  expect(alpha.property_values?.[related]).toEqual([beta.id]);
+  expect(beta.property_values?.[related]).toBeNull();
 });

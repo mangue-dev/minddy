@@ -22,6 +22,8 @@ const mocks = vi.hoisted(() => ({
   forecast: null as Record<string, unknown> | null,
   issueStatus: "in_review",
   mentionsFail: false,
+  routineRuns: null as Map<string, { status: string; day: string | null }> | null,
+  routineLatestRuns: vi.fn(),
   markJournalEntriesSeen: vi.fn(async (_service: unknown, _user: string, ids: string[]) => ids.length),
 }));
 
@@ -56,11 +58,17 @@ vi.mock("@/lib/server/mention-access", () => ({
     if (mocks.mentionsFail) throw new Error("database");
     return refs.map((ref) => ref.id === "i1"
       ? { ...ref, label: "MIN-42", issueStatus: mocks.issueStatus }
-      : { ...ref, label: null });
+      : ref.id === "r1" ? { ...ref, label: "Weekly Supabase review" } : { ...ref, label: null });
   },
 }));
 vi.mock("@/lib/server/numo/home-brief", () => ({
   scheduleHomeBriefRewrite: mocks.scheduleHomeBriefRewrite,
+}));
+vi.mock("@/lib/server/numo/routine-latest-runs", () => ({
+  routineLatestRuns: (...args: unknown[]) => {
+    mocks.routineLatestRuns(...args);
+    return Promise.resolve(mocks.routineRuns);
+  },
 }));
 vi.mock("@/lib/server/usage-analytics", () => ({ getUsageForecast: async () => mocks.forecast }));
 vi.mock("@/lib/server/numo/home-brief-content", () => ({
@@ -89,6 +97,8 @@ describe("/api/home/brief", () => {
     mocks.forecast = null;
     mocks.issueStatus = "in_review";
     mocks.mentionsFail = false;
+    mocks.routineRuns = null;
+    mocks.routineLatestRuns.mockClear();
     mocks.brief = {
       id: BRIEF, content: "MIN-42 waits for your review.", suggestions: [],
       journal_entry_ids: ["e1"], journal_digest: homeBriefDigest([{ id: "e1", state: "open" }]),
@@ -127,6 +137,34 @@ describe("/api/home/brief", () => {
     mocks.issueStatus = "done";
     expect(await get()).toEqual({ brief: null });
     expect(mocks.scheduleHomeBriefRewrite).toHaveBeenCalledWith("user-1");
+  });
+
+  it("hides the word and rewrites it once a routine it cites ran again (MIN-1156)", async () => {
+    mocks.brief!.content = "[@](mention:routine/r1) is still failing.";
+    mocks.brief!.journal_digest = homeBriefDigest([{ id: "e1", state: "open" }], null,
+      [{ type: "routine", id: "r1", state: "failed", day: "2026-12-05" }]);
+    mocks.routineRuns = new Map([["r1", { status: "failed", day: "2026-12-05" }]]);
+    expect((await get()).brief.id).toBe(BRIEF);
+    expect(mocks.routineLatestRuns).toHaveBeenCalledWith(expect.anything(), ["r1"]);
+    expect(mocks.scheduleHomeBriefRewrite).not.toHaveBeenCalled();
+
+    mocks.routineRuns = new Map([["r1", { status: "completed", day: "2026-12-07" }]]);
+    expect(await get()).toEqual({ brief: null });
+    expect(mocks.scheduleHomeBriefRewrite).toHaveBeenCalledWith("user-1");
+  });
+
+  it("hides a routine failure it can no longer check, and reads no run for a word that cites none", async () => {
+    mocks.brief!.content = "[@](mention:routine/r1) is still failing.";
+    mocks.brief!.journal_digest = homeBriefDigest([{ id: "e1", state: "open" }], null,
+      [{ type: "routine", id: "r1", state: "failed", day: "2026-12-05" }]);
+    mocks.routineRuns = null;
+    expect(await get()).toEqual({ brief: null });
+
+    mocks.routineLatestRuns.mockClear();
+    mocks.brief!.content = "MIN-42 waits for your review.";
+    mocks.brief!.journal_digest = homeBriefDigest([{ id: "e1", state: "open" }]);
+    expect((await get()).brief.id).toBe(BRIEF);
+    expect(mocks.routineLatestRuns).not.toHaveBeenCalled();
   });
 
   it("shows no word it cannot check: the cited records' states did not load", async () => {

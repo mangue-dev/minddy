@@ -160,7 +160,8 @@ export const PAGES_NUMO_TOOLS = [
             title: { type: "string", description: "New title, plain text." },
             icon: {
               type: ["string", "null"],
-              description: "New emoji icon; null clears it.",
+              description:
+                "New icon: an emoji, or a 'hugeicons:<Name>' or image value read from get_page; null clears it.",
             },
             parent_page_id: {
               type: ["string", "null"],

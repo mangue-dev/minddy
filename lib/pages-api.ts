@@ -193,6 +193,32 @@ export async function updatePageApi(
 }
 
 /**
+ * An image icon for a page (MIN-1153), from a sent file or a site's favicon.
+ * Resolves the icon value, which the caller then saves as it saves an emoji.
+ */
+export async function uploadPageIconApi(projectId: string, pageId: string, file: File): Promise<string> {
+  const form = new FormData();
+  form.append("file", file, file.name);
+  const { icon } = await json<{ icon: string }>(
+    await pageFetch(`/api/projects/${projectId}/pages/${pageId}/icon`, { method: "POST", body: form }),
+    "Upload failed",
+  );
+  return icon;
+}
+
+export async function importPageIconApi(projectId: string, pageId: string, siteUrl: string): Promise<string> {
+  const { icon } = await json<{ icon: string }>(
+    await pageFetch(`/api/projects/${projectId}/pages/${pageId}/icon`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ site_url: siteUrl }),
+    }),
+    "Import failed",
+  );
+  return icon;
+}
+
+/**
  * The writing of the LAST CHANCE, when the tab leaves.
  *
  * An ordinary `fetch` launched from `pagehide` is canceled with the document: the

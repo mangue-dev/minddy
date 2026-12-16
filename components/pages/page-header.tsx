@@ -20,12 +20,14 @@ import { cn } from "@/lib/utils";
 import { AutoTextarea } from "@/components/auto-textarea";
 import { caretLeft, caretOnLastLine } from "@/lib/textarea-caret";
 import { isImeComposing } from "@/lib/keyboard/ime";
-import { EmojiPicker } from "@/components/pages/emoji-picker";
+import { PageIconPicker } from "@/components/pages/page-icon-picker";
 import { useArrowField } from "@/lib/use-arrow-field";
 import type { LiveTitle } from "@/lib/use-page-collaboration";
 import { PageTitleCarets } from "@/components/pages/page-title-carets";
 
 export function PageHeader({
+  projectId,
+  pageId,
   title,
   icon,
   onTitleChange,
@@ -38,6 +40,9 @@ export function PageHeader({
   live,
   className,
 }: {
+  /** The page whose icon an upload stores (MIN-1153). */
+  projectId: string;
+  pageId: string;
   title: string;
   icon: string | null;
   onTitleChange: (title: string) => void;
@@ -114,7 +119,7 @@ export function PageHeader({
     <div className={cn("group/header flex flex-col gap-2", className)}>
       {icon ? (
         <div className="-ml-1">
-          <EmojiPicker value={icon} onChange={onIconChange} />
+          <PageIconPicker projectId={projectId} pageId={pageId} value={icon} onChange={onIconChange} />
         </div>
       ) : (
         // No icon: NOTHING by default, and especially not a 📄 that no one has
@@ -125,7 +130,7 @@ export function PageHeader({
         // The place is RESERVED (`h-7`) even when the button is invisible:
         // without this, the title would jump 28 px on mouseover.
         <div className="-ml-1.5 flex h-7 items-center pointer-coarse:h-9">
-          <EmojiPicker value={null} onChange={onIconChange}>
+          <PageIconPicker projectId={projectId} pageId={pageId} value={null} onChange={onIconChange}>
             <button
               type="button"
               className={cn(
@@ -144,7 +149,7 @@ export function PageHeader({
               <HugeiconsIcon icon={SmileIcon} className="size-3.5 pointer-coarse:size-[18px]" />
               {t("addIcon")}
             </button>
-          </EmojiPicker>
+          </PageIconPicker>
         </div>
       )}
       <div className="relative">

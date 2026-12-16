@@ -39,6 +39,8 @@ import {
 } from "@/components/editor-node-link";
 import { NumoFace } from "@/components/numo-face";
 import { objectiveColor } from "@/components/objective-icon";
+import { PageIconGlyph } from "@/components/page-icon";
+import { pageIconValue } from "@/lib/page-icon";
 import { ProjectOrb } from "@/components/project-orb";
 import { projectOrbBaseColor } from "@/lib/project-orb-colors";
 import { UserAvatar } from "@/components/user-avatar";
@@ -235,10 +237,10 @@ function MentionChipBody({
       ) : type in FEATURE_GLYPHS ? (
         <HugeiconsIcon icon={FEATURE_GLYPHS[type as keyof typeof FEATURE_GLYPHS]} className="size-full" aria-hidden />
       ) : type === "page" ? (
-        // The EMOJI of the page takes the place of the glyph when it has one:
-        // it's her own face, and she wears her own colors.
-        icon ? (
-          <span className="text-[0.85em] leading-none">{icon}</span>
+        // The page's own icon (emoji, Hugeicons glyph or image) takes the
+        // place of the generic glyph when it has one.
+        pageIconValue(icon) ? (
+          <span className="text-[0.85em] leading-none"><PageIconGlyph icon={icon} /></span>
         ) : (
           <HugeiconsIcon icon={database ? DatabaseIcon : Book02Icon} className="size-full" />
         )

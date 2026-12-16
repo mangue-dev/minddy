@@ -7,6 +7,8 @@ import {
 } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
 import type { PublicSiteTab } from "@/lib/feedback/types";
+import { PageIconGlyph } from "@/components/page-icon";
+import { pageIconValue } from "@/lib/page-icon";
 
 const KIND_ICON = {
   feedback: MessageMultiple01Icon,
@@ -29,8 +31,8 @@ export function BoardTabIcon({
   icon?: string | null;
   className?: string;
 }) {
-  if (icon) {
-    return <span aria-hidden className={cn("shrink-0 text-sm leading-none", className)}>{icon}</span>;
+  if (pageIconValue(icon)) {
+    return <span aria-hidden className={cn("shrink-0 text-sm leading-none", className)}><PageIconGlyph icon={icon} /></span>;
   }
   return <HugeiconsIcon aria-hidden icon={KIND_ICON[kind]} className={cn("size-3.5 shrink-0", className)} />;
 }

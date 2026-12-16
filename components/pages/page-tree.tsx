@@ -54,6 +54,7 @@ import { useProjectCapabilities } from "@/lib/use-project-capabilities";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 import { TruncatedText } from "@/components/ui/truncated-text";
 import { commentTarget } from "@/lib/comment-focus";
+import { PageIconGlyph } from "@/components/page-icon";
 
 /** Tree row: 28 px tall, indented 16 px per level. */
 const INDENT = 16;
@@ -531,9 +532,9 @@ function PageRow({
         className="flex min-w-0 flex-1 items-center gap-1.5 py-1.5 pr-1 text-left outline-none"
       >
         <span className="flex size-4 shrink-0 items-center justify-center text-sm leading-none">
-          {page.icon ?? (
+          <PageIconGlyph icon={page.icon} className="size-4" fallback={
             page.database_schema != null ? <HugeiconsIcon icon={DatabaseIcon} className="size-3.5 text-muted-foreground" /> : <HugeiconsIcon icon={File02Icon} className="size-3.5 text-muted-foreground" />
-          )}
+          } />
         </span>
         {/* A title the sidebar cuts shows in full on hover. */}
         <TruncatedText

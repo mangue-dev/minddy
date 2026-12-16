@@ -64,6 +64,7 @@ import {
 } from "@/components/pages/blocks";
 import { normalizeNotionCalloutPaste } from "@/components/pages/blocks/callout";
 import { SPACER_LINE, stripScratchpadSpacers } from "@/lib/scratchpad";
+import { pageIconText } from "@/lib/page-icon";
 
 // The live collaboration operations travel in this same bundle (MIN-688): the
 // server applies steps with the schema this module already builds, without a
@@ -99,7 +100,7 @@ function profileExtensions(profile: DocumentProfile): PageExtensionsOptions {
 /** A page as the projection sees it: its header, and its body. */
 export interface PageProjection {
   title: string;
-  /** Emoji, or `null` when the page takes the default icon. */
+  /** The stored icon (lib/page-icon.ts), or `null` for the default one. */
   icon: string | null;
   /** The ProseMirror document. `null` for an empty page. */
   content: JSONContent | null;
@@ -138,8 +139,10 @@ export function pageToMarkdown(page: PageProjection): string {
   return body ? `${head}\n\n${body}` : head;
 }
 
-function headLine({ title, icon }: PageProjection): string {
+function headLine({ title, icon: stored }: PageProjection): string {
   const trimmed = title.trim();
+  // Only an emoji reads as text; a drawing or an image icon stays out.
+  const icon = pageIconText(stored);
   if (!trimmed && !icon) return "";
   // Escaped like body text: an export is rendered elsewhere, where a tag in
   // a title would be live HTML (MIN-1106).

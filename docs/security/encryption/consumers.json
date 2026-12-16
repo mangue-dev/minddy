@@ -812,6 +812,13 @@
     "storage": false
   },
   {
+    "file": "app/api/projects/[id]/pages/[pageId]/icon/route.ts",
+    "operation": "from",
+    "resource": "pages",
+    "line": 34,
+    "storage": false
+  },
+  {
     "file": "app/api/projects/[id]/route.ts",
     "operation": "from",
     "resource": "projects",
@@ -2901,7 +2908,7 @@
     "file": "lib/server/assistant/tools/saved-views.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 167,
+    "line": 168,
     "storage": false
   },
   {
@@ -3699,42 +3706,42 @@
     "file": "lib/server/database-import.ts",
     "operation": "from",
     "resource": "page_database_imports",
-    "line": 59,
+    "line": 60,
     "storage": false
   },
   {
     "file": "lib/server/database-import.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 315,
+    "line": 333,
     "storage": true
   },
   {
     "file": "lib/server/database-import.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 324,
+    "line": 342,
     "storage": false
   },
   {
     "file": "lib/server/database-import.ts",
     "operation": "rpc",
     "resource": null,
-    "line": 365,
+    "line": 383,
     "storage": false
   },
   {
     "file": "lib/server/database-import.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 379,
+    "line": 397,
     "storage": true
   },
   {
     "file": "lib/server/database-import.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 388,
+    "line": 406,
     "storage": true
   },
   {
@@ -8550,20 +8557,13 @@
     "file": "lib/server/mention-preview.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 323,
+    "line": 325,
     "storage": false
   },
   {
     "file": "lib/server/mention-preview.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 386,
-    "storage": false
-  },
-  {
-    "file": "lib/server/mention-preview.ts",
-    "operation": "from",
-    "resource": "project_members",
     "line": 388,
     "storage": false
   },
@@ -8571,21 +8571,28 @@
     "file": "lib/server/mention-preview.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 429,
+    "line": 390,
+    "storage": false
+  },
+  {
+    "file": "lib/server/mention-preview.ts",
+    "operation": "from",
+    "resource": "project_members",
+    "line": 431,
     "storage": false
   },
   {
     "file": "lib/server/mention-preview.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 432,
+    "line": 434,
     "storage": false
   },
   {
     "file": "lib/server/mention-preview.ts",
     "operation": "from",
     "resource": "cycles",
-    "line": 475,
+    "line": 477,
     "storage": false
   },
   {
@@ -9160,6 +9167,20 @@
     "operation": "from",
     "resource": "conversations",
     "line": 28,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/routine-latest-runs.ts",
+    "operation": "from",
+    "resource": "numo_routine_occurrences",
+    "line": 41,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/routine-latest-runs.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 53,
     "storage": false
   },
   {
@@ -10297,6 +10318,13 @@
     "storage": false
   },
   {
+    "file": "lib/server/page-database-pages.ts",
+    "operation": "from",
+    "resource": "pages",
+    "line": 49,
+    "storage": false
+  },
+  {
     "file": "lib/server/page-database-people.ts",
     "operation": "from",
     "resource": "projects",
@@ -10370,21 +10398,21 @@
     "file": "lib/server/page-databases.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 62,
+    "line": 63,
     "storage": false
   },
   {
     "file": "lib/server/page-databases.ts",
     "operation": "rpc",
     "resource": "update_page_database_guarded",
-    "line": 215,
+    "line": 218,
     "storage": false
   },
   {
     "file": "lib/server/page-databases.ts",
     "operation": "rpc",
     "resource": "convert_page_database_guarded",
-    "line": 288,
+    "line": 291,
     "storage": false
   },
   {
@@ -10629,126 +10657,126 @@
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 331,
+    "line": 332,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 392,
+    "line": 393,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 618,
+    "line": 619,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 676,
+    "line": 677,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 916,
+    "line": 919,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 1014,
+    "line": 1017,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 1071,
+    "line": 1074,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 1186,
+    "line": 1189,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "page_collaboration_heads",
-    "line": 1870,
+    "line": 1873,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "page_collaboration_heads",
-    "line": 1892,
+    "line": 1895,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "page_collaboration_heads",
-    "line": 2049,
+    "line": 2052,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "page_collaboration_heads",
-    "line": 2290,
+    "line": 2293,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 2737,
+    "line": 2740,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 2925,
+    "line": 2928,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 2936,
+    "line": 2939,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 2970,
+    "line": 2973,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "rpc",
     "resource": "discard_blank_page_guarded",
-    "line": 3018,
+    "line": 3021,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "rpc",
     "resource": "restore_page_guarded",
-    "line": 3078,
+    "line": 3081,
     "storage": false
   },
   {
@@ -12827,49 +12855,49 @@
     "file": "lib/server/views.ts",
     "operation": "from",
     "resource": "views",
-    "line": 294,
+    "line": 300,
     "storage": false
   },
   {
     "file": "lib/server/views.ts",
     "operation": "from",
     "resource": "views",
-    "line": 347,
+    "line": 353,
     "storage": false
   },
   {
     "file": "lib/server/views.ts",
     "operation": "from",
     "resource": "views",
-    "line": 375,
+    "line": 381,
     "storage": false
   },
   {
     "file": "lib/server/views.ts",
     "operation": "from",
     "resource": "views",
-    "line": 424,
+    "line": 432,
     "storage": false
   },
   {
     "file": "lib/server/views.ts",
     "operation": "from",
     "resource": "views",
-    "line": 433,
+    "line": 444,
     "storage": false
   },
   {
     "file": "lib/server/views.ts",
     "operation": "from",
     "resource": "views",
-    "line": 460,
+    "line": 469,
     "storage": false
   },
   {
     "file": "lib/server/views.ts",
     "operation": "from",
     "resource": "views",
-    "line": 481,
+    "line": 490,
     "storage": false
   },
   {

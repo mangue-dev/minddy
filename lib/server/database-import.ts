@@ -1,5 +1,6 @@
 import { scheduleRoutineEvents } from "@/lib/server/routine-hooks";
 import "server-only";
+import { pageIconValue } from "@/lib/page-icon";
 import { randomUUID } from "node:crypto";
 import { isPosition } from "@/lib/pages";
 import { getServiceClient } from "@/lib/supabase-service";
@@ -154,6 +155,15 @@ export async function importDatabase(args: {
       path,
     });
   }
+  // An image icon names a file of the source page (MIN-1153): it follows that
+  // file into this project, and is dropped when the archive lacks it.
+  const importedIcon = (icon: string | null): string | null => {
+    const value = pageIconValue(icon);
+    if (value?.kind !== "image") return value ? icon : null;
+    const fileId = pageFileIdFromSrc(value.src);
+    const file = fileId ? fileReferences.get(`id:${fileId}`) : undefined;
+    return file ? pageFileUrl(projectId, file.id) : null;
+  };
   const rewrite = (value: unknown, page: ImportPage): unknown => {
     if (Array.isArray(value)) return value.map((item) => rewrite(item, page));
     if (!value || typeof value !== "object") return value;
@@ -266,12 +276,20 @@ export async function importDatabase(args: {
           ),
         ];
       }
+      // A linked page keeps its link when the archive brings that page along;
+      // any other names a page of somewhere else, which the import drops
+      // rather than point at a page the importer may not read (MIN-1186).
+      if (property.type === "pages" && Array.isArray(value)) {
+        const linked = value.flatMap((pageId) => pageIds.get(pageId) ?? []);
+        values[id] = linked.length ? linked : null;
+      }
     }
     pages.push({
       ...page,
       id: pageIds.get(page.id),
       parent_id: page.id === root.id ? null : pageIds.get(page.parent_id!),
       content,
+      icon: importedIcon(page.icon),
       property_values: values,
       position:
         source.native && isPosition(page.position)

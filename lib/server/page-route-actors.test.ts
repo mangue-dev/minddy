@@ -29,6 +29,7 @@ const GUEST_ROUTES = [
   "[pageId]/database/views/[viewId]/route.ts",
   "[pageId]/events/route.ts",
   "[pageId]/files/route.ts",
+  "[pageId]/icon/route.ts",
   "[pageId]/restore/route.ts",
   "files/[fileId]/route.ts",
 ];
