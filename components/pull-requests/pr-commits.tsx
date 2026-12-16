@@ -173,6 +173,7 @@ function CommitRow({
               <TooltipTrigger asChild>
                 <span>
                   {t("committedAt", {
+                    authors: Math.max(1, authors.length),
                     time: format.relativeTime(
                       normalizeForgeInstant(commit.authoredAt, now) as Date,
                       now,

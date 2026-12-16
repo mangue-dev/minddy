@@ -148,7 +148,12 @@ function timelineText(
     case "system":
       return event.body ?? "";
     case "committed":
-      return t("timelineCommitted", { count: event.commitCount ?? 1 });
+      // Several authors push together: locales whose verb agrees in number
+      // pick the plural form from `authors`.
+      return t("timelineCommitted", {
+        count: event.commitCount ?? 1,
+        authors: Math.max(1, event.actors?.length ?? 0),
+      });
     case "labeled":
     case "unlabeled":
       return t(KIND_MESSAGE[event.kind], { label: event.label?.name ?? "—" });
