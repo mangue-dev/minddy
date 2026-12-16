@@ -5261,6 +5261,13 @@
       "catalog_unavailable": "Le catalogue des modèles de décision est indisponible. Le modèle actuel est conservé.",
       "not_a_decision_model": "Ce modèle n'est pas un modèle de décision. Le modèle actuel est conservé.",
       "compatibility_check_failed": "Ce modèle a échoué à la décision de test (refus, réponse invalide ou plus de 5 secondes). Le modèle actuel est conservé.",
+      "check_no_key": "Aucune clé OpenRouter n'a pu lancer la décision de test. Le modèle actuel est conservé.",
+      "check_key_refused": "OpenRouter a refusé la clé utilisée pour la décision de test. Le modèle actuel est conservé.",
+      "check_limit_reached": "OpenRouter a refusé la décision de test : la clé n'a plus de crédits ou a atteint sa limite de requêtes. Le modèle actuel est conservé.",
+      "check_refused": "OpenRouter a refusé la décision de test pour ce modèle. Le modèle actuel est conservé.",
+      "check_invalid_response": "Ce modèle a répondu à la décision de test dans un format que minddy ne sait pas lire. Le modèle actuel est conservé.",
+      "check_timeout": "Ce modèle a mis plus de {seconds} secondes à répondre à la décision de test. Le modèle actuel est conservé.",
+      "check_network": "OpenRouter est injoignable pour la décision de test. Le modèle actuel est conservé.",
       "capability_mismatch": "Ce modèle ne correspond pas à ce champ (par exemple un modèle de chat dans un champ d'embeddings). Le modèle actuel est conservé.",
       "provider_mismatch": "Ce modèle appartient à un autre fournisseur que celui de ce rôle. Le modèle actuel est conservé."
     },

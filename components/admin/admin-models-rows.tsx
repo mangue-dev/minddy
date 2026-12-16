@@ -18,12 +18,11 @@ import { isReasoningLevel, toReasoningLevel } from "@/lib/agent-reasoning";
 import { decisionModelServed, toDecisionEngine } from "@/lib/decision-engine";
 import { isImeComposing } from "@/lib/keyboard/ime";
 import {
-  ConfigSaveError,
   patchConfig,
-  DECISION_MODEL_ERROR_KEYS,
   roleDefaultModel,
   roleProviderState,
   useFieldLabel,
+  useConfigSaveErrorToast,
   useRecommendedModels,
   type ConfigValues,
   type AdminKey,
@@ -270,6 +269,7 @@ export function LlmRow({
   onSaved: OnSaved;
 }) {
   const t = useTranslations("Admin");
+  const showConfigSaveError = useConfigSaveErrorToast();
   const tAccount = useTranslations("Account");
   const label = useFieldLabel()(modelField);
   const descKey = `fields.${modelField.key}.desc` as AdminKey;
@@ -291,9 +291,7 @@ export function LlmRow({
       await write();
       toast.success(t("saved"));
     } catch (e) {
-      const code = e instanceof ConfigSaveError ? e.code : null;
-      const key = code ? DECISION_MODEL_ERROR_KEYS[code] : undefined;
-      toast.error(key ? t(key) : (e as Error).message);
+      showConfigSaveError(e);
     } finally {
       setBusy(false);
     }
@@ -372,6 +370,7 @@ function ModelRow({
   onSaved: OnSaved;
 }) {
   const t = useTranslations("Admin");
+  const showConfigSaveError = useConfigSaveErrorToast();
   // The picker labels live in the Agent namespace: it’s the SAME
   // component than that of the agent, all its points of use share them.
   const tAgent = useTranslations("Agent");
@@ -394,9 +393,7 @@ function ModelRow({
       await write();
       toast.success(t("saved"));
     } catch (e) {
-      const code = e instanceof ConfigSaveError ? e.code : null;
-      const key = code ? DECISION_MODEL_ERROR_KEYS[code] : undefined;
-      toast.error(key ? t(key) : (e as Error).message);
+      showConfigSaveError(e);
     } finally {
       setBusy(false);
     }

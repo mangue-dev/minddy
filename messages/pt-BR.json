@@ -5261,6 +5261,13 @@
       "catalog_unavailable": "O catálogo de modelos de decisão está indisponível. O modelo atual foi mantido.",
       "not_a_decision_model": "Este modelo não é um modelo de decisão. O modelo atual foi mantido.",
       "compatibility_check_failed": "Este modelo falhou na decisão de teste (recusa, resposta inválida ou mais de 5 segundos). O modelo atual foi mantido.",
+      "check_no_key": "Nenhuma chave do OpenRouter conseguiu executar a decisão de teste. O modelo atual foi mantido.",
+      "check_key_refused": "O OpenRouter recusou a chave usada na decisão de teste. O modelo atual foi mantido.",
+      "check_limit_reached": "O OpenRouter recusou a decisão de teste: a chave está sem créditos ou atingiu o limite de solicitações. O modelo atual foi mantido.",
+      "check_refused": "O OpenRouter recusou a decisão de teste para este modelo. O modelo atual foi mantido.",
+      "check_invalid_response": "Este modelo respondeu à decisão de teste em um formato que o minddy não consegue ler. O modelo atual foi mantido.",
+      "check_timeout": "Este modelo levou mais de {seconds} segundos para responder à decisão de teste. O modelo atual foi mantido.",
+      "check_network": "Não foi possível acessar o OpenRouter para a decisão de teste. O modelo atual foi mantido.",
       "capability_mismatch": "Este modelo não corresponde a este campo (por exemplo, um modelo de chat em um campo de embeddings). O modelo atual foi mantido.",
       "provider_mismatch": "Este modelo pertence a outro provedor, diferente do provedor desta função. O modelo atual foi mantido."
     },
