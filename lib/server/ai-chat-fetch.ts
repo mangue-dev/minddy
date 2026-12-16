@@ -13,6 +13,7 @@ import {
   toResponsesBody,
 } from "@/lib/server/openai-responses";
 import { fetchOpenRouterWithSuffixFallback } from "@/lib/server/model-config";
+import { stripModelSuffix } from "@/lib/ai-model-config";
 import { fetchAiProvider } from "@/lib/server/ai-provider-request";
 import {
   providerErrorFromResponse,
@@ -164,13 +165,21 @@ export async function fetchAiChat(
     };
   };
   if (runtime.provider === "openrouter") {
-    const result = await fetchOpenRouterWithSuffixFallback(
+    const openRouter = (attemptModel: string) => fetchOpenRouterWithSuffixFallback(
       endpoint,
-      model,
+      attemptModel,
       request,
       logPrefix,
       (url, options) => fetchAiProvider(runtime.provider, url, options),
     );
+    let result = await openRouter(model);
+    if (servesNoLonger(runtime, model, result)) {
+      // The configured model is gone (MIN-1193): report it, so the outage
+      // stays visible, then run the role's built-in model instead.
+      await reportFailedChat(runtime, result, logPrefix);
+      console.warn(`${logPrefix} ${result.model} is no longer served, running on ${runtime.fallbackModel}`);
+      result = await openRouter(runtime.fallbackModel!);
+    }
     // The same documented repairs as every other provider (a refused ceiling
     // alias, an "off" sent to a model that must reason, a forced tool choice
     // refused by the endpoint the request was routed to).
@@ -216,6 +225,24 @@ export async function fetchAiChat(
     ),
     model,
   }, logPrefix);
+}
+
+/**
+ * OpenRouter answers 404 when it serves no endpoint for the requested model:
+ * a withdrawn `:free` variant ("This model is unavailable for free"), a
+ * retired id, a routing shortcut no provider honours. Only the configured
+ * model is replayed, never another model a caller chose for one request, and
+ * only once: the built-in model itself failing is reported as is.
+ */
+function servesNoLonger(
+  runtime: ResolvedAiRuntime,
+  model: string,
+  result: { response: Response; model: string },
+): boolean {
+  const fallback = runtime.fallbackModel;
+  if (!fallback || result.response.ok || result.response.status !== 404) return false;
+  if (stripModelSuffix(model) !== stripModelSuffix(runtime.model)) return false;
+  return stripModelSuffix(result.model) !== fallback;
 }
 
 /**

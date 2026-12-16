@@ -47,6 +47,8 @@ vi.mock("@/lib/server/app-config", () => ({
 }));
 vi.mock("@/lib/server/decisions/model-validation", () => ({ validateDecisionModelChoice }));
 vi.mock("@/lib/server/model-capability-validation", () => ({ validateCatalogCapabilityChoice }));
+// The catalog check reads OpenRouter over the network (MIN-1193).
+vi.mock("@/lib/server/model-availability", () => ({ unservedModelKeys: async () => [] }));
 
 const { GET, PATCH, POST } = await import("@/app/api/admin/app-config/route");
 const { MODEL_CONFIG_FILE_FORMAT, MODEL_CONFIG_FILE_VERSION } = await import("@/lib/ai-model-config-file");

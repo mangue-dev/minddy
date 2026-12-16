@@ -10,6 +10,7 @@ import {
   isPlanLimitError,
   planLimitResponse,
 } from "@/lib/server/plan-limit-error";
+import { dictationFailureResponse } from "@/lib/server/dictation-failure";
 import {
   normalizeVoiceDraft,
   normalizeVoiceHistory,
@@ -128,7 +129,7 @@ export async function POST(
     return NextResponse.json({ patch, reply });
   } catch (err) {
     console.error("[api/dictate-feedback] pass failed:", (err as Error).message);
-    return NextResponse.json({ error: "Dictation processing failed" }, { status: 502 });
+    return dictationFailureResponse(err, null);
   }
 }
 
