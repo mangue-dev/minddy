@@ -67,7 +67,9 @@ export function IssueParentMenu({
                 <button
                   type="button"
                   aria-label={t("subIssueOf", { id: parentIdentifier })}
-                  className="inline-flex min-w-0 items-center rounded-md px-1 py-0.5 text-lg font-semibold tracking-tight text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  // `-ml-1` takes back the hover padding: the identifier starts
+                  // on the same edge as the title, description and tabs below.
+                  className="-ml-1 inline-flex min-w-0 items-center rounded-md px-1 py-0.5 text-lg font-semibold tracking-tight text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className="truncate">{parentIdentifier}</span>
                 </button>

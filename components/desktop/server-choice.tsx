@@ -5,7 +5,7 @@ import {
   ArrowRight01Icon,
   Cancel01Icon,
   ComputerIcon,
-  Download04Icon,
+  Download01Icon,
   Folder01Icon,
   LinkSquare02Icon,
   ServerStack01Icon,
@@ -207,7 +207,7 @@ function StateDot({ state }: { state: string }) {
         ? Cancel01Icon
         : state === "pending"
           ? null
-          : Download04Icon;
+          : Download01Icon;
   return (
     <span aria-hidden className={cn("flex size-[18px] shrink-0 items-center justify-center rounded-full", tone)}>
       {icon && <HugeiconsIcon icon={icon} className="size-3" strokeWidth={2.5} />}

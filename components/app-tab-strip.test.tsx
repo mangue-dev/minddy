@@ -46,11 +46,11 @@ vi.mock("@/lib/app-tab-location", () => ({ appTabRoute: (href: string) => ({ sec
 vi.mock("@/components/drag-cursor", () => ({ DragCursor: () => null }));
 vi.mock("@/components/app-tab-icon", () => ({ AppTabIcon: () => null }));
 vi.mock("@/components/app-tab-item", () => ({
-  AppTabItem: ({ tab, label, badge, onActivate, onClose }: {
-    tab: { id: string }; label: string; badge?: ReactNode; onActivate: () => void; onClose: () => void;
+  AppTabItem: ({ tab, label, badge, width, onActivate, onClose }: {
+    tab: { id: string }; label: string; badge?: ReactNode; width?: number; onActivate: () => void; onClose: () => void;
   }) => {
     mocks.renders.set(tab.id, (mocks.renders.get(tab.id) ?? 0) + 1);
-    return <div>
+    return <div data-width={width}>
       <button type="button" role="tab" data-app-tab-id={tab.id} onClick={onActivate}>{label}{badge}</button>
       <button type="button" data-close={tab.id} onClick={onClose}>close</button>
     </div>;
@@ -116,4 +116,25 @@ it("names the pending destination on the active tab before the router commits it
   expect(tab()).toContain("routines");
   // Other tabs keep their own location.
   expect(inbox()).toContain("inbox");
+});
+
+it("stretches the tabs left on the rail up to the more-tabs menu when the tail overflows", async () => {
+  const original = mocks.tabsValue;
+  const tabs = ["home", "inbox", "trash", "library"].map((section) => (
+    { id: `${section}-tab`, href: `/${section}`, pinned: false, custom_name: null }
+  ));
+  mocks.tabsValue = { ...original, tabs };
+  // 500 px strip: three tabs fit at their 140 px floor, the fourth does not.
+  const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(500);
+  try {
+    await render();
+    const shown = [...container.querySelectorAll<HTMLElement>("[data-width]")];
+    expect(shown).toHaveLength(3);
+    expect(container.querySelector('[aria-label="moreTabs"]')).not.toBeNull();
+    // (500 - 8 padding - 48 for the menu button and margin - 2 gaps) / 3.
+    for (const tab of shown) expect(tab.dataset.width).toBe("145");
+  } finally {
+    width.mockRestore();
+    mocks.tabsValue = original;
+  }
 });

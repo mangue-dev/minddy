@@ -423,7 +423,7 @@ export function RoutinesPanel({
     // disappears on the sidebar's background.
     <div aria-busy="true" data-testid="routine-list-skeleton" className="flex flex-col gap-1 pt-2">
       {Array.from({ length: 3 }, (_, row) => (
-        <div key={row} className={cn("flex flex-col gap-1.5 py-1.5", ROUTINE_ROW_INDENT)}>
+        <div key={row} className={cn("flex flex-col gap-1.5 py-2", ROUTINE_ROW_INDENT)}>
           <Skeleton className="h-3.5 w-40 rounded-md bg-foreground/10" />
           <Skeleton className="h-3 w-28 rounded-md bg-foreground/10" />
         </div>
@@ -449,7 +449,9 @@ export function RoutinesPanel({
       {tCommon("noFilterMatch")}
     </p>
   ) : (
-    <div className="flex flex-col pt-2 pb-4">
+    // The same rhythm as the other secondary sidebars (objectives, feedback,
+    // pull requests): a gap between rows and a roomier row.
+    <div className="flex flex-col gap-1 pt-2 pb-4">
       {visible.map((routine) => (
         <RoutineRow
           key={routine.id}
@@ -666,7 +668,7 @@ function RoutineRow({
       className={cn(
         // `pr-3` and not `pr-2`: the status point (paused, missed passage)
         // touched the right edge of the column.
-        "flex items-center gap-2 rounded-md py-1.5 pr-3 text-left outline-none transition-colors",
+        "flex items-center gap-2 rounded-lg py-2 pr-3 text-left outline-none transition-colors",
         ROUTINE_ROW_INDENT,
         // Taken in the selection, the triage's shade alone says it.
         picked ? "bg-primary/10" : selected ? SIDEBAR_ROW_SELECTED_CLASS : SIDEBAR_ROW_HOVER_CLASS,
