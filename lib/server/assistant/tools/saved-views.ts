@@ -124,7 +124,8 @@ async function listViews(
   const { data, error } = await (
     projectId
       ? base.eq("project_id", projectId).or(`user_id.is.null,user_id.eq.${ctx.userId}`)
-      : base.is("project_id", null).eq("user_id", ctx.userId)
+      // The cross-project board keeps the system view alone (MIN-1154).
+      : base.is("project_id", null).eq("user_id", ctx.userId).eq("kind", "my")
   ).order("position", { ascending: true });
   if (error) return toolError(error.message);
   const plain = await Promise.all((data ?? []).map((row) =>
@@ -192,6 +193,9 @@ async function listGlobalFilterOptions(
   };
 }
 
+const GLOBAL_VIEW_RETIRED_MESSAGE =
+  "The cross-project My issues board has no views of its own: create the view on a project board (project_id), or update the My issues view (kind 'my', from list_views with project_id null).";
+
 async function runSavedViewTool(
   toolName: "list_views" | "create_view" | "update_view",
   args: Record<string, unknown>,
@@ -199,7 +203,7 @@ async function runSavedViewTool(
 ): Promise<ToolExecution> {
   if (args.project_id !== null &&
       (typeof args.project_id !== "string" || !args.project_id.trim())) {
-    return toolError("Specify project_id, or null for a personal cross-project view.");
+    return toolError("Specify project_id, or null for the cross-project My issues view.");
   }
   const projectId = typeof args.project_id === "string" ? args.project_id.trim() : null;
   const viewAccess = projectId
@@ -209,6 +213,9 @@ async function runSavedViewTool(
     return toolError("Project not found or not accessible.");
   }
   if (toolName === "list_views") return listViews(ctx, projectId);
+  if (toolName === "create_view" && projectId === null) {
+    return toolError(GLOBAL_VIEW_RETIRED_MESSAGE);
+  }
   // A personal view is the user's own bookkeeping; a shared view changes
   // the project (MIN-693). The view core enforces the same rule on update.
   if (
@@ -230,7 +237,7 @@ export const SAVED_VIEWS_NUMO_TOOLS = [
       function: {
         name: "list_views",
         description:
-          "List the saved views of the ISSUE BOARD (the kanban of issues), never the views of a database page — those are list_page_database_views. Lists the saved kanban views that project_id selects — that project's views for a project id, the user's personal cross-project views for null — with their id, name, kind, shared, filters, sort, display. Call it BEFORE update_view: the `filters` argument of update_view replaces the whole config, so you must read the current one and resend every key you want to keep. kind 'my' is the user's system view (its name is localized — \"My issues\" in English, \"Mes tickets\" in French): its name and its assignee filter (locked to [\"@me\"], the dynamic 'assigned to me' value) can never change, and it cannot be deleted — other filters/sort/display remain editable.",
+          "List the saved views of the ISSUE BOARD (the kanban of issues), never the views of a database page — those are list_page_database_views. Lists the saved kanban views that project_id selects — that project's views for a project id, or for null the cross-project My issues board, whose only view is the user's kind 'my' system view — with their id, name, kind, shared, filters, sort, display. Call it BEFORE update_view: the `filters` argument of update_view replaces the whole config, so you must read the current one and resend every key you want to keep. kind 'my' is the user's system view (its name is localized — \"My issues\" in English, \"Mes tickets\" in French): its name and its assignee filter (locked to [\"@me\"], the dynamic 'assigned to me' value) can never change, and it cannot be deleted — other filters/sort/display remain editable.",
         parameters: { type: "object", properties: {} },
       },
     },
@@ -243,7 +250,7 @@ export const SAVED_VIEWS_NUMO_TOOLS = [
       function: {
         name: "create_view",
         description:
-          "Create a saved view of the ISSUE BOARD (the kanban of issues). Never use it for a database page: when the user is on a database page, or asks for a view of a database, table or tracker, use update_page_database_views operation=create instead. With a project id it is shared with the whole project; with project_id null it is your personal CROSS-PROJECT view (spanning every project). The kanban ALWAYS groups by status — a view only filters, sorts and optionally hides done issues. STRICT ID RULE: filter values are IDS or enum values, never names or free text — resolve member/category/objective/integration names through list_members / list_categories / list_objectives / list_integrations (or list_global_filter_options for a cross-project view) BEFORE calling, and copy status/priority/effort verbatim from their enums. null inside effort/assignee/objective/integration means 'effort not set'/'unassigned'/'no objective'/'not from an integration'; '@me' inside assignee means 'assigned to the viewing user' (dynamic). Omitting a filter key means 'do not filter on it' — a view with NO filters shows everything.",
+          "Create a saved view of the ISSUE BOARD (the kanban of issues). Never use it for a database page: when the user is on a database page, or asks for a view of a database, table or tracker, use update_page_database_views operation=create instead. It needs a project id and is shared with the whole project. The cross-project My issues board (project_id null) has no views of its own: there, change the filters of its kind 'my' view with update_view instead. The kanban ALWAYS groups by status — a view only filters, sorts and optionally hides done issues. STRICT ID RULE: filter values are IDS or enum values, never names or free text — resolve member/category/objective/integration names through list_members / list_categories / list_objectives / list_integrations (or list_global_filter_options for a cross-project view) BEFORE calling, and copy status/priority/effort verbatim from their enums. null inside effort/assignee/objective/integration means 'effort not set'/'unassigned'/'no objective'/'not from an integration'; '@me' inside assignee means 'assigned to the viewing user' (dynamic). Omitting a filter key means 'do not filter on it' — a view with NO filters shows everything.",
         parameters: {
           type: "object",
           properties: {

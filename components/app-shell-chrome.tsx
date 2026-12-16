@@ -793,7 +793,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
         pullRequests: t("pullRequests"),
         views: t("boardViews"),
         notifications: t("inbox"),
-        globalBoard: t("allIssues"),
+        globalBoard: t("myIssues"),
         notificationTitle: (notification) => notificationPlainText(notification).title,
         notificationLine: (notification) => {
           const text = notificationPlainText(notification);
@@ -857,7 +857,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
           pullRequestsItem,
           {
             key: "all-global",
-            label: t("allIssues"),
+            label: t("myIssues"),
             icon: BOARD_ICON,
             href: "/all",
             active: pathname === "/all",

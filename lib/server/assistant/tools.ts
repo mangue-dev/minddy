@@ -31,7 +31,7 @@ const PROJECT_ID_DESCRIPTION =
   "The project's id. Resolve a project the user names with list_projects (see Action targets).";
 
 const VIEW_PROJECT_ID_DESCRIPTION =
-  "Explicit project ID, or null for the user's personal cross-project views.";
+  "Explicit project ID, or null for the user's cross-project My issues view.";
 
 function withProjectId<Name extends string>(
   tool: AssistantToolDef<Name>,
