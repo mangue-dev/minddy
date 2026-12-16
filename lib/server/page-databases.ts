@@ -16,6 +16,7 @@ import { actorGuestId, actorUserId } from "@/lib/server/page-guest";
 import { recordPageEvent } from "@/lib/server/page-activity";
 import { afterOrNow } from "@/lib/server/after-safe";
 import { notifyAddedPeople, peopleBelongToProject } from "./page-database-people";
+import { linkedPagesReadable } from "./page-database-pages";
 import type { DatabaseConversionPreview } from "@/lib/page-database-conversion";
 import type { Page } from "@/lib/pages";
 import { isDeepStrictEqual } from "node:util";
@@ -198,6 +199,8 @@ export async function updatePageDatabase(
   const service = getServiceClient();
   if (cells && !(await peopleBelongToProject(service, { projectId, schema,
     values: cells.map((cell) => [cell.propertyId, cell.value] as const) }))) return invalid;
+  if (cells && !(await linkedPagesReadable(service, { actorId, projectId, schema,
+    changes: cells }))) return invalid;
   const protectedPage = Number((loaded.page as StoredPage).encryption_version ?? 0) > 0;
   if (protectedPage && body.operation === "schema" &&
       (body.schema as NonNullable<Page["database_schema"]>).some((item) =>

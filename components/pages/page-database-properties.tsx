@@ -28,6 +28,7 @@ import { NumoIcon } from "@/components/numo-icon";
 import type { PageSummary } from "@/lib/pages-api";
 
 import { DatabaseCellEditor } from "./database-cell-editor";
+import { DatabasePagesCell, DatabasePagesText, linkedPageIds } from "./database-pages-cell";
 import { DatabaseCellText } from "./database-cell-text";
 import { DatabaseSelectCell, OptionBadge } from "./database-select-cell";
 import { useDatabaseWritable } from "@/lib/use-database-writable";
@@ -173,6 +174,14 @@ export function DatabasePropertyCell({
         </span>
       );
     }
+    if (property.type === "pages") {
+      const ids = linkedPageIds(value);
+      return (
+        <span className={staticClass}>
+          {ids.length ? <DatabasePagesText ids={ids} className="min-w-0 truncate" /> : blank}
+        </span>
+      );
+    }
     if (property.type === "date") {
       const day = parseDueDate(databaseDateOccurrence(value));
       return (
@@ -290,6 +299,19 @@ export function DatabasePropertyCell({
       />
     );
   }
+  if (property.type === "pages")
+    return (
+      <DatabasePagesCell
+        projectId={projectId}
+        value={value}
+        label={label}
+        className={table ? triggerClass : `${triggerClass} flex-wrap`}
+        empty={emptyValue}
+        open={open}
+        onOpenChange={changeOpen}
+        onChange={(next) => void save(next, false)}
+      />
+    );
   if (property.type === "people") {
     const selected = Array.isArray(value) ? value : [];
     return (

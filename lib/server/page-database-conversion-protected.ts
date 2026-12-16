@@ -22,8 +22,8 @@ function convertCell(source: DatabaseProperty,
   if (cell == null || cell === "" || Array.isArray(cell) && cell.length === 0) {
     return { value: null, compatible: true };
   }
-  if (target === "people" || isDatabaseMetadataType(target) ||
-      source.type === "people" || isDatabaseAuthorType(source.type)) {
+  if (target === "people" || target === "pages" || isDatabaseMetadataType(target) ||
+      source.type === "people" || source.type === "pages" || isDatabaseAuthorType(source.type)) {
     return { value: null, compatible: false };
   }
   let label: string;

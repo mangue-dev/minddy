@@ -4,6 +4,7 @@ import "server-only";
 import { storePageVersion, hasRecentPageVersion } from "./page-version-store";
 import { type DatabaseValues, isDatabasePropertyValue, isDatabaseSchema } from "@/lib/page-databases";
 import { notifyAddedPeople, peopleBelongToProject } from "./page-database-people";
+import { linkedPagesReadable } from "./page-database-pages";
 
 import { getServiceClient } from "@/lib/supabase-service";
 import { getProjectAccess } from "@/lib/server/project-access";
@@ -850,7 +851,9 @@ export async function createPage({
           return !property || !isDatabasePropertyValue(property, value);
         }) ||
         !(await peopleBelongToProject(service, { projectId, schema: parentSchema,
-          values: Object.entries(values) }))) {
+          values: Object.entries(values) })) ||
+        !(await linkedPagesReadable(service, { actorId, projectId, schema: parentSchema,
+          changes: Object.entries(values).map(([propertyId, value]) => ({ propertyId, value, expected: null })) }))) {
       return { ok: false, status: 400, errorKey: "pageDatabaseInvalid" };
     }
     propertyValues = values as DatabaseValues;

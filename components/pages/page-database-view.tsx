@@ -1012,6 +1012,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
           updated_by: 192,
           date: 176,
           people: 192,
+          pages: 240,
           checkbox: 128,
         })[property.type]),
     ),
@@ -1024,14 +1025,16 @@ export const PageDatabaseView = memo(function PageDatabaseView({
   const selectWidth = mobile ? 0 : 32;
   const chromeWidth = gutterWidth + selectWidth + 56;
   const filterEditor = (
-    <DatabaseFilterEditor schema={schema} filter={filters} members={members} onChange={setFilters} />
+    <DatabaseFilterEditor projectId={projectId} schema={schema} filter={filters} members={members} onChange={setFilters} />
   );
   const sortIcon = (icon: Parameters<typeof AppIcon>[0]["icon"]) =>
     <AppIcon icon={icon} className="size-4 shrink-0 text-muted-foreground" />;
   const sortOptions = [
     { value: "position", label: t("manualOrder"), icon: sortIcon(DragDropVerticalIcon) },
     { value: "title", label: database.database_title_name ?? t("name"), icon: sortIcon(TypeIcon) },
-    ...schema.map((p) => ({ value: p.id, label: p.name, icon: sortIcon(PROPERTY_ICONS[p.type]) })),
+    // Linked pages have no order to sort by: each reader names them apart.
+    ...schema.filter((p) => p.type !== "pages")
+      .map((p) => ({ value: p.id, label: p.name, icon: sortIcon(PROPERTY_ICONS[p.type]) })),
   ];
   // The two directions read as what they do to this column's values.
   const [ascendingKey, descendingKey] = sortDirectionKeys(

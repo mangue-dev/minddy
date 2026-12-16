@@ -93,6 +93,7 @@ const OPERATORS: Record<DatabasePropertyType, readonly DatabaseFilterOperator[]>
   select: ["eq", "neq", "empty", "not_empty"],
   multi_select: ["contains", "not_contains", "empty", "not_empty"],
   people: ["contains", "not_contains", "empty", "not_empty"],
+  pages: ["contains", "not_contains", "empty", "not_empty"],
   date: ["eq", "within", "not_within", "gt", "lt", "empty", "not_empty"],
   created_at: ["eq", "within", "not_within", "gt", "lt", "empty", "not_empty"],
   updated_at: ["eq", "within", "not_within", "gt", "lt", "empty", "not_empty"],
@@ -136,6 +137,7 @@ export function isDatabaseFilterValue(
     case "multi_select":
       return !!property.options?.some((option) => option.id === value);
     case "people":
+    case "pages":
     case "created_by":
     case "updated_by":
       return UUID.test(value);
@@ -210,7 +212,8 @@ function matchesCondition(value: DatabaseValue | undefined, property: DatabasePr
     case "updated_by":
       return operator === "eq" ? value === target : value !== target;
     case "multi_select":
-    case "people": {
+    case "people":
+    case "pages": {
       const ids = Array.isArray(value) ? value : typeof value === "string" ? [value] : [];
       return operator === "contains" ? ids.includes(target) : !ids.includes(target);
     }
@@ -347,7 +350,8 @@ export function legacyDatabaseViewFilter(
   switch (property.type) {
     case "created_by":
     case "updated_by":
-      // The previous release had no author property to filter on.
+    case "pages":
+      // The previous release had no author or linked-page property to filter on.
       return result;
     case "date":
     case "created_at":

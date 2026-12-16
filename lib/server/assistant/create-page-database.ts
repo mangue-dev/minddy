@@ -145,7 +145,8 @@ function rowValues(schema: BuiltProperty[], raw: unknown):
         values[property.id] = value === true || value === "true";
         break;
       case "people":
-        values[property.id] = (Array.isArray(value) ? value : [value]).map(String);
+      case "pages":
+        values[property.id] = [...new Set((Array.isArray(value) ? value : [value]).map(String))];
         break;
       default:
         values[property.id] = String(value);

@@ -1294,6 +1294,7 @@ function PageSurface({
           />
           {page.parent_id && byId.get(page.parent_id)?.database_schema != null && (
             <fieldset disabled={!canWrite} className="contents">
+              {/* Linked pages open from their pills (MIN-1186). */}
               <DatabaseMentions.Provider value={databaseMentions}>
                 <MentionLinksProvider value={mentionSources.links ?? null}>
                   <PageDatabaseProperties projectId={projectId} page={summary ?? page} database={byId.get(page.parent_id)!} />

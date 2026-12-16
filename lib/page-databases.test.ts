@@ -90,6 +90,12 @@ describe("database property validation", () => {
     expect(isDatabaseValue("people", [property.id])).toBe(true);
     expect(isDatabaseValue("people", [property.id, property.id])).toBe(false);
     expect(isDatabaseValue("people", ["outsider"])).toBe(false);
+    expect(isDatabaseValue("pages", [property.id])).toBe(true);
+    expect(isDatabaseValue("pages", property.id)).toBe(false);
+    expect(isDatabaseValue("pages", [property.id, property.id])).toBe(false);
+    expect(isDatabaseValue("pages", ["Roadmap"])).toBe(false);
+    expect(isDatabaseValue("pages", Array.from({ length: 101 }, (_, i) =>
+      `10000000-0000-4000-8000-${String(i).padStart(12, "0")}`))).toBe(false);
     expect(isDatabaseValue("checkbox", false)).toBe(true);
     expect(isDatabaseValue("checkbox", "false")).toBe(false);
     expect(isDatabaseValue("text", "x".repeat(2001))).toBe(false);
@@ -103,6 +109,9 @@ describe("database property validation", () => {
     expect(databaseValueText(id, names, text)).toBe(id);
     expect(compareDatabaseValues(id, "Alex", names, text)).toBeLessThan(0);
     expect(databaseValueText([id], names, { ...text, type: "people" })).toBe("Zoe");
+    // A linked page this reader cannot name is left out, never shown as an id.
+    expect(databaseValueText([id, "20000000-0000-4000-8000-000000000001"], names,
+      { ...text, type: "pages" })).toBe("Zoe");
     const select = { ...text, type: "select" as const, options: [{ id, name: "Ready", color: "#22c55e" }] };
     expect(databaseValueText(id, names, select)).toBe("Ready");
     expect(databaseValueText([id], names, { ...select, type: "multi_select" })).toBe("Ready");
