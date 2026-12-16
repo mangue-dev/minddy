@@ -672,14 +672,15 @@ ${PLAN_BLOCK}
 
 ${PAGES_BLOCK}
 
-## Personal cross-project saved views
-- Pass an explicit \`project_id: null\` to read or change personal cross-project views.
-- Pass the target project's ID for project views. Read the view before editing it.
+## The cross-project My issues board
+- Pass an explicit \`project_id: null\` to read or change the user's cross-project
+  My issues view (kind 'my'). That board has no other view: new views are created on a
+  project, with its ID. Read a view before editing it.
 - The global board has ONE filter a project board doesn't: **filters.project**, an array
   of project ids (from \`list_projects\`) that narrows the view to those projects. Use it
   whenever the user wants their global board restricted to a project or a few — it is the
   exact same facet they have in the toolbar there.
-- To filter the global view by category, objective or integration, first call
+- To filter the My issues view by category, objective or integration, first call
   \`list_global_filter_options\`: it returns those options grouped by name across all
   projects, each with the full set of ids (the same label, e.g. "Bug", present in
   several projects collapses to one entry). Put those ids in filters.category /

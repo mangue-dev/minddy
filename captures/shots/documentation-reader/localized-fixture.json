@@ -45,7 +45,10 @@
     "Log errors from recent searches",
     "Log errors from the search index",
     "Show memory usage in the activity feed",
-    "Document the sample workspace in the help center"
+    "Document the sample workspace in the help center",
+    "Fix the unread counter after an app update",
+    "Fix recent searches in dark mode",
+    "Show session expiry in the activity feed"
   ],
   "translations": {
     "en": [
@@ -93,7 +96,10 @@
       "Log errors from recent searches",
       "Log errors from the search index",
       "Show memory usage in the activity feed",
-      "Document the sample workspace in the help center"
+      "Document the sample workspace in the help center",
+      "Fix the unread counter after an app update",
+      "Fix recent searches in dark mode",
+      "Show session expiry in the activity feed"
     ],
     "fr": [
       "Examiner un signalement clavier entrant",
@@ -140,7 +146,10 @@
       "Journaliser les erreurs des recherches récentes",
       "Journaliser les erreurs de l’index de recherche",
       "Afficher l’usage de la mémoire dans le fil d’activité",
-      "Documenter l’espace de travail d’exemple dans le centre d’aide"
+      "Documenter l’espace de travail d’exemple dans le centre d’aide",
+      "Corriger le compteur de non-lus après une mise à jour de l’application",
+      "Corriger les recherches récentes en thème sombre",
+      "Afficher l’expiration de la session dans le fil d’activité"
     ],
     "de": [
       "Eingehende Tastaturmeldung prüfen",
@@ -187,7 +196,10 @@
       "Fehler der letzten Suchen protokollieren",
       "Fehler des Suchindex protokollieren",
       "Speichernutzung im Aktivitätsfeed anzeigen",
-      "Beispiel-Arbeitsbereich im Hilfecenter dokumentieren"
+      "Beispiel-Arbeitsbereich im Hilfecenter dokumentieren",
+      "Zähler für Ungelesenes nach einem App-Update korrigieren",
+      "Letzte Suchen im dunklen Design korrigieren",
+      "Ablauf der Sitzung im Aktivitätsfeed anzeigen"
     ],
     "es": [
       "Revisar un informe de teclado entrante",
@@ -234,7 +246,10 @@
       "Registrar los errores de las búsquedas recientes",
       "Registrar los errores del índice de búsqueda",
       "Mostrar el uso de memoria en el registro de actividad",
-      "Documentar el espacio de trabajo de ejemplo en el centro de ayuda"
+      "Documentar el espacio de trabajo de ejemplo en el centro de ayuda",
+      "Corregir el contador de no leídos tras una actualización de la aplicación",
+      "Corregir las búsquedas recientes en el tema oscuro",
+      "Mostrar la caducidad de la sesión en el registro de actividad"
     ],
     "it": [
       "Esaminare una segnalazione sulla tastiera in arrivo",
@@ -281,7 +296,10 @@
       "Registrare gli errori delle ricerche recenti",
       "Registrare gli errori dell’indice di ricerca",
       "Mostrare l’uso della memoria nel feed delle attività",
-      "Documentare lo spazio di lavoro di esempio nel centro assistenza"
+      "Documentare lo spazio di lavoro di esempio nel centro assistenza",
+      "Correggere il contatore dei non letti dopo un aggiornamento dell’app",
+      "Correggere le ricerche recenti nel tema scuro",
+      "Mostrare la scadenza della sessione nel feed delle attività"
     ],
     "pt-BR": [
       "Revisar um relato de teclado recebido",
@@ -328,7 +346,10 @@
       "Registrar os erros das buscas recentes",
       "Registrar os erros do índice de busca",
       "Mostrar o uso de memória no feed de atividades",
-      "Documentar o espaço de trabalho de exemplo na central de ajuda"
+      "Documentar o espaço de trabalho de exemplo na central de ajuda",
+      "Corrigir o contador de não lidos após uma atualização do aplicativo",
+      "Corrigir as buscas recentes no tema escuro",
+      "Mostrar a expiração da sessão no feed de atividades"
     ]
   },
   "drafts": {

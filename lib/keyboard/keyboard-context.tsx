@@ -181,12 +181,11 @@ export function KeyboardProvider({ children }: { children: ReactNode }) {
         case "a":
           toggleAssistantRef.current();
           return true;
-        // B reaches the cross-project tickets board from anywhere, a project
-        // included — the project's own board is G P. M is that same /all board
-        // with the "Mes tickets" system view pre-selected (?view= one-shot).
+        // M reaches the cross-project "My issues" board from anywhere, a
+        // project included — the project's own board is G P. B led to the
+        // same board when it still had other views (MIN-1154) and keeps
+        // leading there for the hands that learned it.
         case "b":
-          go("/all");
-          return true;
         case "m":
           go("/all?view=my");
           return true;

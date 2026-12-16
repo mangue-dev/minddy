@@ -50,7 +50,6 @@ export const CHEATSHEET: CheatsheetSection[] = [
         labelKey: "navNotes",
         keys: [["mod", "⇧", "K"]],
       },
-      { id: "nav.allIssues", labelKey: "navAllIssues", keys: [["G"], ["B"]] },
       { id: "nav.myIssues", labelKey: "navMyIssues", keys: [["G"], ["M"]] },
     ],
   },

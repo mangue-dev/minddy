@@ -7,6 +7,7 @@ import messages from "@/messages/en.json";
 import { OnboardingScreen } from "@/components/first-run/onboarding-screen";
 import { FirstRunGate } from "@/components/first-run/first-run-gate";
 import { resolveOnboardingState } from "@/lib/onboarding";
+import { announceProjectCreated } from "@/lib/project-created";
 
 const mocks = vi.hoisted(() => ({
   checklist: {} as ReturnType<typeof import("@/lib/use-onboarding").useOnboardingChecklist>,
@@ -200,5 +201,42 @@ describe("getting-started tour on a computer (MIN-964)", () => {
     await click(messages.Onboarding.numoCta);
     expect(mocks.openNumo).toHaveBeenCalledWith({ projectId: null, focusComposer: false });
     expect(mocks.acknowledge).toHaveBeenCalledWith("numo");
+  });
+});
+
+describe("first issue after the tour's project (MIN-1188)", () => {
+  it("opens the new-issue dialog on the project the person just created", async () => {
+    render(createElement(OnboardingScreen));
+    await act(async () => announceProjectCreated({ projectId: "p", seeded: false }));
+    expect(mocks.createIssue).toHaveBeenCalledWith({ projectId: "p", source: "onboarding" });
+  });
+
+  it("leaves a project that starts from an import to its import", async () => {
+    render(createElement(OnboardingScreen));
+    await act(async () => announceProjectCreated({ projectId: "p", seeded: true }));
+    expect(mocks.createIssue).not.toHaveBeenCalled();
+  });
+
+  it("does not open it once the issue step is done or skipped", async () => {
+    mocks.projects = [{ id: "p", owner_id: "user" }];
+    checklistAt({ onboarding_steps: ["project", "tickets"] }, 1);
+    render(createElement(OnboardingScreen));
+    await act(async () => announceProjectCreated({ projectId: "q", seeded: false }));
+    expect(mocks.createIssue).not.toHaveBeenCalled();
+  });
+
+  it("stops listening once the tour is closed", async () => {
+    render(createElement(OnboardingScreen));
+    act(() => root.render(createElement("div")));
+    await act(async () => announceProjectCreated({ projectId: "p", seeded: false }));
+    expect(mocks.createIssue).not.toHaveBeenCalled();
+  });
+
+  it("tags the issue step's own button as the tour's", async () => {
+    mocks.projects = [{ id: "p", owner_id: "user" }];
+    checklistAt({ onboarding_steps: ["project"] }, 1);
+    render(createElement(OnboardingScreen));
+    await click(messages.Onboarding.ticketsCreateCta);
+    expect(mocks.createIssue).toHaveBeenCalledWith({ source: "onboarding" });
   });
 });

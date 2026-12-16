@@ -6,6 +6,18 @@
 
 <p align="center"><strong>Issue tracking, product knowledge, and Numo in one open-source workspace.</strong></p>
 
+<p align="center">
+  <a href="https://youtu.be/rU_f7cWI6v0">
+    <img src="public/readme/demo.gif" alt="An issue written in one sentence gets its fields filled in, then a coding agent picks it up and reports back on the board" width="100%">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://youtu.be/rU_f7cWI6v0">
+    <img src="public/readme/video-thumbnail.webp" alt="Watch minddy in 80 seconds on YouTube" width="480">
+  </a>
+</p>
+
 minddy is an open-source issue tracker for solo developers and small software
 teams. It keeps the daily work in one place: projects, issues, objectives, saved
 views, collaborative pages, a public feedback board, and an MCP server that lets

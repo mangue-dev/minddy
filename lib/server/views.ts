@@ -46,6 +46,7 @@ export type ViewResult =
         | "readOnlyProject"
         | "viewNotFound"
         | "systemViewLocked"
+        | "globalViewRetired"
         | "databaseError";
       /** Verbatim DB message already meant for the user. */
       rawMessage?: string;
@@ -259,6 +260,11 @@ export async function createView({
   actorId: string;
   input: Record<string, unknown>;
 }): Promise<ViewResult> {
+  // The cross-project board keeps the "My issues" system view and the cycle
+  // only (MIN-1154): views of one's own are a project board's.
+  if (projectId === null) {
+    return { ok: false, status: 400, errorKey: "globalViewRetired" };
+  }
   const name =
     typeof input.name === "string" ? input.name.trim().slice(0, MAX_NAME_LENGTH) : "";
   if (!name) {
@@ -391,9 +397,10 @@ export async function updateView({
  * Idempotent baseline seeding, called from the GET list handlers (one code
  * path that also covers Numo/MCP callers and members joining later):
  * - the caller's kind='my' system view ("My tickets"), if missing;
- * - the default view ("All") when the scope has no custom view at all
- * (bootstrap only — the UI forbids deleting the last custom view).
- * projectId null = the global (cross-project) scope, where both are personal.
+ * - on a project, the default view ("All") when the scope has no custom view
+ * at all (bootstrap only — the UI forbids deleting the last custom view).
+ * projectId null = the global (cross-project) scope, which has the personal
+ * system view alone (MIN-1154).
  * Failures are logged, never thrown: listing views must not break on a seed.
  */
 // (project,user) peers already reconciled in this instance. Baseline views
@@ -413,7 +420,8 @@ export async function ensureBaselineViews({
   projectId: string | null;
   userId: string;
   systemViewName: string;
-  defaultViewName: string;
+  /** The project default view's name; unused on the global scope. */
+  defaultViewName?: string;
 }): Promise<void> {
   const memoKey = `${projectId ?? "global"}:${userId}`;
   if (seededBaselines.has(memoKey)) return;
@@ -430,14 +438,15 @@ export async function ensureBaselineViews({
     projectId === null
       ? systemQuery.is("project_id", null)
       : systemQuery.eq("project_id", projectId);
-  let customQuery = service
-    .from("views")
-    .select("id", { count: "exact", head: true })
-    .eq("kind", "custom");
-  customQuery =
-    projectId === null
-      ? customQuery.is("project_id", null).eq("user_id", userId)
-      : customQuery.eq("project_id", projectId).or(`user_id.is.null,user_id.eq.${userId}`);
+  // The global scope seeds no default view: it has the system view alone.
+  const customQuery = projectId === null
+    ? Promise.resolve({ count: 1, error: null })
+    : service
+      .from("views")
+      .select("id", { count: "exact", head: true })
+      .eq("kind", "custom")
+      .eq("project_id", projectId)
+      .or(`user_id.is.null,user_id.eq.${userId}`);
   // The two checks are independent: a system seed never changes the count.
   const [
     { data: systemRow, error: systemReadError },
@@ -468,12 +477,12 @@ export async function ensureBaselineViews({
     console.error("[views] custom views count failed:", countError.message);
     return; // not memorized: we will check again at the next GET
   }
-  if (!count) {
+  if (!count && projectId !== null) {
     const row = await encodeView({ id: randomUUID(),
       project_id: projectId,
-      user_id: projectId === null ? userId : null, // project default = shared
+      user_id: null, // project default = shared
       kind: "custom",
-      name: defaultViewName,
+      name: defaultViewName ?? "",
       filters: {},
       sort: "smart",
       display: {},
