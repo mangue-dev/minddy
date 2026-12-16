@@ -619,6 +619,7 @@ function MarkdownRenderer({
                       : undefined)
                   }
                   tooltip={type === "issue" ? links?.issueTitle?.(id) ?? null : null}
+                  title={type === "issue" ? links?.issueTitle?.(id) ?? null : null}
                   hoverCard={{ project: links?.projectId ?? null }}
                   href={links?.href(type, id) ?? null}
                   onNavigate={() => links?.navigate(type, id)}

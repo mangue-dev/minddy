@@ -138,6 +138,7 @@ function MentionChipBody({
   type,
   id,
   label,
+  title,
   avatarSeed,
   avatarUrl,
   iconUrl,
@@ -161,6 +162,8 @@ function MentionChipBody({
  `NUMO_MENTION_ID` does the trick. */
   id: string;
   label: string;
+  /** An issue's title: its start follows the identifier, quieter. */
+  title?: string | null;
   /** Seed of the figure — the portrait of a member, the orb of a project. She
  is NOT always the id (a restarted draw, in fact). */
   avatarSeed?: string | null;
@@ -307,6 +310,7 @@ function MentionChipBody({
   const text = (
     <span className="-my-[0.15em] min-w-0 overflow-hidden text-ellipsis whitespace-nowrap py-[0.15em]">
       {label}
+      {title ? <span className="font-normal opacity-75"> {titleStart(title)}</span> : null}
     </span>
   );
 
@@ -367,6 +371,21 @@ function MentionChipBody({
       {text}
     </a>
   );
+}
+
+/** Characters of an issue title a pill keeps: enough to say what it is. */
+const TITLE_START_LENGTH = 32;
+
+/**
+ * The start of an issue title for its pill, cut on a word with an ellipsis.
+ * Counted in characters, not UTF-16 units, so an emoji is never split.
+ */
+export function titleStart(title: string): string {
+  const chars = Array.from(title.trim().replace(/\s+/g, " "));
+  if (chars.length <= TITLE_START_LENGTH) return chars.join("");
+  const cut = chars.slice(0, TITLE_START_LENGTH).join("");
+  const space = cut.lastIndexOf(" ");
+  return `${(space > TITLE_START_LENGTH / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
 }
 
 /** The bare glyph of a feature target: the one its sidebar entry shows. */

@@ -21,7 +21,7 @@ import { mcpServiceForUrl } from "@/lib/mcp-catalog";
 import { decodeRoutineTitle } from "@/lib/server/routine-content";
 import { fetchAuthUsersById, toNamed } from "@/lib/server/auth-users";
 import { fetchAvatarSeeds } from "@/lib/server/avatar-seeds";
-import { issueStore } from "@/lib/server/issue-store";
+import { issueStore, loadIssueTitles } from "@/lib/server/issue-store";
 import { objectiveStore } from "@/lib/server/objective-store";
 import { decodeAttachmentRow } from "@/lib/server/attachment-content";
 import { decodePageProjection } from "@/lib/server/page-content";
@@ -78,6 +78,8 @@ export interface ResolvedMention extends MentionRef {
   prState?: PullRequestState;
   seed?: string;
   issueStatus?: IssueStatus;
+  /** An issue's title: its pill shows the start of it after the identifier. */
+  issueTitle?: string;
   /** The project of an issue, objective or page, so its pill can link to it
       on a surface that holds no list of them (Home's word). */
   projectId?: string;
@@ -96,7 +98,8 @@ export async function resolvedMentionsForReader(
   const seeds = new Map<string, string>();
   const issueStatuses = new Map<string, IssueStatus>();
   const targetProjects = new Map<string, string>();
-  const resolution = await resolveMentionTargets(userId, refs, service, statuses, services, pages, prStates, seeds, issueStatuses, targetProjects);
+  const issueTitles = new Map<string, string>();
+  const resolution = await resolveMentionTargets(userId, refs, service, statuses, services, pages, prStates, seeds, issueStatuses, targetProjects, issueTitles);
   return refs.map((ref) => {
     const key = mentionKey(ref);
     const status = statuses.get(key);
@@ -106,6 +109,7 @@ export async function resolvedMentionsForReader(
     const seed = seeds.get(key);
     const issueStatus = issueStatuses.get(key);
     const projectId = targetProjects.get(key);
+    const issueTitle = issueTitles.get(key);
     return {
       ...ref,
       label: resolution.get(key) ?? null,
@@ -115,6 +119,7 @@ export async function resolvedMentionsForReader(
       ...(prState ? { prState } : {}),
       ...(seed ? { seed } : {}),
       ...(issueStatus ? { issueStatus } : {}),
+      ...(issueTitle ? { issueTitle } : {}),
       ...(projectId ? { projectId } : {}),
     };
   });
@@ -161,7 +166,8 @@ function rows(result: { data: unknown; error: unknown }, what: string): Row[] {
  receives the status of each issue the reader may open, for the glyph of its
  pill when the surface holds no issue list yet (MIN-1006). `targetProjects`
  receives the project of each issue, objective and page the reader may open,
- for the link of its pill. */
+ for the link of its pill. `issueTitles` receives the decoded title of each
+ issue the reader may open, for the start of it its pill shows. */
 export async function resolveMentionTargets(
   userId: string,
   refs: readonly MentionRef[],
@@ -173,6 +179,7 @@ export async function resolveMentionTargets(
   memberSeeds?: Map<string, string>,
   issueStatuses?: Map<string, IssueStatus>,
   targetProjects?: Map<string, string>,
+  issueTitles?: Map<string, string>,
 ): Promise<MentionResolution> {
   const resolution: MentionResolution = new Map();
   const unique = new Map<string, MentionRef>();
@@ -265,13 +272,25 @@ export async function resolveMentionTargets(
   const keyOf = new Map(keys.map((row) => [String(row.id), String(row.key)]));
   const readable = (row: Row) => !row.deleted_at && allowed.has(String(row.project_id));
 
+  const readableIssues: Row[] = [];
   for (const row of issues) {
     const key = keyOf.get(String(row.project_id));
     if (readable(row) && key) {
+      readableIssues.push(row);
       resolution.set(`issue:${row.id}`, issueIdentifier(key, Number(row.number)));
       targetProjects?.set(`issue:${row.id}`, String(row.project_id));
       if (isIssueStatus(row.status)) issueStatuses?.set(`issue:${row.id}`, row.status);
     }
+  }
+  // The label stays the identifier; the title is decoded apart, only for the
+  // issues the reader may open, and only for pills (not agents' labels). A
+  // title that does not load leaves the pill on its identifier.
+  if (issueTitles && readableIssues.length) {
+    const titles = await loadIssueTitles(service,
+      readableIssues.map((row) => String(row.id)),
+      [...new Set(readableIssues.map((row) => String(row.project_id)))],
+      userId).catch(() => new Map<string, string>());
+    for (const [id, title] of titles) if (title.trim()) issueTitles.set(`issue:${id}`, title.trim());
   }
   for (const row of objectives) {
     // The objective store returns names already decoded.

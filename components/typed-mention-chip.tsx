@@ -144,6 +144,12 @@ export function TypedMentionChip({
   const status = mentionStatus(links, type, id)
     ?? (resolvedStatus ? OBJECTIVE_STATUS_MAP[resolvedStatus].issueStatus : undefined)
     ?? (type === "issue" ? details?.issueStatus : undefined);
+  // An issue pill reads “MIN-42 Fix the login…”: the identifier names it, the
+  // start of its title says what it is. From the surface's own list, else
+  // from the server resolution; without either, the identifier alone.
+  const issueTitle = type === "issue" && label
+    ? links?.issueTitle?.(id) || details?.issueTitle || null
+    : null;
   // A copy of this pill carries what it shows, never its stored label.
   useEffect(() => {
     if (label !== undefined) rememberShownMention(type, id, label);
@@ -176,6 +182,7 @@ export function TypedMentionChip({
         type={type}
         id={id}
         label={shown ?? "…"}
+        title={issueTitle}
         href={href}
         onNavigate={href ? () => links?.navigate(type, id, meta) : undefined}
         onClick={openNotebook}
