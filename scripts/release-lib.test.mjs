@@ -5,6 +5,7 @@ import {
   assertPostgresPatched,
   assertReleaseCompatibility,
   assertStorageS3ProtocolMitigation,
+  assertStorageSignedUrlMitigation,
   assertStudioPatched,
   assertVersion,
   isVersionAtLeast,
@@ -121,7 +122,12 @@ test("the pinned upstream Compose file must ship patched Realtime and Storage im
   const compose = (realtime, storage) =>
     `services:\n  realtime:\n    image: supabase/realtime:${realtime}\n  storage:\n    image: supabase/storage-api:${storage}\n`;
   assert.doesNotThrow(() => assertOfficialSupabaseImages(compose("v2.148.3", "v1.89.12")));
-  assert.doesNotThrow(() => assertOfficialSupabaseImages(compose("v2.148.3", "v1.89.9")));
+  assert.doesNotThrow(() => assertOfficialSupabaseImages(compose("v2.148.3", "v1.89.10")));
+  // GHSA-3m3f-pjv4-x2fp: Storage up to 1.89.9 copies any object through an S3 presigned upload.
+  assert.throws(
+    () => assertOfficialSupabaseImages(compose("v2.148.3", "v1.89.9")),
+    /supabase\/storage-api:v1\.89\.9; 1\.89\.10 or later/,
+  );
   assert.throws(
     () => assertOfficialSupabaseImages(compose("v2.102.3", "v1.89.12")),
     /supabase\/realtime:v2\.102\.3; 2\.137\.15 or later/,
@@ -129,11 +135,11 @@ test("the pinned upstream Compose file must ship patched Realtime and Storage im
   // GHSA-fgvp-cqg6-q8h2: Storage up to 1.89.8 accepts a signed `role: "none"` token.
   assert.throws(
     () => assertOfficialSupabaseImages(compose("v2.148.3", "v1.89.8")),
-    /supabase\/storage-api:v1\.89\.8; 1\.89\.9 or later/,
+    /supabase\/storage-api:v1\.89\.8; 1\.89\.10 or later/,
   );
   assert.throws(
     () => assertOfficialSupabaseImages(compose("v2.143.3", "v1.81.0")),
-    /supabase\/storage-api:v1\.81\.0; 1\.89\.9 or later/,
+    /supabase\/storage-api:v1\.81\.0; 1\.89\.10 or later/,
   );
   assert.throws(
     () => assertOfficialSupabaseImages("services:\n  realtime:\n    image: supabase/realtime:v2.148.3\n"),
@@ -159,6 +165,33 @@ test("a pinned Storage image below the S3 replay fix requires the overlay to dis
       'services:\n  storage:\n    restart: always\n  minddy:\n    environment:\n      S3_PROTOCOL_ENABLED: "false"\n',
     ),
     /S3_PROTOCOL_ENABLED/,
+  );
+});
+
+test("a pinned Storage image below the signed-URL fix requires the overlay to empty its JWKS", () => {
+  const upstream = (storage) => `services:\n  storage:\n    image: supabase/storage-api:${storage}\n`;
+  const overlay = (value) =>
+    `services:\n  storage:\n    environment:\n      S3_PROTOCOL_ENABLED: "false"\n      JWT_JWKS: ${value}\n\n  minddy:\n    image: x\n`;
+  assert.doesNotThrow(() => assertStorageSignedUrlMitigation(upstream("v1.89.12"), overlay(`'{"keys":[]}'`)));
+  assert.doesNotThrow(() => assertStorageSignedUrlMitigation(upstream("v1.89.12"), overlay(`'{ "keys": [ ] }'`)));
+  assert.doesNotThrow(() => assertStorageSignedUrlMitigation(upstream("v1.105.1"), "services:\n"));
+  // GHSA-96wh-5j83-x95c: before 1.105.1, any key of the set can sign a Storage URL.
+  assert.throws(
+    () => assertStorageSignedUrlMitigation(upstream("v1.105.0"), "services:\n"),
+    /storage-api:v1\.105\.0, below 1\.105\.1; compose\.full\.yml must set JWT_JWKS/,
+  );
+  assert.throws(
+    () => assertStorageSignedUrlMitigation(upstream("v1.89.12"), overlay(`'{"keys":[{"kty":"EC","kid":"x"}]}'`)),
+    /JWT_JWKS/,
+  );
+  assert.throws(() => assertStorageSignedUrlMitigation(upstream("v1.89.12"), overlay("${JWT_JWKS}")), /JWT_JWKS/);
+  // The setting only counts on the storage service, not on a neighbour.
+  assert.throws(
+    () => assertStorageSignedUrlMitigation(
+      upstream("v1.89.12"),
+      `services:\n  storage:\n    restart: always\n  minddy:\n    environment:\n      JWT_JWKS: '{"keys":[]}'\n`,
+    ),
+    /JWT_JWKS/,
   );
 });
 

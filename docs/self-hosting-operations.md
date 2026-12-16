@@ -560,6 +560,26 @@ tunnel the loopback maintenance port from your workstation with
 `ssh -L 8001:127.0.0.1:8001 <server>`, then browse to `http://127.0.0.1:8001`
 and sign in with `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`.
 
+### Storage signed-URL advisories
+
+Storage before 1.105.1 accepts a signed URL signed by any key of its `JWT_JWKS`
+set (GHSA-96wh-5j83-x95c), and no official release ships 1.105.1 yet. Upstream
+leaves that set unset, so Storage trusts `JWT_SECRET` alone; releases after
+v0.50.0 pin `JWT_JWKS: '{"keys":[]}'` on `storage` in `compose.full.yml`. On
+v0.50.0 or earlier, check the running service; it must print `no key set` or
+`{"keys":[]}`:
+
+```bash
+compose exec storage printenv JWT_JWKS || echo "no key set"
+```
+
+Otherwise add the same entry under `storage` in the release's
+`compose.full.yml` and run `compose up -d --wait storage`. Do not upgrade the
+Storage image alone. Storage up to 1.89.9 also lets an S3 presigned upload URL
+copy any object (GHSA-3m3f-pjv4-x2fp); `self-hosted/v0.8.4` ships 1.89.12 and
+the full profile keeps the S3 protocol off, so no supported installation needs
+action for it.
+
 ## Restore the full profile to a blank target
 
 Restore with the release that made the backup and its saved upstream commit.

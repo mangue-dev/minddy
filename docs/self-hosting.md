@@ -59,8 +59,8 @@ Storage, and Realtime.
 A Supabase Cloud project receives Storage and Realtime security updates from
 Supabase. An operator-run Supabase must not run a Storage (`storage-api`) or
 Realtime image older than the floors in `MINIMUM_OFFICIAL_SUPABASE_IMAGES`
-(`scripts/release-lib.mjs`): Storage 1.89.9 for GHSA-67rp-h2mf-ph72,
-GHSA-8rrf-w776-x75g and GHSA-fgvp-cqg6-q8h2, and Realtime later than 2.137.14 for GHSA-hg9h-6mhq-6c2v
+(`scripts/release-lib.mjs`): Storage 1.89.10 for GHSA-67rp-h2mf-ph72,
+GHSA-8rrf-w776-x75g, GHSA-fgvp-cqg6-q8h2 and GHSA-3m3f-pjv4-x2fp, and Realtime later than 2.137.14 for GHSA-hg9h-6mhq-6c2v
 (CVE-2026-54238) and GHSA-9vjf-j9f7-j42c. The signed-upload bypass in
 GHSA-8rrf-w776-x75g affects private buckets even though minddy never issues
 signed upload URLs, because the vulnerable route ships with every Storage
@@ -85,6 +85,26 @@ a fixed official release (`self-hosted/v0.8.4`). On v0.30.1 and earlier, or
 with an older operator-run Storage, do not enable an access-token hook or
 another issuer that can sign `role: "none"`; [the operations reference](self-hosting-operations.md#storage-role-none-advisory)
 gives the check for an existing instance.
+
+Storage up to 1.89.9 also lets the holder of an S3 presigned upload URL add an
+unsigned `x-amz-copy-source` header and copy any object the signing key reaches
+(GHSA-3m3f-pjv4-x2fp, fixed in 1.89.10). `self-hosted/v0.8.4` ships Storage
+1.89.12, and the full profile keeps the S3 protocol off.
+
+Storage before 1.105.1 verifies signed-URL tokens against every key of its
+`JWT_JWKS` set (GHSA-96wh-5j83-x95c): whoever holds the private part of an
+asymmetric Auth key or a third-party issuer's key in that set can forge a
+signed download, upload or image URL. No official Supabase release ships
+1.105.1 yet (`self-hosted/v0.8.6` ships 1.98.7). Upstream leaves `JWT_JWKS`
+unset on `storage`, so Storage trusts only `JWT_SECRET`, and whoever holds that
+secret can already sign `service_role`. The full profile pins
+`JWT_JWKS: '{"keys":[]}'` on `storage` so that a key set added later does not
+reach it, and `validate-self-hosted-compose` refuses a pinned Storage image
+below `STORAGE_SIGNED_URL_PATCHED` without that setting
+(`assertStorageSignedUrlMitigation`). minddy issues signed download URLs through
+the Storage API only and never S3 presigned URLs. An operator-run Supabase
+behind the managed profile needs Storage 1.105.1 or later, or a `JWT_JWKS` set
+whose private keys only the operator holds.
 
 PostgreSQL before 17.12 (and 14.25, 15.20, 16.16, 18.7 on the other majors)
 lets a database role that can create objects run code as the operating-system
