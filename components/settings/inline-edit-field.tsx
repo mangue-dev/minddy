@@ -160,7 +160,6 @@ export function InlineEditField({
         submitLabel={tCommon("save")}
         submitDisabled={!dirty}
         submitting={busy}
-        cancelLabel={tCommon("cancel")}
       >
         <Field>
           <FieldLabel htmlFor={sheetInputId} className="sr-only">

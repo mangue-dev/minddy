@@ -108,7 +108,7 @@ function ViewNameDialog({ open, onOpenChange, title, initialName, onSubmit }: {
   }, [open, initialName]);
   return (
     <FormDialog icon={LayoutGridIcon} open={open} onOpenChange={onOpenChange} title={title}
-      className="sm:max-w-sm" submitLabel={tc("save")} cancelLabel={tc("cancel")}
+      className="sm:max-w-sm" submitLabel={tc("save")}
       submitDisabled={!name.trim()} submitting={busy}
       onSubmit={async () => {
         const trimmed = name.trim();
