@@ -44,7 +44,6 @@ import { scrollPane } from "@/lib/scroll-pane";
 import { BlockMenu } from "@/components/pages/block-menu";
 import type { PageCommentAnchor } from "@/components/pages/page-comment-bubble";
 import { COMMENTED_BLOCK_CLASS } from "@/components/pages/block-comments";
-import { PAGE_BLOCK_ID_ATTRIBUTE } from "@/lib/pages-mentions";
 import { trackBlockDrag } from "@/components/pages/block-drag";
 import {
   BUTTON_SIZE,
@@ -57,6 +56,7 @@ import {
 } from "@/components/pages/block-chrome-geometry";
 import {
   GUTTER_WIDTH,
+  blockAnchorAt,
   blockRange,
   insertBlockAround,
   selectBlockFromHandle,
@@ -92,6 +92,47 @@ const NESTED: NonNullable<Exclude<ComponentProps<typeof DragHandle>["nested"], b
     },
   ],
 };
+
+/** Where the hovered block's comment button stands, and what it anchors. */
+interface CommentSpot {
+  anchor: PageCommentAnchor;
+  /** The first-level block whose badge would stand on this line, if any. */
+  badgeHost: HTMLElement | null;
+}
+
+/**
+ * The block the comment button answers for at `pos`: the deepest list item
+ * there, as the gutter's handle picks it (NESTED), else the first-level
+ * block. A task or a bullet is commented on its own line (MIN-1152), with
+ * the thread anchored to its list (blockAnchorAt).
+ */
+export function commentSpotAt(editor: Editor, pos: number): { dom: HTMLElement; spot: CommentSpot } | null {
+  const { doc } = editor.state;
+  const $pos = doc.resolve(pos);
+  if ($pos.depth === 0) {
+    const node = $pos.nodeAfter;
+    const dom = node ? editor.view.nodeDOM($pos.pos) : null;
+    const anchor = blockAnchorAt(doc, $pos.pos);
+    return dom instanceof HTMLElement && anchor ? { dom, spot: { anchor, badgeHost: dom } } : null;
+  }
+  let at = $pos.before(1);
+  for (let depth = $pos.depth; depth >= 2; depth--) {
+    if (LIST_ITEM_TYPES.has($pos.node(depth).type.name) && LIST_TYPES.has($pos.node(depth - 1).type.name)) {
+      at = $pos.before(depth);
+      break;
+    }
+  }
+  const dom = editor.view.nodeDOM(at);
+  const anchor = blockAnchorAt(doc, at);
+  if (!(dom instanceof HTMLElement) || !anchor) return null;
+  const top = editor.view.nodeDOM($pos.before(1));
+  // The list's first item shares its first line, where the list's badge is.
+  const onBadgeLine = at === $pos.before(1) || at === $pos.before(1) + 1;
+  return {
+    dom,
+    spot: { anchor, badgeHost: onBadgeLine && top instanceof HTMLElement ? top : null },
+  };
+}
 
 /** The `+` and the handle side by side, in pixels: two buttons of the same
     size, whose icons keep their own sizes. */
@@ -211,7 +252,7 @@ export function BlockGutter({
   // the right margin too. A block that already has comments shows its count
   // badge there instead, which opens its thread.
   const commentButton = useRef<HTMLButtonElement>(null);
-  const commentTarget = useRef<Node | null>(null);
+  const commentTarget = useRef<PageCommentAnchor | null>(null);
   // While the comment button is hovered, its block is painted as if it were
   // selected, so the button says which block it comments on. An overlay in
   // the same wrapper, not a class on the block: ProseMirror owns that DOM.
@@ -219,28 +260,31 @@ export function BlockGutter({
   const [commentHost, setCommentHost] = useState<HTMLElement | null>(null);
   // The last placement asked for, replayed once the button is mounted: the
   // first hover finds the host, and the button only exists after it.
-  const lastComment = useRef<[HTMLElement | null, Node | null]>([null, null]);
+  const lastComment = useRef<[HTMLElement | null, CommentSpot | null]>([null, null]);
   const placeComment = useCallback(
-    (dom: HTMLElement | null, node: Node | null) => {
+    (dom: HTMLElement | null, spot: CommentSpot | null) => {
       const button = commentButton.current;
       const handle = gutter.current?.parentElement;
       if (!onComment) return;
-      lastComment.current = [dom, node];
+      lastComment.current = [dom, spot];
       if (!commentHost && handle?.parentElement) setCommentHost(handle.parentElement);
       if (!button) return;
       const parent = handle?.offsetParent;
+      // A commented block shows its badge where the button would stand. A
+      // list item stands there only when it is its list's first line.
+      const badgeHost = spot?.badgeHost ?? null;
       const commented =
-        !!dom &&
-        (dom.classList.contains(COMMENTED_BLOCK_CLASS) ||
-          styledBox(dom).classList.contains(COMMENTED_BLOCK_CLASS));
+        !!badgeHost &&
+        (badgeHost.classList.contains(COMMENTED_BLOCK_CLASS) ||
+          styledBox(badgeHost).classList.contains(COMMENTED_BLOCK_CLASS));
       const preview = commentPreview.current;
-      if (!dom || !node || commented || !(parent instanceof HTMLElement)) {
+      if (!dom || !spot || commented || !(parent instanceof HTMLElement)) {
         commentTarget.current = null;
         button.dataset.shown = "false";
         if (preview) preview.dataset.shown = "false";
         return;
       }
-      commentTarget.current = node;
+      commentTarget.current = spot.anchor;
       const block = dom.getBoundingClientRect();
       const frame = parent.getBoundingClientRect();
       if (preview) {
@@ -308,11 +352,8 @@ export function BlockGutter({
       }
       const hit = editor.view.posAtCoords({ left: Math.min(Math.max(x, left + 2), right - 2), top: y });
       if (!hit) return placeComment(null, null);
-      const $pos = editor.state.doc.resolve(hit.inside >= 0 ? hit.inside : hit.pos);
-      const node = $pos.depth >= 1 ? $pos.node(1) : $pos.nodeAfter;
-      const before = $pos.depth >= 1 ? $pos.before(1) : $pos.pos;
-      const blockDom = node ? editor.view.nodeDOM(before) : null;
-      placeComment(blockDom instanceof HTMLElement ? blockDom : null, node ?? null);
+      const spot = commentSpotAt(editor, hit.inside >= 0 ? hit.inside : hit.pos);
+      placeComment(spot?.dom ?? null, spot?.spot ?? null);
     };
     const onLeave = () => {
       const root = editor.isDestroyed ? null : editor.view.dom.closest<HTMLElement>(".page-editor");
@@ -557,8 +598,8 @@ export function BlockGutter({
                   className={cn(BUTTON, "size-6")}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => {
-                    const blockId = commentTarget.current?.attrs?.[PAGE_BLOCK_ID_ATTRIBUTE];
-                    if (typeof blockId === "string" && blockId) onComment({ blockId, startNew: true });
+                    const anchor = commentTarget.current;
+                    if (anchor) onComment({ ...anchor, startNew: true });
                   }}
                 >
                   <HugeiconsIcon icon={MessageAdd01Icon} className="size-5" />

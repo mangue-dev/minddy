@@ -643,7 +643,7 @@
     "type": "function",
     "function": {
       "name": "list_views",
-      "description": "List the saved views of the ISSUE BOARD (the kanban of issues), never the views of a database page — those are list_page_database_views. Lists the saved kanban views that project_id selects — that project's views for a project id, the user's personal cross-project views for null — with their id, name, kind, shared, filters, sort, display. Call it BEFORE update_view: the `filters` argument of update_view replaces the whole config, so you must read the current one and resend every key you want to keep. kind 'my' is the user's system view (its name is localized — \"My issues\" in English, \"Mes tickets\" in French): its name and its assignee filter (locked to [\"@me\"], the dynamic 'assigned to me' value) can never change, and it cannot be deleted — other filters/sort/display remain editable.",
+      "description": "List the saved views of the ISSUE BOARD (the kanban of issues), never the views of a database page — those are list_page_database_views. Lists the saved kanban views that project_id selects — that project's views for a project id, or for null the cross-project My issues board, whose only view is the user's kind 'my' system view — with their id, name, kind, shared, filters, sort, display. Call it BEFORE update_view: the `filters` argument of update_view replaces the whole config, so you must read the current one and resend every key you want to keep. kind 'my' is the user's system view (its name is localized — \"My issues\" in English, \"Mes tickets\" in French): its name and its assignee filter (locked to [\"@me\"], the dynamic 'assigned to me' value) can never change, and it cannot be deleted — other filters/sort/display remain editable.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -652,7 +652,7 @@
               "string",
               "null"
             ],
-            "description": "Explicit project ID, or null for the user's personal cross-project views."
+            "description": "Explicit project ID, or null for the user's cross-project My issues view."
           }
         },
         "required": [
@@ -2910,7 +2910,7 @@
     "type": "function",
     "function": {
       "name": "create_view",
-      "description": "Create a saved view of the ISSUE BOARD (the kanban of issues). Never use it for a database page: when the user is on a database page, or asks for a view of a database, table or tracker, use update_page_database_views operation=create instead. With a project id it is shared with the whole project; with project_id null it is your personal CROSS-PROJECT view (spanning every project). The kanban ALWAYS groups by status — a view only filters, sorts and optionally hides done issues. STRICT ID RULE: filter values are IDS or enum values, never names or free text — resolve member/category/objective/integration names through list_members / list_categories / list_objectives / list_integrations (or list_global_filter_options for a cross-project view) BEFORE calling, and copy status/priority/effort verbatim from their enums. null inside effort/assignee/objective/integration means 'effort not set'/'unassigned'/'no objective'/'not from an integration'; '@me' inside assignee means 'assigned to the viewing user' (dynamic). Omitting a filter key means 'do not filter on it' — a view with NO filters shows everything. On the global view, filters.project (project ids from list_projects) narrows it to a subset of projects.",
+      "description": "Create a saved view of the ISSUE BOARD (the kanban of issues). Never use it for a database page: when the user is on a database page, or asks for a view of a database, table or tracker, use update_page_database_views operation=create instead. It needs a project id and is shared with the whole project. The cross-project My issues board (project_id null) has no views of its own: there, change the filters of its kind 'my' view with update_view instead. The kanban ALWAYS groups by status — a view only filters, sorts and optionally hides done issues. STRICT ID RULE: filter values are IDS or enum values, never names or free text — resolve member/category/objective/integration names through list_members / list_categories / list_objectives / list_integrations (or list_global_filter_options for a cross-project view) BEFORE calling, and copy status/priority/effort verbatim from their enums. null inside effort/assignee/objective/integration means 'effort not set'/'unassigned'/'no objective'/'not from an integration'; '@me' inside assignee means 'assigned to the viewing user' (dynamic). Omitting a filter key means 'do not filter on it' — a view with NO filters shows everything. On the global view, filters.project (project ids from list_projects) narrows it to a subset of projects.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2919,7 +2919,7 @@
               "string",
               "null"
             ],
-            "description": "Explicit project ID, or null for the user's personal cross-project views."
+            "description": "Explicit project ID, or null for the user's cross-project My issues view."
           },
           "name": {
             "type": "string",
@@ -3078,7 +3078,7 @@
               "string",
               "null"
             ],
-            "description": "Explicit project ID, or null for the user's personal cross-project views."
+            "description": "Explicit project ID, or null for the user's cross-project My issues view."
           },
           "view_id": {
             "type": "string",

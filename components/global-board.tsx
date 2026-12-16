@@ -65,13 +65,14 @@ import { PageScroll } from "@/components/page-scroll";
 const IssueSidePanel = dynamic(() => loadIssueSidePanel().then((m) => m.IssueSidePanel), { ssr: false });
 
 /**
- * The cross-project “All tickets” board (MIN-29). A real kanban: issues
- * from every project are grouped by status, each card is a fully interactive
- * project card (drag to change status, inline pickers, origin project chip),
- * and clicking one opens the full side panel in place — using that issue's own
- * project context (members/categories/objectives). Views are DB-backed like a
- * project board's, but global (project_id NULL) and always personal — including
- * the "My issues" system view.
+ * The cross-project “My issues” board (MIN-29, MIN-1154). A real kanban:
+ * issues from every project are grouped by status, each card is a fully
+ * interactive project card (drag to change status, inline pickers, origin
+ * project chip), and clicking one opens the full side panel in place — using
+ * that issue's own project context (members/categories/objectives). It keeps
+ * two tabs: the personal "My issues" system view (project_id NULL, its
+ * assignee locked to the viewer, its other filters editable and saved) and
+ * the cycle. Custom views are created on project boards only.
  */
 function GlobalBoardInner() {
   const t = useTranslations("GlobalBoard");
@@ -151,8 +152,6 @@ function GlobalBoardInner() {
     selectView,
     createViewAndSelect,
     saveActiveView,
-    renameView,
-    deleteView,
   } = useBoardViews(
     { kind: "global" },
     { viewParam, onViewParamConsumed: consumeViewParam }
@@ -166,7 +165,7 @@ function GlobalBoardInner() {
   // What the board shows: switching it lands the cards in place (no flight).
   const layoutScope = useMemo(() => JSON.stringify([activeViewId, config]), [activeViewId, config]);
 
-  const { panel, handleCreateView, handleAskAI } = useBoardScreen({
+  const { panel, handleAskAI } = useBoardScreen({
     projectId: null,
     activeView,
     createViewAndSelect,
@@ -440,10 +439,7 @@ function GlobalBoardInner() {
           projects={listedProjects}
           groupFacetsByName
           dirty={cycleMode ? false : dirty}
-          onCreateView={handleCreateView}
           onUpdateActiveView={saveActiveView}
-          onRenameView={renameView}
-          onDeleteView={deleteView}
           withNumo
           withShare={false}
           onAskAI={handleAskAI}

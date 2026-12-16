@@ -664,10 +664,13 @@ export function BoardToolbar({
       across projects into one flat cross-project list. */
   groupFacetsByName?: boolean;
   dirty: boolean;
-  onCreateView: (name: string, description?: string) => Promise<void>;
+  /** Absent on a board without views of one's own: the /all board keeps the
+      "My issues" system view and the cycle only (MIN-1154), so it offers no
+      new view, no "save as", no rename and no delete. */
+  onCreateView?: (name: string, description?: string) => Promise<void>;
   onUpdateActiveView: () => Promise<void>;
-  onRenameView: (view: View, name: string) => Promise<void>;
-  onDeleteView: (view: View) => Promise<void>;
+  onRenameView?: (view: View, name: string) => Promise<void>;
+  onDeleteView?: (view: View) => Promise<void>;
   /** The AI affordances (filters input, new-view dialog) are project-scoped —
       the global board hides them. */
   withNumo?: boolean;
@@ -733,6 +736,7 @@ export function BoardToolbar({
   // The system view is neither renamable, nor deletable, nor unlockable.
   const isSystem = activeView?.kind === "my";
   const customCount = views.filter((v) => v.kind !== "my").length;
+  const manageViews = Boolean(onCreateView);
   const openViewInNewTab = useCallback(
     (view: View | null) => {
       const href = viewHref(view);
@@ -835,13 +839,13 @@ export function BoardToolbar({
         icon: <HugeiconsIcon icon={LinkSquare01Icon} className="size-4" />,
         onSelect: () => openViewInNewTab(view),
       }]),
-      {
+      ...(manageViews ? [{
         id: "rename",
         label: t("renameView"),
         icon: <HugeiconsIcon icon={Edit04Icon} className="size-4" />,
         disabled: !editable,
         onSelect: () => view && setRenameTarget(view),
-      },
+      }] : []),
     ];
     if (withShare) {
       actions.push({
@@ -852,7 +856,7 @@ export function BoardToolbar({
         onSelect: () => view && setShareTarget(view),
       });
     }
-    actions.push({
+    if (manageViews) actions.push({
       id: "delete",
       label: t("deleteView"),
       icon: <HugeiconsIcon icon={Delete02Icon} className="size-4" />,
@@ -863,7 +867,7 @@ export function BoardToolbar({
       onSelect: () => view && setDeleteTarget(view),
     });
     return actions;
-  }, [viewMenu, withShare, customCount, t, tActions, openViewInNewTab, mobile]);
+  }, [viewMenu, withShare, customCount, t, tActions, openViewInNewTab, mobile, manageViews]);
 
   // "Share" sits just before the view's menu, as it does before a page's.
   const viewLinkShare =
@@ -897,7 +901,7 @@ export function BoardToolbar({
             stays fixed at the end. */}
         <div className="flex min-w-0 flex-1 items-center gap-1 app-desktop:hidden">
           <SearchSelect
-            menuActions={[{ id: "create-view", label: t("newView"), icon: <HugeiconsIcon icon={Add01Icon} className="size-4" />, onSelect: () => setCreateOpen(true), inSearchRow: true }]}
+            menuActions={manageViews ? [{ id: "create-view", label: t("newView"), icon: <HugeiconsIcon icon={Add01Icon} className="size-4" />, onSelect: () => setCreateOpen(true), inSearchRow: true }] : []}
             value={cycleTab?.active ? CYCLE_TAB_KEY : activeViewId}
             onChange={(id) => { if (id === CYCLE_TAB_KEY) cycleTab?.onSelect(); else if (id) onSelectView(id); }}
             options={tabKeys.flatMap((key) => {
@@ -1009,25 +1013,33 @@ export function BoardToolbar({
               ) : null}
             </DragOverlay>
           </DndContext>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("newView")}
-                onClick={() => setCreateOpen(true)}
-              >
-                <HugeiconsIcon icon={Add01Icon} />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{t("newView")}</TooltipContent>
-          </Tooltip>
+          {manageViews && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t("newView")}
+                  onClick={() => setCreateOpen(true)}
+                >
+                  <HugeiconsIcon icon={Add01Icon} />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t("newView")}</TooltipContent>
+            </Tooltip>
+          )}
         </div>
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           {rightControls ?? (
             <>
-          {dirty && activeView && (
+          {dirty && activeView && !manageViews && (
+            <Button size="sm" onClick={() => void onUpdateActiveView()}>
+              <HugeiconsIcon icon={FloppyDiskIcon} />
+              {tc("save")}
+            </Button>
+          )}
+          {dirty && activeView && manageViews && (
             <SplitButton
               size="sm"
               onClick={() => void onUpdateActiveView()}
@@ -1043,7 +1055,7 @@ export function BoardToolbar({
               {tc("save")}
             </SplitButton>
           )}
-          {dirty && !activeView && (
+          {dirty && !activeView && manageViews && (
             <Button size="sm" onClick={() => setCreateOpen(true)}>
               <HugeiconsIcon icon={FloppyDiskIcon} />
               {t("saveAsView")}
@@ -1101,7 +1113,7 @@ export function BoardToolbar({
                 </DropdownMenuItem>
               )}
               {activeView && !mobile && (!isSystem || menuShare) && <DropdownMenuSeparator />}
-              {!isSystem && (
+              {!isSystem && manageViews && (
                 <DropdownMenuItem
                   onSelect={() => activeView && setRenameTarget(activeView)}
                 >
@@ -1117,7 +1129,7 @@ export function BoardToolbar({
                   {t("shareView")}
                 </DropdownMenuItem>
               )}
-              {!isSystem && (
+              {!isSystem && manageViews && (
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
@@ -1144,7 +1156,7 @@ export function BoardToolbar({
         onOpenChange={setCreateOpen}
         title={t("newView")}
         initialName=""
-        onSubmit={onCreateView}
+        onSubmit={(name, description) => onCreateView ? onCreateView(name, description) : Promise.resolve()}
         withDescription={withNumo}
         submitLabel={withNumo ? tc("continue") : undefined}
       />
@@ -1153,7 +1165,7 @@ export function BoardToolbar({
         onOpenChange={setSaveAsOpen}
         title={t("saveAsNewView")}
         initialName=""
-        onSubmit={(name) => onCreateView(name)}
+        onSubmit={(name) => onCreateView ? onCreateView(name) : Promise.resolve()}
       />
       <ViewNameDialog
         open={renameTarget !== null}
@@ -1163,7 +1175,7 @@ export function BoardToolbar({
         title={t("renameViewTitle")}
         initialName={renameTarget?.name ?? ""}
         onSubmit={(name) =>
-          renameTarget ? onRenameView(renameTarget, name) : Promise.resolve()
+          renameTarget && onRenameView ? onRenameView(renameTarget, name) : Promise.resolve()
         }
       />
       <ConfirmDeleteDialog
@@ -1180,7 +1192,7 @@ export function BoardToolbar({
           if (!deleteTarget) return;
           const target = deleteTarget;
           try {
-            await onDeleteView(target);
+            await onDeleteView?.(target);
             setDeleteTarget(null);
           } catch {
             // The handler owns the error toast and keeps the dialog open.
