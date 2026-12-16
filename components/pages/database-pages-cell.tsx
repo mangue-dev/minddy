@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { File02Icon } from "@hugeicons/core-free-icons";
 import { AppIcon } from "@/components/icon";
+import { PageIconGlyph } from "@/components/page-icon";
 import { SearchMultiSelect, SearchSelect, type PickerOption } from "@/components/search-select";
 import { Button } from "@/components/ui/button";
 import { useMentionSources } from "@/lib/use-mention-sources";
@@ -60,9 +61,11 @@ function usePageOptions(
         value: page.id,
         label: page.title.trim() || tPages("untitled"),
         keywords: project ? [project] : undefined,
-        icon: page.icon
-          ? <span className="flex size-4 items-center justify-center text-sm leading-none" aria-hidden>{page.icon}</span>
-          : <AppIcon icon={File02Icon} className="size-4 text-muted-foreground" />,
+        icon: (
+          <span className="flex size-4 items-center justify-center text-sm leading-none" aria-hidden>
+            <PageIconGlyph icon={page.icon} className="size-4" fallback={<AppIcon icon={File02Icon} className="size-4 text-muted-foreground" />} />
+          </span>
+        ),
         labelNode: (
           <span className="flex min-w-0 items-baseline gap-1.5">
             <span className="truncate">{page.title.trim() || tPages("untitled")}</span>
