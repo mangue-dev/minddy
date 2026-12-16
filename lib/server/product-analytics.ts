@@ -6,8 +6,9 @@ import { captureServerEvent } from "./posthog";
 /**
  * Server analytics of the writes that have no browser event to rely on
  * (MIN-1189): comments and pages, from the app, MCP and Numo alike. Like
- * `issue_created_server`, they count whatever the browser's cookie choice and
- * carry metadata only: never a title, a body or a file name.
+ * `issue_created_server`, they carry metadata only (never a title, a body or
+ * a file name), and a `web` write is dropped when the device declined
+ * analytics.
  */
 
 interface Provenance {

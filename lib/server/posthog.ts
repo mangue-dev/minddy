@@ -1,5 +1,6 @@
 import "server-only";
 import { after } from "next/server";
+import { cookies } from "next/headers";
 import { PostHog } from "posthog-node";
 import {
   ALLOWED_SERVER_ANALYTICS_EVENTS,
@@ -13,16 +14,18 @@ import {
 } from "@/lib/analytics-sanitize";
 import { shouldSendServerAnalytics } from "@/lib/analytics-localhost";
 import { afterOrNow } from "@/lib/server/after-safe";
+import { ANALYTICS_DECLINED_COOKIE } from "@/lib/cookie-consent";
 
 /**
  * PostHog events emitted by the SERVER (MIN-78).
  *
- * Why double the client: these events are AUTHORITY. They leave
- * whatever the browser's cookie consent (legal basis = legitimate interest
- * on non-identifying data on the device side: no cookie is
- * placed, the `distinctId` is the account id), and above all they exist where there
- * is no browser at all — MCP, agent code, Stripe/GitHub webhooks,
- * crons. This is the only way to accurately count the tickets created when half of them are created by an agent.
+ * Why double the client: these events exist where there is no browser at
+ * all (MCP, agent code, Stripe/GitHub webhooks, crons) and do not depend on
+ * a blocker (legal basis = legitimate interest on non-identifying data: no
+ * cookie is placed, the `distinctId` is the account id). This is the only way
+ * to count the tickets created when half of them are created by an agent.
+ * A write by a person in the app (`source: web`) is the exception: it is
+ * dropped when their device declined analytics (`captureWebEvent`).
  *
  * Never put PII or free text in `properties`: same rules as
  * the customer catalog (counters, booleans, enums, ids, slices).
@@ -161,6 +164,10 @@ function enqueueServerEvent({
  */
 export function captureServerEvent(event: ServerEvent): void {
   try {
+    if (event.properties?.source === "web") {
+      captureWebEvent(event);
+      return;
+    }
     const posthog = enqueueServerEvent(event);
     if (!posthog) return;
     after(async () => {
@@ -172,6 +179,31 @@ export function captureServerEvent(event: ServerEvent): void {
     });
   } catch {
     // `after()` out of request context, or client in error: we ignore.
+  }
+}
+
+/**
+ * A write made by a person in the app (`source: web`) is not counted when
+ * their device declined analytics (MIN-1189): the browser mirrors that
+ * refusal in `ANALYTICS_DECLINED_COOKIE`. MCP, Numo, API, forge and system
+ * writes have no browser to ask and keep counting, as the privacy policy
+ * says. The cookie is read after the response, so the request waits on
+ * nothing; a cookie that cannot be read counts as a refusal.
+ */
+function captureWebEvent(event: ServerEvent): void {
+  if (!getServerPostHog()) return;
+  after(async () => {
+    if (await deviceDeclinedAnalytics()) return;
+    const posthog = enqueueServerEvent(event);
+    if (posthog) await posthog.flush().catch(() => undefined);
+  });
+}
+
+export async function deviceDeclinedAnalytics(): Promise<boolean> {
+  try {
+    return (await cookies()).get(ANALYTICS_DECLINED_COOKIE)?.value === "1";
+  } catch {
+    return true;
   }
 }
 

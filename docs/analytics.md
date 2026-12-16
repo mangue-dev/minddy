@@ -36,8 +36,8 @@ people, and historical inflated identities cannot be repaired by this rollout.
 The server sends its own closed catalog, `SERVER_ANALYTICS_EVENT_NAMES` in
 `lib/analytics-events.ts`, through `lib/server/posthog.ts`. These events do not
 depend on the browser: they cover writes from MCP clients, Numo, the public API,
-webhooks and scheduled jobs, and still count when a person declines analytics
-cookies or uses a blocker. They set no cookie and carry metadata only (enums,
+webhooks and scheduled jobs, and still count when a person uses a blocker. They
+set no cookie and carry metadata only (enums,
 counters, booleans, record ids), never a title, a body, a file name or a key
 name. The distinct id is the Supabase user id, the id the browser identifies
 with after acceptance, so a retention query can mix both kinds.
@@ -45,6 +45,14 @@ with after acceptance, so a retention query can mix both kinds.
 Product writes carry a `source` property, resolved by
 `lib/server/analytics-source.ts`: `web` (the app, including the desktop and
 mobile shells), `mcp`, `numo`, `integration` (`/api/v1`), `forge` or `system`.
+
+A `web` write is not sent when the device declined analytics. The browser
+mirrors a refusal in the strictly necessary cookie `minddy-analytics-declined`
+(`mirrorAnalyticsRefusal` in `lib/cookie-consent.ts`, on every load and on each
+choice), and `captureServerEvent` reads it after the response and drops the
+event. An accepted or undecided device has no such cookie. Writes from the
+other sources have no browser to ask and keep counting, as the privacy policy
+states. Account events such as `user_signed_up` are outside this rule.
 
 | Event | Sent when |
 | --- | --- |

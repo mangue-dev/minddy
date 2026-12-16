@@ -11,6 +11,18 @@ vi.mock("next/server", () => ({
   after: vi.fn((callback: () => unknown) => void callback()),
 }));
 
+const cookieMock = vi.hoisted(() => ({
+  read: vi.fn<() => Promise<{ get: (name: string) => { value: string } | undefined }>>(),
+}));
+
+vi.mock("next/headers", () => ({
+  cookies: () => cookieMock.read(),
+}));
+
+function cookieJar(values: Record<string, string>) {
+  return { get: (name: string) => (name in values ? { value: values[name] } : undefined) };
+}
+
 vi.mock("posthog-node", () => ({
   PostHog: class {
     capture = posthogMock.capture;
@@ -31,6 +43,7 @@ describe("server PostHog", () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("POSTHOG_API_KEY", "server-key");
     vi.stubEnv("POSTHOG_HOST", "https://analytics.example.test");
+    cookieMock.read.mockResolvedValue(cookieJar({}));
   });
 
   it("initializes no client without a complete key/host pair", async () => {
@@ -117,6 +130,54 @@ describe("server PostHog", () => {
         $process_person_profile: false,
       },
       groups: { project: "project-1" },
+    });
+  });
+
+  describe("a write made in the app (MIN-1189)", () => {
+    const webEvent = {
+      distinctId: "user-1",
+      event: "project_created_server" as const,
+      properties: { source: "web", project_id: "project-1" },
+    };
+
+    it("is sent when the device has not declined analytics", async () => {
+      const { captureServerEvent } = await import("./posthog");
+
+      captureServerEvent(webEvent);
+
+      await vi.waitFor(() => expect(posthogMock.capture).toHaveBeenCalledTimes(1));
+      expect(posthogMock.flush).toHaveBeenCalled();
+    });
+
+    it("is dropped when the device declined analytics", async () => {
+      cookieMock.read.mockResolvedValue(cookieJar({ "minddy-analytics-declined": "1" }));
+      const { captureServerEvent } = await import("./posthog");
+
+      captureServerEvent(webEvent);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(cookieMock.read).toHaveBeenCalled();
+      expect(posthogMock.capture).not.toHaveBeenCalled();
+    });
+
+    it("is dropped when the cookies cannot be read", async () => {
+      cookieMock.read.mockRejectedValue(new Error("outside a request"));
+      const { captureServerEvent } = await import("./posthog");
+
+      captureServerEvent(webEvent);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(posthogMock.capture).not.toHaveBeenCalled();
+    });
+
+    it("leaves writes from other sources counted on a declined device", async () => {
+      cookieMock.read.mockResolvedValue(cookieJar({ "minddy-analytics-declined": "1" }));
+      const { captureServerEvent } = await import("./posthog");
+
+      captureServerEvent({ ...webEvent, properties: { source: "mcp", project_id: "project-1" } });
+
+      expect(posthogMock.capture).toHaveBeenCalledTimes(1);
+      expect(cookieMock.read).not.toHaveBeenCalled();
     });
   });
 

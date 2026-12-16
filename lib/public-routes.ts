@@ -510,7 +510,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/cookies",
     },
     namespace: "Cookies",
-    lastModified: "2026-11-17",
+    lastModified: "2026-12-16",
     priority: 0.3,
   },
 ] as const satisfies ReadonlyArray<PublicRoute>;

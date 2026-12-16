@@ -195,8 +195,8 @@ export async function POST(request: NextRequest) {
     ),
   });
 
-  // Server analytics (MIN-1189): counted whatever the browser's consent, like
-  // the issues of the project. Metadata only, never the name.
+  // Server analytics (MIN-1189): metadata only, never the name. Dropped when
+  // this device declined analytics, like any `web` write.
   captureServerEvent({
     distinctId: auth.user.id,
     event: "project_created_server",

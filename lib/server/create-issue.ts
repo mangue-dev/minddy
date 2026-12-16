@@ -771,11 +771,11 @@ export async function createIssueForProject({
     });
   }
 
-  // Server Analytics (MIN-78). It is the counting that GIVES AUTHORITY: it does not
-  // depends neither on cookie consent nor on a browser — but a good part
-  // minddy tickets arise from an MCP agent, Numo or an integration,
-  // where there is no one in front of a screen. `source` is the dimension that
-  // allows you to answer “who really creates the tickets?” ".
+  // Server analytics (MIN-78): it does not depend on a browser, and a good
+  // part of minddy's issues come from an MCP agent, Numo or an integration,
+  // with no one in front of a screen. `source` answers "who really creates
+  // the issues?". A `web` write is dropped when the device declined
+  // analytics (MIN-1189, lib/server/posthog.ts).
   captureServerEvent({
     distinctId: actorId ?? `integration:${integrationId ?? "unknown"}`,
     event: "issue_created_server",
