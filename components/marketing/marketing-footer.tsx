@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { MinddyLogo } from "@/components/minddy-logo";
 import { CopyButton } from "@/components/marketing/copy-button";
 import { localizedHref } from "@/lib/locale-href";
+import { APP_STORE_URL, MICROSOFT_STORE_URL } from "@/lib/desktop/install-prompt";
 import { ENV_LOGO_TINT, getAppEnv, signupHref } from "@/lib/env";
 import type { Locale } from "@/i18n/config";
 import type { MessageKey } from "@/lib/i18n-keys";
@@ -44,6 +45,10 @@ const COLUMNS: ReadonlyArray<FooterColumn> = [
       { href: "/#scratchpad", labelKey: "footerScratchpad" },
       { href: "/#feedback", labelKey: "footerFeedback" },
       { href: "/download", labelKey: "footerDownload" },
+      // The store listings themselves (MIN-1177): official profiles that
+      // engines tie to the site, with the hub above for every platform.
+      { href: APP_STORE_URL, labelKey: "footerAppStore", external: true },
+      { href: MICROSOFT_STORE_URL, labelKey: "footerMicrosoftStore", external: true },
       { href: "/pricing", labelKey: "navPricing" },
     ],
   },
@@ -62,6 +67,8 @@ const COLUMNS: ReadonlyArray<FooterColumn> = [
       { href: "/self-hosting", labelKey: "navMenu_selfHosting_title" },
       { href: MINDDY_REPOSITORY_URL, labelKey: "footerRepository", external: true },
       { href: "/changelog", labelKey: "footerChangelog" },
+      // English only (lib/blog.ts): the other catalogs say so in the label.
+      { href: "/blog", labelKey: "footerBlog" },
       // Comparisons (MIN-93). They are NOWHERE else in the
       // navigation: without these links, each page would only have the sitemap
       // to be discovered, and an internal link is worth more than a line of XML.

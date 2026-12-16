@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { PUBLIC_ROUTES, publicRouteVariants } from "@/lib/public-routes";
 import { publicMarkdownPath, resolvePublicMarkdownDelivery } from "@/lib/public-markdown-delivery";
+import { BLOG_PATHS } from "@/lib/blog";
 
 vi.mock("@supabase/ssr", () => ({
   createServerClient: () => { throw new Error("Markdown must not read a session"); },
@@ -50,6 +51,21 @@ describe("public site Markdown delivery", () => {
       expect(response.headers.get("Vary")).toContain("Accept");
     },
   );
+
+  it("serves the English blog as HTML or Markdown without a session or a locale (MIN-1177)", async () => {
+    vi.stubEnv("MINDDY_PUBLIC_SUPABASE_URL", "");
+    for (const path of BLOG_PATHS) {
+      for (const input of [request(`${path}.md`), request(path, "text/markdown")]) {
+        const response = await proxy(input);
+        expect(response.headers.get("location"), path).toBeNull();
+        expect(new URL(response.headers.get("x-middleware-rewrite")!).pathname).toBe("/md/blog");
+      }
+      const html = await proxy(request(path, "text/html"));
+      expect(html.headers.get("location"), path).toBeNull();
+      expect(html.headers.get("Link")).toContain(`<${path}.md>; rel="alternate"; type="text/markdown"`);
+    }
+    expect((await proxy(request("/blog/unknown-article"))).headers.get("Link") ?? "").not.toContain("/blog/unknown-article.md");
+  });
 
   it.each(["/home.md", "/api/issues.md", "/p/token.md", "/share/token.md", "/f/token.md", "/pricing/unknown.md", "/fr/pricing.md", "/pricing.md.md"])(
     "does not export unregistered or tokenized URL %s", path => {

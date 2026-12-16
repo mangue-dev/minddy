@@ -8,6 +8,7 @@ import { MCP_ENDPOINT, SITE_URL } from "@/lib/site";
 import { MINDDY_REPOSITORY_URL } from "@/lib/brand-constants";
 import { COMPARISONS } from "@/lib/comparisons";
 import { TOOL_LISTS } from "@/lib/tool-lists";
+import { BLOG_ARTICLES, BLOG_ROOT, blogArticlePath } from "@/lib/blog";
 import { MCP_CLIENT_PAGES } from "@/lib/mcp-client-pages";
 import { getMcpAgent } from "@/lib/mcp-agents";
 import { publicPathForLocale, routeByKey, type PublicRouteKey } from "@/lib/public-routes";
@@ -69,6 +70,10 @@ ${COMPARISONS.map((comparison) => `- [minddy vs ${comparison.name}](${pageUrl(co
 Lists of several tools for one question, with a source for each fact:
 
 ${TOOL_LISTS.map((list) => `- ${pageUrl(list.routeKey)}`).join("\n")}
+
+Answers to developers' questions, in English, from the blog (${SITE_URL}${BLOG_ROOT}):
+
+${BLOG_ARTICLES.map((article) => `- [${article.title}](${SITE_URL}${blogArticlePath(article.slug)}.md)`).join("\n")}
 
 ## Connecting
 

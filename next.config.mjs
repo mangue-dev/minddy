@@ -473,7 +473,7 @@ const nextConfig = {
    */
   outputFileTracingIncludes: {
     "/api/**": ["content/knowledge/**"],
-    "/**": [".pages-md/**", "content/changelog/releases/*.json", "content/documentation/**/*.md"],
+    "/**": [".pages-md/**", "content/changelog/releases/*.json", "content/documentation/**/*.md", "content/blog/*.md"],
   },
   // Bridge Vercel's server-only VERCEL_ENV into a public var so client
   // components (e.g. the sidebar env badge) can tell prod/preview/local apart.
@@ -684,6 +684,9 @@ const nextConfig = {
         // One page per changelog version (MIN-1136). The pattern keeps the
         // feed routes next to them (`rss.xml`, `rss.css`) out of the match.
         ...CHANGELOG_ROOTS.map(root => `${root}/:version(\\d+\\.\\d+\\.\\d+)`),
+        // The English blog (MIN-1177, lib/blog.ts).
+        "/blog",
+        "/blog/:slug",
       ].map((source) => ({
         source,
         has: [{ type: "host", value: PRIMARY_HOST_PATTERN }],

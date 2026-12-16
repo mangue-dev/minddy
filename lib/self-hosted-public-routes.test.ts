@@ -25,6 +25,8 @@ describe("selfHostedPublicRedirect (MIN-1158)", () => {
     expect(selfHostedPublicRedirect("/terms")).toBe("https://www.minddy.app/terms");
     expect(selfHostedPublicRedirect("/index.md")).toBe("https://www.minddy.app/index.md");
     expect(selfHostedPublicRedirect("/pricing.md")).toBe("https://www.minddy.app/pricing.md");
+    expect(selfHostedPublicRedirect("/blog")).toBe("https://www.minddy.app/blog");
+    expect(selfHostedPublicRedirect("/blog/is-github-issues-enough.md")).toBe("https://www.minddy.app/blog/is-github-issues-enough.md");
   });
 
   it("covers every registered public page except the documentation", () => {
