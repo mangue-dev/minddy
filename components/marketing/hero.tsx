@@ -32,7 +32,7 @@ export async function Hero() {
     newIssue: tNav("newIssue"),
     pages: tNav("pages"),
     home: tNav("home"),
-    allIssues: tNav("allIssues"),
+    allIssues: tNav("myIssues"),
     codeReview: tNav("pullRequests"),
     newProject: tNav("newProject"),
     // The figure's members live in a client module: the greeting comes in two

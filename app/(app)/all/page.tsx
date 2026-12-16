@@ -1,7 +1,7 @@
 "use client";
 
-// "All tickets" — every issue across every project (MIN-29), with the
-// same saved-views system as a project board (global, personal views).
+// "My issues" — the viewer's issues across every project (MIN-29), with the
+// cycle beside them (MIN-1154). The route keeps its /all address.
 import { GlobalBoard } from "@/components/global-board";
 
 export default function AllIssuesPage() {

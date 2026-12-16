@@ -163,7 +163,7 @@ interface PolicyTraits {
  * - `per_item`: no `project_id`, each item names its own project;
  * - `project`: a required `project_id`, resolved and capability-gated;
  * - `project_or_personal`: a project, or null for the user alone (MIN-982);
- * - `view`: a project's views, or null for the user's cross-project views.
+ * - `view`: a project's views, or null for the user's cross-project My issues view.
  */
 type NumoToolPolicy = PolicyTraits & (
   | { scope: "personal" | "view"; capability: "personal" | "personal_write" }

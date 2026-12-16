@@ -332,10 +332,10 @@ export function useShellCommandGroups({
           : []),
          {
           key: "go-all-global",
-          label: t("allIssues"),
+          label: t("myIssues"),
           icon: BOARD_ICON,
           href: "/all",
-          keys: ["G", "B"],
+          keys: ["G", "M"],
           entityType: "navigation",
           onSelect: () => router.push("/all"),
         },
