@@ -373,6 +373,8 @@ export const PRIVATE_API_NO_STORE_EXEMPT_PREFIXES = [
   "changelog",
   // A redirect to a public GitHub bot avatar, cached privately by the route.
   "forge-avatars",
+  // A link card (title, description, inline image), cached privately per reader.
+  "link-preview",
   "self-hosting/email-templates",
 ];
 

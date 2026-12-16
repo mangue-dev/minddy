@@ -366,3 +366,27 @@ describe("icône de projet", () => {
     expect(pinnedRequest).not.toHaveBeenCalled();
   });
 });
+
+// ── 5. Link preview card ────────────────────────────────────────────────────
+
+const { LinkCardUrlError, resolveLinkCard } = await import("./link-card");
+
+describe("link preview card", () => {
+  it("refuses the cloud metadata service without making a request", async () => {
+    await expect(resolveLinkCard(new URL(METADATA))).rejects.toBeInstanceOf(LinkCardUrlError);
+    expect(pinnedRequest).not.toHaveBeenCalled();
+  });
+
+  it("never requests a social image that points at the metadata service", async () => {
+    const { Readable } = await import("node:stream");
+    pinnedRequest.mockImplementation(async () => {
+      const stream = Readable.from([Buffer.from(
+        `<meta property="og:title" content="Post"><meta property="og:image" content="${METADATA}">`,
+      )]);
+      return { status: 200, headers: new Headers({ "content-type": "text/html" }), stream, destroy: () => stream.destroy() };
+    });
+    const card = await resolveLinkCard(new URL("https://example.com/post"));
+    expect(card).toMatchObject({ title: "Post", image: null });
+    expect(pinnedRequest).toHaveBeenCalledTimes(1);
+  });
+});
