@@ -13,11 +13,13 @@ import { scheduleHomeBriefRewrite } from "@/lib/server/numo/home-brief";
 import { getHomeBriefEntryIds, getLatestHomeBrief } from "@/lib/server/numo/home-brief-content";
 import {
   homeBriefCoverage,
+  homeBriefReadableRoutineIds,
   homeBriefRecordRefs,
   homeBriefRecordStates,
   homeBriefUsage,
   homeBriefUsageKey,
 } from "@/lib/server/numo/home-brief-prompt";
+import { routineLatestRuns } from "@/lib/server/numo/routine-latest-runs";
 import { getUsageForecast } from "@/lib/server/usage-analytics";
 import {
   isJournalUuid,
@@ -46,7 +48,10 @@ import { aiConsentRefusal } from "@/lib/server/ai-consent";
  * - an issue or pull request the word cites changed state, or the reader may
  *   no longer open it (MIN-1092): a ticket done, a pull request merged since.
  *   The word is outdated, Home shows none and a rewrite is scheduled. The
- *   states come from the mentions resolved for the pills, at no extra read.
+ *   states come from the mentions resolved for the pills, at no extra read;
+ * - a routine the word cites ran since, or its latest run cannot be read
+ *   (MIN-1156): the word may report a failure a later run settled. It is
+ *   outdated the same way. Only a word that cites a routine pays this read.
  *
  * `brief: null` also when background Numo is switched off or Numo has
  * written nothing yet (no AI configured, or no journal entry so far).
@@ -85,7 +90,12 @@ export async function GET(request: NextRequest) {
       listJournalEntryStates(service, userId, brief.journal_entry_ids),
       resolvedMentionsForReader(userId, wordMentionRefs(brief.content), service),
     ]);
-    const records = homeBriefRecordStates(homeBriefRecordRefs(brief.content), mentions);
+    // A routine the word cites is checked against its latest run (MIN-1156):
+    // a run since the word was written makes it outdated.
+    const refs = homeBriefRecordRefs(brief.content);
+    const routineIds = homeBriefReadableRoutineIds(refs, mentions);
+    const runs = routineIds.length ? await routineLatestRuns(service, routineIds) : null;
+    const records = homeBriefRecordStates(refs, mentions, runs);
     const coverage = homeBriefCoverage(brief, states, Date.now(), SETTLED_NEWS_TTL_MS, usageKey, records);
     const settled = Date.now() - Date.parse(brief.generated_at) > REWRITE_GRACE_MS;
     if (coverage !== "current" && coverage !== "empty" && settled) scheduleHomeBriefRewrite(userId);

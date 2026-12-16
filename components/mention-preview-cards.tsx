@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { AppIcon } from "@/components/icon";
 import { OptionBadge } from "@/components/pages/database-select-cell";
 import { TypedMentionText } from "@/components/typed-mention-chip";
+import { DatabaseCellText } from "@/components/pages/database-cell-text";
 import { PROPERTY_ICONS } from "@/components/pages/database-property-icons";
 import type { DatabasePropertyType } from "@/lib/page-databases";
 import { cn } from "@/lib/utils";
@@ -335,7 +336,7 @@ function DatabaseRows({ database }: { database: NonNullable<Extract<MentionPrevi
                         format.dateTime(new Date(cell.value.length === 10 ? `${cell.value}T00:00:00Z` : cell.value),
                           { dateStyle: "medium", ...(cell.value.length === 10 ? { timeZone: "UTC" } : {}) })
                       ) : (
-                        <span className="min-w-0 truncate">{cell.text}</span>
+                        <DatabaseCellText value={cell.text} plain />
                       )}
                     </span>
                   </td>

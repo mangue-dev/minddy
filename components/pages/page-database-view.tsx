@@ -1,5 +1,6 @@
 "use client";
 
+import { databaseTextSearchable } from "@/lib/database-text-mentions";
 import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
@@ -684,7 +685,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
       const text = [
         entry.title,
         ...schema.map((p) =>
-          databaseValueText(databasePropertyValue(entry, p), names, p),
+          databaseTextSearchable(databaseValueText(databasePropertyValue(entry, p), names, p)),
         ),
       ]
         .join(" ")

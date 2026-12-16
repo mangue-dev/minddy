@@ -9163,6 +9163,20 @@
     "storage": false
   },
   {
+    "file": "lib/server/numo/routine-latest-runs.ts",
+    "operation": "from",
+    "resource": "numo_routine_occurrences",
+    "line": 41,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/routine-latest-runs.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 53,
+    "storage": false
+  },
+  {
     "file": "lib/server/numo/start-intent.ts",
     "operation": "from",
     "resource": "conversations",

@@ -10,6 +10,7 @@ import {
   type DatabaseValue,
   type DatabaseView,
 } from "./page-databases";
+import { databaseTextSearchable } from "./database-text-mentions";
 import { weekdayRank, type WeekStartDay } from "./week-start";
 
 /**
@@ -191,7 +192,7 @@ function matchesCondition(value: DatabaseValue | undefined, property: DatabasePr
   if (operator === "not_empty") return !isEmpty(value);
   switch (property.type) {
     case "text": {
-      const text = typeof value === "string" ? value.toLocaleLowerCase() : "";
+      const text = typeof value === "string" ? databaseTextSearchable(value).toLocaleLowerCase() : "";
       const needle = target.toLocaleLowerCase();
       if (operator === "contains") return text.includes(needle);
       if (operator === "not_contains") return !text.includes(needle);

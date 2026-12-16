@@ -16,6 +16,7 @@ import {
   resolvePlatformApiKey,
 } from "@/lib/server/ai-runtime";
 import { DECISION_MODEL_CONFIG_KEY } from "@/lib/ai-model-config";
+import { DECISION_MODEL_TIMEOUT_MS, type DecisionModelFailure } from "@/lib/decision-engine";
 import { resolveConfiguredModel } from "@/lib/server/model-config";
 import { clamp01, type DecisionAnswer, type DecisionAnswers, type DecisionSpec } from "@/lib/server/decisions/types";
 import { aiDeclinedInBackground } from "@/lib/server/ai-consent";
@@ -50,11 +51,7 @@ import {
  * blindly, not even when the JSON happens to type-check.
  */
 
-/** Someone may be waiting in front of their screen: Jev's announced latency
- * is 70–500 ms, the ceiling absorbs a cold start without ever resembling a
- * retry window. The same budget applies to every decision model, and the
- * compatibility check refuses a model that cannot answer within it. */
-export const DECISION_MODEL_TIMEOUT_MS = 5_000;
+export { DECISION_MODEL_TIMEOUT_MS, type DecisionModelFailure };
 
 /** The decisions path, resolved from the configured base URL's origin —
  * `chatCompletionsUrl()` appends `/chat/completions` and must NOT be reused. */
@@ -431,19 +428,6 @@ function legendValue(entry: unknown): number | null {
   return null;
 }
 
-/** Why a decision-model call produced no usable answers. */
-export type DecisionModelFailure =
-  /** No OpenRouter key can carry the call (no BYOK, managed AI off). */
-  | "no_key"
-  /** The endpoint answered an error status (unknown model, refused body…). */
-  | "http"
-  /** No answer within `DECISION_MODEL_TIMEOUT_MS`. */
-  | "timeout"
-  /** The request never completed (DNS, TLS, reset). */
-  | "network"
-  /** An answer came back but failed the spec's strict validation. */
-  | "invalid_response";
-
 export type DecisionModelCall =
   | {
       ok: true;
@@ -451,7 +435,61 @@ export type DecisionModelCall =
       /** The versioned model that actually answered, as the endpoint reports it. */
       model: string;
     }
-  | { ok: false; reason: DecisionModelFailure; status?: number };
+  | {
+      ok: false;
+      reason: DecisionModelFailure;
+      status?: number;
+      /**
+       * What the failure says about itself, on one short line: the provider's
+       * error message for `http`, the parser's verdict for `invalid_response`
+       * (question keys and envelope keys, never the state or the answers).
+       * Only the compatibility check shows it, to the administrator (MIN-1192).
+       */
+      detail?: string;
+    };
+
+/** Room for a provider's sentence, not for a page of HTML. */
+const FAILURE_DETAIL_MAX_LENGTH = 200;
+
+/** One line, no control characters, capped. Empty text says nothing. */
+export function failureDetail(text: string): string | undefined {
+  const printable = Array.from(text, (char) => {
+    const code = char.codePointAt(0) ?? 0;
+    return code < 0x20 || code === 0x7f ? " " : char;
+  }).join("");
+  const line = printable.replace(/\s+/gu, " ").trim();
+  if (!line) return undefined;
+  return line.length > FAILURE_DETAIL_MAX_LENGTH
+    ? `${line.slice(0, FAILURE_DETAIL_MAX_LENGTH - 1)}…`
+    : line;
+}
+
+/**
+ * The provider's own explanation of a refusal, read from OpenRouter's error
+ * envelope `{ error: { message, metadata: { raw } } }`: the upstream
+ * provider's raw error says more than OpenRouter's "Provider returned error",
+ * so it follows the message. A body that is not that envelope (a gateway's
+ * HTML page, an empty body) gives nothing.
+ */
+export function providerErrorDetail(body: string): string | undefined {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    return undefined;
+  }
+  if (!parsed || typeof parsed !== "object") return undefined;
+  const error = (parsed as Record<string, unknown>).error;
+  if (typeof error === "string") return failureDetail(error);
+  if (!error || typeof error !== "object") return undefined;
+  const record = error as Record<string, unknown>;
+  const message = typeof record.message === "string" ? record.message : "";
+  const metadata = record.metadata && typeof record.metadata === "object"
+    ? (record.metadata as Record<string, unknown>)
+    : null;
+  const raw = typeof metadata?.raw === "string" ? metadata.raw : "";
+  return failureDetail([message, raw].filter(Boolean).join(": "));
+}
 
 /** What a decision produced: the answers and the model that gave them. */
 export interface DecisionModelResult {
@@ -477,6 +515,10 @@ export async function callDecisionModel(
   const key = await resolveDecisionApiKey(ctx.billTo, ctx.route);
   if (!key) return { ok: false, reason: "no_key" };
   const model = options.model ?? key.model ?? (await resolveConfiguredModel(DECISION_MODEL_CONFIG_KEY)).model;
+  // Kept to classify a failure: the SSRF-safe fetch reports an abort before
+  // the response starts as "unreachable", so the error alone cannot tell a
+  // slow model from a network failure (MIN-1192).
+  const deadline = AbortSignal.timeout(options.timeoutMs ?? DECISION_MODEL_TIMEOUT_MS);
   try {
     const response = await fetchAiProvider("openrouter", decisionsUrl(key.baseUrl), {
       method: "POST",
@@ -489,7 +531,7 @@ export async function callDecisionModel(
         state: spec.state,
         questions: expandDecisionQuestions(spec),
       }),
-      signal: AbortSignal.timeout(options.timeoutMs ?? DECISION_MODEL_TIMEOUT_MS),
+      signal: deadline,
     });
     if (!response.ok) {
       const detail = await response.text();
@@ -503,7 +545,13 @@ export async function callDecisionModel(
       );
       // This call never throws: a capped key reads as an ordinary HTTP failure.
       await handleManagedKeyRejection(key, response.status, detail).catch(() => {});
-      return { ok: false, reason: "http", status: response.status };
+      const providerDetail = providerErrorDetail(detail);
+      return {
+        ok: false,
+        reason: "http",
+        status: response.status,
+        ...(providerDetail ? { detail: providerDetail } : {}),
+      };
     }
     const data = (await response.json()) as {
       model?: string;
@@ -536,20 +584,22 @@ export async function callDecisionModel(
     });
     if ("error" in parsed) {
       console.error("[decisions-model] %s invalid response: %s", answeredBy, parsed.error);
-      return { ok: false, reason: "invalid_response" };
+      return { ok: false, reason: "invalid_response", detail: parsed.error };
     }
     return { ok: true, answers: parsed.answers, model: answeredBy };
   } catch (err) {
     const error = err as Error;
     const reason: DecisionModelFailure =
-      error.name === "TimeoutError" || error.name === "AbortError"
+      deadline.aborted || error.name === "TimeoutError" || error.name === "AbortError"
         ? "timeout"
         : // A 200 whose body is not JSON is the provider's answer, not the network.
           err instanceof SyntaxError
           ? "invalid_response"
           : "network";
     console.error("[decisions-model] %s call failed (%s): %s", model, reason, error.message);
-    return { ok: false, reason };
+    return reason === "invalid_response"
+      ? { ok: false, reason, detail: "response is not JSON" }
+      : { ok: false, reason };
   }
 }
 

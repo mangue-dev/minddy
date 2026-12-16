@@ -29,6 +29,7 @@ import type { PageSummary } from "@/lib/pages-api";
 
 import { DatabaseCellEditor } from "./database-cell-editor";
 import { DatabasePagesCell, DatabasePagesText, linkedPageIds } from "./database-pages-cell";
+import { DatabaseCellText } from "./database-cell-text";
 import { DatabaseSelectCell, OptionBadge } from "./database-select-cell";
 import { useDatabaseWritable } from "@/lib/use-database-writable";
 import { DatabaseCellPresence } from "./database-cell-presence";
@@ -197,7 +198,7 @@ export function DatabasePropertyCell({
       : value == null ? "" : String(value);
     return (
       <span className={`${staticClass} ${table && property.type === "number" ? "justify-end tabular-nums" : ""}`}>
-        {text ? <span className="min-w-0 truncate">{text}</span> : blank}
+        {text ? <DatabaseCellText value={text} /> : blank}
       </span>
     );
   }

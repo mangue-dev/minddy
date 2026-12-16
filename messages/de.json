@@ -5261,6 +5261,13 @@
       "catalog_unavailable": "Der Katalog der Entscheidungsmodelle ist nicht verfügbar. Das aktuelle Modell bleibt erhalten.",
       "not_a_decision_model": "Dieses Modell ist kein Entscheidungsmodell. Das aktuelle Modell bleibt erhalten.",
       "compatibility_check_failed": "Dieses Modell hat die Testentscheidung nicht bestanden (abgelehnt, ungültig oder langsamer als 5 Sekunden). Das aktuelle Modell bleibt erhalten.",
+      "check_no_key": "Kein OpenRouter-Schlüssel konnte die Testentscheidung ausführen. Das aktuelle Modell bleibt erhalten.",
+      "check_key_refused": "OpenRouter hat den Schlüssel der Testentscheidung abgelehnt. Das aktuelle Modell bleibt erhalten.",
+      "check_limit_reached": "OpenRouter hat die Testentscheidung abgelehnt: Der Schlüssel hat kein Guthaben mehr oder sein Anfragelimit erreicht. Das aktuelle Modell bleibt erhalten.",
+      "check_refused": "OpenRouter hat die Testentscheidung für dieses Modell abgelehnt. Das aktuelle Modell bleibt erhalten.",
+      "check_invalid_response": "Dieses Modell hat die Testentscheidung in einem Format beantwortet, das minddy nicht lesen kann. Das aktuelle Modell bleibt erhalten.",
+      "check_timeout": "Dieses Modell hat für die Testentscheidung länger als {seconds} Sekunden gebraucht. Das aktuelle Modell bleibt erhalten.",
+      "check_network": "OpenRouter war für die Testentscheidung nicht erreichbar. Das aktuelle Modell bleibt erhalten.",
       "capability_mismatch": "Dieses Modell passt nicht zu diesem Feld (zum Beispiel ein Chatmodell in einem Embedding-Feld). Das aktuelle Modell wurde beibehalten.",
       "provider_mismatch": "Dieses Modell gehört zu einem anderen Anbieter als dem dieser Rolle. Das aktuelle Modell wurde beibehalten."
     },
