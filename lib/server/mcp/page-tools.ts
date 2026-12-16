@@ -473,7 +473,10 @@ export function registerPageTools(server: McpServer): void {
           .string()
           .nullable()
           .optional()
-          .describe("New emoji icon; null clears it. Omit to leave it as it is."),
+          .describe(
+            "New icon: an emoji, or a 'hugeicons:<Name>' or image value read from " +
+              "minddy_get_page; null clears it. Omit to leave it as it is."
+          ),
         parent_page_id: z
           .string()
           .uuid()

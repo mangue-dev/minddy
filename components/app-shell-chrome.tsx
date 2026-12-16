@@ -130,6 +130,8 @@ import {
   preloadSurface,
 } from "@/lib/lazy-app-surfaces";
 import { afterFirstContentIdle } from "@/lib/first-content";
+import { PageIconGlyph } from "@/components/page-icon";
+import { pageIconValue } from "@/lib/page-icon";
 
 // The CSV export is deferred like the creation dialogs: a dialog that we
 // opens from ⌘K a few times in the life of an account has nothing to do in the
@@ -206,9 +208,9 @@ function toMenuSections(sections: AppNavSection[]): MobileMenuSection[] {
   }));
 }
 
-// The emoji of a wiki page, in the icon slot of the palette (MIN-270).
-// Cached by emoji: the slot receives a COMPONENT, and making a new one each
-// time it is rendered would remount it.
+// The icon of a wiki page, in the icon slot of the palette (MIN-270): its
+// emoji, drawing or image (MIN-1153). Cached by icon: the slot receives a
+// COMPONENT, and making a new one each time it is rendered would remount it.
 const emojiIconCache = new Map<string, ComponentType<{ className?: string }>>();
 
 function emojiIcon(emoji: string): ComponentType<{ className?: string }> {
@@ -219,10 +221,10 @@ function emojiIcon(emoji: string): ComponentType<{ className?: string }> {
       className={cn("flex items-center justify-center text-sm leading-none", className)}
       aria-hidden
     >
-      {emoji}
+      <PageIconGlyph icon={emoji} />
     </span>
   );
-  Icon.displayName = `EmojiIcon(${emoji})`;
+  Icon.displayName = `PageIcon(${emoji})`;
   emojiIconCache.set(emoji, Icon);
   return Icon;
 }
@@ -633,7 +635,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
       return {
         key: `wiki-${page.id}`,
         label: page.title || tPages("untitled"),
-        icon: page.icon ? emojiIcon(page.icon) : File02Icon,
+        icon: pageIconValue(page.icon) ? emojiIcon(page.icon!) : File02Icon,
         keywords: [project.name, project.key],
         meta: projectChip(project),
         metaText: project.name,

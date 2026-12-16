@@ -812,6 +812,13 @@
     "storage": false
   },
   {
+    "file": "app/api/projects/[id]/pages/[pageId]/icon/route.ts",
+    "operation": "from",
+    "resource": "pages",
+    "line": 34,
+    "storage": false
+  },
+  {
     "file": "app/api/projects/[id]/route.ts",
     "operation": "from",
     "resource": "projects",
@@ -3699,42 +3706,42 @@
     "file": "lib/server/database-import.ts",
     "operation": "from",
     "resource": "page_database_imports",
-    "line": 59,
+    "line": 60,
     "storage": false
   },
   {
     "file": "lib/server/database-import.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 322,
+    "line": 333,
     "storage": true
   },
   {
     "file": "lib/server/database-import.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 331,
+    "line": 342,
     "storage": false
   },
   {
     "file": "lib/server/database-import.ts",
     "operation": "rpc",
     "resource": null,
-    "line": 372,
+    "line": 383,
     "storage": false
   },
   {
     "file": "lib/server/database-import.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 386,
+    "line": 397,
     "storage": true
   },
   {
     "file": "lib/server/database-import.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 395,
+    "line": 406,
     "storage": true
   },
   {

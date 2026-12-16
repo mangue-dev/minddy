@@ -18,6 +18,8 @@ import {
   isPlainNavigationClick,
 } from "@/components/editor-node-link";
 import { usePagesLookup } from "@/components/pages/pages-lookup";
+import { PageIconGlyph } from "@/components/page-icon";
+import { pageIconValue } from "@/lib/page-icon";
 
 /**
  * The view of a subpage block: the icon and title of the TARGET page, reread at
@@ -90,8 +92,8 @@ export function SubpageView({ node }: NodeViewProps) {
       )}
       contentEditable={false}
     >
-      {page?.icon ? (
-        <span className="shrink-0 text-base leading-relaxed">{page.icon}</span>
+      {pageIconValue(page?.icon) ? (
+        <span className="shrink-0 text-base leading-relaxed"><PageIconGlyph icon={page?.icon} /></span>
       ) : (
         <HugeiconsIcon icon={File02Icon} className={cx(
                               "size-4 shrink-0 text-muted-foreground",

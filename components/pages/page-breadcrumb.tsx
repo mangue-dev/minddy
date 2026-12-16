@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils";
 import { foldPath } from "@/lib/pages";
 import { isPlainNavigationClick } from "@/components/editor-node-link";
 import { AppTooltip } from "@/components/ui/app-tooltip";
+import { PageIconGlyph } from "@/components/page-icon";
 
 export interface BreadcrumbPage {
   id: string;
@@ -67,7 +68,7 @@ function Crumb({
       )}
     >
       <span className="flex size-3.5 shrink-0 items-center justify-center text-[0.6875rem] leading-none">
-        {page.icon ?? <HugeiconsIcon icon={File02Icon} className="size-3" />}
+        <PageIconGlyph icon={page.icon} className="size-3.5" fallback={<HugeiconsIcon icon={File02Icon} className="size-3" />} />
       </span>
       <span className="truncate">{page.title || t("untitled")}</span>
     </Link>
@@ -144,7 +145,7 @@ export function PageBreadcrumb({
                     }}
                   >
                     <span className="flex size-4 shrink-0 items-center justify-center text-xs leading-none">
-                      {page.icon ?? <HugeiconsIcon icon={File02Icon} className="size-3.5" />}
+                      <PageIconGlyph icon={page.icon} className="size-4" fallback={<HugeiconsIcon icon={File02Icon} className="size-3.5" />} />
                     </span>
                     <span className="truncate">{page.title || t("untitled")}</span>
                   </Link>

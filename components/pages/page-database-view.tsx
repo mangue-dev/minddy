@@ -108,6 +108,7 @@ import {
   DatabasePropertyCell,
   PROPERTY_ICONS,
 } from "./page-database-properties";
+import { PageIconGlyph } from "@/components/page-icon";
 
 const horizontalColumnDrag: Modifier = ({ transform }) => ({ ...transform, y: 0 });
 
@@ -1800,9 +1801,9 @@ const DatabaseRow = memo(function DatabaseRow({
           onMouseEnter={() => actions.prefetch(entry.id)}
           onFocus={() => actions.prefetch(entry.id)}
         >
-          {entry.icon ?? (
+          <PageIconGlyph icon={entry.icon} className="size-4" fallback={
             <HugeiconsIcon icon={File02Icon} className="size-4 shrink-0 text-muted-foreground" />
-          )}
+          } />
           <span className="min-w-0 overflow-hidden whitespace-nowrap text-clip">
             {entry.title.slice(0, 160) || tPages("untitled")}
           </span>

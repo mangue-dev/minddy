@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { PageHeader } from "./page-header";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
-vi.mock("@/components/pages/emoji-picker", () => ({ EmojiPicker: () => null }));
+vi.mock("@/components/pages/page-icon-picker", () => ({ PageIconPicker: () => null }));
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let root: Root | undefined;
@@ -21,7 +21,7 @@ async function mount() {
   const onDown = vi.fn();
   root = createRoot(document.body.appendChild(document.createElement("div")));
   await act(async () => root!.render(createElement(PageHeader,
-    { title: "東京", icon: null, onTitleChange: vi.fn(), onIconChange: vi.fn(), onEnter, onDown })));
+    { projectId: "project", pageId: "page", title: "東京", icon: null, onTitleChange: vi.fn(), onIconChange: vi.fn(), onEnter, onDown })));
   const field = document.querySelector("textarea")!;
   field.focus();
   field.setSelectionRange(field.value.length, field.value.length);

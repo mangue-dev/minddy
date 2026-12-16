@@ -39,8 +39,6 @@ export function EmojiPicker({
   children?: React.ReactNode;
 }) {
   const t = useTranslations("Pages");
-  const tCommon = useTranslations("Common");
-  const locale = useLocale();
   const [open, setOpen] = useState(false);
 
   return (
@@ -67,80 +65,100 @@ export function EmojiPicker({
         mobileTitle={t("changeIcon")}
         className="w-[320px] overflow-hidden p-0"
       >
-        <Frimousse.Root
-          // The language of the app controls that of the search: search
-          // “fuze” must find 🚀 in French like “rocket” in English.
-          locale={locale === "pt-BR" ? "pt" : locale}
-          className="isolate flex h-[340px] w-full flex-col bg-transparent"
-          onEmojiSelect={({ emoji }) => {
+        <EmojiPanel
+          onSelect={(emoji) => {
             onChange(emoji);
             setOpen(false);
           }}
-        >
-          <div data-sheet-search className="flex items-center gap-2 border-b border-border p-2">
-            {/* On a phone the row is the sheets' search capsule (app/globals.css):
-                the magnifier on the rows' icon line, the field inside it. */}
-            <HugeiconsIcon icon={Search01Icon} className="hidden shrink-0 app-mobile:block" />
-            <Frimousse.Search
-              placeholder={t("searchEmoji")}
-              className="h-8 min-w-0 flex-1 rounded-md bg-control px-2 text-sm outline-none focus-visible:bg-control-hover app-mobile:px-0"
-            />
-            {value ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-8 shrink-0 px-2 text-xs"
-                onClick={() => {
-                  onChange(null);
-                  setOpen(false);
-                }}
-              >
-                {tCommon("remove")}
-              </Button>
-            ) : null}
-          </div>
-          <Frimousse.Viewport className="scrollbar-quiet relative flex-1 outline-none">
-            <Frimousse.Loading className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
-              {t("loadingEmoji")}
-            </Frimousse.Loading>
-            <Frimousse.Empty className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
-              {t("noEmoji")}
-            </Frimousse.Empty>
-            <Frimousse.List
-              className="select-none pb-1"
-              components={{
-                CategoryHeader: ({ category, ...props }) => (
-                  <div
-                    className="bg-popover px-3 pt-3 pb-1.5 text-xs font-medium text-muted-foreground"
-                    {...props}
-                  >
-                    {category.label}
-                  </div>
-                ),
-                Row: ({ children, ...props }) => (
-                  <div className="scroll-my-1 px-1" {...props}>
-                    {children}
-                  </div>
-                ),
-                // The nine columns share the row's width, each cell a ninth of
-                // it and square: nine fixed 32px cells left a gap the width of
-                // a missing column on the right of the 320px popover, and on
-                // a phone the sheet is wider still. (frimousse sets the row to
-                // flex inline.)
-                Emoji: ({ emoji, ...props }) => (
-                  <button
-                    type="button"
-                    className="flex aspect-square w-[calc(100%/9)] shrink-0 items-center justify-center rounded-md text-lg data-[active]:bg-accent app-mobile:rounded-xl app-mobile:text-[1.75rem]"
-                    {...props}
-                  >
-                    {emoji.emoji}
-                  </button>
-                ),
-              }}
-            />
-          </Frimousse.Viewport>
-        </Frimousse.Root>
+          onRemove={value ? () => {
+            onChange(null);
+            setOpen(false);
+          } : undefined}
+        />
       </ResponsivePopoverContent>
     </ResponsivePopover>
+  );
+}
+
+/**
+ * The emoji list with its search, without the popover around it: the page
+ * icon picker shows it in its Emoji tab (MIN-1153).
+ */
+export function EmojiPanel({
+  onSelect,
+  onRemove,
+  className,
+}: {
+  onSelect: (emoji: string) => void;
+  /** Shows Remove beside the search when given. */
+  onRemove?: () => void;
+  className?: string;
+}) {
+  const t = useTranslations("Pages");
+  const tCommon = useTranslations("Common");
+  const locale = useLocale();
+  return (
+    <Frimousse.Root
+      // The language of the app controls that of the search: search
+      // “fuze” must find 🚀 in French like “rocket” in English.
+      locale={locale === "pt-BR" ? "pt" : locale}
+      className={cn("isolate flex h-[340px] w-full flex-col bg-transparent", className)}
+      onEmojiSelect={({ emoji }) => onSelect(emoji)}
+    >
+      <div data-sheet-search className="flex items-center gap-2 border-b border-border p-2">
+        {/* On a phone the row is the sheets' search capsule (app/globals.css):
+            the magnifier on the rows' icon line, the field inside it. */}
+        <HugeiconsIcon icon={Search01Icon} className="hidden shrink-0 app-mobile:block" />
+        <Frimousse.Search
+          placeholder={t("searchEmoji")}
+          className="h-8 min-w-0 flex-1 rounded-md bg-control px-2 text-sm outline-none focus-visible:bg-control-hover app-mobile:px-0"
+        />
+        {onRemove ? (
+          <Button variant="ghost" size="sm" className="h-8 shrink-0 px-2 text-xs" onClick={onRemove}>
+            {tCommon("remove")}
+          </Button>
+        ) : null}
+      </div>
+      <Frimousse.Viewport className="scrollbar-quiet relative flex-1 outline-none">
+        <Frimousse.Loading className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
+          {t("loadingEmoji")}
+        </Frimousse.Loading>
+        <Frimousse.Empty className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
+          {t("noEmoji")}
+        </Frimousse.Empty>
+        <Frimousse.List
+          className="select-none pb-1"
+          components={{
+            CategoryHeader: ({ category, ...props }) => (
+              <div
+                className="bg-popover px-3 pt-3 pb-1.5 text-xs font-medium text-muted-foreground"
+                {...props}
+              >
+                {category.label}
+              </div>
+            ),
+            Row: ({ children, ...props }) => (
+              <div className="scroll-my-1 px-1" {...props}>
+                {children}
+              </div>
+            ),
+            // The nine columns share the row's width, each cell a ninth of
+            // it and square: nine fixed 32px cells left a gap the width of
+            // a missing column on the right of the 320px popover, and on
+            // a phone the sheet is wider still. (frimousse sets the row to
+            // flex inline.)
+            Emoji: ({ emoji, ...props }) => (
+              <button
+                type="button"
+                className="flex aspect-square w-[calc(100%/9)] shrink-0 items-center justify-center rounded-md text-lg data-[active]:bg-accent app-mobile:rounded-xl app-mobile:text-[1.75rem]"
+                {...props}
+              >
+                {emoji.emoji}
+              </button>
+            ),
+          }}
+        />
+      </Frimousse.Viewport>
+    </Frimousse.Root>
   );
 }
