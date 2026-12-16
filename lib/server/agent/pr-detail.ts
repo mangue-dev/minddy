@@ -32,7 +32,7 @@ export async function prDetailResponse(scope: PrScope): Promise<NextResponse> {
       readPullRequestReadiness(scope, prRead, undefined, {
         base: scope.pr.base_branch ?? null,
         headSha: scope.pr.head_sha ?? null,
-      }),
+      }, { branchFreshness: true }),
     ]);
 
     return NextResponse.json({

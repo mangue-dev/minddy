@@ -92,6 +92,18 @@ describe("demo forge contract", () => {
     expect(await h.forge.getBranchHeadSha({ ...h.call(0), branch: "main" } as never)).toBe(merged.mergeCommitShas![0]);
   });
 
+  it("counts the branch behind its base until the branch is updated", async () => {
+    const h = harness();
+    const behindBy = (number: number) =>
+      h.forge.getPullRequestBehindBy({ ...h.call(number), base: "main", headSha: "ignored" } as never);
+    expect(await behindBy(h.numberOf("threads"))).toBe(0);
+    expect(await behindBy(h.numberOf("conflict"))).toBeGreaterThan(0);
+    const outdated = h.numberOf("review_requested");
+    expect(await behindBy(outdated)).toBeGreaterThan(0);
+    await h.forge.updatePullRequestBranch(h.call(outdated, "maya-chen") as never);
+    expect(await behindBy(outdated)).toBe(0);
+  });
+
   it("reruns a failing check, which settles after the rerun delay", async () => {
     const h = harness();
     const number = h.numberOf("failing_checks");

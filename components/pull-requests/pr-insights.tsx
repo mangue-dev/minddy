@@ -560,8 +560,10 @@ function buildInsights(
   // ── Branch ──────────────────────────────────────────────────────────────
   // Always shown once the forge has answered: up to date, out of date, or in
   // conflict. A forge that blocks the merge for another reason does not say
-  // whether the branch is behind (GitHub's `blocked`), so the row says so
-  // rather than claiming the branch is current.
+  // whether the branch is behind (GitHub's `blocked`); the server then counts
+  // the commits the head lacks, and a passed `branch` condition says it is
+  // current. Only when that count is unreadable does the row say "Unknown"
+  // rather than claim the branch is current.
   if (readiness) {
     const outOfDate = blockers.find((blocker) => blocker.kind === "branch");
     const conflicts = blockers.find((blocker) => blocker.kind === "conflicts");

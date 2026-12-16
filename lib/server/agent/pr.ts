@@ -557,6 +557,31 @@ export async function getBranchHeadSha(opts: {
 }
 
 /**
+ * Commits the base branch tip has that the PR head lacks: `behind_by` of the
+ * `base...headSha` comparison. The live branch name, not `base.sha` frozen at
+ * the PR's last update, so a base that moved since counts. The head SHA also
+ * resolves for a fork's PR, whose commits the base repository holds under the
+ * PR's ref. Only `behind_by` is read: one commit per page keeps the body small.
+ */
+export async function getPullRequestBehindBy(opts: {
+  token: string;
+  repoFullName: string;
+  base: string;
+  headSha: string;
+}): Promise<number | null> {
+  const { owner, repo } = splitRepo(opts.repoFullName);
+  // Segment by segment, as for a path: a branch named `release/1.2` keeps
+  // its slash, which the compare route reads as part of the ref.
+  const range = `${encodePath(opts.base)}...${encodeURIComponent(opts.headSha)}`;
+  const comparison = await ghJson<{ behind_by?: number }>(
+    `${GITHUB_API_BASE}/repos/${owner}/${repo}/compare/${range}?per_page=1`,
+    opts.token,
+  );
+  const behind = comparison.behind_by;
+  return typeof behind === "number" && Number.isInteger(behind) && behind >= 0 ? behind : null;
+}
+
+/**
  * One commit, by its full or abbreviated SHA (MIN-1069), or null when the
  * repository has no such commit. GitHub answers 422 for a SHA it cannot
  * resolve, and 404 for an unknown object.

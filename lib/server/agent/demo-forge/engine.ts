@@ -603,6 +603,14 @@ export function createDemoForge(
       return state.pulls.find((pull) => pull.head === opts.branch && pull.state === "open")?.headSha ?? null;
     },
 
+    async getPullRequestBehindBy(opts) {
+      const { state } = await read(opts);
+      const pull = pullOf(state, opts.number);
+      // The model knows whether the base moved, not by how many commits: one
+      // stands for any. A conflict implies a base that moved past the head.
+      return pull.behind || pull.conflict ? 1 : 0;
+    },
+
     async getCommit(opts) {
       const { state } = await read(opts);
       const found = findCommit(state, opts.sha);

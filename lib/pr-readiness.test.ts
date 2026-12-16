@@ -267,6 +267,64 @@ describe("reducePullRequestReadiness", () => {
     );
   });
 
+  it("reports a current branch that a review or repository rule keeps from merging", () => {
+    const branchPass = (overrides: Partial<ReadinessInput>) =>
+      reducePullRequestReadiness(input(overrides)).passed.find(
+        (condition) => condition.kind === "branch",
+      );
+
+    expect(
+      branchPass({ mergeabilityReason: "policy", branchBehindBy: 0 }),
+    ).toMatchObject({ id: "branch-current", required: true });
+    expect(
+      branchPass({
+        mergeabilityReason: "approval_required",
+        approvals: 0,
+        policy: { ...policy, branchMustBeUpToDate: false },
+        branchBehindBy: 0,
+      }),
+    ).toMatchObject({ id: "branch-current", required: false });
+    // GitHub computes mergeability after a push; the count does not wait.
+    expect(branchPass({ mergeabilityReason: "checking", branchBehindBy: 0 })).toBeDefined();
+  });
+
+  it("never reports a branch current against a conflict or an outdated verdict", () => {
+    for (const mergeabilityReason of ["conflicts", "branch_out_of_date"] as const) {
+      const readiness = reducePullRequestReadiness(
+        input({ mergeabilityReason, branchBehindBy: 0 }),
+      );
+      expect(readiness.passed.map((condition) => condition.kind)).not.toContain("branch");
+    }
+  });
+
+  it("does not report a branch current that is behind its base", () => {
+    const readiness = reducePullRequestReadiness(
+      input({ mergeabilityReason: "clean", branchBehindBy: 3 }),
+    );
+
+    expect(readiness.passed.map((condition) => condition.kind)).not.toContain("branch");
+    // The count alone never blocks a merge the forge allows.
+    expect(readiness).toMatchObject({ state: "ready", mergeAllowed: true });
+    expect(readiness.blockers).toEqual([]);
+  });
+
+  it("keeps the verdict-only branch condition when the count is unknown", () => {
+    const kinds = (overrides: Partial<ReadinessInput>) =>
+      reducePullRequestReadiness(input(overrides)).passed.map((condition) => condition.kind);
+
+    for (const branchBehindBy of [null, undefined]) {
+      expect(kinds({ mergeabilityReason: "clean", branchBehindBy })).toContain("branch");
+      expect(kinds({ mergeabilityReason: "policy", branchBehindBy })).not.toContain("branch");
+      expect(
+        kinds({
+          mergeabilityReason: "clean",
+          policy: { ...policy, branchMustBeUpToDate: false },
+          branchBehindBy,
+        }),
+      ).not.toContain("branch");
+    }
+  });
+
   it("blocks merging an outdated branch when the repository policy requires updates", () => {
     const readiness = reducePullRequestReadiness(
       input({ mergeabilityReason: "branch_out_of_date" }),
