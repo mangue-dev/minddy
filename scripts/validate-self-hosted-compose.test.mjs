@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
 
+import { assertStorageSignedUrlMitigation } from "./release-lib.mjs";
 import {
   assertReleaseReferences,
   createDisposableEnvironment,
@@ -85,6 +86,13 @@ test("the full profile turns off the Storage S3 protocol and refuses its public 
   assert.match(profile, /^  storage:\n    environment:\n      S3_PROTOCOL_ENABLED: "false"$/m);
   // The refusal must precede the Supabase gateway proxy in the same site block.
   assert.match(caddy, /\{\$SUPABASE_SITE_ADDRESS\}[\s\S]*?respond \/storage\/v1\/s3\* 404\n\s+reverse_proxy api-gw:8000/);
+});
+
+test("the full profile keeps the Storage key set empty while the pinned Storage predates the signed-URL fix", () => {
+  const profile = readFileSync(resolve(root, "deploy/self-hosted/compose.full.yml"), "utf8");
+  // self-hosted/v0.8.4 ships storage-api v1.89.12, below 1.105.1 (GHSA-96wh-5j83-x95c).
+  const upstream = "services:\n  storage:\n    image: supabase/storage-api:v1.89.12\n";
+  assert.doesNotThrow(() => assertStorageSignedUrlMitigation(upstream, profile));
 });
 
 test("the full profile publishes the Supabase APIs only, never Studio or postgres-meta", () => {

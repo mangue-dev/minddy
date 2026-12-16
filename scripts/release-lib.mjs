@@ -12,8 +12,10 @@ export function assertVersion(version) {
 }
 
 // Oldest official Supabase Docker release whose image set clears the Storage
-// advisories GHSA-67rp-h2mf-ph72, GHSA-8rrf-w776-x75g and GHSA-fgvp-cqg6-q8h2
-// (RLS bypass with a signed `role: "none"` token, fixed in 1.89.9) and the
+// advisories GHSA-67rp-h2mf-ph72, GHSA-8rrf-w776-x75g, GHSA-fgvp-cqg6-q8h2
+// (RLS bypass with a signed `role: "none"` token, fixed in 1.89.9) and
+// GHSA-3m3f-pjv4-x2fp (an unsigned `x-amz-copy-source` header turns an S3
+// presigned upload into a copy of any object, fixed in 1.89.10) and the
 // Realtime advisories GHSA-hg9h-6mhq-6c2v (CVE-2026-54238) and
 // GHSA-9vjf-j9f7-j42c. GHSA-2rcv-vpjw-5g6c (Realtime before 2.146.0) needs a
 // second tenant, which the single-tenant official distribution does not create.
@@ -44,7 +46,7 @@ export const MINIMUM_OFFICIAL_SUPABASE_RELEASE = "self-hosted/v0.8.4";
 // upstream Compose file must reach them.
 export const MINIMUM_OFFICIAL_SUPABASE_IMAGES = {
   "supabase/realtime": "2.137.15",
-  "supabase/storage-api": "1.89.9",
+  "supabase/storage-api": "1.89.10",
 };
 
 function numericVersion(value) {
@@ -122,6 +124,38 @@ export function assertStorageS3ProtocolMitigation(upstreamCompose, overlayCompos
     throw new Error(
       `the pinned upstream Compose file uses supabase/storage-api:${tags.join(", ") || "unknown"}, ` +
         `below ${STORAGE_S3_PROTOCOL_PATCHED}; compose.full.yml must set S3_PROTOCOL_ENABLED: "false" on storage`,
+    );
+  }
+}
+
+// First Storage version that verifies signed-URL tokens only against its own
+// URL-signing keys (GHSA-96wh-5j83-x95c): before it, a private key of any JWK
+// in `JWT_JWKS` (asymmetric Auth keys, third-party issuers) forges a signed
+// download, upload or render URL. No official Supabase release ships it yet,
+// so the complete profile must give Storage an empty key set until one does;
+// tokens then verify against the legacy JWT secret alone, whose holder can
+// already sign `service_role`.
+export const STORAGE_SIGNED_URL_PATCHED = "1.105.1";
+
+function hasEmptyKeySet(block) {
+  const value = /^\s+JWT_JWKS:\s*(.+?)\s*$/m.exec(block)?.[1];
+  if (!value) return false;
+  const unquoted = /^(['"])(.*)\1$/.exec(value)?.[2] ?? value;
+  try {
+    const keySet = JSON.parse(unquoted);
+    return Array.isArray(keySet?.keys) && keySet.keys.length === 0;
+  } catch {
+    return false;
+  }
+}
+
+export function assertStorageSignedUrlMitigation(upstreamCompose, overlayCompose) {
+  const tags = imageTags(upstreamCompose, "supabase/storage-api");
+  if (tags.length > 0 && tags.every((tag) => isVersionAtLeast(tag, STORAGE_SIGNED_URL_PATCHED))) return;
+  if (!hasEmptyKeySet(serviceBlock(overlayCompose, "storage"))) {
+    throw new Error(
+      `the pinned upstream Compose file uses supabase/storage-api:${tags.join(", ") || "unknown"}, ` +
+        `below ${STORAGE_SIGNED_URL_PATCHED}; compose.full.yml must set JWT_JWKS: '{"keys":[]}' on storage`,
     );
   }
 }

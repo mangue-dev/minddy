@@ -111,7 +111,10 @@ release ships the fix yet, apply the advisory's workaround in
 `compose.full.yml` and guard it in the validator, as
 `assertStorageS3ProtocolMitigation` does for GHSA-2p28-q2vx-mw6w: it refuses a
 pinned Storage image below `STORAGE_S3_PROTOCOL_PATCHED` unless the overlay
-sets `S3_PROTOCOL_ENABLED: "false"` on `storage`. A fix that only a newer
+sets `S3_PROTOCOL_ENABLED: "false"` on `storage`, and
+`assertStorageSignedUrlMitigation` for GHSA-96wh-5j83-x95c: it refuses a pinned
+Storage image below `STORAGE_SIGNED_URL_PATCHED` unless the overlay gives
+`storage` an empty `JWT_JWKS` set. A fix that only a newer
 image of one service carries is pinned by digest on that service in the
 overlay instead: `assertPostgresPatched` refuses an effective `db` image (the
 overlay's, else upstream's) below the PostgreSQL minor of
@@ -124,7 +127,8 @@ already ships a later Studio build. Rows published
 before a floor existed stay unchanged; their operators move to the first
 release that clears it. The floor for GHSA-fgvp-cqg6-q8h2
 (`self-hosted/v0.8.4`, Storage 1.89.9) was raised after v0.30.1; the v0.40.0
-row is the first to reach it.
+row is the first to reach it. The Storage floor moved to 1.89.10 for
+GHSA-3m3f-pjv4-x2fp after v0.50.0; `self-hosted/v0.8.4` already clears it.
 
 The matrix is changed in the same pull request as a compatibility change. A
 later minddy release may add a new row, but it never silently widens the

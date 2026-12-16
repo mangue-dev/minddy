@@ -29,9 +29,14 @@ services:
   # signed S3 requests past their expiry (GHSA-2p28-q2vx-mw6w), so keep the
   # endpoint off; validate-self-hosted-compose refuses a pinned Storage image
   # below the patched version without this setting.
+  # Storage before 1.105.1 accepts a signed URL signed by any key of JWT_JWKS
+  # (GHSA-96wh-5j83-x95c), so keep that set empty: Storage then trusts the JWT
+  # secret alone, as upstream does by default. Drop the line once the pinned
+  # upstream release ships Storage 1.105.1 or later.
   storage:
     environment:
       S3_PROTOCOL_ENABLED: "false"
+      JWT_JWKS: '{"keys":[]}'
 
   database-access:
     image: ${SCHEDULER_IMAGE:?Set SCHEDULER_IMAGE from the matching compatibility row.}

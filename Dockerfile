@@ -56,7 +56,7 @@ RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack 
     && apt-get update \
     && apt-get install --yes --no-install-recommends apt bsdutils ca-certificates libapt-pkg6.0 \
       libblkid1 libc-bin libc6 libmount1 libpam-modules libpam-modules-bin libpam-runtime libpam0g \
-      libpcre2-8-0 libsmartcols1 libuuid1 libzstd1 mount perl-base util-linux util-linux-extra zlib1g \
+      libpcre2-8-0 libsmartcols1 libuuid1 libzstd1 login mount passwd perl-base util-linux util-linux-extra zlib1g \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 10001 minddy \
     && useradd --uid 10001 --gid minddy --create-home --shell /usr/sbin/nologin minddy
