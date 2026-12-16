@@ -34,6 +34,7 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
   const article = getBlogArticle((await params).slug);
   if (!article) notFound();
   const t = await getTranslations({ locale: "en", namespace: "Landing" });
+  const tDocs = await getTranslations({ locale: "en", namespace: "Documentation" });
   const others = BLOG_ARTICLES.filter((other) => other.slug !== article.slug);
 
   return (
@@ -41,7 +42,7 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
       <BlogArticleStructuredData article={article} />
       <article lang="en" className="px-4 pt-24 pb-16 sm:px-6 sm:pt-32 sm:pb-20">
         <div className="mx-auto max-w-3xl">
-          <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted-foreground">
+          <nav aria-label={tDocs("breadcrumb")} className="mb-6 text-sm text-muted-foreground">
             <Link href={BLOG_ROOT} className="inline-flex min-h-11 items-center underline-offset-4 hover:text-foreground hover:underline">Blog</Link>
           </nav>
           <h1 className="text-[clamp(2.25rem,4.6vw,3.5rem)] leading-[1.08] font-medium tracking-[-0.045em] text-balance">{article.title}</h1>
