@@ -1,6 +1,6 @@
 ## conversation
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: fe4639a24e38ebc412cf8f06a62307868310a7b35f5c1cbb3d74e68b29918ea4
+catalog sha256: f6a84234ed6759ae5cb8f0c143ff62a96bb0513037d93575fdaaaa7e14675c24
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -33,7 +33,7 @@ create_objective | offered | No explicit project target. Pass project_id (use li
 create_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-create_view | offered | Specify project_id, or null for a personal cross-project view.
+create_view | offered | Specify project_id, or null for the cross-project My issues view.
 create_watch | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 delete_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 edit_issue_text | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -81,7 +81,7 @@ list_pull_requests | offered | No explicit project target. Pass project_id (use 
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
-list_views | offered | Specify project_id, or null for a personal cross-project view.
+list_views | offered | Specify project_id, or null for the cross-project My issues view.
 list_watches | offered | Tool execution failed
 merge_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 move_issues | offered | Tool execution failed
@@ -127,7 +127,7 @@ update_project | offered | No explicit project target. Pass project_id (use list
 update_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_scratchpad_tasks | offered | tasks must be a list of 1 to 50 task-state changes.
-update_view | offered | Specify project_id, or null for a personal cross-project view.
+update_view | offered | Specify project_id, or null for the cross-project My issues view.
 update_watch | offered | No reminder with this id. Take ids from list_watches.
 view_image | offered | Tool execution failed
 web_search | offered | query is required
@@ -135,7 +135,7 @@ also offered: search_tools
 
 ## conversation with an admin session
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: aa72906a72600ade7b41e6eb38dcb24851193a5a4a7cfd6cc2a4fabf2df97620
+catalog sha256: 3e36a042061c11b0b0c23dd128236d574373cb1e171f05edf50f448ee4450efe
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -168,7 +168,7 @@ create_objective | offered | No explicit project target. Pass project_id (use li
 create_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-create_view | offered | Specify project_id, or null for a personal cross-project view.
+create_view | offered | Specify project_id, or null for the cross-project My issues view.
 create_watch | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 delete_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 edit_issue_text | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -216,7 +216,7 @@ list_pull_requests | offered | No explicit project target. Pass project_id (use 
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
-list_views | offered | Specify project_id, or null for a personal cross-project view.
+list_views | offered | Specify project_id, or null for the cross-project My issues view.
 list_watches | offered | Tool execution failed
 merge_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 move_issues | offered | Tool execution failed
@@ -262,7 +262,7 @@ update_project | offered | No explicit project target. Pass project_id (use list
 update_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_scratchpad_tasks | offered | tasks must be a list of 1 to 50 task-state changes.
-update_view | offered | Specify project_id, or null for a personal cross-project view.
+update_view | offered | Specify project_id, or null for the cross-project My issues view.
 update_watch | offered | No reminder with this id. Take ids from list_watches.
 view_image | offered | Tool execution failed
 web_search | offered | query is required
@@ -270,7 +270,7 @@ also offered: search_tools
 
 ## conversation with the memory switched off
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: 218faa85feb5cb007b6aa8218b385dd7efef1e80895fc4acac593c4d7c030dbb
+catalog sha256: 84c7c23525cb64491d276762f69660f6d32354df8ac1ba080f72fb3695bf6827
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -303,7 +303,7 @@ create_objective | offered | No explicit project target. Pass project_id (use li
 create_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-create_view | offered | Specify project_id, or null for a personal cross-project view.
+create_view | offered | Specify project_id, or null for the cross-project My issues view.
 create_watch | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 delete_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 edit_issue_text | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -351,7 +351,7 @@ list_pull_requests | offered | No explicit project target. Pass project_id (use 
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
-list_views | offered | Specify project_id, or null for a personal cross-project view.
+list_views | offered | Specify project_id, or null for the cross-project My issues view.
 list_watches | offered | Tool execution failed
 merge_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 move_issues | offered | Tool execution failed
@@ -397,7 +397,7 @@ update_project | offered | No explicit project target. Pass project_id (use list
 update_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_scratchpad_tasks | offered | tasks must be a list of 1 to 50 task-state changes.
-update_view | offered | Specify project_id, or null for a personal cross-project view.
+update_view | offered | Specify project_id, or null for the cross-project My issues view.
 update_watch | offered | No reminder with this id. Take ids from list_watches.
 view_image | offered | Tool execution failed
 web_search | offered | query is required
@@ -405,7 +405,7 @@ also offered: search_tools
 
 ## conversation without web search
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: 6543508846c23a77b1e81805402f927e2a2d596f622e4304202b7fa0c331ccc1
+catalog sha256: 3696375a0ce8943bd57c8d873044afdf9771fbf7b74fa70c3d5f18ea06281567
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -438,7 +438,7 @@ create_objective | offered | No explicit project target. Pass project_id (use li
 create_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-create_view | offered | Specify project_id, or null for a personal cross-project view.
+create_view | offered | Specify project_id, or null for the cross-project My issues view.
 create_watch | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 delete_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 edit_issue_text | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -486,7 +486,7 @@ list_pull_requests | offered | No explicit project target. Pass project_id (use 
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
-list_views | offered | Specify project_id, or null for a personal cross-project view.
+list_views | offered | Specify project_id, or null for the cross-project My issues view.
 list_watches | offered | Tool execution failed
 merge_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 move_issues | offered | Tool execution failed
@@ -532,7 +532,7 @@ update_project | offered | No explicit project target. Pass project_id (use list
 update_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_scratchpad_tasks | offered | tasks must be a list of 1 to 50 task-state changes.
-update_view | offered | Specify project_id, or null for a personal cross-project view.
+update_view | offered | Specify project_id, or null for the cross-project My issues view.
 update_watch | offered | No reminder with this id. Take ids from list_watches.
 view_image | offered | Tool execution failed
 web_search | hidden | query is required
@@ -674,7 +674,7 @@ web_search | hidden | Only public documentation help is available in this conver
 
 ## mention by a member
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: df2ca16922aa105b9d96bfb7c222cdfb7ab4a141c339769333b42cc9cf4206bf
+catalog sha256: 2ce0b82df22bdf7ecb2220976f69863eee99e6dc702f8883fe379aa5bba7b116
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -707,7 +707,7 @@ create_objective | offered | No explicit project target. Pass project_id (use li
 create_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-create_view | offered | Specify project_id, or null for a personal cross-project view.
+create_view | offered | Specify project_id, or null for the cross-project My issues view.
 create_watch | hidden | create_watch is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
 delete_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 edit_issue_text | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -755,7 +755,7 @@ list_pull_requests | offered | No explicit project target. Pass project_id (use 
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
-list_views | offered | Specify project_id, or null for a personal cross-project view.
+list_views | offered | Specify project_id, or null for the cross-project My issues view.
 list_watches | hidden | list_watches is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
 merge_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 move_issues | offered | Tool execution failed
@@ -801,7 +801,7 @@ update_project | offered | No explicit project target. Pass project_id (use list
 update_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_scratchpad_tasks | offered | tasks must be a list of 1 to 50 task-state changes.
-update_view | offered | Specify project_id, or null for a personal cross-project view.
+update_view | offered | Specify project_id, or null for the cross-project My issues view.
 update_watch | hidden | update_watch is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
 view_image | offered | Tool execution failed
 web_search | offered | query is required
@@ -809,7 +809,7 @@ also offered: search_tools
 
 ## mention by a reader who may not comment
 sent: list_projects, list_mcp_tools, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, list_categories, list_pages, search_pages, get_page, journal_write, journal_close, notify_me, get_scratchpad, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, search_tools
-catalog sha256: eb38c346b699a3cd9d82b7235573f4b60453b6210fb546e768aef17ab0c0e5e4
+catalog sha256: 94dd77781f6760670c4f2c12401bd0e4bf05fa909fb251560657bb23965c5c7c
 add_comment | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | hidden | Tool execution failed
@@ -842,7 +842,7 @@ create_objective | hidden | No explicit project target. Pass project_id (use lis
 create_page | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_routine | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-create_view | hidden | Specify project_id, or null for a personal cross-project view.
+create_view | hidden | Specify project_id, or null for the cross-project My issues view.
 create_watch | hidden | create_watch is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
 delete_comment | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 edit_issue_text | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -890,7 +890,7 @@ list_pull_requests | offered | No explicit project target. Pass project_id (use 
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
-list_views | offered | Specify project_id, or null for a personal cross-project view.
+list_views | offered | Specify project_id, or null for the cross-project My issues view.
 list_watches | hidden | list_watches is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
 merge_pull_request | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 move_issues | hidden | Tool execution failed
@@ -936,7 +936,7 @@ update_project | hidden | No explicit project target. Pass project_id (use list_
 update_pull_request | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_routine | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_scratchpad_tasks | hidden | tasks must be a list of 1 to 50 task-state changes.
-update_view | hidden | Specify project_id, or null for a personal cross-project view.
+update_view | hidden | Specify project_id, or null for the cross-project My issues view.
 update_watch | hidden | update_watch is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
 view_image | offered | Tool execution failed
 web_search | offered | query is required
@@ -944,7 +944,7 @@ also offered: search_tools
 
 ## mention by a reader who may comment
 sent: list_projects, list_mcp_tools, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, list_categories, list_pages, search_pages, get_page, add_comment, journal_write, journal_close, notify_me, get_scratchpad, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, search_tools
-catalog sha256: 79ffdbcfcb4606eaa1a713aab9e12db567c1fd74d5656eda22f31be34e7e66cf
+catalog sha256: a7364b2ce7b9a02b5ff06921a1c51d2d8f4803ab5e6933f793f0506f1991daa9
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | hidden | Tool execution failed
@@ -977,7 +977,7 @@ create_objective | hidden | No explicit project target. Pass project_id (use lis
 create_page | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_routine | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-create_view | hidden | Specify project_id, or null for a personal cross-project view.
+create_view | hidden | Specify project_id, or null for the cross-project My issues view.
 create_watch | hidden | create_watch is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
 delete_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 edit_issue_text | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1025,7 +1025,7 @@ list_pull_requests | offered | No explicit project target. Pass project_id (use 
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
-list_views | offered | Specify project_id, or null for a personal cross-project view.
+list_views | offered | Specify project_id, or null for the cross-project My issues view.
 list_watches | hidden | list_watches is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
 merge_pull_request | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 move_issues | hidden | Tool execution failed
@@ -1071,7 +1071,7 @@ update_project | hidden | No explicit project target. Pass project_id (use list_
 update_pull_request | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_routine | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_scratchpad_tasks | hidden | tasks must be a list of 1 to 50 task-state changes.
-update_view | hidden | Specify project_id, or null for a personal cross-project view.
+update_view | hidden | Specify project_id, or null for the cross-project My issues view.
 update_watch | hidden | update_watch is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
 view_image | offered | Tool execution failed
 web_search | offered | query is required
@@ -1079,7 +1079,7 @@ also offered: search_tools
 
 ## routine occurrence
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, search_tools
-catalog sha256: 2f8d70fde136eb2a2e32576b961fe520e240ea2cb23541fba9bdfdd0d500f696
+catalog sha256: 1d6ee30da48017b62e4f7fccd9b337ec6c5415978588f6b304db788d285dc148
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -1112,7 +1112,7 @@ create_objective | offered | No explicit project target. Pass project_id (use li
 create_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_routine | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
-create_view | offered | Specify project_id, or null for a personal cross-project view.
+create_view | offered | Specify project_id, or null for the cross-project My issues view.
 create_watch | hidden | create_watch is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
 delete_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 edit_issue_text | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1160,7 +1160,7 @@ list_pull_requests | offered | No explicit project target. Pass project_id (use 
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
-list_views | offered | Specify project_id, or null for a personal cross-project view.
+list_views | offered | Specify project_id, or null for the cross-project My issues view.
 list_watches | hidden | list_watches is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
 merge_pull_request | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
 move_issues | offered | Tool execution failed
@@ -1206,7 +1206,7 @@ update_project | hidden | A routine cannot do this: it runs unattended, so it do
 update_pull_request | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
 update_routine | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
 update_scratchpad_tasks | offered | tasks must be a list of 1 to 50 task-state changes.
-update_view | offered | Specify project_id, or null for a personal cross-project view.
+update_view | offered | Specify project_id, or null for the cross-project My issues view.
 update_watch | hidden | update_watch is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
 view_image | offered | Tool execution failed
 web_search | offered | query is required
@@ -1214,7 +1214,7 @@ also offered: search_tools
 
 ## routine occurrence triggered by an event
 sent: list_projects, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, search_tools
-catalog sha256: 3260bccf9b95d67da6da5e644e2a18028e7b06612425e17eed2561ddb51ed753
+catalog sha256: 040acb7c456f12e648802a3f94137ad995015789f7c8b135771e06019997efa6
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -1247,7 +1247,7 @@ create_objective | offered | No explicit project target. Pass project_id (use li
 create_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_routine | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
-create_view | offered | Specify project_id, or null for a personal cross-project view.
+create_view | offered | Specify project_id, or null for the cross-project My issues view.
 create_watch | hidden | create_watch is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
 delete_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 edit_issue_text | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1295,7 +1295,7 @@ list_pull_requests | offered | No explicit project target. Pass project_id (use 
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
-list_views | offered | Specify project_id, or null for a personal cross-project view.
+list_views | offered | Specify project_id, or null for the cross-project My issues view.
 list_watches | hidden | list_watches is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
 merge_pull_request | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
 move_issues | offered | Tool execution failed
@@ -1341,7 +1341,7 @@ update_project | hidden | A routine cannot do this: it runs unattended, so it do
 update_pull_request | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
 update_routine | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
 update_scratchpad_tasks | offered | tasks must be a list of 1 to 50 task-state changes.
-update_view | offered | Specify project_id, or null for a personal cross-project view.
+update_view | offered | Specify project_id, or null for the cross-project My issues view.
 update_watch | hidden | update_watch is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
 view_image | offered | Tool execution failed
 web_search | offered | query is required
@@ -1349,7 +1349,7 @@ also offered: search_tools
 
 ## one-off reminder
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: 44e45a18958f221d48d24f679e9d4f4ea827239d9a7a1cf6d5ca61b4b08d51b2
+catalog sha256: 54cafe5c6ad8a3e69b7b179b32f07950423b895fd38e1ac8424eef3bdf176928
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -1382,7 +1382,7 @@ create_objective | offered | No explicit project target. Pass project_id (use li
 create_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-create_view | offered | Specify project_id, or null for a personal cross-project view.
+create_view | offered | Specify project_id, or null for the cross-project My issues view.
 create_watch | hidden | create_watch is not available in this turn: reminders are set and cancelled only when the user asks in a conversation. Do not retry.
 delete_comment | offered | delete_comment is refused in a reminder turn: it needs the user. Say in your reply what you would do and leave it to them.
 edit_issue_text | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1430,7 +1430,7 @@ list_pull_requests | offered | No explicit project target. Pass project_id (use 
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
-list_views | offered | Specify project_id, or null for a personal cross-project view.
+list_views | offered | Specify project_id, or null for the cross-project My issues view.
 list_watches | offered | Tool execution failed
 merge_pull_request | offered | merge_pull_request is refused in a reminder turn: it needs the user. Say in your reply what you would do and leave it to them.
 move_issues | offered | Tool execution failed
@@ -1476,7 +1476,7 @@ update_project | offered | No explicit project target. Pass project_id (use list
 update_pull_request | offered | update_pull_request is refused in a reminder turn: it needs the user. Say in your reply what you would do and leave it to them.
 update_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_scratchpad_tasks | offered | tasks must be a list of 1 to 50 task-state changes.
-update_view | offered | Specify project_id, or null for a personal cross-project view.
+update_view | offered | Specify project_id, or null for the cross-project My issues view.
 update_watch | hidden | update_watch is not available in this turn: reminders are set and cancelled only when the user asks in a conversation. Do not retry.
 view_image | offered | Tool execution failed
 web_search | offered | query is required
@@ -1484,7 +1484,7 @@ also offered: search_tools
 
 ## recurring reminder with grants
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: 8c7ed45985b0e921d5c5c63f7f148b28db433781f319c513ebdb2bc5e4c2bbd9
+catalog sha256: 6ecb8a4f605a95661d1e8f88f5f25a9b44c3ebe81f5b0eb5307581d5d74384c7
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -1517,7 +1517,7 @@ create_objective | offered | No explicit project target. Pass project_id (use li
 create_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-create_view | offered | Specify project_id, or null for a personal cross-project view.
+create_view | offered | Specify project_id, or null for the cross-project My issues view.
 create_watch | hidden | create_watch is not available in this turn: reminders are set and cancelled only when the user asks in a conversation. Do not retry.
 delete_comment | offered | delete_comment refused: this action is sensitive (delete) and the user did not allow it for this reminder. Do not retry and do not look for a workaround: say so in a journal entry. The user can ask you in a conversation to change this reminder's permissions.
 edit_issue_text | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1565,7 +1565,7 @@ list_pull_requests | offered | No explicit project target. Pass project_id (use 
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
-list_views | offered | Specify project_id, or null for a personal cross-project view.
+list_views | offered | Specify project_id, or null for the cross-project My issues view.
 list_watches | offered | Tool execution failed
 merge_pull_request | offered | merge_pull_request refused: this action is sensitive (pull request) and the user did not allow it for this reminder. Do not retry and do not look for a workaround: say so in a journal entry. The user can ask you in a conversation to change this reminder's permissions.
 move_issues | offered | Tool execution failed
@@ -1611,7 +1611,7 @@ update_project | offered | No explicit project target. Pass project_id (use list
 update_pull_request | offered | update_pull_request refused: this action is sensitive (pull request) and the user did not allow it for this reminder. Do not retry and do not look for a workaround: say so in a journal entry. The user can ask you in a conversation to change this reminder's permissions.
 update_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_scratchpad_tasks | offered | tasks must be a list of 1 to 50 task-state changes.
-update_view | offered | Specify project_id, or null for a personal cross-project view.
+update_view | offered | Specify project_id, or null for the cross-project My issues view.
 update_watch | hidden | update_watch is not available in this turn: reminders are set and cancelled only when the user asks in a conversation. Do not retry.
 view_image | offered | Tool execution failed
 web_search | offered | query is required
@@ -1619,7 +1619,7 @@ also offered: search_tools
 
 ## background wake of an admin account
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: eaf9a46a485c6b3fc4a63d2f030100c3d31a08739b16e599cfdf8afba5d262f4
+catalog sha256: ea85b52a75509a73829f1fe2d17cd9fdc1fa92dcd63e36a512141cec72aef1ae
 add_comment | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered +authorized_by | Tool execution failed
@@ -1652,7 +1652,7 @@ create_objective | offered +authorized_by | No explicit project target. Pass pro
 create_page | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_routine | offered +authorized_by | create_routine refused: this action is sensitive (administration) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
-create_view | offered +authorized_by | Specify project_id, or null for a personal cross-project view.
+create_view | offered +authorized_by | Specify project_id, or null for the cross-project My issues view.
 create_watch | hidden | create_watch is not available in this turn: reminders are set and cancelled only when the user asks in a conversation. Do not retry.
 delete_comment | offered +authorized_by | delete_comment refused: this action is sensitive (delete) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 edit_issue_text | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1700,7 +1700,7 @@ list_pull_requests | offered | No explicit project target. Pass project_id (use 
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
-list_views | offered | Specify project_id, or null for a personal cross-project view.
+list_views | offered | Specify project_id, or null for the cross-project My issues view.
 list_watches | offered | Tool execution failed
 merge_pull_request | offered +authorized_by | merge_pull_request refused: this action is sensitive (pull request) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 move_issues | offered | Tool execution failed
@@ -1746,7 +1746,7 @@ update_project | offered +authorized_by | update_project refused: this action is
 update_pull_request | offered +authorized_by | update_pull_request refused: this action is sensitive (pull request) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 update_routine | offered +authorized_by | update_routine refused: this action is sensitive (administration) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 update_scratchpad_tasks | offered | tasks must be a list of 1 to 50 task-state changes.
-update_view | offered +authorized_by | Specify project_id, or null for a personal cross-project view.
+update_view | offered +authorized_by | Specify project_id, or null for the cross-project My issues view.
 update_watch | hidden | update_watch is not available in this turn: reminders are set and cancelled only when the user asks in a conversation. Do not retry.
 view_image | offered | Tool execution failed
 web_search | offered | query is required
@@ -1754,7 +1754,7 @@ also offered: search_tools
 
 ## background wake
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: 747d4517a862c8f8ba15269cbfe9ba1c8adddd887668625e597b5fe6ffec1d3d
+catalog sha256: 894338b20576193f6a5290d3413d4894f0e9938c0fab5eb1fb82303b59fe1b85
 add_comment | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered +authorized_by | Tool execution failed
@@ -1787,7 +1787,7 @@ create_objective | offered +authorized_by | No explicit project target. Pass pro
 create_page | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_routine | offered +authorized_by | create_routine refused: this action is sensitive (administration) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
-create_view | offered +authorized_by | Specify project_id, or null for a personal cross-project view.
+create_view | offered +authorized_by | Specify project_id, or null for the cross-project My issues view.
 create_watch | hidden | create_watch is not available in this turn: reminders are set and cancelled only when the user asks in a conversation. Do not retry.
 delete_comment | offered +authorized_by | delete_comment refused: this action is sensitive (delete) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 edit_issue_text | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1835,7 +1835,7 @@ list_pull_requests | offered | No explicit project target. Pass project_id (use 
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
-list_views | offered | Specify project_id, or null for a personal cross-project view.
+list_views | offered | Specify project_id, or null for the cross-project My issues view.
 list_watches | offered | Tool execution failed
 merge_pull_request | offered +authorized_by | merge_pull_request refused: this action is sensitive (pull request) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 move_issues | offered | Tool execution failed
@@ -1881,7 +1881,7 @@ update_project | offered +authorized_by | update_project refused: this action is
 update_pull_request | offered +authorized_by | update_pull_request refused: this action is sensitive (pull request) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 update_routine | offered +authorized_by | update_routine refused: this action is sensitive (administration) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 update_scratchpad_tasks | offered | tasks must be a list of 1 to 50 task-state changes.
-update_view | offered +authorized_by | Specify project_id, or null for a personal cross-project view.
+update_view | offered +authorized_by | Specify project_id, or null for the cross-project My issues view.
 update_watch | hidden | update_watch is not available in this turn: reminders are set and cancelled only when the user asks in a conversation. Do not retry.
 view_image | offered | Tool execution failed
 web_search | offered | query is required
@@ -2024,7 +2024,7 @@ also offered: search_tools
 
 ## conversation held by a project Reader
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: fe4639a24e38ebc412cf8f06a62307868310a7b35f5c1cbb3d74e68b29918ea4
+catalog sha256: f6a84234ed6759ae5cb8f0c143ff62a96bb0513037d93575fdaaaa7e14675c24
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -2057,7 +2057,7 @@ create_objective | offered | No explicit project target. Pass project_id (use li
 create_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-create_view | offered | Specify project_id, or null for a personal cross-project view.
+create_view | offered | Specify project_id, or null for the cross-project My issues view.
 create_watch | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 delete_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 edit_issue_text | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -2105,7 +2105,7 @@ list_pull_requests | offered | No explicit project target. Pass project_id (use 
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
-list_views | offered | Specify project_id, or null for a personal cross-project view.
+list_views | offered | Specify project_id, or null for the cross-project My issues view.
 list_watches | offered | Tool execution failed
 merge_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 move_issues | offered | Tool execution failed
@@ -2151,7 +2151,7 @@ update_project | offered | No explicit project target. Pass project_id (use list
 update_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_scratchpad_tasks | offered | tasks must be a list of 1 to 50 task-state changes.
-update_view | offered | Specify project_id, or null for a personal cross-project view.
+update_view | offered | Specify project_id, or null for the cross-project My issues view.
 update_watch | offered | No reminder with this id. Take ids from list_watches.
 view_image | offered | Tool execution failed
 web_search | offered | query is required

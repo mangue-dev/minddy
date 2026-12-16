@@ -124,7 +124,7 @@ function WaitingIssues({
   return (
     <Section
       title={t("waitingTitle")}
-      action={<Link href="/all" className={SECTION_ACTION}>{tNav("allIssues")}</Link>}
+      action={<Link href="/all" className={SECTION_ACTION}>{tNav("myIssues")}</Link>}
     >
       <ul className="flex flex-col" data-testid="home-waiting-issues">
         {shown.map((issue) => {

@@ -47,8 +47,8 @@ describe("keyboard chord event readers", () => {
       await act(() => { key("g"); expect(latest?.current).toBe("g"); });
       expect(hints.at(-1)).toBe("g");
       expect(renderCard).toHaveBeenCalledTimes(600);
-      await act(() => { key("b"); expect(latest?.current).toBeNull(); });
-      expect(push).toHaveBeenCalledWith("/all");
+      await act(() => { key("m"); expect(latest?.current).toBeNull(); });
+      expect(push).toHaveBeenCalledWith("/all?view=my");
       expect(hints.at(-1)).toBeNull();
       expect(renderCard).toHaveBeenCalledTimes(600);
       await act(() => { key("g"); key("Escape"); });
