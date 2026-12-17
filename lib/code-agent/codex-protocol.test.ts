@@ -226,6 +226,19 @@ describe("codex protocol client", () => {
     expect(resumed.sent("thread/resume")[0].params).toMatchObject({ threadId: "th-1", config });
   });
 
+  it("gives what minddy tells the agent as developer instructions, to a new thread and a resumed one (MIN-1205)", async () => {
+    const { client, sent } = harness();
+    await client.initialize();
+    await client.open(null, null, null, "You are running inside minddy.");
+    expect(sent("thread/start")[0].params).toEqual({ cwd: "/repo", developerInstructions: "You are running inside minddy." });
+
+    const resumed = harness();
+    await resumed.client.initialize();
+    await resumed.client.open("th-1", null, null, "You are running inside minddy.");
+    expect(resumed.sent("thread/resume")[0].params)
+      .toMatchObject({ threadId: "th-1", developerInstructions: "You are running inside minddy." });
+  });
+
   it("asks the person before an MCP tool that writes, and declines what a server asks itself", async () => {
     const { client, written, events, push } = await opened();
     const request = (id: number, meta: Json | null) => push({ id, method: "mcpServer/elicitation/request", params: {

@@ -88,6 +88,24 @@ describe("loadOpenCodeV2Capabilities", () => {
 });
 
 describe("OpenCodeV2Client", () => {
+  it("attaches what minddy tells the agent to the session as its own instruction entry (MIN-1205)", async () => {
+    const entry = `PUT /api/experimental/session/${SESSION}/instructions/entries/minddy`;
+    const start = async (routes: Record<string, Route>) => {
+      const server = fakeServer(routes);
+      const client = new OpenCodeV2Client({ transport: server.transport, cwd: CWD, emit: () => {},
+        version: "2.6.1", delayMs: 0, instructions: "You are running inside minddy." });
+      return { id: await client.start(null), sent: server.sent };
+    };
+    const given = await start({ [entry]: { status: 204, body: null } });
+    expect(given.sent.find((request) => routeOf(request) === entry)?.body)
+      .toEqual({ value: "You are running inside minddy." });
+    // A server without the endpoint still runs the session.
+    await expect(start({})).resolves.toMatchObject({ id: SESSION });
+    const plain = setup();
+    await plain.client.start(null);
+    expect(plain.sent.some((request) => request.path.includes("/instructions/"))).toBe(false);
+  });
+
   it("opens a new session in the folder and reports its id with the server's version", async () => {
     const { client, events, sent } = setup();
     await expect(client.start(null)).resolves.toBe(SESSION);

@@ -84,7 +84,8 @@ export const claudeAdapter: CodeAgentAdapter = {
 
   async start(options) {
     const session = await launch(options.cwd,
-      claudeArgs({ resumeId: options.resumeId, model: options.model, effort: options.effort, filesDir: options.filesDir }),
+      claudeArgs({ resumeId: options.resumeId, model: options.model, effort: options.effort, filesDir: options.filesDir,
+        instructions: options.instructions }),
       options.emit);
     let started = false;
     let closing = false;

@@ -3727,7 +3727,6 @@
     "commandNoOutput": "Keine Ausgabe",
     "commandOutputCut": "Nur der Anfang der Ausgabe wurde gespeichert.",
     "composerPlaceholder": "Nachricht an {cli}",
-    "createPullRequest": "Pull Request erstellen",
     "errorMcpUnavailable": "{cli} konnte sich nicht mit minddy verbinden. In dieser Unterhaltung kann es deine Tickets weder lesen noch ändern.",
     "errorResumeFailed": "Die vorherige Sitzung von {cli} konnte nicht fortgesetzt werden. Die Unterhaltung geht in einer neuen weiter.",
     "sendWhenDone": "Senden, wenn der Agent fertig ist",

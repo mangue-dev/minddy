@@ -86,7 +86,7 @@ export const codexAdapter: CodeAgentAdapter = {
     });
     try {
       await client.initialize();
-      await client.open(options.resumeId, options.model, options.mcp);
+      await client.open(options.resumeId, options.model, options.mcp, options.instructions);
     } catch (error) {
       await stop();
       throw error;

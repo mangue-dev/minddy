@@ -36,6 +36,8 @@ export interface OpenCodeClientOptions {
    * server again would cut the calls of another session in the same folder.
    */
   connected?: Map<string, string>;
+  /** What the agent is told about where it runs (agent-context.ts), added to its system prompt. */
+  instructions?: string | null;
   /** Turn ids; they must stay unique across runs of the same conversation. */
   newId?: () => string;
 }
@@ -178,6 +180,8 @@ export class OpenCodeClient {
     const model = splitOpenCodeModel(turn.model);
     if (model) body.model = model;
     if (turn.effort) body.variant = turn.effort;
+    // OpenCode 1 keeps no system prompt on the session: each message brings it.
+    if (this.options.instructions) body.system = this.options.instructions;
     if (!this.translator.turnActive) {
       this.emitAll(this.translator.startTurn(this.newId(), model ? turn.model : null, turn.effort));
     }

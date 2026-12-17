@@ -212,10 +212,10 @@ export const opencodeAdapter: CodeAgentAdapter = {
     return value;
   },
 
-  async start({ cwd, resumeId, mcp, emit, ended }) {
+  async start({ cwd, resumeId, mcp, instructions, emit, ended }) {
     const running = await acquire();
     const controller = new AbortController();
-    const options = { transport: transport(running), cwd, emit, connected: running.connected };
+    const options = { transport: transport(running), cwd, emit, connected: running.connected, instructions };
     const client = running.v2 !== null ? new OpenCodeV2Client({ ...options, version: running.v2 }) : new OpenCodeClient(options);
     let over = false;
     const finish = (notify: boolean) => {

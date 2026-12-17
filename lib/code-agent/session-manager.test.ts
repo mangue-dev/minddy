@@ -72,6 +72,19 @@ describe("code session manager", () => {
     ]);
   });
 
+  it("tells the CLI where it runs: the issue's worktree, the branch it starts on, minddy's tools (MIN-1205)", async () => {
+    const issue = "6363a0c6-4bc6-4965-8065-ccf587534012";
+    const harness = setup({ git: { branch: async () => "min-42-dark-theme", uncommitted: async () => [] } });
+    await harness.start({ workspace: { kind: "issue", issueId: issue, branch: "min-42-dark-theme" } });
+    const instructions = harness.options().instructions ?? "";
+    expect(instructions).toContain("on the branch min-42-dark-theme");
+    expect(instructions).toContain(`minddy issue ${issue}. Read its description`);
+
+    const offline = setup({ mcp: async () => null });
+    await offline.start();
+    expect(offline.options().instructions).not.toContain("MCP");
+  });
+
   it("numbers events from the persisted seq, records the person's messages and delivers everything", async () => {
     const { start, manager, run, delivered, options } = setup();
     expect(await start({ nextSeq: 5, model: "opus", effort: "low" })).toEqual({ ok: true, capabilities: CAPABILITIES });

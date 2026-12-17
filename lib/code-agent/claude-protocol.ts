@@ -27,6 +27,8 @@ export function claudeArgs(options: {
   resumeId?: string | null; model?: string | null; effort?: string | null;
   /** The folder of the files the person sends, readable without asking. */
   filesDir?: string | null;
+  /** Added to the end of Claude Code's system prompt (agent-context.ts). */
+  instructions?: string | null;
 }): string[] {
   return [
     "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
@@ -36,6 +38,7 @@ export function claudeArgs(options: {
     ...(options.model ? ["--model", options.model] : []),
     ...(options.effort ? ["--effort", options.effort] : []),
     ...(options.filesDir ? ["--add-dir", options.filesDir] : []),
+    ...(options.instructions ? ["--append-system-prompt", options.instructions] : []),
   ];
 }
 

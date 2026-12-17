@@ -8,6 +8,7 @@ import type {
   CodeAttachResult, CodeEventMessage, CodeRespondInput, CodeSendAttachment, CodeSendInput, CodeStartFailure,
   CodeStartInput, CodeStartResult,
 } from "@/lib/code-agent/desktop";
+import { codeAgentContext } from "@/lib/code-agent/agent-context";
 import { codeCliText } from "@/lib/code-agent/cli-message";
 import type { CodeEvent, CodeImage } from "@/lib/code-agent/events";
 import {
@@ -185,6 +186,7 @@ export class CodeSessionManager {
         resumeId: input.resumeId,
         filesDir,
         mcp,
+        instructions: codeAgentContext({ workspace: input.workspace, branch, minddy: mcp !== null }),
         emit: (event) => this.emit(input.sessionId, session, event),
         ended: () => this.ended(input.sessionId, session),
       });

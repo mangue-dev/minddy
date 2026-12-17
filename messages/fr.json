@@ -3727,7 +3727,6 @@
     "commandNoOutput": "Aucune sortie",
     "commandOutputCut": "Seul le début de la sortie a été conservé.",
     "composerPlaceholder": "Écrire à {cli}",
-    "createPullRequest": "Créer une pull request",
     "errorMcpUnavailable": "{cli} n’a pas pu se connecter à minddy. Il ne peut ni lire ni modifier vos tickets dans cette conversation.",
     "errorResumeFailed": "La session {cli} précédente n’a pas pu être reprise. La conversation continue dans une nouvelle session.",
     "sendWhenDone": "Envoyer quand l'agent a terminé",

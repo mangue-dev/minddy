@@ -32,6 +32,9 @@ const MODEL_LIST_DELAY_MS = 500;
 const MCP_CONNECT_ATTEMPTS = 20;
 const MCP_CONNECT_DELAY_MS = 250;
 
+/** The session instruction entry that holds what minddy tells the agent (agent-context.ts). */
+const INSTRUCTIONS_KEY = "minddy";
+
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** The path of a call, run in the working folder. */
@@ -158,11 +161,24 @@ export class OpenCodeV2Client {
     }
     const id = asString(info.id)!;
     this.sessionId = id;
+    await this.giveInstructions(id);
     this.translator.setRoot(id);
     this.translator.setPermissionMode(opencodeV2PermissionModeOf(info.permissions));
     this.translator.addRoot(asRecord(info.location).directory);
     this.options.emit({ type: "session", nativeSessionId: id, cliVersion: this.options.version?.slice(0, 200) ?? null });
     return id;
+  }
+
+  /**
+   * Attaches what the agent is told about where it runs to the session, as
+   * its own instruction entry: written again on every start, it replaces the
+   * last one. A server that refuses it still runs the session.
+   */
+  private async giveInstructions(sessionId: string): Promise<void> {
+    const { instructions } = this.options;
+    if (!instructions) return;
+    await this.call("PUT", `/api/experimental/session/${sessionId}/instructions/entries/${INSTRUCTIONS_KEY}`,
+      { value: instructions }).catch(() => null);
   }
 
   /**

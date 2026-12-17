@@ -66,6 +66,14 @@ describe("claudeArgs", () => {
   });
 });
 
+describe("claudeArgs with minddy's context", () => {
+  it("adds what minddy tells the agent to the end of Claude Code's system prompt (MIN-1205)", () => {
+    expect(claudeArgs({ instructions: "You are running inside minddy." }).slice(-2))
+      .toEqual(["--append-system-prompt", "You are running inside minddy."]);
+    expect(claudeArgs({ instructions: null })).not.toContain("--append-system-prompt");
+  });
+});
+
 describe("claudeArgs with sent files", () => {
   it("lets the CLI read the folder of the files sent to it (MIN-1203)", () => {
     expect(claudeArgs({ filesDir: "/data/s1" }).slice(-2)).toEqual(["--add-dir", "/data/s1"]);

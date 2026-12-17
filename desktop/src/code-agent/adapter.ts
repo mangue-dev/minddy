@@ -36,6 +36,8 @@ export interface CodeAdapterStartOptions extends CodeModelOptions {
   filesDir: string | null;
   /** minddy's MCP server, given to this session only; null when it is out of reach. */
   mcp: CodeMcpServer | null;
+  /** What the agent is told about where it runs (agent-context.ts), added to its CLI's system prompt. */
+  instructions: string | null;
   emit(event: CodeAdapterEvent): void;
   /** The CLI's process ended; the run accepts nothing more. */
   ended(): void;

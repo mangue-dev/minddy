@@ -310,12 +310,19 @@ is kept like the CLI and the model
 starts in that CLI's mode of the same kind, full access included. Until one is
 picked, a conversation starts in the person's own CLI settings.
 
-Pull requests are the agent's to open. "Create a pull request", shown once the
-conversation changed files and while it has no pull request, sends the CLI a
-fixed message
-([create-pull-request.ts](../lib/code-agent/create-pull-request.ts)): minddy
-neither pushes nor calls the forge. The conversation then follows the open pull
-request whose head is its branch. Both sides look for it, because either can be
+Pull requests are the agent's to open, when the person asks it to: minddy
+neither pushes nor calls the forge, and offers no button for it. The
+conversation follows the open pull request whose head is its branch.
+
+Each session's CLI is told where it runs, in a short text added to its own
+system prompt and never shown in the conversation
+([agent-context.ts](../lib/code-agent/agent-context.ts)): that it runs in
+minddy, whose person may read it from another device; the worktree and the
+branch it starts on; the issue it is about and minddy's MCP tools to read it,
+when that server is connected; and that minddy finds the pull request opened
+from its branch. Claude Code takes it with `--append-system-prompt`, Codex as
+the thread's `developerInstructions`, OpenCode 1 as each message's `system`,
+and OpenCode 2 as the session's `minddy` instruction entry. Both sides look for it, because either can be
 stored first: the session when it saves a new branch
 (`findPullRequestByHeadBranch`), and the webhook and the repository sweep when
 they store a pull request (`followPullRequests`). A conversation keeps the pull

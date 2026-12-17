@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { useQuery } from "@tanstack/react-query";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { ThinkingStep, ReasoningBlock } from "@/components/agent/reasoning-block";
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation";
@@ -22,7 +21,6 @@ import { answersAskUser, buildAssistantBlocks, copyableMessageIds } from "@/lib/
 import type { AssistantMessage } from "@/lib/assistant-types";
 import type { AttachmentInput } from "@/lib/types";
 import { CODE_AGENT_CLI_LABELS, codeModelLabel } from "@/lib/code-agent/capabilities";
-import { buildCreatePullRequestPrompt } from "@/lib/code-agent/create-pull-request";
 import type { CodeEvent, CodeImage } from "@/lib/code-agent/events";
 import { showCodeSession } from "@/lib/code-agent/code-activity";
 import { useNumoMentionables } from "@/lib/use-numo-mentionables";
@@ -39,8 +37,6 @@ import {
 } from "@/lib/code-agent/to-assistant-messages";
 import { buildToolCallResultsFromMessages, toolCallItemsOf, type ToolCallResult } from "@/lib/tool-call-view";
 import { codeEffortLabel } from "@/lib/reasoning-labels";
-import { issueIdentifier as formatIssueIdentifier } from "@/lib/issue-constants";
-import { fetchIssueApi } from "@/lib/issues-api";
 import { useProjects } from "@/lib/projects-context";
 import { useCodeSession } from "@/lib/use-code-session";
 import type { WorkEvent } from "@/lib/work-event-groups";
@@ -162,11 +158,9 @@ function changedFiles(turns: readonly CodeTurnSummary[]): CodeFileChange[] {
  * was started with.
  */
 export function CodeChat({
-  sessionId, issueIdentifier, pendingMessage = null, initialMessage, headerStart, className,
+  sessionId, pendingMessage = null, initialMessage, headerStart, className,
 }: {
   sessionId: string;
-  /** The issue the conversation is read from, named to the agent that opens its pull request. */
-  issueIdentifier?: string;
   pendingMessage?: CodePendingMessage | null;
   /** What Build wrote in its composer for the person to send (MIN-1206). */
   initialMessage?: string;
@@ -289,28 +283,14 @@ export function CodeChat({
     else send(text, attachments);
   }, [working, sessionId, send, controller.remote]);
 
-  // The issue named to the agent that opens the pull request, read when the opener did not give it.
-  const issueId = issueIdentifier === undefined ? session?.issueId ?? null : null;
-  const issueQuery = useQuery({
-    queryKey: ["code-session-issue", issueId],
-    queryFn: () => fetchIssueApi(issueId!),
-    enabled: issueId !== null,
-    staleTime: 5 * 60_000,
-  });
-  const issueProject = projects.find((candidate) => candidate.id === session?.projectId);
-  const pullRequestIssue = issueIdentifier ?? (issueQuery.data && issueProject?.key
-    ? formatIssueIdentifier(issueProject.key, issueQuery.data.number) : null);
-
   // The same "@" as Numo's composer: the CLI reads each mention's id (cli-message.ts).
   const mentions = useNumoMentionables(session?.projectId ?? null);
 
-  const headerRow = (end: ReactNode) => headerStart || end ? (
-    <div className={cn(CODE_COLUMN, "flex shrink-0 items-center justify-between gap-2 pt-1")}>
+  const header = headerStart ? (
+    <div className={cn(CODE_COLUMN, "flex shrink-0 items-center gap-2 pt-1")}>
       <div className="min-w-0">{headerStart}</div>
-      {end}
     </div>
   ) : null;
-  const header = headerRow(null);
 
   if (controller.error && !session) {
     return (
@@ -331,10 +311,6 @@ export function CodeChat({
 
   const cliName = CODE_AGENT_CLI_LABELS[session.cli];
   const userMessageCount = openers.length;
-  // Work to propose, and no pull request minddy knows of yet.
-  const canCreatePullRequest = !working && !session.pullRequestId &&
-    summaries.some((turn) => turn.fileChanges.length > 0);
-
   const renderMessage = (message: AssistantMessage) => {
     if (askUserReplies.hiddenBubbleIds.has(message.id)) return null;
     if (message.role === "assistant" && isCodeError(message) && message.content) {
@@ -463,23 +439,10 @@ export function CodeChat({
       ? t("readOnlyDeviceOffline")
       : null;
 
-  // Work to propose, on the computer that runs the conversation.
-  const pullRequestButton = canCreatePullRequest && readOnly === null ? (
-    <Button
-      type="button"
-      size="sm"
-      variant="outline"
-      className="shrink-0"
-      onClick={() => send(buildCreatePullRequestPrompt(pullRequestIssue))}
-    >
-      {t("createPullRequest")}
-    </Button>
-  ) : null;
-
   return (
     <MentionLinksProvider value={mentions.links}>
       <div className={cn("flex h-full min-h-0 flex-col", className)}>
-        {headerRow(pullRequestButton)}
+        {header}
 
         <CodeThreadProvider value={thread}>
           <ToolCallPresenterProvider value={presenter}>

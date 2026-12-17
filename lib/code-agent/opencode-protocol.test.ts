@@ -127,6 +127,16 @@ describe("OpenCodeClient", () => {
     ] });
   });
 
+  it("sends what minddy tells the agent as each message's system prompt (MIN-1205)", async () => {
+    const server = fakeServer();
+    const client = new OpenCodeClient({ transport: server.transport, cwd: CWD, emit: () => {},
+      instructions: "You are running inside minddy." });
+    await client.start(null);
+    await client.send("hello", { model: null, effort: null });
+    expect(server.sent.at(-1)!.body).toEqual({ parts: [{ type: "text", text: "hello" }],
+      system: "You are running inside minddy." });
+  });
+
   it("ends the turn with the reason when OpenCode refuses the message", async () => {
     const { client, events } = setup({
       [`POST /session/${SESSION}/prompt_async`]: { status: 400, body: { data: { message: "Unknown agent" } } },

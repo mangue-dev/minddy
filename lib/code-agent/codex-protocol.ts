@@ -122,13 +122,16 @@ export class CodexClient {
 
   /**
    * Opens the conversation: resumes the CLI's thread, or starts a new one
-   * when there is none or it can no longer be resumed.
+   * when there is none or it can no longer be resumed. `instructions` join
+   * Codex's developer instructions (agent-context.ts).
    */
-  async open(resumeId: string | null, model: string | null, mcp: CodeMcpServer | null = null): Promise<void> {
+  async open(resumeId: string | null, model: string | null, mcp: CodeMcpServer | null = null,
+    instructions: string | null = null): Promise<void> {
     const { cwd } = this.options;
     this.givesMinddy = mcp !== null;
     // Codex forgets it between processes: a resumed thread needs it again.
-    const options = { cwd, ...(model ? { model } : {}), ...(mcp ? { config: codexMcpConfig(mcp) } : {}) };
+    const options = { cwd, ...(model ? { model } : {}), ...(mcp ? { config: codexMcpConfig(mcp) } : {}),
+      ...(instructions ? { developerInstructions: instructions } : {}) };
     let result: Json | null = null;
     if (resumeId) {
       try {

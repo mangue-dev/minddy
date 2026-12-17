@@ -113,12 +113,12 @@ function controller(list: CodeEvent[], over: Partial<CodeSessionController> = {}
 let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 
-async function render(issueIdentifier?: string, pendingMessage?: CodePendingMessage) {
+async function render(pendingMessage?: CodePendingMessage) {
   await act(async () => root.render(
     <QueryClientProvider client={new QueryClient()}>
       <NextIntlClientProvider locale="en" timeZone="UTC" messages={messages} now={new Date("2026-12-17T10:01:00Z")}>
         <TooltipProvider>
-          <CodeChat sessionId="s1" issueIdentifier={issueIdentifier} pendingMessage={pendingMessage} />
+          <CodeChat sessionId="s1" pendingMessage={pendingMessage} />
         </TooltipProvider>
       </NextIntlClientProvider>
     </QueryClientProvider>,
@@ -200,24 +200,10 @@ describe("CodeChat", () => {
     expect(dialog()?.getAttribute("aria-label")).toBe("shots/b.png");
   });
 
-  it("asks the agent for a pull request once it changed files", async () => {
+  it("offers no button to open a pull request: the agent opens it and minddy follows it", async () => {
     h.controller = controller(changedFiles);
-    await render("MIN-42");
-    await act(async () => button("Create a pull request").click());
-    expect(h.send).toHaveBeenCalledOnce();
-    expect(h.send).toHaveBeenCalledWith(expect.stringContaining('"Fixes MIN-42"'), [], {});
-  });
-
-  it.each([
-    ["nothing changed", changedFiles.slice(0, 3), {}],
-    ["the agent works", changedFiles, { busy: true }],
-    ["the conversation has its pull request", changedFiles,
-      { session: { ...SESSION, pullRequestId: "pr1", pullRequestRef: "#12" } }],
-    ["the viewer only reads", changedFiles, { readOnly: "other_member" as const }],
-  ])("offers no pull request when %s", async (_case, list, over) => {
-    h.controller = controller(list, over);
     await render();
-    expect(text()).not.toContain("Create a pull request");
+    expect(text()).not.toContain("pull request");
   });
 
   it("shows the CLI's work with readable lines, a command's output and the files the turn changed", async () => {
@@ -411,7 +397,7 @@ describe("CodeChat", () => {
 
   it("opens a new conversation on the message it was started with", async () => {
     h.controller = controller([]);
-    await render(undefined, { text: "Add a dark theme", at: "2026-12-17T10:00:30.000Z" });
+    await render({ text: "Add a dark theme", at: "2026-12-17T10:00:30.000Z" });
     expect(text()).toContain("Add a dark theme");
     expect(text()).toContain("Thinking");
   });
