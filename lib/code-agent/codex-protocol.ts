@@ -23,6 +23,8 @@ import { codexMcpConfig, mcpUnavailable, type CodeMcpServer } from "./mcp-server
 type Json = Record<string, unknown>;
 
 const REQUEST_TIMEOUT_MS = 60_000;
+/** The thread setting that gives the agent Codex's plan tool. */
+const CODEX_PLAN_TOOL = "tools.update_plan.enabled";
 
 export interface CodexClientOptions {
   /** The folder the CLI works in. */
@@ -130,7 +132,9 @@ export class CodexClient {
     const { cwd } = this.options;
     this.givesMinddy = mcp !== null;
     // Codex forgets it between processes: a resumed thread needs it again.
-    const options = { cwd, ...(model ? { model } : {}), ...(mcp ? { config: codexMcpConfig(mcp) } : {}),
+    // `update_plan` is off by default: it gives the agent its task list (todos.ts).
+    const config = { ...(mcp ? codexMcpConfig(mcp) : {}), [CODEX_PLAN_TOOL]: true };
+    const options = { cwd, ...(model ? { model } : {}), config,
       ...(instructions ? { developerInstructions: instructions } : {}) };
     let result: Json | null = null;
     if (resumeId) {

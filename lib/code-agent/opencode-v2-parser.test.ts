@@ -3,7 +3,8 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import type { CodeEventInput } from "./events";
+import { codeEventSchema, type CodeEvent, type CodeEventInput } from "./events";
+import { currentCodeTodos } from "./todos";
 import { opencodeV2Capabilities, OpenCodeV2Translator } from "./opencode-v2-parser";
 
 const FIXTURES = path.join(__dirname, "fixtures", "opencode-v2");
@@ -42,10 +43,24 @@ function replay(name: string, hooks: { before?: (event: Record<string, any>, tra
   return { events, translator };
 }
 
+function stamped(events: CodeEventInput[]): CodeEvent[] {
+  return events.map((event, seq) => ({ ...event, seq, at: "2026-12-18T10:00:00.000Z" }) as CodeEvent);
+}
+
 const ofType = <T extends CodeEventInput["type"]>(events: CodeEventInput[], type: T) =>
   events.filter((event): event is Extract<CodeEventInput, { type: T }> => event.type === type);
 
 describe("OpenCodeV2Translator on recorded sessions", () => {
+  it("keeps the task list from the todowrite tool, without a tool line for it (MIN-1205)", () => {
+    const { events } = replay("todos");
+    expect(ofType(events, "tool_started").map((event) => event.name)).not.toContain("todowrite");
+    expect(ofType(events, "todos")[0]).toEqual({ type: "todos", mode: "replace", todos: [
+      { text: "List the files", status: "in_progress" }, { text: "Count them", status: "pending" },
+      { text: "Say the count", status: "pending" }] });
+    for (const event of stamped(events)) expect(codeEventSchema.safeParse(event).success).toBe(true);
+    expect(currentCodeTodos(stamped(events))?.map((todo) => todo.status)).toEqual(["completed", "completed", "completed"]);
+  });
+
   it("shows a compaction inside the run that made it, without the summary OpenCode streams (MIN-1205)", () => {
     const { events } = replay("compaction");
     const id = "msg_286233eec001C8iMVpYj1lXR3j";

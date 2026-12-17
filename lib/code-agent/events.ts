@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   CODE_ATTACHMENTS_MAX, CODE_IMAGE_PREVIEW_MAX_CHARS, CODE_IMAGES_MAX, type CodeFoundImage,
 } from "./images";
+import { CODE_TODO_STATUSES, CODE_TODO_TEXT_MAX, CODE_TODOS_MAX } from "./todos";
 import { CODE_DIFF_PATCH_MAX_CHARS } from "./turn-diff";
 
 /**
@@ -158,6 +159,14 @@ const codeEventBodySchema = z.discriminatedUnion("type", [
     trigger: z.enum(["auto", "manual"]).optional(),
     tokensBefore: z.number().int().nonnegative().optional(),
     tokensAfter: z.number().int().nonnegative().optional() }),
+  /**
+   * The agent's task list (todos.ts). `replace` carries the whole list;
+   * `update` changes the tasks it names by id: a task the list does not hold
+   * joins it, `removed` takes one out.
+   */
+  z.object({ type: z.literal("todos"), mode: z.enum(["replace", "update"]),
+    todos: z.array(z.object({ id: id.optional(), text: z.string().max(CODE_TODO_TEXT_MAX).optional(),
+      status: z.enum(CODE_TODO_STATUSES).optional(), removed: z.literal(true).optional() })).max(CODE_TODOS_MAX) }),
   /** A file the turn changed, relative to the worktree. */
   z.object({ type: z.literal("file_changed"), path: shortText,
     change: z.enum(["added", "modified", "deleted", "renamed"]),

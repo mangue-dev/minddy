@@ -1,6 +1,7 @@
 import type { CodeAgentCapabilities, CodeAgentPermissionMode } from "./capabilities";
 import type { CodeEventInput, CodeTool } from "./events";
 import { asImageDataUrl, imageDataUrl, imageNameOf, type CodeFoundImage } from "./images";
+import { codeTodoList } from "./todos";
 
 /**
  * Translates what `codex app-server` reports (codex-cli 0.178, JSON-RPC
@@ -323,6 +324,9 @@ export class CodexTranslator {
         };
         return [];
       }
+      case "turn/plan/updated":
+        // The agent's plan, whole each time (`update_plan`, which codex-protocol.ts turns on).
+        return parent ? [] : [{ type: "todos", mode: "replace", todos: codeTodoList(p.plan, "step") }];
       case "item/agentMessage/delta": {
         const messageId = str(p.itemId);
         const delta = str(p.delta);

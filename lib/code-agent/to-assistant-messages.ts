@@ -537,6 +537,8 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
       case "title":
       case "file_changed":
       case "file_diff":
+      // Pinned over the composer (code-todo-list.tsx), not in the thread.
+      case "todos":
         break;
     }
   }

@@ -3,7 +3,8 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import type { CodeEventInput } from "./events";
+import { codeEventSchema, type CodeEvent, type CodeEventInput } from "./events";
+import { currentCodeTodos } from "./todos";
 import { opencodeCapabilities, OpenCodeTranslator, splitOpenCodeModel } from "./opencode-parser";
 
 interface FixtureLine {
@@ -50,6 +51,10 @@ function replay(name: string): { events: CodeEventInput[]; translator: OpenCodeT
   return { events, translator: translator! };
 }
 
+function stamped(events: CodeEventInput[]): CodeEvent[] {
+  return events.map((event, seq) => ({ ...event, seq, at: "2026-12-18T10:00:00.000Z" }) as CodeEvent);
+}
+
 const ofType = <T extends CodeEventInput["type"]>(events: CodeEventInput[], type: T) =>
   events.filter((event): event is Extract<CodeEventInput, { type: T }> => event.type === type);
 
@@ -70,6 +75,16 @@ describe("OpenCodeTranslator on recorded sessions", () => {
     expect(events.some((event) => JSON.stringify(event).includes("Reply with the single word"))).toBe(false);
     expect(events.at(-1)).toMatchObject({ type: "turn_finished", turnId: "turn-1", reason: "done",
       usage: { outputTokens: 4 } });
+  });
+
+  it("keeps the task list from todo.updated, without a tool line for todowrite (MIN-1205)", () => {
+    const { events } = replay("todos");
+    expect(ofType(events, "tool_started").map((event) => event.name)).not.toContain("todowrite");
+    expect(ofType(events, "todos")[0]).toEqual({ type: "todos", mode: "replace", todos: [
+      { text: "List the files", status: "in_progress" }, { text: "Count them", status: "pending" },
+      { text: "Say the count", status: "pending" }] });
+    for (const event of stamped(events)) expect(codeEventSchema.safeParse(event).success).toBe(true);
+    expect(currentCodeTodos(stamped(events))?.map((todo) => todo.status)).toEqual(["completed", "completed", "completed"]);
   });
 
   it("shows a compaction with its trigger, and keeps the summary OpenCode writes out of the thread (MIN-1205)", () => {
@@ -280,7 +295,7 @@ describe("OpenCodeTranslator details", () => {
       translator.handle(part({ id, type: "tool", tool: name, callID: id, state: { status: "running", input } }))[0];
     expect(tool("p1", "grep", { pattern: "TODO", path: "/repo/lib" })).toMatchObject({ tool: { kind: "search", query: "TODO", path: "lib" } });
     expect(tool("p2", "webfetch", { url: "https://example.com" })).toMatchObject({ tool: { kind: "web", url: "https://example.com" } });
-    expect(tool("p3", "todowrite", { todos: [] })).toMatchObject({ tool: { kind: "other", input: { todos: [] } } });
+    expect(tool("p3", "skill", { name: "review" })).toMatchObject({ tool: { kind: "other", input: { name: "review" } } });
   });
 
   it("closes the text being written when the turn is interrupted", () => {

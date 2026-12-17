@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { CodexTranslator, codexCapabilities } from "./codex-parser";
-import type { CodeEventInput } from "./events";
+import { codeEventSchema, type CodeEvent, type CodeEventInput } from "./events";
+import { currentCodeTodos } from "./todos";
 
 /**
  * Replays the `codex app-server` sessions recorded in `fixtures/codex/`
@@ -52,6 +53,10 @@ function replay(name: string): { events: CodeEventInput[]; translator: CodexTran
   return { events, translator, results };
 }
 
+function stamped(events: CodeEventInput[]): CodeEvent[] {
+  return events.map((event, seq) => ({ ...event, seq, at: "2026-12-18T10:00:00.000Z" }) as CodeEvent);
+}
+
 const ofType = <T extends CodeEventInput["type"]>(events: CodeEventInput[], type: T) =>
   events.filter((event): event is Extract<CodeEventInput, { type: T }> => event.type === type);
 
@@ -68,6 +73,17 @@ describe("codex translator", () => {
     expect(text).toMatchObject({ messageId: delta.messageId, text: "pong" });
     expect(events.at(-1)).toEqual({ type: "turn_finished", turnId: "01a28143-1e57-7800-92fe-460ed9fb4c75",
       reason: "done", usage: { inputTokens: 9593, outputTokens: 5 } });
+  });
+
+  it("keeps the plan update_plan sends, whole each time (MIN-1205)", () => {
+    const { events } = replay("todos");
+    const updates = ofType(events, "todos");
+    expect(updates.length).toBeGreaterThan(1);
+    expect(updates[0]).toEqual({ type: "todos", mode: "replace", todos: [
+      { text: "List the files", status: "in_progress" }, { text: "Count them", status: "pending" },
+      { text: "Say the count", status: "pending" }] });
+    for (const event of stamped(events)) expect(codeEventSchema.safeParse(event).success).toBe(true);
+    expect(currentCodeTodos(stamped(events))?.map((todo) => todo.status)).toEqual(["completed", "completed", "completed"]);
   });
 
   it("shows a context compaction inside the turn that ran it (MIN-1205)", () => {

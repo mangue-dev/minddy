@@ -6,8 +6,9 @@ import {
   loadOpenCodeCapabilities, OpenCodeClient, opencodePath, type OpenCodeTransport,
 } from "@/lib/code-agent/opencode-protocol";
 import {
-  loadOpenCodeV2Capabilities, OpenCodeV2Client, opencodeV2Version,
+  loadOpenCodeV2Capabilities, OpenCodeV2Client, opencodeConfigContent, opencodeV2Version,
 } from "@/lib/code-agent/opencode-v2-protocol";
+import { toolEnvironment } from "../local-toolchain";
 import type { CodeAgentAdapter } from "./adapter";
 import { findCodeCli } from "./detect";
 import { startCodeProcess, type CodeProcess } from "./process";
@@ -66,7 +67,8 @@ async function launch(): Promise<Server> {
   const child = await startCodeProcess({
     argv: [executable, "serve", "--port", "0", "--hostname", "127.0.0.1"],
     cwd: os.homedir(),
-    env: { OPENCODE_SERVER_PASSWORD: password },
+    env: { OPENCODE_SERVER_PASSWORD: password,
+      OPENCODE_CONFIG_CONTENT: opencodeConfigContent((await toolEnvironment()).OPENCODE_CONFIG_CONTENT) },
     // The app may itself run inside OpenCode: its session variables must not leak into the server.
     removeEnv: (name) => INHERITED_SESSION_ENV.has(name.toUpperCase()),
     onStdoutLine: (line) => {

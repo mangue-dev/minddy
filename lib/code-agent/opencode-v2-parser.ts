@@ -2,6 +2,7 @@ import type { CodeAgentCapabilities, CodeAgentModel, CodeAgentPermissionMode } f
 import type { CodeEventInput, CodeTool } from "./events";
 import { asImageDataUrl, fileNameOf, imageNameOf, type CodeFoundImage } from "./images";
 import { asRecord, asString, openCodeTitle } from "./opencode-parser";
+import { codeTodoList } from "./todos";
 
 /**
  * Translates the events of OpenCode 2's server (`GET /api/event`, the "v2
@@ -467,6 +468,11 @@ export class OpenCodeV2Translator {
     call.input = asRecord(data.input);
     // The question tool shows as the question itself (`form.created`).
     if (call.name === "question") return;
+    // The task list's tool, whole each time, shows as the pinned list; a sub-agent's stays its own.
+    if (call.name === "todowrite") {
+      if (call.sessionId === this.root) this.out.push({ type: "todos", mode: "replace", todos: codeTodoList(call.input.todos, "content") });
+      return;
+    }
     call.started = true;
     const id = asString(data.id)!;
     this.emit(call.sessionId, { type: "tool_started", toolId: id, name: short(call.name), tool: this.describeTool(call.name, call.input) });

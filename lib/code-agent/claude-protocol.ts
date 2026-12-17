@@ -42,8 +42,12 @@ export function claudeArgs(options: {
   ];
 }
 
-/** Honest client identification; `CLAUDE_CODE_ENTRYPOINT` is never set. */
-export const CLAUDE_ENV = { CLAUDE_AGENT_SDK_CLIENT_APP: "minddy" } as const;
+/**
+ * Honest client identification; `CLAUDE_CODE_ENTRYPOINT` is never set. The
+ * task tools (`TaskCreate`, `TaskUpdate`), off in `-p`, give the agent the
+ * task list the chat pins (todos.ts).
+ */
+export const CLAUDE_ENV = { CLAUDE_AGENT_SDK_CLIENT_APP: "minddy", CLAUDE_CODE_ENABLE_TODO_TOOLS: "1" } as const;
 
 const CONTROL_TIMEOUT_MS = 60_000;
 

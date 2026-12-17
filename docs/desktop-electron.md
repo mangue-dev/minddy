@@ -344,6 +344,18 @@ the turn, only the files the CLI reported are kept. A turn git could not read
 keeps the files its CLI reported, without a diff. In the conversation, each
 file of the changed-files card unfolds its own diff.
 
+The agent's task list is saved as `todos` events
+([todos.ts](../lib/code-agent/todos.ts)) and pinned over the composer while
+it has work left or a turn runs. Each CLI keeps it its own way, and minddy
+turns its list tool on where the CLI leaves it off: Claude Code's
+`TaskCreate` and `TaskUpdate` change one task at a time by id
+(`CLAUDE_CODE_ENABLE_TODO_TOOLS`, off in `-p`); Codex sends the whole plan on
+`turn/plan/updated` (`tools.update_plan.enabled` in the thread's config);
+OpenCode 1 sends the whole list on `todo.updated`; OpenCode 2 sends it in its
+`todowrite` tool (`experimental.todo`, added to the person's own
+`OPENCODE_CONFIG_CONTENT`, which OpenCode 1 ignores). These tools show no
+line in the thread, and a sub-agent's list is left out.
+
 Every conversation opens in the assistant's Code mode. An issue's Code tab
 lists every member's conversations on that issue, over the composer that
 starts a new one; a click, a link or a start from that composer opens the

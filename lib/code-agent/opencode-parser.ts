@@ -1,6 +1,7 @@
 import type { CodeAgentCapabilities, CodeAgentModel } from "./capabilities";
 import type { CodeEventInput, CodeTool } from "./events";
 import { asImageDataUrl, imageNameOf, type CodeFoundImage } from "./images";
+import { codeTodoList } from "./todos";
 
 /**
  * Translates OpenCode's server events (`GET /event`, OpenCode 1.18) into the
@@ -214,6 +215,12 @@ export class OpenCodeTranslator {
       case "question.asked":
         this.onQuestion(props);
         break;
+      case "todo.updated":
+        // The agent's task list, whole each time; a sub-agent's stays its own.
+        if (props.sessionID === this.root) {
+          this.out.push({ type: "todos", mode: "replace", todos: codeTodoList(props.todos, "content") });
+        }
+        break;
     }
     return this.flush();
   }
@@ -387,8 +394,8 @@ export class OpenCodeTranslator {
 
   private onTool(id: string, sessionId: string, part: Json): void {
     const name = asString(part.tool) || "tool";
-    // The question tool shows as the question itself (`question.asked`).
-    if (name === "question") return;
+    // The question tool shows as the question itself (`question.asked`), the task list's as the pinned list.
+    if (name === "question" || name === "todowrite" || name === "todoread") return;
     const state = asRecord(part.state);
     const input = asRecord(state.input);
     const metadata = asRecord(state.metadata);

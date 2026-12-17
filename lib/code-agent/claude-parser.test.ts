@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { claudeCapabilities, ClaudeStreamParser } from "./claude-parser";
 import { codeEventSchema, type CodeEvent, type CodeEventInput } from "./events";
+import { currentCodeTodos } from "./todos";
 import { codeEventsToAssistantMessages, codeSubagentOf } from "./to-assistant-messages";
 
 /**
@@ -61,7 +62,7 @@ function numbered(events: CodeEventInput[]): CodeEvent[] {
 }
 
 const FIXTURES = ["simple", "turn-settings", "tools-edit", "approval", "interrupt", "resume", "question", "subagent",
-  "auth-error", "mcp-session", "mcp-set-servers", "compaction"];
+  "auth-error", "mcp-session", "mcp-set-servers", "compaction", "todos"];
 
 describe("ClaudeStreamParser", () => {
   it.each(FIXTURES)("produces only valid events with unique ids for %s", (name) => {
@@ -221,6 +222,26 @@ describe("ClaudeStreamParser", () => {
     ] }] } });
     expect(ofType(events, "tool_finished")).toEqual([expect.objectContaining({ toolId: "r", ok: true,
       foundImages: [{ name: "docs/shot.png", dataUrl: "data:image/png;base64,AAAA" }] })]);
+  });
+
+  it("keeps the task list from the task tools, by id, without a tool line for them (MIN-1205)", () => {
+    const events = replay("todos");
+    expect(ofType(events, "tool_started").map((event) => event.name)).not.toContain("TaskCreate");
+    expect(ofType(events, "tool_started").map((event) => event.name)).not.toContain("TaskUpdate");
+    expect(ofType(events, "todos").every((event) => event.mode === "update")).toBe(true);
+    expect(currentCodeTodos(numbered(events))).toEqual([
+      { id: "1", text: "Read notes.txt", status: "completed" },
+      { id: "2", text: "Summarize it", status: "in_progress" },
+    ]);
+  });
+
+  it("takes TodoWrite's whole list", () => {
+    const parser = new ClaudeStreamParser({ cwd: "/repo", cliVersion: "2.1.300", turnId: () => "turn-1" });
+    parser.push({ type: "assistant", message: { id: "m", content: [{ type: "tool_use", id: "w", name: "TodoWrite",
+      input: { todos: [{ content: "Plan", status: "completed", activeForm: "Planning" }, { content: "Build", status: "in_progress" }] } }] } });
+    const events = parser.push({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "w", content: "ok" }] } });
+    expect(events).toEqual([{ type: "todos", mode: "replace",
+      todos: [{ text: "Plan", status: "completed" }, { text: "Build", status: "in_progress" }] }]);
   });
 
   it("shows a /compact as a compaction inside its own turn, with its trigger and sizes (MIN-1205)", () => {

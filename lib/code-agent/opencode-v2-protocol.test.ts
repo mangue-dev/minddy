@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { CodeEventInput } from "./events";
 import type { OpenCodeResponse, OpenCodeTransport } from "./opencode-protocol";
 import {
-  loadOpenCodeV2Capabilities, OpenCodeV2Client, opencodeV2FormAnswer, opencodeV2Path, opencodeV2Version,
+  loadOpenCodeV2Capabilities, OpenCodeV2Client, opencodeConfigContent, opencodeV2FormAnswer, opencodeV2Path, opencodeV2Version,
 } from "./opencode-v2-protocol";
 
 const CWD = "/work/repo";
@@ -311,5 +311,19 @@ describe("opencodeV2FormAnswer", () => {
     expect(opencodeV2FormAnswer(fields, [{ question: "x", answer: "Red" }, { question: "y", answer: "Apple, kiwi" }]))
       .toEqual({ q0: "red", q1: ["Apple, kiwi"] });
     expect(opencodeV2FormAnswer(null, [{ question: "Color?", answer: "Red" }])).toEqual({});
+  });
+});
+
+describe("opencodeConfigContent (MIN-1205)", () => {
+  it("turns the task list on, inside the person's own config", () => {
+    expect(JSON.parse(opencodeConfigContent(undefined)!)).toEqual({ experimental: { todo: true } });
+    expect(JSON.parse(opencodeConfigContent('{"model":"a/b","experimental":{"artifacts":true}}')!))
+      .toEqual({ model: "a/b", experimental: { artifacts: true, todo: true } });
+  });
+
+  it("keeps a setting of theirs, and content it cannot read as it is", () => {
+    for (const own of ['{"experimental":{"todo":false}}', "{ // comment\n }", "[1]", '{"experimental":true}']) {
+      expect(opencodeConfigContent(own)).toBe(own);
+    }
   });
 });

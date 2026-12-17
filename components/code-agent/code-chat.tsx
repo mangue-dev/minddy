@@ -22,6 +22,7 @@ import type { AssistantMessage } from "@/lib/assistant-types";
 import type { AttachmentInput } from "@/lib/types";
 import { CODE_AGENT_CLI_LABELS, codeModelLabel } from "@/lib/code-agent/capabilities";
 import type { CodeEvent, CodeImage } from "@/lib/code-agent/events";
+import { currentCodeTodos } from "@/lib/code-agent/todos";
 import { showCodeSession } from "@/lib/code-agent/code-activity";
 import { useNumoMentionables } from "@/lib/use-numo-mentionables";
 import { MentionLinksProvider } from "@/components/mention-links";
@@ -47,6 +48,7 @@ import { useKeptCodeDraft } from "./code-composer-memory";
 import { CodeApprovalCard } from "./code-approval-card";
 import { CodeFileChanges } from "./code-file-changes";
 import { CODE_COLUMN, CodeComposerBar, CodeProjectChip, pendingUserMessage, useCodeAttachProps } from "./code-composer";
+import { CodeTodoList, showsCodeTodos } from "./code-todo-list";
 import { CodeErrorMessage, isCodeError } from "./code-messages";
 import { CodeModelPicker } from "./code-model-picker";
 import { CodeStartProblem } from "./code-start-problem";
@@ -214,6 +216,7 @@ export function CodeChat({
     return shownPending ? [...list, pendingUserMessage(shownPending, sessionId)] : list;
   }, [events, sessionId, shownPending]);
   const summaries = useMemo(() => codeTurnSummaries(events), [events]);
+  const todos = useMemo(() => currentCodeTodos(events), [events]);
   const thread = useMemo(() => {
     const open = agentLive ? codeOpenCallIds(events) : new Set<string>();
     if (agentLive) for (const approval of activity.openApprovals) open.add(`approval:${approval.requestId}`);
@@ -473,6 +476,7 @@ export function CodeChat({
         </CodeThreadProvider>
 
         <div data-keyboard-dock className={cn(CODE_COLUMN, "flex shrink-0 flex-col gap-2 pb-4")}>
+          {showsCodeTodos(todos, working) ? <CodeTodoList todos={todos} /> : null}
           {controller.checking ? null : readOnlyNotice ? (
             <p role="status" className="rounded-lg bg-surface-sunken px-3 py-2 text-sm text-muted-foreground">{readOnlyNotice}</p>
           ) : (

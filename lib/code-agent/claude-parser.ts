@@ -1,6 +1,7 @@
 import type { CodeAgentCapabilities, CodeAgentModel, CodeAgentPermissionMode } from "./capabilities";
 import type { CodeEventInput, CodeTool } from "./events";
 import { imageDataUrl, imageNameOf, type CodeFoundImage } from "./images";
+import { CODE_TODO_TEXT_MAX, codeTodoList, codeTodoStatus } from "./todos";
 
 /**
  * Translates Claude Code's stream-json output (`claude -p --output-format
@@ -15,7 +16,7 @@ import { imageDataUrl, imageNameOf, type CodeFoundImage } from "./images";
  * Every turn opens with a `system/init` message, including the turns the CLI
  * starts by itself when a background sub-agent finishes.
  *
- * Type imports only: the desktop shell bundles this file.
+ * Imports no zod (no value from `./events`): the desktop shell bundles this file.
  */
 
 /** `CODE_TOOL_OUTPUT_MAX_CHARS`, copied: importing it from `./events` would bundle zod. */
@@ -50,6 +51,8 @@ interface ToolInfo {
 const EDIT_TOOLS = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
 const AGENT_TOOLS = new Set(["Agent", "Task"]);
 const QUESTION_TOOL = "AskUserQuestion";
+/** The task list's tools (todos.ts): the pinned list shows them, not a tool line. */
+const TODO_TOOLS = new Set(["TaskCreate", "TaskUpdate", "TodoWrite"]);
 const RECOMMENDED = /\s*\(\s*recommended\s*\)\s*$/i;
 
 function record(value: unknown): Json | null {
@@ -444,8 +447,8 @@ export class ClaudeStreamParser {
     if (!id || this.tools.has(id)) return;
     const input = record(block.input) ?? {};
     this.tools.set(id, { name, input, ...(parent ? { parent } : {}) });
-    // The question card shows `AskUserQuestion`; a tool line would repeat it.
-    if (name === QUESTION_TOOL) return;
+    // The question card shows `AskUserQuestion`, the pinned list the task tools; a tool line would repeat them.
+    if (name === QUESTION_TOOL || TODO_TOOLS.has(name)) return;
     out.push({ type: "tool_started", toolId: id, name: clip(name, 200), tool: this.toolOf(name, input),
       ...(parent ? { parent } : {}) });
     if (AGENT_TOOLS.has(name)) {
@@ -498,6 +501,10 @@ export class ClaudeStreamParser {
       const tool = toolId ? this.tools.get(toolId) : undefined;
       if (!toolId || !tool || tool.name === QUESTION_TOOL) continue;
       const ok = block.is_error !== true;
+      if (TODO_TOOLS.has(tool.name)) {
+        if (ok && !tool.parent) this.todosChanged(tool, record(msg.tool_use_result), out);
+        continue;
+      }
       const text = resultText(block.content);
       const truncated = text.length > OUTPUT_MAX;
       const foundImages = this.resultImages(block.content, tool);
@@ -512,6 +519,33 @@ export class ClaudeStreamParser {
       }
       if (ok && EDIT_TOOLS.has(tool.name)) this.fileChanged(tool, meta, out);
     }
+  }
+
+  /**
+   * A task tool that succeeded. `TaskCreate` learns its task's id from the
+   * result; `TaskUpdate` names it; `TodoWrite` sends the whole list.
+   */
+  private todosChanged(tool: ToolInfo, meta: Json | null, out: CodeEventInput[]): void {
+    const input = tool.input;
+    if (tool.name === "TodoWrite") {
+      out.push({ type: "todos", mode: "replace", todos: codeTodoList(input.todos, "content") });
+      return;
+    }
+    const task = record(meta?.task);
+    const id = tool.name === "TaskCreate" ? str(task?.id) : str(input.taskId);
+    if (!id) return;
+    const text = (str(input.subject) ?? str(task?.subject) ?? "").trim().slice(0, CODE_TODO_TEXT_MAX);
+    if (tool.name === "TaskCreate") {
+      if (text) out.push({ type: "todos", mode: "update", todos: [{ id: clip(id, 200), text, status: "pending" }] });
+      return;
+    }
+    const status = codeTodoStatus(input.status);
+    const removed = input.status === "deleted";
+    if (!status && !removed && !text) return;
+    out.push({ type: "todos", mode: "update", todos: [{
+      id: clip(id, 200), ...(removed ? { removed: true as const } : {}),
+      ...(status ? { status } : {}), ...(text ? { text } : {}),
+    }] });
   }
 
   /**

@@ -350,3 +350,29 @@ export class OpenCodeV2Client {
     return this.sessionId;
   }
 }
+
+/**
+ * `OPENCODE_CONFIG_CONTENT` for the server minddy starts: the person's own,
+ * with OpenCode 2's task list turned on (`experimental.todo`, off by
+ * default; OpenCode 1 ignores it). A setting of theirs wins, and content
+ * that is not plain JSON stays as it is.
+ */
+export function opencodeConfigContent(own: string | undefined): string | undefined {
+  let config: Record<string, unknown> = {};
+  if (own?.trim()) {
+    try {
+      const parsed: unknown = JSON.parse(own);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return own;
+      config = parsed as Record<string, unknown>;
+    } catch {
+      return own;
+    }
+  }
+  const experimental = config.experimental;
+  if (experimental !== undefined && (!experimental || typeof experimental !== "object" || Array.isArray(experimental))) {
+    return own;
+  }
+  const current = (experimental ?? {}) as Record<string, unknown>;
+  if ("todo" in current) return own;
+  return JSON.stringify({ ...config, experimental: { ...current, todo: true } });
+}

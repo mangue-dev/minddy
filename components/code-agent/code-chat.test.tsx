@@ -250,6 +250,36 @@ describe("CodeChat", () => {
     expect([...host.querySelectorAll("[data-testid=diff]")].map((node) => node.textContent)).toEqual(["patch-1|patch-2"]);
   });
 
+  it("pins the agent's task list over the composer while it has work left, and unfolds it (MIN-1205)", async () => {
+    const list = events(
+      { type: "user_message", text: "Fix the failing test" },
+      { type: "turn_started", turnId: "t1", model: null, effort: null },
+      { type: "todos", mode: "replace", todos: [
+        { text: "Read the test", status: "completed" }, { text: "Fix the parser", status: "in_progress" },
+        { text: "Run the suite", status: "pending" }] },
+    );
+    h.controller = controller(list, { busy: true, agentLive: true });
+    await render();
+    const tasks = host.querySelector("section[aria-label=\"Agent's tasks\"]")!;
+    expect(tasks.textContent).toContain("1/3 done");
+    expect(tasks.textContent).toContain("Fix the parser");
+    expect(tasks.textContent).not.toContain("Run the suite");
+    await act(async () => tasks.querySelector("button")!.click());
+    expect(tasks.querySelectorAll("li")).toHaveLength(3);
+    // Nothing of it in the thread itself.
+    expect(host.querySelector("[role=log]")!.textContent).not.toContain("Run the suite");
+
+    // Once every task is done and the turn ended, the list goes.
+    h.controller = controller([...list, ...events(
+      { type: "todos", mode: "replace", todos: [
+        { text: "Read the test", status: "completed" }, { text: "Fix the parser", status: "completed" },
+        { text: "Run the suite", status: "completed" }] },
+      { type: "turn_finished", turnId: "t1", reason: "done" },
+    ).map((event, index) => ({ ...event, seq: list.length + index }))]);
+    await render();
+    expect(host.querySelector("section[aria-label=\"Agent's tasks\"]")).toBeNull();
+  });
+
   it("says which model ran each exchange once the conversation changed it", async () => {
     const exchange = (text: string, turnId: string, model: string, effort: string): Body[] => [
       { type: "user_message", text },

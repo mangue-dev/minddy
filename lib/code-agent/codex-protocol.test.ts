@@ -56,7 +56,7 @@ describe("codex protocol client", () => {
       { method: "initialize", id: 1, params: { clientInfo: { name: "minddy", title: "minddy", version: "1.2.3" },
         capabilities: { experimentalApi: true } } },
       { method: "initialized" },
-      { method: "thread/start", id: 2, params: { cwd: "/repo" } },
+      { method: "thread/start", id: 2, params: { cwd: "/repo", config: { "tools.update_plan.enabled": true } } },
     ]);
     expect(written.every((message) => !("jsonrpc" in message))).toBe(true);
     expect(events).toEqual([{ type: "session", nativeSessionId: "th-1", cliVersion: "0.178.0" }]);
@@ -191,7 +191,8 @@ describe("codex protocol client", () => {
 
   it("resumes the CLI's thread, or starts a new one when it cannot", async () => {
     const resumed = await opened({}, "th-1");
-    expect(resumed.sent("thread/resume")[0].params).toEqual({ threadId: "th-1", excludeTurns: true, cwd: "/repo" });
+    expect(resumed.sent("thread/resume")[0].params).toEqual({ threadId: "th-1", excludeTurns: true, cwd: "/repo",
+      config: { "tools.update_plan.enabled": true } });
     expect(resumed.sent("thread/start")).toHaveLength(0);
 
     const fresh = await opened({ "thread/resume": new Error("no rollout found"),
@@ -204,7 +205,7 @@ describe("codex protocol client", () => {
   it("gives minddy's MCP server to the thread it starts and to the one it resumes", async () => {
     const mcp = { url: "https://minddy.example/api/mcp", token: "mdyat_test" };
     const config = { "mcp_servers.minddy.url": mcp.url, "mcp_servers.minddy.enabled": true,
-      "mcp_servers.minddy.http_headers": { Authorization: "Bearer mdyat_test" } };
+      "mcp_servers.minddy.http_headers": { Authorization: "Bearer mdyat_test" }, "tools.update_plan.enabled": true };
     const { client, sent, events, push } = harness();
     await client.initialize();
     await client.open(null, null, mcp);
@@ -230,7 +231,8 @@ describe("codex protocol client", () => {
     const { client, sent } = harness();
     await client.initialize();
     await client.open(null, null, null, "You are running inside minddy.");
-    expect(sent("thread/start")[0].params).toEqual({ cwd: "/repo", developerInstructions: "You are running inside minddy." });
+    expect(sent("thread/start")[0].params).toEqual({ cwd: "/repo", config: { "tools.update_plan.enabled": true },
+      developerInstructions: "You are running inside minddy." });
 
     const resumed = harness();
     await resumed.client.initialize();
