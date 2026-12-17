@@ -6,7 +6,7 @@ import { PrLinkedIssues, linkedIssues } from "./pr-linked-issues";
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
-import { ArrowLeft01Icon, ArrowUp01Icon, Cancel01Icon, Edit04Icon, HistoryIcon, Link02Icon, LinkSquare01Icon, Message01Icon, MessageSquareQuoteIcon, MoreHorizontalIcon, CheckIcon, ViewIcon, PencilEdit02Icon, GitPullRequestIcon, CheckmarkCircle02Icon, SourceCodeIcon } from "@hugeicons/core-free-icons";
+import { ArrowLeft01Icon, ArrowUp01Icon, Cancel01Icon, Edit04Icon, HistoryIcon, Link02Icon, LinkSquare01Icon, Message01Icon, MessageSquareQuoteIcon, MoreHorizontalIcon, CheckIcon, ViewIcon, PencilEdit02Icon, GitPullRequestIcon, CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   commentTarget,
@@ -14,8 +14,9 @@ import {
   useCommentComposerFocus,
   useCommentSurface,
 } from "@/lib/comment-focus";
-import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
-import { PromptActionIcon, usePromptActionLabel } from "@/components/prompt-action";
+import { useBuildActions, type BuildKind } from "@/components/agent/build-actions";
+import { BuildButton } from "@/components/agent/build-button";
+import { pullRequestCodeDraft } from "@/lib/code-agent/code-draft";
 import { useFormatter, useTranslations } from "next-intl";
 import { ExactTime } from "@/components/exact-time";
 import { Button } from "@/components/ui/button";
@@ -130,6 +131,7 @@ import {
   unresolvedReviewThreads,
 } from "@/lib/pr-unresolved-conversations";
 import { buildPullRequestFixPrompt } from "@/lib/pr-fix-prompt";
+import { buildPullRequestCustomPrompt, buildPullRequestReviewPrompt } from "@/lib/pr-review-prompt";
 import {
   mergeDeploymentStory,
   type PrDeploymentReport,
@@ -580,6 +582,10 @@ export function ThreadComment({
   );
 }
 
+// The pull request's Build kinds (MIN-1206), the fix first while it fails.
+const PR_KINDS: readonly BuildKind[] = ["review", "custom"];
+const PR_FAILING_KINDS: readonly BuildKind[] = ["fix", ...PR_KINDS];
+
 export function PrDetail({
   item,
   onRefetchList,
@@ -609,9 +615,6 @@ export function PrDetail({
   onMergeIntentConsumed?: () => void;
 }) {
   const t = useTranslations("PullRequests");
-  const promptDelivery = usePromptDelivery();
-  const announcePrompt = usePromptAnnouncement();
-  const sendLabel = usePromptActionLabel();
   const tCommon = useTranslations("Common");
   const { open: openAssistant } = useAssistantPanelActions();
   const tCode = useTranslations("CodeAgent");
@@ -1276,28 +1279,6 @@ export function PrDetail({
     }),
     [identifier, item.head_branch, item.issue?.title, item.pr_number, item.pr_url, item.title, pr],
   );
-  const copyFeedbackThreadPrompt = useCallback(
-    async (thread: (typeof unresolvedThreads)[number]) => {
-      try {
-        const outcome = await promptDelivery.deliver(
-          buildPullRequestFeedbackPrompt(feedbackContext, [thread]),
-        );
-        announcePrompt(outcome, t("unresolvedPromptCopied"));
-      } catch {
-        toast.error(t("unresolvedPromptCopyFailed"));
-      }
-    },
-    [feedbackContext, promptDelivery, announcePrompt, t],
-  );
-  const reviewThreadActions = useMemo(
-    () => ({
-      copyPrompt: (thread: (typeof unresolvedThreads)[number]) => {
-        void copyFeedbackThreadPrompt(thread);
-      },
-    }),
-    [copyFeedbackThreadPrompt],
-  );
-
   // The FIX gesture of a PR that needs a hand (MIN-548 review): one prompt —
   // identify what is wrong, fix it — that lands in the clipboard. A red card
   // is only half the story; this card is the way out.
@@ -1325,64 +1306,60 @@ export function PrDetail({
     !!effectiveReadiness?.blockers.some(
       (blocker) => blocker.kind === "conflicts" || blocker.kind === "branch",
     );
-  const fixCard = useMemo(() => {
-    if (!prFailing) return null;
-    return {
-      // Only when prompts open in an agent app: the card keeps its own wording otherwise.
-      ...(promptDelivery.target ? { label: sendLabel("") } : {}),
-      onCopy: async () => {
-        try {
-          const outcome = await promptDelivery.deliver(fixPrompt);
-          announcePrompt(outcome, t("unresolvedPromptCopied"));
-        } catch {
-          toast.error(t("unresolvedPromptCopyFailed"));
-        }
-      },
-    };
-  }, [prFailing, fixPrompt, promptDelivery, announcePrompt, sendLabel, t]);
-
   // A conversation with the person's own CLI on this pull request, in the
-  // desktop app (MIN-1132). It opens in the assistant, where it stays listed.
+  // desktop app (MIN-1132). It opens in the assistant, where it stays listed,
+  // with what Build wrote in its composer (MIN-1206).
   const codeProject = codeBridge && canWriteProject && !isTerminal ? item.project : null;
-  const startCodeAgent = codeProject ? () => {
-    const linked = linkedIssues(item).find((issue) => issue.project_id === codeProject.id);
-    openAssistant({
-      codePullRequest: {
-        id: item.prId,
-        projectId: codeProject.id,
-        reference: identifier,
-        url: pr?.url ?? item.pr_url,
-        branch: pr?.head ?? item.head_branch,
-        fromFork: pr?.headFromBaseRepository === false,
-        issue: linked ? { id: linked.id, identifier: issueIdentifier(linked.project_key, linked.number) } : null,
-      },
-    });
-  } : null;
+  const linkedCodeIssue = codeProject
+    ? linkedIssues(item).find((issue) => issue.project_id === codeProject.id) ?? null : null;
+  const codeTarget = useMemo(() => codeProject ? {
+    id: item.prId,
+    projectId: codeProject.id,
+    reference: identifier,
+    url: pr?.url ?? item.pr_url,
+    branch: pr?.head ?? item.head_branch,
+    fromFork: pr?.headFromBaseRepository === false,
+    issue: linkedCodeIssue
+      ? { id: linkedCodeIssue.id, identifier: issueIdentifier(linkedCodeIssue.project_key, linkedCodeIssue.number) }
+      : null,
+  } : null, [codeProject, item.prId, identifier, pr?.url, item.pr_url, pr?.head, item.head_branch,
+    pr?.headFromBaseRepository, linkedCodeIssue]);
+  const prAgent = useMemo(() => codeTarget
+    ? (message: string) => openAssistant({ codeDraft: pullRequestCodeDraft(codeTarget, message) })
+    : null, [codeTarget, openAssistant]);
 
-  // On a desktop the fix gesture is the right half of the merge-state split
-  // button; where that button is absent (a phone, a draft) it lives here.
+  // The issue the agent reads the pull request through, with minddy's MCP.
+  const readIssue = linkedCodeIssue ?? linkedIssues(item)[0] ?? null;
+  const readSource = useMemo(() => ({
+    issue: readIssue ? issueIdentifier(readIssue.project_key, readIssue.number) : null,
+  }), [readIssue]);
+  // Build (MIN-1206), the page's one way to hand the pull request to an
+  // agent, failing or not: a review, its own instructions, and the fix
+  // first while something stands in its way. Custom, at minddy's agent,
+  // opens a conversation on the branch with an empty composer.
+  const prBuild = useBuildActions({
+    prompt: (kind, { request }) => (
+      kind === "fix" ? fixPrompt
+        : kind === "review" ? buildPullRequestReviewPrompt(feedbackContext, readSource)
+          : kind === "custom" && request ? buildPullRequestCustomPrompt(feedbackContext, readSource, request)
+            : null
+    ),
+    kinds: prFailing ? PR_FAILING_KINDS : PR_KINDS,
+    primaryKind: prFailing ? "fix" : "review",
+    customInAgent: true,
+    agent: prAgent,
+    agentLabel: tCode("startOnPullRequest"),
+    copiedMessage: (kind) => (kind === "fix" ? t("unresolvedPromptCopied") : undefined),
+  });
+  // A review conversation's own fix, under the thread (MIN-1206).
+  const reviewThreadActions = useMemo(() => ({
+    prompt: (thread: (typeof unresolvedThreads)[number]) => buildPullRequestFeedbackPrompt(feedbackContext, [thread]),
+    agent: prAgent,
+  }), [feedbackContext, prAgent]);
+
   const mergeControlShown = !isDraft && !isTerminal && !!effectiveReadiness
     && !isTerminalPrState(effectiveReadiness.state);
   const mobileStatusActions = <>
-    {startCodeAgent ? (
-      <>
-        <DropdownMenuSeparator className="app-desktop:hidden" />
-        <DropdownMenuItem data-testid="pr-action-code-agent" className="app-desktop:hidden" onSelect={startCodeAgent}>
-          <HugeiconsIcon icon={SourceCodeIcon} />
-          {tCode("startOnPullRequest")}
-        </DropdownMenuItem>
-      </>
-    ) : null}
-    {fixCard ? (
-      <>
-        <DropdownMenuSeparator className={cn(mergeControlShown && "app-desktop:hidden")} />
-        <DropdownMenuItem data-testid="pr-action-fix" className={cn(mergeControlShown && "app-desktop:hidden")}
-          onSelect={() => void fixCard.onCopy()}>
-          <PromptActionIcon />
-          {t("cardFix")}
-        </DropdownMenuItem>
-      </>
-    ) : null}
     <DropdownMenuSeparator className="app-desktop:hidden" />
     <PrStateControl inMenu state={badgeState} canChange={!!canWrite}
       disabled={!!acting || readState !== "fresh"}
@@ -1556,12 +1533,9 @@ export function PrDetail({
           // Secondary actions stay in the overflow menu at every width.
           // The shared header remains horizontally reachable for long labels.
           <div className="ml-auto flex shrink-0 items-center justify-end gap-1.5">
-            {startCodeAgent ? (
-              <Button type="button" variant="outline" size="sm" className="hidden app-desktop:inline-flex"
-                data-testid="pr-code-agent" onClick={startCodeAgent}>
-                {tCode("startOnPullRequest")}
-              </Button>
-            ) : null}
+            {/* A merged or closed pull request has nothing left to build. */}
+            {isTerminal ? null : <BuildButton actions={prBuild} label={prFailing ? t("cardFix") : undefined} />}
+            {prBuild.dialog}
             {/* Open state and merge state read side by side, then the more
                 menu closes the row: first what the PR is, then what still
                 stands between it and the merge, then the secondary actions. */}
@@ -1598,7 +1572,6 @@ export function PrDetail({
                 onToggleAutoMerge={(enable) => void toggleAutoMerge(enable)}
                 checks={checks}
                 onOpenChecks={() => setChecksDetailsOpen(true)}
-                fix={fixCard}
               />
             ) : (
               <PrReadinessBadge readiness={effectiveReadiness} unavailable={readState === "error"}
@@ -1775,6 +1748,7 @@ export function PrDetail({
             onOpenChange={setUnresolvedSidebarOpen}
             onThreadChanged={refreshReviewState}
             onResolutionChanged={refetchPr}
+            agent={prAgent}
             showBar={false}
           />
 
@@ -1810,7 +1784,6 @@ export function PrDetail({
               numoMerge={numoMerge}
               checksOpen={checksDetailsOpen}
               onChecksOpenChange={setChecksDetailsOpen}
-              fix={fixCard}
             />
           )}
 

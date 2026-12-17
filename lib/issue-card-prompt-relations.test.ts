@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript-api";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { issueIdentifier } from "./issue-constants";
-import { buildIssuePlanPrompt, issuePromptFor } from "./issue-prompt";
+import { buildIssuePlanPrompt, issuePromptFor, type IssuePromptInput } from "./issue-prompt";
 import { resolveDisplayRelationsByIssue } from "./relation-constants";
 import type { ChipRelation } from "@/components/relation-chips";
 import type { Issue, IssueRelation, Objective } from "./types";
@@ -64,31 +64,26 @@ function promptContext(rows?: ChipRelation[], objectives = objectiveMap) {
 }
 
 describe.each(["kanban-board.tsx"])("%s copied prompt relations", (file) => {
-  it.each(["copyPrompt", "copyPlanPrompt", "copyVerifyPrompt", "runCustomPrompt"])("includes objective, hidden issue and pull request context in %s", async (handlerName) => {
+  // Build (MIN-1206): the card hands `promptInput` to its Build actions, which write each kind from it.
+  it.each(["implement", "plan", "verify", "custom"] as const)("includes objective, hidden issue and pull request context in the %s prompt", async (kind) => {
     const rows = boardRelations(file);
     expect(rows).toHaveLength(4);
     expect(rows.filter((row) => row.otherType === "objective")).toHaveLength(3);
-    // An account without an MCP agent: the complete prompt, copied.
-    const deliver = vi.fn().mockResolvedValue({ sent: null });
-    const promptDelivery = { short: false, target: null, deliver };
     const base = {
-      issue, projectId: "project", projectKey: "MIN", issueHasPlan: false,
-      promptContext: promptContext(rows), promptDelivery,
+      issue, projectId: "project", projectKey: "MIN",
+      promptContext: promptContext(rows),
       loadOneIssuePromptContext: async (id: string) => {
         expect(id).toBe(issue.id);
         return { pullRequests: [{ number: 12, state: "open", headBranch: "feature/keys" }], repository: null };
       },
     };
-    const handler = evaluateInitializer<(...args: unknown[]) => Promise<void>>("issue-card.tsx", handlerName, {
-      ...base, issuePromptFor,
-      promptInput: evaluateInitializer("issue-card.tsx", "promptInput", base),
-      resolvePromptCopyAutoStart: () => false,
-      shouldAutoStartOnPromptCopy: () => false, user: null,
-      announcePrompt: vi.fn(), onUpdateIssue: vi.fn(),
-      t: (key: string) => key, tPlan: (key: string) => key,
+    const promptInput = evaluateInitializer<(issue: Issue, short: boolean) => Promise<IssuePromptInput>>(
+      "issue-card.tsx", "promptInput", base,
+    );
+    // An account without an MCP agent: the complete prompt.
+    const prompt = issuePromptFor(await promptInput(issue, false), kind, {
+      short: false, ...(kind === "custom" ? { request: "Check keyboard navigation" } : {}),
     });
-    await handler("Check keyboard navigation", "copy");
-    const prompt = deliver.mock.calls[0][0] as string;
     for (const type of ["blocks", "blocked_by", "related"]) {
       expect(prompt).toContain(`<relation type="${type}" target="objective">\n      <identifier></identifier>\n      <title>Accessible workspace</title>`);
     }

@@ -35,7 +35,6 @@ import { AccountSmartFillSection } from "@/components/settings/account-smart-fil
 import { AccountNumoMemorySection } from "@/components/settings/account-numo-memory-section";
 import { AccountNumoWatchesSection } from "@/components/settings/account-numo-watches-section";
 import { AccountNumoSection } from "@/components/settings/account-numo-section";
-import { AccountPromptDeliverySection } from "@/components/settings/account-prompt-delivery-section";
 import {
   ACCOUNT_SETTINGS_DEFAULT_TAB,
   ACCOUNT_SETTINGS_TAB_ALIASES,
@@ -151,21 +150,16 @@ export default function AccountSettingsPage({ browse }: { browse?: SidebarBrowse
         </>
       ),
     },
-    // Coding agents: where minddy's prompts open and, in the desktop app,
-    // the CLIs that run here and the worktrees they work in (MIN-1132).
+    // Coding agents, in the desktop app: the CLIs that run here and the
+    // worktrees they work in (MIN-1132).
     {
       value: "code",
       label: t("codeTab"),
       icon: Code2,
       content: (
         <>
-          {codeAgentAvailable ? (
-            <>
-              <AccountCodeAgentsSection />
-              <AccountCodeWorktreesSection />
-            </>
-          ) : null}
-          <AccountPromptDeliverySection />
+          <AccountCodeAgentsSection />
+          <AccountCodeWorktreesSection />
         </>
       ),
     },
@@ -214,7 +208,8 @@ export default function AccountSettingsPage({ browse }: { browse?: SidebarBrowse
       ),
     },
   ];
-  const tabs = allTabs.filter((tab) => isSettingsTabShown(tab.value, hasAi));
+  // The Code tab holds the desktop app's CLIs and worktrees alone (MIN-1206).
+  const tabs = allTabs.filter((tab) => isSettingsTabShown(tab.value, hasAi) && (tab.value !== "code" || codeAgentAvailable));
 
   return (
     <SettingsShell

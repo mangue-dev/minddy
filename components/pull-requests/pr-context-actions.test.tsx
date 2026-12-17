@@ -111,36 +111,49 @@ describe("usePrContextActions", () => {
     expect(ids(hook.itemContextActions(row()))).toEqual(["pr-loading:disabled"]);
     await act(async () => { finishReviews({ comments: [], threads: [], reactions: [] }); });
     await settle();
-    expect(ids(hook.itemContextActions(row()))).toEqual(["pr-merge", "pr-state-draft", "pr-state-closed"]);
+    expect(ids(hook.itemContextActions(row()))).toEqual(["pr-merge", "pr-state-draft", "pr-state-closed", "pr-build-copy"]);
   });
 
   it("keeps an open menu as it was when a background refetch answers differently", async () => {
     await render();
-    expect(ids(await openMenu())).toEqual(["pr-merge", "pr-state-draft", "pr-state-closed"]);
+    expect(ids(await openMenu())).toEqual(["pr-merge", "pr-state-draft", "pr-state-closed", "pr-build-copy"]);
     let finish!: (value: unknown) => void;
     state.detail = () => new Promise((resolve) => { finish = resolve; });
     void client.refetchQueries({ queryKey: ["pull-request", "pr-1"] });
     await settle();
     // In flight: nothing re-disables.
-    expect(ids(hook.itemContextActions(row()))).toEqual(["pr-merge", "pr-state-draft", "pr-state-closed"]);
+    expect(ids(hook.itemContextActions(row()))).toEqual(["pr-merge", "pr-state-draft", "pr-state-closed", "pr-build-copy"]);
     await act(async () => { finish(detail({ viewer: { capability: "read" } as PullRequestDetailResponse["viewer"] })); });
     await settle();
-    expect(ids(hook.itemContextActions(row()))).toEqual(["pr-merge", "pr-state-draft", "pr-state-closed"]);
+    expect(ids(hook.itemContextActions(row()))).toEqual(["pr-merge", "pr-state-draft", "pr-state-closed", "pr-build-copy"]);
     // The next opening, even on the same row, reads again and reflects the new answer.
     state.detail = () => Promise.resolve(detail({ viewer: { capability: "read" } as PullRequestDetailResponse["viewer"] }));
-    expect(ids(await openMenu())).toEqual([]);
+    expect(ids(await openMenu())).toEqual(["pr-build-copy"]);
   });
 
   it("disables the writes instead of loading forever when the detail read fails", async () => {
     state.detail = () => Promise.reject(new Error("boom"));
     await render();
-    expect(ids(await openMenu())).toEqual(["pr-state-draft:disabled", "pr-state-closed:disabled", "pr-fix-copy:disabled", "pr-fix-numo:disabled"]);
+    expect(ids(await openMenu())).toEqual(["pr-state-draft:disabled", "pr-state-closed:disabled", "pr-build-copy", "pr-fix-numo:disabled"]);
   });
 
   it("hides forge writes from a viewer without write access", async () => {
     state.detail = () => Promise.resolve(detail({ viewer: { capability: "read" } as PullRequestDetailResponse["viewer"] }));
     await render();
-    expect(ids(await openMenu())).toEqual([]);
+    // A prompt changes nothing on the forge: a reader may still copy one.
+    expect(ids(await openMenu())).toEqual(["pr-build-copy"]);
+  });
+
+  it("offers a review and custom instructions, and the fix first only while something fails (MIN-1206)", async () => {
+    await render();
+    const passing = (await openMenu()).find((action) => action.id === "pr-build-copy")!;
+    expect(passing.children?.map((child) => child.id)).toEqual(["pr-build-copy-review", "pr-build-copy-custom"]);
+    state.detail = () => Promise.reject(new Error("boom"));
+    await render();
+    const unknown = (await openMenu()).find((action) => action.id === "pr-build-copy")!;
+    expect(unknown.children?.map((child) => `${child.id}${child.disabled ? ":disabled" : ""}`)).toEqual([
+      "pr-build-copy-fix:disabled", "pr-build-copy-review", "pr-build-copy-custom",
+    ]);
   });
 
   it("offers reopen only for a closed pull request and nothing for a merged one", async () => {
@@ -159,7 +172,7 @@ describe("usePrContextActions", () => {
     }));
     await render();
     const actions = await openMenu();
-    expect(ids(actions)).toEqual(["pr-state-draft", "pr-state-closed", "pr-fix-copy", "pr-fix-numo"]);
+    expect(ids(actions)).toEqual(["pr-state-draft", "pr-state-closed", "pr-build-copy", "pr-fix-numo"]);
     actions.find((action) => action.id === "pr-fix-numo")!.onSelect!();
     expect(state.openIntent).toHaveBeenCalledWith(expect.objectContaining({
       source: "pull_request", action: "fix", projectId: "project",
@@ -168,7 +181,7 @@ describe("usePrContextActions", () => {
     const numoPrompt = state.openIntent.mock.calls[0][0].prompt;
     expect(numoPrompt).toContain("Head branch: fix-card");
     // Numo never writes code (MIN-721): it gets its own prompt, not the coding-agent one.
-    expect(numoPrompt).toContain("Copy fix prompt");
+    expect(numoPrompt).toContain("Fix the pull request");
     expect(numoPrompt).not.toContain("push the fix");
   });
 

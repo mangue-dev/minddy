@@ -6,11 +6,10 @@ import { useTranslations } from "next-intl";
 import { Textarea } from "@/components/ui/textarea";
 import { FormDialog } from "@/components/form-dialog";
 import { useIsSendShortcut } from "@/lib/keyboard/use-send-mode";
-import { usePromptActionLabel } from "@/components/prompt-action";
 import { AiBrain01Icon } from "@hugeicons/core-free-icons";
 
 /**
- * The dialog for the “Custom” entry of a ticket's “Copy as prompt” submenu.
+ * The dialog for the “Custom” kind of a Build destination (MIN-1206).
  * It ONLY asks for instructions: the context of the ticket (fields, plan,
  * comments) is provided by minddy around them, inline in the `<issue>` block
  * of the copied prompt.
@@ -25,17 +24,16 @@ export function CustomPromptDialog({
   open,
   onOpenChange,
   onSubmit,
+  submitLabel,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (instructions: string) => void;
+  /** Where the prompt goes: the Build destination that opened the dialog. */
+  submitLabel: string;
 }) {
   const t = useTranslations("Agent");
   const isSend = useIsSendShortcut();
-  const tIssueUI = useTranslations("IssueUI");
-  // "Send to <agent>" when the account opens prompts in an agent's app, as
-  // on the menu entry that opened this dialog (MIN-951).
-  const promptLabel = usePromptActionLabel();
   const [instructions, setInstructions] = useState("");
 
   // Each opening starts from an empty field: an instruction is written for ONE
@@ -63,7 +61,7 @@ export function CustomPromptDialog({
         onMouseDown: (e) => e.stopPropagation(),
         onContextMenu: (e) => e.stopPropagation(),
       }}
-      submitLabel={promptLabel(tIssueUI("copyAsPrompt"))}
+      submitLabel={submitLabel}
       submitDisabled={!instructions.trim()}
       onSubmit={submit}
       dictation={{

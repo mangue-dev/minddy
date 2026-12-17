@@ -86,7 +86,6 @@ import {
 } from "@/components/command-palette-options";
 import { issuePromptFor } from "@/lib/issue-prompt";
 import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
-import { PromptActionIcon, usePromptActionLabel } from "@/components/prompt-action";
 import { loadOneIssuePromptContext } from "@/lib/issue-prompt-context";
 import {
   issueWrites,
@@ -293,7 +292,6 @@ export function CommandPalette({
   const { user } = useAuth();
   const promptDelivery = usePromptDelivery();
   const announcePrompt = usePromptAnnouncement();
-  const promptLabel = usePromptActionLabel();
   const { projects } = useProjects();
   const assistant = useAssistantPanelActions();
   // Without AI (MIN-851) the palette offers no way to Numo.
@@ -821,7 +819,7 @@ export function CommandPalette({
         // — Copy the prompt (the ⇧P of the board: XML agent + auto-start MIN-20) —
         actions.push({
           id: "issue.copy-prompt",
-          label: promptLabel(tIssueUI("copyAsPrompt")),
+          label: tIssueUI("copyAsPrompt"),
           icon: Copy01Icon,
           category: "secondary",
           priority: 5,
@@ -909,7 +907,7 @@ export function CommandPalette({
         return actions;
       },
     };
-  }, [queryClient, membersForProject, categoriesForProject, projects, user, categoryNameById, searchIndex, promptDelivery, announcePrompt, promptLabel, tIssueUI, tStatus, tPriority, tField, tAction]);
+  }, [queryClient, membersForProject, categoriesForProject, projects, user, categoryNameById, searchIndex, promptDelivery, announcePrompt, tIssueUI, tStatus, tPriority, tField, tAction]);
 
   const entityProvider = useMemo(
     () =>
@@ -1067,8 +1065,8 @@ export function CommandPalette({
         ? [
             {
               id: "bulk-copy-prompt",
-              title: promptLabel(tBulk("copyPrompt")),
-              icon: <PromptActionIcon />,
+              title: tBulk("copyPrompt"),
+              icon: <HugeiconsIcon icon={Copy01Icon} className="size-4" />,
               keywords: ["prompt", "copy", "copier", "send", "envoyer", "agent", "code"],
               shortcut: ["⇧", "P"],
               filterCategory: "bulk",
@@ -1210,7 +1208,7 @@ export function CommandPalette({
     }
 
     return list;
-  }, [bulkRequest, numoAvailable, promptLabel, tBulk, tCycles, tIssueUI, tPr]);
+  }, [bulkRequest, numoAvailable, tBulk, tCycles, tIssueUI, tPr]);
 
   // A single group, titled with the number of tickets selected.
   const bulkCategories = useMemo<CategoryDefinition[]>(

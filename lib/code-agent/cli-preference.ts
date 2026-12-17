@@ -154,19 +154,10 @@ function changed(): void {
   for (const listener of listeners) listener();
 }
 
-export function readCodeCliPreference(): CodeAgentCli | null {
-  return readCodePreferences().cli;
-}
-
 export function writeCodeCliPreference(cli: CodeAgentCli): void {
   if (readCodePreferences().cli === cli) return;
   writeRaw(CODE_CLI_PREFERENCE_KEY, cli);
   changed();
-}
-
-/** The model and thinking level last used with `cli` here; null when none was. */
-export function readCodeModelPreference(cli: CodeAgentCli): CodeModelChoice | null {
-  return readCodePreferences().models[cli] ?? null;
 }
 
 export function writeCodeModelPreference(cli: CodeAgentCli, choice: CodeModelChoice): void {
@@ -176,11 +167,6 @@ export function writeCodeModelPreference(cli: CodeAgentCli, choice: CodeModelCho
   if (previous && previous.model === next.model && previous.effort === next.effort) return;
   writeRaw(CODE_MODEL_PREFERENCE_KEY, JSON.stringify({ ...current, [cli]: next }));
   changed();
-}
-
-/** The kind of permission mode last picked here; null when none was. */
-export function readCodePermissionPreference(): CodePermissionKind | null {
-  return readCodePreferences().permission;
 }
 
 export function writeCodePermissionPreference(kind: CodePermissionKind): void {

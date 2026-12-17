@@ -4377,23 +4377,6 @@
             "type": "boolean",
             "description": "When copying an issue's prompt, move that issue to in_progress."
           },
-          "prompt_send_to_agent": {
-            "type": "boolean",
-            "description": "Account → Code → Coding agent: open prompts directly in the coding agent's app instead of copying them. Only takes effect on a computer and while an agent with an app (Claude, Codex, Cursor) is connected to minddy's MCP; otherwise prompts are copied."
-          },
-          "prompt_send_agent": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "enum": [
-              "claude",
-              "codex",
-              "cursor",
-              null
-            ],
-            "description": "The app prompts open in when prompt_send_to_agent is on. null (or an app no longer connected) falls back to the first connected app."
-          },
           "dictation_cleanup": {
             "type": "boolean",
             "description": "Clean up voice dictations (punctuation, filler words, self-corrections) before they are inserted. Off inserts the raw transcription."

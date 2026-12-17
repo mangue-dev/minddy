@@ -92,23 +92,23 @@ export function AssistantPanel() {
   // Code mode (MIN-1132) keeps its conversation and the panel its mode until
   // an opening asks for another. Without AI for Numo, Code is all there is.
   const code = useMyCodeSessions({ open: isOpen });
-  const { setView: setCodeView, startOnPullRequest } = code;
+  const { setView: setCodeView, openDraft } = code;
   const [codeChosen, setCodeChosen] = useState(false);
   const ai = useAiAvailability();
   const numoAvailable = ai.loading || ai.runs("llm");
   const codeActive = !numoAvailable || (codeChosen && code.visible);
   useLayoutEffect(() => {
     if (!pendingOptions) return;
-    const { codeSessionId, codePending, codePullRequest } = pendingOptions;
-    setCodeChosen(!!(codeSessionId || codePullRequest));
-    if (codePullRequest) void startOnPullRequest(codePullRequest);
+    const { codeSessionId, codePending, codeDraft } = pendingOptions;
+    setCodeChosen(!!(codeSessionId || codeDraft));
+    if (codeDraft) void openDraft(codeDraft);
     else if (codeSessionId) {
       setCodeView({ kind: "chat", sessionId: codeSessionId, ...(codePending ? { pending: codePending } : {}) });
     }
     else return;
     if (pendingOptions.displayMode) setDisplayMode(pendingOptions.displayMode);
     clearPendingOptions();
-  }, [pendingOptions, setCodeView, startOnPullRequest, clearPendingOptions]);
+  }, [pendingOptions, setCodeView, openDraft, clearPendingOptions]);
   // Tracks whether AssistantShell is actually mounted and its imperative
   // handle is attached. Radix Sheet defers content mount via animation, so
   // a naive setTimeout would race against an unattached ref.
@@ -150,7 +150,7 @@ export function AssistantPanel() {
   // AssistantShell has mounted and its imperative handle is attached.
   // Re-running on `shellReady` flips ensures we don't fire against a null ref.
   useEffect(() => {
-    if (!isOpen || !pendingOptions || pendingOptions.codeSessionId || pendingOptions.codePullRequest || !shellReady) return;
+    if (!isOpen || !pendingOptions || pendingOptions.codeSessionId || pendingOptions.codeDraft || !shellReady) return;
     if (isBusy || restoring) return;
     const handle = shellRef.current;
     if (!handle) return;
@@ -283,6 +283,7 @@ export function AssistantPanel() {
             mobileSubtitle={activeProject?.name}
             compact
             visible={isOpen && !codeActive && (!requestedConversationId || requestedConversationId === state.conversationId)}
+            onScreen={isOpen}
             displayMode={displayMode}
             onToggleDisplayMode={mobile || firstRunOpen ? undefined : toggleDisplayMode}
             onClose={close}
@@ -300,7 +301,7 @@ export function AssistantPanel() {
                 ? (list) => <CodeSessionList state={code} onOpen={list.close} query={list.query}
                     onVisibleCountChange={list.onVisibleCountChange} />
                 : null,
-              onNew: code.canStart && (code.view.kind !== "new" || code.view.pullRequest) ? () => setCodeView({ kind: "new" }) : null,
+              onNew: code.canStart && (code.view.kind !== "new" || code.view.draft) ? () => setCodeView({ kind: "new" }) : null,
               pane: codeActive
                 ? <CodeSessionsPane state={code} projectId={activePageContext?.projectId ?? routeProjectId} />
                 : null,

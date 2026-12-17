@@ -49,8 +49,6 @@ export const ACCOUNT_METADATA_COVERAGE: Readonly<Record<string, AccountKeyCovera
   send_shortcut: { read: "send_shortcut", sample: "enter" },
   week_start: { read: "week_start", sample: "saturday" },
   // Code → Coding agent (MIN-951)
-  prompt_send_to_agent: { read: "prompt_send_to_agent", sample: true },
-  prompt_send_agent: { read: "prompt_send_agent", sample: "codex" },
   code_agent_preferences: {
     humanOnly: "The code agent's last CLI, model and permission picks, kept in step with the desktop app's own copy.",
   },

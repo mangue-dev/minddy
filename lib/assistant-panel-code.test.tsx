@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { pullRequestCodeDraft } from "@/lib/code-agent/code-draft";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -83,11 +84,11 @@ describe("the assistant panel without AI for Numo", () => {
     expect(launcher()).toBe("CodeAgent.tab");
     await act(async () => panel.open({ prompt: "Hello" }));
     expect(panel.isOpen).toBe(false);
-    const codePullRequest = {
+    const codeDraft = pullRequestCodeDraft({
       id: "pr1", projectId: "p1", reference: "#12", url: null, branch: "feature/x", fromFork: false, issue: null,
-    };
-    await act(async () => panel.open({ codePullRequest }));
-    expect(panel).toMatchObject({ isOpen: true, pendingOptions: { codePullRequest } });
+    }, "");
+    await act(async () => panel.open({ codeDraft }));
+    expect(panel).toMatchObject({ isOpen: true, pendingOptions: { codeDraft } });
     await act(async () => panel.close());
     await act(async () => panel.toggle());
     expect(panel.isOpen).toBe(true);

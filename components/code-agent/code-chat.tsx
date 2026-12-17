@@ -46,6 +46,8 @@ import { useCodeSession } from "@/lib/use-code-session";
 import type { WorkEvent } from "@/lib/work-event-groups";
 import { cn } from "@/lib/utils";
 import { AppIcon } from "@/components/icon";
+import { useShellComposerSlot } from "@/components/assistant/shell-composer-slot";
+import { useKeptCodeDraft } from "./code-composer-memory";
 import { CodeApprovalCard } from "./code-approval-card";
 import { CodeFileChanges } from "./code-file-changes";
 import { CODE_COLUMN, CodeComposerBar, CodeProjectChip, pendingUserMessage, useCodeAttachProps } from "./code-composer";
@@ -159,11 +161,15 @@ function changedFiles(turns: readonly CodeTurnSummary[]): CodeFileChange[] {
  * until the CLI echoes it: `pendingMessage` is the one a new conversation
  * was started with.
  */
-export function CodeChat({ sessionId, issueIdentifier, pendingMessage = null, headerStart, className }: {
+export function CodeChat({
+  sessionId, issueIdentifier, pendingMessage = null, initialMessage, headerStart, className,
+}: {
   sessionId: string;
   /** The issue the conversation is read from, named to the agent that opens its pull request. */
   issueIdentifier?: string;
   pendingMessage?: CodePendingMessage | null;
+  /** What Build wrote in its composer for the person to send (MIN-1206). */
+  initialMessage?: string;
   /** What leads back to where the conversation was opened from. */
   headerStart?: ReactNode;
   className?: string;
@@ -177,6 +183,10 @@ export function CodeChat({ sessionId, issueIdentifier, pendingMessage = null, he
   useEffect(() => showCodeSession(sessionId), [sessionId]);
   const { session, events: recordedEvents, activity, busy, agentLive, readOnly, capabilities, startProblem } = controller;
   const chatInputRef = useRef<ChatInputHandle>(null);
+  // What was being written survives a switch to Chat and back (MIN-1132).
+  const keptDraft = useKeptCodeDraft(`session:${sessionId}`, initialMessage);
+  // Typed anywhere in the assistant, a burst goes to this composer (MIN-1132).
+  useShellComposerSlot(chatInputRef);
 
   // The message sent, until the CLI echoes it: the number of messages it had echoed then.
   const [pending, setPending] = useState<(CodePendingMessage & { echoed: number }) | null>(() => {
@@ -544,6 +554,7 @@ export function CodeChat({ sessionId, issueIdentifier, pendingMessage = null, he
                 <ChatInput
                   ref={chatInputRef}
                   className="px-0 py-0 pb-0"
+                  {...keptDraft}
                   placeholder={t("composerPlaceholder", { cli: cliName })}
                   onSend={(text, resources) => send(text, codeMessageFiles(resources))}
                   {...attachProps}

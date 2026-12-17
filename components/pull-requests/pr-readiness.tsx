@@ -4,7 +4,7 @@ import { isTerminalPrState } from "@/lib/pull-request-contract";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
 import { AlertCircleIcon, ArrowDown01Icon, ArrowRight01Icon, Clock01Icon, CheckIcon } from "@hugeicons/core-free-icons";
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,11 +13,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { PromptActionIcon } from "@/components/prompt-action";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { AppTooltip } from "@/components/ui/app-tooltip";
@@ -300,7 +298,6 @@ export function PrReadinessControl({
   onToggleAutoMerge,
   checks,
   onOpenChecks,
-  fix,
   open: controlledOpen,
   onOpenChange,
   position,
@@ -332,10 +329,6 @@ export function PrReadinessControl({
   /** Opens the checks popover of the status cards: the way to SEE the
       failing checks, which replaced the rerun gesture here. */
   onOpenChecks?: () => void;
-  /** The fix gesture of a pull request that needs a hand: the state button
-      becomes a split button whose menu hands over the fix prompt. `null` =
-      nothing to fix, a single button. */
-  fix?: PrFixGesture | null;
 }) {
   const t = useTranslations("PullRequests");
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
@@ -376,7 +369,7 @@ export function PrReadinessControl({
         className={cn(
           "shrink-0 gap-1.5",
           TONE_TRIGGER[tone],
-          fix ? "rounded-r-none" : triggerClassName,
+          triggerClassName,
         )}
         aria-label={triggerLabel}
         aria-busy={merging && !settled ? true : undefined}
@@ -391,14 +384,6 @@ export function PrReadinessControl({
     <Popover open={open} onOpenChange={setOpen}>
       {position ? (
         <PointerAnchor position={position} />
-      ) : fix ? (
-        // The popover aligns on the whole split button, not on its left half.
-        <PopoverAnchor asChild>
-          <div data-testid="pr-readiness-split" className={cn("shrink-0 gap-px", triggerClassName ?? "inline-flex")}>
-            {stateButton}
-            <PrFixMenu fix={fix} triggerClassName={TONE_TRIGGER[tone]} />
-          </div>
-        </PopoverAnchor>
       ) : stateButton}
       <PopoverContent
         data-testid="pr-readiness-popover"
@@ -599,54 +584,5 @@ export function PrReadinessControl({
         </div>
       </PopoverContent>
     </Popover>
-  );
-}
-
-/** The fix gesture of a pull request: hand the fix prompt over. */
-export interface PrFixGesture {
-  onCopy: () => void;
-  /** Names the gesture when it sends the prompt to an agent app instead. */
-  label?: string;
-}
-
-/** The right half of the merge-state split button: the fix prompt, with the
-    same "Copied" feedback the menu item gave in the properties panel. */
-function PrFixMenu({ fix, triggerClassName }: { fix: PrFixGesture; triggerClassName: string }) {
-  const t = useTranslations("PullRequests");
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 1_600);
-    return () => clearTimeout(timer);
-  }, [copied]);
-  return (
-    <DropdownMenu onOpenChange={(open) => { if (open) setCopied(false); }}>
-      <DropdownMenuTrigger asChild>
-        <Button
-          data-testid="pr-fix-action"
-          size="icon-sm"
-          variant="outline"
-          aria-label={t("cardFix")}
-          className={cn("w-8 rounded-l-none px-0!", triggerClassName)}
-        >
-          <HugeiconsIcon icon={ArrowDown01Icon} className="size-3.5 -translate-x-px" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" data-testid="pr-fix-menu">
-        <DropdownMenuLabel>{t("cardFix")}</DropdownMenuLabel>
-        <DropdownMenuItem
-          data-testid="pr-card-fix-copy"
-          onSelect={(event) => {
-            // Copying keeps the menu open so the confirmation can be read.
-            if (!fix.label) event.preventDefault();
-            setCopied(true);
-            fix.onCopy();
-          }}
-        >
-          <PromptActionIcon />
-          {copied && !fix.label ? t("cardFeedbackCopied") : fix.label ?? t("cardFixCopyPrompt")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
   );
 }

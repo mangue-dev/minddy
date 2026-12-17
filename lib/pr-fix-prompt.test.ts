@@ -154,7 +154,7 @@ describe("buildPullRequestNumoFixPrompt", () => {
     expect(prompt).toContain("The head branch is behind its base branch.");
     expect(prompt).toContain("Reply to the conversations that need no code change");
     expect(prompt).toContain("resolve the ones the current branch already addresses");
-    expect(prompt).toContain("\"Copy fix prompt\"");
+    expect(prompt).toContain("\"Fix the pull request\"");
     expect(prompt).toContain("you cannot write code or push commits");
     expect(prompt).not.toContain("push the fix");
     expect(prompt).not.toContain("rebase or merge the base");
@@ -168,6 +168,6 @@ describe("buildPullRequestNumoFixPrompt", () => {
     );
     expect(prompt).toContain("correct the code, and push the fix");
     expect(prompt).toContain("address the reviewer's remarks");
-    expect(prompt).not.toContain("Copy fix prompt");
+    expect(prompt).not.toContain("Fix the pull request");
   });
 });

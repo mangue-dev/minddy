@@ -195,7 +195,7 @@ describe("pull request insight properties", () => {
     expect(document.querySelector('[data-testid="pr-checks-popover"]')).not.toBeNull();
   });
 
-  it("opens a menu to update an out-of-date branch, and the fix prompt for conflicts", async () => {
+  it("opens a menu to update an out-of-date branch, and none for conflicts", async () => {
     const outOfDate: ReadinessBlocker = { id: "branch-out-of-date", kind: "branch", action: "update_branch", required: true, status: "blocked", source: "repository" };
     props.readiness = { state: "branch_out_of_date", blockers: [outOfDate], passed: [], mergeAllowed: false, methods: [], preferredMethod: null };
     props.canAct = () => true;
@@ -208,16 +208,12 @@ describe("pull request insight properties", () => {
     await act(async () => update.click());
     expect(props.onAction).toHaveBeenCalledExactlyOnceWith(outOfDate);
 
-    const onCopy = vi.fn();
-    props.fix = { onCopy };
+    // Conflicts are fixed from the page's Build button (MIN-1206).
     props.readiness = { ...props.readiness, state: "conflicts", blockers: [{ id: "conflicts", kind: "conflicts", action: "open_forge", required: true, status: "blocked", source: "pull_request" }] };
     await render();
     expect(trigger("branch").textContent).toBe("Conflicts");
     await act(async () => trigger("branch").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })));
-    const copy = document.querySelector<HTMLElement>('[data-testid="pr-branch-menu"] [data-testid="pr-branch-fix-copy"]')!;
-    await act(async () => copy.click());
-    expect(onCopy).toHaveBeenCalledOnce();
-    expect(copy.textContent).toBe("Copied");
+    expect(document.querySelector('[data-testid="pr-branch-menu"]')).toBeNull();
   });
 
   it("gives a draft or an unanswered mergeability no row of its own", async () => {

@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useAgentMenuActions } from "@/components/agent/use-agent-menu-actions";
+import { useBuildActions } from "@/components/agent/build-actions";
 import { useIssueMenuActions, useIssueMenuActionsWithNavigation, type IssueMenuOptions } from "@/components/use-issue-menu-actions";
 import type { ContextMenuAction } from "@/components/issue-context-menu";
 import { RELATION_TYPES } from "./relation-constants";
@@ -42,6 +42,11 @@ vi.mock("@/components/pull-requests/pr-unlink-confirmation", () => ({
   usePrUnlinkConfirmation: () => ({ isPending: dependencies.isPending, requestUnlink: dependencies.mutate }),
 }));
 vi.mock("@/components/numo-icon", () => ({ NumoIcon: () => null }));
+vi.mock("@/components/agent/custom-prompt-dialog", () => ({ CustomPromptDialog: () => null }));
+vi.mock("@/lib/prompt-delivery-context", () => ({
+  usePromptDelivery: () => ({ short: false, targets: [], deliver: vi.fn() }),
+  usePromptAnnouncement: () => vi.fn(),
+}));
 vi.mock("@/components/issue-indicators", () => ({ RelationIcon: () => null }));
 vi.mock("@/components/issue-field-shortcuts", () => ({ KEY_FOR_FIELD: { objective: "O", dueDate: "D" }, RELATION_SHORTCUT_HINT: "R" }));
 
@@ -119,20 +124,21 @@ describe("shared issue menu actions", () => {
       expect(action(id).transfersFocus, id).not.toBe(true);
     }
 
+    // Build (MIN-1206): only the custom prompt opens a dialog.
     let actions: ContextMenuAction[] = [];
-    function AgentSurface() {
-      const handler = vi.fn();
-      actions = useAgentMenuActions({
-        hasPlan: false,
-        onCopyPrompt: handler, onCopyPlanPrompt: handler, onCopyVerifyPrompt: handler,
-        onCopyCustomPrompt: handler,
-      });
+    function BuildSurface() {
+      actions = useBuildActions({
+        prompt: () => "prompt",
+        kinds: ["plan", "implement", "verify", "custom"],
+        agent: vi.fn(),
+      }).menuActions;
       return null;
     }
-    renderToString(createElement(AgentSurface));
+    renderToString(createElement(BuildSurface));
+    expect(actions.map((item) => item.id)).toEqual(["build-agent", "build-copy"]);
     const leaves = actions.flatMap((item) => item.children ?? [item]);
     expect(leaves.filter((item) => item.transfersFocus).map((item) => item.id)).toEqual([
-      "copy-prompt-custom",
+      "build-agent-custom", "build-copy-custom",
     ]);
   });
 
@@ -142,6 +148,8 @@ describe("shared issue menu actions", () => {
       pr: null, onSelectRelation: undefined, onDelete: undefined,
     });
     expect(actions.map((item) => item.id)).toEqual(["copy-prompt", "launch-agent", "copy-identifier", "copy-branch-name", "cycle-add"]);
+    // The Build destinations stay one group, set apart from what follows.
+    expect(actions.find((item) => item.id === "copy-identifier")?.separatorBefore).toBe(true);
     expect(build({ hasObjectives: false }).actions.map((item) => item.id)).not.toContain("set-objective");
   });
 
@@ -269,25 +277,27 @@ describe("shared issue menu actions", () => {
       selection: sel,
     });
     expect(actions.map((item) => item.id)).toEqual([
-      "copy-selection-prompt", "copy-identifiers", "relations", "set-objective", "set-due-date",
+      "selection-prompt-copy", "copy-identifiers", "relations", "set-objective", "set-due-date",
     ]);
     const onLink = vi.fn();
     const linking = build({ selection: { ...selection(0), pullRequests: [{ prId: "pr", prNumber: 42, onLink }] } });
     expect(linking.actions.map((item) => item.id)).toContain("link-others-pr-pr");
     linking.action("link-others-pr-pr").onSelect?.();
     expect(onLink).toHaveBeenCalledOnce();
-    expect(action("copy-selection-prompt").children?.map((item) => item.id)).toEqual([
-      "copy-selection-prompt-plan", "copy-selection-prompt-implement",
-      "copy-selection-prompt-verify", "copy-selection-prompt-custom",
+    expect(action("selection-prompt-copy").children?.map((item) => item.id)).toEqual([
+      "selection-prompt-copy-plan", "selection-prompt-copy-implement",
+      "selection-prompt-copy-verify", "selection-prompt-copy-custom",
     ]);
-    expect(action("copy-selection-prompt-implement").shortcut).toBe("⇧P");
+    expect(action("selection-prompt-copy-implement").shortcut).toBe("⇧P");
+    expect(action("selection-prompt-copy").separatorBefore).toBeFalsy();
+    expect(action("copy-identifiers").separatorBefore).toBe(true);
     for (const kind of ["plan", "implement", "verify"] as const) {
-      action(`copy-selection-prompt-${kind}`).onSelect?.();
-      expect(sel.onCopyPrompt).toHaveBeenLastCalledWith(kind);
+      action(`selection-prompt-copy-${kind}`).onSelect?.();
+      expect(sel.onCopyPrompt).toHaveBeenLastCalledWith(kind, null);
     }
-    action("copy-selection-prompt-custom").onSelect?.();
-    expect(sel.onCustomPrompt).toHaveBeenCalledOnce();
-    expect(action("copy-selection-prompt-custom").transfersFocus).toBe(true);
+    action("selection-prompt-copy-custom").onSelect?.();
+    expect(sel.onCustomPrompt).toHaveBeenCalledExactlyOnceWith(null);
+    expect(action("selection-prompt-copy-custom").transfersFocus).toBe(true);
     action("copy-identifiers").onSelect?.();
     expect(sel.onCopyIdentifiers).toHaveBeenCalledOnce();
     action("set-due-date").onSelect?.();
@@ -296,7 +306,7 @@ describe("shared issue menu actions", () => {
 
   it("names the plan entry after the selection's plans", () => {
     const planLabel = (planned: number) =>
-      build({ selection: selection(planned) }).action("copy-selection-prompt-plan").label;
+      build({ selection: selection(planned) }).action("selection-prompt-copy-plan").label;
     expect(planLabel(0)).toBe("actionWritePlans");
     expect(planLabel(3)).toBe("actionReviewPlans");
     expect(planLabel(1)).toBe("actionWriteOrReviewPlans");

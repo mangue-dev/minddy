@@ -2,11 +2,11 @@
 
 import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { GlobeIcon, Key02Icon, Mail01Icon, Plug01Icon, CheckIcon } from "@hugeicons/core-free-icons";
+import { GlobeIcon, Key02Icon, Mail01Icon, Plug01Icon } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
 import { useEffect, useRef, useState } from "react";
-import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
-import { PromptActionIcon, usePromptActionLabel } from "@/components/prompt-action";
+import { BuildButton } from "@/components/agent/build-button";
+import { useProjectBuild } from "@/components/agent/use-project-build";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -107,9 +107,6 @@ export function FeedbackSetupWizard({
 }) {
   const t = useTranslations("Settings");
   const tc = useTranslations("Common");
-  const promptDelivery = usePromptDelivery();
-  const announcePrompt = usePromptAnnouncement();
-  const promptLabel = usePromptActionLabel();
   const tBoard = useTranslations("FeedbackBoard");
   const emailAvailable = useCapability("transactionalEmail") === "available";
   const queryClient = useQueryClient();
@@ -125,7 +122,6 @@ export function FeedbackSetupWizard({
   const [env, setEnv] = useState<{ line: string; description: string } | null>(
     null,
   );
-  const [copied, setCopied] = useState(false);
   const envCopy = useCopyFeedback();
   /** Did this journey light up the board itself? Only this case falls apart. */
   // What this run turned on, to put back if the owner goes for the API
@@ -185,7 +181,6 @@ export function FeedbackSetupWizard({
     setPrompt(null);
     setKeyCreated(false);
     setEnv(null);
-    setCopied(false);
     setProvisionedBoard(false);
   };
 
@@ -194,30 +189,24 @@ export function FeedbackSetupWizard({
     onOpenChange(next);
   };
 
-  // The button's gesture: opens the prompt in the account's agent app when
-  // it has one and the prompt fits, copies it otherwise. The automatic copy
-  // after generation stays a plain copy: no app opens without a click.
-  const sendPrompt = async (text: string) => {
-    try {
-      const outcome = await promptDelivery.deliver(text);
-      setCopied(true);
-      announcePrompt(outcome, t("feedbackWizardCopied"));
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Refused out of a click: this button IS a click, there is nothing to say.
-    }
-  };
+  // The agent works in the assistant, which the wizard would cover.
+  const build = useProjectBuild({
+    projectId,
+    prompt,
+    copiedMessage: t("feedbackWizardCopied"),
+    onDelivered: (destination) => {
+      if (destination.kind === "agent") handleOpenChange(false);
+    },
+  });
 
   const copyToClipboard = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      setCopied(true);
       toast.success(t("feedbackWizardCopied"));
-      setTimeout(() => setCopied(false), 2000);
     } catch {
       // The automatic copy which follows the generation can be refused (it does not
       // does not leave with a click). Nothing to say here: the last step carries the
-      // “Copy prompt” button, and HE leaves with a gesture.
+      // Build button, and it leaves with a gesture.
     }
   };
 
@@ -575,21 +564,9 @@ export function FeedbackSetupWizard({
             </div>
           )}
 
-          {/* First destination: the user's code agent. The prompt
- has already gone there on its own — this button is only there for the clipboard to be overwritten in the meantime. */}
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full justify-center gap-2"
-            onClick={() => prompt && void sendPrompt(prompt)}
-          >
-            {copied ? (
-              <HugeiconsIcon icon={CheckIcon} className="size-4 text-success" />
-            ) : (
-              <PromptActionIcon />
-            )}
-            {promptLabel(t("feedbackWizardCopy"))}
-          </Button>
+          {/* Build (MIN-1206): the prompt was copied once written; the button
+              hands it to the agent, a connected app, or the clipboard again. */}
+          <BuildButton actions={build} className="w-full" />
 
         </div>
       ),

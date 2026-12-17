@@ -29,7 +29,7 @@ const BOOLEAN_KEYS = [
   "prompt_copy_auto_start", "smart_fill", "smart_fill_created", "smart_fill_triage",
   "smart_fill_reevaluate", "smart_fill_title", "smart_fill_relations", "issue_indexing",
   "smart_fill_objectives", "smart_fill_objective_name", "dictation_cleanup", "haptics",
-  "prompt_send_to_agent", "theme_transparency",
+  "theme_transparency",
   "notif_assigned", "notif_mention", "notif_comment", "notif_agent", "notif_routine",
   "notif_pull_request", "notif_feedback", "notif_page", "notif_numo",
   "cycles_enabled", "cycle_auto_capture_started", "cycle_auto_capture_completed",

@@ -24,7 +24,7 @@
 
 import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { CancelCircleIcon as CircleSlash, CircleIcon, MoreHorizontalIcon, PlayIcon, CheckIcon } from "@hugeicons/core-free-icons";
+import { CancelCircleIcon as CircleSlash, CircleIcon, Copy01Icon, MoreHorizontalIcon, PlayIcon, CheckIcon } from "@hugeicons/core-free-icons";
 import { AppIcon } from "@/components/icon";
 import { useEditorEditable } from "@/components/editor/use-editor-editable";
 import { useRef, useState, type MouseEvent } from "react";
@@ -36,7 +36,6 @@ import {
 } from "@tiptap/react";
 import type { NodeViewRenderer } from "@tiptap/core";
 import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
-import { PromptActionIcon, usePromptActionLabel } from "@/components/prompt-action";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -117,7 +116,6 @@ export function TaskItemView({
   const t = useTranslations("Plan");
   const promptDelivery = usePromptDelivery();
   const announcePrompt = usePromptAnnouncement();
-  const promptLabel = usePromptActionLabel();
   // `useAuthOptional` and not `useAuth`: this editor is also mounted OUTSIDE
   // the application, on a published page (MIN-283), where there is no session —
   // and `useAuth` lifted there, taking the page for an account preference of which
@@ -246,9 +244,9 @@ export function TaskItemView({
     }]),
     {
       id: "copy",
-      label: promptLabel(t("copyLine")),
+      label: t("copyLine"),
       keywords: ["copy", "copier", "send", "envoyer", "prompt", "agent"],
-      icon: <PromptActionIcon />,
+      icon: <HugeiconsIcon icon={Copy01Icon} className="size-4" />,
       shortcut: "⇧P",
       onSelect: copyLine,
     },

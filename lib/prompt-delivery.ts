@@ -83,54 +83,32 @@ export function buildAgentDeepLink(target: AgentTarget, prompt: string): string 
   return link;
 }
 
-// Account preferences, in the auth `user_metadata` like `prompt_copy_auto_start`.
-export const PROMPT_SEND_META_KEY = "prompt_send_to_agent";
-export const PROMPT_SEND_AGENT_META_KEY = "prompt_send_agent";
-
-type Metadata = Record<string, unknown> | null | undefined;
-
-/** Whether prompts open in the agent's app. Off unless explicitly turned on. */
-export function resolvePromptSend(meta: Metadata): boolean {
-  return meta?.[PROMPT_SEND_META_KEY] === true;
-}
-
-/** The app the account chose, if it names a known one. */
-export function resolvePromptSendAgent(meta: Metadata): AgentTarget | null {
-  const value = meta?.[PROMPT_SEND_AGENT_META_KEY];
-  return AGENT_TARGET_IDS.find((target) => target === value) ?? null;
-}
-
 export interface PromptDelivery {
   /** A connected MCP agent can read the record: prompts only name it. */
   short: boolean;
-  /** The app prompts open in; null copies them. */
-  target: AgentTarget | null;
+  /**
+   * The apps a prompt can open in, from the account's MCP connections
+   * (MIN-1206: "Open in", chosen at each click). Empty on mobile, where the
+   * apps do not exist: prompts are copied there.
+   */
+  targets: AgentTarget[];
 }
 
-export const COPY_LONG_PROMPTS: PromptDelivery = { short: false, target: null };
+export const COPY_LONG_PROMPTS: PromptDelivery = { short: false, targets: [] };
 
 /**
- * What the account's prompts do. Any active MCP connection makes them short.
- * They open in an app only on a desktop viewport, when the account asked for
- * it and still has a connection to that app; a chosen app whose connection
- * was revoked falls back to the first one still connected.
+ * What the account's prompts can do. Any active MCP connection makes them
+ * short; each connected app with a deep link can open them, on a desktop
+ * viewport only.
  */
 export function resolvePromptDelivery({
-  meta,
   agents,
   mobile,
 }: {
-  meta: Metadata;
   /** The registry agent of each active MCP connection; null = unknown client. */
   agents: ReadonlyArray<string | null | undefined>;
   mobile: boolean;
 }): PromptDelivery {
   if (agents.length === 0) return COPY_LONG_PROMPTS;
-  if (mobile || !resolvePromptSend(meta)) return { short: true, target: null };
-  const targets = connectedAgentTargets(agents);
-  const chosen = resolvePromptSendAgent(meta);
-  return {
-    short: true,
-    target: chosen && targets.includes(chosen) ? chosen : (targets[0] ?? null),
-  };
+  return { short: true, targets: mobile ? [] : connectedAgentTargets(agents) };
 }

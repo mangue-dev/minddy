@@ -23,7 +23,7 @@ import { projectIdFromPath } from "@/lib/project-id-from-path";
 import { trackEvent } from "@/lib/analytics";
 import { useAiAvailability } from "@/lib/use-ai-availability";
 import type { CodePendingMessage } from "@/lib/code-agent/pending-message";
-import type { CodePullRequestTarget } from "@/lib/code-agent/pull-request-target";
+import type { CodeDraft } from "@/lib/code-agent/code-draft";
 import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
 import { useCodeMachines } from "@/lib/code-agent/use-code-machines";
 
@@ -38,15 +38,19 @@ export interface OpenAssistantOptions {
   conversationId?: string | null;
   /**
    * Open in Code mode on a code agent conversation (MIN-1132), by id or short
-   * code: the entry of links and notifications. With `codePullRequest`, the
+   * code: the entry of links and notifications. With `codeDraft`, the
    * only openings that work for an account without AI, which Code mode does
    * not use.
    */
   codeSessionId?: string;
   /** The message `codeSessionId` was just started with, shown until the CLI echoes it. */
   codePending?: CodePendingMessage;
-  /** Start a code agent on a pull request, in the desktop app (MIN-1132). */
-  codePullRequest?: CodePullRequestTarget;
+  /**
+   * Prepare a code agent conversation on a record, in the desktop app: the
+   * Build button's agent (MIN-1206). The composer opens with its message,
+   * and nothing is sent.
+   */
+  codeDraft?: CodeDraft;
   /** Auto-send a one-shot message right after opening. */
   prompt?: string;
   /**
@@ -254,12 +258,12 @@ export function AssistantPanelProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const open = useCallback((opts?: OpenAssistantOptions) => {
-    const opensCode = !!(opts?.codeSessionId || opts?.codePullRequest);
+    const opensCode = !!(opts?.codeSessionId || opts?.codeDraft);
     if (numoBlockedRef.current && !opensCode) return;
     // `prompt` = ouverture programmatique (home, action de ticket) ; sans lui
     // it's a direct click on the panel.
     trackEvent("assistant_opened", {
-      source: opts?.codePullRequest ? "code_pull_request" : opts?.codeSessionId ? "code_session" : opts?.prompt ? "home" : opts?.pageContext ? "issue" : "fab",
+      source: opts?.codeDraft ? `code_${opts.codeDraft.origin}` : opts?.codeSessionId ? "code_session" : opts?.prompt ? "home" : opts?.pageContext ? "issue" : "fab",
       has_page_context: !!opts?.pageContext,
       autosend: !!opts?.prompt,
     });

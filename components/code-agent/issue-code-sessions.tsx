@@ -6,7 +6,7 @@ import { RowsSkeleton } from "@/components/loading-skeletons";
 import { useAuthOptional } from "@/lib/auth-context";
 import type { IssueCodeSessionsState } from "@/lib/use-issue-code-sessions";
 import { CodeErrorMessage } from "./code-messages";
-import { CodeNewSession, CodeStartingSession } from "./code-new-session";
+import { CodeNewSession } from "./code-new-session";
 import { CodeSessionRow } from "./code-session-row";
 
 /** The panel's own inset, which the issue's title and description use. */
@@ -20,25 +20,19 @@ const PANEL_COLUMN = "px-6";
  * app; elsewhere the tab lists them, and says whether the viewer's own can be
  * driven from here: they can while their computer is on (MIN-1200).
  */
-export default function IssueCodeSessions({ state, projectId, issueId, branch, onBuildStarted }: {
+export default function IssueCodeSessions({ state, projectId, issueId, branch }: {
   state: IssueCodeSessionsState;
   projectId: string;
   issueId: string;
   /** The branch the issue's worktree gets the first time. */
   branch: string;
-  /** A Build that had to go through the composer took its prompt. */
-  onBuildStarted: () => void;
 }) {
   const t = useTranslations("CodeAgent");
   const tAssistant = useTranslations("Assistant");
   const userId = useAuthOptional()?.user?.id ?? null;
-  const { view, setView, sessions, canStart, openSession } = state;
+  const { sessions, canStart, openSession } = state;
   // A fresh composer after each conversation it started.
   const [round, setRound] = useState(0);
-
-  if (view.kind === "starting") {
-    return <CodeStartingSession key={view.pending.at} pending={view.pending} projectId={projectId} className="min-h-0 flex-1" />;
-  }
 
   // `folderMissing`: the folder's empty state already fills an empty list.
   const list = (folderMissing = false) => sessions ? (
@@ -70,21 +64,15 @@ export default function IssueCodeSessions({ state, projectId, issueId, branch, o
     );
   }
 
-  const build = view.kind === "new" && view.build;
   return (
     <CodeNewSession
-      // A Build that could not start alone fills the composer with its prompt.
-      key={`${view.kind === "new" ? `new:${view.message ?? ""}` : "list"}:${round}`}
+      key={round}
       className="min-h-0 flex-1"
       projectId={projectId}
       origin="issue"
       issueId={issueId}
       branch={branch}
-      initialMessage={view.kind === "new" ? view.message : undefined}
-      initialProblem={view.kind === "new" ? view.problem : undefined}
       onStarted={(session, pending) => {
-        if (build) onBuildStarted();
-        setView({ kind: "list" });
         setRound((current) => current + 1);
         openSession(session.id, pending);
         void state.refresh();

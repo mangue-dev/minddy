@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
@@ -8,13 +8,14 @@ import { ChatInput, type ChatInputHandle } from "@/components/assistant/chat-inp
 import { RowsSkeleton } from "@/components/loading-skeletons";
 import { Button } from "@/components/ui/button";
 import {
-  CODE_AGENT_CLI_LABELS, codePermissionModeForKind, codePermissionModeOf, type CodeAgentCli,
+  CODE_AGENT_CLI_LABELS, codePermissionModeForKind, codePermissionModeOf,
 } from "@/lib/code-agent/capabilities";
 import {
   defaultCodeCli, writeCodeCliPreference, writeCodeModelPreference, writeCodePermissionPreference,
 } from "@/lib/code-agent/cli-preference";
 import { codeDefaultEffort, codeModelOf, restoreCodeChoice } from "@/lib/code-agent/model-options";
 import type { CodeStartFailure } from "@/lib/code-agent/desktop";
+import type { CodeStartingMemory } from "@/lib/code-agent/composer-memory";
 import { codePendingMessage, seedCodeSession, type CodePendingMessage } from "@/lib/code-agent/pending-message";
 import type { CodeSession, CodeSessionOrigin } from "@/lib/code-agent/sessions";
 import { codeMessageFiles } from "@/lib/code-agent/send-files";
@@ -24,6 +25,8 @@ import { useProjects } from "@/lib/projects-context";
 import type { Project, ResourceInput } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { CODE_COLUMN, CodeComposerBar, CodePendingThread, CodeProjectChip, useCodeAttachProps } from "./code-composer";
+import { useShellComposerSlot } from "@/components/assistant/shell-composer-slot";
+import { useCodeComposerMemory, useKeptCodeDraft } from "./code-composer-memory";
 import { CodeModelPicker } from "./code-model-picker";
 import { CODE_AGENTS_SETTINGS_HREF, CodeRepoMissing, CodeStartProblem } from "./code-start-problem";
 import { MentionLinksProvider } from "@/components/mention-links";
@@ -61,6 +64,7 @@ export function CodeNewSession({
   fromFork = false,
   initialMessage,
   initialProblem = null,
+  memoryKey = null,
   onStarted,
   children,
   className,
@@ -79,6 +83,11 @@ export function CodeNewSession({
   initialMessage?: string;
   /** Why a start the entry point tried on its own did not work. */
   initialProblem?: CodeStartProblemState | null;
+  /**
+   * Where the surface keeps this composer's draft and start in flight while
+   * it is hidden (`code-composer-memory.tsx`); null keeps nothing.
+   */
+  memoryKey?: string | null;
   onStarted: (session: CodeSession, pending: CodePendingMessage) => void;
   /**
    * What shows above the composer until a message is sent; a function hears
@@ -101,10 +110,37 @@ export function CodeNewSession({
     setProblemProject(projectId);
     setProblem(null);
   }
-  const [pending, setPending] = useState<(CodePendingMessage & {
-    cli: CodeAgentCli; choice: { model: string | null; effort: string | null }; permissionMode: string | null;
-  }) | null>(null);
+  // A start in flight survives the composer: switching to Chat and back shows it again.
+  const memory = useCodeComposerMemory();
+  const kept = useKeptCodeDraft(memoryKey, initialMessage);
+  const [pending, setShownPending] = useState<CodeStartingMemory | null>(
+    () => (memoryKey === null ? null : memory?.starting.get(memoryKey) ?? null),
+  );
+  const setPending = (next: CodeStartingMemory | null) => {
+    if (memory && memoryKey !== null) {
+      if (next) memory.starting.set(memoryKey, next);
+      else memory.starting.delete(memoryKey);
+    }
+    setShownPending(next);
+  };
+  // Mounted again while a start was in flight: its ending, reached by the composer that sent it.
+  useEffect(() => {
+    if (!memory || memoryKey === null) return;
+    const sync = () => {
+      setShownPending(memory.starting.get(memoryKey) ?? null);
+      const failure = memory.failures.get(memoryKey);
+      if (!failure) return;
+      memory.failures.delete(memoryKey);
+      setProblem(failure);
+    };
+    memory.listeners.add(sync);
+    return () => {
+      memory.listeners.delete(sync);
+    };
+  }, [memory, memoryKey]);
   const inputRef = useRef<ChatInputHandle>(null);
+  // Typed anywhere in the assistant, a burst goes to this composer.
+  useShellComposerSlot(inputRef);
   const project = allProjects.find((candidate) => candidate.id === projectId) ?? null;
 
   const installed = (statuses ?? []).filter((status) => status.installed);
@@ -148,13 +184,21 @@ export function CodeNewSession({
       attachments: files,
     });
     if (result.ok) {
+      setPending(null);
       seedCodeSession(client, result.session);
       onStarted(result.session, sent);
       return;
     }
+    const failure = { reason: result.reason, ...(result.message ? { message: result.message } : {}) };
     setPending(null);
-    setProblem({ reason: result.reason, ...(result.message ? { message: result.message } : {}) });
+    setProblem(failure);
     inputRef.current?.fill(text);
+    if (memory && memoryKey !== null) {
+      // Hidden meanwhile, the composer finds the message in its draft and says why.
+      memory.drafts.set(memoryKey, text);
+      if (!inputRef.current) memory.failures.set(memoryKey, failure);
+      for (const listener of memory.listeners) listener();
+    }
   };
 
   let dock: ReactNode;
@@ -185,7 +229,7 @@ export function CodeNewSession({
           ref={inputRef}
           className="px-0 py-0 pb-0"
           placeholder={t("composerPlaceholder", { cli: CODE_AGENT_CLI_LABELS[cli] })}
-          initialValue={initialMessage}
+          {...kept}
           onSend={(text, resources) => void start(text, resources)}
           {...attachProps}
           mentionables={mentions.mentionables}
@@ -249,37 +293,5 @@ export function CodeNewSession({
         </div>
       </div>
     </MentionLinksProvider>
-  );
-}
-
-/** Before the CLIs are read: a blank field, rather than Numo's own placeholder. */
-const NO_PLACEHOLDER = "";
-
-/**
- * A conversation an entry point is starting on its own (Build, a pull
- * request): its message and the agent thinking, over a composer that waits.
- */
-export function CodeStartingSession({ pending, projectId, className }: {
-  pending: CodePendingMessage;
-  projectId: string;
-  className?: string;
-}) {
-  const t = useTranslations("CodeAgent");
-  const { projects } = useProjects();
-  const { statuses } = useCodeClis();
-  const preferences = useCodePreferences();
-  const project = projects.find((candidate) => candidate.id === projectId) ?? null;
-  // The CLI the entry point started it with: the one this computer picks.
-  const cli = statuses ? defaultCodeCli(statuses, preferences.cli) : null;
-  return (
-    <div className={cn("flex h-full min-h-0 flex-col", className)}>
-      <CodePendingThread pending={pending} />
-      <div data-keyboard-dock className={cn(CODE_COLUMN, "flex shrink-0 flex-col gap-2 pb-4")}>
-        <ChatInput className="px-0 py-0 pb-0"
-          placeholder={cli ? t("composerPlaceholder", { cli: CODE_AGENT_CLI_LABELS[cli] }) : NO_PLACEHOLDER}
-          onSend={() => {}} disabled beam hideAttach />
-        <CodeComposerBar project={<CodeProjectChip project={project} />} agent={null} />
-      </div>
-    </div>
   );
 }

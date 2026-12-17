@@ -78,7 +78,8 @@ export function CodePendingThread({ pending }: { pending: CodePendingMessage }) 
 export function CodeComposerBar({ project, agent }: { project: ReactNode; agent: ReactNode }) {
   return (
     // Inset from the pill-shaped composer's ends, so the pills sit under it.
-    <div className="flex min-w-0 items-center justify-between gap-2 px-2">
+    // `data-code-composer-bar`: it fades in under the composer when the assistant switches to Code (globals.css).
+    <div data-code-composer-bar="" className="flex min-w-0 items-center justify-between gap-2 px-2">
       <div className="flex min-w-0 shrink items-center">{project}</div>
       <div className="flex min-w-0 shrink items-center justify-end">{agent}</div>
     </div>

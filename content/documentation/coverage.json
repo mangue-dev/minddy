@@ -647,8 +647,8 @@
       "member"
     ],
     "type": "guide",
-    "source": "`components/agent/use-agent-menu-actions.tsx`; K/agents-and-mcp; MIN-721 removal of Numo code work",
-    "gaps": "Copied plan/implement/verify/custom prompts, MCP plan updates, issue-linked branch or PR, auto-start preference; no Numo code worker or sandbox",
+    "source": "`components/agent/build-actions.tsx`; K/agents-and-mcp; MIN-721 removal of Numo code work; MIN-1206 Build button",
+    "gaps": "Build button destinations (desktop code agent, connected apps, copy) for plan/implement/verify/custom prompts, MCP plan updates, issue-linked branch or PR, auto-start preference; no Numo code worker or sandbox",
     "illustration": "Reuse the PR Changes capture; the retired worker card was removed in MIN-721",
     "requiresFigures": true,
     "section": "external-coding-agents"

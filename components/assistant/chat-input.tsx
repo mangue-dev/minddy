@@ -304,13 +304,27 @@ function createSkillNode(skill: RepositorySkillSummary): HTMLSpanElement {
 }
 
 /**
- * Detached copy of the last published draft, keyed by its serialization. A
+ * Detached copies of the published drafts, keyed by their serialization. A
  * surface remount restores the composer from these nodes rather than parsing
  * the HTML string again, so the composer has no `innerHTML` sink (Trusted
- * Types). The draft lives in memory only (assistant-composer-context), and
- * this editor is its only producer, so the snapshot always matches it.
+ * Types). The drafts live in memory only (assistant-composer-context, and
+ * the code agent's composers, MIN-1132), and this editor is their only
+ * producer, so a snapshot always matches its draft. Each composer keeps one
+ * copy, its latest, so Numo's draft and a code conversation's survive each
+ * other; the oldest go past {@link DRAFT_SNAPSHOTS_KEPT}.
  */
-let draftSnapshot: { html: string; nodes: DocumentFragment } | null = null;
+const draftSnapshots = new Map<string, DocumentFragment>();
+const DRAFT_SNAPSHOTS_KEPT = 24;
+
+function keepDraftSnapshot(previous: string | undefined, html: string, nodes: DocumentFragment) {
+  if (previous !== undefined) draftSnapshots.delete(previous);
+  draftSnapshots.delete(html);
+  draftSnapshots.set(html, nodes);
+  for (const oldest of draftSnapshots.keys()) {
+    if (draftSnapshots.size <= DRAFT_SNAPSHOTS_KEPT) break;
+    draftSnapshots.delete(oldest);
+  }
+}
 
 /** The editor's tokens without their portal-rendered visual children. */
 function snapshotDraftNodes(editor: HTMLElement): DocumentFragment {
@@ -563,9 +577,10 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
     const publishedDraftRef = useRef<string | undefined>(undefined);
     const publishDraft = useCallback(() => {
       const html = editorRef.current ? assistantDraftHtml(editorRef.current) : "";
-      draftSnapshot = editorRef.current
-        ? { html, nodes: snapshotDraftNodes(editorRef.current) }
-        : null;
+      // Only a kept draft needs its nodes back on a remount.
+      if (onDraftHtmlChange && editorRef.current) {
+        keepDraftSnapshot(publishedDraftRef.current, html, snapshotDraftNodes(editorRef.current));
+      }
       publishedDraftRef.current = html;
       onDraftHtmlChange?.(html);
     }, [onDraftHtmlChange]);
@@ -696,6 +711,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
         setMentionSlots([]);
         setSkillSlots([]);
         setSlashQuery(null);
+        if (publishedDraftRef.current) draftSnapshots.delete(publishedDraftRef.current);
         publishedDraftRef.current = "";
         onDraftHtmlChange?.("");
       }
@@ -1648,10 +1664,11 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       const el = editorRef.current;
       if (draftHtml === undefined || !el || el.innerHTML === draftHtml) return;
       if (publishedDraftRef.current === draftHtml) return;
+      const snapshot = draftSnapshots.get(draftHtml);
       if (draftHtml === "") {
         el.replaceChildren();
-      } else if (draftSnapshot?.html === draftHtml) {
-        el.replaceChildren(draftSnapshot.nodes.cloneNode(true));
+      } else if (snapshot) {
+        el.replaceChildren(snapshot.cloneNode(true));
       } else if (!/[<&]/.test(draftHtml)) {
         // Plain text parses to itself: no markup, no entity.
         el.textContent = draftHtml;

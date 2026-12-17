@@ -207,20 +207,13 @@ describe("account settings Numo can change (MIN-955)", () => {
     expect(accountProperties).toHaveProperty("show_project_ids");
   });
 
-  it("refuses an unknown coding agent and a malformed vocabulary", async () => {
+  it("refuses a malformed vocabulary or switch", async () => {
     for (const input of [
-      { prompt_send_agent: "vim" },
-      { prompt_send_to_agent: "yes" },
       { dictation_vocabulary: "minddy" },
       { smart_fill_objectives: "off" },
     ]) {
       expect((await updateAccountSettings({ userId: "user-1", input })).ok, JSON.stringify(input)).toBe(false);
     }
-    // null clears the chosen app: prompts open in the first connected one.
-    h.meta = { prompt_send_agent: "cursor" };
-    const cleared = await updateAccountSettings({ userId: "user-1", input: { prompt_send_agent: null } });
-    expect(cleared).toMatchObject({ ok: true, settings: { prompt_send_agent: null } });
-    expect(h.meta).not.toHaveProperty("prompt_send_agent");
   });
 
   it("normalizes the dictation vocabulary as the settings screen does", async () => {

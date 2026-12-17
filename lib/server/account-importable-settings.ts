@@ -22,7 +22,6 @@ import { NUMO_DEFAULT_STATUS_OPTIONS } from "@/lib/numo-default-status";
 import { NUMO_MEMORY_META_KEY } from "@/lib/numo-memory";
 import { ONBOARDING_CURRENT_VERSION, ONBOARDING_STEPS, ONBOARDING_VERSION_META_KEY } from "@/lib/onboarding";
 import { PROMPT_COPY_AUTO_START_META_KEY } from "@/lib/prompt-copy-auto-start";
-import { AGENT_TARGET_IDS, PROMPT_SEND_AGENT_META_KEY, PROMPT_SEND_META_KEY } from "@/lib/prompt-delivery";
 import {
   ISSUE_INDEXING_META_KEY,
   SMART_FILL_CREATED_META_KEY,
@@ -66,7 +65,6 @@ const booleans = (...keys: readonly string[]): ImportableSetting[] =>
 export const IMPORTABLE_ACCOUNT_SETTINGS: readonly ImportableSetting[] = [
   ...booleans(
     "auto_assign_created", AUTO_ASSIGN_ON_START_META_KEY, PROMPT_COPY_AUTO_START_META_KEY,
-    PROMPT_SEND_META_KEY,
     SMART_FILL_META_KEY, SMART_FILL_CREATED_META_KEY, SMART_FILL_TRIAGE_META_KEY,
     SMART_FILL_REEVALUATE_META_KEY, SMART_FILL_TITLE_META_KEY, SMART_FILL_RELATIONS_META_KEY,
     SMART_FILL_OBJECTIVES_META_KEY, SMART_FILL_OBJECTIVE_NAME_META_KEY, ISSUE_INDEXING_META_KEY,
@@ -87,7 +85,6 @@ export const IMPORTABLE_ACCOUNT_SETTINGS: readonly ImportableSetting[] = [
   { key: SEND_MODE_META_KEY, kind: "enum", values: ["enter", "mod-enter"] },
   { key: "numo_default_status", kind: "enum", values: NUMO_DEFAULT_STATUS_OPTIONS },
   { key: WEEK_START_META_KEY, kind: "enum", values: WEEK_START_OPTIONS },
-  { key: PROMPT_SEND_AGENT_META_KEY, kind: "enum", values: AGENT_TARGET_IDS },
   { key: CYCLE_DURATION_WEEKS_META_KEY, kind: "integer", min: 1, max: 2 },
   { key: CYCLE_START_DOW_META_KEY, kind: "integer", min: 1, max: 7 },
   { key: CYCLE_UPCOMING_COUNT_META_KEY, kind: "integer", min: 1, max: 4 },

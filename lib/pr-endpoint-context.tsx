@@ -4,9 +4,10 @@ import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { PrEndpoint } from "@/lib/agent-api";
 import type { PrReviewThread } from "@/lib/pr-diff-anchors";
 
+/** A review conversation's fix (MIN-1206): its prompt, and minddy's code agent when it can run here. */
 export interface PrReviewThreadActions {
-  copyPrompt: (thread: PrReviewThread) => void;
-  launchNumo?: (thread: PrReviewThread) => void;
+  prompt: (thread: PrReviewThread) => string;
+  agent: ((prompt: string) => void) | null;
 }
 
 /**

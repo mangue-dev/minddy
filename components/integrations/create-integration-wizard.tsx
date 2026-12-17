@@ -2,13 +2,13 @@
 
 import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { AddToListIcon, Clock01Icon, MessageMultiple01Icon, CheckIcon, WebhookIcon } from "@hugeicons/core-free-icons";
+import { AddToListIcon, Clock01Icon, MessageMultiple01Icon, WebhookIcon } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
 import { ObjectiveValue, PropertyRow } from "@/components/issue-property-fields";
 import { useObjectivesQuery } from "@/lib/use-objectives-query";
 import { useRef, useState } from "react";
-import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
-import { PromptActionIcon, usePromptActionLabel } from "@/components/prompt-action";
+import { BuildButton } from "@/components/agent/build-button";
+import { useProjectBuild } from "@/components/agent/use-project-build";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -92,9 +92,6 @@ export function CreateIntegrationWizard({
   onCreated: () => void;
 }) {
   const t = useTranslations("Settings");
-  const promptDelivery = usePromptDelivery();
-  const announcePrompt = usePromptAnnouncement();
-  const promptLabel = usePromptActionLabel();
   const tCommon = useTranslations("Common");
   const tField = useTranslations("Field");
   const { objectives } = useObjectivesQuery(projectId);
@@ -111,7 +108,6 @@ export function CreateIntegrationWizard({
   const [creating, setCreating] = useState(false);
   const [createdKey, setCreatedKey] = useState<string | null>(null);
   const [prompt, setPrompt] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   // The key is shown once: a copy that silently failed would lose it.
   const keyCopy = useCopyFeedback();
   /** One number per opening of the wizard, bumped by `reset()`. The close
@@ -137,7 +133,6 @@ export function CreateIntegrationWizard({
     setStepIndex(0);
     setCreatedKey(null);
     setPrompt(null);
-    setCopied(false);
   };
 
   const handleOpenChange = (next: boolean) => {
@@ -145,17 +140,15 @@ export function CreateIntegrationWizard({
     onOpenChange(next);
   };
 
-  const copyPrompt = async () => {
-    if (!prompt) return;
-    try {
-      const outcome = await promptDelivery.deliver(prompt);
-      setCopied(true);
-      announcePrompt(outcome, t("feedbackWizardCopied"));
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Refused out of a click: this button IS a click, there is nothing to say.
-    }
-  };
+  // Build (MIN-1206); the agent works in the assistant, which the wizard would cover.
+  const build = useProjectBuild({
+    projectId,
+    prompt,
+    copiedMessage: t("feedbackWizardCopied"),
+    onDelivered: (destination) => {
+      if (destination.kind === "agent") handleOpenChange(false);
+    },
+  });
 
   /** Last configuration step: we create, we plug in, we write. */
   const finish = async () => {
@@ -417,19 +410,7 @@ export function CreateIntegrationWizard({
               <p className="text-xs leading-relaxed text-muted-foreground">
                 {t("integrationWizardPromptDesc")}
               </p>
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full justify-center gap-2"
-                onClick={() => void copyPrompt()}
-              >
-                {copied ? (
-                  <HugeiconsIcon icon={CheckIcon} className="size-4 text-emerald-500" />
-                ) : (
-                  <PromptActionIcon />
-                )}
-                {promptLabel(t("feedbackWizardCopy"))}
-              </Button>
+              <BuildButton actions={build} className="w-full" />
             </>
           )}
         </div>

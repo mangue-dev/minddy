@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Cancel01Icon,
+  CodeSimpleIcon,
   Edit04Icon,
   GitMergeIcon,
   RepeatIcon,
@@ -23,7 +24,15 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
-import { PromptActionIcon, usePromptActionLabel } from "@/components/prompt-action";
+import { buildKindIcon, useBuildDestinationLabels, type BuildKind } from "@/components/agent/build-actions";
+import { CustomPromptDialog } from "@/components/agent/custom-prompt-dialog";
+import { pullRequestCodeDraft } from "@/lib/code-agent/code-draft";
+import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
+import { issueIdentifier } from "@/lib/issue-constants";
+import { projectCapabilities } from "@/lib/project-roles";
+import { ProjectRolesContext } from "@/lib/projects-context-store";
+import { prIdentifier } from "@/lib/repo-providers";
+import { linkedIssues } from "./pr-linked-issues";
 import { useTranslations } from "next-intl";
 import type { ContextMenuAction } from "@/components/issue-context-menu";
 import { NumoIcon } from "@/components/numo-icon";
@@ -34,15 +43,24 @@ import {
 } from "@/lib/agent-api";
 import { useAssistantPanelActions } from "@/lib/assistant-panel-context";
 import { useNumoAvailable } from "@/lib/use-ai-availability";
+import type { AgentTarget } from "@/lib/prompt-delivery";
 import { prReviewCommentsQueryOptions } from "@/lib/pr-activity-query";
 import { buildPullRequestFixPrompt, buildPullRequestNumoFixPrompt } from "@/lib/pr-fix-prompt";
+import {
+  buildPullRequestCustomPrompt,
+  buildPullRequestReviewPrompt,
+  type PullRequestReadSource,
+} from "@/lib/pr-review-prompt";
 import { prStateTransitionActions, type EditablePrState } from "@/lib/pr-state-transition";
 import { usePrStateChange } from "./use-pr-state-change";
-import { unresolvedReviewThreads } from "@/lib/pr-unresolved-conversations";
+import { unresolvedReviewThreads, type PullRequestFeedbackContext } from "@/lib/pr-unresolved-conversations";
 import { pullRequestQueryOptions } from "@/lib/pull-request-query";
 import { prMenuCanMerge, prMenuNeedsFix, prMenuStateTargets } from "@/lib/pr-context-menu";
 
 type PrState = PullRequestListItem["pr_state"];
+
+/** What the menu hands an agent: the page's Agent button kinds. */
+type PrBuildKind = Extract<BuildKind, "fix" | "review" | "custom">;
 
 type ReviewComments = NonNullable<Awaited<ReturnType<ReturnType<typeof prReviewCommentsQueryOptions>["queryFn"]>>>;
 
@@ -99,15 +117,26 @@ export function usePrContextActions({
   const t = useTranslations("PullRequests");
   const promptDelivery = usePromptDelivery();
   const announcePrompt = usePromptAnnouncement();
-  const promptLabel = usePromptActionLabel();
+  const destinationLabel = useBuildDestinationLabels();
+  const tDelivery = useTranslations("PromptDelivery");
+  const tIssue = useTranslations("IssueUI");
   const tCommon = useTranslations("Common");
-  const { openIntent } = useAssistantPanelActions();
+  const { open: openAssistant, openIntent } = useAssistantPanelActions();
+  const codeBridge = useCodeBridge();
+  const projectRoles = useContext(ProjectRolesContext);
   const numoAvailable = useNumoAvailable();
   // The row whose menu is open, and when it opened: only reads answered
   // after that moment count as this opening's own.
   const [menu, setMenu] = useState<{ prId: string; openedAt: number } | null>(null);
   const menuPrId = menu?.prId ?? null;
   const [confirm, setConfirm] = useState<{ pr: PullRequestListItem; draft: boolean; state: EditablePrState } | null>(null);
+  // The custom prompt waiting for its instructions, and where it goes.
+  const [custom, setCustom] = useState<{
+    context: PullRequestFeedbackContext;
+    source: PullRequestReadSource;
+    target: AgentTarget | null;
+    label: string;
+  } | null>(null);
 
   // The menu's own reads: enabled while the menu is open, even inside a
   // browsed (inactive) sidebar level where the detail's hook stays idle.
@@ -226,78 +255,147 @@ export function usePrContextActions({
         }
       }
 
-      // Fixing concerns only a pull request that is still alive.
+      // Handing over concerns only a pull request that is still alive.
       if (state === "open" || state === "draft") {
         const threads = read.reviews
           ? unresolvedReviewThreads(read.reviews.comments, read.reviews.threads)
           : [];
         const ready = fresh && !!read.reviews;
-        if (!ready || prMenuNeedsFix(data, threads.length)) {
-          const context = {
-            number: pr.pr_number,
-            title: data?.pr?.title ?? pr.title ?? pr.issue?.title ?? `#${pr.pr_number}`,
-            url: data?.pr?.url ?? pr.pr_url,
-            base: data?.pr?.base ?? null,
-            head: data?.pr?.head ?? pr.head_branch,
-          };
-          const fixExtras = {
-            unresolvedThreads: threads,
-            branchOutOfDate: !!data?.readiness?.blockers.some((blocker) => blocker.kind === "branch"),
-          };
-          // The copied prompt asks a coding agent for the fix; Numo gets its
-          // own prompt, since it never writes code (MIN-721).
-          const prompt = ready
-            ? buildPullRequestFixPrompt(context, data?.checks ?? null, fixExtras)
-            : "";
-          const numoPrompt = ready
-            ? buildPullRequestNumoFixPrompt(context, data?.checks ?? null, fixExtras)
-            : "";
+        // Until both reads answered, the fix is offered, disabled.
+        const failing = !ready || prMenuNeedsFix(data, threads.length);
+        const context = {
+          number: pr.pr_number,
+          title: data?.pr?.title ?? pr.title ?? pr.issue?.title ?? `#${pr.pr_number}`,
+          url: data?.pr?.url ?? pr.pr_url,
+          base: data?.pr?.base ?? null,
+          head: data?.pr?.head ?? pr.head_branch,
+        };
+        const fixExtras = {
+          unresolvedThreads: threads,
+          branchOutOfDate: !!data?.readiness?.blockers.some((blocker) => blocker.kind === "branch"),
+        };
+        // The fix prompt asks a coding agent for the fix; Numo gets its
+        // own prompt, since it never writes code (MIN-721).
+        const fixPrompt = ready
+          ? buildPullRequestFixPrompt(context, data?.checks ?? null, fixExtras)
+          : "";
+        const numoPrompt = ready
+          ? buildPullRequestNumoFixPrompt(context, data?.checks ?? null, fixExtras)
+          : "";
+        // As the page's Agent button (MIN-1206): each destination, minddy's
+        // code agent on the branch, a connected app or the clipboard, offers
+        // the fix while something fails, a review, and custom instructions.
+        const project = pr.project;
+        const canCode = !!codeBridge && !!project
+          && projectCapabilities(projectRoles?.get(project.id)?.role ?? "member").canWrite;
+        const linked = project ? linkedIssues(pr).find((issue) => issue.project_id === project.id) : undefined;
+        const readIssue = linked ?? linkedIssues(pr)[0];
+        const source = { issue: readIssue ? issueIdentifier(readIssue.project_key, readIssue.number) : null };
+        const codeTarget = canCode && project ? {
+          id: pr.prId,
+          projectId: project.id,
+          reference: prIdentifier(pr.provider, pr.pr_number),
+          url: data?.pr?.url ?? pr.pr_url,
+          branch: data?.pr?.head ?? pr.head_branch,
+          fromFork: data?.pr?.headFromBaseRepository === false,
+          issue: linked ? { id: linked.id, identifier: issueIdentifier(linked.project_key, linked.number) } : null,
+        } : null;
+        const promptFor = (kind: PrBuildKind) => (
+          kind === "fix" ? fixPrompt : buildPullRequestReviewPrompt(context, source)
+        );
+        const kinds: PrBuildKind[] = failing ? ["fix", "review", "custom"] : ["review", "custom"];
+        const kindLabel = (kind: PrBuildKind) => (
+          kind === "fix" ? t("cardFix") : kind === "review" ? tDelivery("actionReviewPullRequest") : tIssue("actionCustomPrompt")
+        );
+        const deliverTo = (kind: Exclude<PrBuildKind, "custom">, target: AgentTarget | null) => {
+          void promptDelivery.deliver(promptFor(kind), target).then(
+            (outcome) => announcePrompt(outcome, kind === "fix" ? t("unresolvedPromptCopied") : tIssue("promptCopied")),
+            () => toast.error(kind === "fix" ? t("unresolvedPromptCopyFailed") : tCommon("copyFailed")),
+          );
+        };
+        const destinations: (AgentTarget | null | "agent")[] = [
+          ...(codeTarget ? ["agent" as const] : []), ...promptDelivery.targets, null,
+        ];
+        destinations.forEach((destination, index) => {
+          const id = destination === "agent" ? "agent" : destination ?? "copy";
+          const entry = destination === "agent"
+            ? { label: tDelivery("launchAgent"), icon: icon(CodeSimpleIcon) }
+            : destinationLabel(destination);
           actions.push({
-            id: "pr-fix-copy",
-            label: promptLabel(t("copyFixPrompt")),
-            icon: <PromptActionIcon />,
-            separatorBefore: actions.length > 0,
-            disabled: !ready,
-            onSelect: () => {
-              void promptDelivery.deliver(prompt).then(
-                (outcome) => announcePrompt(outcome, t("unresolvedPromptCopied")),
-                () => toast.error(t("unresolvedPromptCopyFailed")),
-              );
-            },
+            id: `pr-build-${id}`,
+            ...entry,
+            separatorBefore: index === 0 && actions.length > 0,
+            children: kinds.map((kind) => ({
+              id: `pr-build-${id}-${kind}`,
+              label: kindLabel(kind),
+              icon: buildKindIcon(kind),
+              disabled: kind === "fix" && !ready,
+              transfersFocus: destination === "agent" || kind === "custom",
+              onSelect: () => {
+                if (destination === "agent") {
+                  // Custom at the agent: an empty composer takes the instructions.
+                  if (codeTarget) {
+                    openAssistant({ codeDraft: pullRequestCodeDraft(codeTarget, kind === "custom" ? "" : promptFor(kind)) });
+                  }
+                } else if (kind === "custom") {
+                  setCustom({ context, source, target: destination, label: entry.label });
+                } else {
+                  deliverTo(kind, destination);
+                }
+              },
+            })),
           });
-          const projectId = pr.project?.id ?? null;
-          const head = data?.pr?.head ?? pr.head_branch;
-          // Without AI (MIN-851) there is no "Fix with Numo".
-          if (numoAvailable) actions.push({
-            id: "pr-fix-numo",
-            label: t("fixWithNumo"),
-            icon: <NumoIcon className="size-4" />,
-            disabled: !ready || !projectId || !head,
-            transfersFocus: true,
-            onSelect: () =>
-              openIntent({
-                source: "pull_request",
-                action: "fix",
-                projectId,
-                prompt: numoPrompt,
-                pageContext: {
-                  projectId: projectId ?? undefined,
-                  pullRequestId: pr.prId,
-                  prNumber: pr.pr_number,
-                  prState: state,
-                  prHeadRef: head ?? undefined,
-                  prBaseRef: data?.pr?.base ?? undefined,
-                },
-              }),
-          });
-        }
+        });
+        const projectId = pr.project?.id ?? null;
+        const head = data?.pr?.head ?? pr.head_branch;
+        // Without AI (MIN-851) there is no "Fix with Numo".
+        if (numoAvailable && failing) actions.push({
+          id: "pr-fix-numo",
+          label: t("fixWithNumo"),
+          icon: <NumoIcon className="size-4" />,
+          disabled: !ready || !projectId || !head,
+          transfersFocus: true,
+          onSelect: () =>
+            openIntent({
+              source: "pull_request",
+              action: "fix",
+              projectId,
+              prompt: numoPrompt,
+              pageContext: {
+                projectId: projectId ?? undefined,
+                pullRequestId: pr.prId,
+                prNumber: pr.pr_number,
+                prState: state,
+                prHeadRef: head ?? undefined,
+                prBaseRef: data?.pr?.base ?? undefined,
+              },
+            }),
+        });
       }
       return actions;
     },
-    [acting, menu, onMerge, openIntent, numoAvailable, pullRequests, settled, promptDelivery, announcePrompt, promptLabel, t, tCommon],
+    [acting, menu, onMerge, openIntent, openAssistant, numoAvailable, pullRequests, settled, promptDelivery,
+      announcePrompt, destinationLabel, codeBridge, projectRoles, t, tDelivery, tIssue, tCommon],
   );
 
-  const dialog = useMemo(() => {
+  const customDialog = custom ? (
+    <CustomPromptDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) setCustom(null);
+      }}
+      submitLabel={custom.label}
+      onSubmit={(instructions) => {
+        const prompt = buildPullRequestCustomPrompt(custom.context, custom.source, instructions);
+        void promptDelivery.deliver(prompt, custom.target).then(
+          (outcome) => announcePrompt(outcome, tIssue("promptCopied")),
+          () => toast.error(tCommon("copyFailed")),
+        );
+      }}
+    />
+  ) : null;
+
+  const confirmDialog = useMemo(() => {
     // Mounted only while a change awaits confirmation.
     const target = confirm;
     if (!target) return null;
@@ -332,6 +430,8 @@ export function usePrContextActions({
       </AlertDialog>
     );
   }, [confirm, runStateChange, t]);
+
+  const dialog = <>{confirmDialog}{customDialog}</>;
 
   return { itemContextActions, onItemContextMenu, dialog };
 }

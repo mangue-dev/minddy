@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { freeCodeDraft, issueCodeDraft, pullRequestCodeDraft } from "./code-agent/code-draft";
 import type { CodePullRequestTarget } from "./code-agent/pull-request-target";
 import { useMyCodeSessions, type MyCodeSessionsState } from "./use-my-code-sessions";
 
@@ -89,7 +90,7 @@ describe("useMyCodeSessions", () => {
   });
 });
 
-describe("starting on a pull request", () => {
+describe("a conversation Build prepares (MIN-1206)", () => {
   const target = (change: Partial<CodePullRequestTarget> = {}): CodePullRequestTarget => ({
     id: "pr1", projectId: "p1", reference: "#12", url: "https://forge.example/pull/12", branch: "feature/x",
     fromFork: false, issue: null, ...change,
@@ -98,36 +99,52 @@ describe("starting on a pull request", () => {
     id: "busy", pullRequestId: "pr1", status: "running", updatedAt: new Date().toISOString(), heartbeatAt: null,
     owner: { id: "me" }, ...change,
   });
-  const run = (pullRequest: CodePullRequestTarget) => act(() => current.startOnPullRequest(pullRequest));
+  const run = (draft: Parameters<MyCodeSessionsState["openDraft"]>[0]) => act(() => current.openDraft(draft));
 
   it("prepares the composer with its message and sends nothing", async () => {
     h.bridge = {};
     await mount();
-    await run(target({ issue: { id: "i1", identifier: "MIN-42" } }));
+    await run(pullRequestCodeDraft(target({ issue: { id: "i1", identifier: "MIN-42" } }), "Fix the checks."));
     expect(h.issueList).toHaveBeenCalledWith("i1");
     expect(h.start).not.toHaveBeenCalled();
     expect(current.view).toMatchObject({
-      kind: "new", pullRequest: { target: { id: "pr1", branch: "feature/x" }, message: expect.stringContaining('with issue "MIN-42"') },
+      kind: "new",
+      draft: { draft: { key: "pr:pr1", pullRequestId: "pr1", issueId: "i1", branch: "feature/x", message: "Fix the checks." } },
     });
   });
 
-  it("shows this account's agent already at work on it, not one on another pull request", async () => {
+  it("does nothing outside the desktop app", async () => {
+    await mount();
+    await run(issueCodeDraft({ issueId: "i1", projectId: "p1", branch: "min-42" }, "Implement MIN-42."));
+    expect(current.view).toEqual({ kind: "new" });
+  });
+
+  it("shows this account's agent already at work on it, the message in its composer", async () => {
     h.bridge = {};
     h.list.mockResolvedValue([working({ id: "elsewhere", pullRequestId: "pr2" }), working({})]);
     await mount();
-    await run(target());
-    expect(current.view).toEqual({ kind: "chat", sessionId: "busy" });
+    await run(pullRequestCodeDraft(target(), "Fix the checks."));
+    expect(current.view).toMatchObject({ kind: "chat", sessionId: "busy", draft: { message: "Fix the checks." } });
     h.list.mockResolvedValue([working({ id: "elsewhere", pullRequestId: "pr2" })]);
-    await run(target());
-    expect(current.view).toMatchObject({ kind: "new", pullRequest: { target: { id: "pr1" } } });
+    await run(pullRequestCodeDraft(target(), ""));
+    expect(current.view).toMatchObject({ kind: "new", draft: { draft: { pullRequestId: "pr1" } } });
+  });
+
+  it("opens a free conversation in the draft's project without looking for one at work", async () => {
+    h.bridge = {};
+    await mount();
+    const looked = h.list.mock.calls.length;
+    await run(freeCodeDraft("p1", "Set up the feedback board."));
+    expect(current).toMatchObject({ newProjectId: "p1", view: { kind: "new", draft: { draft: { origin: "free" } } } });
+    expect(h.list).toHaveBeenCalledTimes(looked);
   });
 
   it("says a fork's branch is not in the repository", async () => {
     h.bridge = {};
     await mount();
     const looked = h.list.mock.calls.length;
-    await run(target({ fromFork: true }));
-    expect(current.view).toMatchObject({ kind: "new", pullRequest: { problem: { reason: "fork" } } });
+    await run(pullRequestCodeDraft(target({ fromFork: true }), ""));
+    expect(current.view).toMatchObject({ kind: "new", draft: { problem: { reason: "fork" } } });
     expect(h.list).toHaveBeenCalledTimes(looked);
   });
 
@@ -137,7 +154,7 @@ describe("starting on a pull request", () => {
     h.list.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
     await mount();
     let first: Promise<void> = Promise.resolve();
-    await act(async () => { first = current.startOnPullRequest(target()); });
+    await act(async () => { first = current.openDraft(pullRequestCodeDraft(target(), "")); });
     await act(async () => current.setView({ kind: "chat", sessionId: "other" }));
     await act(async () => { answer([working({})]); await first; });
     expect(current.view).toEqual({ kind: "chat", sessionId: "other" });

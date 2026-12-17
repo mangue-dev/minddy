@@ -6,7 +6,6 @@ import { ACCOUNT_THEMES } from "@/lib/account-theme";
 import { DARK_THEME_PRESETS, LIGHT_THEME_PRESETS } from "@/lib/theme-presets";
 import { SEND_MODES } from "@/lib/keyboard/send-shortcut";
 import { WEEK_START_OPTIONS } from "@/lib/week-start";
-import { AGENT_TARGET_IDS } from "@/lib/prompt-delivery";
 import { MAX_VOCABULARY_ENTRIES } from "@/lib/dictation-vocabulary";
 import { CYCLE_INTENSITIES } from "@/lib/cycle-prefs";
 import { locales } from "@/i18n/config";
@@ -116,17 +115,6 @@ export const ACCOUNT_NUMO_TOOLS = [
               type: "boolean",
               description:
                 "When copying an issue's prompt, move that issue to in_progress.",
-            },
-            prompt_send_to_agent: {
-              type: "boolean",
-              description:
-                "Account → Code → Coding agent: open prompts directly in the coding agent's app instead of copying them. Only takes effect on a computer and while an agent with an app (Claude, Codex, Cursor) is connected to minddy's MCP; otherwise prompts are copied.",
-            },
-            prompt_send_agent: {
-              type: ["string", "null"],
-              enum: [...AGENT_TARGET_IDS, null],
-              description:
-                "The app prompts open in when prompt_send_to_agent is on. null (or an app no longer connected) falls back to the first connected app.",
             },
             dictation_cleanup: {
               type: "boolean",

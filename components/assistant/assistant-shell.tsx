@@ -23,6 +23,8 @@ import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { NumoIcon } from "@/components/numo-icon";
 import { useTypeaheadTarget } from "@/lib/keyboard/typeahead";
+import { switchAssistantMode } from "@/lib/assistant-mode-transition";
+import { ShellComposerSlotContext, useShellComposers } from "./shell-composer-slot";
 import { SecondarySidebar } from "@/components/secondary-sidebar";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -151,6 +153,12 @@ export interface AssistantShellProps {
   /** False while the panel closes or prepares another conversation. */
   visible?: boolean;
   /**
+   * The shell is on screen, whichever mode it shows: what is typed in it
+   * goes to the composer shown, Numo's or a code conversation's. Defaults
+   * to `visible`, which the panel turns off in Code mode.
+   */
+  onScreen?: boolean;
+  /**
    * A page that holds the shell as its main view (Home, MIN-930) gives it
    * its own controls: no history, expand, new-conversation or close header.
    */
@@ -251,6 +259,7 @@ export const AssistantShell = forwardRef<
     pageContext = null,
     embeddedConversationId = null,
     visible = true,
+    onScreen = visible,
     hideHeader = false,
     startFresh = false,
     intro = null,
@@ -325,15 +334,21 @@ export const AssistantShell = forwardRef<
   ) : null;
   const chatInputRef = useRef<ChatInputHandle>(null);
   const shellRootRef = useRef<HTMLDivElement>(null);
-  // A burst typed in the shell goes to its composer, a single key stays a
-  // shortcut (lib/keyboard/typeahead.ts). The expanded panel owns the screen;
-  // the compact panel and an embedded conversation only take keys pressed
-  // while the focus is inside them.
-  useTypeaheadTarget(visible ? {
+  // Numo's composer, or the code conversation's the pane registers (shell-composer-slot.tsx).
+  const { register: registerCodeComposer, shown: shownComposer } = useShellComposers(chatInputRef, codeActive);
+  // A burst typed in the shell goes to the composer it shows, Numo's or a
+  // code conversation's; a single key stays a shortcut
+  // (lib/keyboard/typeahead.ts). The expanded panel owns the screen; the
+  // compact panel and an embedded conversation only take keys pressed while
+  // the focus is inside them. With no composer shown (a code conversation
+  // read by another member, a question waiting), keys stay shortcuts.
+  useTypeaheadTarget(onScreen && (visible || codeActive) ? {
     accepts: (target) =>
-      (isExpanded && !embeddedConversationId) ||
-      (target instanceof Node && !!shellRootRef.current?.contains(target)),
-    type: (text) => chatInputRef.current?.append(text),
+      shownComposer() !== null && (
+        (isExpanded && !embeddedConversationId) ||
+        (target instanceof Node && !!shellRootRef.current?.contains(target))
+      ),
+    type: (text) => shownComposer()?.append(text),
   } : null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -1048,7 +1063,7 @@ export const AssistantShell = forwardRef<
       </Button>
     </div>
   ) : (
-    <div ref={shellRootRef} className="flex h-full overflow-hidden">
+    <div ref={shellRootRef} className="flex h-full overflow-hidden" data-assistant-mode-scope="">
       {/* Permanent sidebar — only outside compact mode. */}
       {!compact && (
         <SecondarySidebar
@@ -1112,7 +1127,9 @@ export const AssistantShell = forwardRef<
           </div>
         )}
 
-        {codeActive ? code.pane : embeddedConversationFailed ? (
+        {codeActive ? (
+          <ShellComposerSlotContext.Provider value={registerCodeComposer}>{code.pane}</ShellComposerSlotContext.Provider>
+        ) : embeddedConversationFailed ? (
           <div className="flex flex-1 items-center justify-center px-4">
             <div
               className="max-w-lg rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2 text-xs text-destructive"
@@ -1482,10 +1499,13 @@ export function AssistantModeTabs({ codeActive, onCodeActiveChange, className }:
   const chatUnreadId = useAssistantUnreadResponseConversationId();
   const chatAwaitsAnswer = useAssistantUnreadAwaitsAnswer();
   const codeSignals = useCodeActivitySignals();
+  const tabsRef = useRef<HTMLDivElement>(null);
   return (
     <Tabs
+      ref={tabsRef}
       value={codeActive ? "code" : "chat"}
-      onValueChange={(mode) => onCodeActiveChange(mode === "code")}
+      // The composer moves to where the other mode holds it (lib/assistant-mode-transition.ts).
+      onValueChange={(mode) => switchAssistantMode(tabsRef.current, mode, () => onCodeActiveChange(mode === "code"))}
       className={className}
     >
       <TabsList variant="line" aria-label={tCode("modeLabel")}>

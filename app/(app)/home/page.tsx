@@ -182,7 +182,7 @@ function HomeConversation() {
   const { setView: setCodeView } = code;
   const [codeChosen, setCodeChosen] = useState(false);
   const codeActive = codeChosen && code.canStart;
-  const blankCode = code.view.kind === "new" && !code.view.pullRequest;
+  const blankCode = code.view.kind === "new" && !code.view.draft;
   const aiAvailability = useAiSurfaceAvailability("assistant");
   const aiUnavailable = !aiAvailability.loading && !aiAvailability.available;
   // Without AI, Home lists what minddy knows without a model (MIN-1168), and
@@ -212,7 +212,8 @@ function HomeConversation() {
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden">
+    // Its Chat and Code tabs sit above the shell: the switch moves what is inside (lib/assistant-mode-transition.ts).
+    <div className="flex h-full min-h-0 flex-col overflow-hidden" data-assistant-mode-scope="">
       <h1 className="sr-only">{greeting}</h1>
       {/* Suspense: it reads `useSearchParams`. */}
       <Suspense fallback={null}>

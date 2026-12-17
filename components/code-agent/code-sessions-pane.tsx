@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RowsSkeleton, TextLinesSkeleton } from "@/components/loading-skeletons";
@@ -11,6 +11,7 @@ import type { CodeSessionDetail } from "@/lib/code-agent/sessions";
 import { codeSessionQueryKey, fetchCodeSessionSince } from "@/lib/code-sessions-api";
 import type { MyCodeSessionsState } from "@/lib/use-my-code-sessions";
 import { CodeChat } from "./code-chat";
+import { CodeComposerMemoryProvider } from "./code-composer-memory";
 import { CodeErrorMessage } from "./code-messages";
 import { CodeNewSession } from "./code-new-session";
 import { CodeSessionRow } from "./code-session-row";
@@ -26,32 +27,59 @@ export default function CodeSessionsPane({ state, projectId }: {
   /** The project on screen, offered first for a new conversation. */
   projectId: string | null;
 }) {
+  return (
+    <CodeComposerMemoryProvider value={state.composerMemory}>
+      <CodeSessionsView state={state} projectId={projectId} />
+    </CodeComposerMemoryProvider>
+  );
+}
+
+function CodeSessionsView({ state, projectId }: { state: MyCodeSessionsState; projectId: string | null }) {
   const { view, canStart } = state;
 
   if (view.kind === "chat") {
-    return isUuid(view.sessionId)
-      ? <CodeChat key={view.sessionId} sessionId={view.sessionId} pendingMessage={view.pending} className="min-h-0 flex-1" />
-      : <LinkedCodeChat key={view.sessionId} code={view.sessionId} />;
+    if (!isUuid(view.sessionId)) return <LinkedCodeChat key={view.sessionId} code={view.sessionId} />;
+    return (
+      <CodeChat
+        // Build's message for a conversation already shown is written in a fresh composer.
+        key={view.draft ? `${view.sessionId}:${view.draft.seed}` : view.sessionId}
+        sessionId={view.sessionId}
+        pendingMessage={view.pending}
+        initialMessage={view.draft?.message}
+        className="min-h-0 flex-1"
+      />
+    );
   }
-  if (view.pullRequest) {
-    const { target, message, problem } = view.pullRequest;
+  const prepared = view.draft;
+  if (prepared && prepared.draft.origin !== "free") {
+    const { draft, seed, problem } = prepared;
     return (
       <CodeNewSession
-        key={target.id}
+        key={`${draft.key}:${seed}`}
         className="min-h-0 flex-1"
-        projectId={target.projectId}
-        origin="pull_request"
-        pullRequestId={target.id}
-        issueId={target.issue?.id ?? null}
-        branch={target.branch}
-        fromFork={target.fromFork}
-        initialMessage={message}
+        projectId={draft.projectId}
+        origin={draft.origin}
+        pullRequestId={draft.pullRequestId}
+        issueId={draft.issueId}
+        branch={draft.branch}
+        fromFork={draft.fromFork}
+        initialMessage={draft.message || undefined}
         initialProblem={problem}
+        memoryKey={`new:${draft.key}`}
         onStarted={state.started}
       />
     );
   }
-  if (canStart) return <NewFreeSession state={state} projectId={projectId} />;
+  if (canStart) {
+    return (
+      <NewFreeSession
+        key={prepared ? prepared.seed : undefined}
+        state={state}
+        projectId={projectId}
+        initialMessage={prepared?.draft.message || undefined}
+      />
+    );
+  }
   // Outside the desktop app, with nothing open: where a conversation starts (MIN-1200).
   return state.machineAvailable ? <StartOnDesktopHint /> : null;
 }
@@ -64,11 +92,15 @@ function StartOnDesktopHint() {
 }
 
 /** A conversation on a project's code alone, in a worktree of its own. */
-function NewFreeSession({ state, projectId }: { state: MyCodeSessionsState; projectId: string | null }) {
-  const { projects, sessions, started } = state;
-  const [picked, setPicked] = useState<string | null>(null);
+function NewFreeSession({ state, projectId, initialMessage }: {
+  state: MyCodeSessionsState;
+  projectId: string | null;
+  /** What Build wrote in the composer for the person to send (MIN-1206). */
+  initialMessage?: string;
+}) {
+  const { projects, sessions, started, newProjectId, setNewProjectId } = state;
   // The project picked here, else the one on screen, else the latest conversation's.
-  const project = [picked, projectId, sessions?.[0]?.projectId]
+  const project = [newProjectId, projectId, sessions?.[0]?.projectId]
     .flatMap((id) => projects.find((candidate) => candidate.id === id) ?? [])[0] ?? projects[0];
   if (!project) return null;
   return (
@@ -76,8 +108,10 @@ function NewFreeSession({ state, projectId }: { state: MyCodeSessionsState; proj
       className="min-h-0 flex-1"
       projectId={project.id}
       projects={projects}
-      onProjectChange={setPicked}
+      onProjectChange={setNewProjectId}
       origin="free"
+      initialMessage={initialMessage}
+      memoryKey="new:free"
       onStarted={started}
     />
   );

@@ -22,8 +22,9 @@ import { requestPullRequestMerge } from "@/lib/pr-merge-intent";
 import type { HierarchyRelation, RelationMenuKind } from "@/lib/issue-hierarchy";
 import type { Issue } from "@/lib/types";
 import { DATE_ICON } from "@/components/feature-icons";
-import { promptSubmenu } from "@/components/agent/use-agent-menu-actions";
-import { usePromptActionLabel } from "@/components/prompt-action";
+import { selectionPromptSubmenu, useBuildDestinationLabels } from "@/components/agent/build-actions";
+import type { AgentTarget } from "@/lib/prompt-delivery";
+import { usePromptDelivery } from "@/lib/prompt-delivery-context";
 import { suggestedBranchName, type MultiIssueAction } from "@/lib/issue-prompt";
 
 /**
@@ -34,9 +35,10 @@ export interface IssueMenuSelection {
   count: number;
   /** How many selected tickets already have a plan — names the plan entry. */
   planned: number;
-  onCopyPrompt: (action: Exclude<MultiIssueAction, "custom">) => void;
-  /** Opens the custom request dialog, whose prompt covers the selection. */
-  onCustomPrompt: () => void;
+  /** Copies the selection's prompt, or opens it in `target`. */
+  onCopyPrompt: (action: Exclude<MultiIssueAction, "custom">, target: AgentTarget | null) => void;
+  /** Opens the custom request dialog, whose prompt covers the selection and goes to `target`. */
+  onCustomPrompt: (target: AgentTarget | null) => void;
   onCopyIdentifiers: () => void;
   /** Live pull requests some selected tickets have and others could take. */
   pullRequests?: ReadonlyArray<{ prId: string; prNumber: number; onLink: () => void }>;
@@ -47,6 +49,7 @@ export interface IssueMenuSelection {
 export interface IssueMenuOptions {
   issue: Issue;
   projectKey: string;
+  /** The issue's Build destinations (`useIssueBuild`). */
   agentActions: ContextMenuAction[];
   pr: IssuePr | null;
   /** Readiness and auto-merge state of the live PR, for its merge entries. */
@@ -83,7 +86,8 @@ export function useIssueMenuActionsWithNavigation(navigate: (href: string) => vo
   const tAction = useTranslations("CommandPaletteActions");
   const tPr = useTranslations("PullRequests");
   const tBulk = useTranslations("BulkActions");
-  const promptLabel = usePromptActionLabel();
+  const destinationLabel = useBuildDestinationLabels();
+  const { targets: promptTargets } = usePromptDelivery();
   const appTabs = useOptionalAppTabSession();
   const queryClient = useQueryClient();
   const { isPending, requestUnlink } = usePrUnlinkConfirmation();
@@ -184,22 +188,26 @@ export function useIssueMenuActionsWithNavigation(navigate: (href: string) => vo
         icon: <HugeiconsIcon icon={Copy01Icon} className="size-4" />,
         onSelect: selection.onCopyIdentifiers,
       };
-      const prompts = promptSubmenu({
-        id: "copy-selection-prompt",
-        label: promptLabel(tBulk("copyPrompt")),
-        labels: {
-          plan: planned === 0
-            ? tBulk("actionWritePlans")
-            : planned === count ? tBulk("actionReviewPlans") : tBulk("actionWriteOrReviewPlans"),
-          implement: tBulk("actionImplement"),
-          verify: tBulk("actionVerifyImplementations"),
-          custom: t("actionCustomPrompt"),
+      const labels = {
+        plan: planned === 0
+          ? tBulk("actionWritePlans")
+          : planned === count ? tBulk("actionReviewPlans") : tBulk("actionWriteOrReviewPlans"),
+        implement: tBulk("actionImplement"),
+        verify: tBulk("actionVerifyImplementations"),
+        custom: t("actionCustomPrompt"),
+      };
+      // Each connected app, then the clipboard, each with the kinds (MIN-1206).
+      const prompts = [...promptTargets, null].map((target) => selectionPromptSubmenu({
+        id: `selection-prompt-${target ?? "copy"}`,
+        ...destinationLabel(target),
+        labels,
+        // ⇧P copies the selection's prompt, as on one ticket.
+        ...(target === null ? { shortcuts: { implement: "⇧P" } } : {}),
+        onSelect: (kind) => {
+          if (kind === "custom") selection.onCustomPrompt(target);
+          else selection.onCopyPrompt(kind, target);
         },
-        onPlan: () => selection.onCopyPrompt("plan"),
-        onImplement: () => selection.onCopyPrompt("implement"),
-        onVerify: () => selection.onCopyPrompt("verify"),
-        onCustom: selection.onCustomPrompt,
-      });
+      }));
       // A reader copies identifiers, never prompts — as on one ticket.
       if (readOnly) return [copyIdentifiers];
       // The selection's ⌘K row, here too: extends a pull request some
@@ -212,8 +220,9 @@ export function useIssueMenuActionsWithNavigation(navigate: (href: string) => vo
         onSelect: target.onLink,
       }));
       return [
-        prompts,
-        copyIdentifiers,
+        ...prompts,
+        // The prompt destinations, copy included, form one group above it.
+        { ...copyIdentifiers, separatorBefore: true },
         ...linkOthers,
         ...relationsAction(),
         ...(hasObjectives ? [objectiveAction] : []),
@@ -288,7 +297,7 @@ export function useIssueMenuActionsWithNavigation(navigate: (href: string) => vo
         ],
       }];
     };
-    // Right under "Copy as prompt"; a reader may copy it too, since it
+    // Right under the Build destinations; a reader may copy it too, since it
     // changes nothing. Same gesture and toast as the command palette's.
     const copyId: ContextMenuAction = {
       id: "copy-identifier",
@@ -330,7 +339,8 @@ export function useIssueMenuActionsWithNavigation(navigate: (href: string) => vo
     if (readOnly) return [copyId, copyBranch, ...(pr ? prMenu() : [])];
     return [
       ...agentActions,
-      copyId,
+      // The Build destinations, copy included, form one group above it.
+      { ...copyId, separatorBefore: agentActions.length > 0 },
       copyBranch,
       ...prMenu(),
       ...linkCommit,
@@ -340,5 +350,6 @@ export function useIssueMenuActionsWithNavigation(navigate: (href: string) => vo
       ...extraActions,
       ...trashAction(onDelete),
     ];
-  }, [t, tAgent, tRel, tCommon, tAction, tPr, tBulk, promptLabel, isPending, requestUnlink, openPullRequest, setAutoMerge]);
+  }, [t, tAgent, tRel, tCommon, tAction, tPr, tBulk, destinationLabel, promptTargets, isPending, requestUnlink,
+    openPullRequest, setAutoMerge]);
 }
