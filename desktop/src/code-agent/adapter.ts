@@ -1,6 +1,6 @@
 import type { CodeAgentCapabilities, CodeAgentCli } from "@/lib/code-agent/capabilities";
 import type { CodeAnswer } from "@/lib/code-agent/desktop";
-import type { CodeEvent } from "@/lib/code-agent/events";
+import type { CodeEventInput } from "@/lib/code-agent/events";
 
 /**
  * The interface every CLI adapter implements (MIN-1132). An adapter starts
@@ -10,9 +10,7 @@ import type { CodeEvent } from "@/lib/code-agent/events";
  */
 
 /** An event as an adapter emits it: the manager stamps `seq`, and `at` when it is missing. */
-export type CodeAdapterEvent = CodeEvent extends infer E
-  ? E extends unknown ? Omit<E, "seq" | "at"> & { at?: string } : never
-  : never;
+export type CodeAdapterEvent = CodeEventInput;
 
 export interface CodeTurnOptions {
   model: string | null;

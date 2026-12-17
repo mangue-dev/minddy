@@ -1,0 +1,214 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { CodexTranslator, codexCapabilities } from "./codex-parser";
+import type { CodeEventInput } from "./events";
+
+/**
+ * Replays the `codex app-server` sessions recorded in `fixtures/codex/`
+ * (codex-cli 0.178.0) through the translator, as the protocol client feeds
+ * it: responses to `thread/start` / `thread/resume`, notifications, and the
+ * CLI's own requests.
+ */
+
+type Json = Record<string, unknown>;
+
+function records(name: string): Array<{ dir: "in" | "out"; data: Json }> {
+  const file = path.join(__dirname, "fixtures", "codex", `${name}.jsonl`);
+  return readFileSync(file, "utf8").split("\n").slice(1).filter(Boolean)
+    .map((line) => JSON.parse(line) as { dir: "in" | "out"; ch: string; data: unknown })
+    .filter((record) => record.ch === "rpc" && typeof record.data === "object" && record.data !== null)
+    .map((record) => ({ dir: record.dir, data: record.data as Json }));
+}
+
+function replay(name: string): { events: CodeEventInput[]; translator: CodexTranslator; results: Json[] } {
+  const translator = new CodexTranslator("/workspace/unused");
+  const events: CodeEventInput[] = [];
+  const results: Json[] = [];
+  const sent = new Map<unknown, string>();
+  for (const { dir, data } of records(name)) {
+    const params = (data.params ?? {}) as Json;
+    if (dir === "in") {
+      if (typeof data.method === "string" && data.id !== undefined) sent.set(data.id, data.method);
+      if (data.method === "turn/start") {
+        translator.turnRequested((params.model as string) ?? null, (params.effort as string) ?? null);
+      }
+      continue;
+    }
+    if (typeof data.method === "string" && data.id !== undefined) {
+      const requestId = String(data.id);
+      events.push(...(data.method === "item/tool/requestUserInput"
+        ? translator.question(requestId, params)
+        : translator.approval(requestId, data.method, params)));
+    } else if (typeof data.method === "string") {
+      events.push(...translator.notification(data.method, params));
+    } else {
+      const method = sent.get(data.id);
+      const result = (data.result ?? {}) as Json;
+      results.push({ method, result });
+      if (method === "thread/start" || method === "thread/resume") events.push(...translator.threadOpened(result));
+    }
+  }
+  return { events, translator, results };
+}
+
+const ofType = <T extends CodeEventInput["type"]>(events: CodeEventInput[], type: T) =>
+  events.filter((event): event is Extract<CodeEventInput, { type: T }> => event.type === type);
+
+describe("codex translator", () => {
+  it("reports the session, the turn's settings, streamed text and its usage", () => {
+    const { events } = replay("simple");
+    expect(events[0]).toEqual({ type: "session", nativeSessionId: "01a28143-1ded-7370-9acf-7dfa9de29a4f",
+      cliVersion: "0.178.0" });
+    expect(ofType(events, "turn_started")).toEqual([{ type: "turn_started",
+      turnId: "01a28143-1e57-7800-92fe-460ed9fb4c75", model: "gpt-5.6-luna", effort: "low", permissionMode: "never" }]);
+    const [delta] = ofType(events, "text_delta");
+    const [text] = ofType(events, "text");
+    expect(delta.delta).toBe("pong");
+    expect(text).toMatchObject({ messageId: delta.messageId, text: "pong" });
+    expect(events.at(-1)).toEqual({ type: "turn_finished", turnId: "01a28143-1e57-7800-92fe-460ed9fb4c75",
+      reason: "done", usage: { inputTokens: 9593, outputTokens: 5 } });
+  });
+
+  it("shows commands, reads and edits with their results and the changed file", () => {
+    const { events } = replay("tools-edit");
+    const tools = ofType(events, "tool_started").map((event) => event.tool);
+    expect(tools).toEqual([
+      { kind: "command", command: "git status --short --branch && git remote -v && rg --files -g 'math.js' -g 'AGENTS.md'" },
+      { kind: "read", path: "math.js" },
+      { kind: "edit", path: "math.js" },
+      { kind: "command", command: "node -e \"import('./math.js').then(m=>console.log(m.subtract(5,2)))\"" },
+    ]);
+    const finished = ofType(events, "tool_finished");
+    expect(finished.map((event) => event.ok)).toEqual([true, true, true, true]);
+    expect(finished.at(-1)?.output).toBe("3\n");
+    expect(ofType(events, "file_changed")).toEqual([
+      { type: "file_changed", path: "math.js", change: "modified", additions: 4, deletions: 0 },
+    ]);
+    // Text written before the first command comes first.
+    expect(events.findIndex((event) => event.type === "text"))
+      .toBeLessThan(events.findIndex((event) => event.type === "tool_started"));
+  });
+
+  it("asks approvals for the tool already shown", () => {
+    const { events } = replay("approval");
+    const approvals = ofType(events, "approval");
+    expect(approvals.map((event) => [event.requestId, event.tool])).toEqual([
+      ["0", "shell"], ["1", "shell"], ["2", "apply_patch"], ["3", "shell"],
+    ]);
+    expect(approvals[2].summary).toBe("math.js");
+    expect(approvals[0].summary).toContain("git status --short --branch");
+    for (const approval of approvals) {
+      const started = events.findIndex((event) => event.type === "tool_started" && event.toolId === approval.toolId);
+      expect(started).toBeGreaterThanOrEqual(0);
+      expect(started).toBeLessThan(events.indexOf(approval));
+    }
+  });
+
+  it("ends an interrupted turn as interrupted, and the session goes on", () => {
+    const { events } = replay("interrupt");
+    expect(ofType(events, "turn_finished").map((event) => event.reason)).toEqual(["interrupted", "done"]);
+    const command = ofType(events, "tool_finished")[0];
+    expect(command.ok).toBe(false);
+    expect(command.output).toContain("1\r\n2\r\n");
+  });
+
+  it("resumes the thread with its settings and counts only the new turn's usage", () => {
+    const { events } = replay("resume");
+    expect(events[0]).toMatchObject({ type: "session", nativeSessionId: "01a28143-1ded-7370-9acf-7dfa9de29a4f" });
+    expect(ofType(events, "turn_started")[0]).toMatchObject({ model: "gpt-5.6-luna", effort: "low",
+      permissionMode: "never" });
+    expect(ofType(events, "turn_finished")[0].usage).toEqual({ inputTokens: 9617, outputTokens: 5 });
+  });
+
+  it("nests a sub-agent's work under it and keeps its turn out of the top level", () => {
+    const { events } = replay("subagent");
+    const child = "01a28145-615d-7531-bce5-a7500944459b";
+    expect(ofType(events, "subagent_started")).toEqual([{ type: "subagent_started", subagentId: child,
+      description: "read_math", agentType: null }]);
+    const childEvents = events.filter((event) => event.parent === child && event.type !== "text_delta");
+    expect(childEvents.map((event) => event.type)).toEqual(["tool_started", "tool_finished", "text"]);
+    expect(ofType(events, "turn_started")).toHaveLength(1);
+    expect(ofType(events, "turn_finished")).toHaveLength(1);
+    const [finished] = ofType(events, "subagent_finished");
+    expect(finished).toMatchObject({ subagentId: child, status: "done" });
+    expect(finished.summary).toBe((childEvents.at(-1) as { text: string }).text);
+    expect(events.at(-2)).toMatchObject({ type: "text" });
+    expect(events.at(-2)?.parent).toBeUndefined();
+  });
+
+  it("asks request_user_input questions in the question card's shape", () => {
+    const { events } = replay("question");
+    expect(ofType(events, "question")).toEqual([{ type: "question", requestId: "0", questions: [{
+      question: "Which second arithmetic function should I add to math.js?",
+      header: "Function",
+      multiSelect: false,
+      options: [
+        { label: "subtract", description: "Add subtraction as the second arithmetic operation.", recommended: false },
+        { label: "multiply", description: "Add multiplication as the second arithmetic operation.", recommended: false },
+      ],
+    }] }]);
+  });
+
+  it("reports a sign-in failure once, not every retry", () => {
+    const { events } = replay("auth-error");
+    const errors = ofType(events, "error");
+    expect(errors).toHaveLength(1);
+    expect(errors[0].code).toBe("not_signed_in");
+    const [finished] = ofType(events, "turn_finished");
+    expect(finished.reason).toBe("error");
+    expect(finished.error).toContain("401 Unauthorized");
+  });
+
+  it("shows MCP calls with their server, tool, arguments and result", () => {
+    const { events } = replay("mcp-session");
+    const mcp = ofType(events, "tool_started");
+    expect(mcp.map((event) => event.tool)).toEqual([
+      { kind: "mcp", server: "spike", tool: "echo", arguments: { text: "hello from A" } },
+      { kind: "mcp", server: "spike_two", tool: "echo_two", arguments: { text: "hello from B" } },
+    ]);
+    expect(ofType(events, "tool_finished").map((event) => [event.ok, event.output]))
+      .toEqual([[true, "echo: hello from A"], [true, "echo: hello from B"]]);
+  });
+
+  it("keeps tool and message ids unique in every session", () => {
+    for (const name of ["simple", "tools-edit", "approval", "interrupt", "resume", "subagent", "question", "mcp-session"]) {
+      const { events } = replay(name);
+      const toolIds = ofType(events, "tool_started").map((event) => event.toolId);
+      const messageIds = ofType(events, "text").map((event) => event.messageId);
+      expect(new Set(toolIds).size).toBe(toolIds.length);
+      expect(new Set(messageIds).size).toBe(messageIds.length);
+    }
+  });
+
+  it("counts added, deleted and renamed files from their patches", () => {
+    const translator = new CodexTranslator("/repo/");
+    translator.threadOpened({ thread: { id: "th" } });
+    const item = { type: "fileChange", id: "p1", status: "completed", changes: [
+      { path: "/repo/new.ts", kind: { type: "add" }, diff: "a\nb\n" },
+      { path: "/repo/old.ts", kind: { type: "delete" }, diff: "x\n" },
+      { path: "/repo/a.ts", kind: { type: "update", move_path: "/repo/b.ts" }, diff: "@@ -1 +1 @@\n-a\n+b\n" },
+      { path: "/elsewhere/c.ts", kind: { type: "update", move_path: null }, diff: "@@ -1 +1,2 @@\n a\n+b\n" },
+    ] };
+    expect(ofType(translator.notification("item/completed", { threadId: "th", item }), "file_changed")).toEqual([
+      { type: "file_changed", path: "new.ts", change: "added", additions: 2, deletions: 0 },
+      { type: "file_changed", path: "old.ts", change: "deleted", additions: 0, deletions: 1 },
+      { type: "file_changed", path: "b.ts", change: "renamed", additions: 1, deletions: 1 },
+      { type: "file_changed", path: "/elsewhere/c.ts", change: "modified", additions: 1, deletions: 0 },
+    ]);
+  });
+});
+
+describe("codex capabilities", () => {
+  it("lists the visible models with their efforts and the default one", () => {
+    const { results } = replay("models");
+    const list = results.find((entry) => entry.method === "model/list")?.result as { data: unknown[] };
+    const capabilities = codexCapabilities(list.data);
+    expect(capabilities.models.map((model) => model.id)).toEqual(["gpt-6-luna", "gpt-5.6-luna"]);
+    expect(capabilities.models[0]).toEqual({ id: "gpt-6-luna", label: "GPT-6-Luna",
+      efforts: ["low", "medium", "high", "xhigh", "max"], defaultEffort: "medium" });
+    expect(capabilities.defaultModel).toBe("gpt-6-luna");
+    expect(capabilities).toMatchObject({ interrupt: true, resume: true, approvals: true, subagents: true,
+      questions: false, workflows: false });
+  });
+});

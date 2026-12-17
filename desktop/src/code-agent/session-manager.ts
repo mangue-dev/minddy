@@ -3,6 +3,7 @@ import type {
   CodeAttachResult, CodeEventMessage, CodeRespondInput, CodeSendInput, CodeStartInput, CodeStartResult,
 } from "@/lib/code-agent/desktop";
 import type { CodeEvent } from "@/lib/code-agent/events";
+import { changedSince, type GitFileStat } from "@/lib/code-agent/git-changes";
 import type { CodeAdapterEvent, CodeAgentAdapter, CodeAgentRun } from "./adapter";
 
 /**
@@ -28,16 +29,28 @@ export interface CodeSessionManagerDeps {
   installed(cli: CodeAgentCli): Promise<boolean>;
   /** Delivers events to the main window. */
   deliver(message: CodeEventMessage): void;
+  /** The working folder's git state, read at the end of each turn. */
+  git?: {
+    branch(cwd: string): Promise<string | null>;
+    uncommitted(cwd: string): Promise<GitFileStat[]>;
+  };
   now?: () => Date;
 }
 
 interface LiveSession {
   cli: CodeAgentCli;
+  cwd: string;
   run: CodeAgentRun | null;
   capabilities: CodeAgentCapabilities;
   nextSeq: number;
   buffer: CodeEvent[];
   running: boolean;
+  /** The branch last reported, so a turn that kept it reports nothing. */
+  branch: string | null;
+  /** The CLI reported a file change during the current turn. */
+  reportedFiles: boolean;
+  /** Uncommitted files as last read, so the fallback reports only what moved. */
+  files: Map<string, string>;
 }
 
 export class CodeSessionManager {
@@ -82,8 +95,18 @@ export class CodeSessionManager {
     }
 
     const session: LiveSession = {
-      cli: input.cli, run: null, capabilities, nextSeq: input.nextSeq, buffer: [], running: true,
+      cli: input.cli, cwd, run: null, capabilities, nextSeq: input.nextSeq, buffer: [], running: true,
+      branch: null, reportedFiles: false, files: new Map(),
     };
+    // What the folder already holds is not this session's work.
+    if (this.deps.git) {
+      const [branch, files] = await Promise.all([
+        this.deps.git.branch(cwd).catch(() => null),
+        this.deps.git.uncommitted(cwd).catch(() => []),
+      ]);
+      session.branch = branch;
+      session.files = changedSince(new Map(), files).snapshot;
+    }
     this.sessions.set(input.sessionId, session);
     try {
       session.run = await adapter.start({
@@ -98,6 +121,8 @@ export class CodeSessionManager {
       this.sessions.delete(input.sessionId);
       return { ok: false, reason: "failed", message: messageOf(error) };
     }
+    // The CLI's session may have moved on outside minddy since; it is resumed as it is.
+    if (input.resumeId) this.emit(input.sessionId, session, { type: "resumed", external: false });
     return { ok: true, capabilities };
   }
 
@@ -151,6 +176,36 @@ export class CodeSessionManager {
     session.buffer.push(numbered);
     if (session.buffer.length > BUFFER_LIMIT) session.buffer.splice(0, session.buffer.length - BUFFER_LIMIT);
     this.deps.deliver({ sessionId, events: [numbered] });
+
+    if (event.type === "file_changed") session.reportedFiles = true;
+    if (event.type === "turn_started" && !event.parent) session.reportedFiles = false;
+    if (event.type === "turn_finished" && !event.parent) void this.readGitState(sessionId, session);
+  }
+
+  /**
+   * After a turn: the branch, when the CLI switched it, and the files it
+   * changed when it did not report them itself.
+   */
+  private async readGitState(sessionId: string, session: LiveSession): Promise<void> {
+    const git = this.deps.git;
+    if (!git) return;
+    const reported = session.reportedFiles;
+    const [branch, files] = await Promise.all([
+      git.branch(session.cwd).catch(() => null),
+      git.uncommitted(session.cwd).catch(() => null),
+    ]);
+    if (!this.sessions.has(sessionId)) return;
+    if (files) {
+      const { changes, snapshot } = changedSince(session.files, files);
+      session.files = snapshot;
+      if (!reported) {
+        for (const change of changes) this.emit(sessionId, session, { type: "file_changed", ...change });
+      }
+    }
+    if (branch && branch !== session.branch) {
+      session.branch = branch;
+      this.emit(sessionId, session, { type: "branch", branch });
+    }
   }
 
   private ended(sessionId: string, session: LiveSession): void {

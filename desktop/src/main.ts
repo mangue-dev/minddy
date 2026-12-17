@@ -113,6 +113,10 @@ import { detectCodeClis } from "./code-agent/detect";
 import { openCodeCliLogin } from "./code-agent/login";
 import { codeRepoPath, codeRepoState, forgetCodeRepo, linkCodeRepo } from "./code-agent/repo-store";
 import { stopAllCodeProcesses } from "./code-agent/process";
+import { currentBranch, uncommittedFiles } from "./code-agent/git-state";
+import { claudeAdapter } from "./code-agent/claude";
+import { codexAdapter } from "./code-agent/codex";
+import { opencodeAdapter } from "./code-agent/opencode";
 import { updateHandlers } from "./update-handlers";
 import { notificationHandlers, pushHandlers } from "./notification-handlers";
 import { windowHandlers } from "./window-handlers";
@@ -1194,15 +1198,15 @@ type ShellIpcEvent = IpcMainEvent | IpcMainInvokeEvent;
  * every handler.
  */
 /**
- * The code agent sessions this app runs (MIN-1132). Adapters arrive with each
- * CLI's support; until a session has its own worktree it works in the
- * project's repository.
+ * The code agent sessions this app runs (MIN-1132), one adapter per CLI.
+ * Until a session has its own worktree it works in the project's repository.
  */
 const codeSessions = new CodeSessionManager({
-  adapters: {},
+  adapters: { claude: claudeAdapter, codex: codexAdapter, opencode: opencodeAdapter },
   repository: (projectId) => codeRepoPath(app.getPath("userData"), projectId),
   workspace: async (projectId) => codeRepoPath(app.getPath("userData"), projectId),
   installed: async (cli) => (await detectCodeClis()).some((status) => status.cli === cli && status.installed),
+  git: { branch: currentBranch, uncommitted: uncommittedFiles },
   deliver: (message) => {
     const contents = mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null;
     if (contents && !contents.isDestroyed()) sendDesktopEvent(contents, "minddy:code:event", message);

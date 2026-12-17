@@ -133,6 +133,14 @@ export type CodeEvent = z.infer<typeof codeEventSchema>;
 export type CodeEventType = CodeEvent["type"];
 export type CodeEventOf<T extends CodeEventType> = Extract<CodeEvent, { type: T }>;
 
+/**
+ * An event as a CLI adapter produces it: the session manager stamps `seq`,
+ * and `at` when the adapter leaves it out.
+ */
+export type CodeEventInput = CodeEvent extends infer E
+  ? E extends unknown ? Omit<E, "seq" | "at"> & { at?: string } : never
+  : never;
+
 /** Event types a session stores. Live deltas stay on the desktop. */
 export function isPersistedCodeEvent(event: Pick<CodeEvent, "type">): boolean {
   return event.type !== "text_delta";

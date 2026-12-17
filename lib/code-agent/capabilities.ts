@@ -25,6 +25,11 @@ export interface CodeAgentModel {
   /** The id the CLI takes back (`opus`, `gpt-6-luna`, `openrouter/z-ai/glm-5`). */
   id: string;
   label: string;
+  /**
+   * The full id an alias stands for (`opus` → `claude-opus-5-5`): turns report
+   * the full id, and the label still applies to it.
+   */
+  resolvedId?: string;
   /** Thinking levels the model accepts, in the CLI's order; empty when it has none. */
   efforts: string[];
   defaultEffort?: string | null;
@@ -54,7 +59,8 @@ export interface CodeAgentCapabilities {
 export function codeModelLabel(capabilities: Pick<CodeAgentCapabilities, "models"> | null | undefined,
   modelId: string | null | undefined): string | null {
   if (!modelId) return null;
-  return capabilities?.models.find((model) => model.id === modelId)?.label ?? modelId;
+  return capabilities?.models.find((model) => model.id === modelId)?.label ??
+    capabilities?.models.find((model) => model.resolvedId === modelId)?.label ?? modelId;
 }
 
 /** Whether a model and thinking level are among what the CLI declared. */

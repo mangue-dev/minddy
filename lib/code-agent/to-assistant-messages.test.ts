@@ -49,6 +49,31 @@ const turn = (id: string, extra: Partial<Body & { type: "turn_started" }> = {}):
   ({ type: "turn_started", turnId: id, model: "sonnet", effort: "low", permissionMode: "default", ...extra }) as Body;
 
 describe("codeEventsToAssistantMessages", () => {
+  it("expires a question or an approval the CLI dropped when the turn ended", () => {
+    const messages = convert(session(
+      { type: "user_message", text: "Clean up" },
+      turn("t1"),
+      { type: "approval", requestId: "a1", tool: "Bash", summary: "rm -rf build" },
+      { type: "question", requestId: "q1", questions: [{ question: "Which?", header: "", multiSelect: false,
+        options: [{ label: "A", description: "", recommended: false }, { label: "B", description: "", recommended: false }] }] },
+      { type: "turn_finished", turnId: "t1", reason: "interrupted" },
+    ));
+    const byCall = results(messages);
+    expect(byCall.get("approval:a1")).toEqual({ result: { decision: "expired" }, success: false });
+    expect(byCall.get("question:q1")).toEqual({ result: { status: "expired", questions: ["Which?"] }, success: false });
+  });
+
+  it("keeps an answered request as answered when the turn ends", () => {
+    const messages = convert(session(
+      { type: "user_message", text: "Run it" },
+      turn("t1"),
+      { type: "approval", requestId: "a1", tool: "Bash", summary: "npm test" },
+      { type: "approval_resolved", requestId: "a1", decision: "allow" },
+      { type: "turn_finished", turnId: "t1", reason: "done" },
+    ));
+    expect(results(messages).get("approval:a1")).toEqual({ result: { decision: "allow" }, success: true });
+  });
+
   it("shows a simple turn as a question and its answer", () => {
     const messages = convert(session(
       { type: "session", nativeSessionId: "n1" },

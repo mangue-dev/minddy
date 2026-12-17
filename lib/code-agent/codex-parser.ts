@@ -1,0 +1,480 @@
+import type { CodeAgentCapabilities } from "./capabilities";
+import type { CodeEventInput, CodeTool } from "./events";
+
+/**
+ * Translates what `codex app-server` reports (codex-cli 0.178, JSON-RPC
+ * notifications and server requests) into the code agent's events
+ * (MIN-1132). Pure: `codex-protocol.ts` feeds it the messages in order.
+ *
+ * One connection drives one thread. Sub-agents (multi-agent v2) report on the
+ * same connection under their own thread id: their events carry that id as
+ * `parent`, and their turns open no top-level turn.
+ *
+ * The desktop shell bundles this file: type imports only from `./events`.
+ */
+
+/** `CODE_TOOL_OUTPUT_MAX_CHARS` and `CODE_TEXT_MAX_CHARS` of `./events`, copied: its runtime pulls zod. */
+const OUTPUT_MAX = 16_000;
+const TEXT_MAX = 200_000;
+
+type Json = Record<string, unknown>;
+
+export const obj = (value: unknown): Json =>
+  value && typeof value === "object" && !Array.isArray(value) ? (value as Json) : {};
+export const str = (value: unknown): string | undefined =>
+  typeof value === "string" && value ? value : undefined;
+const list = (value: unknown): Json[] => (Array.isArray(value) ? value.map(obj) : []);
+
+function cut(text: string, max: number): { output: string; truncated?: true } {
+  return text.length > max ? { output: text.slice(0, max), truncated: true } : { output: text };
+}
+
+/** The approval policy as a label (`never`, `on-request`, or a granular policy's name). */
+function policyLabel(policy: unknown): string | null {
+  if (typeof policy === "string") return policy;
+  return Object.keys(obj(policy))[0] ?? null;
+}
+
+/** Lines a unified diff adds and removes; a whole file's content for an added or deleted file. */
+function countDiff(diff: string, type: string | undefined): { additions: number; deletions: number } {
+  const lines = diff.split("\n");
+  if (lines.at(-1) === "") lines.pop();
+  if (!lines.some((line) => line.startsWith("@@"))) {
+    if (type === "add") return { additions: lines.length, deletions: 0 };
+    if (type === "delete") return { additions: 0, deletions: lines.length };
+  }
+  let additions = 0;
+  let deletions = 0;
+  for (const line of lines) {
+    if (line.startsWith("+") && !line.startsWith("+++")) additions++;
+    else if (line.startsWith("-") && !line.startsWith("---")) deletions++;
+  }
+  return { additions, deletions };
+}
+
+/** A failure's machine code: sign-in and quota problems get the codes the chat knows. */
+function errorCode(error: Json): string | null {
+  const info = error.codexErrorInfo;
+  const key = typeof info === "string" ? info : Object.keys(obj(info))[0];
+  if (!key) return null;
+  if (key === "unauthorized" || obj(obj(info)[key]).httpStatusCode === 401) return "not_signed_in";
+  if (key === "usageLimitExceeded" || key.endsWith("SpendLimitExceeded")) return "quota";
+  return key;
+}
+
+interface ChildThread {
+  started: boolean;
+  finished: boolean;
+  /** Status of the sub-agent's latest turn. */
+  status?: string;
+  /** Its latest message, the summary its parent receives. */
+  lastText?: string;
+}
+
+export class CodexTranslator {
+  /** The thread this connection drives, the CLI's own session id. */
+  threadId: string | null = null;
+  /** The top-level turn running now. */
+  activeTurnId: string | null = null;
+
+  private readonly roots = new Set<string>();
+  private settings: { model: string | null; effort: string | null; permissionMode: string | null } =
+    { model: null, effort: null, permissionMode: null };
+  private usage: { inputTokens: number; outputTokens: number } | null = null;
+  private lastFinishedTurnId: string | null = null;
+  private readonly started = new Set<string>();
+  private readonly children = new Map<string, ChildThread>();
+  /** Files of each patch, for its approval's summary. */
+  private readonly patches = new Map<string, Json[]>();
+
+  constructor(cwd: string) {
+    this.addRoot(cwd);
+  }
+
+  /** A `thread/start` or `thread/resume` result. */
+  threadOpened(result: unknown): CodeEventInput[] {
+    const response = obj(result);
+    const thread = obj(response.thread);
+    const id = str(thread.id);
+    if (!id) return [];
+    this.threadId = id;
+    this.activeTurnId = null;
+    const cwd = str(response.cwd) ?? str(thread.cwd);
+    if (cwd) this.addRoot(cwd);
+    this.settings = {
+      model: str(response.model) ?? str(thread.model) ?? null,
+      effort: str(response.reasoningEffort) ?? str(thread.reasoningEffort) ?? null,
+      permissionMode: policyLabel(response.approvalPolicy),
+    };
+    return [{ type: "session", nativeSessionId: id, cliVersion: str(thread.cliVersion) ?? null }];
+  }
+
+  /** The model and effort sent with `turn/start`; the CLI keeps them for later turns. */
+  turnRequested(model: string | null, effort: string | null): void {
+    if (model) this.settings.model = model;
+    if (effort) this.settings.effort = effort;
+  }
+
+  /** The id `turn/start` answered with, so a turn can be stopped before `turn/started` arrives. */
+  turnAccepted(turnId: string | undefined): void {
+    if (turnId && turnId !== this.lastFinishedTurnId) this.activeTurnId ??= turnId;
+  }
+
+  /** The process ended: a running turn ends with it. */
+  ended(message: string): CodeEventInput[] {
+    const turnId = this.activeTurnId;
+    this.activeTurnId = null;
+    return turnId ? [{ type: "turn_finished", turnId, reason: "error", error: message }] : [];
+  }
+
+  notification(method: string, params: unknown): CodeEventInput[] {
+    const p = obj(params);
+    const parent = this.parentOf(p.threadId);
+    return this.withParent(this.translate(method, p, parent), parent);
+  }
+
+  /** A permission the CLI asks before running a command, applying a patch or widening its sandbox. */
+  approval(requestId: string, method: string, params: unknown): CodeEventInput[] {
+    const p = obj(params);
+    const toolId = str(p.itemId);
+    const reason = str(p.reason);
+    let tool: string;
+    let details: string[];
+    if (method === "item/commandExecution/requestApproval") {
+      tool = "shell";
+      const actions = list(p.commandActions);
+      details = [str(actions.length === 1 ? actions[0].command : undefined) ?? str(p.command) ?? ""];
+    } else if (method === "item/fileChange/requestApproval") {
+      tool = "apply_patch";
+      details = (toolId ? this.patches.get(toolId) ?? [] : []).map((change) => this.rel(str(change.path) ?? ""));
+    } else {
+      tool = "permissions";
+      const permissions = obj(p.permissions);
+      const fileSystem = obj(permissions.fileSystem);
+      details = [
+        obj(permissions.network).enabled === true ? "network" : "",
+        ...(["read", "write"] as const).map((access) => {
+          const paths = Array.isArray(fileSystem[access]) ? (fileSystem[access] as unknown[]) : [];
+          return paths.length ? `${access}: ${paths.map((path) => this.rel(String(path))).join(", ")}` : "";
+        }),
+      ];
+    }
+    const summary = [reason, ...details].filter(Boolean).join("\n").slice(0, 20_000);
+    return this.withParent([{ type: "approval", requestId, ...(toolId ? { toolId } : {}), tool, summary }],
+      this.parentOf(p.threadId));
+  }
+
+  /**
+   * A question from the CLI's `request_user_input` tool. Secret questions are
+   * left out: a session persists its answers.
+   */
+  question(requestId: string, params: unknown): CodeEventInput[] {
+    const p = obj(params);
+    const questions = list(p.questions).filter((q) => q.isSecret !== true && (str(q.question) ?? str(q.header)))
+      .slice(0, 4).map((q) => ({
+        question: (str(q.question) ?? str(q.header) ?? "").slice(0, 4_000),
+        header: (str(q.header) ?? "").slice(0, 200),
+        multiSelect: false,
+        options: list(q.options).filter((option) => str(option.label)).slice(0, 20).map((option) => ({
+          label: (str(option.label) ?? "").slice(0, 500),
+          description: (str(option.description) ?? "").slice(0, 2_000),
+          recommended: false,
+        })),
+      }));
+    return questions.length
+      ? this.withParent([{ type: "question", requestId, questions }], this.parentOf(p.threadId))
+      : [];
+  }
+
+  private translate(method: string, p: Json, parent: string | undefined): CodeEventInput[] {
+    switch (method) {
+      case "thread/settings/updated": {
+        const settings = obj(p.threadSettings);
+        if (parent) return [];
+        this.settings = {
+          model: str(settings.model) ?? this.settings.model,
+          effort: str(settings.effort) ?? this.settings.effort,
+          permissionMode: policyLabel(settings.approvalPolicy) ?? this.settings.permissionMode,
+        };
+        return [];
+      }
+      case "turn/started": {
+        const turnId = str(obj(p.turn).id);
+        if (!turnId) return [];
+        if (parent) {
+          this.child(parent).status = "inProgress";
+          return [];
+        }
+        this.activeTurnId = turnId;
+        this.usage = null;
+        return [{ type: "turn_started", turnId, ...this.settings }];
+      }
+      case "turn/completed": {
+        const turn = obj(p.turn);
+        const turnId = str(turn.id);
+        if (!turnId) return [];
+        if (parent) {
+          this.child(parent).status = str(turn.status);
+          return [];
+        }
+        if (this.activeTurnId === turnId) this.activeTurnId = null;
+        this.lastFinishedTurnId = turnId;
+        this.patches.clear();
+        const status = turn.status;
+        const error = str(obj(turn.error).message);
+        return [{
+          type: "turn_finished",
+          turnId,
+          reason: status === "interrupted" ? "interrupted" : status === "failed" ? "error" : "done",
+          ...(this.usage ? { usage: this.usage } : {}),
+          ...(status === "failed" && error ? { error: error.slice(0, 20_000) } : {}),
+        }];
+      }
+      case "thread/tokenUsage/updated": {
+        // `last` is one model call; a turn makes several.
+        const last = obj(obj(p.tokenUsage).last);
+        if (parent || !this.activeTurnId || p.turnId !== this.activeTurnId) return [];
+        const input = typeof last.inputTokens === "number" ? last.inputTokens : 0;
+        const output = typeof last.outputTokens === "number" ? last.outputTokens : 0;
+        this.usage = {
+          inputTokens: (this.usage?.inputTokens ?? 0) + input,
+          outputTokens: (this.usage?.outputTokens ?? 0) + output,
+        };
+        return [];
+      }
+      case "item/agentMessage/delta": {
+        const messageId = str(p.itemId);
+        const delta = str(p.delta);
+        return messageId && delta ? [{ type: "text_delta", messageId, delta: delta.slice(0, TEXT_MAX) }] : [];
+      }
+      case "item/started":
+        return this.itemStarted(obj(p.item));
+      case "item/completed":
+        return this.itemCompleted(obj(p.item), parent);
+      case "error": {
+        // A failure the CLI retries is not one yet; the last attempt's comes with `willRetry: false`.
+        if (p.willRetry === true) return [];
+        const error = obj(p.error);
+        const message = str(error.message);
+        return message ? [{ type: "error", message: message.slice(0, 20_000), code: errorCode(error) }] : [];
+      }
+      default:
+        return [];
+    }
+  }
+
+  private itemStarted(item: Json): CodeEventInput[] {
+    const id = str(item.id);
+    if (!id) return [];
+    if (item.type === "fileChange") this.patches.set(id, list(item.changes));
+    // A web search learns its query only when it completes.
+    if (item.type === "webSearch") return [];
+    return this.toolStarted(item);
+  }
+
+  private itemCompleted(item: Json, parent: string | undefined): CodeEventInput[] {
+    const id = str(item.id);
+    if (!id) return [];
+    switch (item.type) {
+      case "agentMessage":
+      case "plan": {
+        const text = str(item.text);
+        if (!text) return [];
+        if (parent) this.child(parent).lastText = text;
+        return [{ type: "text", messageId: id, text: text.slice(0, TEXT_MAX) }];
+      }
+      case "reasoning": {
+        const summary = (Array.isArray(item.summary) ? item.summary : []).filter((part) => typeof part === "string");
+        const text = summary.join("\n\n").trim();
+        if (!text) return [];
+        const durationMs = typeof item.startedAtMs === "number" && typeof item.completedAtMs === "number"
+          ? Math.max(0, item.completedAtMs - item.startedAtMs) : undefined;
+        return [{ type: "reasoning", messageId: id, text: text.slice(0, TEXT_MAX),
+          ...(durationMs !== undefined ? { durationMs } : {}) }];
+      }
+      case "subAgentActivity":
+        return this.subAgent(item);
+    }
+    const started = this.toolStarted(item);
+    if (!started.length && !this.started.has(id)) return [];
+    return [...started, this.toolFinished(id, item), ...this.fileChanges(item)];
+  }
+
+  private subAgent(item: Json): CodeEventInput[] {
+    const subagentId = str(item.agentThreadId);
+    if (!subagentId) return [];
+    const child = this.child(subagentId);
+    if (item.kind === "started") {
+      if (child.started) return [];
+      child.started = true;
+      const path = str(item.agentPath) ?? "";
+      return [{ type: "subagent_started", subagentId, description: (path.split("/").pop() || path).slice(0, 2_000),
+        agentType: null }];
+    }
+    if ((item.kind !== "completed" && item.kind !== "interrupted") || !child.started || child.finished) return [];
+    child.finished = true;
+    const status = item.kind === "interrupted" || child.status === "interrupted" ? "interrupted"
+      : child.status === "failed" ? "error" : "done";
+    return [{ type: "subagent_finished", subagentId, status,
+      ...(child.lastText ? { summary: child.lastText.slice(0, TEXT_MAX) } : {}) }];
+  }
+
+  private toolStarted(item: Json): CodeEventInput[] {
+    const id = str(item.id);
+    if (!id || this.started.has(id)) return [];
+    const described = this.describe(item);
+    if (!described) return [];
+    this.started.add(id);
+    return [{ type: "tool_started", toolId: id, ...described }];
+  }
+
+  private describe(item: Json): { name: string; tool: CodeTool } | null {
+    switch (item.type) {
+      case "commandExecution": {
+        const actions = list(item.commandActions);
+        const action = actions.length === 1 ? actions[0] : null;
+        const path = str(action?.path);
+        if (action?.type === "read" && path) return { name: "shell", tool: { kind: "read", path: this.rel(path) } };
+        const query = str(action?.query);
+        if (action?.type === "search" && query) {
+          return { name: "shell", tool: { kind: "search", query: query.slice(0, 2_000),
+            ...(path ? { path: this.rel(path) } : {}) } };
+        }
+        const cwd = this.rel(str(item.cwd) ?? ".");
+        return { name: "shell", tool: { kind: "command",
+          command: (str(action?.command) ?? str(item.command) ?? "").slice(0, 20_000),
+          ...(cwd !== "." ? { cwd: cwd.slice(0, 2_000) } : {}) } };
+      }
+      case "fileChange": {
+        const paths = list(item.changes).map((change) => this.rel(str(change.path) ?? ""));
+        return { name: "apply_patch", tool: { kind: "edit", path: paths.join(", ").slice(0, 2_000) } };
+      }
+      case "mcpToolCall":
+        return { name: (str(item.tool) ?? "mcp").slice(0, 200), tool: { kind: "mcp",
+          server: (str(item.server) ?? "").slice(0, 200), tool: (str(item.tool) ?? "").slice(0, 200),
+          arguments: item.arguments } };
+      case "webSearch": {
+        const action = obj(item.action);
+        const query = str(item.query) ?? str(action.query);
+        const url = str(action.url);
+        return { name: "web_search", tool: { kind: "web", ...(query ? { query: query.slice(0, 2_000) } : {}),
+          ...(url ? { url: url.slice(0, 2_000) } : {}) } };
+      }
+      case "dynamicToolCall":
+        return { name: (str(item.tool) ?? "tool").slice(0, 200), tool: { kind: "other", input: item.arguments } };
+      case "imageView":
+        return { name: "view_image", tool: { kind: "read", path: this.rel(str(item.path) ?? "").slice(0, 2_000) } };
+      case "imageGeneration":
+        return { name: "image_generation", tool: { kind: "other" } };
+      default:
+        return null;
+    }
+  }
+
+  private toolFinished(toolId: string, item: Json): CodeEventInput {
+    const completed = item.status === undefined || item.status === "completed";
+    let ok = completed;
+    let output = "";
+    switch (item.type) {
+      case "commandExecution":
+        ok = completed && (item.exitCode == null || item.exitCode === 0);
+        output = str(item.aggregatedOutput) ?? "";
+        break;
+      case "fileChange":
+        output = list(item.changes).map((change) => `${this.rel(str(change.path) ?? "")}\n${str(change.diff) ?? ""}`)
+          .join("\n");
+        break;
+      case "mcpToolCall": {
+        const error = str(obj(item.error).message);
+        ok = completed && !error;
+        const result = obj(item.result);
+        const content = list(result.content);
+        output = error ?? (content.length && content.every((part) => part.type === "text")
+          ? content.map((part) => str(part.text) ?? "").join("\n")
+          : JSON.stringify(result.structuredContent ?? result.content ?? null));
+        break;
+      }
+      case "dynamicToolCall":
+        ok = completed && item.success !== false;
+        output = list(item.contentItems).map((part) => str(part.text) ?? "").filter(Boolean).join("\n");
+        break;
+    }
+    const { output: kept, truncated } = cut(output, OUTPUT_MAX);
+    return { type: "tool_finished", toolId, ok, ...(kept ? { output: kept } : {}), ...(truncated ? { truncated } : {}) };
+  }
+
+  private fileChanges(item: Json): CodeEventInput[] {
+    if (item.type !== "fileChange" || item.status !== "completed") return [];
+    return list(item.changes).flatMap((change): CodeEventInput[] => {
+      const kind = obj(change.kind);
+      const type = str(kind.type);
+      const moved = str(kind.move_path);
+      const path = str(change.path);
+      if (!path) return [];
+      return [{
+        type: "file_changed",
+        path: this.rel(moved ?? path).slice(0, 2_000),
+        change: type === "add" ? "added" : type === "delete" ? "deleted" : moved ? "renamed" : "modified",
+        ...countDiff(str(change.diff) ?? "", type),
+      }];
+    });
+  }
+
+  private child(threadId: string): ChildThread {
+    let child = this.children.get(threadId);
+    if (!child) {
+      child = { started: false, finished: false };
+      this.children.set(threadId, child);
+    }
+    return child;
+  }
+
+  /** The sub-agent an event comes from: any thread other than this connection's own. */
+  private parentOf(threadId: unknown): string | undefined {
+    return typeof threadId === "string" && this.threadId && threadId !== this.threadId ? threadId : undefined;
+  }
+
+  private withParent(events: CodeEventInput[], parent: string | undefined): CodeEventInput[] {
+    return parent ? events.map((event) => ({ ...event, parent })) : events;
+  }
+
+  private addRoot(path: string): void {
+    const root = path.replace(/[\\/]+$/, "");
+    if (!root) return;
+    this.roots.add(root);
+    // macOS reports `/private/var/...` and `/var/...` for the same folder.
+    if (root.startsWith("/private/")) this.roots.add(root.slice("/private".length));
+    else if (/^\/(var|tmp)\//.test(root)) this.roots.add(`/private${root}`);
+  }
+
+  /** A path relative to the working folder when it is inside it. */
+  private rel(path: string): string {
+    for (const root of this.roots) {
+      if (path === root) return ".";
+      if (path.startsWith(`${root}/`) || path.startsWith(`${root}\\`)) return path.slice(root.length + 1);
+    }
+    return path;
+  }
+}
+
+/** The capabilities `model/list` declares; hidden models stay out of the list. */
+export function codexCapabilities(models: readonly unknown[]): CodeAgentCapabilities {
+  const visible = models.map(obj).filter((model) => str(model.id) && model.hidden !== true);
+  return {
+    models: visible.map((model) => ({
+      id: str(model.id) ?? "",
+      label: str(model.displayName) ?? str(model.id) ?? "",
+      efforts: list(model.supportedReasoningEfforts).map((option) => str(option.reasoningEffort))
+        .filter((effort): effort is string => !!effort),
+      defaultEffort: str(model.defaultReasoningEffort) ?? null,
+    })),
+    defaultModel: str(visible.find((model) => model.isDefault === true)?.id) ?? null,
+    interrupt: true,
+    resume: true,
+    // `request_user_input` only runs in plan mode, which minddy does not start.
+    questions: false,
+    approvals: true,
+    subagents: true,
+    workflows: false,
+  };
+}

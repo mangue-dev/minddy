@@ -1,0 +1,211 @@
+import type { CodeAgentCapabilities } from "./capabilities";
+import type { CodeAnswer } from "./desktop";
+import type { CodeEventInput } from "./events";
+import {
+  asRecord, asString, opencodeCapabilities, OpenCodeTranslator, splitOpenCodeModel, type OpenCodeAskedQuestion,
+} from "./opencode-parser";
+
+/**
+ * The OpenCode protocol client (MIN-1132): drives one session of an
+ * `opencode serve` server through its v1 HTTP API and reads its event stream.
+ * The transport is abstract (the desktop adapter wraps `fetch` with the
+ * server's Basic auth), so the client is pure and tested with a fake one.
+ *
+ * Every call is scoped to the working folder with `?directory=`. A turn is
+ * `prompt_async` with the chosen model and variant (OpenCode does not keep
+ * the variant, so it goes with every message); the stream reports the rest.
+ */
+
+export interface OpenCodeResponse {
+  status: number;
+  body: unknown;
+}
+
+export interface OpenCodeTransport {
+  request(method: "GET" | "POST", path: string, body?: unknown): Promise<OpenCodeResponse>;
+}
+
+export interface OpenCodeClientOptions {
+  transport: OpenCodeTransport;
+  cwd: string;
+  emit(event: CodeEventInput): void;
+  /** Turn ids; they must stay unique across runs of the same conversation. */
+  newId?: () => string;
+}
+
+const ok = (response: OpenCodeResponse) => response.status >= 200 && response.status < 300;
+
+function failure(response: OpenCodeResponse, fallback: string): string {
+  const body = asRecord(response.body);
+  const message = asString(asRecord(body.data).message) ?? asString(body.message);
+  return (message ? `${fallback}: ${message}` : `${fallback} (HTTP ${response.status})`).slice(0, 2_000);
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message.slice(0, 2_000) : String(error).slice(0, 2_000);
+}
+
+/** The path of a call, scoped to the working folder. */
+export function opencodePath(path: string, cwd: string): string {
+  return `${path}${path.includes("?") ? "&" : "?"}directory=${encodeURIComponent(cwd)}`;
+}
+
+/** Capabilities read from the server: its providers and the configured default model. */
+export async function loadOpenCodeCapabilities(transport: OpenCodeTransport, cwd: string): Promise<CodeAgentCapabilities> {
+  const [providers, config] = await Promise.all([
+    transport.request("GET", opencodePath("/config/providers", cwd)),
+    transport.request("GET", opencodePath("/config", cwd)).catch(() => null),
+  ]);
+  if (!ok(providers)) throw new Error(failure(providers, "OpenCode did not list its models"));
+  // The configuration can hold secrets (MCP headers): only `model` is read.
+  const configModel = config && ok(config) ? asString(asRecord(config.body).model) : undefined;
+  return opencodeCapabilities(providers.body, configModel);
+}
+
+/** The person's answers as OpenCode takes them: one list of option labels per question, in order. */
+export function opencodeAnswers(asked: OpenCodeAskedQuestion[] | null,
+  answers: Array<{ question: string; answer: string }>): string[][] {
+  if (!asked) return answers.map((entry) => (entry.answer.trim() ? [entry.answer.trim()] : []));
+  return asked.map((question, index) => {
+    const entry = answers.find((candidate) => candidate.question === question.question) ?? answers[index];
+    const text = entry?.answer.trim() ?? "";
+    if (!text) return [];
+    if (question.labels.includes(text)) return [text];
+    // The question card joins a multiple choice with ", ".
+    const picked = text.split(", ").map((label) => label.trim());
+    return question.multiple && picked.every((label) => question.labels.includes(label)) ? picked : [text];
+  });
+}
+
+export class OpenCodeClient {
+  private readonly translator: OpenCodeTranslator;
+  private readonly newId: () => string;
+  private sessionId: string | null = null;
+  private data: string[] = [];
+  private readonly options: OpenCodeClientOptions;
+
+  constructor(options: OpenCodeClientOptions) {
+    this.options = options;
+    this.translator = new OpenCodeTranslator(options.cwd);
+    this.newId = options.newId ?? (() => globalThis.crypto.randomUUID());
+  }
+
+  get nativeSessionId(): string | null {
+    return this.sessionId;
+  }
+
+  get turnActive(): boolean {
+    return this.translator.turnActive;
+  }
+
+  private call(method: "GET" | "POST", path: string, body?: unknown): Promise<OpenCodeResponse> {
+    return this.options.transport.request(method, opencodePath(path, this.options.cwd), body);
+  }
+
+  private emitAll(events: CodeEventInput[]): void {
+    for (const event of events) this.options.emit(event);
+  }
+
+  /** Opens the session: the saved one when it still exists, else a new one. Returns its id. */
+  async start(resumeId: string | null): Promise<string> {
+    const servers = await this.call("GET", "/mcp").catch(() => null);
+    if (servers && ok(servers)) this.translator.setMcpServers(Object.keys(asRecord(servers.body)));
+
+    let info: Record<string, unknown> | null = null;
+    if (resumeId) {
+      const found = await this.call("GET", `/session/${encodeURIComponent(resumeId)}`);
+      if (ok(found) && asString(asRecord(found.body).id) === resumeId) info = asRecord(found.body);
+    }
+    if (resumeId && !info) {
+      // The saved session is gone from OpenCode: say so, then continue in a new one.
+      this.options.emit({ type: "error", code: "resume_failed",
+        message: "The previous OpenCode session no longer exists. The conversation continues in a new session." });
+    }
+    if (!info) {
+      const created = await this.call("POST", "/session", {});
+      if (!ok(created) || !asString(asRecord(created.body).id)) {
+        throw new Error(failure(created, "OpenCode could not create a session"));
+      }
+      info = asRecord(created.body);
+    }
+    const id = asString(info.id)!;
+    this.sessionId = id;
+    this.translator.setRoot(id);
+    this.translator.addRoot(info.directory);
+    this.options.emit({ type: "session", nativeSessionId: id, cliVersion: asString(info.version)?.slice(0, 200) ?? null });
+    return id;
+  }
+
+  /** Starts a turn. A message sent while a turn runs joins it: OpenCode queues it in the same run. */
+  async send(text: string, turn: { model: string | null; effort: string | null }): Promise<void> {
+    const sessionId = this.requireSession();
+    const body: Record<string, unknown> = { parts: [{ type: "text", text }] };
+    const model = splitOpenCodeModel(turn.model);
+    if (model) body.model = model;
+    if (turn.effort) body.variant = turn.effort;
+    if (!this.translator.turnActive) {
+      this.emitAll(this.translator.startTurn(this.newId(), model ? turn.model : null, turn.effort));
+    }
+    let response: OpenCodeResponse;
+    try {
+      response = await this.call("POST", `/session/${sessionId}/prompt_async`, body);
+    } catch (error) {
+      this.emitAll(this.translator.failTurn(`OpenCode did not take the message: ${errorText(error)}`));
+      return;
+    }
+    if (!ok(response)) this.emitAll(this.translator.failTurn(failure(response, "OpenCode did not take the message")));
+  }
+
+  async interrupt(): Promise<void> {
+    const sessionId = this.requireSession();
+    this.translator.markAborting();
+    await this.call("POST", `/session/${sessionId}/abort`);
+  }
+
+  async respond(requestId: string, answer: CodeAnswer): Promise<void> {
+    const id = encodeURIComponent(requestId);
+    let response: OpenCodeResponse;
+    if (answer.kind === "approval") {
+      response = await this.call("POST", `/permission/${id}/reply`,
+        { reply: answer.decision === "allow" ? "once" : "reject" });
+    } else {
+      const answers = opencodeAnswers(this.translator.askedQuestions(requestId), answer.answers);
+      response = answers.some((labels) => labels.length)
+        ? await this.call("POST", `/question/${id}/reply`, { answers })
+        : await this.call("POST", `/question/${id}/reject`);
+    }
+    if (!ok(response)) this.options.emit({ type: "error", message: failure(response, "OpenCode did not take the answer") });
+  }
+
+  /** Stops a running turn before the session is left. */
+  async close(): Promise<void> {
+    if (this.sessionId && this.translator.turnActive) await this.interrupt().catch(() => {});
+  }
+
+  /** One line of the `/event` stream (Server-Sent Events). */
+  feedSseLine(line: string): void {
+    if (line.startsWith("data:")) {
+      this.data.push(line.slice(line.startsWith("data: ") ? 6 : 5));
+      return;
+    }
+    if (line !== "" || !this.data.length) return;
+    const payload = this.data.join("\n");
+    this.data = [];
+    let event: unknown;
+    try {
+      event = JSON.parse(payload);
+    } catch {
+      return;
+    }
+    this.handleEvent(event);
+  }
+
+  handleEvent(event: unknown): void {
+    this.emitAll(this.translator.handle(event));
+  }
+
+  private requireSession(): string {
+    if (!this.sessionId) throw new Error("The OpenCode session is not open");
+    return this.sessionId;
+  }
+}

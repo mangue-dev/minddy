@@ -272,6 +272,13 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
     function: { name, arguments: JSON.stringify(args) },
   });
 
+  /**
+   * Questions and approvals still waiting for the person. The CLI drops them
+   * when the turn ends without an answer (an interrupt): they then read as
+   * expired rather than as cards that can still be answered.
+   */
+  const open = new Map<string, string[] | null>();
+
   for (const event of events) {
     switch (event.type) {
       case "user_message": {
@@ -357,9 +364,11 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
           status: "awaiting_user_response",
           questions: event.questions.map((q) => q.question),
         }, true);
+        open.set(callId, event.questions.map((q) => q.question));
         break;
       }
       case "question_answered": {
+        open.delete(`question:${event.requestId}`);
         push(event, `answer:${event.requestId}`, {
           role: "user",
           content: composeAskUserReply(event.answers),
@@ -374,9 +383,11 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
           summary: event.summary,
           requestId: event.requestId,
         }));
+        open.set(callId, null);
         break;
       }
       case "approval_resolved": {
+        open.delete(`approval:${event.requestId}`);
         setResult(event, `approval:${event.requestId}`, { decision: event.decision }, event.decision === "allow");
         break;
       }
@@ -447,6 +458,12 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
             metadata: { codeError: true },
           });
         }
+        for (const [callId, questions] of open) {
+          setResult(event, callId, questions
+            ? { status: "expired", questions }
+            : { decision: "expired" }, false);
+        }
+        open.clear();
         toolGroup = null;
         pendingUser = null;
         break;

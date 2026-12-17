@@ -4,6 +4,7 @@ import { CodeSessionManager, type CodeSessionManagerDeps } from "../../desktop/s
 import type { CodeAdapterStartOptions, CodeAgentAdapter } from "../../desktop/src/code-agent/adapter";
 import type { CodeAgentCapabilities } from "./capabilities";
 import type { CodeEventMessage } from "./desktop";
+import type { GitFileStat } from "./git-changes";
 
 const SESSION = "aaaaaaaa-0000-4000-8000-000000000001";
 const PROJECT = "bbbbbbbb-0000-4000-8000-000000000001";
@@ -104,5 +105,46 @@ describe("code session manager", () => {
     await manager.closeAll();
     expect(run.close).toHaveBeenCalledOnce();
     expect(manager.attach(SESSION, -1)).toBeNull();
+  });
+
+  it("reports a branch switch and, when the CLI said nothing, the files a turn changed", async () => {
+    const git = {
+      branch: vi.fn(async () => "main"),
+      uncommitted: vi.fn(async () => [{ path: "old.md", change: "modified" as const, additions: 1, deletions: 0 }]),
+    };
+    const { start, delivered, options } = setup({ git });
+    await start();
+    git.branch.mockResolvedValue("min-42-login");
+    git.uncommitted.mockResolvedValue([
+      { path: "old.md", change: "modified", additions: 1, deletions: 0 },
+      { path: "math.js", change: "modified", additions: 3, deletions: 1 },
+    ]);
+    options().emit({ type: "turn_started", turnId: "t1" });
+    options().emit({ type: "turn_finished", turnId: "t1", reason: "done" });
+    await vi.waitFor(() => expect(delivered.flatMap((message) => message.events).at(-1)?.type).toBe("branch"));
+    const events = delivered.flatMap((message) => message.events);
+    expect(events.filter((event) => event.type === "file_changed")).toEqual([
+      expect.objectContaining({ path: "math.js", additions: 3 }),
+    ]);
+    expect(events.at(-1)).toMatchObject({ type: "branch", branch: "min-42-login" });
+  });
+
+  it("trusts the files the CLI reported during the turn", async () => {
+    const git = { branch: vi.fn(async () => "main"), uncommitted: vi.fn(async (): Promise<GitFileStat[]> => []) };
+    const { start, delivered, options } = setup({ git });
+    await start();
+    git.uncommitted.mockResolvedValue([{ path: "math.js", change: "modified", additions: 9, deletions: 9 }]);
+    options().emit({ type: "turn_started", turnId: "t1" });
+    options().emit({ type: "file_changed", path: "math.js", change: "modified" });
+    options().emit({ type: "turn_finished", turnId: "t1", reason: "done" });
+    await vi.waitFor(() => expect(git.uncommitted).toHaveBeenCalledTimes(2));
+    await Promise.resolve();
+    expect(delivered.flatMap((message) => message.events).filter((event) => event.type === "file_changed")).toHaveLength(1);
+  });
+
+  it("marks a resumed session in the thread", async () => {
+    const { start, delivered } = setup();
+    await start({ resumeId: "native-1" });
+    expect(delivered.flatMap((message) => message.events)).toEqual([expect.objectContaining({ type: "resumed", external: false })]);
   });
 });

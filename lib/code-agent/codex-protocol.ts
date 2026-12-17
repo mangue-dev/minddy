@@ -1,0 +1,272 @@
+import type { CodeAgentCapabilities } from "./capabilities";
+import { CodexTranslator, codexCapabilities, obj, str } from "./codex-parser";
+import type { CodeAnswer } from "./desktop";
+import type { CodeEventInput } from "./events";
+
+/**
+ * The client side of `codex app-server` (MIN-1132): JSON-RPC 2.0 over JSON
+ * lines, without the `jsonrpc` field. It numbers its requests, answers the
+ * CLI's own requests (approvals, questions), starts each turn with the model
+ * and effort chosen for it, and hands every notification to the translator.
+ *
+ * Transport-agnostic: the desktop writes the lines to the process and feeds
+ * its stdout back through `receive`. It never calls `account/login/*` and
+ * passes no approval or sandbox setting: the person's Codex configuration
+ * applies.
+ */
+
+type Json = Record<string, unknown>;
+
+const REQUEST_TIMEOUT_MS = 60_000;
+
+export interface CodexClientOptions {
+  /** The folder the CLI works in. */
+  cwd: string;
+  /** Writes one line to the app-server's stdin. */
+  write(line: string): unknown;
+  emit(event: CodeEventInput): void;
+  /** minddy's version, sent as the client's. */
+  clientVersion: string;
+  timeoutMs?: number;
+}
+
+/** A request from the CLI waiting for the person. */
+interface PendingRequest {
+  id: unknown;
+  method: string;
+  params: Json;
+}
+
+export const CODEX_NOT_SIGNED_IN = "Codex is not signed in. Run `codex login` in a terminal, then send your message again.";
+
+export class CodexClient {
+  readonly translator: CodexTranslator;
+  private nextId = 1;
+  private readonly calls = new Map<number, {
+    resolve(result: Json): void;
+    reject(error: Error): void;
+    timer: ReturnType<typeof setTimeout>;
+  }>();
+  private readonly requests = new Map<string, PendingRequest>();
+  private signedIn = false;
+  private stopped = false;
+  private readonly options: CodexClientOptions;
+
+  constructor(options: CodexClientOptions) {
+    this.options = options;
+    this.translator = new CodexTranslator(options.cwd);
+  }
+
+  /** One line of the app-server's stdout. */
+  receive(line: string): void {
+    let message: Json;
+    try {
+      message = obj(JSON.parse(line));
+    } catch {
+      return;
+    }
+    const { id, method } = message;
+    if (typeof method !== "string") {
+      const call = typeof id === "number" ? this.calls.get(id) : undefined;
+      if (!call) return;
+      this.calls.delete(id as number);
+      clearTimeout(call.timer);
+      if (message.error !== undefined) call.reject(new Error(str(obj(message.error).message) ?? "Codex request failed"));
+      else call.resolve(obj(message.result));
+      return;
+    }
+    if (id !== undefined && id !== null) {
+      this.serverRequest(id, method, obj(message.params));
+      return;
+    }
+    if (method === "serverRequest/resolved") {
+      const resolved = obj(message.params).requestId;
+      for (const [key, request] of this.requests) if (request.id === resolved) this.requests.delete(key);
+    }
+    this.emitAll(this.translator.notification(method, message.params));
+  }
+
+  async initialize(): Promise<void> {
+    await this.request("initialize", {
+      clientInfo: { name: "minddy", title: "minddy", version: this.options.clientVersion },
+      capabilities: { experimentalApi: true },
+    });
+    this.notify("initialized");
+  }
+
+  async capabilities(): Promise<CodeAgentCapabilities> {
+    const models: unknown[] = [];
+    let cursor: string | undefined;
+    for (let page = 0; page < 10; page++) {
+      const result = await this.request("model/list", { includeHidden: false, ...(cursor ? { cursor } : {}) });
+      if (Array.isArray(result.data)) models.push(...result.data);
+      cursor = str(result.nextCursor);
+      if (!cursor) break;
+    }
+    return codexCapabilities(models);
+  }
+
+  /**
+   * Opens the conversation: resumes the CLI's thread, or starts a new one
+   * when there is none or it can no longer be resumed.
+   */
+  async open(resumeId: string | null, model: string | null): Promise<void> {
+    const { cwd } = this.options;
+    let result: Json | null = null;
+    if (resumeId) {
+      try {
+        result = await this.request("thread/resume", { threadId: resumeId, excludeTurns: true, cwd,
+          ...(model ? { model } : {}) });
+      } catch (error) {
+        this.options.emit({ type: "error", code: "resume_failed", message: messageOf(error) });
+      }
+    }
+    result ??= await this.request("thread/start", { cwd, ...(model ? { model } : {}) });
+    const events = this.translator.threadOpened(result);
+    if (!events.length) throw new Error("Codex opened no thread");
+    this.emitAll(events);
+  }
+
+  /** Starts a turn. A signed-out CLI gets an error instead: its turn would fail after a minute of retries. */
+  async send(text: string, turn: { model: string | null; effort: string | null }): Promise<void> {
+    const threadId = this.translator.threadId;
+    if (!threadId) throw new Error("Codex has no open thread");
+    try {
+      if (!this.signedIn) {
+        const account = await this.request("account/read", { refreshToken: false });
+        if (account.account == null && account.requiresOpenaiAuth === true) {
+          this.options.emit({ type: "error", code: "not_signed_in", message: CODEX_NOT_SIGNED_IN });
+          return;
+        }
+        this.signedIn = true;
+      }
+      this.translator.turnRequested(turn.model, turn.effort);
+      const result = await this.request("turn/start", {
+        threadId,
+        input: [{ type: "text", text, text_elements: [] }],
+        ...(turn.model ? { model: turn.model } : {}),
+        ...(turn.effort ? { effort: turn.effort } : {}),
+      });
+      this.translator.turnAccepted(str(obj(result.turn).id));
+    } catch (error) {
+      if (!this.stopped) this.options.emit({ type: "error", message: messageOf(error) });
+    }
+  }
+
+  /** Stops the running turn, then the shell commands it left running: interrupting alone does not stop them. */
+  async interrupt(): Promise<void> {
+    const { threadId, activeTurnId } = this.translator;
+    if (!threadId) return;
+    if (activeTurnId) await this.request("turn/interrupt", { threadId, turnId: activeTurnId }).catch(() => {});
+    await this.request("thread/backgroundTerminals/clean", { threadId }).catch(() => {});
+  }
+
+  /** Hands the person's answer back to the CLI request it belongs to. */
+  respond(requestId: string, answer: CodeAnswer): void {
+    const request = this.requests.get(requestId);
+    if (!request) return;
+    this.requests.delete(requestId);
+    this.write({ id: request.id, result: codexReply(request, answer) });
+  }
+
+  /** The process ended: pending calls fail and a running turn ends. */
+  closed(): void {
+    if (this.stopped) return;
+    this.stopped = true;
+    for (const call of this.calls.values()) {
+      clearTimeout(call.timer);
+      call.reject(new Error("Codex stopped"));
+    }
+    this.calls.clear();
+    this.requests.clear();
+    this.emitAll(this.translator.ended("Codex stopped before the turn finished."));
+  }
+
+  private serverRequest(id: unknown, method: string, params: Json): void {
+    // The CLI numbers its requests from 0 in each process; the item id keeps
+    // a request id unique across a resumed session's processes.
+    const requestId = `${str(params.itemId) ?? "request"}:${String(id)}`.slice(0, 200);
+    let events: CodeEventInput[];
+    switch (method) {
+      case "item/commandExecution/requestApproval":
+      case "item/fileChange/requestApproval":
+      case "item/permissions/requestApproval":
+        events = this.translator.approval(requestId, method, params);
+        break;
+      case "item/tool/requestUserInput":
+        events = this.translator.question(requestId, params);
+        if (!events.length) {
+          this.write({ id, result: { answers: {} } });
+          return;
+        }
+        break;
+      default:
+        // Anything else (dynamic tools, MCP elicitations, token refresh) is
+        // refused rather than left waiting.
+        this.write({ id, error: { code: -32601, message: `minddy does not handle ${method}` } });
+        return;
+    }
+    this.requests.set(requestId, { id, method, params });
+    this.emitAll(events);
+  }
+
+  private request(method: string, params: Json): Promise<Json> {
+    if (this.stopped) return Promise.reject(new Error("Codex stopped"));
+    const id = this.nextId++;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.calls.delete(id);
+        reject(new Error(`Codex did not answer ${method}`));
+      }, this.options.timeoutMs ?? REQUEST_TIMEOUT_MS);
+      this.calls.set(id, { resolve, reject, timer });
+      this.write({ method, id, params });
+    });
+  }
+
+  private notify(method: string): void {
+    this.write({ method });
+  }
+
+  private write(message: Json): void {
+    this.options.write(JSON.stringify(message));
+  }
+
+  private emitAll(events: CodeEventInput[]): void {
+    for (const event of events) this.options.emit(event);
+  }
+}
+
+/** The result a CLI request expects for the person's answer. */
+export function codexReply(request: { method: string; params: Json }, answer: CodeAnswer): Json {
+  const allow = answer.kind === "approval" && answer.decision === "allow";
+  switch (request.method) {
+    case "item/tool/requestUserInput": {
+      const answers: Json = {};
+      if (answer.kind === "question") {
+        for (const question of Array.isArray(request.params.questions) ? request.params.questions.map(obj) : []) {
+          const id = str(question.id);
+          const given = answer.answers.find((entry) => entry.question === (str(question.question) ?? str(question.header)));
+          if (id && given) answers[id] = { answers: [given.answer] };
+        }
+      }
+      return { answers };
+    }
+    case "item/permissions/requestApproval": {
+      const requested = obj(request.params.permissions);
+      const permissions: Json = {};
+      if (allow) {
+        if (requested.network) permissions.network = requested.network;
+        if (requested.fileSystem) permissions.fileSystem = requested.fileSystem;
+      }
+      return { permissions, scope: "turn" };
+    }
+    default:
+      // `decline` refuses the command and the turn goes on, even when the
+      // prompt lists only `accept` and `cancel` (`cancel` also stops the turn).
+      return { decision: allow ? "accept" : "decline" };
+  }
+}
+
+function messageOf(error: unknown): string {
+  return (error instanceof Error ? error.message : String(error)).slice(0, 20_000);
+}
