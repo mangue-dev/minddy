@@ -22,6 +22,7 @@ import type { AssistantMessage } from "@/lib/assistant-types";
 import type { AttachmentInput } from "@/lib/types";
 import { CODE_AGENT_CLI_LABELS, codeModelLabel } from "@/lib/code-agent/capabilities";
 import type { CodeEvent, CodeImage } from "@/lib/code-agent/events";
+import { codeContextUsage } from "@/lib/code-agent/context-usage";
 import { currentCodeTodos } from "@/lib/code-agent/todos";
 import { showCodeSession } from "@/lib/code-agent/code-activity";
 import { useNumoMentionables } from "@/lib/use-numo-mentionables";
@@ -48,6 +49,7 @@ import { useKeptCodeDraft } from "./code-composer-memory";
 import { CodeApprovalCard } from "./code-approval-card";
 import { CodeFileChanges } from "./code-file-changes";
 import { CODE_COLUMN, CodeComposerBar, CodeProjectChip, pendingUserMessage, useCodeAttachProps } from "./code-composer";
+import { CodeContextMeter } from "./code-context-meter";
 import { CodeTodoList, showsCodeTodos } from "./code-todo-list";
 import { CodeErrorMessage, isCodeError } from "./code-messages";
 import { CodeModelPicker } from "./code-model-picker";
@@ -217,6 +219,9 @@ export function CodeChat({
   }, [events, sessionId, shownPending]);
   const summaries = useMemo(() => codeTurnSummaries(events), [events]);
   const todos = useMemo(() => currentCodeTodos(events), [events]);
+  const sessionModel = session?.model ?? null;
+  const context = useMemo(() => codeContextUsage(events, capabilities?.models, sessionModel),
+    [events, capabilities?.models, sessionModel]);
   const thread = useMemo(() => {
     const open = agentLive ? codeOpenCallIds(events) : new Set<string>();
     if (agentLive) for (const approval of activity.openApprovals) open.add(`approval:${approval.requestId}`);
@@ -556,17 +561,20 @@ export function CodeChat({
           <CodeComposerBar
             project={<CodeProjectChip project={projects.find((candidate) => candidate.id === session.projectId)} />}
             agent={(
-              <CodeModelPicker
-                cli={session.cli}
-                capabilities={capabilities}
-                model={session.model}
-                effort={session.effort}
-                permissionMode={session.permissionMode}
-                onChange={(model, effort) => void controller.changeModel(model, effort)}
-                onPermissionModeChange={(mode) => void controller.changePermissionMode(mode)}
-                // Everyone can read the agent's settings; its owner changes them between turns.
-                readOnly={readOnly !== null || working}
-              />
+              <>
+                {context ? <CodeContextMeter usage={context} /> : null}
+                <CodeModelPicker
+                  cli={session.cli}
+                  capabilities={capabilities}
+                  model={session.model}
+                  effort={session.effort}
+                  permissionMode={session.permissionMode}
+                  onChange={(model, effort) => void controller.changeModel(model, effort)}
+                  onPermissionModeChange={(mode) => void controller.changePermissionMode(mode)}
+                  // Everyone can read the agent's settings; its owner changes them between turns.
+                  readOnly={readOnly !== null || working}
+                />
+              </>
             )}
           />
         </div>

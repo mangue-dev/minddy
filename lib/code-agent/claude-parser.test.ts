@@ -235,6 +235,11 @@ describe("ClaudeStreamParser", () => {
     ]);
   });
 
+  it("says how full the context was at the turn's end, with the window of its model (MIN-1205)", () => {
+    const [finished] = ofType(replay("todos"), "turn_finished");
+    expect(finished.context).toEqual({ usedTokens: 72_083, windowTokens: 1_000_000 });
+  });
+
   it("takes TodoWrite's whole list", () => {
     const parser = new ClaudeStreamParser({ cwd: "/repo", cliVersion: "2.1.300", turnId: () => "turn-1" });
     parser.push({ type: "assistant", message: { id: "m", content: [{ type: "tool_use", id: "w", name: "TodoWrite",

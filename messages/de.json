@@ -3736,6 +3736,8 @@
     "todosLabel": "Aufgaben des Agenten",
     "todosProgress": "{done}/{total} erledigt",
     "todoState": "{state, select, completed {Erledigt:} in_progress {In Arbeit:} cancelled {Abgebrochen:} other {Offen:}}",
+    "contextUsage": "Kontext zu {percent} % gefüllt: {used} von {window} Token",
+    "contextPercent": "{percent} %",
     "queuedRemove": "Aus der Warteschlange entfernen",
     "filesCreated": "{count, plural, one {# Datei erstellt} other {# Dateien erstellt}}",
     "filesDeleted": "{count, plural, one {# Datei gelöscht} other {# Dateien gelöscht}}",

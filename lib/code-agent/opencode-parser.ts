@@ -90,6 +90,8 @@ interface Turn {
   busy: boolean;
   aborting: boolean;
   usage: { inputTokens: number; outputTokens: number; costUsd: number } | null;
+  /** What the turn's last step read and wrote: the context it left. */
+  contextUsed?: number;
   /** Reasons already given for a long wait. */
   retries: Set<string>;
 }
@@ -558,6 +560,7 @@ export class OpenCodeTranslator {
     usage.inputTokens += (count(tokens.input) ?? 0) + (count(cache.read) ?? 0) + (count(cache.write) ?? 0);
     usage.outputTokens += (count(tokens.output) ?? 0) + (count(tokens.reasoning) ?? 0);
     usage.costUsd += typeof part.cost === "number" && part.cost > 0 ? part.cost : 0;
+    this.turn!.contextUsed = stepContext(tokens);
   }
 
   private finish(reason: "done" | "interrupted" | "error", error?: string): void {
@@ -582,6 +585,7 @@ export class OpenCodeTranslator {
       turnId: turn.id,
       reason,
       ...(turn.usage ? { usage: turn.usage } : {}),
+      ...(turn.contextUsed !== undefined ? { context: { usedTokens: turn.contextUsed } } : {}),
       ...(error ? { error } : {}),
     });
   }
@@ -650,6 +654,19 @@ function lineCounts(source: Json): { additions?: number; deletions?: number } {
   return { ...(additions !== undefined ? { additions } : {}), ...(deletions !== undefined ? { deletions } : {}) };
 }
 
+/** What one step read and wrote: the context the step left, cache included. */
+export function stepContext(tokens: Json): number {
+  const cache = asRecord(tokens.cache);
+  return [tokens.input, tokens.output, tokens.reasoning, cache.read, cache.write]
+    .reduce<number>((sum, value) => sum + (count(value) ?? 0), 0);
+}
+
+/** A model's window as OpenCode's model lists give it (`limit.context`). */
+export function contextWindowOf(model: Json): { contextWindow?: number } {
+  const window = asRecord(model.limit).context;
+  return typeof window === "number" && window > 0 ? { contextWindow: Math.round(window) } : {};
+}
+
 /** The `providerID/modelID` minddy stores, split on the first slash (model ids may contain one). */
 export function splitOpenCodeModel(model: string | null): { providerID: string; modelID: string } | null {
   const slash = model ? model.indexOf("/") : -1;
@@ -675,7 +692,8 @@ export function opencodeCapabilities(providersBody: unknown, configModel?: strin
       const efforts = Object.entries(asRecord(model.variants))
         .filter(([, variant]) => asRecord(variant).disabled !== true)
         .map(([name]) => name);
-      models.push({ id: `${providerId}/${modelId}`, label: asString(model.name) || modelId, efforts, provider: group });
+      models.push({ id: `${providerId}/${modelId}`, label: asString(model.name) || modelId, efforts,
+        ...contextWindowOf(model), provider: group });
     }
   }
   const ids = new Set(models.map((model) => model.id));

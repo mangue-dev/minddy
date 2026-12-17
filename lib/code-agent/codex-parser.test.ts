@@ -72,7 +72,7 @@ describe("codex translator", () => {
     expect(delta.delta).toBe("pong");
     expect(text).toMatchObject({ messageId: delta.messageId, text: "pong" });
     expect(events.at(-1)).toEqual({ type: "turn_finished", turnId: "01a28143-1e57-7800-92fe-460ed9fb4c75",
-      reason: "done", usage: { inputTokens: 9593, outputTokens: 5 } });
+      reason: "done", usage: { inputTokens: 9593, outputTokens: 5 }, context: { usedTokens: 9598, windowTokens: 258400 } });
   });
 
   it("keeps the plan update_plan sends, whole each time (MIN-1205)", () => {

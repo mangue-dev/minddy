@@ -51,6 +51,11 @@ const ofType = <T extends CodeEventInput["type"]>(events: CodeEventInput[], type
   events.filter((event): event is Extract<CodeEventInput, { type: T }> => event.type === type);
 
 describe("OpenCodeV2Translator on recorded sessions", () => {
+  it("says how full the context was after the turn's last step (MIN-1205)", () => {
+    const [finished] = ofType(replay("todos").events, "turn_finished");
+    expect(finished.context).toEqual({ usedTokens: 16_473 });
+  });
+
   it("keeps the task list from the todowrite tool, without a tool line for it (MIN-1205)", () => {
     const { events } = replay("todos");
     expect(ofType(events, "tool_started").map((event) => event.name)).not.toContain("todowrite");

@@ -33,6 +33,8 @@ export interface CodeAgentModel {
   /** Thinking levels the model accepts, in the CLI's order; empty when it has none. */
   efforts: string[];
   defaultEffort?: string | null;
+  /** Tokens the model reads at most, when the CLI's model list says it (OpenCode). */
+  contextWindow?: number;
   /** Set when the CLI serves several providers (OpenCode), to group the list. */
   provider?: { id: string; label: string };
 }

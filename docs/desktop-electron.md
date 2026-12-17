@@ -356,6 +356,16 @@ OpenCode 1 sends the whole list on `todo.updated`; OpenCode 2 sends it in its
 `OPENCODE_CONFIG_CONTENT`, which OpenCode 1 ignores). These tools show no
 line in the thread, and a sub-agent's list is left out.
 
+How full the agent's context is shows next to its model, as a ring and a
+share ([context-usage.ts](../lib/code-agent/context-usage.ts)). Each
+`turn_finished` carries what the turn's last top-level model call read and
+wrote, cache included: the last assistant message's `usage` for Claude
+Code, `last.totalTokens` for Codex, the last step's tokens for OpenCode.
+The window comes with it from Claude Code (`modelUsage[model].contextWindow`
+of the result) and Codex (`modelContextWindow`), and from the model list's
+`limit.context` for OpenCode. A compaction that reports its size after
+lowers the reading; without a window, nothing is shown.
+
 Every conversation opens in the assistant's Code mode. An issue's Code tab
 lists every member's conversations on that issue, over the composer that
 starts a new one; a click, a link or a start from that composer opens the

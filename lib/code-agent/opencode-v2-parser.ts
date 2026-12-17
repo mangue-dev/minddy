@@ -1,7 +1,7 @@
 import type { CodeAgentCapabilities, CodeAgentModel, CodeAgentPermissionMode } from "./capabilities";
 import type { CodeEventInput, CodeTool } from "./events";
 import { asImageDataUrl, fileNameOf, imageNameOf, type CodeFoundImage } from "./images";
-import { asRecord, asString, openCodeTitle } from "./opencode-parser";
+import { asRecord, asString, contextWindowOf, openCodeTitle, stepContext } from "./opencode-parser";
 import { codeTodoList } from "./todos";
 
 /**
@@ -80,6 +80,8 @@ interface Turn {
   id: string;
   aborting: boolean;
   usage: { inputTokens: number; outputTokens: number; costUsd: number } | null;
+  /** What the turn's last step read and wrote: the context it left. */
+  contextUsed?: number;
   /** Reasons already given for a long wait. */
   retries: Set<string>;
 }
@@ -580,6 +582,7 @@ export class OpenCodeV2Translator {
     usage.inputTokens += (count(tokens.input) ?? 0) + (count(cache.read) ?? 0) + (count(cache.write) ?? 0);
     usage.outputTokens += (count(tokens.output) ?? 0) + (count(tokens.reasoning) ?? 0);
     usage.costUsd += typeof data.cost === "number" && data.cost > 0 ? data.cost : 0;
+    this.turn.contextUsed = stepContext(tokens);
   }
 
   /**
@@ -674,6 +677,7 @@ export class OpenCodeV2Translator {
       turnId: turn.id,
       reason,
       ...(turn.usage ? { usage: turn.usage } : {}),
+      ...(turn.contextUsed !== undefined ? { context: { usedTokens: turn.contextUsed } } : {}),
       ...(error ? { error } : {}),
     });
   }
@@ -814,6 +818,7 @@ export function opencodeV2Capabilities(providersBody: unknown, modelsBody: unkno
       label: asString(model.name) || modelId,
       efforts,
       ...(defaultVariant && efforts.includes(defaultVariant) ? { defaultEffort: defaultVariant } : {}),
+      ...contextWindowOf(model),
       provider: { id: providerId, label: labels.get(providerId) ?? providerId },
     });
   }

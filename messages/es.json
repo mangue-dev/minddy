@@ -3736,6 +3736,8 @@
     "todosLabel": "Tareas del agente",
     "todosProgress": "{done}/{total} hechas",
     "todoState": "{state, select, completed {Hecha:} in_progress {En curso:} cancelled {Cancelada:} other {Pendiente:}}",
+    "contextUsage": "Contexto al {percent}%: {used} de {window} tokens",
+    "contextPercent": "{percent}%",
     "queuedRemove": "Quitar de la cola",
     "filesCreated": "{count, plural, one {# archivo creado} other {# archivos creados}}",
     "filesDeleted": "{count, plural, one {# archivo eliminado} other {# archivos eliminados}}",

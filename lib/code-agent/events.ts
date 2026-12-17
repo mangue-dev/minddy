@@ -116,6 +116,15 @@ const usage = z.object({
   costUsd: z.number().nonnegative().optional(),
 }).optional();
 
+/**
+ * How full the agent's context was at the turn's last model call (MIN-1205):
+ * what that call read and wrote, and the model's window when the CLI says it.
+ */
+const context = z.object({
+  usedTokens: z.number().int().nonnegative(),
+  windowTokens: z.number().int().positive().optional(),
+}).optional();
+
 /** Every event, without the envelope fields `seq`, `at` and `parent`. */
 const codeEventBodySchema = z.discriminatedUnion("type", [
   /** The CLI's own session id, kept to resume it. */
@@ -193,7 +202,7 @@ const codeEventBodySchema = z.discriminatedUnion("type", [
     tool: z.string().max(200), summary: z.string().max(20_000) }),
   z.object({ type: z.literal("approval_resolved"), requestId: id, decision: z.enum(["allow", "deny"]) }),
   z.object({ type: z.literal("turn_finished"), turnId: id,
-    reason: z.enum(["done", "interrupted", "error"]), usage, error: z.string().max(20_000).optional() }),
+    reason: z.enum(["done", "interrupted", "error"]), usage, context, error: z.string().max(20_000).optional() }),
   /** The title a CLI gave the conversation itself (OpenCode), which replaces minddy's. */
   z.object({ type: z.literal("title"), title: z.string().trim().min(1).max(200) }),
   /** The worktree's current branch, read again at the end of a turn. */

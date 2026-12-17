@@ -280,6 +280,22 @@ describe("CodeChat", () => {
     expect(host.querySelector("section[aria-label=\"Agent's tasks\"]")).toBeNull();
   });
 
+  it("says how full the agent's context is next to its model, once a turn reported it (MIN-1205)", async () => {
+    h.controller = controller(events(
+      { type: "user_message", text: "Fix the failing test" },
+      { type: "turn_started", turnId: "t1", model: null, effort: null },
+      { type: "turn_finished", turnId: "t1", reason: "done", context: { usedTokens: 84_000, windowTokens: 200_000 } },
+    ));
+    await render();
+    const meter = host.querySelector("[role=img][aria-label^=Context]")!;
+    expect(meter.getAttribute("aria-label")).toBe("Context 42% full: 84K of 200K tokens");
+    expect(meter.textContent).toBe("42%");
+
+    h.controller = controller(events({ type: "user_message", text: "Go" }));
+    await render();
+    expect(host.querySelector("[role=img][aria-label^=Context]")).toBeNull();
+  });
+
   it("says which model ran each exchange once the conversation changed it", async () => {
     const exchange = (text: string, turnId: string, model: string, effort: string): Body[] => [
       { type: "user_message", text },

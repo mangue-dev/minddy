@@ -146,6 +146,8 @@ export class CodexTranslator {
   private settings: { model: string | null; effort: string | null; permissionMode: string | null } =
     { model: null, effort: null, permissionMode: null };
   private usage: { inputTokens: number; outputTokens: number } | null = null;
+  /** The context as the turn's last model call left it, and the model's window. */
+  private context: { usedTokens: number; windowTokens?: number } | null = null;
   private lastFinishedTurnId: string | null = null;
   private readonly started = new Set<string>();
   private readonly children = new Map<string, ChildThread>();
@@ -289,6 +291,7 @@ export class CodexTranslator {
         }
         this.activeTurnId = turnId;
         this.usage = null;
+        this.context = null;
         return [{ type: "turn_started", turnId, ...this.settings }];
       }
       case "turn/completed": {
@@ -309,6 +312,7 @@ export class CodexTranslator {
           turnId,
           reason: status === "interrupted" ? "interrupted" : status === "failed" ? "error" : "done",
           ...(this.usage ? { usage: this.usage } : {}),
+          ...(this.context ? { context: this.context } : {}),
           ...(status === "failed" && error ? { error: error.slice(0, 20_000) } : {}),
         }];
       }
@@ -316,6 +320,11 @@ export class CodexTranslator {
         // `last` is one model call; a turn makes several.
         const last = obj(obj(p.tokenUsage).last);
         if (parent || !this.activeTurnId || p.turnId !== this.activeTurnId) return [];
+        const window = obj(p.tokenUsage).modelContextWindow;
+        if (typeof last.totalTokens === "number" && last.totalTokens >= 0) {
+          this.context = { usedTokens: Math.round(last.totalTokens),
+            ...(typeof window === "number" && window > 0 ? { windowTokens: Math.round(window) } : {}) };
+        }
         const input = typeof last.inputTokens === "number" ? last.inputTokens : 0;
         const output = typeof last.outputTokens === "number" ? last.outputTokens : 0;
         this.usage = {

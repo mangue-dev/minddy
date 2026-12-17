@@ -77,6 +77,11 @@ describe("OpenCodeTranslator on recorded sessions", () => {
       usage: { outputTokens: 4 } });
   });
 
+  it("says how full the context was after the turn's last step (MIN-1205)", () => {
+    const [finished] = ofType(replay("todos").events, "turn_finished");
+    expect(finished.context).toEqual({ usedTokens: 62_722 });
+  });
+
   it("keeps the task list from todo.updated, without a tool line for todowrite (MIN-1205)", () => {
     const { events } = replay("todos");
     expect(ofType(events, "tool_started").map((event) => event.name)).not.toContain("todowrite");
@@ -367,7 +372,7 @@ describe("opencodeCapabilities", () => {
     expect(new Set(capabilities.models.map((model) => model.provider?.id))).toEqual(new Set(["openrouter", "opencode-go", "opencode"]));
     expect(capabilities.models).toHaveLength(35);
     expect(capabilities.models).toContainEqual({ id: "openrouter/z-ai/glm-5.4", label: "GLM-5.4",
-      efforts: ["low", "high", "max"], provider: { id: "openrouter", label: "OpenRouter" } });
+      efforts: ["low", "high", "max"], contextWindow: 1048576, provider: { id: "openrouter", label: "OpenRouter" } });
     expect(capabilities.models).toContainEqual(expect.objectContaining({ id: "opencode/big-pickle", efforts: [] }));
     expect(capabilities).toMatchObject({ interrupt: true, resume: true, questions: true, approvals: true,
       subagents: true, workflows: false });

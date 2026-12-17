@@ -134,6 +134,9 @@ export class ClaudeStreamParser {
   /** The compaction under way, until its boundary (or the turn's end) closes it. */
   private compaction: { id: string; done: boolean } | null = null;
   private compactions = 0;
+  /** The model `system/init` named, and what the turn's last top-level model call read and wrote. */
+  private initModel: string | null = null;
+  private contextUsed: number | null = null;
 
   constructor(options: ClaudeParserOptions) {
     this.roots = [options.cwd];
@@ -248,6 +251,7 @@ export class ClaudeStreamParser {
     if (this.turn) return;
     this.turn = this.nextTurnId();
     this.interrupting = false;
+    this.contextUsed = null;
     out.push({
       type: "turn_started", turnId: this.turn, model: this.settings.model ?? model ?? null,
       effort: this.settings.effort, permissionMode: this.permissionMode,
@@ -262,6 +266,7 @@ export class ClaudeStreamParser {
         this.setCliVersion(str(msg.claude_code_version) ?? null);
         this.setPermissionMode(str(msg.permissionMode) ?? null);
         this.session(msg.session_id, out);
+        this.initModel = str(msg.model) ?? this.initModel;
         this.startTurn(out, str(msg.model));
         break;
       }
@@ -410,6 +415,8 @@ export class ClaudeStreamParser {
     if (!parent) this.startTurn(out);
     const messageId = str(message.id) ?? str(msg.uuid) ?? "message";
     const content = Array.isArray(message.content) ? message.content : [];
+    const used = parent ? null : contextTokens(record(message.usage));
+    if (used !== null) this.contextUsed = used;
     const withParent = <E extends CodeEventInput>(event: E): E => (parent ? { ...event, parent } : event);
 
     // A synthetic message reports an API failure (expired sign-in, quota): show it as an error.
@@ -605,17 +612,20 @@ export class ClaudeStreamParser {
       outputTokens: num(usage.output_tokens),
       ...(typeof cost === "number" && cost >= 0 ? { costUsd: cost } : {}),
     } : undefined;
+    const window = contextWindowOf(record(msg.modelUsage), [this.initModel, this.settings.model]);
+    const context = this.contextUsed === null ? undefined
+      : { usedTokens: this.contextUsed, ...(window ? { windowTokens: window } : {}) };
+    const extra = { ...(summary ? { usage: summary } : {}), ...(context ? { context } : {}) };
     const interrupted = this.interrupting || str(msg.terminal_reason)?.startsWith("aborted") === true;
     if (interrupted) {
-      out.push({ type: "turn_finished", turnId, reason: "interrupted", ...(summary ? { usage: summary } : {}) });
+      out.push({ type: "turn_finished", turnId, reason: "interrupted", ...extra });
     } else if (msg.is_error === true || (str(msg.subtype) ?? "success") !== "success") {
       const errors = Array.isArray(msg.errors)
         ? msg.errors.filter((item): item is string => typeof item === "string" && !item.startsWith("[")) : [];
       const error = str(msg.result) || errors.join("\n") || str(msg.subtype) || "error";
-      out.push({ type: "turn_finished", turnId, reason: "error", ...(summary ? { usage: summary } : {}),
-        error: clip(error, 20_000) });
+      out.push({ type: "turn_finished", turnId, reason: "error", ...extra, error: clip(error, 20_000) });
     } else {
-      out.push({ type: "turn_finished", turnId, reason: "done", ...(summary ? { usage: summary } : {}) });
+      out.push({ type: "turn_finished", turnId, reason: "done", ...extra });
     }
     this.turn = null;
     this.interrupting = false;
@@ -629,6 +639,27 @@ export class ClaudeStreamParser {
     if (str(input.query)) return str(input.query) as string;
     return clip(JSON.stringify(input), 2_000);
   }
+}
+
+/** What one model call read and wrote: its whole context, cache included. */
+function contextTokens(usage: Json | null): number | null {
+  if (!usage) return null;
+  const parts = [usage.input_tokens, usage.cache_creation_input_tokens, usage.cache_read_input_tokens, usage.output_tokens];
+  if (!parts.some((value) => typeof value === "number")) return null;
+  return parts.reduce<number>((sum, value) => sum + (typeof value === "number" && value > 0 ? Math.round(value) : 0), 0);
+}
+
+/**
+ * The window of the turn's model, from the result's `modelUsage`: the entry
+ * of that model (`claude-opus-5-5` for `claude-opus-5-5[1m]`), else the only one.
+ */
+function contextWindowOf(modelUsage: Json | null, models: (string | null)[]): number | null {
+  if (!modelUsage) return null;
+  const entries = Object.entries(modelUsage);
+  const names = models.flatMap((model) => (model ? [model, model.replace(/\[.*\]$/, "")] : []));
+  const entry = entries.find(([id]) => names.includes(id)) ?? (entries.length === 1 ? entries[0] : undefined);
+  const window = record(entry?.[1])?.contextWindow;
+  return typeof window === "number" && window > 0 ? Math.round(window) : null;
 }
 
 /** `AskUserQuestion` input in the Numo question card's shape. */
