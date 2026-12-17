@@ -16,7 +16,9 @@ import {
 } from "@/lib/code-agent/images";
 import { mcpUnavailable, type CodeMcpServer } from "@/lib/code-agent/mcp-server";
 import { changedSince, type GitFileStat } from "@/lib/code-agent/git-changes";
+import { turnDiffEntries, workingPath, type CodeDiffEntry } from "@/lib/code-agent/turn-diff";
 import type { CodeAdapterEvent, CodeAgentAdapter, CodeAgentRun } from "./adapter";
+import type { CodeTreeDiffFile } from "./git-state";
 
 /**
  * The code agent sessions running in this app (MIN-1132). Each one is a CLI
@@ -75,6 +77,11 @@ export interface CodeSessionManagerDeps {
   git?: {
     branch(cwd: string): Promise<string | null>;
     uncommitted(cwd: string): Promise<GitFileStat[]>;
+    /** The working folder as a git tree, or null (git-state.ts). */
+    snapshot?(cwd: string): Promise<string | null>;
+    /** The files between two trees, with their patches; `keep` picks the turn's own. */
+    diff?(cwd: string, from: string, to: string,
+      keep: (entries: CodeDiffEntry[]) => CodeDiffEntry[]): Promise<CodeTreeDiffFile[]>;
   };
   now?: () => Date;
 }
@@ -109,6 +116,16 @@ interface LiveSession {
   /** Events wait their turn behind one whose previews are being made, so the order holds. */
   queue: Promise<void>;
   waiting: number;
+  /** The folder as it was when the person sent the message that starts the next turn. */
+  before: Promise<string | null> | null;
+  /** The running top-level turn and the folder as it was before it. */
+  turnBefore: { turnId: string; tree: Promise<string | null> } | null;
+  /** The last turn's closing snapshot: the next message waits for it, so its work stays out. */
+  settled: Promise<void>;
+  /** The files the CLI said the running turn touched, as git names them. */
+  reportedPaths: Set<string>;
+  /** Another conversation worked in the same folder during the running turn. */
+  shared: boolean;
 }
 
 export class CodeSessionManager {
@@ -164,6 +181,7 @@ export class CodeSessionManager {
       cli: input.cli, cwd, run: null, capabilities, nextSeq: input.nextSeq, buffer: [], running: true,
       turnId: null, closing: false, branch: null, reportedFiles: false, files: new Map(),
       filesDir: null, reads: new Map(), knownImages: new Set(), queue: Promise.resolve(), waiting: 0,
+      before: null, turnBefore: null, settled: Promise.resolve(), reportedPaths: new Set(), shared: false,
     };
     const [mcp, branch, files, filesDir] = await Promise.all([
       this.deps.mcp(input),
@@ -232,6 +250,8 @@ export class CodeSessionManager {
         mime_type: attachment.mime_type, size_bytes: attachment.data.byteLength,
       })) } : {}),
     });
+    await this.snapshotBeforeTurn(input.sessionId, session);
+    if (this.sessions.get(input.sessionId) !== session || !session.run) return false;
     // The conversation keeps the message as written; the CLI reads its mentions named, and where its files are.
     // Only a mode the CLI declared is switched to; one it merely reported (Codex's own policy) stays as it is.
     const permissionMode = codePermissionModeOf(session.capabilities, input.permissionMode)?.id ?? null;
@@ -440,15 +460,80 @@ export class CodeSessionManager {
     if (session.buffer.length > BUFFER_LIMIT) session.buffer.splice(0, session.buffer.length - BUFFER_LIMIT);
     this.deps.deliver({ sessionId, events: [numbered] });
 
-    if (event.type === "file_changed") session.reportedFiles = true;
+    if (event.type === "file_changed") {
+      session.reportedFiles = true;
+      const reported = workingPath(session.cwd, event.path);
+      if (reported) session.reportedPaths.add(reported);
+    }
     if (event.type === "turn_started" && !event.parent) {
       session.reportedFiles = false;
       session.turnId = event.turnId;
+      this.beginTurnDiff(session, event.turnId);
     }
     if (event.type === "turn_finished" && !event.parent) {
       session.turnId = null;
       void this.readGitState(sessionId, session);
+      this.finishTurnDiff(sessionId, session, event.turnId);
     }
+  }
+
+  /**
+   * Records the folder before a message that starts a turn, after the last
+   * turn's own record. A message that joins a running turn takes none.
+   */
+  private async snapshotBeforeTurn(sessionId: string, session: LiveSession): Promise<void> {
+    const snapshot = this.deps.git?.snapshot;
+    if (!snapshot || session.turnId !== null || session.before) return;
+    await session.settled;
+    if (this.sessions.get(sessionId) !== session || session.turnId !== null || session.before) return;
+    const tree = snapshot(session.cwd).catch(() => null);
+    session.before = tree;
+    await tree;
+  }
+
+  /** A top-level turn starts: it takes the folder recorded for its message, or records it now. */
+  private beginTurnDiff(session: LiveSession, turnId: string): void {
+    const snapshot = this.deps.git?.snapshot;
+    session.reportedPaths = new Set();
+    session.shared = false;
+    const folder = canonical(session.cwd);
+    for (const other of this.sessions.values()) {
+      if (other === session || other.turnId === null || canonical(other.cwd) !== folder) continue;
+      other.shared = true;
+      session.shared = true;
+    }
+    const tree = session.before ?? (snapshot ? snapshot(session.cwd).catch(() => null) : null);
+    session.before = null;
+    session.turnBefore = tree ? { turnId, tree } : null;
+  }
+
+  /**
+   * A top-level turn ended: records the folder again, then reports each file
+   * that changed between the two records, with its patch (`file_diff`).
+   */
+  private finishTurnDiff(sessionId: string, session: LiveSession, turnId: string): void {
+    const git = this.deps.git;
+    const start = session.turnBefore;
+    session.turnBefore = null;
+    if (!git?.snapshot || !git.diff || start?.turnId !== turnId) return;
+    const diff = git.diff;
+    const after = git.snapshot(session.cwd).catch(() => null);
+    session.settled = after.then(() => {});
+    const options = { shared: session.shared, reported: new Set(session.reportedPaths) };
+    void (async () => {
+      const [from, to] = await Promise.all([start.tree, after]);
+      if (!from || !to || from === to) return;
+      const files = await diff(session.cwd, from, to, (entries) => turnDiffEntries(entries, options)).catch(() => []);
+      for (const file of files) {
+        this.emit(sessionId, session, {
+          type: "file_diff", turnId, path: file.path, change: file.change,
+          ...(file.additions !== undefined ? { additions: file.additions } : {}),
+          ...(file.deletions !== undefined ? { deletions: file.deletions } : {}),
+          ...(file.patch !== undefined ? { patch: file.patch } : {}),
+          ...(file.omitted ? { omitted: file.omitted } : {}),
+        });
+      }
+    })();
   }
 
   /**

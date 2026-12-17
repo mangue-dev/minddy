@@ -37,6 +37,10 @@ vi.mock("@/components/project-orb", () => ({ ProjectOrb: () => null }));
 vi.mock("@/lib/projects-context", () => ({
   useProjects: () => ({ projects: [{ id: "p1", name: "Website", key: "WEB", icon_url: null }] }),
 }));
+// The diff renderer draws in a Shadow DOM jsdom does not paint.
+vi.mock("@/components/code-agent/code-file-diff", () => ({
+  CodeFileDiff: ({ patches }: { patches: string[] }) => <pre data-testid="diff">{patches.join("|")}</pre>,
+}));
 vi.mock("@/components/markdown", () => ({ Markdown: ({ children }: { children: ReactNode }) => <p>{children}</p> }));
 vi.mock("@/components/ai-elements/conversation", () => ({
   Conversation: ({ children }: { children: ReactNode }) => <div role="log">{children}</div>,
@@ -228,6 +232,22 @@ describe("CodeChat", () => {
     expect(text()).toContain("Edited lib/a.ts");
     await act(async () => button("npm test failed").click());
     expect(text()).toContain("1 failed");
+  });
+
+  it("unfolds a file's diff from the files card, every turn of the exchange that changed it included (MIN-1205)", async () => {
+    h.controller = controller(events(
+      { type: "user_message", text: "Fix the failing test" },
+      { type: "turn_started", turnId: "t1", model: null, effort: null },
+      { type: "turn_finished", turnId: "t1", reason: "done" },
+      { type: "file_diff", turnId: "t1", path: "lib/a.ts", change: "added", additions: 3, deletions: 0, patch: "patch-1" },
+      { type: "turn_started", turnId: "t2", model: null, effort: null },
+      { type: "turn_finished", turnId: "t2", reason: "done" },
+      { type: "file_diff", turnId: "t2", path: "lib/a.ts", change: "modified", additions: 2, deletions: 1, patch: "patch-2" },
+    ));
+    await render();
+    expect(text()).toContain("Created a.ts");
+    await act(async () => button("Created a.ts").click());
+    expect([...host.querySelectorAll("[data-testid=diff]")].map((node) => node.textContent)).toEqual(["patch-1|patch-2"]);
   });
 
   it("says which model ran each exchange once the conversation changed it", async () => {

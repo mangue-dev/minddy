@@ -335,6 +335,24 @@ describe("codeEventsToAssistantMessages", () => {
     expect(summaries[1]).toMatchObject({ endedAt: null, reason: null, fileChanges: [{ path: "c.ts", change: "deleted" }] });
   });
 
+  it("takes what git read of a turn over what its CLI reported, the git diff arriving after the turn (MIN-1205)", () => {
+    const summaries = codeTurnSummaries(session(
+      turn("t1"),
+      { type: "file_changed", path: "a.ts", change: "modified", additions: 1 },
+      { type: "turn_finished", turnId: "t1", reason: "done" },
+      turn("t2"),
+      { type: "file_changed", path: "c.ts", change: "modified" },
+      { type: "file_diff", turnId: "t1", path: "a.ts", change: "modified", additions: 4, deletions: 2, patch: "diff --git a/a.ts b/a.ts" },
+      { type: "file_diff", turnId: "t1", path: "package-lock.json", change: "modified", additions: 9_000, deletions: 10, omitted: "too_large" },
+    ));
+    expect(summaries[0].fileChanges).toEqual([
+      { path: "a.ts", change: "modified", additions: 4, deletions: 2, patches: ["diff --git a/a.ts b/a.ts"] },
+      { path: "package-lock.json", change: "modified", additions: 9_000, deletions: 10, omitted: "too_large" },
+    ]);
+    // A turn git did not read keeps what its CLI reported.
+    expect(summaries[1].fileChanges).toEqual([{ path: "c.ts", change: "modified" }]);
+  });
+
   it("flags the message sent after an external resume", () => {
     const messages = convert(session(
       { type: "resumed", external: true },

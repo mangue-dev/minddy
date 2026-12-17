@@ -117,7 +117,7 @@ import {
 import { CodeWorktrees } from "./code-agent/worktree";
 import { CodeMcpAccess } from "./code-agent/mcp-session";
 import { hasLiveCodeProcesses, stopAllCodeProcesses } from "./code-agent/process";
-import { currentBranch, runGit, uncommittedFiles } from "./code-agent/git-state";
+import { currentBranch, runGit, snapshotTree, treeDiff, uncommittedFiles } from "./code-agent/git-state";
 import { claudeAdapter } from "./code-agent/claude";
 import { codexAdapter } from "./code-agent/codex";
 import { opencodeAdapter } from "./code-agent/opencode";
@@ -1268,7 +1268,7 @@ const codeSessions = new CodeSessionManager({
   },
   installed: async (cli) => (await detectCodeClis()).some((status) => status.cli === cli && status.installed),
   mcp: (input) => codeMcpAccess.server(codeSessionOrigins.get(input.sessionId) ?? origin, input.cli),
-  git: { branch: currentBranch, uncommitted: uncommittedFiles },
+  git: { branch: currentBranch, uncommitted: uncommittedFiles, snapshot: snapshotTree, diff: treeDiff },
   files: codeFiles,
   preview: codeImagePreview,
   deliver: (message) => {

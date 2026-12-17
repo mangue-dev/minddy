@@ -1,0 +1,66 @@
+"use client";
+
+import { useCallback, useMemo } from "react";
+import { useTranslations } from "next-intl";
+import { parsePatchFiles } from "@pierre/diffs";
+import type { FileDiff as FileDiffInstance, PostRenderPhase } from "@pierre/diffs";
+import { FileDiff } from "@pierre/diffs/react";
+import { useEffectiveColorScheme } from "@/components/pull-requests/use-effective-color-scheme";
+import { DIFF_LINE_DIFF_TYPE, DIFF_THEMES, DIFF_UNSAFE_CSS } from "@/lib/diff-theme";
+import { pullRequestDiffCacheKey } from "@/lib/pr-diff-cache";
+import { useMobileLayout } from "@/lib/use-mobile-layout";
+
+/**
+ * One file's diff in a code conversation (MIN-1205): the patches git read of
+ * the turns that changed it, drawn as the pull request view draws a file,
+ * without its header (the file's row is the header) or its unfolding, since
+ * no file is loaded around the patch.
+ */
+export function CodeFileDiff({ patches, omitted }: {
+  patches: readonly string[];
+  omitted?: "binary" | "too_large";
+}) {
+  const t = useTranslations("PullRequests");
+  const scheme = useEffectiveColorScheme();
+  const isMobile = useMobileLayout() === true;
+
+  const files = useMemo(() => patches.flatMap((patch) => {
+    const [parsed] = parsePatchFiles(patch, { cacheKeyPrefix: pullRequestDiffCacheKey(patch) });
+    return parsed?.files[0] ? [parsed.files[0]] : [];
+  }), [patches]);
+
+  // Keeps the diff's Shadow DOM reusable across Strict Mode remounts, as PrHunk does.
+  const onPostRender = useCallback((node: HTMLElement, _instance: FileDiffInstance, phase: PostRenderPhase) => {
+    node.style.colorScheme = scheme;
+    if (phase === "unmount") node.shadowRoot?.replaceChildren();
+  }, [scheme]);
+
+  const options = useMemo(() => ({
+    theme: DIFF_THEMES,
+    themeType: scheme,
+    diffStyle: "unified" as const,
+    overflow: isMobile ? ("wrap" as const) : ("scroll" as const),
+    disableFileHeader: true,
+    hunkSeparators: "simple" as const,
+    lineDiffType: DIFF_LINE_DIFF_TYPE,
+    unsafeCSS: DIFF_UNSAFE_CSS,
+    onPostRender,
+  }), [scheme, isMobile, onPostRender]);
+
+  if (omitted && patches.length === 0) {
+    return (
+      <p className="px-3 py-2 text-xs text-muted-foreground">
+        {t(omitted === "binary" ? "binaryFile" : "tooLargeFile")}
+      </p>
+    );
+  }
+  // A patch the renderer reads no hunk in (a mode change alone) shows as git wrote it.
+  if (files.length === 0) {
+    return <pre className="overflow-x-auto px-3 py-2 font-mono text-xs text-muted-foreground">{patches.join("\n")}</pre>;
+  }
+  return (
+    <div className="flex flex-col divide-y divide-border">
+      {files.map((file) => <FileDiff key={file.cacheKey} fileDiff={file} options={options} />)}
+    </div>
+  );
+}

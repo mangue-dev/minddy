@@ -131,13 +131,25 @@ function codeThreadOf(messages: readonly AssistantMessage[], events: readonly Co
   return { results, subagents, subagentTimes, images };
 }
 
-/** The files the turns of one exchange changed, the latest change of a path winning. */
+/**
+ * The files the turns of one exchange changed, in the order of their latest
+ * change. A file two turns diffed keeps both patches and adds their lines;
+ * otherwise the latest change of a path wins.
+ */
 function changedFiles(turns: readonly CodeTurnSummary[]): CodeFileChange[] {
   const files = new Map<string, CodeFileChange>();
   for (const turn of turns) {
     for (const change of turn.fileChanges) {
+      const earlier = files.get(change.path);
       files.delete(change.path);
-      files.set(change.path, change);
+      files.set(change.path, earlier?.patches && change.patches ? {
+        ...change,
+        // A file the exchange created is still new after a later edit.
+        change: earlier.change === "added" && change.change !== "deleted" ? "added" : change.change,
+        additions: (earlier.additions ?? 0) + (change.additions ?? 0),
+        deletions: (earlier.deletions ?? 0) + (change.deletions ?? 0),
+        patches: [...earlier.patches, ...change.patches],
+      } : change);
     }
   }
   return [...files.values()];

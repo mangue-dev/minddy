@@ -312,7 +312,12 @@ picked, a conversation starts in the person's own CLI settings.
 
 Pull requests are the agent's to open, when the person asks it to: minddy
 neither pushes nor calls the forge, and offers no button for it. The
-conversation follows the open pull request whose head is its branch.
+conversation follows the open pull request whose head is its branch. Both
+sides look for it, because either can be stored first: the session when it
+saves a new branch (`findPullRequestByHeadBranch`), and the webhook and the
+repository sweep when they store a pull request (`followPullRequests`). A
+conversation keeps the pull request it follows until that one is merged or
+closed.
 
 Each session's CLI is told where it runs, in a short text added to its own
 system prompt and never shown in the conversation
@@ -322,11 +327,22 @@ branch it starts on; the issue it is about and minddy's MCP tools to read it,
 when that server is connected; and that minddy finds the pull request opened
 from its branch. Claude Code takes it with `--append-system-prompt`, Codex as
 the thread's `developerInstructions`, OpenCode 1 as each message's `system`,
-and OpenCode 2 as the session's `minddy` instruction entry. Both sides look for it, because either can be
-stored first: the session when it saves a new branch
-(`findPullRequestByHeadBranch`), and the webhook and the repository sweep when
-they store a pull request (`followPullRequests`). A conversation keeps the pull
-request it follows until that one is merged or closed.
+and OpenCode 2 as the session's `minddy` instruction entry.
+
+What a turn changed is read by git, whatever tool made the change
+([turn-diff.ts](../lib/code-agent/turn-diff.ts)). The main process records the
+working folder as a tree (`git add --all` into a temporary copy of the index,
+then `git write-tree`, leaving the person's own staging untouched) before it
+hands the CLI a message that starts a turn, and again when the turn ends; the
+next message waits for that second record. `git diff` between the two trees
+gives each changed file and its patch, saved with the conversation as a
+`file_diff` event, so the diff reads the same from any device, once the
+worktree is removed and after the work is committed. A binary file, a change
+of more than 4,000 lines or one past the turn's budget keeps its counts
+without a patch. When another conversation worked in the same folder during
+the turn, only the files the CLI reported are kept. A turn git could not read
+keeps the files its CLI reported, without a diff. In the conversation, each
+file of the changed-files card unfolds its own diff.
 
 Every conversation opens in the assistant's Code mode. An issue's Code tab
 lists every member's conversations on that issue, over the composer that

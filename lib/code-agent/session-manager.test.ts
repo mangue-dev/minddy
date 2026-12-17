@@ -5,9 +5,11 @@ import type { CodeAdapterStartOptions, CodeAgentAdapter } from "../../desktop/sr
 import type { CodeAgentCapabilities } from "./capabilities";
 import type { CodeEventMessage } from "./desktop";
 import type { GitFileStat } from "./git-changes";
+import type { CodeDiffEntry } from "./turn-diff";
 
 const SESSION = "aaaaaaaa-0000-4000-8000-000000000001";
 const PROJECT = "bbbbbbbb-0000-4000-8000-000000000001";
+const OTHER_SESSION = "aaaaaaaa-0000-4000-8000-000000000002";
 
 const CAPABILITIES: CodeAgentCapabilities = {
   models: [{ id: "opus", label: "Opus", efforts: ["low", "high"] }],
@@ -219,6 +221,103 @@ describe("code session manager", () => {
       expect.objectContaining({ path: "math.js", additions: 3 }),
     ]);
     expect(events.at(-1)).toMatchObject({ type: "branch", branch: "min-42-login" });
+  });
+
+  it("reports what a turn changed from the folder as it was before the message and after the turn (MIN-1205)", async () => {
+    let release = () => {};
+    const before = new Promise<string>((resolve) => { release = () => resolve("tree-before"); });
+    const git = {
+      branch: vi.fn(async () => "main"),
+      uncommitted: vi.fn(async (): Promise<GitFileStat[]> => []),
+      snapshot: vi.fn().mockReturnValueOnce(before).mockResolvedValueOnce("tree-after"),
+      diff: vi.fn(async (_cwd: string, _from: string, _to: string, keep: (entries: CodeDiffEntry[]) => CodeDiffEntry[]) =>
+        keep([
+          { path: "math.js", change: "modified" as const, binary: false, additions: 3, deletions: 1 },
+          { path: "logo.png", change: "added" as const, binary: true },
+        ]).map((entry) => entry.binary ? { ...entry, omitted: "binary" as const } : { ...entry, patch: "diff --git a/math.js b/math.js" })),
+    };
+    const { manager, run, start, delivered, options } = setup({ git });
+    await start();
+    const sending = manager.send({ sessionId: SESSION, text: "Fix it", model: null, effort: null });
+    // The CLI gets the message only once the folder is recorded.
+    await vi.waitFor(() => expect(git.snapshot).toHaveBeenCalledTimes(1));
+    expect(run.send).not.toHaveBeenCalled();
+    release();
+    await sending;
+    expect(run.send).toHaveBeenCalledOnce();
+
+    options().emit({ type: "turn_started", turnId: "t1" });
+    options().emit({ type: "turn_finished", turnId: "t1", reason: "done" });
+    await vi.waitFor(() => expect(delivered.flatMap((message) => message.events)
+      .filter((event) => event.type === "file_diff")).toHaveLength(2));
+    expect(git.diff).toHaveBeenCalledWith("/repo", "tree-before", "tree-after", expect.any(Function));
+    expect(delivered.flatMap((message) => message.events).filter((event) => event.type === "file_diff")).toEqual([
+      expect.objectContaining({ turnId: "t1", path: "math.js", change: "modified", additions: 3, deletions: 1,
+        patch: "diff --git a/math.js b/math.js" }),
+      expect.objectContaining({ turnId: "t1", path: "logo.png", change: "added", omitted: "binary" }),
+    ]);
+  });
+
+  it("holds the next message until the last turn's folder is recorded, so its work stays out", async () => {
+    let release = () => {};
+    const after = new Promise<string>((resolve) => { release = () => resolve("tree-2"); });
+    const git = {
+      branch: vi.fn(async () => "main"),
+      uncommitted: vi.fn(async (): Promise<GitFileStat[]> => []),
+      snapshot: vi.fn().mockResolvedValueOnce("tree-1").mockReturnValueOnce(after).mockResolvedValue("tree-3"),
+      diff: vi.fn(async () => []),
+    };
+    const { manager, run, start, options } = setup({ git });
+    await start();
+    await manager.send({ sessionId: SESSION, text: "One", model: null, effort: null });
+    options().emit({ type: "turn_started", turnId: "t1" });
+    options().emit({ type: "turn_finished", turnId: "t1", reason: "done" });
+    const second = manager.send({ sessionId: SESSION, text: "Two", model: null, effort: null });
+    for (let tick = 0; tick < 20; tick += 1) await Promise.resolve();
+    expect(run.send).toHaveBeenCalledOnce();
+    expect(git.snapshot).toHaveBeenCalledTimes(2);
+    release();
+    await second;
+    expect(run.send).toHaveBeenCalledTimes(2);
+    expect(git.snapshot).toHaveBeenCalledTimes(3);
+  });
+
+  it("keeps only the files its CLI reported when another conversation worked in the same folder", async () => {
+    const started: CodeAdapterStartOptions[] = [];
+    const adapter: CodeAgentAdapter = {
+      cli: "claude",
+      capabilities: vi.fn(async () => CAPABILITIES),
+      start: vi.fn(async (options) => {
+        started.push(options);
+        return { send: vi.fn(async () => {}), interrupt: vi.fn(async () => {}), respond: vi.fn(async () => {}),
+          close: vi.fn(async () => {}) };
+      }),
+    };
+    const kept: string[][] = [];
+    const git = {
+      branch: vi.fn(async () => "min-42"),
+      uncommitted: vi.fn(async (): Promise<GitFileStat[]> => []),
+      snapshot: vi.fn(async () => `tree-${git.snapshot.mock.calls.length}`),
+      diff: vi.fn(async (_cwd: string, _from: string, _to: string, keep: (entries: CodeDiffEntry[]) => CodeDiffEntry[]) => {
+        const own = keep([
+          { path: "a.ts", change: "modified" as const, binary: false },
+          { path: "b.ts", change: "modified" as const, binary: false },
+        ]);
+        kept.push(own.map((entry) => entry.path));
+        return [];
+      }),
+    };
+    const { manager } = setup({ adapters: { claude: adapter }, git });
+    const input = { projectId: PROJECT, cli: "claude" as const, model: null, effort: null, resumeId: null, nextSeq: 0,
+      workspace: null };
+    await manager.start({ ...input, sessionId: SESSION });
+    await manager.start({ ...input, sessionId: OTHER_SESSION });
+    const [first, second] = started;
+    first.emit({ type: "turn_started", turnId: "t1" });
+    second.emit({ type: "turn_started", turnId: "u1" });
+    first.emit({ type: "file_changed", path: "/repo/a.ts", change: "modified" });
+    first.emit({ type: "turn_finished", turnId: "t1", reason: "done" });
+    await vi.waitFor(() => expect(kept).toEqual([["a.ts"]]));
   });
 
   it("trusts the files the CLI reported during the turn", async () => {

@@ -59,9 +59,11 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * MIN-1203: the shell saves the files sent to a CLI, hands them over in each
  * CLI's own form and makes the previews of the images the agent reads (about
  * 19 KB unminified). Raised again for MIN-1205: each adapter recognizes its
- * CLI's context compaction (about 5 KB unminified for the four).
+ * CLI's context compaction (about 5 KB unminified for the four), tells each
+ * CLI where it runs, and records each turn's changes as git trees to save
+ * every changed file's diff with the conversation (about 8 KB unminified).
  */
-const MAX_BUNDLE_BYTES = 516_000;
+const MAX_BUNDLE_BYTES = 526_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 

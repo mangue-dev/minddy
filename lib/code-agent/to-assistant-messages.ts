@@ -80,6 +80,13 @@ export interface CodeFileChange {
   change: CodeEventOf<"file_changed">["change"];
   additions?: number;
   deletions?: number;
+  /**
+   * The file's diff, one patch per turn that changed it, when git read the
+   * turn (`file_diff`). Absent for a turn the CLI alone reported.
+   */
+  patches?: string[];
+  /** Why git kept no patch for the file. */
+  omitted?: "binary" | "too_large";
 }
 
 /** What one turn ran with and what it did, for the per-turn details. */
@@ -529,6 +536,7 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
       case "branch":
       case "title":
       case "file_changed":
+      case "file_diff":
         break;
     }
   }
@@ -571,9 +579,24 @@ export function codeTurnSummaries(events: readonly CodeEvent[]): CodeTurnSummary
   const summaries: CodeTurnSummary[] = [];
   const byTurnId = new Map<string, CodeTurnSummary>();
   const files = new Map<CodeTurnSummary, Map<string, CodeFileChange>>();
+  // What git read of each turn: it replaces what the CLI reported for that turn.
+  const diffs = new Map<string, Map<string, CodeFileChange>>();
   let current: CodeTurnSummary | null = null;
 
   for (const event of ordered) {
+    if (event.type === "file_diff") {
+      const changes = diffs.get(event.turnId) ?? new Map<string, CodeFileChange>();
+      changes.set(event.path, {
+        path: event.path,
+        change: event.change,
+        ...(event.additions !== undefined ? { additions: event.additions } : {}),
+        ...(event.deletions !== undefined ? { deletions: event.deletions } : {}),
+        ...(event.patch !== undefined ? { patches: [event.patch] } : {}),
+        ...(event.omitted ? { omitted: event.omitted } : {}),
+      });
+      diffs.set(event.turnId, changes);
+      continue;
+    }
     if (event.type === "file_changed") {
       if (!current) continue;
       const changes = files.get(current) ?? new Map<string, CodeFileChange>();
@@ -612,7 +635,7 @@ export function codeTurnSummaries(events: readonly CodeEvent[]): CodeTurnSummary
   }
 
   for (const summary of summaries) {
-    summary.fileChanges = [...(files.get(summary)?.values() ?? [])];
+    summary.fileChanges = [...(diffs.get(summary.turnId) ?? files.get(summary))?.values() ?? []];
   }
   return summaries;
 }

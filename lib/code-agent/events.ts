@@ -1,7 +1,9 @@
 import { z } from "zod";
+
 import {
   CODE_ATTACHMENTS_MAX, CODE_IMAGE_PREVIEW_MAX_CHARS, CODE_IMAGES_MAX, type CodeFoundImage,
 } from "./images";
+import { CODE_DIFF_PATCH_MAX_CHARS } from "./turn-diff";
 
 /**
  * The internal event format of the code agent (MIN-1132): what every CLI
@@ -161,6 +163,18 @@ const codeEventBodySchema = z.discriminatedUnion("type", [
     change: z.enum(["added", "modified", "deleted", "renamed"]),
     additions: z.number().int().nonnegative().optional(),
     deletions: z.number().int().nonnegative().optional() }),
+  /**
+   * What a top-level turn changed in one file, read by git in the working
+   * folder before and after the turn (turn-diff.ts). It replaces the CLI's
+   * own `file_changed` reports for that turn. `patch` is the file's unified
+   * diff; `omitted` says why there is none.
+   */
+  z.object({ type: z.literal("file_diff"), turnId: id, path: shortText,
+    change: z.enum(["added", "modified", "deleted"]),
+    additions: z.number().int().nonnegative().optional(),
+    deletions: z.number().int().nonnegative().optional(),
+    patch: z.string().max(CODE_DIFF_PATCH_MAX_CHARS).optional(),
+    omitted: z.enum(["binary", "too_large"]).optional() }),
   /** A question the CLI asks through its own question tool. */
   z.object({ type: z.literal("question"), requestId: id, questions: z.array(askUserQuestion).min(1).max(4) }),
   z.object({ type: z.literal("question_answered"), requestId: id,

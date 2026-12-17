@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { StringDecoder } from "node:string_decoder";
 import { app } from "electron";
 
 import {
@@ -163,8 +164,10 @@ export async function runTool(
       ? setTimeout(() => { kill(); finish(false, { failure: "timeout" }); }, options.timeoutMs)
       : undefined;
     options.signal?.addEventListener("abort", abort, { once: true });
+    // One decoder per stream: a character split between two chunks stays whole.
+    const decoders = { stdout: new StringDecoder("utf8"), stderr: new StringDecoder("utf8") };
     const collect = (chunk: Buffer, isStdout: boolean) => {
-      const text = chunk.toString();
+      const text = decoders[isStdout ? "stdout" : "stderr"].write(chunk);
       if (isStdout) stdout += text;
       // Only the tail is ever shown; keep memory bounded on long builds.
       output = (output + text).slice(-8_000);
