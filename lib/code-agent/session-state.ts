@@ -213,6 +213,8 @@ export function codeSessionPatch(events: readonly CodeEvent[]): UpdateCodeSessio
       if (fits(event.cliVersion, 100)) patch.cliVersion = event.cliVersion.trim();
     } else if (event.type === "branch" && fits(event.branch, 500)) {
       patch.branch = event.branch.trim();
+    } else if (event.type === "title" && !event.parent && fits(event.title, 200)) {
+      patch.title = event.title.trim();
     } else if (event.type === "turn_started" && !event.parent && fits(event.permissionMode, 50)) {
       patch.permissionMode = event.permissionMode.trim();
     }

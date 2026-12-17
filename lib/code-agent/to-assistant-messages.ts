@@ -478,6 +478,7 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
       }
       case "session":
       case "branch":
+      case "title":
       case "file_changed":
         break;
     }

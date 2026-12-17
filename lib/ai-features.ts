@@ -101,6 +101,8 @@ export const AI_FEATURE_SPECS = [
   },
   // The Auto router's classification of a Numo request (MIN-1097).
   { id: "ai_routing", kind: "billable", segment: "numo", label: "historyFeatureAiRouting" },
+  // The title Numo's titler writes for a code agent conversation (MIN-1197).
+  { id: "code_title", kind: "billable", segment: "numo", label: "historyFeatureCodeTitle" },
   // CSV import column mapping (MIN-98), charged to the importer; counted in the bar with the automations.
   {
     id: "import_map", kind: "billable", segment: "automations", label: "historyFeatureImportMap",

@@ -417,6 +417,11 @@ describe("a code agent session's change (MIN-1132)", () => {
     expect(keys({ heartbeat_at: "2026-12-17T10:01:00Z" })).toEqual([conversation]);
     expect(keys({ heartbeat_at: "2026-12-17T10:40:00Z" })).toEqual([conversation, ["code-sessions"]]);
   });
+
+  it("refreshes them when its title changes (MIN-1197)", () => {
+    expect(keys({ updated_at: "2026-12-17T10:00:05Z", title_changed: true })).toEqual([conversation, ["code-sessions"]]);
+    expect(keys({ updated_at: "2026-12-17T10:00:05Z", title_changed: false })).toEqual([conversation]);
+  });
 });
 
 describe("every table broadcast on project:{id} has an answer", () => {

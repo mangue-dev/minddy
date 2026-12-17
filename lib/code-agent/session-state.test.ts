@@ -117,6 +117,13 @@ describe("codeSessionPatch", () => {
     expect(codeSessionPatch(session({ type: "text", messageId: "m", text: "Hi" }))).toBeNull();
     expect(codeSessionPatch(session({ type: "turn_started", turnId: "t", permissionMode: "x".repeat(60) }))).toBeNull();
   });
+
+  it("saves the title a CLI gave the conversation, not a sub-agent's (MIN-1197)", () => {
+    expect(codeSessionPatch(session(
+      { type: "title", title: "Fix login redirect" },
+      { type: "title", title: "Explore auth", parent: "sub" } as Body,
+    ))).toEqual({ title: "Fix login redirect" });
+  });
 });
 
 describe("codeEventBatches", () => {

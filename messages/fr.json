@@ -540,6 +540,7 @@
     "historyFeatureNumoHomeBrief": "Mot de Numo sur l'accueil",
     "historyFeatureMergeMessage": "Message de fusion d'une pull request",
     "historyFeatureAiRouting": "Classement de la demande par Numo",
+    "historyFeatureCodeTitle": "Titre d’une conversation de code",
     "agentsGateTitle": "Le travail avec Numo n’est pas disponible",
     "agentsGateDescription": "Le travail avec Numo n’est pas activé sur ce compte.",
     "notOnPlan": "Votre offre n’inclut pas cette fonctionnalité.",

@@ -540,6 +540,7 @@
     "historyFeatureNumoHomeBrief": "Riepilogo della home di Numo",
     "historyFeatureMergeMessage": "Messaggio di unione di una pull request",
     "historyFeatureAiRouting": "Classificazione della richiesta da parte di Numo",
+    "historyFeatureCodeTitle": "Titolo di una conversazione di codice",
     "agentsGateTitle": "Il lavoro con Numo non è disponibile",
     "agentsGateDescription": "Il lavoro con Numo non è attivo per questo account.",
     "notOnPlan": "Il tuo piano non include questa funzione.",

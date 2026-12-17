@@ -3,12 +3,16 @@ import type { DesktopCodeBridge } from "@/lib/desktop/bridge";
 import { writeCodeCliPreference, writeCodeModelPreference } from "./cli-preference";
 import type { CodeAgentCli } from "./capabilities";
 import type { CodeStartFailure } from "./desktop";
-import type { CodeSession, CodeSessionOrigin } from "./sessions";
+import { CODE_TITLE_SOURCE_MAX_CHARS, type CodeSession, type CodeSessionOrigin } from "./sessions";
 import { codeWorkspaceRequest } from "./workspace-request";
 
 const TITLE_MAX = 200;
 
-/** A conversation's title: the first line of its first message. */
+/**
+ * A conversation's title until a better one comes: the first line of its first
+ * message. The server writes a short one from the message (MIN-1197), and
+ * OpenCode publishes its own.
+ */
 function titleOf(text: string): string | null {
   const line = text.trim().split("\n")[0]?.trim() ?? "";
   if (!line) return null;
@@ -60,7 +64,8 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
     if (!deviceId) return fail("unsupported");
     const session = await createCodeSessionApi({
       projectId, origin, issueId, pullRequestId, cli, deviceId,
-      cliVersion: start.cliVersion, title: titleOf(message), model, effort, permissionMode,
+      cliVersion: start.cliVersion, title: titleOf(message),
+      firstMessage: message ? message.slice(0, CODE_TITLE_SOURCE_MAX_CHARS) : null, model, effort, permissionMode,
     });
     created = session.id;
     const result = await bridge.start({

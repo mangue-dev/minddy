@@ -118,6 +118,8 @@ const codeEventBodySchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("approval_resolved"), requestId: id, decision: z.enum(["allow", "deny"]) }),
   z.object({ type: z.literal("turn_finished"), turnId: id,
     reason: z.enum(["done", "interrupted", "error"]), usage, error: z.string().max(20_000).optional() }),
+  /** The title a CLI gave the conversation itself (OpenCode), which replaces minddy's. */
+  z.object({ type: z.literal("title"), title: z.string().trim().min(1).max(200) }),
   /** The worktree's current branch, read again at the end of a turn. */
   z.object({ type: z.literal("branch"), branch: z.string().min(1).max(500) }),
   z.object({ type: z.literal("error"), message: z.string().max(20_000), code: optionalLabel }),

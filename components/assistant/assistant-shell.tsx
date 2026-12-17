@@ -3,6 +3,7 @@
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 
 import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from "@/components/ui/responsive-popover";
+import { useMenuScrollFade } from "@/components/ui/menu-scroll-fade";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon, Cancel01Icon, Clock01Icon, CollapseIcon, ExpandIcon } from "@hugeicons/core-free-icons";
 import { usePathname } from "next/navigation";
@@ -214,15 +215,23 @@ export interface AssistantShellProps {
  * new-conversation buttons act on the code agent's conversations, and `pane`
  * takes the place of Numo's; the composer's draft waits in its provider.
  */
+export interface AssistantCodeHistoryList {
+  close: () => void;
+  query: string;
+  onVisibleCountChange: (count: number) => void;
+}
+
 export interface AssistantCodeMode {
   active: boolean;
   /** Null when only Code is available: the account has no AI for Numo. */
   onActiveChange: ((active: boolean) => void) | null;
   /**
-   * The code conversations, in the header's conversations popover; `close`
-   * closes it once one is opened. Null when this viewer has none to list.
+   * The code conversations, in the header's conversations popover, under its
+   * filter field: `close` closes it once one is opened, `query` is what the
+   * field holds, and the list reports how many conversations it shows. Null
+   * when this viewer has none to list.
    */
-  history: ((close: () => void) => ReactNode) | null;
+  history: ((list: AssistantCodeHistoryList) => ReactNode) | null;
   /** Null where no conversation can start: outside the desktop app. */
   onNew: (() => void) | null;
   pane: ReactNode;
@@ -331,6 +340,12 @@ export const AssistantShell = forwardRef<
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyQuery, setHistoryQuery] = useState("");
   const [visibleConversationCount, setVisibleConversationCount] = useState(0);
+  // Code mode filters its own list: a query typed for one never hides the other's.
+  const [codeHistoryQuery, setCodeHistoryQuery] = useState("");
+  const [visibleCodeCount, setVisibleCodeCount] = useState(0);
+  // The popover's list fades at an edge that hides conversations, with a chevron
+  // there. Not on a phone: the list is a sheet there, with its own edge fade.
+  const historyFade = useMenuScrollFade<HTMLDivElement>();
 
   useEffect(() => {
     if (embeddedConversationId) {
@@ -876,33 +891,44 @@ export const AssistantShell = forwardRef<
           container={historyContainer}
           className={cn("flex max-h-[360px] flex-col gap-0 overflow-hidden p-0", codeActive ? "w-80" : "w-72")}
         >
-          {codeActive ? (
-            <div className="scrollbar-quiet min-h-0 flex-1 overflow-y-auto p-1.5 app-mobile:p-0">
-              {code.history?.(() => setHistoryOpen(false))}
-            </div>
-          ) : (
-            <>
-              <div data-sheet-search className="flex h-11 shrink-0 items-center border-b border-border px-3">
-                <SidebarFilterField {...sidebarFilter} />
-              </div>
-              <div className="scrollbar-quiet min-h-0 flex-1 overflow-y-auto p-1.5 app-mobile:p-0">
-                <ConversationList
-                  activeConversationId={state.conversationId}
-                  onSelect={(id, convProjectId) => {
-                    handleSelectConversation(id, convProjectId);
-                    setHistoryOpen(false);
-                  }}
-                  onNew={() => {
-                    handleNewConversation();
-                    setHistoryOpen(false);
-                  }}
-                  refreshKey={refreshKey}
-                  query={historyQuery}
-                  onVisibleCountChange={setVisibleConversationCount}
-                />
-              </div>
-            </>
-          )}
+          <div data-sheet-search className="flex h-11 shrink-0 items-center border-b border-border px-3">
+            <SidebarFilterField
+              {...(codeActive ? {
+                ...sidebarFilter,
+                value: codeHistoryQuery,
+                onChange: setCodeHistoryQuery,
+                placeholder: t("filterConversations", { count: visibleCodeCount }),
+              } : sidebarFilter)}
+            />
+          </div>
+          <div
+            ref={historyFade.ref}
+            onScroll={historyFade.onScroll}
+            className="scrollbar-quiet min-h-0 flex-1 overflow-y-auto p-1.5 app-mobile:p-0"
+          >
+            {!mobile && historyFade.start}
+            {codeActive ? code.history?.({
+              close: () => setHistoryOpen(false),
+              query: codeHistoryQuery,
+              onVisibleCountChange: setVisibleCodeCount,
+            }) : (
+              <ConversationList
+                activeConversationId={state.conversationId}
+                onSelect={(id, convProjectId) => {
+                  handleSelectConversation(id, convProjectId);
+                  setHistoryOpen(false);
+                }}
+                onNew={() => {
+                  handleNewConversation();
+                  setHistoryOpen(false);
+                }}
+                refreshKey={refreshKey}
+                query={historyQuery}
+                onVisibleCountChange={setVisibleConversationCount}
+              />
+            )}
+            {!mobile && historyFade.end}
+          </div>
         </ResponsivePopoverContent>
       </ResponsivePopover>
 

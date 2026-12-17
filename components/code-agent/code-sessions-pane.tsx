@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RowsSkeleton, TextLinesSkeleton } from "@/components/loading-skeletons";
+import { matchesFilter } from "@/components/sidebar-filter-field";
 import { isUuid } from "@/lib/app-urls";
+import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
 import type { CodeSessionDetail } from "@/lib/code-agent/sessions";
 import { codeSessionQueryKey, fetchCodeSessionSince } from "@/lib/code-sessions-api";
 import type { MyCodeSessionsState } from "@/lib/use-my-code-sessions";
@@ -73,11 +75,29 @@ function NewFreeSession({ state, projectId }: { state: MyCodeSessionsState; proj
   );
 }
 
-/** The viewer's own code conversations, in the assistant header's conversations popover. */
-export function CodeSessionList({ state, onOpen }: { state: MyCodeSessionsState; onOpen: () => void }) {
+/**
+ * The viewer's own code conversations, in the assistant header's conversations
+ * popover, filtered by its field: on the title, the project and the CLI, what
+ * a row shows (MIN-1197).
+ */
+export function CodeSessionList({ state, onOpen, query = "", onVisibleCountChange }: {
+  state: MyCodeSessionsState;
+  onOpen: () => void;
+  query?: string;
+  onVisibleCountChange?: (count: number) => void;
+}) {
   const t = useTranslations("CodeAgent");
   const tAssistant = useTranslations("Assistant");
+  const tc = useTranslations("Common");
   const { sessions, allProjects, view, setView } = state;
+  const shown = useMemo(() => (sessions ?? []).filter((session) => {
+    const cli = CODE_AGENT_CLI_LABELS[session.cli];
+    const project = allProjects.find((candidate) => candidate.id === session.projectId);
+    return matchesFilter(query, [session.title ?? cli, project?.name, cli]);
+  }), [sessions, allProjects, query]);
+  useEffect(() => {
+    onVisibleCountChange?.(shown.length);
+  }, [onVisibleCountChange, shown.length]);
   if (!sessions) {
     return state.failed
       ? <div className="p-2"><CodeErrorMessage text={t("listLoadFailed")} /></div>
@@ -86,9 +106,12 @@ export function CodeSessionList({ state, onOpen }: { state: MyCodeSessionsState;
   if (sessions.length === 0) {
     return <p className="px-3 py-6 text-center text-sm text-muted-foreground">{tAssistant("noConversations")}</p>;
   }
+  if (shown.length === 0) {
+    return <p className="px-3 py-4 text-center text-sm text-muted-foreground">{tc("noFilterMatch")}</p>;
+  }
   return (
     <ul className="flex flex-col gap-1.5">
-      {sessions.map((session) => (
+      {shown.map((session) => (
         <li key={session.id}>
           <CodeSessionRow
             session={session}

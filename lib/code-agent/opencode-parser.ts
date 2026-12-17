@@ -32,6 +32,19 @@ export function asString(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
+/** OpenCode's placeholder until its titler ran: "New session - <ISO time>" ("Child session - " for a sub-agent). */
+const DEFAULT_TITLE = /^(New|Child) session - \d{4}-\d{2}-\d{2}T/;
+
+/**
+ * The title OpenCode gave a conversation, or null while it holds its
+ * placeholder (MIN-1197). Cut to what a session stores.
+ */
+export function openCodeTitle(value: unknown): string | null {
+  const title = typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+  if (!title || DEFAULT_TITLE.test(title)) return null;
+  return title.length > 200 ? `${title.slice(0, 199)}…` : title;
+}
+
 function count(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.round(value) : undefined;
 }
@@ -84,6 +97,8 @@ const EDIT_TOOLS = new Set(["edit", "write", "multiedit", "apply_patch", "patch"
 
 export class OpenCodeTranslator {
   private root: string | null = null;
+  /** The conversation's title last reported, so an unchanged one is not sent again. */
+  private title: string | null = null;
   private mcpServers: string[] = [];
   private readonly roles = new Map<string, unknown>();
   private readonly texts = new Map<string, TextPart>();
@@ -234,7 +249,10 @@ export class OpenCodeTranslator {
   private onSession(info: Json): void {
     const id = asString(info.id);
     const parent = asString(info.parentID);
-    if (id && id === this.root) this.addRoot(info.directory);
+    if (id && id === this.root) {
+      this.addRoot(info.directory);
+      this.onTitle(info.title);
+    }
     if (!id || !parent || id === this.root || !this.inFamily(parent)) return;
     const child = this.children.get(id);
     if (child) {
@@ -244,6 +262,14 @@ export class OpenCodeTranslator {
     }
     this.children.set(id, { parent, title: asString(info.title), agent: asString(info.agent),
       started: false, finished: false });
+  }
+
+  /** OpenCode names the conversation after its first message: that name becomes the session's title. */
+  private onTitle(value: unknown): void {
+    const title = openCodeTitle(value);
+    if (!title || title === this.title) return;
+    this.title = title;
+    this.out.push({ type: "title", title });
   }
 
   private onError(sessionId: string | undefined, error: Json): void {

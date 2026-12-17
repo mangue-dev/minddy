@@ -72,6 +72,9 @@ export interface CodeSessionPage extends CodeSessionDetail {
 
 const label = (max: number) => z.string().trim().min(1).max(max);
 
+/** Characters of a first message the titler reads; beyond, it says nothing more about its subject. */
+export const CODE_TITLE_SOURCE_MAX_CHARS = 2_000;
+
 export const createCodeSessionSchema = z.object({
   projectId: z.uuid(),
   issueId: z.uuid().nullish(),
@@ -81,6 +84,11 @@ export const createCodeSessionSchema = z.object({
   cliVersion: label(100).nullish(),
   deviceId: z.uuid(),
   title: label(200).nullish(),
+  /**
+   * The conversation's first message, for the title the server writes from it
+   * (MIN-1197). Read once, never stored: the message itself is an event.
+   */
+  firstMessage: z.string().trim().min(1).max(CODE_TITLE_SOURCE_MAX_CHARS).nullish(),
   branch: label(500).nullish(),
   model: label(200).nullish(),
   effort: label(50).nullish(),

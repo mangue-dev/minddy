@@ -334,6 +334,8 @@ const CODE_SESSION_LIST_COLUMNS = ["status", "model", "effort", "issue_id", "pul
  */
 function codeSessionListsMoved({ operation, record, old_record: before }: BroadcastChange): boolean {
   if (operation !== "UPDATE" || !record || !before) return true;
+  // Its title is encrypted: the record only says it changed (MIN-1197).
+  if (record.title_changed === true) return true;
   if (CODE_SESSION_LIST_COLUMNS.some((column) => (record[column] ?? null) !== (before[column] ?? null))) return true;
   const time = (value: unknown) => Date.parse(String(value ?? "")) || 0;
   return record.heartbeat_at !== before.heartbeat_at &&

@@ -1,14 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { getLocale } from "next-intl/server";
 
 import { createCodeSessionSchema, listCodeSessionsSchema } from "@/lib/code-agent/sessions";
 import { getAuthedUser } from "@/lib/server/api-auth";
+import { afterOrNow } from "@/lib/server/after-safe";
 import { codeSessionView, createCodeSession, listCodeSessions } from "@/lib/server/code-sessions/repository";
+import { titleCodeSession, writesOwnCodeTitle } from "@/lib/server/code-sessions/title";
 
 /**
  * Code agent sessions (MIN-1132). GET lists an issue's sessions, with those of
  * its linked pull requests (`?issueId=`), the caller's own pull request and free
  * sessions (`?mine=1`), or the caller's own sessions stored as working on a
- * computer (`?workingOn=<device id>`). POST creates a session for the caller.
+ * computer (`?workingOn=<device id>`). POST creates a session for the caller;
+ * its title is then written from its first message, after the response.
  */
 
 export const runtime = "nodejs";
@@ -36,5 +40,10 @@ export async function POST(request: NextRequest) {
 
   const result = await createCodeSession(auth.user.id, parsed.data);
   if (!result.ok) return NextResponse.json({ error: result.reason }, { status: result.status });
+  const message = parsed.data.firstMessage;
+  if (message && !writesOwnCodeTitle(parsed.data.cli)) {
+    const locale = await getLocale();
+    afterOrNow(() => titleCodeSession({ row: result.row, userId: auth.user.id, message, locale }));
+  }
   return NextResponse.json({ session: await codeSessionView(result.row, auth.user.id) }, { status: 201 });
 }

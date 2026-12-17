@@ -296,7 +296,10 @@ export function AssistantPanel() {
             code={codeActive || code.visible ? {
               active: codeActive,
               onActiveChange: numoAvailable ? setCodeChosen : null,
-              history: code.listed ? (close) => <CodeSessionList state={code} onOpen={close} /> : null,
+              history: code.listed
+                ? (list) => <CodeSessionList state={code} onOpen={list.close} query={list.query}
+                    onVisibleCountChange={list.onVisibleCountChange} />
+                : null,
               onNew: code.canStart && (code.view.kind !== "new" || code.view.pullRequest) ? () => setCodeView({ kind: "new" }) : null,
               pane: codeActive
                 ? <CodeSessionsPane state={code} projectId={activePageContext?.projectId ?? routeProjectId} />

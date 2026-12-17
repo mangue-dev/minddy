@@ -45,6 +45,7 @@ export function CodeSessionRow({ session, project, active = false, onOpen }: {
     <div
       role="button"
       tabIndex={0}
+      data-sidebar-filter-result
       onClick={(event) => {
         // The owner's card renders in a portal: a click in it is not a click on the row.
         if (event.currentTarget.contains(event.target as Node)) onOpen();

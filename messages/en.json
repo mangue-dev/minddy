@@ -540,6 +540,7 @@
     "historyFeatureNumoHomeBrief": "Numo home summary",
     "historyFeatureMergeMessage": "Pull request merge message",
     "historyFeatureAiRouting": "Numo task sorting",
+    "historyFeatureCodeTitle": "Code conversation title",
     "agentsGateTitle": "Numo work is unavailable",
     "agentsGateDescription": "Numo work is not enabled for this account.",
     "notOnPlan": "Your plan doesn't include this feature.",

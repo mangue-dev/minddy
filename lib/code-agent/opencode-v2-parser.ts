@@ -1,6 +1,6 @@
 import type { CodeAgentCapabilities, CodeAgentModel, CodeAgentPermissionMode } from "./capabilities";
 import type { CodeEventInput, CodeTool } from "./events";
-import { asRecord, asString } from "./opencode-parser";
+import { asRecord, asString, openCodeTitle } from "./opencode-parser";
 
 /**
  * Translates the events of OpenCode 2's server (`GET /api/event`, the "v2
@@ -87,6 +87,8 @@ const EDIT_TOOLS = new Set(["edit", "write", "multiedit", "apply_patch", "patch"
 
 export class OpenCodeV2Translator {
   private root: string | null = null;
+  /** The conversation's title last reported, so an unchanged one is not sent again. */
+  private title: string | null = null;
   private permissionMode: string | null = null;
   private mcpServers: string[] = [];
   private readonly texts = new Map<string, OpenText>();
@@ -183,6 +185,9 @@ export class OpenCodeV2Translator {
       case "session.created":
         this.onSession(data);
         break;
+      case "session.renamed":
+        if (data.sessionID === this.root) this.onTitle(data.title);
+        break;
       case "session.execution.started":
         this.onExecutionStarted(asString(data.sessionID));
         break;
@@ -276,11 +281,22 @@ export class OpenCodeV2Translator {
   private onSession(info: Json): void {
     const id = asString(info.sessionID);
     const parent = asString(info.parentID);
-    if (id && id === this.root) this.addRoot(asRecord(info.location).directory);
+    if (id && id === this.root) {
+      this.addRoot(asRecord(info.location).directory);
+      this.onTitle(info.title);
+    }
     if (!id || !parent || id === this.root || !this.inFamily(parent)) return;
     if (this.children.has(id)) return;
     this.children.set(id, { parent, title: asString(info.title), agent: asString(info.agent),
       started: false, finished: false });
+  }
+
+  /** OpenCode names the conversation after its first message: that name becomes the session's title. */
+  private onTitle(value: unknown): void {
+    const title = openCodeTitle(value);
+    if (!title || title === this.title) return;
+    this.title = title;
+    this.out.push({ type: "title", title });
   }
 
   private onExecutionStarted(sessionId: string | undefined): void {

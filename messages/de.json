@@ -540,6 +540,7 @@
     "historyFeatureNumoHomeBrief": "Numos Zusammenfassung der Startseite",
     "historyFeatureMergeMessage": "Merge-Nachricht eines Pull Requests",
     "historyFeatureAiRouting": "Einordnung der Anfrage durch Numo",
+    "historyFeatureCodeTitle": "Titel einer Code-Unterhaltung",
     "agentsGateTitle": "Numo-Arbeit ist nicht verfügbar",
     "agentsGateDescription": "Numo-Arbeit ist für dieses Konto nicht aktiviert.",
     "notOnPlan": "Dein Plan enthält diese Funktion nicht.",

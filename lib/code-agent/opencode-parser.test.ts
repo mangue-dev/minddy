@@ -54,6 +54,13 @@ const ofType = <T extends CodeEventInput["type"]>(events: CodeEventInput[], type
   events.filter((event): event is Extract<CodeEventInput, { type: T }> => event.type === type);
 
 describe("OpenCodeTranslator on recorded sessions", () => {
+  it("reports the title OpenCode gives the conversation once, never its placeholder (MIN-1197)", () => {
+    expect(ofType(replay("approval").events, "title")).toEqual([
+      { type: "title", title: "Adding subtract function to math.js" },
+    ]);
+    expect(ofType(replay("auth-error").events, "title")).toEqual([]);
+  });
+
   it("streams a reply and closes it under the same message id, without echoing the prompt", () => {
     const { events } = replay("simple");
     expect(events[0]).toEqual({ type: "turn_started", turnId: "turn-1", model: "opencode/deepseek-v4.1-flash-free",
