@@ -3321,70 +3321,84 @@
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 122,
+    "line": 125,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 176,
+    "line": 179,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 204,
+    "line": 208,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "pull_request_issues",
-    "line": 206,
+    "line": 210,
+    "storage": false
+  },
+  {
+    "file": "lib/server/code-sessions/repository.ts",
+    "operation": "from",
+    "resource": "code_sessions",
+    "line": 239,
+    "storage": false
+  },
+  {
+    "file": "lib/server/code-sessions/repository.ts",
+    "operation": "from",
+    "resource": "pull_request_issues",
+    "line": 252,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_session_events",
-    "line": 236,
+    "line": 289,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_session_events",
-    "line": 278,
+    "line": 331,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 285,
+    "line": 338,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 310,
+    "line": 368,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 321,
+    "line": 379,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 344,
+    "line": 402,
     "storage": false
   },
   {

@@ -14,6 +14,7 @@ const h = vi.hoisted(() => ({
   fetch: vi.fn(),
   append: vi.fn(async (_id: string, events: unknown[]) => events.length),
   update: vi.fn(),
+  working: vi.fn(async (_deviceId: string) => [] as unknown[]),
   bridge: null as null | Record<string, ReturnType<typeof vi.fn>>,
   userId: "owner",
   listener: null as null | ((message: CodeEventMessage) => void),
@@ -24,6 +25,7 @@ vi.mock("./code-sessions-api", () => ({
   fetchCodeSessionSince: h.fetch,
   appendCodeEventsApi: h.append,
   updateCodeSessionApi: h.update,
+  fetchWorkingCodeSessions: h.working,
 }));
 vi.mock("./auth-context", () => ({ useAuthOptional: () => ({ user: { id: h.userId } }) }));
 vi.mock("./code-agent/use-code-desktop", () => ({ useCodeBridge: () => h.bridge }));
@@ -205,6 +207,65 @@ describe("CodeSessionKeeper", () => {
     ] }));
     const sent = h.append.mock.calls.flatMap(([, events]) => events as CodeEvent[]);
     expect(sent.map((event) => event.seq)).toEqual([3, 4, 6]);
+  });
+
+  describe("a session a past run of the app left working", () => {
+    const orphan: CodeSession = { ...SESSION, status: "running", heartbeatAt: at(30) };
+    const open: CodeEvent[] = [
+      ...saved,
+      { seq: 3, at: at(3), type: "user_message", text: "Again" },
+      { seq: 4, at: at(4), type: "turn_started", turnId: "t2" },
+      { seq: 5, at: at(5), type: "tool_started", toolId: "x", name: "Bash", tool: { kind: "command", command: "sleep 900" } },
+    ];
+    beforeEach(() => {
+      h.working.mockResolvedValue([orphan]);
+      h.fetch.mockResolvedValue({ session: orphan, events: open });
+    });
+
+    it("ends its turn as interrupted when it was last heard from, and goes idle", async () => {
+      h.bridge!.attach.mockResolvedValue(null);
+      await keep();
+      await vi.waitFor(() => expect(h.update).toHaveBeenCalledWith("s1", { status: "idle" }));
+      expect(h.working).toHaveBeenCalledWith("device-1");
+      expect(h.append).toHaveBeenCalledWith("s1", [
+        { type: "turn_finished", seq: 6, at: at(30), turnId: "t2", reason: "interrupted" },
+      ]);
+    });
+
+    it("leaves it alone when the desktop still runs it", async () => {
+      h.bridge!.attach.mockResolvedValue({ running: true, events: [] });
+      await keep();
+      await vi.waitFor(() => expect(h.bridge?.attach).toHaveBeenCalledTimes(2));
+      await act(async () => {});
+      expect(h.append).not.toHaveBeenCalled();
+      expect(h.update).not.toHaveBeenCalled();
+    });
+
+    it("leaves it alone when the desktop does not answer, and tries again later", async () => {
+      vi.useFakeTimers();
+      try {
+        h.bridge!.attach.mockRejectedValue(new Error("No answer"));
+        await keep();
+        await act(() => vi.advanceTimersByTimeAsync(1_000));
+        expect(h.update).not.toHaveBeenCalled();
+        h.bridge!.attach.mockResolvedValue(null);
+        await act(() => vi.advanceTimersByTimeAsync(60_000));
+        expect(h.update).toHaveBeenCalledWith("s1", { status: "idle" });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("closes the open turn before the next message starts the CLI again", async () => {
+      h.working.mockResolvedValue([]);
+      h.bridge!.attach.mockResolvedValue(null);
+      await mount();
+      await act(async () => {
+        await current.send("Continue");
+      });
+      expect(current.events.at(-1)).toMatchObject({ type: "turn_finished", seq: 6, reason: "interrupted" });
+      expect(h.bridge?.start).toHaveBeenCalledWith(expect.objectContaining({ nextSeq: 7 }));
+    });
   });
 
   it("stops a session another account left running", async () => {

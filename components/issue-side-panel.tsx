@@ -3,13 +3,15 @@ import { projectPath, pullRequestHref } from "@/lib/app-urls";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import { useAppTabDeparture } from "@/lib/app-tabs-context";
-import { useIssuePanelTab } from "@/lib/use-issue-panel-tab";
+import { useIssuePanelTab, type IssuePanelTab } from "@/lib/use-issue-panel-tab";
+import { useIssueCodeSessions } from "@/lib/use-issue-code-sessions";
 
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStableCallback } from "@/lib/use-stable-callback";
 import { useGitAvailable } from "@/lib/use-capability";
 import { useQuery } from "@tanstack/react-query";
 import { useAppRouter } from "@/lib/use-app-router";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
@@ -57,7 +59,8 @@ import { useCycleMenuActions } from "@/components/cycle/use-cycle-menu-actions";
 import { useIssuePullRequestQuery } from "@/lib/use-pull-request-queries";
 import { useIssuePrReadiness } from "@/components/issue-pr-context";
 import { TRASH_RETENTION_DAYS } from "@/lib/trash-retention";
-import { issuePromptFor, type IssuePromptInput } from "@/lib/issue-prompt";
+import { RowsSkeleton } from "@/components/loading-skeletons";
+import { buildShortIssuePrompt, issuePromptFor, suggestedBranchName, type IssuePromptInput } from "@/lib/issue-prompt";
 import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
 import {
   loadOneIssuePromptContext,
@@ -128,6 +131,12 @@ import type {
 } from "@/lib/types";
 import { MetaList } from "@/components/ui/meta-list";
 
+// The chat and its event format load with the first conversation shown.
+const IssueCodeSessions = dynamic(() => import("@/components/code-agent/issue-code-sessions"), {
+  ssr: false,
+  loading: () => <RowsSkeleton rows={2} leading="avatar-sm" secondLine className="gap-3 px-6" />,
+});
+
 export function IssueSidePanel({
   issue: liveIssue,
   open: requestedOpen,
@@ -136,6 +145,7 @@ export function IssueSidePanel({
   onDeleted,
   boardData,
   initialTab = "description",
+  initialSession = null,
 }: {
   issue: Issue | null;
   open: boolean;
@@ -147,7 +157,9 @@ export function IssueSidePanel({
   /** The project data a board already holds; the panel reads it otherwise. */
   boardData?: IssuePanelBoardData;
   /** Tab to show when the panel (re)opens on a new issue. */
-  initialTab?: "description" | "plan";
+  initialTab?: IssuePanelTab;
+  /** The code agent conversation a link opens on the Code tab, by id or short code. */
+  initialSession?: string | null;
 }) {
   // Callers close the panel by clearing the issue: keep showing it while the
   // panel slides out, closed (MIN-774).
@@ -162,6 +174,7 @@ export function IssueSidePanel({
   const tField = useTranslations("Field");
   const tCommon = useTranslations("Common");
   const tPlan = useTranslations("Plan");
+  const tCode = useTranslations("CodeAgent");
   const tPr = useTranslations("PullRequests");
   const tTutorials = useTranslations("Tutorials");
   const promptLabel = usePromptActionLabel();
@@ -209,7 +222,13 @@ export function IssueSidePanel({
   // The Relations row's add popover, opened by its button or by R.
   const [relationsOpen, setRelationsOpen] = useState(false);
   useEffect(() => setRelationsOpen(false), [issue?.id, open]);
-  const [tab, setTab] = useIssuePanelTab(issue?.id ?? null, initialTab);
+  const [requestedTab, setTab] = useIssuePanelTab(issue?.id ?? null, initialTab);
+  // The issue's code agent conversations (MIN-1132): the project's own, like
+  // the plan. Without a tab to show, a link to one falls back to the text.
+  const codeSessions = useIssueCodeSessions({
+    issueId: memberIssueId, open, canWrite, requested: initialSession,
+  });
+  const tab = requestedTab === "code" && !codeSessions.visible ? "description" : requestedTab;
   // Remount the description editor when the description is rewritten under it
   // (dictation, or a remote write): while editing it only reads `value` and
   // commits on blur.
@@ -470,6 +489,13 @@ export function IssueSidePanel({
     [promptContext, projectKey, promptDelivery.short],
   );
 
+  // Handing the issue to an agent starts it, as copying its prompt does.
+  const startIssue = useCallback(() => {
+    if (issue && resolvePromptCopyAutoStart(user?.user_metadata) && shouldAutoStartOnPromptCopy(issue.status)) {
+      void onUpdate(issue.id, { status: "in_progress" });
+    }
+  }, [issue, user?.user_metadata, onUpdate]);
+
   const copyPrompt = useCallback(async () => {
     if (!issue) return;
     // MIN-20: copy the prompt starts the ticket (option enabled by default,
@@ -592,7 +618,7 @@ export function IssueSidePanel({
   );
 
   // ⇧C (MIN-803), on the panel or on the issue's card: the comment field.
-  useCommentSurface(open && canComment && issue ? commentTarget("issue", issue.id) : null);
+  useCommentSurface(open && canComment && issue && tab !== "code" ? commentTarget("issue", issue.id) : null);
 
   // Apply a dictated patch: categories go through their own join-table
   // endpoint, everything else is one immediate issue update. Also sync the
@@ -916,6 +942,22 @@ export function IssueSidePanel({
     readOnly,
   });
 
+  const identifier = issueIdentifier(projectKey, issue.number);
+  const codeBranch = suggestedBranchName(identifier, issue.title);
+  const buildIssue = () => {
+    commitDescriptionNow();
+    setTab("code");
+    void codeSessions.build({
+      issueId: issue.id,
+      projectId: issue.project_id,
+      branch: codeBranch,
+      prompt: buildShortIssuePrompt({ identifier }, "implement"),
+      onStarted: startIssue,
+    });
+  };
+  // An open conversation takes the tab's height and scrolls by itself.
+  const codeFillsPanel = tab === "code" && codeSessions.view.kind !== "list";
+
   // The git tutorial does the next step from where the project stands: with a
   // repository linked, the branch name that ties work to this issue; without
   // one, the owner goes and links it, when this instance offers GitHub or
@@ -1000,6 +1042,12 @@ export function IssueSidePanel({
               )}
             </div>
             <div data-mobile-sheet-header-actions className="-mr-1.5 flex items-center gap-0.5">
+              {/* The Code tab carries its own. */}
+              {codeSessions.canStart && tab !== "code" && (
+                <Button type="button" variant="outline" size="sm" className="mr-1" onClick={buildIssue}>
+                  {tCode("build")}
+                </Button>
+              )}
               {menuActions.length > 0 && !guest && (
               <FeatureTutorial
                 id="git-link"
@@ -1047,7 +1095,12 @@ export function IssueSidePanel({
             </div>
           </div>
 
-          <SidePanelBody ref={bodyRef} className="flex flex-col gap-4 pt-0" {...shortcutHandlers} {...fadeScrollProps}>
+          <SidePanelBody
+            ref={bodyRef}
+            className={cn("flex flex-col gap-4 pt-0", codeFillsPanel && "min-h-0 overflow-hidden pb-0")}
+            {...shortcutHandlers}
+            {...fadeScrollProps}
+          >
             <AutoTextarea
               ref={arrowTitle.ref}
               value={title}
@@ -1074,13 +1127,14 @@ export function IssueSidePanel({
 
 
             <Tabs
+              className={cn(codeFillsPanel && "min-h-0 flex-1")}
               value={tab}
               onValueChange={(v) => {
                 // Radix activates a tab on mousedown — BEFORE the browser moves
                 // focus, so the description editor unmounts without its blur
                 // ever firing. Commit what is on screen first.
                 if (v !== tab) commitDescriptionNow();
-                setTab(v as "description" | "plan");
+                setTab(v as IssuePanelTab);
               }}
             >
               <TabsList variant="line" className={cn(TAB_LIST_DENSE, "-translate-x-3")}>
@@ -1110,7 +1164,28 @@ export function IssueSidePanel({
                   </TabsTrigger>
                 </FeatureTutorial>
                 )}
+                {codeSessions.visible && (
+                  <TabsTrigger value="code" className={TAB_TRIGGER_DENSE}>
+                    {tCode("tab")}
+                  </TabsTrigger>
+                )}
               </TabsList>
+
+              {codeSessions.visible && (
+                <TabsContent
+                  value="code"
+                  className={cn("-mx-6", codeFillsPanel ? "mt-2 flex min-h-0 flex-1 flex-col" : "mt-4")}
+                >
+                  <IssueCodeSessions
+                    state={codeSessions}
+                    projectId={issue.project_id}
+                    issueId={issue.id}
+                    branch={codeBranch}
+                    onBuild={buildIssue}
+                    onBuildStarted={startIssue}
+                  />
+                </TabsContent>
+              )}
 
               <TabsContent value="plan" className="mt-4">
                 <IssuePlan
@@ -1433,7 +1508,8 @@ export function IssueSidePanel({
             onSetCategories={(ids) => void onSetCategories(issue.id, ids)}
           />
 
-          {canComment && (
+          {/* The Code tab has its own composer. */}
+          {canComment && tab !== "code" && (
             <SidePanelFooter data-keyboard-dock className="border-t-0 pt-3">
               {/* One column of its own: on the mobile layout the sheet stacks a
                 footer's direct children as actions (reversed, full-width pills),

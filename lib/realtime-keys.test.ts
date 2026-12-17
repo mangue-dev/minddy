@@ -391,11 +391,32 @@ function projectBroadcastTables(): string[] {
 // with the code agent (MIN-721); nothing on the client listens to them.
 const RETIRED_BROADCAST_TABLES = new Set(["agent_runs", "agent_chains"]);
 
-it("refreshes an open code agent conversation when its row moves (MIN-1132)", () => {
-  const record = { id: "77777777-7777-4777-8777-777777777777", project_id: PROJECT, status: "running" };
-  expect(keysForProjectEvent(change("code_sessions", { record }), PROJECT)).toEqual([
-    { key: ["code-session", record.id], refetch: "active" },
-  ]);
+describe("a code agent session's change (MIN-1132)", () => {
+  const before = {
+    id: "77777777-7777-4777-8777-777777777777", issue_id: null, pull_request_id: null, status: "running",
+    model: "opus", effort: "high", updated_at: "2026-12-17T10:00:00Z", heartbeat_at: "2026-12-17T10:00:00Z",
+    archived_at: null,
+  };
+  const keys = (record: Record<string, unknown>, operation: "INSERT" | "UPDATE" = "UPDATE") =>
+    keysForProjectEvent(change("code_sessions", {
+      operation, record: { ...before, project_id: PROJECT, ...record }, old_record: operation === "UPDATE" ? before : null,
+    }), PROJECT).map(({ key }) => key);
+  const conversation = ["code-session", before.id];
+
+  it("refreshes only the open conversation when its owner saves new events", () => {
+    expect(keys({ updated_at: "2026-12-17T10:00:05Z" })).toEqual([conversation]);
+  });
+
+  it("refreshes the lists and the boards when it starts, stops or changes settings", () => {
+    expect(keys({}, "INSERT")).toEqual([conversation, ["code-sessions"]]);
+    expect(keys({ status: "idle" })).toEqual([conversation, ["code-sessions"]]);
+    expect(keys({ effort: "low" })).toEqual([conversation, ["code-sessions"]]);
+  });
+
+  it("refreshes them when the agent is heard from again after a silence", () => {
+    expect(keys({ heartbeat_at: "2026-12-17T10:01:00Z" })).toEqual([conversation]);
+    expect(keys({ heartbeat_at: "2026-12-17T10:40:00Z" })).toEqual([conversation, ["code-sessions"]]);
+  });
 });
 
 describe("every table broadcast on project:{id} has an answer", () => {

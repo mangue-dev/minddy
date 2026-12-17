@@ -8,6 +8,7 @@ import { issuePrQueryKey } from "@/components/issue-pr-context";
 import { pullRequestQueryOptions } from "./pull-request-query";
 import { mentionPreviewKey } from "./use-mention-preview";
 import { codeSessionQueryKey } from "./code-sessions-api";
+import { issueCodeSessionsQueryKey, runningCodeAgentsQueryKey } from "./query-keys";
 
 // The persistence filter decides what goes to disk (MIN-89). A false positive
 // either saturates localStorage with the palette index or restores a stale
@@ -46,6 +47,8 @@ describe("isPersistableKey", () => {
 
   it("keeps a code agent conversation, sealed at rest and read in increments, in memory", () => {
     expect(isPersistableKey(codeSessionQueryKey("s1"))).toBe(false);
+    expect(isPersistableKey(issueCodeSessionsQueryKey("i1"))).toBe(false);
+    expect(isPersistableKey(runningCodeAgentsQueryKey(["p1"]))).toBe(false);
   });
   it("excludes pull requests and their comments", () => {
     expect(isPersistableKey(pullRequestQueryOptions("pr").queryKey)).toBe(false);

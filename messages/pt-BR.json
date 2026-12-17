@@ -3685,6 +3685,17 @@
     "providerLabel": "Provedor"
   },
   "CodeAgent": {
+    "agentWorking": "Agente de {name} em andamento",
+    "agentWaiting": "Agente de {name} aguardando uma resposta",
+    "agentStarting": "Iniciando o agente…",
+    "allConversations": "Todas as conversas",
+    "build": "Build",
+    "listEmpty": "Build inicia um agente neste ticket, em um worktree git próprio.",
+    "listLoadFailed": "Não foi possível carregar as conversas.",
+    "statusFailed": "Falhou",
+    "statusWaiting": "Aguardando uma resposta",
+    "statusWorking": "Em andamento",
+    "tab": "Code",
     "agentOf": "Agente de {name}",
     "approvalAllow": "Permitir",
     "approvalDeny": "Negar",

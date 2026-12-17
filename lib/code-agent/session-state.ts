@@ -138,6 +138,25 @@ export function codeSessionStatusOf(activity: CodeActivity): CodeSessionStatus {
 }
 
 /**
+ * What closes a turn its computer never finished: the app quit, crashed or
+ * lost the page before the end was saved. Null when no turn is open. The turn
+ * ends when the session was last heard from, not when this is noticed.
+ */
+export function interruptedCodeTurn(events: readonly CodeEvent[],
+  heartbeatAt: string | null): CodeEventOf<"turn_finished"> | null {
+  if (!codeActivity(events).turnActive) return null;
+  const list = ordered(events);
+  const opened = list.findLast((event) => event.type === "turn_started" && !event.parent);
+  const last = list.at(-1);
+  if (opened?.type !== "turn_started" || !last) return null;
+  const heard = Math.max(Date.parse(last.at) || 0, Date.parse(heartbeatAt ?? "") || 0);
+  return {
+    type: "turn_finished", seq: last.seq + 1, at: new Date(heard).toISOString(),
+    turnId: opened.turnId, reason: "interrupted",
+  };
+}
+
+/**
  * The calls still working, by the call id the chat gives them, assuming the
  * CLI still runs: a tool started in the running turn (or by a sub-agent that
  * still works) with no result, a sub-agent that has not finished, a running

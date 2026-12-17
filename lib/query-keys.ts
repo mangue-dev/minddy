@@ -59,3 +59,10 @@ export const GLOBAL_BOARD_PREREQUISITE_KEYS = [GLOBAL_BOARD_KEY, GLOBAL_VIEWS_KE
 
 export const sameQueryKey = (a: readonly unknown[], b: readonly unknown[]) =>
   a.length === b.length && a.every((part, index) => part === b[index]);
+
+/** Every list of code agent sessions (MIN-1132), refreshed when a session starts, stops or changes settings. */
+export const CODE_SESSION_LISTS_KEY = ["code-sessions"] as const;
+export const issueCodeSessionsQueryKey = (issueId: string) => ["code-sessions", "issue", issueId] as const;
+/** One project's board, or a global board's projects read in one request. */
+export const runningCodeAgentsQueryKey = (projectIds: readonly string[]) =>
+  ["code-sessions", "running", [...projectIds].sort().join(",")] as const;

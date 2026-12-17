@@ -80,21 +80,32 @@ GRANT SELECT ON public.code_session_events TO authenticated;
 GRANT ALL ON public.code_session_events TO service_role;
 
 -- Members follow sessions through the project topic. The record carries no
--- content: listeners refetch through the API, which decodes it.
+-- content: listeners refetch through the API, which decodes it. An update says
+-- what the row held before, so new events alone, every few seconds while an
+-- agent works, refresh the open conversation and not the boards and lists.
 CREATE FUNCTION public.broadcast_code_session() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE
   v_row public.code_sessions%ROWTYPE := COALESCE(NEW, OLD);
+  v_before jsonb := NULL;
 BEGIN
+  IF TG_OP = 'UPDATE' THEN
+    v_before := pg_catalog.jsonb_build_object(
+      'id', OLD.id, 'issue_id', OLD.issue_id, 'pull_request_id', OLD.pull_request_id,
+      'status', OLD.status, 'model', OLD.model, 'effort', OLD.effort,
+      'updated_at', OLD.updated_at, 'heartbeat_at', OLD.heartbeat_at, 'archived_at', OLD.archived_at
+    );
+  END IF;
   PERFORM realtime.send(pg_catalog.jsonb_build_object(
     'operation', TG_OP, 'table', TG_TABLE_NAME, 'schema', 'public',
     'record', pg_catalog.jsonb_build_object(
       'id', v_row.id, 'project_id', v_row.project_id, 'issue_id', v_row.issue_id,
       'user_id', v_row.user_id, 'pull_request_id', v_row.pull_request_id,
-      'status', v_row.status, 'updated_at', v_row.updated_at,
+      'status', v_row.status, 'model', v_row.model, 'effort', v_row.effort,
+      'updated_at', v_row.updated_at, 'heartbeat_at', v_row.heartbeat_at,
       'archived_at', v_row.archived_at
     ),
-    'old_record', NULL
+    'old_record', v_before
   ), TG_OP, 'project:' || v_row.project_id, true);
   RETURN NULL;
 EXCEPTION WHEN OTHERS THEN

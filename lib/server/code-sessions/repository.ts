@@ -7,10 +7,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { isShortCode, isUuid, shortCodeRange } from "@/lib/app-urls";
 import { isCodeAgentCli } from "@/lib/code-agent/capabilities";
 import { codeEventSchema, type CodeEvent } from "@/lib/code-agent/events";
+import { CODE_AGENT_FRESH_MS, type CodeWorkingStatus, type RunningCodeAgent } from "@/lib/code-agent/running-agents";
 import {
   CODE_EVENT_READ_LIMIT,
   type CodeSession, type CodeSessionOrigin, type CodeSessionStatus, type CreateCodeSessionInput,
-  type UpdateCodeSessionInput,
+  type ListCodeSessionsQuery, type UpdateCodeSessionInput,
 } from "@/lib/code-agent/sessions";
 import { displayName } from "@/lib/display-name";
 import { findPullRequestsWithProjects } from "@/lib/server/agent/pull-requests";
@@ -68,7 +69,9 @@ function service(): SupabaseClient {
   return getServiceClient();
 }
 
-async function ownersOf(rows: readonly CodeSessionRow[]) {
+const WORKING_STATUSES: readonly CodeWorkingStatus[] = ["running", "waiting_input"];
+
+async function ownersOf(rows: readonly Pick<CodeSessionRow, "user_id">[]) {
   const ids = [...new Set(rows.map((row) => row.user_id))];
   const client = service();
   const [users, avatars] = await Promise.all([fetchAuthUsersById(client, ids), fetchAvatarSeeds(client, ids)]);
@@ -194,12 +197,13 @@ export async function createCodeSession(actorId: string,
 }
 
 /**
- * Sessions of an issue, with those of the pull requests linked to it, or the
- * caller's own pull request and free sessions across projects. Only sessions
+ * Sessions of an issue, with those of the pull requests linked to it; the
+ * caller's own pull request and free sessions across projects; or the
+ * caller's own sessions stored as working on one computer. Only sessions
  * whose project the caller can still read are returned.
  */
 export async function listCodeSessions(actorId: string,
-  scope: { issueId: string } | { mine: true }): Promise<CodeSession[]> {
+  scope: ListCodeSessionsQuery): Promise<CodeSession[]> {
   const client = service();
   let query = client.from("code_sessions").select(SESSION_COLUMNS).is("archived_at", null);
   if ("issueId" in scope) {
@@ -210,6 +214,8 @@ export async function listCodeSessions(actorId: string,
     query = pullRequestIds.length
       ? query.or(`issue_id.eq.${scope.issueId},pull_request_id.in.(${pullRequestIds.join(",")})`)
       : query.eq("issue_id", scope.issueId);
+  } else if ("workingOn" in scope) {
+    query = query.eq("user_id", actorId).eq("device_id", scope.workingOn).in("status", WORKING_STATUSES);
   } else {
     query = query.eq("user_id", actorId).in("origin", ["pull_request", "free"]);
   }
@@ -218,6 +224,53 @@ export async function listCodeSessions(actorId: string,
   const rows = (data ?? []) as unknown as CodeSessionRow[];
   const readable = await accessibleProjectIds(actorId, [...new Set(rows.map((row) => row.project_id))]);
   return toViews(rows.filter((row) => readable.has(row.project_id)), actorId);
+}
+
+/**
+ * The agents at work in these projects, each with the issues it works on: its
+ * own, or those its pull request is linked to. A session its computer stopped
+ * reporting is left out. Nothing sealed is read.
+ */
+export async function listRunningCodeAgents(actorId: string,
+  projectIds: readonly string[]): Promise<RunningCodeAgent[]> {
+  const readable = [...await accessibleProjectIds(actorId, [...new Set(projectIds)])];
+  if (readable.length === 0) return [];
+  const client = service();
+  const { data, error } = await client.from("code_sessions")
+    .select("id, user_id, issue_id, pull_request_id, cli, model, effort, status")
+    .is("archived_at", null).in("project_id", readable).in("status", WORKING_STATUSES)
+    .gte("heartbeat_at", new Date(Date.now() - CODE_AGENT_FRESH_MS).toISOString())
+    .order("created_at", { ascending: true }).limit(CODE_SESSION_LIST_LIMIT);
+  if (error) throw new Error("Unable to list running code agents");
+  const rows = (data ?? []) as unknown as Array<Pick<CodeSessionRow,
+    "id" | "user_id" | "issue_id" | "pull_request_id" | "cli" | "model" | "effort" | "status">>;
+  if (rows.length === 0) return [];
+
+  const linked = new Map<string, string[]>();
+  const pullRequestIds = [...new Set(rows.flatMap((row) => (row.pull_request_id ? [row.pull_request_id] : [])))];
+  if (pullRequestIds.length > 0) {
+    const { data: links, error: linkError } = await client.from("pull_request_issues")
+      .select("pull_request_id, issue_id").in("pull_request_id", pullRequestIds);
+    if (linkError) throw new Error("Unable to read the pull requests' issues");
+    for (const link of links ?? []) {
+      const held = linked.get(link.pull_request_id as string);
+      if (held) held.push(link.issue_id as string);
+      else linked.set(link.pull_request_id as string, [link.issue_id as string]);
+    }
+  }
+
+  const owners = await ownersOf(rows);
+  return rows.flatMap((row): RunningCodeAgent[] => {
+    const issueIds = [...new Set([
+      ...(row.issue_id ? [row.issue_id] : []),
+      ...(row.pull_request_id ? linked.get(row.pull_request_id) ?? [] : []),
+    ])];
+    if (issueIds.length === 0 || !isCodeAgentCli(row.cli)) return [];
+    return [{
+      sessionId: row.id, issueIds, status: row.status as CodeWorkingStatus, cli: row.cli,
+      model: row.model, effort: row.effort, owner: owners.get(row.user_id)!,
+    }];
+  });
 }
 
 /**
@@ -289,10 +342,15 @@ export async function appendCodeEvents(row: Pick<CodeSessionRow, "id" | "project
   return added;
 }
 
-/** Applies an owner's update. A heartbeat alone does not move `updated_at`. */
-export async function updateCodeSession(row: Pick<CodeSessionRow, "id" | "project_id">,
+/**
+ * Applies an owner's update. A heartbeat alone does not move `updated_at`,
+ * so it is not broadcast, except the first one after a silence (a computer
+ * that slept mid-turn): boards had stopped showing the agent.
+ */
+export async function updateCodeSession(row: Pick<CodeSessionRow, "id" | "project_id" | "heartbeat_at">,
   patch: UpdateCodeSessionInput): Promise<CodeSessionRow> {
   const now = new Date().toISOString();
+  const silent = !row.heartbeat_at || Date.parse(now) - Date.parse(row.heartbeat_at) >= CODE_AGENT_FRESH_MS;
   const changes: Record<string, unknown> = {};
   if (patch.status !== undefined) changes.status = patch.status;
   if (patch.cliVersion !== undefined) changes.cli_version = patch.cliVersion;
@@ -304,7 +362,7 @@ export async function updateCodeSession(row: Pick<CodeSessionRow, "id" | "projec
   if (patch.branch !== undefined) content.branch = patch.branch;
   if (patch.nativeSessionId !== undefined) content.native_session_id = patch.nativeSessionId;
   Object.assign(changes, await encodeCodeSessionFields(row.id, row.project_id, content));
-  if (Object.keys(changes).length > 0) changes.updated_at = now;
+  if (Object.keys(changes).length > 0 || (patch.heartbeat && silent)) changes.updated_at = now;
   if (patch.heartbeat) changes.heartbeat_at = now;
 
   const { data, error } = await service().from("code_sessions").update(changes)

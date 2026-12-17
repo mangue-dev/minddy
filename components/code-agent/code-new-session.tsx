@@ -8,23 +8,18 @@ import { RowsSkeleton } from "@/components/loading-skeletons";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { CODE_AGENT_CLI_LABELS, type CodeAgentCapabilities, type CodeAgentCli } from "@/lib/code-agent/capabilities";
-import { defaultCodeCli, readCodeCliPreference, writeCodeCliPreference } from "@/lib/code-agent/cli-preference";
+import { defaultCodeCli, readCodeCliPreference } from "@/lib/code-agent/cli-preference";
 import type { CodeStartFailure } from "@/lib/code-agent/desktop";
 import type { CodeSessionOrigin } from "@/lib/code-agent/sessions";
+import { startCodeSession } from "@/lib/code-agent/start-session";
 import { useCodeClis, useCodeRepo } from "@/lib/code-agent/use-code-desktop";
-import { codeWorkspaceRequest } from "@/lib/code-agent/workspace-request";
-import { createCodeSessionApi, deleteCodeSessionApi } from "@/lib/code-sessions-api";
 import { cn } from "@/lib/utils";
 import { CodeModelPicker } from "./code-model-picker";
 import { CODE_AGENTS_SETTINGS_HREF, CodeStartProblem } from "./code-start-problem";
 
-const TITLE_MAX = 200;
-
-/** A conversation's title: the first line of its first message. */
-function titleOf(text: string): string | null {
-  const line = text.trim().split("\n")[0]?.trim() ?? "";
-  if (!line) return null;
-  return line.length > TITLE_MAX ? `${line.slice(0, TITLE_MAX - 1)}…` : line;
+export interface CodeStartProblemState {
+  reason: CodeStartFailure;
+  message?: string;
 }
 
 /**
@@ -46,6 +41,7 @@ export function CodeNewSession({
   branch = null,
   fromFork = false,
   initialMessage,
+  initialProblem = null,
   onStarted,
   className,
 }: {
@@ -58,6 +54,8 @@ export function CodeNewSession({
   /** The pull request's head is in a fork. */
   fromFork?: boolean;
   initialMessage?: string;
+  /** Why a start the entry point tried on its own did not work. */
+  initialProblem?: CodeStartProblemState | null;
   onStarted: (sessionId: string) => void;
   className?: string;
 }) {
@@ -67,7 +65,7 @@ export function CodeNewSession({
   const [cli, setCli] = useState<CodeAgentCli | null>(null);
   const [capabilities, setCapabilities] = useState<CodeAgentCapabilities | null>(null);
   const [choice, setChoice] = useState<{ model: string | null; effort: string | null }>({ model: null, effort: null });
-  const [problem, setProblem] = useState<{ reason: CodeStartFailure; message?: string } | null>(null);
+  const [problem, setProblem] = useState<CodeStartProblemState | null>(initialProblem);
   const [starting, setStarting] = useState(false);
   const inputRef = useRef<ChatInputHandle>(null);
 
@@ -114,44 +112,17 @@ export function CodeNewSession({
     if (!message || starting) return false;
     setStarting(true);
     setProblem(null);
-    let created: string | null = null;
-    /** The message never reached the CLI: the empty conversation goes away with no trace. */
-    const fail = (reason: CodeStartFailure, detail?: string) => {
-      if (created) {
-        void bridge.close(created).catch(() => {});
-        void deleteCodeSessionApi(created).catch(() => {});
-      }
-      setProblem({ reason, ...(detail ? { message: detail } : {}) });
-      return false;
-    };
-    try {
-      const deviceId = await bridge.deviceId();
-      if (!deviceId) return fail("unsupported");
-      const session = await createCodeSessionApi({
-        projectId, origin, issueId, pullRequestId, cli, deviceId,
-        cliVersion: selected?.version ?? null,
-        title: titleOf(message),
-        model: choice.model,
-        effort: choice.effort,
-      });
-      created = session.id;
-      const result = await bridge.start({
-        sessionId: session.id, projectId, cli, model: choice.model, effort: choice.effort, resumeId: null, nextSeq: 0,
-        workspace: codeWorkspaceRequest(session, { branch, fromFork }),
-      });
-      if (!result.ok) return fail(result.reason, result.message);
-      if (!(await bridge.send({ sessionId: session.id, text: message, model: choice.model, effort: choice.effort }))) {
-        return fail("failed");
-      }
-      created = null;
-      writeCodeCliPreference(cli);
-      onStarted(session.id);
-      return true;
-    } catch (error) {
-      return fail("failed", error instanceof Error ? error.message : String(error));
-    } finally {
-      setStarting(false);
-    }
+    const result = await startCodeSession(bridge, {
+      projectId, origin, issueId, pullRequestId, branch, fromFork, cli,
+      cliVersion: selected?.version ?? null,
+      model: choice.model,
+      effort: choice.effort,
+      message,
+    });
+    setStarting(false);
+    if (result.ok) onStarted(result.sessionId);
+    else setProblem({ reason: result.reason, ...(result.message ? { message: result.message } : {}) });
+    return result.ok;
   };
 
   return (

@@ -343,6 +343,8 @@ export interface IssueCardFaceSlots {
   parent?: ReactNode;
   relations?: ReactNode;
   commentFollowUp?: ReactNode;
+  /** The code agents at work on the issue, before its activity. */
+  agents?: ReactNode;
   /** The pull request (with its readiness) or the plan's progress. */
   activity?: ReactNode;
   assignee?: ReactNode;
@@ -492,6 +494,7 @@ export function IssueCardFace({
         </span>
         <span className="flex shrink-0 items-center gap-1.5">
           {commentFollowUp && (slots?.commentFollowUp ?? <IssueCardCommentFollowUp followUp={commentFollowUp} />)}
+          {slots?.agents}
           {/* An actionable PR takes the place of plan progress. */}
           {slots?.activity ??
             (pr && isPrWorthShowing(pr) ? (

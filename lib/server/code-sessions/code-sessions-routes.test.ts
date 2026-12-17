@@ -145,6 +145,7 @@ vi.mock("@/lib/server/agent/pull-requests", () => ({
 }));
 
 const listRoute = await import("@/app/api/code-sessions/route");
+const runningRoute = await import("@/app/api/code-sessions/running/route");
 const sessionRoute = await import("@/app/api/code-sessions/[id]/route");
 const eventsRoute = await import("@/app/api/code-sessions/[id]/events/route");
 
@@ -316,6 +317,60 @@ describe("code session routes", () => {
 
     const ownerMine = await as<{ sessions: Array<{ id: string }> }>(OWNER, () => listRoute.GET(request("/api/code-sessions?mine=1")));
     expect(ownerMine.body.sessions).toEqual([]);
+  });
+
+  it("shows the agents at work on the issues of the caller's projects, until their computer goes silent", async () => {
+    state.db.tables.pull_request_issues.push({ issue_id: OTHER_ISSUE, pull_request_id: PULL_REQUEST });
+    const start = async (actor: string, input: Record<string, unknown>, status: string) => {
+      const id = (await createSession(actor, { model: "opus", effort: "high", ...input })).body.session.id;
+      await as(actor, () => sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", { status, heartbeat: true }), context(id)));
+      return id;
+    };
+    const onIssue = await start(OWNER, { origin: "issue", issueId: ISSUE }, "running");
+    const onPullRequest = await start(MEMBER, { origin: "pull_request", pullRequestId: PULL_REQUEST }, "waiting_input");
+    await start(MEMBER, { origin: "issue", issueId: ISSUE }, "idle");
+    await start(MEMBER, { origin: "free" }, "running");
+    await start(OWNER, { origin: "free", projectId: OTHER_PROJECT }, "running");
+
+    type Running = { agents: Array<Record<string, unknown> & { sessionId: string }> };
+    const running = (actor: string, ...projectIds: string[]) => as<Running>(actor, () =>
+      runningRoute.GET(request(`/api/code-sessions/running?${projectIds.map((id) => `projectId=${id}`).join("&")}`)));
+    const { body } = await running(READER, PROJECT, OTHER_PROJECT);
+    expect(body.agents).toHaveLength(2);
+    expect(body.agents.find((agent) => agent.sessionId === onIssue)).toEqual({
+      sessionId: onIssue, issueIds: [ISSUE], status: "running", cli: "claude", model: "opus", effort: "high",
+      owner: { id: OWNER, name: "Name 1", avatarSeed: "seed-1" },
+    });
+    expect(body.agents.find((agent) => agent.sessionId === onPullRequest))
+      .toMatchObject({ issueIds: [OTHER_ISSUE], status: "waiting_input", owner: { id: MEMBER } });
+    expect((await running(STRANGER, PROJECT)).body.agents).toEqual([]);
+    expect((await running(OWNER)).status).toBe(400);
+
+    const stored = state.db.tables.code_sessions.find((row) => row.id === onIssue)!;
+    stored.heartbeat_at = new Date(Date.now() - 6 * 60_000).toISOString();
+    expect((await running(READER, PROJECT)).body.agents.map((agent) => agent.sessionId)).toEqual([onPullRequest]);
+
+    // The computer wakes up: its heartbeat moves the row, so boards hear of it.
+    stored.updated_at = "2026-12-17T10:00:00.000Z";
+    const beat = () => as(OWNER, () =>
+      sessionRoute.PATCH(request(`/api/code-sessions/${onIssue}`, "PATCH", { heartbeat: true }), context(onIssue)));
+    await beat();
+    const woken = stored.updated_at;
+    expect(woken).not.toBe("2026-12-17T10:00:00.000Z");
+    await beat();
+    expect(stored.updated_at).toBe(woken);
+    expect((await running(READER, PROJECT)).body.agents).toHaveLength(2);
+  });
+
+  it("lists what a computer left working, to its owner only", async () => {
+    const id = (await createSession(OWNER, { origin: "issue", issueId: ISSUE })).body.session.id;
+    await createSession(OWNER, { origin: "free" });
+    await as(OWNER, () => sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", { status: "waiting_input" }), context(id)));
+    const working = async (actor: string, device: string) => (await as<{ sessions: Array<{ id: string }> }>(actor, () =>
+      listRoute.GET(request(`/api/code-sessions?workingOn=${device}`)))).body.sessions.map((session) => session.id);
+    expect(await working(OWNER, DEVICE)).toEqual([id]);
+    expect(await working(OWNER, "eeeeeeee-0000-4000-8000-000000000002")).toEqual([]);
+    expect(await working(MEMBER, DEVICE)).toEqual([]);
   });
 
   it("drops a deleted session from every list and read", async () => {

@@ -729,6 +729,7 @@ function ProjectBoard() {
           onOpenChange={panel.onOpenChange}
           onOpenIssue={panel.openIssueById}
           initialTab={panel.tab}
+          initialSession={panel.session}
         />
       ) : null}
 

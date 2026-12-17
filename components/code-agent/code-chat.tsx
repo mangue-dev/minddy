@@ -26,13 +26,13 @@ import {
   type CodeFileChange, type CodeSubagentView, type CodeTurnSummary,
 } from "@/lib/code-agent/to-assistant-messages";
 import { buildToolCallResultsFromMessages, toolCallItemsOf, type ToolCallResult } from "@/lib/tool-call-view";
+import { codeEffortLabel } from "@/lib/reasoning-labels";
 import { useCodeSession } from "@/lib/use-code-session";
 import type { WorkEvent } from "@/lib/work-event-groups";
 import { cn } from "@/lib/utils";
 import { CodeApprovalCard } from "./code-approval-card";
 import { CodeFileChanges } from "./code-file-changes";
 import { CodeErrorMessage, isCodeError } from "./code-messages";
-import { codeEffortLabel } from "./code-model-picker";
 import { CodeSessionMeta } from "./code-session-meta";
 import { CodeStartProblem } from "./code-start-problem";
 import { CodeThreadProvider, type CodeThread } from "./code-thread-context";
@@ -105,7 +105,12 @@ function changedFiles(turns: readonly CodeTurnSummary[]): CodeFileChange[] {
  * takes the composer's place. Its owner writes and stops it from the
  * computer that runs it; everyone else reads along.
  */
-export function CodeChat({ sessionId, className }: { sessionId: string; className?: string }) {
+export function CodeChat({ sessionId, headerStart, className }: {
+  sessionId: string;
+  /** What leads back to where the conversation was opened from. */
+  headerStart?: ReactNode;
+  className?: string;
+}) {
   const t = useTranslations("CodeAgent");
   const tAgent = useTranslations("Agent");
   const userId = useAuthOptional()?.user?.id ?? null;
@@ -176,10 +181,20 @@ export function CodeChat({ sessionId, className }: { sessionId: string; classNam
   }, [controller]);
 
   if (controller.error && !session) {
-    return <div className={cn("p-4", className)}><CodeErrorMessage text={t("loadFailed")} /></div>;
+    return (
+      <div className={cn("flex flex-col items-start gap-3 p-4", className)}>
+        {headerStart}
+        <CodeErrorMessage text={t("loadFailed")} />
+      </div>
+    );
   }
   if (!session) {
-    return <div className={cn("p-4", className)}><TextLinesSkeleton lines={5} /></div>;
+    return (
+      <div className={cn("flex flex-col gap-3 p-4", className)}>
+        {headerStart}
+        <TextLinesSkeleton lines={5} />
+      </div>
+    );
   }
 
   const cliName = CODE_AGENT_CLI_LABELS[session.cli];
@@ -318,6 +333,7 @@ export function CodeChat({ sessionId, className }: { sessionId: string; classNam
   return (
     <div className={cn("flex h-full min-h-0 flex-col", className)}>
       <div className="flex shrink-0 items-start gap-2 border-b border-border px-4 py-3">
+        {headerStart}
         <div className="min-w-0 flex-1">
           <CodeSessionMeta
             session={session}

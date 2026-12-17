@@ -135,6 +135,9 @@ import {
 } from "@/components/issue-card-face";
 import { useIssueCardRichSlots } from "@/components/issue-card-rich-slots";
 import { useShare } from "@/lib/share-context";
+import type { RunningCodeAgent } from "@/lib/code-agent/running-agents";
+import { RunningAgentsBadge } from "@/components/code-agent/running-agents-badge";
+import { useRunningAgents } from "@/components/code-agent/running-agents-context";
 
 import {
   Tooltip,
@@ -403,6 +406,7 @@ export const IssueCardBody = memo(function IssueCardBody({
   menuOpen,
   pr,
   prReadiness,
+  agents,
   onOpenPr,
   onOpenObjective,
   onEditObjective,
@@ -449,6 +453,9 @@ export const IssueCardBody = memo(function IssueCardBody({
   /** Merge readiness of a live PR, shown next to its number like the Code
       review rows; absent on surfaces without the board's PR provider. */
   prReadiness?: IssuePrReadiness | null;
+  /** The code agents at work on the issue (MIN-1132), every member's; absent
+      on surfaces that do not read them. */
+  agents?: readonly RunningCodeAgent[];
   /** Opens the pull request review (clicking the “PR available” chip). */
   onOpenPr?: () => void;
   /** Comments written since the ticket's MCP agent last commented (MIN-801);
@@ -548,6 +555,7 @@ export const IssueCardBody = memo(function IssueCardBody({
         commentFollowUp: commentFollowUp && (
           <CommentFollowUpPick followUp={commentFollowUp} onCopy={onCopyCommentsPrompt} />
         ),
+        agents: agents && agents.length > 0 ? <RunningAgentsBadge agents={agents} /> : null,
         // An actionable PR takes the place of plan progress.
         activity: pr && isPrWorthShowing(pr) ? (
           <span className="flex items-center gap-0.5">
@@ -694,6 +702,7 @@ const IssueCardContent = memo(function IssueCardContent({
   // One issue-scoped subscription drives the pull request chip.
   const pr = useIssuePr(issue.id);
   const prReadiness = useIssuePrReadiness(issue.id);
+  const agents = useRunningAgents(issue.id);
   // One project-scoped request flags the tickets whose MCP agent has new
   // comments to answer (MIN-801); each card selects its own entry.
   // A share guest has no agent follow-ups to read (MIN-1060).
@@ -1210,6 +1219,7 @@ const IssueCardContent = memo(function IssueCardContent({
             onOpenPlan={openPlan}
             pr={pr}
             prReadiness={prReadiness}
+            agents={agents}
             onOpenPr={openPr}
             commentFollowUp={commentFollowUp}
             onCopyCommentsPrompt={copyCommentsPromptStable}

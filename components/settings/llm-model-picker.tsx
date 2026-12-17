@@ -22,18 +22,7 @@ import { conversationReasoningLevels } from "@/lib/conversation-settings";
 import { formatModelName } from "@/lib/model-display";
 import { catalogModelReasoning } from "@/lib/model-reasoning-rules";
 import { useAgentModelsQuery, useReasoningLevelsFor, type AgentModelsScope } from "@/lib/use-agent-models-query";
-import type { MessageKey } from "@/lib/i18n-keys";
-
-/** The catalog label of each reasoning level. */
-export const REASONING_LABEL_KEYS: Record<ReasoningLevel, MessageKey<"Agent">> = {
-  off: "reasoningOff",
-  minimal: "reasoningMinimal",
-  low: "reasoningLow",
-  medium: "reasoningMedium",
-  high: "reasoningHigh",
-  xhigh: "reasoningXhigh",
-  max: "reasoningMax",
-};
+import { REASONING_LABEL_KEYS } from "@/lib/reasoning-labels";
 
 export type LlmChoice = { model: string | null; reasoningLevel: ReasoningLevel | null };
 

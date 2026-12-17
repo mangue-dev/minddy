@@ -698,6 +698,21 @@
       ],
       "functionReferences": []
     },
+    "broadcast_code_session()": {
+      "sha256": "56990eca83e75e60d474bb5c855c28e42d8026c3505c60c3662522aa76a3fcc4",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "code_sessions"
+      ],
+      "protectedRelations": [
+        "code_sessions"
+      ],
+      "functionReferences": []
+    },
     "broadcast_event_scoped()": {
       "sha256": "727bd9c40c302a523a829f811c3aec06924239cfdb7114401ace304132141f60",
       "securityDefiner": true,
@@ -904,7 +919,7 @@
       "functionReferences": []
     },
     "validate_page_database()": {
-      "sha256": "f83e7ced4a857f6cbdf94eb31b5612177b12224b883b7d63a152bf783ad6be18",
+      "sha256": "92f3e450bb788fbfd98285f9211746b23db4b93d9e45330c7e3540d979e40de9",
       "securityDefiner": false,
       "configuration": [
         "search_path=\"\""
@@ -3247,6 +3262,22 @@
         "realtime_topic_project_ids"
       ]
     },
+    "account_storage_limit_bytes(uuid)": {
+      "sha256": "9103ecf24c77ecd227d7db5559d05892f6a047a7e7d96b62de96a00047483b42",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "plan_storage_quotas",
+        "instance_storage_policy"
+      ],
+      "protectedRelations": [],
+      "functionReferences": [
+        "effective_plan_id"
+      ]
+    },
     "activate_forge_default_branches()": {
       "sha256": "f67ad080b06281228878e82c4e7f137ce762c10c673834d042910a1b584e4007",
       "securityDefiner": true,
@@ -4500,14 +4531,18 @@
       ]
     },
     "convert_database_cell(jsonb,text,jsonb)": {
-      "sha256": "3f5c8ad9c6c7073943019ace2aa75ec1120bd6ccdc6272f4e752b833b8df443b",
+      "sha256": "534e41e8487f92a6ec12aa588408327fc9c35f5ddaa8c1992ffe9cd9ebbd26f0",
       "securityDefiner": false,
       "configuration": [
         "search_path=\"\""
       ],
       "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [],
-      "protectedRelations": [],
+      "relations": [
+        "pages"
+      ],
+      "protectedRelations": [
+        "pages"
+      ],
       "functionReferences": []
     },
     "delete_category_guarded(uuid,uuid,uuid)": {
@@ -6642,7 +6677,7 @@
       "functionReferences": []
     },
     "convert_page_database_guarded(uuid,uuid,uuid,jsonb,uuid)": {
-      "sha256": "fd183033ca118821bbb9802ddaebe742465ac04350ea26aa59e5e2e0cdf2698d",
+      "sha256": "fad88b8c3422b12ab4aff7078369ea160ee3a771caffe432e6eb1b57245d4be9",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -8220,22 +8255,6 @@
         "github_issue_comment_syncs"
       ],
       "functionReferences": []
-    },
-    "account_storage_limit_bytes(uuid)": {
-      "sha256": "9103ecf24c77ecd227d7db5559d05892f6a047a7e7d96b62de96a00047483b42",
-      "securityDefiner": true,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [
-        "plan_storage_quotas",
-        "instance_storage_policy"
-      ],
-      "protectedRelations": [],
-      "functionReferences": [
-        "effective_plan_id"
-      ]
     }
   },
   "triggers": {
@@ -8470,6 +8489,10 @@
     "attachments.attachment_metadata_guard": {
       "function": "guard_attachment_metadata()",
       "definition": "CREATE TRIGGER attachment_metadata_guard BEFORE INSERT OR UPDATE ON attachments FOR EACH ROW EXECUTE FUNCTION guard_attachment_metadata()"
+    },
+    "code_sessions.code_sessions_broadcast": {
+      "function": "broadcast_code_session()",
+      "definition": "CREATE TRIGGER code_sessions_broadcast AFTER INSERT OR DELETE OR UPDATE OF status, model, effort, permission_mode, branch, title, issue_id, pull_request_id, updated_at, archived_at ON code_sessions FOR EACH ROW EXECUTE FUNCTION broadcast_code_session()"
     },
     "comments.comments_guard_client_update": {
       "function": "guard_comment_client_update()",

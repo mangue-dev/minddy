@@ -8,18 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from "@/components/ui/responsive-popover";
 import { Slider } from "@/components/ui/slider";
-import { REASONING_LABEL_KEYS } from "@/components/settings/llm-model-picker";
-import { isReasoningLevel } from "@/lib/agent-reasoning";
 import { codeModelLabel, type CodeAgentCapabilities, type CodeAgentModel } from "@/lib/code-agent/capabilities";
 import { codeEffortFor, codeModelOf, groupCodeModels } from "@/lib/code-agent/model-options";
+import { codeEffortLabel } from "@/lib/reasoning-labels";
 import { cn } from "@/lib/utils";
-
-type AgentTranslate = ReturnType<typeof useTranslations<"Agent">>;
-
-/** A thinking level in the interface's words when it is a known one, else as the CLI names it. */
-export function codeEffortLabel(effort: string, t: AgentTranslate): string {
-  return isReasoningLevel(effort) ? t(REASONING_LABEL_KEYS[effort]) : effort;
-}
 
 /**
  * The model and thinking level of a code agent session (MIN-1132), from the

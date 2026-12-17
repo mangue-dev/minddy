@@ -10,7 +10,8 @@ import { UserAvatar } from "@/components/user-avatar";
 import { pullRequestHref } from "@/lib/app-urls";
 import { CODE_AGENT_CLI_LABELS, codeModelLabel, type CodeAgentCapabilities } from "@/lib/code-agent/capabilities";
 import type { CodeSession } from "@/lib/code-agent/sessions";
-import { codeEffortLabel, CodeModelPicker } from "./code-model-picker";
+import { codeEffortLabel } from "@/lib/reasoning-labels";
+import { CodeModelPicker } from "./code-model-picker";
 
 /**
  * A code agent session's parameters (MIN-1132), the same for every member:
@@ -55,8 +56,8 @@ export function CodeSessionMeta({
           editable || !session.effort ? null : codeEffortLabel(session.effort, tAgent),
           session.permissionMode ? t("permissionMode", { mode: session.permissionMode }) : null,
           session.branch ? (
-            <span className="inline-flex min-w-0 items-center gap-1">
-              <HugeiconsIcon icon={GitBranchIcon} className="size-3 shrink-0" aria-hidden />
+            <span className="inline-flex min-w-0 items-baseline gap-1">
+              <HugeiconsIcon icon={GitBranchIcon} className="size-3 shrink-0 self-center" aria-hidden />
               <TruncatedText text={session.branch} className="max-w-48 truncate font-mono" />
             </span>
           ) : null,
@@ -64,9 +65,9 @@ export function CodeSessionMeta({
           session.pullRequestId ? (
             <Link
               href={pullRequestHref(session.pullRequestId)}
-              className="inline-flex items-center gap-1 underline-offset-4 hover:text-foreground hover:underline"
+              className="inline-flex items-baseline gap-1 underline-offset-4 hover:text-foreground hover:underline"
             >
-              <HugeiconsIcon icon={GitPullRequestIcon} className="size-3 shrink-0" aria-hidden />
+              <HugeiconsIcon icon={GitPullRequestIcon} className="size-3 shrink-0 self-center" aria-hidden />
               {t("pullRequest")}
             </Link>
           ) : null,

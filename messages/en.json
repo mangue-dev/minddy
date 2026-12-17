@@ -3685,6 +3685,17 @@
     "providerLabel": "Provider"
   },
   "CodeAgent": {
+    "agentWorking": "{name}'s agent is working",
+    "agentWaiting": "{name}'s agent is waiting for an answer",
+    "agentStarting": "Starting the agent…",
+    "allConversations": "All conversations",
+    "build": "Build",
+    "listEmpty": "Build starts an agent on this issue, in its own git worktree.",
+    "listLoadFailed": "Couldn't load the conversations.",
+    "statusFailed": "Failed",
+    "statusWaiting": "Waiting for an answer",
+    "statusWorking": "Working",
+    "tab": "Code",
     "agentOf": "{name}'s agent",
     "approvalAllow": "Allow",
     "approvalDeny": "Deny",

@@ -182,6 +182,10 @@ the device that started it, and is read-only everywhere else.
 The main process runs the sessions and the page records them. The page lists
 the running ones through `minddy:code:live` when it loads, and a recorder
 mounted with the app saves their events even when no conversation is open.
+While a turn runs or waits for an answer the recorder stamps the session's
+heartbeat every minute; one silent for five minutes no longer shows as working.
+When the app starts, each session stored as working on this computer that the
+main process does not hold goes idle, and its open turn ends as `interrupted`.
 Quitting the app, signing out and selecting another server stop the CLIs.
 
 Each session gets minddy's MCP server without any setup. The main process asks

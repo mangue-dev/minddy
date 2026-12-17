@@ -82,6 +82,15 @@ describe("useBoardScreen", () => {
     expect(mocks.replace).toHaveBeenCalledWith("/board");
   });
 
+  it("opens a linked code agent conversation on the Code tab, and keeps it once the address is cleaned (MIN-1132)", async () => {
+    await mount({ search: "issue=MIN-42&session=8b1e04aa" });
+    expect(screen.panel).toMatchObject({ openIssueRef: "MIN-42", tab: "code", session: "8b1e04aa" });
+    await mount();
+    expect(screen.panel).toMatchObject({ openIssueRef: "MIN-42", tab: "code", session: "8b1e04aa" });
+    await act(() => screen.panel.openIssueById("issue-2"));
+    expect(screen.panel).toMatchObject({ openIssueRef: "issue-2", tab: "description", session: null });
+  });
+
   it("hands a described view to Numo with the project only on a project board", async () => {
     await mount({ projectId: "project" });
     await act(() => screen.handleCreateView("Mine", " urgent bugs "));

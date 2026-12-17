@@ -3,7 +3,7 @@ import type { CodeEventMessage } from "./desktop";
 import { CodeEventPersister } from "./event-persister";
 import type { CodeEvent } from "./events";
 import type { CodeSession, CodeSessionDetail, CodeSessionStatus, UpdateCodeSessionInput } from "./sessions";
-import { codeActivity, codeSessionPatch, codeSessionStatusOf, lastCodeSeq, mergeCodeEvents } from "./session-state";
+import { codeActivity, codeSessionPatch, codeSessionStatusOf, interruptedCodeTurn, lastCodeSeq, mergeCodeEvents } from "./session-state";
 
 /**
  * Records the sessions this computer runs (MIN-1132). A recorder takes one
@@ -75,11 +75,32 @@ export class CodeSessionRecorder {
     return lastCodeSeq(this.current.events) + 1;
   }
 
-  /** Replays what the desktop holds beyond the events known here. */
+  /**
+   * Replays what the desktop holds beyond the events known here. A session it
+   * does not hold has nothing to replay; `settle` closes the turn it may have
+   * left open.
+   */
   async attach(): Promise<void> {
     const held = await this.deps.bridge.attach(this.current.session.id, this.nextSeq - 1).catch(() => null);
     this.set({ running: held?.running ?? false });
-    if (!held?.events.length || !this.add(held.events)) this.report([]);
+    if (held && !(held.events.length > 0 && this.add(held.events))) this.report([]);
+  }
+
+  /**
+   * Closes a session stored as working that the desktop no longer holds: its
+   * open turn ends as interrupted and the session goes idle. Needs the saved
+   * events as the server has them now. False when that could not be saved.
+   */
+  async settle(): Promise<boolean> {
+    const held = await this.deps.bridge.attach(this.current.session.id, this.nextSeq - 1);
+    if (held || this.current.running) return true;
+    const { events, session } = this.current;
+    const closing = interruptedCodeTurn(events, session.heartbeatAt);
+    if (closing) this.add([closing]);
+    else this.report([]);
+    await this.saver.flush();
+    await this.patches;
+    return !this.saver.hasPending && this.sentStatus !== null;
   }
 
   receive(message: CodeEventMessage): void {
@@ -237,6 +258,19 @@ export class CodeSessionRecorders {
     this.open.set(detail.session.id, { recorder, holders: 0 });
     await recorder.attach();
     this.drop(detail.session.id);
+  }
+
+  /**
+   * Closes a session a past run of the app left working. `detail` must come
+   * straight from the server. False when that could not be saved.
+   */
+  async settle(detail: CodeSessionDetail): Promise<boolean> {
+    const { recorder, release } = this.hold(detail);
+    try {
+      return await recorder.settle();
+    } finally {
+      release();
+    }
   }
 
   flush(): void {

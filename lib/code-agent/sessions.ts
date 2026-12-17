@@ -110,9 +110,14 @@ export const updateCodeSessionSchema = z.object({
 }).strict().refine((patch) => Object.keys(patch).length > 0, { message: "Nothing to update" });
 export type UpdateCodeSessionInput = z.infer<typeof updateCodeSessionSchema>;
 
-/** Which sessions a list returns: an issue's (with its pull requests') or the caller's own outside issues. */
+/**
+ * Which sessions a list returns: an issue's (with its pull requests'), the
+ * caller's own outside issues, or the caller's own that a computer left
+ * running or waiting.
+ */
 export const listCodeSessionsSchema = z.union([
   z.object({ issueId: z.uuid() }).strict(),
   z.object({ mine: z.literal(true) }).strict(),
+  z.object({ workingOn: z.uuid() }).strict(),
 ]);
 export type ListCodeSessionsQuery = z.infer<typeof listCodeSessionsSchema>;

@@ -9,9 +9,8 @@ import { loadIssueSidePanel, preloadSurface } from "./lazy-app-surfaces";
 import { useAppTabRoute } from "./app-tab-route-context";
 import { useAppTabChange } from "./use-app-tab-change";
 import { useAssistantPanelActions } from "./assistant-panel-context";
+import type { IssuePanelTab } from "./use-issue-panel-tab";
 import type { Issue, View } from "./types";
-
-export type IssuePanelTab = "description" | "plan";
 
 /** What a kanban screen hands to its issue side panel. */
 export interface BoardIssuePanel {
@@ -19,6 +18,8 @@ export interface BoardIssuePanel {
       short code); the screen resolves it against its own issues. */
   openIssueRef: string | null;
   tab: IssuePanelTab;
+  /** The code agent conversation a link opens, on the Code tab. */
+  session: string | null;
   /** Mounted once warmed up or first opened, then kept for its exit animation. */
   mounted: boolean;
   openIssue: (issue: Issue) => void;
@@ -49,15 +50,19 @@ export function useBoardScreen({
   const router = useRouter();
   const { pathname, searchParams } = useAppTabRoute();
   const issueParam = searchParams.get("issue");
+  const sessionParam = searchParams.get("session");
   const { open: openAssistant } = useAssistantPanelActions();
 
   const [openIssueRef, setOpenIssueRef] = useState<string | null>(null);
   const [tab, setTab] = useState<IssuePanelTab>("description");
+  // Kept apart from the address, which loses its parameters once the panel opens.
+  const [session, setSession] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
 
-  const show = useCallback((ref: string, nextTab: IssuePanelTab) => {
+  const show = useCallback((ref: string, nextTab: IssuePanelTab, nextSession: string | null = null) => {
     setOpenIssueRef(ref);
     setTab(nextTab);
+    setSession(nextSession);
     setMounted(true);
   }, []);
   const openIssueById = useCallback((id: string) => show(id, "description"), [show]);
@@ -72,10 +77,11 @@ export function useBoardScreen({
 
   useAppTabChange(() => setOpenIssueRef(null));
 
-  // Deep link (Inbox, home cycle preview): `?issue=<ref>` opens that issue.
+  // Deep link (Inbox, home cycle preview): `?issue=<ref>` opens that issue,
+  // and `&session=<ref>` one of its code agent conversations.
   useEffect(() => {
-    if (issueParam) show(issueParam, "description");
-  }, [issueParam, show]);
+    if (issueParam) show(issueParam, sessionParam ? "code" : "description", sessionParam);
+  }, [issueParam, sessionParam, show]);
 
   // Mount the closed panel during idle time after the first content
   // (MIN-880), so its large hook tree and editor preload do not land on the
@@ -89,13 +95,14 @@ export function useBoardScreen({
   const panel: BoardIssuePanel = useMemo(() => ({
     openIssueRef,
     tab,
+    session,
     mounted,
     openIssue,
     openIssueById,
     openPlan,
     onOpenChange,
     onPointerEnter: mounted ? undefined : () => preloadSurface(loadIssueSidePanel),
-  }), [openIssueRef, tab, mounted, openIssue, openIssueById, openPlan, onOpenChange]);
+  }), [openIssueRef, tab, session, mounted, openIssue, openIssueById, openPlan, onOpenChange]);
 
   // The views' context names the project on a project board only.
   const scope = projectId ? { projectId } : {};

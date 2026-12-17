@@ -2,6 +2,7 @@
 
 import { fetchClientRead } from "./client-read";
 import type { CodeEvent } from "./code-agent/events";
+import type { RunningCodeAgent } from "./code-agent/running-agents";
 import type {
   CodeSession, CodeSessionDetail, CodeSessionPage, CreateCodeSessionInput, UpdateCodeSessionInput,
 } from "./code-agent/sessions";
@@ -43,6 +44,20 @@ export async function fetchIssueCodeSessions(issueId: string): Promise<CodeSessi
 export async function fetchMyCodeSessions(): Promise<CodeSession[]> {
   return (await parseJson<{ sessions: CodeSession[] }>(
     await fetchClientRead("/api/code-sessions?mine=1"))).sessions;
+}
+
+/** The caller's own sessions stored as working on this computer. */
+export async function fetchWorkingCodeSessions(deviceId: string): Promise<CodeSession[]> {
+  const query = new URLSearchParams({ workingOn: deviceId });
+  return (await parseJson<{ sessions: CodeSession[] }>(
+    await fetchClientRead(`/api/code-sessions?${query}`))).sessions;
+}
+
+/** The agents at work in these projects, for their boards. */
+export async function fetchRunningCodeAgents(projectIds: readonly string[]): Promise<RunningCodeAgent[]> {
+  const query = new URLSearchParams(projectIds.map((id) => ["projectId", id]));
+  return (await parseJson<{ agents: RunningCodeAgent[] }>(
+    await fetchClientRead(`/api/code-sessions/running?${query}`))).agents;
 }
 
 /** A session and one page of its persisted events after `afterSeq`. */

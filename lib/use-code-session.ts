@@ -7,6 +7,7 @@ import { useAuthOptional } from "./auth-context";
 import type { CodeAgentCapabilities } from "./code-agent/capabilities";
 import type { CodeAnswer, CodeStartFailure } from "./code-agent/desktop";
 import type { CodeEvent } from "./code-agent/events";
+import { isCodeSessionFresh } from "./code-agent/running-agents";
 import { codeSessionRecorders, type CodeSessionRecorder } from "./code-agent/session-recorder";
 import type { CodeSession, CodeSessionDetail } from "./code-agent/sessions";
 import {
@@ -32,9 +33,6 @@ import type { DesktopCodeBridge } from "./desktop/bridge";
  * each broadcast of the session's row (`lib/realtime-keys.ts`) reads the
  * events saved after the last one held, a few seconds behind the owner.
  */
-
-/** How long a follower trusts a running status without news. */
-const FOLLOW_FRESH_MS = 5 * 60_000;
 
 /**
  * The saved conversation. A read asks only for the events after the last one
@@ -91,11 +89,6 @@ export interface CodeSessionController {
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
-}
-
-function isFresh(session: CodeSession, now: number): boolean {
-  const last = Math.max(Date.parse(session.heartbeatAt ?? "") || 0, Date.parse(session.updatedAt) || 0);
-  return now - last < FOLLOW_FRESH_MS;
 }
 
 const STOPS_SENDING = new Set<CodeEvent["type"]>(["turn_started", "turn_finished", "error", "question", "approval"]);
@@ -198,7 +191,7 @@ export function useCodeSession(sessionId: string): CodeSessionController {
   }, [bridge, cli, projectId]);
 
   const followerLive = Boolean(session && (session.status === "running" || session.status === "waiting_input") &&
-    isFresh(session, now));
+    isCodeSessionFresh(session, now));
   const agentLive = live ? runAlive : followerLive;
   const busy = live ? (activity.turnActive && runAlive) || sending : activity.turnActive && followerLive;
 
@@ -207,6 +200,8 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     if (target.state().running) return true;
     // New events must not take a `seq` the server already holds.
     target.absorb(await client.fetchQuery(codeSessionQuery(client, sessionId)));
+    // Nor continue a turn a past run of the app left open.
+    await target.settle();
     const { session: stored } = target.state();
     const result = await bridge.start({
       sessionId,

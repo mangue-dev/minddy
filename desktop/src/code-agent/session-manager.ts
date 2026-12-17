@@ -189,7 +189,7 @@ export class CodeSessionManager {
   /** What a reloaded page missed, or null when this app does not hold the session. */
   attach(sessionId: string, afterSeq: number): CodeAttachResult | null {
     const session = this.sessions.get(sessionId);
-    if (!session) return null;
+    if (!session) return this.starting.has(sessionId) ? { running: false, events: [] } : null;
     return { running: session.running, events: session.buffer.filter((event) => event.seq > afterSeq) };
   }
 

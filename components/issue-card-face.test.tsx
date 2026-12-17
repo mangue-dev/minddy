@@ -145,6 +145,28 @@ describe("IssueCardFace", () => {
       .toBe(host.querySelector("[data-testid=face]")?.innerHTML);
   });
 
+  it("names the code agents at work on the issue beside its activity (MIN-1132)", async () => {
+    const agent = (sessionId: string, name: string, status: "running" | "waiting_input") => ({
+      sessionId, issueIds: ["issue"], status, cli: "claude" as const, model: "opus", effort: "high",
+      owner: { id: name, name, avatarSeed: name },
+    });
+    const show = (agents: ReturnType<typeof agent>[]) => act(() => root.render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <TooltipProvider>
+          <IssueCardBody {...base} issue={{ ...issue(), plan: "- [x] One\n- [ ] Two" }} agents={agents} />
+        </TooltipProvider>
+      </NextIntlClientProvider>,
+    ));
+    const badge = () => host.querySelector("[role=img][aria-label*=agent]");
+
+    await show([agent("s1", "Camille", "running"), agent("s2", "Noor", "waiting_input")]);
+    expect(badge()?.getAttribute("aria-label")).toBe("Camille's agent is working, Noor's agent is waiting for an answer");
+    expect(badge()?.querySelectorAll("img")).toHaveLength(2);
+    expect(host.textContent).toContain("1/2");
+    await show([]);
+    expect(badge()).toBeNull();
+  });
+
   it("shows the title alone, even when the issue has a description (MIN-987)", async () => {
     // The board passes complete issues, description included.
     const withDescription = { ...issue(), description: "Context the card must not print." };
