@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { GitBranchIcon, GitPullRequestIcon } from "@hugeicons/core-free-icons";
+import { GitBranchIcon } from "@hugeicons/core-free-icons";
 import { MetaList } from "@/components/ui/meta-list";
 import { TruncatedText } from "@/components/ui/truncated-text";
 import { UserAvatar } from "@/components/user-avatar";
@@ -12,6 +12,7 @@ import { CODE_AGENT_CLI_LABELS, codeModelLabel, type CodeAgentCapabilities } fro
 import type { CodeSession } from "@/lib/code-agent/sessions";
 import { codeEffortLabel } from "@/lib/reasoning-labels";
 import { CodeModelPicker } from "./code-model-picker";
+import { CodePullRequestRef } from "./code-pull-request-ref";
 
 /**
  * A code agent session's parameters (MIN-1132), the same for every member:
@@ -65,10 +66,9 @@ export function CodeSessionMeta({
           session.pullRequestId ? (
             <Link
               href={pullRequestHref(session.pullRequestId)}
-              className="inline-flex items-baseline gap-1 underline-offset-4 hover:text-foreground hover:underline"
+              className="underline-offset-4 hover:text-foreground hover:underline"
             >
-              <HugeiconsIcon icon={GitPullRequestIcon} className="size-3 shrink-0 self-center" aria-hidden />
-              {t("pullRequest")}
+              <CodePullRequestRef reference={session.pullRequestRef} />
             </Link>
           ) : null,
         ]}

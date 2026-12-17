@@ -6,7 +6,7 @@ import { PrLinkedIssues, linkedIssues } from "./pr-linked-issues";
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
-import { ArrowLeft01Icon, ArrowUp01Icon, Cancel01Icon, Edit04Icon, HistoryIcon, Link02Icon, LinkSquare01Icon, Message01Icon, MessageSquareQuoteIcon, MoreHorizontalIcon, CheckIcon, ViewIcon, PencilEdit02Icon, GitPullRequestIcon, CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
+import { ArrowLeft01Icon, ArrowUp01Icon, Cancel01Icon, Edit04Icon, HistoryIcon, Link02Icon, LinkSquare01Icon, Message01Icon, MessageSquareQuoteIcon, MoreHorizontalIcon, CheckIcon, ViewIcon, PencilEdit02Icon, GitPullRequestIcon, CheckmarkCircle02Icon, SourceCodeIcon } from "@hugeicons/core-free-icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   commentTarget,
@@ -58,6 +58,9 @@ import {
 import { PrTimelineReview, PrTimelineRow } from "@/components/pull-requests/pr-timeline";
 import { PrStateControl } from "@/components/pull-requests/pr-state-badge";
 import { prStateTransitionActions, type EditablePrState } from "@/lib/pr-state-transition";
+import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
+import { issueIdentifier } from "@/lib/issue-constants";
+import { useProjectCapabilities } from "@/lib/use-project-capabilities";
 import { usePrStateChange } from "./use-pr-state-change";
 import { PrReadinessBadge, PrReadinessControl, PrReadinessMenuItem } from "@/components/pull-requests/pr-readiness";
 import { PrInsights } from "@/components/pull-requests/pr-insights";
@@ -611,6 +614,9 @@ export function PrDetail({
   const sendLabel = usePromptActionLabel();
   const tCommon = useTranslations("Common");
   const { open: openAssistant } = useAssistantPanelActions();
+  const tCode = useTranslations("CodeAgent");
+  const codeBridge = useCodeBridge();
+  const canWriteProject = useProjectCapabilities(item.project?.id).canWrite;
   const format = useFormatter();
 
   const {
@@ -1335,11 +1341,38 @@ export function PrDetail({
     };
   }, [prFailing, fixPrompt, promptDelivery, announcePrompt, sendLabel, t]);
 
+  // A conversation with the person's own CLI on this pull request, in the
+  // desktop app (MIN-1132). It opens in the assistant, where it stays listed.
+  const codeProject = codeBridge && canWriteProject && !isTerminal ? item.project : null;
+  const startCodeAgent = codeProject ? () => {
+    const linked = linkedIssues(item).find((issue) => issue.project_id === codeProject.id);
+    openAssistant({
+      codePullRequest: {
+        id: item.prId,
+        projectId: codeProject.id,
+        reference: identifier,
+        url: pr?.url ?? item.pr_url,
+        branch: pr?.head ?? item.head_branch,
+        fromFork: pr?.headFromBaseRepository === false,
+        issue: linked ? { id: linked.id, identifier: issueIdentifier(linked.project_key, linked.number) } : null,
+      },
+    });
+  } : null;
+
   // On a desktop the fix gesture is the right half of the merge-state split
   // button; where that button is absent (a phone, a draft) it lives here.
   const mergeControlShown = !isDraft && !isTerminal && !!effectiveReadiness
     && !isTerminalPrState(effectiveReadiness.state);
   const mobileStatusActions = <>
+    {startCodeAgent ? (
+      <>
+        <DropdownMenuSeparator className="app-desktop:hidden" />
+        <DropdownMenuItem data-testid="pr-action-code-agent" className="app-desktop:hidden" onSelect={startCodeAgent}>
+          <HugeiconsIcon icon={SourceCodeIcon} />
+          {tCode("startOnPullRequest")}
+        </DropdownMenuItem>
+      </>
+    ) : null}
     {fixCard ? (
       <>
         <DropdownMenuSeparator className={cn(mergeControlShown && "app-desktop:hidden")} />
@@ -1523,6 +1556,12 @@ export function PrDetail({
           // Secondary actions stay in the overflow menu at every width.
           // The shared header remains horizontally reachable for long labels.
           <div className="ml-auto flex shrink-0 items-center justify-end gap-1.5">
+            {startCodeAgent ? (
+              <Button type="button" variant="outline" size="sm" className="hidden app-desktop:inline-flex"
+                data-testid="pr-code-agent" onClick={startCodeAgent}>
+                {tCode("startOnPullRequest")}
+              </Button>
+            ) : null}
             {/* Open state and merge state read side by side, then the more
                 menu closes the row: first what the PR is, then what still
                 stands between it and the merge, then the secondary actions. */}

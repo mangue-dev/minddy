@@ -37,6 +37,8 @@ export interface CodeSession {
   projectId: string;
   issueId: string | null;
   pullRequestId: string | null;
+  /** Its pull request as the forge writes it, `#12` or `!12`. */
+  pullRequestRef: string | null;
   origin: CodeSessionOrigin;
   cli: CodeAgentCli;
   cliVersion: string | null;

@@ -18,6 +18,7 @@ import type { MyCodeSessionsState } from "@/lib/use-my-code-sessions";
 import { CodeChat } from "./code-chat";
 import { CodeErrorMessage } from "./code-messages";
 import { CodeNewSession } from "./code-new-session";
+import { CodePullRequestRef } from "./code-pull-request-ref";
 import { CodeSessionRow } from "./code-session-row";
 
 /**
@@ -38,6 +39,35 @@ export default function CodeSessionsPane({ state, projectId }: {
     return isUuid(view.sessionId)
       ? <CodeChat key={view.sessionId} sessionId={view.sessionId} className="min-h-0 flex-1" />
       : <LinkedCodeChat key={view.sessionId} code={view.sessionId} />;
+  }
+  if (view.kind === "starting") {
+    return (
+      <p role="status" className="mx-auto w-full max-w-[calc(var(--content-width)+2rem)] px-4 text-sm">
+        <span className="text-shimmer">{t("agentStarting")}</span>
+      </p>
+    );
+  }
+  if (view.kind === "new" && view.pullRequest) {
+    const { target, message, problem } = view.pullRequest;
+    return (
+      <div className="mx-auto flex min-h-0 w-full max-w-[calc(var(--content-width)+2rem)] flex-1 flex-col overflow-y-auto px-4 pb-4">
+        <div className="mt-auto flex flex-col gap-3">
+          <p className="text-sm font-medium"><CodePullRequestRef reference={target.reference} /></p>
+          <CodeNewSession
+            key={target.id}
+            projectId={target.projectId}
+            origin="pull_request"
+            pullRequestId={target.id}
+            issueId={target.issue?.id ?? null}
+            branch={target.branch}
+            fromFork={target.fromFork}
+            initialMessage={message}
+            initialProblem={problem}
+            onStarted={state.started}
+          />
+        </div>
+      </div>
+    );
   }
   if (view.kind === "new" && canStart) return <NewFreeSession state={state} projectId={projectId} />;
 

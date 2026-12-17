@@ -31,6 +31,8 @@ describe("code agent IPC inputs", () => {
       .toEqual({ kind: "issue", issueId: PROJECT, branch: "min-42-login" });
     expect(start({ kind: "pull_request", branch: "feature/x", fromFork: true }))
       .toEqual({ kind: "pull_request", issueId: null, branch: "feature/x", fromFork: true });
+    expect(start({ kind: "issue", issueId: PROJECT, branch: "feature/x", pullRequestHead: true, path: "/etc" }))
+      .toEqual({ kind: "issue", issueId: PROJECT, branch: "feature/x", pullRequestHead: true });
     expect(start({ kind: "issue", branch: "min-42" })).toBeUndefined();
     expect(start({ kind: "free", branch: "../../etc" })).toBeUndefined();
     expect(start({ kind: "worktree", branch: "main" })).toBeUndefined();
@@ -39,10 +41,11 @@ describe("code agent IPC inputs", () => {
   });
 
   it("knows a branch name from a path or an option", () => {
-    for (const name of ["main", "min-42-login", "feature/new-ui", "release-1.2", "minddy-3f2a9c81"]) {
+    for (const name of ["main", "min-42-login", "feature/new-ui", "release-1.2", "minddy-3f2a9c81",
+      "dependabot/npm_and_yarn/@types/node-24", "fix/c++#12", "été"]) {
       expect(isCodeBranchName(name), name).toBe(true);
     }
-    for (const name of ["", "-x", "/abs", "a..b", "a//b", "a/.b", "x.lock", "a@{1}", "end/", "end.", "sp ace", "a\\b"]) {
+    for (const name of ["", "-x", "/abs", "a..b", "a//b", "a/.b", "x.lock", "a@{1}", "end/", "end.", "sp ace", "a\\b", "@", "$(id)", "a;b", "a\nb"]) {
       expect(isCodeBranchName(name), name).toBe(false);
     }
   });

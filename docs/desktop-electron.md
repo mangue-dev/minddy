@@ -172,7 +172,9 @@ that the CLI declared, and bounded text. Each session runs in a worktree the
 main process makes with `git worktree add` under `.minddy/worktrees/` in that
 repository (excluded through `.git/info/exclude`): one per issue, shared by the
 issue's conversations and those of its pull requests, one per pull request
-branch without an issue, and one per free conversation. The page names an
+branch without an issue, and one per free conversation. A pull request's head
+is checked out from the remote and never made from the default branch; one in a
+fork is refused, because the repository's remote does not have it. The page names an
 issue id, a branch name that both the parser and `git check-ref-format` accept,
 and a kind; the worktree paths, and the one each session uses, stay in
 `code-repos.json`. The same file holds a random id for
@@ -187,6 +189,15 @@ heartbeat every minute; one silent for five minutes no longer shows as working.
 When the app starts, each session stored as working on this computer that the
 main process does not hold goes idle, and its open turn ends as `interrupted`.
 Quitting the app, signing out and selecting another server stop the CLIs.
+
+On an open pull request, "Start an agent" opens the assistant on a conversation
+in its worktree, whose first message asks the CLI to read the pull request and
+report before changing anything
+([pull-request-target.ts](../lib/code-agent/pull-request-target.ts)). With a
+linked issue the agent reads it through `minddy_get_pull_request`, which takes
+an issue; without one, through git and the forge's own command line tool. Like
+Build, it shows the person's agent already at work in that worktree instead of
+starting a second one.
 
 Conversations started from an issue are listed in that issue's Code tab. The
 person's others, on a pull request or on a project alone, are listed in the

@@ -124,7 +124,7 @@ export class CodeWorktrees {
     let args: string[];
     if (local.ok) {
       args = ["worktree", "add", folder, branch];
-    } else if (key.startsWith("branch:") ||
+    } else if (key.startsWith("branch:") || request?.pullRequestHead ||
       (await git(["rev-parse", "--verify", "--quiet", `refs/remotes/origin/${branch}`], repo)).ok) {
       // A pull request's head, or an issue branch pushed from elsewhere.
       args = ["worktree", "add", "--track", "-b", branch, folder, `origin/${branch}`];

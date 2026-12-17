@@ -1,8 +1,6 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { GitPullRequestIcon } from "@hugeicons/core-free-icons";
 import { ProjectOrb } from "@/components/project-orb";
 import { MetaList } from "@/components/ui/meta-list";
 import { TruncatedText } from "@/components/ui/truncated-text";
@@ -15,6 +13,7 @@ import { codeEffortLabel } from "@/lib/reasoning-labels";
 import type { Project } from "@/lib/types";
 import { useLiveNow, useTimeAgo } from "@/lib/use-live-now";
 import { cn } from "@/lib/utils";
+import { CodePullRequestRef } from "./code-pull-request-ref";
 
 /**
  * A conversation in a list of code agent sessions (MIN-1132). An issue's list
@@ -61,12 +60,7 @@ export function CodeSessionRow({ session, project, onOpen }: {
             cli,
             session.model ?? t("modelDefault"),
             session.effort ? codeEffortLabel(session.effort, tAgent) : null,
-            session.pullRequestId ? (
-              <span className="inline-flex items-baseline gap-1">
-                <HugeiconsIcon icon={GitPullRequestIcon} className="size-3 shrink-0 self-center" aria-hidden />
-                {t("pullRequest")}
-              </span>
-            ) : null,
+            session.pullRequestId ? <CodePullRequestRef reference={session.pullRequestRef} /> : null,
           ]}
         />
       </span>

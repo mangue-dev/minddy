@@ -22,6 +22,7 @@ import type { ResourceInput } from "@/lib/types";
 import { projectIdFromPath } from "@/lib/project-id-from-path";
 import { trackEvent } from "@/lib/analytics";
 import { useAiAvailability } from "@/lib/use-ai-availability";
+import type { CodePullRequestTarget } from "@/lib/code-agent/pull-request-target";
 import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
 
 export interface OpenAssistantOptions {
@@ -35,10 +36,13 @@ export interface OpenAssistantOptions {
   conversationId?: string | null;
   /**
    * Open in Code mode on a code agent conversation (MIN-1132), by id or short
-   * code: the entry of links and notifications. Alone among the openings, it
-   * works for an account without AI, which Code mode does not use.
+   * code: the entry of links and notifications. With `codePullRequest`, the
+   * only openings that work for an account without AI, which Code mode does
+   * not use.
    */
   codeSessionId?: string;
+  /** Start a code agent on a pull request, in the desktop app (MIN-1132). */
+  codePullRequest?: CodePullRequestTarget;
   /** Auto-send a one-shot message right after opening. */
   prompt?: string;
   /**
@@ -243,16 +247,17 @@ export function AssistantPanelProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const open = useCallback((opts?: OpenAssistantOptions) => {
-    if (numoBlockedRef.current && !opts?.codeSessionId) return;
+    const opensCode = !!(opts?.codeSessionId || opts?.codePullRequest);
+    if (numoBlockedRef.current && !opensCode) return;
     // `prompt` = ouverture programmatique (home, action de ticket) ; sans lui
     // it's a direct click on the panel.
     trackEvent("assistant_opened", {
-      source: opts?.codeSessionId ? "code_session" : opts?.prompt ? "home" : opts?.pageContext ? "issue" : "fab",
+      source: opts?.codePullRequest ? "code_pull_request" : opts?.codeSessionId ? "code_session" : opts?.prompt ? "home" : opts?.pageContext ? "issue" : "fab",
       has_page_context: !!opts?.pageContext,
       autosend: !!opts?.prompt,
     });
     setPendingOptions(opts ?? null);
-    setReadingCode(!!opts?.codeSessionId);
+    setReadingCode(opensCode);
     setActivePageContext(opts?.pageContext ?? (opts?.projectId ? { projectId: opts.projectId } : null));
     setIsOpen(true);
   }, []);

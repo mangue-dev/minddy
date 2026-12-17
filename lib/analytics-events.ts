@@ -258,7 +258,7 @@ export interface AnalyticsEventProps {
   palette_view_changed: { view: string };
 
   // ── Numo (assistant) ──
-  assistant_opened: { source: "fab" | "palette" | "shortcut" | "home" | "issue" | "code_session" };
+  assistant_opened: { source: "fab" | "palette" | "shortcut" | "home" | "issue" | "code_session" | "code_pull_request" };
   assistant_closed: NoProps;
   assistant_message_sent: { has_page_context: boolean; length_bucket: string; is_first_of_conversation: boolean };
   assistant_response_received: { had_tool_calls: boolean; tool_count: number; duration_bucket: string };

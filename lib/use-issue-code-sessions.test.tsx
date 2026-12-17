@@ -19,7 +19,7 @@ vi.mock("./auth-context", () => ({ useAuthOptional: () => ({ user: { id: "me" } 
 vi.mock("./code-agent/use-code-desktop", () => ({ useCodeBridge: () => h.bridge }));
 
 const session = (change: Partial<CodeSession> = {}): CodeSession => ({
-  id: "8b1e04aa-0000-4000-8000-000000000001", projectId: "p1", issueId: "i1", pullRequestId: null, origin: "issue",
+  id: "8b1e04aa-0000-4000-8000-000000000001", projectId: "p1", issueId: "i1", pullRequestId: null, pullRequestRef: null, origin: "issue",
   cli: "claude", cliVersion: null, nativeSessionId: null, deviceId: "d1", title: null, branch: null, model: null,
   effort: null, permissionMode: null, status: "idle", heartbeatAt: null, createdAt: "2026-12-17T10:00:00Z",
   updatedAt: new Date().toISOString(), owner: { id: "me", name: "Camille", avatarSeed: null }, ...change,

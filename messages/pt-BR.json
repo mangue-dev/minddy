@@ -3737,6 +3737,7 @@
     "readOnlyOtherMember": "Só {name} pode escrever nesta conversa.",
     "repoMissing": "Escolha a pasta do repositório deste projeto neste computador.",
     "startFailed": "Não foi possível iniciar {cli}.",
+    "startOnPullRequest": "Iniciar um agente",
     "startedOn": "Iniciada em {date}",
     "subagentFailed": "Falhou",
     "subagentStopped": "Interrompido",

@@ -3737,6 +3737,7 @@
     "readOnlyOtherMember": "{name} est la seule personne à pouvoir écrire dans cette conversation.",
     "repoMissing": "Choisissez le dossier du dépôt de ce projet sur cet ordinateur.",
     "startFailed": "{cli} n’a pas pu démarrer.",
+    "startOnPullRequest": "Lancer un agent",
     "startedOn": "Lancée le {date}",
     "subagentFailed": "Échec",
     "subagentStopped": "Arrêté",

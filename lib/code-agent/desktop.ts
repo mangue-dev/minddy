@@ -53,6 +53,8 @@ export interface CodeWorkspaceRequest {
   kind: CodeWorkspaceKind;
   issueId: string | null;
   branch: string | null;
+  /** `branch` is a pull request's head: it already exists, and is never made from the default branch. */
+  pullRequestHead?: boolean;
   /** The pull request's head lives in a fork: the repository's remote does not have it. */
   fromFork?: boolean;
 }
@@ -162,11 +164,12 @@ function record(value: unknown): Record<string, unknown> | null {
 
 /**
  * A branch name a page may ask for: what `git check-ref-format --branch`
- * accepts, narrowed to the characters branch names use in practice. The
- * shell checks it with git again before using it.
+ * accepts, narrowed to the characters branch names use in practice, such as
+ * `dependabot/npm_and_yarn/@types/node-24`. The shell checks it with git
+ * again before using it, and never runs it through a command interpreter.
  */
 export function isCodeBranchName(value: unknown): value is string {
-  return typeof value === "string" && value.length <= 200 && /^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(value) &&
+  return typeof value === "string" && value.length <= 200 && /^[\p{L}\p{N}_][\p{L}\p{N}._/@+#=,-]*$/u.test(value) &&
     !/\.\.|\/\/|\/\.|@\{|\.lock(\/|$)|[./]$/.test(value);
 }
 
@@ -179,7 +182,11 @@ function parseWorkspace(value: unknown): CodeWorkspaceRequest | null | undefined
   if ((input.issueId != null && !issueId) || (branch !== null && !isCodeBranchName(branch))) return undefined;
   const kind = input.kind as CodeWorkspaceKind;
   if (kind === "issue" && !issueId) return undefined;
-  return { kind, issueId, branch, ...(input.fromFork === true ? { fromFork: true } : {}) };
+  return {
+    kind, issueId, branch,
+    ...(input.pullRequestHead === true ? { pullRequestHead: true } : {}),
+    ...(input.fromFork === true ? { fromFork: true } : {}),
+  };
 }
 
 export function parseCodeStartInput(value: unknown): CodeStartInput | null {

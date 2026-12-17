@@ -14,7 +14,7 @@ type Row = Record<string, unknown>;
  */
 function createDatabase() {
   const tables: Record<string, Row[]> = {
-    code_sessions: [], code_session_events: [], pull_request_issues: [], issues: [],
+    code_sessions: [], code_session_events: [], pull_request_issues: [], pull_requests: [], issues: [],
   };
   const defaults: Record<string, () => Row> = {
     code_sessions: () => ({ status: "idle", heartbeat_at: null, archived_at: null, native_session_id: null,
@@ -139,7 +139,8 @@ vi.mock("@/lib/server/auth-users", () => ({
 vi.mock("@/lib/server/avatar-seeds", () => ({
   fetchAvatarSeeds: async (_client: unknown, ids: string[]) => new Map(ids.map((id) => [id, `seed-${id.slice(-1)}`])),
 }));
-vi.mock("@/lib/server/agent/pull-requests", () => ({
+vi.mock("@/lib/server/agent/pull-requests", async (original) => ({
+  ...(await original<typeof import("@/lib/server/agent/pull-requests")>()),
   findPullRequestsWithProjects: async (ids: string[]) =>
     ids.includes(PULL_REQUEST) ? [{ pullRequest: { id: PULL_REQUEST }, projectIds: [PROJECT] }] : [],
 }));
@@ -300,6 +301,13 @@ describe("code session routes", () => {
       eventsRoute.POST(request(`/api/code-sessions/${id}/events`, "POST", { events }), context(id)));
     expect((await post([event(0, { type: "text_delta", messageId: "m1", delta: "Do" })])).status).toBe(400);
     expect((await post([event(1, { type: "error", message: "a" }), event(1, { type: "error", message: "b" })])).status).toBe(400);
+  });
+
+  it("names a session's pull request as its forge does", async () => {
+    state.db.tables.pull_requests.push({ id: PULL_REQUEST, provider: "gitlab", number: 12 });
+    const linked = await createSession(MEMBER, { origin: "pull_request", pullRequestId: PULL_REQUEST });
+    expect(linked.body.session).toMatchObject({ pullRequestId: PULL_REQUEST, pullRequestRef: "!12" });
+    expect((await createSession(MEMBER, { origin: "free" })).body.session).toMatchObject({ pullRequestRef: null });
   });
 
   it("lists an issue's sessions with those of its pull requests, and the assistant's without the issues'", async () => {

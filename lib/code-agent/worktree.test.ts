@@ -130,6 +130,16 @@ describe("CodeWorktrees", () => {
     expect(missing).toMatchObject({ reason: "worktree_failed", message: expect.stringContaining("origin/feature/gone") });
   });
 
+  it("checks a linked pull request's head out in the issue's worktree, and never makes up a missing one", async () => {
+    const request = { kind: "issue" as const, issueId: ISSUE, pullRequestHead: true };
+    expect(await ensure(session(1), { ...request, branch: "feature/gone" }))
+      .toMatchObject({ reason: "worktree_failed", message: expect.stringContaining("origin/feature/gone") });
+    const { cwd } = await ensure(session(2), { ...request, branch: "feature/pr-head" }) as { cwd: string };
+    expect(existsSync(path.join(cwd, "pr.md"))).toBe(true);
+    // The issue's next conversation works there too.
+    expect(await ensure(session(3), { kind: "issue", issueId: ISSUE, branch: "min-42-login" })).toEqual({ cwd });
+  });
+
   it("removes a clean worktree at once and one with changes only when forced, keeping the branch", async () => {
     const { cwd } = await ensure(session(1), { kind: "issue", issueId: ISSUE, branch: "min-42-login" }) as { cwd: string };
     expect(await worktrees.state(session(1))).toEqual({ folderName: "min-42-login", branch: "min-42-login", removable: true });
@@ -174,8 +184,16 @@ describe("worktree helpers", () => {
 
   it("asks for the issue's worktree for a pull request linked to one", () => {
     expect(codeWorkspaceRequest({ id: session(1), origin: "pull_request", issueId: ISSUE }, { branch: "feat" }))
-      .toEqual({ kind: "issue", issueId: ISSUE, branch: "feat" });
-    expect(codeWorkspaceRequest({ id: session(1), origin: "pull_request", issueId: null }, { branch: "feat", fromFork: true }))
-      .toEqual({ kind: "pull_request", issueId: null, branch: "feat", fromFork: true });
+      .toEqual({ kind: "issue", issueId: ISSUE, branch: "feat", pullRequestHead: true });
+    // Resumed later, the page no longer knows the branch: the desktop does.
+    expect(codeWorkspaceRequest({ id: session(1), origin: "pull_request", issueId: ISSUE }))
+      .toEqual({ kind: "issue", issueId: ISSUE, branch: null });
+  });
+
+  it("never offers the issue's worktree for a pull request from a fork", () => {
+    for (const issueId of [null, ISSUE]) {
+      expect(codeWorkspaceRequest({ id: session(1), origin: "pull_request", issueId }, { branch: "feat", fromFork: true }))
+        .toEqual({ kind: "pull_request", issueId: null, branch: "feat", fromFork: true });
+    }
   });
 });

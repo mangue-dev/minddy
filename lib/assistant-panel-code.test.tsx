@@ -68,6 +68,12 @@ describe("the assistant panel without AI for Numo", () => {
     expect(launcher()).toBe("CodeAgent.tab");
     await act(async () => panel.open({ prompt: "Hello" }));
     expect(panel.isOpen).toBe(false);
+    const codePullRequest = {
+      id: "pr1", projectId: "p1", reference: "#12", url: null, branch: "feature/x", fromFork: false, issue: null,
+    };
+    await act(async () => panel.open({ codePullRequest }));
+    expect(panel).toMatchObject({ isOpen: true, pendingOptions: { codePullRequest } });
+    await act(async () => panel.close());
     await act(async () => panel.toggle());
     expect(panel.isOpen).toBe(true);
   });

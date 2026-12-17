@@ -14,7 +14,7 @@ import {
   type ListCodeSessionsQuery, type UpdateCodeSessionInput,
 } from "@/lib/code-agent/sessions";
 import { displayName } from "@/lib/display-name";
-import { findPullRequestsWithProjects } from "@/lib/server/agent/pull-requests";
+import { findPullRequestsWithProjects, readPullRequestReferences } from "@/lib/server/agent/pull-requests";
 import { fetchAuthUsersById, toNamed } from "@/lib/server/auth-users";
 import { fetchAvatarSeeds } from "@/lib/server/avatar-seeds";
 import { issueStore } from "@/lib/server/issue-store";
@@ -83,7 +83,10 @@ async function ownersOf(rows: readonly Pick<CodeSessionRow, "user_id">[]) {
 }
 
 async function toViews(rows: readonly CodeSessionRow[], actorId: string): Promise<CodeSession[]> {
-  const owners = await ownersOf(rows);
+  const [owners, pullRequestRefs] = await Promise.all([
+    ownersOf(rows),
+    readPullRequestReferences(rows.flatMap((row) => row.pull_request_id ?? []), service()),
+  ]);
   return Promise.all(rows.map(async (stored) => {
     const row = await decodeCodeSessionRow(stored, actorId);
     if (!isCodeAgentCli(row.cli)) throw new Error("Unknown code agent CLI");
@@ -92,6 +95,7 @@ async function toViews(rows: readonly CodeSessionRow[], actorId: string): Promis
       projectId: row.project_id,
       issueId: row.issue_id,
       pullRequestId: row.pull_request_id,
+      pullRequestRef: row.pull_request_id ? pullRequestRefs.get(row.pull_request_id) ?? null : null,
       origin: row.origin,
       cli: row.cli,
       cliVersion: row.cli_version,

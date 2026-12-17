@@ -5,11 +5,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { resolveRef } from "./app-urls";
 import { useAuthOptional } from "./auth-context";
-import { defaultCodeCli, readCodeCliPreference } from "./code-agent/cli-preference";
 import type { CodeStartFailure } from "./code-agent/desktop";
-import { isCodeSessionFresh } from "./code-agent/running-agents";
-import type { CodeSession } from "./code-agent/sessions";
-import { startCodeSession } from "./code-agent/start-session";
+import { quickStartCodeSession } from "./code-agent/quick-start";
 import { useCodeBridge } from "./code-agent/use-code-desktop";
 import { fetchIssueCodeSessions } from "./code-sessions-api";
 import { issueCodeSessionsQueryKey } from "./query-keys";
@@ -83,35 +80,25 @@ export function useIssueCodeSessions({ issueId, open, canWrite, requested = null
     // The panel may have moved on to another issue, or to another conversation.
     const show = (next: IssueCodeView) => setHeld((current) =>
       (current?.issueId === builtId && current.view.kind === "starting" ? { ...current, view: next } : current));
-    const compose = (problem?: { reason: CodeStartFailure; message?: string }) =>
-      show({ kind: "new", build: true, message: target.prompt, ...(problem ? { problem } : {}) });
     setHeld({ issueId: builtId, requested, view: { kind: "starting" } });
-    try {
-      const sessions = await client.fetchQuery({
+    const result = await quickStartCodeSession(bridge, {
+      projectId, origin: "issue", issueId: builtId, branch: target.branch, message: target.prompt,
+    }, {
+      userId,
+      worktreeSessions: () => client.fetchQuery({
         queryKey: issueCodeSessionsQueryKey(builtId), queryFn: () => fetchIssueCodeSessions(builtId),
-      });
-      const working = sessions.find((session) => session.owner.id === userId && isWorking(session, Date.now()));
-      if (working) return show({ kind: "chat", sessionId: working.id });
-
-      const [statuses, repo] = await Promise.all([bridge.clis({ refresh: false }), bridge.repo(projectId)]);
-      const cli = defaultCodeCli(statuses, readCodeCliPreference());
-      const status = statuses.find((candidate) => candidate.cli === cli);
-      // The composer says what is missing and offers the fix.
-      if (!cli || !status || status.signedIn === false || !repo) return compose();
-
-      const result = await startCodeSession(bridge, {
-        projectId, origin: "issue", issueId: builtId, branch: target.branch, cli, cliVersion: status.version ?? null,
-        model: null, effort: null, message: target.prompt,
-      });
-      if (!result.ok) return compose({ reason: result.reason, message: result.message });
-      target.onStarted();
-      show({ kind: "chat", sessionId: result.sessionId });
-      void client.invalidateQueries({ queryKey: issueCodeSessionsQueryKey(builtId) });
-    } catch (error) {
-      compose({ reason: "failed", message: error instanceof Error ? error.message : String(error) });
-    } finally {
-      building.current = false;
+      }),
+    });
+    building.current = false;
+    if (result.kind === "compose") {
+      show({ kind: "new", build: true, message: target.prompt, ...(result.problem ? { problem: result.problem } : {}) });
+      return;
     }
+    if (result.kind === "started") {
+      target.onStarted();
+      void client.invalidateQueries({ queryKey: issueCodeSessionsQueryKey(builtId) });
+    }
+    show({ kind: "chat", sessionId: result.sessionId });
   }, [bridge, client, userId, requested]);
 
   const canStart = bridge !== null && canWrite && issueId !== null;
@@ -125,10 +112,6 @@ export function useIssueCodeSessions({ issueId, open, canWrite, requested = null
     setView,
     build,
   };
-}
-
-function isWorking(session: CodeSession, now: number): boolean {
-  return (session.status === "running" || session.status === "waiting_input") && isCodeSessionFresh(session, now);
 }
 
 export type IssueCodeSessionsState = ReturnType<typeof useIssueCodeSessions>;

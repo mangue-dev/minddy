@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 
 import { getServiceClient } from "@/lib/supabase-service";
 import { decodeProjectName } from "@/lib/server/project-content";
-import { isRepoProviderId, type RepoProviderId } from "@/lib/repo-providers";
+import { isRepoProviderId, prIdentifier, type RepoProviderId } from "@/lib/repo-providers";
 import { forgeFor } from "./forge";
 import { issueRefFromPr, parseIssueRef } from "./pr-ingest-core";
 import { broadcastPrChangedByNumber } from "./pr-live";
@@ -255,6 +255,19 @@ export async function findPullRequestsWithProjects(
     projectIds: links.get(repoKey(row.provider, row.repo_full_name)) ?? [],
     pullRequest: await decodeStoredPr(row),
   })));
+}
+
+/** Pull requests by id as their forge writes them, `#12` or `!12`. Only clear columns are read. */
+export async function readPullRequestReferences(
+  ids: readonly string[],
+  service: SupabaseClient = getServiceClient(),
+): Promise<Map<string, string>> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return new Map();
+  const { data, error } = await service.from("pull_requests").select("id, provider, number").in("id", unique);
+  if (error) throw new Error("Unable to read pull request references");
+  const rows = (data ?? []) as Array<{ id: string; provider: string; number: number }>;
+  return new Map(rows.map((row) => [row.id, prIdentifier(rowProvider(row), row.number)]));
 }
 
 /**
