@@ -3727,7 +3727,7 @@
     "cliMissing": "{cli} n’est pas installé sur cet ordinateur.",
     "cliSignedOut": "{cli} n’est pas connecté sur cet ordinateur.",
     "cliUnsupported": "Mettez à jour l’app de bureau pour utiliser {cli}.",
-    "cliPickerLabel": "CLI de code",
+    "cliPickerLabel": "Harnais",
     "commandNoOutput": "Aucune sortie",
     "commandOutputCut": "Seul le début de la sortie a été conservé.",
     "composerPlaceholder": "Écrire à {cli}",

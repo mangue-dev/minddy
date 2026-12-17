@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { macTerminalScript, parseCliSignedIn, parseCliVersion, terminalLaunch } from "./cli-detection";
+import { loginCommandLine, macTerminalScript, parseCliSignedIn, parseCliVersion, terminalLaunch } from "./cli-detection";
 
 const result = (ok: boolean, stdout: string, stderr = "") => ({ ok, stdout, output: stdout + stderr });
 
@@ -30,6 +30,18 @@ describe("code agent CLI detection", () => {
     expect(parseCliSignedIn("opencode", result(true, "┌  Credentials\n└  0 credentials\n"))).toBe(false);
     expect(parseCliSignedIn("opencode", result(true, "└  0 credentials\n┌  Environment\n●  OpenRouter OPENROUTER_API_KEY\n")))
       .toBe(true);
+  });
+
+  it("reads OpenCode 2's table of stored credentials", () => {
+    const table = "OpenCode Go  API key      stored\nOpenRouter   API key      stored\n";
+    expect(parseCliSignedIn("opencode", result(true, table))).toBe(true);
+    expect(parseCliSignedIn("opencode", result(true, ""))).toBeNull();
+  });
+
+  it("signs in through the executable it found, quoted for the shell", () => {
+    expect(loginCommandLine("opencode", "/Users/user/.opencode/bin/opencode"))
+      .toBe("'/Users/user/.opencode/bin/opencode' auth login");
+    expect(loginCommandLine("codex", null)).toBe("codex login");
   });
 
   it("opens a terminal that runs the sign-in and stays open, or says it cannot", () => {

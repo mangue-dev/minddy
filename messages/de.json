@@ -3727,7 +3727,7 @@
     "cliMissing": "{cli} ist auf diesem Computer nicht installiert.",
     "cliSignedOut": "{cli} ist auf diesem Computer nicht angemeldet.",
     "cliUnsupported": "Aktualisiere die Desktop-App, um {cli} zu nutzen.",
-    "cliPickerLabel": "Coding-CLI",
+    "cliPickerLabel": "Harness",
     "commandNoOutput": "Keine Ausgabe",
     "commandOutputCut": "Nur der Anfang der Ausgabe wurde gespeichert.",
     "composerPlaceholder": "Nachricht an {cli}",

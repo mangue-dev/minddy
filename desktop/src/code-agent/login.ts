@@ -4,8 +4,9 @@ import os from "node:os";
 import path from "node:path";
 
 import type { CodeAgentCli } from "@/lib/code-agent/capabilities";
-import { CODE_AGENT_LOGIN_COMMANDS, macTerminalScript, terminalLaunch } from "@/lib/code-agent/cli-detection";
+import { CODE_AGENT_LOGIN_COMMANDS, loginCommandLine, macTerminalScript, terminalLaunch } from "@/lib/code-agent/cli-detection";
 import type { CodeLoginResult } from "@/lib/code-agent/desktop";
+import { findCodeCli } from "./detect";
 
 /**
  * Opens the CLI's own sign-in in the system's terminal (MIN-1132). The
@@ -14,12 +15,14 @@ import type { CodeLoginResult } from "@/lib/code-agent/desktop";
  */
 export async function openCodeCliLogin(cli: CodeAgentCli): Promise<CodeLoginResult> {
   const command = CODE_AGENT_LOGIN_COMMANDS[cli];
+  // The terminal's shell may not have the CLI's folder on its PATH.
+  const run = process.platform === "win32" ? command : loginCommandLine(cli, await findCodeCli(cli));
   let script: string | null = null;
   if (process.platform === "darwin") {
     script = path.join(mkdtempSync(path.join(os.tmpdir(), "minddy-login-")), `${cli}-login.command`);
-    writeFileSync(script, macTerminalScript(command), { mode: 0o700 });
+    writeFileSync(script, macTerminalScript(run), { mode: 0o700 });
   }
-  const launch = terminalLaunch(process.platform, command, script);
+  const launch = terminalLaunch(process.platform, run, script);
   if (!launch) return { opened: false, command };
   const opened = await new Promise<boolean>((resolve) => {
     const child = spawn(launch.command, launch.args, { stdio: "ignore", detached: true, windowsHide: false });

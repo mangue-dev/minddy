@@ -18,7 +18,8 @@ import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
  * computer that the code agent runs, and their sign-in. Signing in happens in
  * the CLI's own flow, in a terminal; minddy sees no credential. OpenCode has
  * no account of its own: its command adds a model provider, and it works
- * without one (free models, a local server), so it never reads as signed out.
+ * without one (free models, a local server), so it never reads as signed out;
+ * a stored provider reads as signed in.
  */
 export function AccountCodeAgentsSection() {
   const t = useTranslations("Account");
@@ -45,7 +46,7 @@ export function AccountCodeAgentsSection() {
       <MetaList
         items={[
           status.version && t("codeAgentVersion", { version: status.version }),
-          status.cli !== "opencode" && status.signedIn === true && t("codeAgentSignedIn"),
+          status.signedIn === true && t("codeAgentSignedIn"),
           status.cli !== "opencode" && status.signedIn === false && t("codeAgentSignedOut"),
         ]}
       />

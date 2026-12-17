@@ -3727,7 +3727,7 @@
     "cliMissing": "{cli} no está instalado en este ordenador.",
     "cliSignedOut": "{cli} no tiene la sesión iniciada en este ordenador.",
     "cliUnsupported": "Actualiza la aplicación de escritorio para usar {cli}.",
-    "cliPickerLabel": "CLI de programación",
+    "cliPickerLabel": "Arnés",
     "commandNoOutput": "Sin salida",
     "commandOutputCut": "Solo se guardó el principio de la salida.",
     "composerPlaceholder": "Mensaje para {cli}",

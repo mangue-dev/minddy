@@ -1,9 +1,11 @@
 import { accessSync, constants, statSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 import { CODE_AGENT_CLIS, type CodeAgentCli } from "@/lib/code-agent/capabilities";
 import {
   CODE_AGENT_EXECUTABLES,
+  CODE_AGENT_INSTALL_FOLDERS,
   CODE_AGENT_STATUS_ARGS,
   parseCliSignedIn,
   parseCliVersion,
@@ -14,7 +16,8 @@ import { runTool, toolEnvironment } from "../local-toolchain";
 
 /**
  * Which code agent CLIs this computer has (MIN-1132): the executable on the
- * login shell's PATH, its version and whether it is signed in. The result is
+ * login shell's PATH, else in its installer's folder, its version and
+ * whether it is signed in. The result is
  * kept until the person asks again (Refresh, or after a sign-in).
  */
 
@@ -32,7 +35,7 @@ function isExecutableFile(candidate: string): boolean {
   }
 }
 
-/** The CLI's executable on the login PATH, or null. */
+/** The CLI's executable on the login PATH, else in its installer's folder, or null. */
 export async function findCodeCli(cli: CodeAgentCli): Promise<string | null> {
   const env = await toolEnvironment();
   const pathValue = env[Object.keys(env).find((name) => name.toUpperCase() === "PATH") ?? "PATH"];
@@ -41,6 +44,10 @@ export async function findCodeCli(cli: CodeAgentCli): Promise<string | null> {
   for (const folder of (pathValue ?? "").split(path.delimiter)) {
     if (!path.isAbsolute(folder)) continue;
     const candidate = path.join(folder, name);
+    if (isExecutableFile(candidate)) return candidate;
+  }
+  for (const folder of CODE_AGENT_INSTALL_FOLDERS[cli]) {
+    const candidate = path.join(os.homedir(), folder, name);
     if (isExecutableFile(candidate)) return candidate;
   }
   return null;

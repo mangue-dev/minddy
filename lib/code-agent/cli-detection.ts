@@ -8,6 +8,7 @@
  * the person in a terminal.
  */
 
+import { posixQuote } from "@/lib/desktop/local-runtime-platform";
 import type { CodeAgentCli } from "./capabilities";
 
 export interface CliCommandOutput {
@@ -22,6 +23,17 @@ export const CODE_AGENT_EXECUTABLES: Readonly<Record<CodeAgentCli, string>> = {
   claude: "claude",
   codex: "codex",
   opencode: "opencode",
+};
+
+/**
+ * Where each CLI's own installer puts it, under the home folder (POSIX). The
+ * login shell's PATH misses these when the installer only edited `.zshrc`
+ * (OpenCode's script does), so they are looked at after PATH.
+ */
+export const CODE_AGENT_INSTALL_FOLDERS: Readonly<Record<CodeAgentCli, readonly string[]>> = {
+  claude: [".local/bin", ".claude/local"],
+  codex: [".local/bin"],
+  opencode: [".opencode/bin", ".local/bin"],
 };
 
 /** The command that tells whether the CLI is signed in, after the executable. */
@@ -72,6 +84,8 @@ export function parseCliSignedIn(cli: CodeAgentCli, result: CliCommandOutput): b
     case "opencode": {
       if (!result.ok) return null;
       const text = result.output.replace(ANSI, "");
+      // OpenCode 2 prints one row per credential, ending in "stored".
+      if (/\bstored\s*$/im.test(text)) return true;
       const counted = /(\d+)\s+credentials?/i.exec(text);
       if (/\bEnvironment\b/.test(text)) return true;
       return counted ? Number(counted[1]) > 0 : null;
@@ -105,6 +119,16 @@ export function terminalLaunch(platform: NodeJS.Platform, command: string,
 }
 
 /** The `.command` file macOS opens in Terminal: a login shell, so the CLI is on PATH. */
+/**
+ * The sign-in command a terminal runs: from the executable minddy found,
+ * since the terminal's shell may not have the CLI's folder on its PATH.
+ */
+export function loginCommandLine(cli: CodeAgentCli, executable: string | null): string {
+  const command = CODE_AGENT_LOGIN_COMMANDS[cli];
+  if (!executable) return command;
+  return [posixQuote(executable), ...command.split(" ").slice(1)].join(" ");
+}
+
 export function macTerminalScript(command: string): string {
   return `#!/bin/zsh -l\n${command}\nrm -f "$0"\n`;
 }
