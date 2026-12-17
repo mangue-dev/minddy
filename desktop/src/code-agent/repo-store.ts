@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
@@ -13,9 +14,15 @@ import { runTool } from "../local-toolchain";
  */
 
 const FILE = "code-repos.json";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface RepoFile {
   version: 1;
+  /**
+   * This installation's id, stored on each session it starts: a session is
+   * continued only where it runs. Neither a secret nor an authorization.
+   */
+  deviceId?: string;
   projects: Record<string, { path: string }>;
 }
 
@@ -23,7 +30,8 @@ function read(userData: string): RepoFile {
   try {
     const parsed = JSON.parse(readFileSync(path.join(userData, FILE), "utf8")) as Partial<RepoFile>;
     if (parsed.version === 1 && parsed.projects && typeof parsed.projects === "object") {
-      return { version: 1, projects: parsed.projects };
+      const deviceId = typeof parsed.deviceId === "string" && UUID.test(parsed.deviceId) ? parsed.deviceId : undefined;
+      return { version: 1, ...(deviceId ? { deviceId } : {}), projects: parsed.projects };
     }
   } catch {
     // Missing or unreadable: no folder is linked.
@@ -33,6 +41,15 @@ function read(userData: string): RepoFile {
 
 function write(userData: string, file: RepoFile): void {
   writeFileAtomic(path.join(userData, FILE), `${JSON.stringify(file, null, 2)}\n`);
+}
+
+/** This installation's id for code agent sessions, created on first use. */
+export function codeDeviceId(userData: string): string {
+  const file = read(userData);
+  if (file.deviceId) return file.deviceId;
+  file.deviceId = randomUUID();
+  write(userData, file);
+  return file.deviceId;
 }
 
 /** The project's repository path, or null when none is linked or it was moved away. */

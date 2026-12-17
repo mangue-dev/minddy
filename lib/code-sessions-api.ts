@@ -2,8 +2,9 @@
 
 import { fetchClientRead } from "./client-read";
 import type { CodeEvent } from "./code-agent/events";
-import type {
-  CodeSession, CodeSessionDetail, CreateCodeSessionInput, UpdateCodeSessionInput,
+import {
+  CODE_EVENT_READ_LIMIT,
+  type CodeSession, type CodeSessionDetail, type CreateCodeSessionInput, type UpdateCodeSessionInput,
 } from "./code-agent/sessions";
 
 /** Browser client of the code agent session routes (MIN-1132). */
@@ -50,6 +51,24 @@ export async function fetchCodeSession(id: string, afterSeq?: number): Promise<C
   const query = afterSeq === undefined ? "" : `?afterSeq=${afterSeq}`;
   return parseJson<CodeSessionDetail>(await fetchClientRead(`${sessionPath(id)}${query}`));
 }
+
+/**
+ * A session and every persisted event after `afterSeq`, reading page after
+ * page: one read returns at most `CODE_EVENT_READ_LIMIT` events.
+ */
+export async function fetchCodeSessionSince(id: string, afterSeq: number): Promise<CodeSessionDetail> {
+  const first = await fetchCodeSession(id, afterSeq);
+  const events = [...first.events];
+  let page = first.events;
+  while (page.length >= CODE_EVENT_READ_LIMIT) {
+    page = (await fetchCodeSession(id, page[page.length - 1].seq)).events;
+    events.push(...page);
+  }
+  return { session: first.session, events };
+}
+
+/** The cache of one open conversation, refreshed when its row broadcasts (`lib/realtime-keys.ts`). */
+export const codeSessionQueryKey = (id: string) => ["code-session", id] as const;
 
 export async function createCodeSessionApi(input: CreateCodeSessionInput): Promise<CodeSession> {
   return (await parseJson<{ session: CodeSession }>(await send("/api/code-sessions", "POST", input))).session;

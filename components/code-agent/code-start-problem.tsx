@@ -1,0 +1,82 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { CODE_AGENT_CLI_LABELS, type CodeAgentCli } from "@/lib/code-agent/capabilities";
+import type { CodeStartFailure } from "@/lib/code-agent/desktop";
+import { useCodeRepo } from "@/lib/code-agent/use-code-desktop";
+import { SETTINGS_SECTION_PARAM, SETTINGS_SECTIONS } from "@/lib/settings-sections";
+
+/** Account → Preferences, on the code agents card. */
+export const CODE_AGENTS_SETTINGS_HREF =
+  `/settings?${new URLSearchParams({ tab: "preferences", [SETTINGS_SECTION_PARAM]: SETTINGS_SECTIONS.accountCodeAgents })}`;
+
+/**
+ * Why a code agent session cannot run here, and the one action that fixes
+ * it (MIN-1132): a missing or signed-out CLI opens its settings, a project
+ * without a repository folder on this computer offers to choose one. A CLI
+ * error is shown in the CLI's own words.
+ */
+export function CodeStartProblem({
+  reason,
+  message,
+  cli,
+  projectId,
+}: {
+  reason: CodeStartFailure | "signed_out";
+  message?: string;
+  cli: CodeAgentCli;
+  projectId: string;
+}) {
+  const t = useTranslations("CodeAgent");
+  const tSettings = useTranslations("Settings");
+  const { choose } = useCodeRepo(projectId);
+  const [choosing, setChoosing] = useState(false);
+  const name = CODE_AGENT_CLI_LABELS[cli];
+
+  const pickFolder = async () => {
+    setChoosing(true);
+    try {
+      const choice = await choose();
+      if (choice?.status === "not_git") toast.error(tSettings("codeRepoNotGit"));
+    } finally {
+      setChoosing(false);
+    }
+  };
+
+  const text = {
+    no_repo: t("repoMissing"),
+    cli_missing: t("cliMissing", { cli: name }),
+    signed_out: t("cliSignedOut", { cli: name }),
+    unsupported: t("cliUnsupported", { cli: name }),
+    invalid_model: t("modelUnavailable", { cli: name }),
+    failed: t("startFailed", { cli: name }),
+  }[reason];
+
+  const action = reason === "no_repo" ? (
+    <Button type="button" variant="outline" size="sm" disabled={choosing} onClick={() => void pickFolder()}>
+      {tSettings("codeRepoChoose")}
+    </Button>
+  ) : reason === "cli_missing" || reason === "signed_out" ? (
+    <Button asChild variant="outline" size="sm">
+      <Link href={CODE_AGENTS_SETTINGS_HREF}>{t("openSettings")}</Link>
+    </Button>
+  ) : null;
+
+  return (
+    <div role="alert" className="flex flex-col gap-2 rounded-lg border border-border bg-surface-warning px-3 py-2 text-sm">
+      <div className="flex items-center justify-between gap-3">
+        <span>{text}</span>
+        {action}
+      </div>
+      {message && reason === "failed" ? (
+        <pre className="content-selectable max-h-40 overflow-auto font-mono text-xs whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">
+          {message}
+        </pre>
+      ) : null}
+    </div>
+  );
+}

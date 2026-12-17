@@ -85,6 +85,7 @@ const bridge: DesktopBridge = {
   flushStorage: () => ipc.invoke("minddy:storage:flush"),
   code: {
     clis: (options) => ipc.invoke("minddy:code:clis", options?.refresh === true),
+    deviceId: () => ipc.invoke("minddy:code:device"),
     capabilities: (cli, projectId) => ipc.invoke("minddy:code:capabilities", cli, projectId),
     login: (cli) => ipc.invoke("minddy:code:login", cli),
     repo: (projectId) => ipc.invoke("minddy:code:repo:get", projectId),

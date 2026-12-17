@@ -168,7 +168,9 @@ argument names a file: a project's repository folder is picked in a native
 dialog and kept in `code-repos.json` under the app's data folder, and the page
 only learns the folder's name. The main process chooses the CLI's executable,
 its arguments and the folder it runs in; the page sends ids, a model and effort
-that the CLI declared, and bounded text.
+that the CLI declared, and bounded text. The same file holds a random id for
+the installation, which each session stores: a session is continued only on
+the device that started it, and is read-only everywhere else.
 
 The values the bridge needs before the first render (version, caption
 controls, notification capabilities, window material) reach the preload in a

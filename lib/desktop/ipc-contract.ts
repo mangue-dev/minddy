@@ -110,6 +110,8 @@ interface InvokeChannels {
   "minddy:server-choice:docker-fix": { args: [action: LocalDockerFix | null]; result: ServerChoiceAnswer };
   /** The code agent CLIs on this computer (MIN-1132); `refresh` checks again. */
   "minddy:code:clis": { args: [refresh: boolean]; result: CodeCliStatus[] };
+  /** This installation's id, stored on the sessions it starts. */
+  "minddy:code:device": { args: []; result: string | null };
   /** What a CLI declares, read in the project's repository when one is linked. */
   "minddy:code:capabilities": { args: [cli: CodeAgentCli, projectId: string | null]; result: CodeAgentCapabilities | null };
   "minddy:code:login": { args: [cli: CodeAgentCli]; result: CodeLoginResult | null };
@@ -282,6 +284,7 @@ export const DESKTOP_IPC: Contract = {
     LOCAL_DOCKER_FIXES.includes(action as LocalDockerFix) ? (action as LocalDockerFix) : null,
   ]),
   "minddy:code:clis": invoke("app", [], ([refresh]) => [refresh === true]),
+  "minddy:code:device": invoke("app", null, noArgs),
   "minddy:code:capabilities": invoke("app", null, ([cli, projectId]) => {
     const parsedCli = parseCodeCli(cli);
     const parsedProject = projectId === null || projectId === undefined ? null : parseCodeUuid(projectId);

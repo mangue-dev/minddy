@@ -573,6 +573,13 @@ export function keysForProjectEvent(
     // list that feeds both the sidebar and the open routine detail.
     case "agent_routines":
       return [active(["routines"]), active(["app-tab-metadata"])];
+    // A code agent session (MIN-1132): its row moves when its owner saves
+    // events or changes its status. The broadcast carries ids only; an open
+    // conversation reads the events after the last one it holds.
+    case "code_sessions": {
+      const sessionId = routingRecord(change)?.id;
+      return typeof sessionId === "string" ? [active(["code-session", sessionId])] : [];
+    }
     // Pull requests (MIN-161). The trigger only broadcasts the VISIBLE columns
     // (state, title, url, head, ticket, merge — see migration): a scan
     // which restamps `synced_at` on an entire repository remains silent.

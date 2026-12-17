@@ -391,6 +391,13 @@ function projectBroadcastTables(): string[] {
 // with the code agent (MIN-721); nothing on the client listens to them.
 const RETIRED_BROADCAST_TABLES = new Set(["agent_runs", "agent_chains"]);
 
+it("refreshes an open code agent conversation when its row moves (MIN-1132)", () => {
+  const record = { id: "77777777-7777-4777-8777-777777777777", project_id: PROJECT, status: "running" };
+  expect(keysForProjectEvent(change("code_sessions", { record }), PROJECT)).toEqual([
+    { key: ["code-session", record.id], refetch: "active" },
+  ]);
+});
+
 describe("every table broadcast on project:{id} has an answer", () => {
   const tables = projectBroadcastTables().filter((table) => !RETIRED_BROADCAST_TABLES.has(table));
 

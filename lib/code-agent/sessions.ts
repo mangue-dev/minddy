@@ -12,6 +12,9 @@ import type { CodeEvent } from "./events";
  * its owner writes it. Device paths never appear here.
  */
 
+/** Events one read returns at most; a client pages by `seq` past it. */
+export const CODE_EVENT_READ_LIMIT = 2_000;
+
 export const CODE_SESSION_ORIGINS = ["issue", "pull_request", "free"] as const;
 export type CodeSessionOrigin = (typeof CODE_SESSION_ORIGINS)[number];
 

@@ -120,6 +120,7 @@ function setup() {
     },
     code: {
       detect: vi.fn(async () => [{ cli: "claude" as const, installed: true, version: "2.1.300", signedIn: true }]),
+      deviceId: vi.fn(() => "cccccccc-0000-4000-8000-000000000001"),
       login: vi.fn(async () => ({ opened: true, command: "claude auth login" })),
       repoState: vi.fn(() => ({ folderName: "minddy" })),
       pickFolder: vi.fn(async (): Promise<string | null> => "/work/minddy/src"),
@@ -589,6 +590,11 @@ describe("the code agent", () => {
     expect(deps.code.start.mock.calls[0]).not.toContainEqual(expect.objectContaining({ cwd: "/tmp" }));
     expect(deps.code.linkRepo).not.toHaveBeenCalled();
     expect(deps.code.interrupt).not.toHaveBeenCalled();
+  });
+
+  it("tells the page this installation's id", async () => {
+    const { call } = setup();
+    expect(await call("minddy:code:device", page)).toBe("cccccccc-0000-4000-8000-000000000001");
   });
 
   it("checks the CLIs again only when asked", async () => {

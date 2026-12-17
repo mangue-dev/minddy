@@ -47,6 +47,8 @@ import type {
  */
 export interface DesktopCodeBridge {
   clis(options?: { refresh?: boolean }): Promise<CodeCliStatus[]>;
+  /** This installation's id: a session is continued only on the device it runs on. */
+  deviceId(): Promise<string | null>;
   capabilities(cli: CodeAgentCli, projectId: string | null): Promise<CodeAgentCapabilities | null>;
   login(cli: CodeAgentCli): Promise<CodeLoginResult | null>;
   repo(projectId: string): Promise<CodeRepoState | null>;

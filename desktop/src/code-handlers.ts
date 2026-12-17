@@ -7,6 +7,7 @@ import type { CodeSessionManager } from "./code-agent/session-manager";
 
 interface CodeDependencies {
   detect: (refresh: boolean) => Promise<CodeCliStatus[]>;
+  deviceId: () => string;
   login: (cli: CodeAgentCli) => Promise<CodeLoginResult>;
   repoState: (projectId: string) => CodeRepoState | null;
   /** Shows the native folder dialog; resolves to the picked folder or null. */
@@ -19,6 +20,7 @@ interface CodeDependencies {
 
 type CodeChannel =
   | "minddy:code:clis"
+  | "minddy:code:device"
   | "minddy:code:capabilities"
   | "minddy:code:login"
   | "minddy:code:repo:get"
@@ -39,6 +41,13 @@ type CodeChannel =
 export function codeHandlers<E>(deps: CodeDependencies): Pick<DesktopIpcHandlers<E>, CodeChannel> {
   return {
     "minddy:code:clis": (_event, refresh) => deps.detect(refresh),
+    "minddy:code:device": () => {
+      try {
+        return deps.deviceId();
+      } catch {
+        return null;
+      }
+    },
     "minddy:code:capabilities": async (_event, cli, projectId): Promise<CodeAgentCapabilities | null> => {
       try {
         return await deps.sessions.capabilities(cli, projectId);

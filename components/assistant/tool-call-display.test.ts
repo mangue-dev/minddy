@@ -269,3 +269,23 @@ describe("action lines after a MIN-1109 / MIN-1110 decision", () => {
     expect(done("create_view", {}, { view: { id: PAGE } })).toBe("/all?view=33333333");
   });
 });
+
+describe("a thread's injected labels (MIN-1132)", () => {
+  const call = (name: string): ToolCallItem => ({ id: "c", name, arguments: "{}", status: "complete", success: true });
+  const resolver = {
+    label: (item: ToolCallItem) => (item.name === "Bash" || item.name === "web_search" ? `Ran ${item.name}` : null),
+    family: (item: ToolCallItem) => (item.name === "Bash" ? ("lookup" as const) : null),
+  };
+
+  it("labels the tools it knows before the Numo table, and leaves the others to it", () => {
+    expect(toolCallLabel(call("Bash"), t, resolver)).toBe("Ran Bash");
+    // A CLI tool can share a Numo tool's name without its arguments.
+    expect(toolCallLabel(call("web_search"), t, resolver)).toBe("Ran web_search");
+    expect(toolCallLabel(call("get_issue"), t, resolver)).toBe("Issue loaded");
+    expect(toolCallLabel(call("Bash"), t)).toBe("Done");
+  });
+
+  it("counts a call in the family the resolver gives", () => {
+    expect(summarizeToolCalls([call("Bash"), call("Read")], t, resolver)).toBe("1 lookup, 1 action");
+  });
+});

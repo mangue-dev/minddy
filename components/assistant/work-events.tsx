@@ -13,9 +13,11 @@ import {
   TOOL_ICON_CLASS,
   TOOL_LINE_CLASS,
   toolCallIcon,
+  toolCallItemIcon,
   toolGroupLabel,
 } from "@/components/assistant/tool-call-display";
 import { GroupedActionsProvider } from "./grouped-actions-context";
+import { useToolCallPresenter } from "./tool-call-presenter";
 
 function ActionGroup({
   group,
@@ -25,6 +27,7 @@ function ActionGroup({
   children: ReactNode;
 }) {
   const t = useTranslations("ToolCall");
+  const presenter = useToolCallPresenter();
   const revealKey = workEventsRevealKey(group.events);
   const toolCalls = group.events.flatMap((event) => event.toolCalls ?? []);
   const runningTool = runningToolCall(toolCalls);
@@ -35,13 +38,14 @@ function ActionGroup({
   const label = !runningTool && group.active
     ? t("thinking")
     : toolCalls.length > 0
-      ? toolGroupLabel(toolCalls, t)
+      ? toolGroupLabel(toolCalls, t, presenter)
       : t("toolCallSummary", { count: group.count });
+  const lastTool = toolCalls.at(-1);
   const headingIcon = runningTool
-    ? toolCallIcon(runningTool.name)
+    ? toolCallItemIcon(runningTool, presenter)
     : group.active
       ? BrainIcon
-      : toolCallIcon(toolCalls.at(-1)?.name ?? "");
+      : lastTool ? toolCallItemIcon(lastTool, presenter) : toolCallIcon("");
   // The step stays folded on its one line, live or done (MIN-918): the label
   // already names the running action, and the detail is one click away. Only
   // a newly received credential opens it, while the user may close an

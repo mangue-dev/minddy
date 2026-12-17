@@ -111,7 +111,7 @@ import { codeHandlers } from "./code-handlers";
 import { CodeSessionManager } from "./code-agent/session-manager";
 import { detectCodeClis } from "./code-agent/detect";
 import { openCodeCliLogin } from "./code-agent/login";
-import { codeRepoPath, codeRepoState, forgetCodeRepo, linkCodeRepo } from "./code-agent/repo-store";
+import { codeDeviceId, codeRepoPath, codeRepoState, forgetCodeRepo, linkCodeRepo } from "./code-agent/repo-store";
 import { stopAllCodeProcesses } from "./code-agent/process";
 import { currentBranch, uncommittedFiles } from "./code-agent/git-state";
 import { claudeAdapter } from "./code-agent/claude";
@@ -1242,6 +1242,7 @@ function registerIpc(): void {
       }),
       ...codeHandlers<ShellIpcEvent>({
         detect: detectCodeClis,
+        deviceId: () => codeDeviceId(app.getPath("userData")),
         login: openCodeCliLogin,
         repoState: (projectId) => codeRepoState(app.getPath("userData"), projectId),
         pickFolder: async () => {

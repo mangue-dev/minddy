@@ -1,0 +1,70 @@
+"use client";
+
+import { useMemo } from "react";
+import { useTranslations } from "next-intl";
+import {
+  BotIcon, ComputerTerminal01Icon, FileEditIcon, FileSearchIcon, GlobeIcon, Plug01Icon, Search01Icon,
+  SecurityCheckIcon, WorkflowSquare01Icon, Wrench01Icon,
+} from "@hugeicons/core-free-icons";
+import type { AppIcon } from "@/components/icon";
+import type { ToolCallPresenter } from "@/components/assistant/tool-call-presenter";
+import { codeToolCallFamily, codeToolCallLabel, codeToolOf } from "@/lib/code-agent/tool-labels";
+import { CODE_APPROVAL_TOOL, CODE_SUBAGENT_TOOL, CODE_WORKFLOW_TOOL } from "@/lib/code-agent/to-assistant-messages";
+import type { ToolCallItem } from "@/lib/tool-call-view";
+import { CodeSubagent } from "./code-subagent";
+import type { CodeThread } from "./code-thread-context";
+
+const KIND_ICONS: Record<string, AppIcon> = {
+  command: ComputerTerminal01Icon,
+  edit: FileEditIcon,
+  read: FileSearchIcon,
+  search: Search01Icon,
+  web: GlobeIcon,
+  mcp: Plug01Icon,
+  other: Wrench01Icon,
+};
+
+/** The output a command call returned, as the CLI reported it. */
+function CommandOutput({ result }: { result: unknown }) {
+  const t = useTranslations("CodeAgent");
+  const record = typeof result === "object" && result !== null ? (result as Record<string, unknown>) : null;
+  const output = typeof record?.output === "string" ? record.output.replace(/\s+$/, "") : "";
+  return (
+    <div className="flex flex-col gap-1">
+      {output ? (
+        <pre className="content-selectable max-h-80 overflow-auto rounded-md bg-surface-sunken px-3 py-2 font-mono text-xs leading-relaxed whitespace-pre-wrap text-foreground [overflow-wrap:anywhere]">
+          {output}
+        </pre>
+      ) : (
+        <span className="text-sm text-muted-foreground">{t("commandNoOutput")}</span>
+      )}
+      {record?.truncated === true ? <span className="text-xs text-muted-foreground">{t("commandOutputCut")}</span> : null}
+    </div>
+  );
+}
+
+/**
+ * The presenter Numo's tool lines use inside a code agent thread: the CLI's
+ * calls get their label and icon, a command unfolds its output, and a call
+ * that started a sub-agent draws the sub-agent with its own work.
+ */
+export function useCodeToolPresenter(thread: CodeThread): ToolCallPresenter {
+  const t = useTranslations("CodeAgent");
+  return useMemo<ToolCallPresenter>(() => ({
+    label: (item) => codeToolCallLabel(item, t, thread.subagents.get(item.id)?.description),
+    family: (item) => (thread.subagents.has(item.id) ? "other" : codeToolCallFamily(item)),
+    icon: (item: ToolCallItem) => {
+      if (thread.subagents.has(item.id) || item.name === CODE_SUBAGENT_TOOL) return BotIcon;
+      if (item.name === CODE_APPROVAL_TOOL) return SecurityCheckIcon;
+      if (item.name === CODE_WORKFLOW_TOOL) return WorkflowSquare01Icon;
+      if (item.name === "ask_user") return null;
+      return KIND_ICONS[codeToolOf(item)?.kind ?? "other"] ?? Wrench01Icon;
+    },
+    details: (item) =>
+      item.status === "complete" && codeToolOf(item)?.kind === "command" ? <CommandOutput result={item.result} /> : null,
+    render: (item) => {
+      const view = thread.subagents.get(item.id);
+      return view ? <CodeSubagent item={item} view={view} /> : null;
+    },
+  }), [t, thread]);
+}

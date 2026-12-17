@@ -7,8 +7,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { isShortCode, isUuid, shortCodeRange } from "@/lib/app-urls";
 import { isCodeAgentCli } from "@/lib/code-agent/capabilities";
 import { codeEventSchema, type CodeEvent } from "@/lib/code-agent/events";
-import type {
-  CodeSession, CodeSessionOrigin, CodeSessionStatus, CreateCodeSessionInput, UpdateCodeSessionInput,
+import {
+  CODE_EVENT_READ_LIMIT,
+  type CodeSession, type CodeSessionOrigin, type CodeSessionStatus, type CreateCodeSessionInput,
+  type UpdateCodeSessionInput,
 } from "@/lib/code-agent/sessions";
 import { displayName } from "@/lib/display-name";
 import { findPullRequestsWithProjects } from "@/lib/server/agent/pull-requests";
@@ -34,8 +36,7 @@ const SESSION_COLUMNS =
 
 /** Sessions one list returns at most, newest first. */
 export const CODE_SESSION_LIST_LIMIT = 100;
-/** Events one detail read returns at most; the client pages with `afterSeq`. */
-export const CODE_EVENT_READ_LIMIT = 2_000;
+export { CODE_EVENT_READ_LIMIT };
 
 export interface CodeSessionRow {
   id: string;

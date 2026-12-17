@@ -1,0 +1,154 @@
+import { describe, expect, it } from "vitest";
+import type { CodeEvent } from "./events";
+import {
+  codeActivity, codeEventBatches, codeOpenCallIds, codeSessionPatch, codeSessionStatusOf, codeTurnsByUserMessage,
+  lastCodeSeq, mergeCodeEvents,
+} from "./session-state";
+import { codeTurnSummaries } from "./to-assistant-messages";
+
+type Body = CodeEvent extends infer E ? E extends CodeEvent ? Omit<E, "seq" | "at"> : never : never;
+
+function session(...bodies: Body[]): CodeEvent[] {
+  return bodies.map((body, seq) => ({
+    ...body,
+    seq,
+    at: new Date(Date.UTC(2026, 11, 17, 10, 0, seq)).toISOString(),
+  }) as CodeEvent);
+}
+
+const question = (requestId: string): Body => ({
+  type: "question", requestId,
+  questions: [{ question: "Which file?", header: "", multiSelect: false,
+    options: [{ label: "A", description: "", recommended: false }, { label: "B", description: "", recommended: false }] }],
+});
+
+describe("mergeCodeEvents", () => {
+  it("keeps each seq once, in order, and drops the deltas a final text replaced", () => {
+    const [user, start, delta, text] = session(
+      { type: "user_message", text: "Hi" },
+      { type: "turn_started", turnId: "t1" },
+      { type: "text_delta", messageId: "m1", delta: "Hel" },
+      { type: "text", messageId: "m1", text: "Hello" },
+    );
+    const first = mergeCodeEvents([], [start, user, delta]);
+    expect(first.map((event) => event.seq)).toEqual([0, 1, 2]);
+    expect(mergeCodeEvents(first, [user, delta])).toBe(first);
+    expect(mergeCodeEvents(first, [text]).map((event) => event.type)).toEqual(["user_message", "turn_started", "text"]);
+    expect(lastCodeSeq(first)).toBe(2);
+  });
+});
+
+describe("codeActivity", () => {
+  it("tracks the running turn and what waits for the person", () => {
+    const events = session(
+      { type: "user_message", text: "Clean up" },
+      { type: "turn_started", turnId: "t1" },
+      { type: "approval", requestId: "a1", tool: "Bash", summary: "rm -rf build" },
+      question("q1"),
+    );
+    const activity = codeActivity(events);
+    expect(activity.turnActive).toBe(true);
+    expect(activity.openApprovals.map((approval) => approval.requestId)).toEqual(["a1"]);
+    expect(activity.openQuestion?.requestId).toBe("q1");
+    expect(codeSessionStatusOf(activity)).toBe("waiting_input");
+  });
+
+  it("expires requests left open when the turn ends, and reports a failed turn", () => {
+    const events = session(
+      { type: "turn_started", turnId: "t1" },
+      question("q1"),
+      { type: "turn_finished", turnId: "t1", reason: "error", error: "Not logged in" },
+    );
+    const activity = codeActivity(events);
+    expect(activity.openQuestion).toBeNull();
+    expect(codeSessionStatusOf(activity)).toBe("error");
+    // The next message clears the failure.
+    expect(codeSessionStatusOf(codeActivity([...events, ...session(
+      { type: "user_message", text: "Again" }).map((event) => ({ ...event, seq: 10 }))]))).toBe("idle");
+  });
+
+  it("ignores a sub-agent's turns and a failed resume", () => {
+    const activity = codeActivity(session(
+      { type: "error", code: "resume_failed", message: "No conversation found" },
+      { type: "session", nativeSessionId: "n2" },
+      { type: "turn_started", turnId: "child", parent: "sub" } as Body,
+      { type: "turn_finished", turnId: "child", reason: "done", parent: "sub" } as Body,
+    ));
+    expect(activity).toMatchObject({ turnActive: false, failed: false });
+  });
+});
+
+describe("codeOpenCallIds", () => {
+  it("keeps working only the calls of the running turn and of sub-agents still at work", () => {
+    const events = session(
+      { type: "turn_started", turnId: "t1" },
+      { type: "tool_started", toolId: "old", name: "Bash", tool: { kind: "command", command: "sleep 9" } },
+      { type: "turn_finished", turnId: "t1", reason: "interrupted" },
+      { type: "turn_started", turnId: "t2" },
+      { type: "tool_started", toolId: "agent", name: "Agent", tool: { kind: "other" } },
+      { type: "subagent_started", subagentId: "sub", toolId: "agent", description: "Explore" },
+      { type: "tool_started", toolId: "child", name: "Read", tool: { kind: "read", path: "a.ts" }, parent: "sub" } as Body,
+      { type: "tool_started", toolId: "live", name: "Bash", tool: { kind: "command", command: "npm test" } },
+      { type: "tool_finished", toolId: "live", ok: true },
+    );
+    expect([...codeOpenCallIds(events)].sort()).toEqual(["agent", "child"]);
+  });
+
+  it("keeps a background sub-agent working after its turn ended", () => {
+    const events = session(
+      { type: "turn_started", turnId: "t1" },
+      { type: "subagent_started", subagentId: "sub", description: "Explore" },
+      { type: "turn_finished", turnId: "t1", reason: "done" },
+      { type: "tool_started", toolId: "child", name: "Grep", tool: { kind: "search", query: "todo" }, parent: "sub" } as Body,
+    );
+    expect([...codeOpenCallIds(events)].sort()).toEqual(["child", "subagent:sub"]);
+  });
+});
+
+describe("codeSessionPatch", () => {
+  it("saves the native id on every session event, the branch and the reported permission mode", () => {
+    expect(codeSessionPatch(session(
+      { type: "session", nativeSessionId: "n1", cliVersion: "2.1.300" },
+      { type: "error", code: "resume_failed", message: "gone" },
+      { type: "session", nativeSessionId: "n2", cliVersion: null },
+      { type: "turn_started", turnId: "t1", permissionMode: "acceptEdits" },
+      { type: "branch", branch: "min-42-login" },
+    ))).toEqual({ nativeSessionId: "n2", cliVersion: "2.1.300", permissionMode: "acceptEdits", branch: "min-42-login" });
+    expect(codeSessionPatch(session({ type: "text", messageId: "m", text: "Hi" }))).toBeNull();
+    expect(codeSessionPatch(session({ type: "turn_started", turnId: "t", permissionMode: "x".repeat(60) }))).toBeNull();
+  });
+});
+
+describe("codeEventBatches", () => {
+  it("leaves live deltas out and splits by count and size", () => {
+    const many = session(...Array.from({ length: 450 }, (_, index): Body =>
+      index % 3 === 0 ? { type: "text_delta", messageId: "m", delta: "x" } : { type: "text", messageId: `m${index}`, text: "y" }));
+    const batches = codeEventBatches(many);
+    expect(batches.flat().some((event) => event.type === "text_delta")).toBe(false);
+    expect(batches.map((batch) => batch.length)).toEqual([200, 100]);
+
+    const big = session(...Array.from({ length: 30 }, (_, index): Body =>
+      ({ type: "text", messageId: `b${index}`, text: "z".repeat(190_000) })));
+    const sized = codeEventBatches(big);
+    expect(sized.length).toBeGreaterThan(1);
+    for (const batch of sized) expect(JSON.stringify(batch).length).toBeLessThan(4_000_000);
+  });
+});
+
+describe("codeTurnsByUserMessage", () => {
+  it("groups turns under the message they follow, a turn the CLI started alone included", () => {
+    const events = session(
+      { type: "user_message", text: "One" },
+      { type: "turn_started", turnId: "t1", model: "opus" },
+      { type: "turn_finished", turnId: "t1", reason: "done" },
+      { type: "turn_started", turnId: "t2" },
+      { type: "turn_finished", turnId: "t2", reason: "done" },
+      { type: "user_message", text: "Two" },
+      { type: "turn_started", turnId: "t3" },
+    );
+    const groups = codeTurnsByUserMessage(codeTurnSummaries(events), [events[0].at, events[5].at]);
+    expect(groups.get(0)?.map((turn) => turn.turnId)).toEqual(["t1", "t2"]);
+    expect(groups.get(1)?.map((turn) => turn.turnId)).toEqual(["t3"]);
+    expect(groups.has(-1)).toBe(false);
+  });
+});
