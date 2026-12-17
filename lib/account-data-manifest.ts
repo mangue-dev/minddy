@@ -42,6 +42,7 @@ export const ACCOUNT_EXPORT_SECTIONS: Readonly<Record<string, readonly string[]>
   cycles: ["cycles"],
   scratchpad: ["user_scratchpad"],
   assistant_conversations: ["conversations", "assistant_messages"],
+  code_sessions: ["code_sessions", "code_session_events"],
   notifications: ["notifications"],
   push_devices: ["push_subscriptions"],
   statistics: ["stat_events"],

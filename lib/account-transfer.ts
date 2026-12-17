@@ -236,6 +236,16 @@ export const ACCOUNT_TRANSFER_SECTIONS = {
     readme:
       "Your Numo conversations with all their messages. Restored by import.",
   },
+  /** Code agent conversations (MIN-1132). Export only: they belong to a device. */
+  code_sessions: {
+    kind: "rows",
+    presence: "optional",
+    inDocument: false,
+    readme:
+      "The code agent conversations you started, with their parameters and every saved " +
+      "event. Export only: a conversation runs on the computer that started it, so an " +
+      "import does not bring it back.",
+  },
   notifications: {
     kind: "rows",
     presence: "required",

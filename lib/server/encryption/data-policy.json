@@ -4971,5 +4971,66 @@
         "updated_at"
       ]
     }
+  },
+  "code_sessions": {
+    "scope": {
+      "kind": "project",
+      "column": "project_id"
+    },
+    "encrypted": [
+      "branch",
+      "native_session_id",
+      "title"
+    ],
+    "clear": {
+      "operational_configuration": [
+        "cli",
+        "cli_version",
+        "effort",
+        "model",
+        "origin",
+        "permission_mode",
+        "status"
+      ],
+      "routing_identity": [
+        "device_id",
+        "id",
+        "issue_id",
+        "project_id",
+        "pull_request_id",
+        "user_id"
+      ],
+      "timestamp": [
+        "archived_at",
+        "created_at",
+        "heartbeat_at",
+        "updated_at"
+      ]
+    }
+  },
+  "code_session_events": {
+    "scope": {
+      "ancestors": [
+        "code_sessions:session_id"
+      ]
+    },
+    "encrypted": [
+      "payload"
+    ],
+    "clear": {
+      "bounded_metadata": [
+        "seq"
+      ],
+      "operational_configuration": [
+        "kind"
+      ],
+      "routing_identity": [
+        "id",
+        "session_id"
+      ],
+      "timestamp": [
+        "created_at"
+      ]
+    }
   }
 }

@@ -9,6 +9,7 @@ import {
   resolveProjectSegment,
   resolveRef,
   routineHref,
+  codeSessionHref,
   shortenLegacyAppUrl,
 } from "./app-urls";
 import { expandParam, expandProjectSegment, registerRecordIds, resetRefRegistry } from "./ref-registry";
@@ -40,6 +41,11 @@ describe("readable application URLs", () => {
     // `/routines` redirect, which finds the project itself (MIN-1100).
     expect(routineHref(PAGE, PROJECT)).toBe("/projects/min-3f2a9c81/routines?routine=8b1e04aa");
     expect(routineHref(PAGE)).toBe("/routines?routine=8b1e04aa");
+    // A code agent conversation opens in its issue's panel, or in the assistant
+    // from home (MIN-1132).
+    expect(codeSessionHref(PAGE, { project: PROJECT, issue: { id: PROJECT, number: 42, project_id: PROJECT } }))
+      .toBe("/projects/min-3f2a9c81?issue=MIN-42&session=8b1e04aa");
+    expect(codeSessionHref(PAGE)).toBe("/home?session=8b1e04aa");
   });
 
   it("tells two projects sharing a key apart by their code", () => {

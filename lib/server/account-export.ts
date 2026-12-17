@@ -1,6 +1,7 @@
 import { readAiInstructions } from "@/lib/server/ai-instructions";
 import { issueStore } from "@/lib/server/issue-store";
 import { listNumoMemories } from "@/lib/server/numo/memory-content";
+import { exportOwnCodeSessions } from "@/lib/server/code-sessions/repository";
 import { listAllJournalEntries } from "@/lib/server/numo/journal-content";
 import { listAllHomeBriefs } from "@/lib/server/numo/home-brief-content";
 import { listAllNumoWatches } from "@/lib/server/numo/watches";
@@ -505,6 +506,7 @@ export async function buildAccountExport(userId: string): Promise<AccountExport>
         c.title as string | null, userId),
       messages: messagesByConversation.get(c.id as string) ?? [],
     }))),
+    code_sessions: await exportOwnCodeSessions(userId),
     notifications: list("notifications", notifications),
     push_devices: await Promise.all(list("push_subscriptions", pushDevices)
       .map(async (row) => {

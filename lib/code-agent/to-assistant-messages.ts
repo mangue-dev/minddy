@@ -1,0 +1,549 @@
+import { composeAskUserReply } from "@/lib/ask-user";
+import type { AssistantMessage, AssistantToolCall } from "@/lib/assistant-types";
+import type { CodeEvent, CodeEventOf } from "./events";
+
+/**
+ * Turns a code agent session's events into the messages Numo's chat renders
+ * (MIN-1132), so the code agent reuses `buildAssistantBlocks`, `ChatMessage`,
+ * the tool lines and the ask_user card unchanged.
+ *
+ * The output follows Numo's stored shape: an assistant message per text,
+ * consecutive tool calls in one assistant message, a hidden role "tool"
+ * message per result (read back by the tool result map), and the answer to a
+ * question as a user message right after the `ask_user` call, which keeps it
+ * inside the same turn.
+ *
+ * Pure and client-safe: it runs again on the whole event list whenever an
+ * event arrives, and message ids are derived from the events so React keeps
+ * its instances across runs.
+ */
+
+/** Tool names the code agent adds beside the CLI's own tools. */
+export const CODE_APPROVAL_TOOL = "code_approval";
+export const CODE_SUBAGENT_TOOL = "code_subagent";
+export const CODE_WORKFLOW_TOOL = "code_workflow";
+
+export type CodeSubagentStatus = "running" | "done" | "error" | "interrupted";
+
+/** A sub-agent as its tool call shows it, with its own thread. */
+export interface CodeSubagentView {
+  id: string;
+  description: string;
+  agentType: string | null;
+  status: CodeSubagentStatus;
+  summary?: string;
+  /** The sub-agent's own events, converted the same way (nested sub-agents included). */
+  messages: AssistantMessage[];
+}
+
+/**
+ * Metadata keys the converter sets. `subagents` is keyed by tool call id:
+ * Claude Code launches several `Agent` calls in one message, and each one
+ * links to its own sub-agent.
+ */
+export interface CodeMessageMetadata {
+  /** On a user message: the `turnId` of the turn it started (see `codeTurnSummaries`). */
+  codeTurnId?: string;
+  /** On a user message: the CLI's session moved on outside minddy before it. */
+  codeResumedExternally?: true;
+  /** On an assistant message: its content is an error the CLI reported. */
+  codeError?: true;
+  subagents?: Record<string, CodeSubagentView>;
+}
+
+/** The sub-agent linked to one tool call of a message, if any. */
+export function codeSubagentOf(message: AssistantMessage, toolCallId: string): CodeSubagentView | null {
+  const subagents = message.metadata?.subagents;
+  if (!subagents || typeof subagents !== "object") return null;
+  return (subagents as Record<string, CodeSubagentView>)[toolCallId] ?? null;
+}
+
+export interface CodeFileChange {
+  path: string;
+  change: CodeEventOf<"file_changed">["change"];
+  additions?: number;
+  deletions?: number;
+}
+
+/** What one turn ran with and what it did, for the per-turn details. */
+export interface CodeTurnSummary {
+  turnId: string;
+  model: string | null;
+  effort: string | null;
+  permissionMode: string | null;
+  startedAt: string;
+  endedAt: string | null;
+  reason: CodeEventOf<"turn_finished">["reason"] | null;
+  error?: string;
+  usage?: NonNullable<CodeEventOf<"turn_finished">["usage"]>;
+  fileChanges: CodeFileChange[];
+}
+
+/** Events in `seq` order, a repeated `seq` keeping its first event. */
+function orderedEvents(events: readonly CodeEvent[]): CodeEvent[] {
+  const seen = new Set<number>();
+  const unique: CodeEvent[] = [];
+  for (const event of events) {
+    if (seen.has(event.seq)) continue;
+    seen.add(event.seq);
+    unique.push(event);
+  }
+  return unique.sort((a, b) => a.seq - b.seq);
+}
+
+/** Thread key of the top level; sub-agent threads use their `subagentId`. */
+const TOP = "";
+
+/** The key that pairs an event closing something with the event that opened it. */
+function openerKey(event: CodeEvent): string | null {
+  switch (event.type) {
+    case "tool_started":
+    case "tool_finished":
+      return `tool:${event.toolId}`;
+    case "question":
+    case "question_answered":
+      return `question:${event.requestId}`;
+    case "approval":
+    case "approval_resolved":
+      return `approval:${event.requestId}`;
+    case "subagent_started":
+    case "subagent_finished":
+      return `subagent:${event.subagentId}`;
+    case "workflow":
+      return `workflow:${event.workflowId}`;
+    default:
+      return null;
+  }
+}
+
+/**
+ * Splits ordered events into threads: the top level and one per sub-agent.
+ * An event goes to the thread of its `parent` sub-agent; a `parent` with no
+ * known `subagent_started` (or one that would form a cycle) stays at the top
+ * level, so nothing is dropped. An event that closes something (a tool
+ * result, an answer, a sub-agent's end) joins the thread of the event that
+ * opened it, so the call and its result always meet.
+ */
+function splitThreads(events: readonly CodeEvent[]): Map<string, CodeEvent[]> {
+  const starts = new Map<string, CodeEventOf<"subagent_started">>();
+  for (const event of events) {
+    if (event.type === "subagent_started" && !starts.has(event.subagentId)) {
+      starts.set(event.subagentId, event);
+    }
+  }
+
+  const subagentThread = new Map<string, string>();
+  const resolving = new Set<string>();
+  const threadOfSubagent = (subagentId: string): string => {
+    const known = subagentThread.get(subagentId);
+    if (known !== undefined) return known;
+    resolving.add(subagentId);
+    const parent = starts.get(subagentId)?.parent;
+    let thread = TOP;
+    if (parent && starts.has(parent) && !resolving.has(parent)) {
+      threadOfSubagent(parent);
+      thread = parent;
+    }
+    resolving.delete(subagentId);
+    subagentThread.set(subagentId, thread);
+    return thread;
+  };
+  for (const subagentId of starts.keys()) threadOfSubagent(subagentId);
+
+  const openers = new Map<string, string>();
+  const threads = new Map<string, CodeEvent[]>();
+  for (const event of events) {
+    let thread: string;
+    const key = openerKey(event);
+    if (event.type === "subagent_started" && starts.get(event.subagentId) === event) {
+      thread = subagentThread.get(event.subagentId) ?? TOP;
+    } else if (key && openers.has(key)) {
+      thread = openers.get(key) ?? TOP;
+    } else {
+      thread = event.parent && starts.has(event.parent) ? event.parent : TOP;
+    }
+    if (key && !openers.has(key)) openers.set(key, thread);
+    // A sub-agent that reuses a tool call (Claude Code's `Agent`) closes in
+    // the thread of that call too.
+    if (event.type === "subagent_started" && event.toolId && !openers.has(`tool:${event.toolId}`)) {
+      openers.set(`tool:${event.toolId}`, thread);
+    }
+    const list = threads.get(thread);
+    if (list) list.push(event);
+    else threads.set(thread, [event]);
+  }
+  return threads;
+}
+
+interface ToolCallRef {
+  message: AssistantMessage;
+  call: AssistantToolCall;
+}
+
+/** State shared by every thread of one conversion. */
+interface Conversion {
+  conversationId: string;
+  threads: Map<string, CodeEvent[]>;
+  usedIds: Set<string>;
+  calls: Map<string, ToolCallRef>;
+  /** Sub-agents already drawn, so a repeated `subagent_started` adds nothing. */
+  subagents: Set<string>;
+  /** The last `subagent_finished` of each sub-agent, for its current status. */
+  finished: Map<string, CodeEventOf<"subagent_finished">>;
+}
+
+function convertThread(conversion: Conversion, thread: string): AssistantMessage[] {
+  const { conversationId, usedIds, calls, subagents, finished } = conversion;
+  const events = conversion.threads.get(thread) ?? [];
+  const messages: AssistantMessage[] = [];
+  const results = new Map<string, AssistantMessage>();
+  /** Text being written, by `messageId`, until its final `text` replaces it. */
+  const drafts = new Map<string, AssistantMessage>();
+  const workflows = new Set<string>();
+
+  /** The tool call message that the next `tool_started` joins, if nothing came between. */
+  let toolGroup: AssistantMessage | null = null;
+  /** The user message waiting for the `turn_started` it caused. */
+  let pendingUser: AssistantMessage | null = null;
+  let resumedExternally = false;
+  let outputSinceTurnStart = false;
+
+  const allocateId = (base: string, seq: number): string => {
+    const candidate = usedIds.has(base) ? `${base}:${seq}` : base;
+    usedIds.add(candidate);
+    return candidate;
+  };
+
+  const push = (
+    event: CodeEvent,
+    base: string,
+    fields: Partial<Pick<AssistantMessage, "content" | "tool_calls" | "tool_call_id" | "tool_name" | "metadata">> &
+      Pick<AssistantMessage, "role">,
+  ): AssistantMessage => {
+    const message: AssistantMessage = {
+      id: allocateId(`${conversationId}:${base}`, event.seq),
+      conversation_id: conversationId,
+      content: null,
+      tool_calls: null,
+      tool_call_id: null,
+      tool_name: null,
+      metadata: {},
+      created_at: event.at,
+      ...fields,
+    };
+    messages.push(message);
+    toolGroup = null;
+    if (message.role !== "tool") {
+      if (message.role === "assistant") outputSinceTurnStart = true;
+      if (message !== pendingUser) pendingUser = null;
+    }
+    return message;
+  };
+
+  const pushCall = (event: CodeEvent, base: string, call: AssistantToolCall, metadata: Record<string, unknown> = {}) => {
+    const message = push(event, base, { role: "assistant", tool_calls: [call], metadata });
+    calls.set(call.id, { message, call });
+    return message;
+  };
+
+  /** One result per call: a later outcome for the same call replaces the earlier one. */
+  const setResult = (event: CodeEvent, callId: string, result: unknown, success: boolean) => {
+    const content = JSON.stringify(result);
+    const existing = results.get(callId);
+    if (existing) {
+      existing.content = content;
+      existing.metadata = { success };
+      existing.created_at = event.at;
+      return;
+    }
+    const message = push(event, `result:${callId}`, {
+      role: "tool",
+      content,
+      tool_call_id: callId,
+      tool_name: calls.get(callId)?.call.function.name ?? null,
+      metadata: { success },
+    });
+    results.set(callId, message);
+  };
+
+  const functionCall = (id: string, name: string, args: unknown): AssistantToolCall => ({
+    id,
+    type: "function",
+    function: { name, arguments: JSON.stringify(args) },
+  });
+
+  for (const event of events) {
+    switch (event.type) {
+      case "user_message": {
+        const metadata: Record<string, unknown> = {};
+        if (resumedExternally) metadata.codeResumedExternally = true;
+        resumedExternally = false;
+        const message = push(event, `user:${event.seq}`, { role: "user", content: event.text, metadata });
+        pendingUser = message;
+        outputSinceTurnStart = false;
+        break;
+      }
+      case "turn_started": {
+        if (pendingUser) pendingUser.metadata.codeTurnId = event.turnId;
+        pendingUser = null;
+        toolGroup = null;
+        outputSinceTurnStart = false;
+        break;
+      }
+      case "text_delta": {
+        const draft = drafts.get(event.messageId);
+        if (draft) {
+          draft.content = (draft.content ?? "") + event.delta;
+        } else {
+          drafts.set(event.messageId, push(event, `text:${event.messageId}`, {
+            role: "assistant",
+            content: event.delta,
+          }));
+        }
+        break;
+      }
+      case "text": {
+        const draft = drafts.get(event.messageId);
+        if (draft) {
+          // The final text takes the draft's place and id, so the message
+          // being written turns into the final one without a jump.
+          draft.content = event.text;
+          draft.created_at = event.at;
+          drafts.delete(event.messageId);
+        } else if (event.text.trim()) {
+          push(event, `text:${event.messageId}`, { role: "assistant", content: event.text });
+        }
+        break;
+      }
+      case "reasoning": {
+        // A message of its own rather than metadata on the text: the thread
+        // renders a message's reasoning before its content, so a separate
+        // message keeps the order the CLI thought, called tools and wrote,
+        // and it survives the draft text being replaced. Inside a turn it
+        // reads the same as Numo's reasoning, a step of the folded work.
+        if (!event.text.trim()) break;
+        push(event, `reasoning:${event.messageId}`, {
+          role: "assistant",
+          metadata: { reasoning: { text: event.text, durationMs: event.durationMs ?? 0 } },
+        });
+        break;
+      }
+      case "tool_started": {
+        if (calls.has(event.toolId)) break;
+        const call = functionCall(event.toolId, event.name, event.tool);
+        if (toolGroup?.tool_calls) {
+          toolGroup.tool_calls.push(call);
+          calls.set(call.id, { message: toolGroup, call });
+        } else {
+          toolGroup = pushCall(event, `tools:${event.toolId}`, call);
+        }
+        break;
+      }
+      case "tool_finished": {
+        setResult(event, event.toolId, {
+          ok: event.ok,
+          output: event.output ?? "",
+          truncated: event.truncated ?? false,
+        }, event.ok);
+        break;
+      }
+      case "question": {
+        const callId = `question:${event.requestId}`;
+        if (calls.has(callId)) break;
+        pushCall(event, callId, functionCall(callId, "ask_user", { questions: event.questions }));
+        // Numo stores this result as soon as it asks: the question line only
+        // shows for a completed call, and the answer arrives as a user message.
+        setResult(event, callId, {
+          status: "awaiting_user_response",
+          questions: event.questions.map((q) => q.question),
+        }, true);
+        break;
+      }
+      case "question_answered": {
+        push(event, `answer:${event.requestId}`, {
+          role: "user",
+          content: composeAskUserReply(event.answers),
+        });
+        break;
+      }
+      case "approval": {
+        const callId = `approval:${event.requestId}`;
+        if (calls.has(callId)) break;
+        pushCall(event, callId, functionCall(callId, CODE_APPROVAL_TOOL, {
+          tool: event.tool,
+          summary: event.summary,
+          requestId: event.requestId,
+        }));
+        break;
+      }
+      case "approval_resolved": {
+        setResult(event, `approval:${event.requestId}`, { decision: event.decision }, event.decision === "allow");
+        break;
+      }
+      case "subagent_started": {
+        if (subagents.has(event.subagentId)) break;
+        subagents.add(event.subagentId);
+        const callId = event.toolId ?? `subagent:${event.subagentId}`;
+        const last = finished.get(event.subagentId);
+        const view: CodeSubagentView = {
+          id: event.subagentId,
+          description: event.description,
+          agentType: event.agentType ?? null,
+          status: last?.status ?? "running",
+          ...(last?.summary !== undefined ? { summary: last.summary } : {}),
+          messages: convertThread(conversion, event.subagentId),
+        };
+        const existing = calls.get(callId);
+        // Claude Code's `Agent` tool already drew this call: the sub-agent
+        // attaches to it instead of showing a second line.
+        const message = existing?.message ?? pushCall(event, `subagent:${event.subagentId}`, functionCall(
+          callId,
+          CODE_SUBAGENT_TOOL,
+          { subagentId: event.subagentId, description: event.description, agentType: event.agentType ?? null },
+        ));
+        const linked = (message.metadata.subagents ?? {}) as Record<string, CodeSubagentView>;
+        message.metadata.subagents = { ...linked, [callId]: view };
+        break;
+      }
+      case "subagent_finished": {
+        const start = [...calls.values()].find((ref) =>
+          codeSubagentOf(ref.message, ref.call.id)?.id === event.subagentId);
+        const callId = start?.call.id ?? `subagent:${event.subagentId}`;
+        setResult(event, callId, {
+          status: event.status,
+          ...(event.summary !== undefined ? { summary: event.summary } : {}),
+        }, event.status === "done");
+        break;
+      }
+      case "workflow": {
+        const callId = `workflow:${event.workflowId}`;
+        if (!workflows.has(event.workflowId)) {
+          workflows.add(event.workflowId);
+          pushCall(event, callId, functionCall(callId, CODE_WORKFLOW_TOOL, {
+            workflowId: event.workflowId,
+            name: event.name,
+          }));
+        }
+        if (event.status !== "running") {
+          setResult(event, callId, { name: event.name, status: event.status }, event.status === "done");
+        }
+        break;
+      }
+      case "error": {
+        push(event, `error:${event.seq}`, {
+          role: "assistant",
+          content: event.message,
+          metadata: { codeError: true },
+        });
+        break;
+      }
+      case "turn_finished": {
+        // A turn that failed before saying anything (an expired login) shows
+        // its error instead of ending silently.
+        if (event.reason === "error" && event.error?.trim() && !outputSinceTurnStart) {
+          push(event, `turn-error:${event.turnId}`, {
+            role: "assistant",
+            content: event.error,
+            metadata: { codeError: true },
+          });
+        }
+        toolGroup = null;
+        pendingUser = null;
+        break;
+      }
+      case "resumed": {
+        // Flagged on the next user message: a system message would be hidden
+        // by the thread, and the notice belongs where the person picks up.
+        if (event.external) resumedExternally = true;
+        break;
+      }
+      case "session":
+      case "branch":
+      case "file_changed":
+        break;
+    }
+  }
+  return messages;
+}
+
+/**
+ * The chat messages for a session's events, in reading order. Live
+ * `text_delta` events build the message the final `text` later completes.
+ */
+export function codeEventsToAssistantMessages(
+  events: readonly CodeEvent[],
+  options: { conversationId: string },
+): AssistantMessage[] {
+  const ordered = orderedEvents(events);
+  const threads = splitThreads(ordered);
+  const finished = new Map<string, CodeEventOf<"subagent_finished">>();
+  for (const event of ordered) {
+    if (event.type === "subagent_finished") finished.set(event.subagentId, event);
+  }
+  return convertThread({
+    conversationId: options.conversationId,
+    threads,
+    usedIds: new Set(),
+    calls: new Map(),
+    subagents: new Set(),
+    finished,
+  }, TOP);
+}
+
+/**
+ * One summary per top-level turn, in order. A changed file belongs to the
+ * latest turn started before it, sub-agents' changes included, so a diff the
+ * adapter reads just after `turn_finished` still counts for that turn.
+ */
+export function codeTurnSummaries(events: readonly CodeEvent[]): CodeTurnSummary[] {
+  const ordered = orderedEvents(events);
+  const threads = splitThreads(ordered);
+  const topLevel = new Set(threads.get(TOP) ?? []);
+  const summaries: CodeTurnSummary[] = [];
+  const byTurnId = new Map<string, CodeTurnSummary>();
+  const files = new Map<CodeTurnSummary, Map<string, CodeFileChange>>();
+  let current: CodeTurnSummary | null = null;
+
+  for (const event of ordered) {
+    if (event.type === "file_changed") {
+      if (!current) continue;
+      const changes = files.get(current) ?? new Map<string, CodeFileChange>();
+      changes.delete(event.path);
+      changes.set(event.path, {
+        path: event.path,
+        change: event.change,
+        ...(event.additions !== undefined ? { additions: event.additions } : {}),
+        ...(event.deletions !== undefined ? { deletions: event.deletions } : {}),
+      });
+      files.set(current, changes);
+      continue;
+    }
+    if (!topLevel.has(event)) continue;
+    if (event.type === "turn_started" && !byTurnId.has(event.turnId)) {
+      current = {
+        turnId: event.turnId,
+        model: event.model ?? null,
+        effort: event.effort ?? null,
+        permissionMode: event.permissionMode ?? null,
+        startedAt: event.at,
+        endedAt: null,
+        reason: null,
+        fileChanges: [],
+      };
+      byTurnId.set(event.turnId, current);
+      summaries.push(current);
+    } else if (event.type === "turn_finished") {
+      const summary = byTurnId.get(event.turnId);
+      if (!summary || summary.endedAt !== null) continue;
+      summary.endedAt = event.at;
+      summary.reason = event.reason;
+      if (event.error !== undefined) summary.error = event.error;
+      if (event.usage !== undefined) summary.usage = event.usage;
+    }
+  }
+
+  for (const summary of summaries) {
+    summary.fileChanges = [...(files.get(summary)?.values() ?? [])];
+  }
+  return summaries;
+}

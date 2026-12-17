@@ -1,0 +1,159 @@
+import { z } from "zod";
+
+/**
+ * The internal event format of the code agent (MIN-1132): what every CLI
+ * adapter (Claude Code, Codex, OpenCode) translates its own stream into, what
+ * the desktop sends to the chat over IPC, and what a session persists.
+ *
+ * Deliberately small. It names what the chat shows, not what a CLI says: an
+ * adapter maps `Bash`, `exec_command` or a `bash` tool part to one `command`
+ * tool, and drops what has no place on screen. The recorded protocols in
+ * `lib/code-agent/fixtures/` are the reference the format was checked against.
+ *
+ * Client-safe: the renderer, the desktop main process and the API share it.
+ */
+
+/** Bumped when a persisted event changes shape, so readers can adapt old rows. */
+export const CODE_EVENT_FORMAT_VERSION = 1;
+
+/** Characters of a tool result kept in a persisted event; the rest is cut. */
+export const CODE_TOOL_OUTPUT_MAX_CHARS = 16_000;
+/** Characters of a message, reasoning trace or question kept in one event. */
+export const CODE_TEXT_MAX_CHARS = 200_000;
+/** Events accepted in one persistence batch. */
+export const CODE_EVENT_BATCH_MAX = 200;
+/** Size of one persistence batch, as JSON text; the client splits larger ones. */
+export const CODE_EVENT_BATCH_MAX_CHARS = 4_000_000;
+
+const id = z.string().min(1).max(200);
+const shortText = z.string().max(2_000);
+const longText = z.string().max(CODE_TEXT_MAX_CHARS);
+const optionalLabel = z.string().max(200).nullable().optional();
+
+/**
+ * What a tool call does, as the chat describes it. `name` on the event keeps
+ * the CLI's own tool name for the label; `tool` says how to render it.
+ */
+export const codeToolSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("command"), command: z.string().max(20_000), cwd: shortText.optional() }),
+  z.object({ kind: z.literal("mcp"), server: z.string().max(200), tool: z.string().max(200),
+    arguments: z.unknown().optional() }),
+  z.object({ kind: z.literal("edit"), path: shortText }),
+  z.object({ kind: z.literal("read"), path: shortText }),
+  z.object({ kind: z.literal("search"), query: shortText, path: shortText.optional() }),
+  z.object({ kind: z.literal("web"), url: shortText.optional(), query: shortText.optional() }),
+  z.object({ kind: z.literal("other"), input: z.unknown().optional() }),
+]);
+
+export type CodeTool = z.infer<typeof codeToolSchema>;
+export type CodeToolKind = CodeTool["kind"];
+
+const askUserOption = z.object({
+  label: z.string().min(1).max(500),
+  description: z.string().max(2_000),
+  recommended: z.boolean(),
+});
+
+/** Same shape as `AskUserQuestion` in `lib/ask-user.ts`, so the Numo question card renders it. */
+const askUserQuestion = z.object({
+  question: z.string().min(1).max(4_000),
+  header: z.string().max(200),
+  multiSelect: z.boolean(),
+  options: z.array(askUserOption).max(20),
+});
+
+const usage = z.object({
+  inputTokens: z.number().int().nonnegative().optional(),
+  outputTokens: z.number().int().nonnegative().optional(),
+  costUsd: z.number().nonnegative().optional(),
+}).optional();
+
+/** Every event, without the envelope fields `seq`, `at` and `parent`. */
+const codeEventBodySchema = z.discriminatedUnion("type", [
+  /** The CLI's own session id, kept to resume it. */
+  z.object({ type: z.literal("session"), nativeSessionId: id, cliVersion: optionalLabel }),
+  /** The session was resumed; `external` when the CLI's session moved on outside minddy. */
+  z.object({ type: z.literal("resumed"), external: z.boolean() }),
+  /** A message the person sent, including a prefilled one from an entry point. */
+  z.object({ type: z.literal("user_message"), text: longText }),
+  /**
+   * The parameters a turn really ran with, as the CLI reports them. A turn the
+   * CLI starts by itself (a background sub-agent finished) has no user message.
+   */
+  z.object({ type: z.literal("turn_started"), turnId: id, model: optionalLabel,
+    effort: optionalLabel, permissionMode: optionalLabel }),
+  /** Live text being written. Never persisted: the final `text` replaces it. */
+  z.object({ type: z.literal("text_delta"), messageId: id, delta: longText }),
+  z.object({ type: z.literal("text"), messageId: id, text: longText }),
+  z.object({ type: z.literal("reasoning"), messageId: id, text: longText,
+    durationMs: z.number().nonnegative().optional() }),
+  z.object({ type: z.literal("tool_started"), toolId: id, name: z.string().min(1).max(200), tool: codeToolSchema }),
+  z.object({ type: z.literal("tool_finished"), toolId: id, ok: z.boolean(),
+    output: z.string().max(CODE_TOOL_OUTPUT_MAX_CHARS).optional(), truncated: z.boolean().optional() }),
+  /** A sub-agent; the events it produces carry its id in `parent`. */
+  z.object({ type: z.literal("subagent_started"), subagentId: id, toolId: id.optional(),
+    description: shortText, agentType: optionalLabel }),
+  z.object({ type: z.literal("subagent_finished"), subagentId: id,
+    status: z.enum(["done", "error", "interrupted"]), summary: longText.optional() }),
+  /** Claude Code workflows, when the stream lets the adapter recognize one. */
+  z.object({ type: z.literal("workflow"), workflowId: id, name: shortText,
+    status: z.enum(["running", "done", "error"]) }),
+  /** A file the turn changed, relative to the worktree. */
+  z.object({ type: z.literal("file_changed"), path: shortText,
+    change: z.enum(["added", "modified", "deleted", "renamed"]),
+    additions: z.number().int().nonnegative().optional(),
+    deletions: z.number().int().nonnegative().optional() }),
+  /** A question the CLI asks through its own question tool. */
+  z.object({ type: z.literal("question"), requestId: id, questions: z.array(askUserQuestion).min(1).max(4) }),
+  z.object({ type: z.literal("question_answered"), requestId: id,
+    answers: z.array(z.object({ question: z.string().max(4_000), answer: z.string().max(10_000) })).max(4) }),
+  /** A permission the CLI asks before running a tool. */
+  z.object({ type: z.literal("approval"), requestId: id, toolId: id.optional(),
+    tool: z.string().max(200), summary: z.string().max(20_000) }),
+  z.object({ type: z.literal("approval_resolved"), requestId: id, decision: z.enum(["allow", "deny"]) }),
+  z.object({ type: z.literal("turn_finished"), turnId: id,
+    reason: z.enum(["done", "interrupted", "error"]), usage, error: z.string().max(20_000).optional() }),
+  /** The worktree's current branch, read again at the end of a turn. */
+  z.object({ type: z.literal("branch"), branch: z.string().min(1).max(500) }),
+  z.object({ type: z.literal("error"), message: z.string().max(20_000), code: optionalLabel }),
+]);
+
+const envelope = {
+  /** Position in the session, from 0. Unique per session: appending is idempotent by it. */
+  seq: z.number().int().nonnegative(),
+  /** ISO time the adapter received the event. */
+  at: z.iso.datetime({ offset: true }),
+  /** The sub-agent that produced the event, if any (`subagentId`). */
+  parent: id.optional(),
+};
+
+export const codeEventSchema = z.intersection(z.object(envelope), codeEventBodySchema);
+
+export type CodeEvent = z.infer<typeof codeEventSchema>;
+export type CodeEventType = CodeEvent["type"];
+export type CodeEventOf<T extends CodeEventType> = Extract<CodeEvent, { type: T }>;
+
+/** Event types a session stores. Live deltas stay on the desktop. */
+export function isPersistedCodeEvent(event: Pick<CodeEvent, "type">): boolean {
+  return event.type !== "text_delta";
+}
+
+/** A batch the renderer persists: valid events, persisted types only, `seq` strictly increasing. */
+export const codeEventBatchSchema = z.array(codeEventSchema).min(1).max(CODE_EVENT_BATCH_MAX)
+  .superRefine((events, ctx) => {
+    events.forEach((event, index) => {
+      if (!isPersistedCodeEvent(event)) {
+        ctx.addIssue({ code: "custom", path: [index, "type"], message: "Live events are not persisted" });
+      }
+      if (index > 0 && event.seq <= events[index - 1].seq) {
+        ctx.addIssue({ code: "custom", path: [index, "seq"], message: "seq must increase" });
+      }
+    });
+  });
+
+/** Cut a tool result to what a persisted event keeps. */
+export function truncateToolOutput(output: string): { output: string; truncated: boolean } {
+  return output.length > CODE_TOOL_OUTPUT_MAX_CHARS
+    ? { output: output.slice(0, CODE_TOOL_OUTPUT_MAX_CHARS), truncated: true }
+    : { output, truncated: false };
+}

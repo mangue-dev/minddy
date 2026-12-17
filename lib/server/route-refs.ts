@@ -10,13 +10,15 @@ import { isUuid, projectSegmentCode, shortCodeRange } from "@/lib/app-urls";
  * short code resolves to null, and a failed read throws.
  */
 export const resolveRouteRef = cache(
-  async (table: "projects" | "pages", ref: string): Promise<string | null> => {
+  async (table: "projects" | "pages" | "code_sessions", ref: string): Promise<string | null> => {
     if (isUuid(ref)) return ref.toLowerCase();
     const range = shortCodeRange(ref);
     if (!range) return null;
     const supabase = await createServerSupabase();
     // Literal table names: only the id is read, never encrypted content.
-    const rows = table === "projects" ? supabase.from("projects") : supabase.from("pages");
+    const rows = table === "projects"
+      ? supabase.from("projects")
+      : table === "pages" ? supabase.from("pages") : supabase.from("code_sessions");
     const { data, error } = await rows
       .select("id")
       .gte("id", range.from)

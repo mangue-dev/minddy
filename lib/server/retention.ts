@@ -148,6 +148,12 @@ export const RETENTION_DAYS = {
    * reads them again; ninety days keeps them for a support question.
    */
   finishedNumoWatches: 90,
+  /**
+   * Code agent sessions the owner deleted (MIN-1132): gone from every list at
+   * once, kept the trash period like any deleted content, then purged with
+   * their events.
+   */
+  archivedCodeSessions: TRASH_RETENTION_DAYS,
 } as const;
 
 const DAY_MS = 86_400_000;
@@ -340,6 +346,22 @@ async function purgePageVersions(service: Service, now: Date) {
   );
 }
 
+async function purgeArchivedCodeSessions(service: Service, now: Date) {
+  const { data, error } = await service
+    .from("code_sessions")
+    .select("id")
+    .lt("archived_at", cutoff(RETENTION_DAYS.archivedCodeSessions, now))
+    .limit(500);
+  if (error) throw error;
+
+  const ids = (data ?? []).map((r) => r.id as string);
+  if (ids.length === 0) return 0;
+  // Events cascade with their session.
+  return counted(
+    await service.from("code_sessions").delete({ count: "exact" }).in("id", ids)
+  );
+}
+
 /**
  * The tables in the trash, and the type that corresponds to them.
  *
@@ -465,6 +487,7 @@ export async function runRetentionSweep(now: Date = new Date()): Promise<Retenti
       sweepOrphanAttachments(service, cutoff(RETENTION_DAYS.orphanAttachments, now), 500, { now })
     ),
     await step("trash", () => purgeTrash(service, now)),
+    await step("archived_code_sessions", () => purgeArchivedCodeSessions(service, now)),
     await step("numo_journal_entries", () => purgeJournalEntries(service, {
       closedBefore: cutoff(RETENTION_DAYS.closedJournalEntries, now),
       unseenClosedBefore: cutoff(RETENTION_DAYS.unseenClosedJournalEntries, now),
