@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 
+import { CodeSessionNotifier, type CodeNoticeText } from "@/lib/code-agent/session-notifications";
 import { fetchWorkingCodeSessions } from "@/lib/code-sessions-api";
-import type { DesktopCodeBridge } from "@/lib/desktop/bridge";
+import { getDesktopBridge, type DesktopCodeBridge } from "@/lib/desktop/bridge";
 import { codeRecordersFor, codeSessionQuery } from "@/lib/use-code-session";
 
 /** Time before a session that could not be read is tried again. */
@@ -16,10 +18,37 @@ const SETTLE_RETRY_MS = 60_000;
  * Keeps recording the code agent sessions this computer runs while no chat
  * shows them (MIN-1132): a conversation closed mid-turn, or every running one
  * after the page reloads. When the app starts, it also closes those a past
- * run left working. Renders nothing; mounted once, in the desktop app.
+ * run left working. While the window does not have the focus, a native banner
+ * says that a turn ended or that the CLI waits for an answer. Renders nothing;
+ * mounted once, in the desktop app.
  */
 export default function CodeSessionKeeper({ bridge, userId }: { bridge: DesktopCodeBridge; userId: string }) {
   const client = useQueryClient();
+  const t = useTranslations("CodeAgent");
+  const text = useRef<CodeNoticeText | null>(null);
+  useLayoutEffect(() => {
+    text.current = {
+      finished: (cli) => t("noticeFinished", { cli }),
+      failed: (cli) => t("noticeFailed", { cli }),
+      approval: (tool) => t("approvalTitle", { tool }),
+    };
+  }, [t]);
+
+  useEffect(() => {
+    const desktop = getDesktopBridge();
+    if (!desktop?.notificationCapabilities?.localNativeBanners || !desktop.showLocalNotification) return;
+    const notifier = new CodeSessionNotifier({
+      show: (payload) => desktop.showLocalNotification?.(payload),
+      dismiss: (id) => desktop.dismissLocalNotification?.(id),
+      focused: () => document.hasFocus(),
+      text: () => text.current!,
+    });
+    const stopListening = codeRecordersFor(bridge).onEvents(notifier.receive);
+    return () => {
+      stopListening();
+      notifier.dismissAll();
+    };
+  }, [bridge, userId]);
 
   useEffect(() => {
     const recorders = codeRecordersFor(bridge);

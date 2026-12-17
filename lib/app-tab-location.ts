@@ -57,6 +57,19 @@ export function normalizeAppTabLocation(raw: unknown): string | null {
   return path + (params.size ? `?${params}` : "") + hash;
 }
 
+/**
+ * `destination` with the one-shot instructions of the address that led to it
+ * (`?issue=`, `?session=`, `?new=`): a tab never stores them, and the page they
+ * were addressed to still has to read them.
+ */
+export function withOneShotParams(destination: string, address: string): string {
+  const target = new URL(destination, "https://minddy.invalid");
+  for (const [key, value] of new URL(address, "https://minddy.invalid").searchParams) {
+    if (!SELECTION_PARAMS.has(key)) target.searchParams.set(key, value);
+  }
+  return target.pathname + target.search + target.hash;
+}
+
 /** Record parameters a destination may carry as a full id or as its short code. */
 const RECORD_PARAMS = ["issue", "objective", "open", "post", "routine", "pr", "family", "view", "entry"];
 

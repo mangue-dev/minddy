@@ -332,18 +332,20 @@ export function CodeChat({ sessionId, headerStart, className }: {
 
   return (
     <div className={cn("flex h-full min-h-0 flex-col", className)}>
-      <div className="flex shrink-0 items-start gap-2 border-b border-border px-4 py-3">
-        {headerStart}
-        <div className="min-w-0 flex-1">
-          <CodeSessionMeta
-            session={session}
-            capabilities={capabilities}
-            ownerView={session.owner.id === userId}
-            editable={readOnly === null && !busy}
-            onModelChange={(model, effort) => void controller.changeModel(model, effort)}
-          />
+      <div className="shrink-0 border-b border-border">
+        <div className="mx-auto flex w-full max-w-[calc(var(--content-width)+2rem)] items-start gap-2 px-4 py-3">
+          {headerStart}
+          <div className="min-w-0 flex-1">
+            <CodeSessionMeta
+              session={session}
+              capabilities={capabilities}
+              ownerView={session.owner.id === userId}
+              editable={readOnly === null && !busy}
+              onModelChange={(model, effort) => void controller.changeModel(model, effort)}
+            />
+          </div>
+          {readOnly === null ? <CodeWorktreeMenu sessionId={sessionId} busy={busy} /> : null}
         </div>
-        {readOnly === null ? <CodeWorktreeMenu sessionId={sessionId} busy={busy} /> : null}
       </div>
 
       <CodeThreadProvider value={thread}>

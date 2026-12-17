@@ -43,6 +43,7 @@ vi.mock("@/components/assistant/assistant-shell", () => ({
   AssistantShell: ({ intro, unavailableFallback }: { intro: ReactNode; unavailableFallback: ReactNode }) =>
     state.available ? <div data-testid="conversation">{intro}</div> : unavailableFallback,
 }));
+vi.mock("@/components/home/home-code-session-link", () => ({ HomeCodeSessionLink: () => null }));
 vi.mock("@/components/home/home-numo-brief", () => ({ HomeNumoBrief: () => null }));
 vi.mock("@/components/assistant/numo-intro", () => ({ NumoIntro: () => <p data-testid="numo-intro" /> }));
 vi.mock("@/components/home/home-invitations", () => ({ HomeInvitations: () => null }));

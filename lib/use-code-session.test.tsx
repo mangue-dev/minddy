@@ -11,6 +11,7 @@ import type { DesktopCodeBridge } from "./desktop/bridge";
 import { useCodeSession, type CodeSessionController } from "./use-code-session";
 
 const h = vi.hoisted(() => ({
+  desktop: null as null | Record<string, unknown>,
   fetch: vi.fn(),
   append: vi.fn(async (_id: string, events: unknown[]) => events.length),
   update: vi.fn(),
@@ -27,6 +28,8 @@ vi.mock("./code-sessions-api", () => ({
   updateCodeSessionApi: h.update,
   fetchWorkingCodeSessions: h.working,
 }));
+vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+vi.mock("./desktop/bridge", () => ({ getDesktopBridge: () => h.desktop }));
 vi.mock("./auth-context", () => ({ useAuthOptional: () => ({ user: { id: h.userId } }) }));
 vi.mock("./code-agent/use-code-desktop", () => ({ useCodeBridge: () => h.bridge }));
 
@@ -65,6 +68,7 @@ beforeEach(() => {
   h.listener = null;
   h.fetch.mockResolvedValue({ session: SESSION, events: saved });
   h.update.mockImplementation(async (_id: string, patch: Partial<CodeSession>) => ({ ...SESSION, ...patch }));
+  h.desktop = null;
   h.bridge = {
     deviceId: vi.fn(async () => "device-1"),
     capabilities: vi.fn(async () => null),
@@ -207,6 +211,19 @@ describe("CodeSessionKeeper", () => {
     ] }));
     const sent = h.append.mock.calls.flatMap(([, events]) => events as CodeEvent[]);
     expect(sent.map((event) => event.seq)).toEqual([3, 4, 6]);
+  });
+
+  it("shows a banner for a turn that ends while the window is not focused", async () => {
+    const show = vi.fn();
+    h.desktop = { notificationCapabilities: { localNativeBanners: true }, showLocalNotification: show };
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    h.bridge!.live.mockResolvedValue(["s1"]);
+    await keep();
+    await vi.waitFor(() => expect(h.bridge?.attach).toHaveBeenCalledWith("s1", 2));
+    await act(async () => h.listener?.({ sessionId: "s1", events: [
+      { seq: 6, at: new Date().toISOString(), type: "turn_finished", turnId: "t2", reason: "done" },
+    ] }));
+    expect(show).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: "code:s1:6", body: "noticeFinished" }));
   });
 
   describe("a session a past run of the app left working", () => {

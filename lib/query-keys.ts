@@ -63,6 +63,8 @@ export const sameQueryKey = (a: readonly unknown[], b: readonly unknown[]) =>
 /** Every list of code agent sessions (MIN-1132), refreshed when a session starts, stops or changes settings. */
 export const CODE_SESSION_LISTS_KEY = ["code-sessions"] as const;
 export const issueCodeSessionsQueryKey = (issueId: string) => ["code-sessions", "issue", issueId] as const;
+/** The viewer's own pull request and free conversations, for the assistant. */
+export const MY_CODE_SESSIONS_KEY = ["code-sessions", "mine"] as const;
 /** One project's board, or a global board's projects read in one request. */
 export const runningCodeAgentsQueryKey = (projectIds: readonly string[]) =>
   ["code-sessions", "running", [...projectIds].sort().join(",")] as const;

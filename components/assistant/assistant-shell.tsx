@@ -23,6 +23,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { NumoIcon } from "@/components/numo-icon";
 import { useTypeaheadTarget } from "@/lib/keyboard/typeahead";
 import { SecondarySidebar } from "@/components/secondary-sidebar";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   Conversation,
   ConversationContent,
@@ -196,6 +197,24 @@ export interface AssistantShellProps {
   composerPlaceholder?: string;
   /** `false`: the empty composer does not take the focus on mount. */
   autoFocusComposer?: boolean;
+  /** The code agent's conversations beside Numo's, in the panel (MIN-1132). */
+  code?: AssistantCodeMode | null;
+}
+
+/**
+ * The panel's Code mode. While it is active the header's history and
+ * new-conversation buttons act on the code agent's conversations, and `pane`
+ * takes the place of Numo's; the composer's draft waits in its provider.
+ */
+export interface AssistantCodeMode {
+  active: boolean;
+  /** Null when only Code is available: the account has no AI for Numo. */
+  onActiveChange: ((active: boolean) => void) | null;
+  /** Null when the list is already on screen, or empty for this viewer. */
+  onShowList: (() => void) | null;
+  /** Null where no conversation can start: outside the desktop app. */
+  onNew: (() => void) | null;
+  pane: ReactNode;
 }
 
 export const AssistantShell = forwardRef<
@@ -226,6 +245,7 @@ export const AssistantShell = forwardRef<
     afterComposer = null,
     composerPlaceholder,
     autoFocusComposer = true,
+    code = null,
   },
   ref
 ) {
@@ -243,6 +263,8 @@ export const AssistantShell = forwardRef<
   const tc = useTranslations("Common");
   const tToolCall = useTranslations("ToolCall");
   const tSeed = useTranslations("Seed");
+  const tCode = useTranslations("CodeAgent");
+  const codeActive = code?.active === true;
   const aiAvailability = useAiSurfaceAvailability("assistant");
 
   // The controller and composer state live above both projections. Unmounting
@@ -817,6 +839,25 @@ export const AssistantShell = forwardRef<
       data-mobile-sheet-header
       className="flex shrink-0 items-center gap-1 px-4 py-4"
     >
+      {codeActive ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t("conversations")}
+              data-mobile-sheet-lead
+              disabled={!code.onShowList}
+              onClick={() => code.onShowList?.()}
+            >
+              <HugeiconsIcon icon={Clock01Icon} className="h-4 w-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" sideOffset={6}>
+            {t("conversations")}
+          </TooltipContent>
+        </Tooltip>
+      ) : (
       <ResponsivePopover open={historyOpen} onOpenChange={setHistoryOpen}>
         <Tooltip>
           <TooltipTrigger asChild>
@@ -864,6 +905,7 @@ export const AssistantShell = forwardRef<
           </div>
         </ResponsivePopoverContent>
       </ResponsivePopover>
+      )}
 
       {/* Compact ⇄ expanded toggle — desktop only (mobile is full-bleed). */}
       {onToggleDisplayMode && (
@@ -895,14 +937,25 @@ export const AssistantShell = forwardRef<
       {/* No project name here: the current project is a context like a
  other, it is displayed (and turned off) as a pill in the composer. */}
 
+      {code?.onActiveChange ? (
+        <SegmentedControl
+          ariaLabel={tCode("modeLabel")}
+          className="mx-auto w-36"
+          options={[{ value: "chat", label: tCode("modeChat") }, { value: "code", label: tCode("tab") }]}
+          value={codeActive ? "code" : "chat"}
+          onChange={(mode) => code.onActiveChange?.(mode === "code")}
+        />
+      ) : null}
+
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
             variant="ghost"
             size="icon-sm"
-            className="ml-auto"
+            className={code?.onActiveChange ? undefined : "ml-auto"}
             aria-label={t("newConversation")}
-            onClick={handleNewConversation}
+            disabled={codeActive && !code.onNew}
+            onClick={() => (codeActive ? code.onNew?.() : handleNewConversation())}
           >
             <HugeiconsIcon icon={Add01Icon} className="h-4 w-4" />
           </Button>
@@ -935,7 +988,7 @@ export const AssistantShell = forwardRef<
 
   // As in the page editor, the body is built first and wrapped in its
   // providers afterwards, rather than reindenting two hundred lines of JSX.
-  const unavailable = !aiAvailability.loading && !aiAvailability.available;
+  const unavailable = !codeActive && !aiAvailability.loading && !aiAvailability.available;
   const embeddedConversationFailed = Boolean(
     embeddedConversationId &&
       state.conversationId !== embeddedConversationId &&
@@ -1040,7 +1093,7 @@ export const AssistantShell = forwardRef<
           </div>
         )}
 
-        {embeddedConversationFailed ? (
+        {codeActive ? code.pane : embeddedConversationFailed ? (
           <div className="flex flex-1 items-center justify-center px-4">
             <div
               className="max-w-lg rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2 text-xs text-destructive"

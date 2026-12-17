@@ -37,6 +37,7 @@ export interface CodeRecorderState {
 }
 
 type IncomingListener = (events: readonly CodeEvent[], ended: boolean) => void;
+type SessionEventsListener = (session: CodeSession, events: readonly CodeEvent[]) => void;
 
 export class CodeSessionRecorder {
   private current: CodeRecorderState;
@@ -201,6 +202,7 @@ export class CodeSessionRecorder {
 export class CodeSessionRecorders {
   private readonly open = new Map<string, { recorder: CodeSessionRecorder; holders: number }>();
   private unknown: ((sessionId: string) => void) | null = null;
+  private readonly eventListeners = new Set<SessionEventsListener>();
 
   constructor(private readonly deps: CodeRecorderDeps) {
     deps.bridge.onEvent((message) => {
@@ -226,6 +228,12 @@ export class CodeSessionRecorders {
     };
   }
 
+  /** Hears the new events of every session recorded here, shown in a chat or not. */
+  onEvents(listener: SessionEventsListener): () => void {
+    this.eventListeners.add(listener);
+    return () => this.eventListeners.delete(listener);
+  }
+
   /** The session's recorder, kept at least until `release`. */
   hold(detail: CodeSessionDetail): { recorder: CodeSessionRecorder; release: () => void } {
     const id = detail.session.id;
@@ -233,7 +241,7 @@ export class CodeSessionRecorders {
     if (entry) {
       entry.recorder.absorb(detail);
     } else {
-      entry = { recorder: new CodeSessionRecorder(this.deps, detail), holders: 0 };
+      entry = { recorder: this.create(detail), holders: 0 };
       this.open.set(id, entry);
     }
     const held = entry;
@@ -254,7 +262,7 @@ export class CodeSessionRecorders {
   /** Records a running session no chat shows. */
   async adopt(detail: CodeSessionDetail): Promise<void> {
     if (this.open.has(detail.session.id)) return;
-    const recorder = new CodeSessionRecorder(this.deps, detail);
+    const recorder = this.create(detail);
     this.open.set(detail.session.id, { recorder, holders: 0 });
     await recorder.attach();
     this.drop(detail.session.id);
@@ -275,6 +283,15 @@ export class CodeSessionRecorders {
 
   flush(): void {
     for (const { recorder } of this.open.values()) void recorder.flush();
+  }
+
+  private create(detail: CodeSessionDetail): CodeSessionRecorder {
+    const recorder = new CodeSessionRecorder(this.deps, detail);
+    recorder.onIncoming((events) => {
+      if (events.length === 0) return;
+      for (const listener of this.eventListeners) listener(recorder.state().session, events);
+    });
+    return recorder;
   }
 
   /** Lets go of a recorder nobody holds once its CLI stopped. */

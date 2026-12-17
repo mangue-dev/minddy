@@ -66,6 +66,12 @@ export function CodeNewSession({
   const [capabilities, setCapabilities] = useState<CodeAgentCapabilities | null>(null);
   const [choice, setChoice] = useState<{ model: string | null; effort: string | null }>({ model: null, effort: null });
   const [problem, setProblem] = useState<CodeStartProblemState | null>(initialProblem);
+  // A failed start says nothing about the project picked after it.
+  const [problemProject, setProblemProject] = useState(projectId);
+  if (problemProject !== projectId) {
+    setProblemProject(projectId);
+    setProblem(null);
+  }
   const [starting, setStarting] = useState(false);
   const inputRef = useRef<ChatInputHandle>(null);
 

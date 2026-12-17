@@ -188,6 +188,20 @@ When the app starts, each session stored as working on this computer that the
 main process does not hold goes idle, and its open turn ends as `interrupted`.
 Quitting the app, signing out and selecting another server stop the CLIs.
 
+Conversations started from an issue are listed in that issue's Code tab. The
+person's others, on a pull request or on a project alone, are listed in the
+assistant's Code mode, which the app also offers to an account without AI:
+it uses the person's own CLI. A browser shows the mode only with a conversation
+to read. `codeSessionHref` builds a conversation's link: the project board with
+`?issue=&session=` for an issue, `/home?session=` otherwise.
+
+The recorder that hears every session also asks for the native banners
+([session-notifications.ts](../lib/code-agent/session-notifications.ts)): when
+a turn ends or fails, and when the CLI waits for an answer or a permission.
+None shows while the window has the focus or for an event older than a minute,
+which a reload replays. Answering, or a new turn, takes the banner down.
+Clicking it loads the conversation's link in the window, as for inbox banners.
+
 Each session gets minddy's MCP server without any setup. The main process asks
 the selected server for an access token (`POST /api/code-sessions/mcp-token`)
 with the page's session cookie, and keeps it in memory only. It is an ordinary
@@ -257,7 +271,9 @@ consumed query parameters, and closes the transient issue panel. Mounted wiki
 editors, including database previews, must finish saving before an active tab
 can be switched or closed. A failed save keeps its content open. Notebook and
 Numo composer state remain shared. An explicit startup deep link takes priority
-over window restoration. Browser Back/Forward follows the window's chronological
+over window restoration; when it names an issue or a conversation on a board a
+tab already shows, that tab and its view are restored and the issue opens there.
+Browser Back/Forward follows the window's chronological
 history in the active application tab; there are no dedicated Back/Forward UI
 buttons. Cmd/Ctrl+W still hides the desktop window.
 

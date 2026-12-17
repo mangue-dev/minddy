@@ -1,7 +1,7 @@
 "use client";
 
 import { PAGE_HEADING_GAP, PAGE_SCROLL, PAGE_TITLE } from "@/components/page-heading";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { Suspense, useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon } from "@hugeicons/core-free-icons";
@@ -26,6 +26,7 @@ import { HomeNumoBrief } from "@/components/home/home-numo-brief";
 import { NumoIntro } from "@/components/assistant/numo-intro";
 import { HomeInvitations } from "@/components/home/home-invitations";
 import { HomeAiSetupNotice } from "@/components/home/home-ai-setup-notice";
+import { HomeCodeSessionLink } from "@/components/home/home-code-session-link";
 import { HomeWithoutAi, useHomeWithoutAiLoading } from "@/components/home/home-without-ai";
 import { DesktopInstallBanner } from "@/components/home/desktop-install-banner";
 import { MobileInstallHint } from "@/components/home/mobile-install-hint";
@@ -198,6 +199,10 @@ function HomeConversation() {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
       <h1 className="sr-only">{greeting}</h1>
+      {/* Suspense: it reads `useSearchParams`. */}
+      <Suspense fallback={null}>
+        <HomeCodeSessionLink />
+      </Suspense>
       <AppContentHeader contentClassName="justify-end gap-2">
         {aiUnavailable || blankConversation ? null : (
         <Tooltip>

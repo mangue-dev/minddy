@@ -61,12 +61,14 @@ export function useCodeRepo(projectId: string): {
   forget: () => Promise<void>;
 } {
   const bridge = useCodeBridge();
-  const [repo, setRepo] = useState<CodeRepoState | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  // Kept with its project: another project's folder never shows for this one.
+  const [read, setRead] = useState<{ projectId: string; repo: CodeRepoState | null } | null>(null);
+  const loaded = read?.projectId === projectId;
+  const repo = loaded ? read.repo : null;
 
   useEffect(() => {
     const watcher = (changed: string, next: CodeRepoState | null) => {
-      if (changed === projectId) setRepo(next);
+      if (changed === projectId) setRead({ projectId, repo: next });
     };
     repoWatchers.add(watcher);
     return () => void repoWatchers.delete(watcher);
@@ -76,9 +78,7 @@ export function useCodeRepo(projectId: string): {
     if (!bridge) return;
     let current = true;
     void bridge.repo(projectId).then((state) => {
-      if (!current) return;
-      setRepo(state);
-      setLoaded(true);
+      if (current) setRead({ projectId, repo: state });
     });
     return () => {
       current = false;
