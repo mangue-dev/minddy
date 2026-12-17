@@ -33,6 +33,8 @@ export const DEVICE_STORAGE_KEYS: ReadonlySet<string> = new Set([
   "minddy.code-agent.cli",
   // The model and thinking level last used with each of those CLIs.
   "minddy.code-agent.models",
+  // The permission mode last picked for those CLIs.
+  "minddy.code-agent.permission",
 ]);
 
 /**

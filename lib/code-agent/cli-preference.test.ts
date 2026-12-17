@@ -6,6 +6,7 @@ import {
   subscribeCodePreferences,
   writeCodeCliPreference,
   writeCodeModelPreference,
+  writeCodePermissionPreference,
 } from "./cli-preference";
 
 afterEach(() => window.localStorage.clear());
@@ -17,7 +18,8 @@ describe("code agent preferences", () => {
     writeCodeCliPreference("claude");
     writeCodeModelPreference("claude", { model: "opus", effort: "high" });
     expect(heard).toHaveBeenCalledTimes(2);
-    expect(readCodePreferences()).toEqual({ cli: "claude", models: { claude: { model: "opus", effort: "high" } } });
+    expect(readCodePreferences()).toEqual({ cli: "claude", models: { claude: { model: "opus", effort: "high" } },
+      permission: null });
 
     writeCodeCliPreference("claude");
     writeCodeModelPreference("claude", { model: "opus", effort: "high" });
@@ -31,6 +33,21 @@ describe("code agent preferences", () => {
     stop();
     writeCodeCliPreference("codex");
     expect(heard).toHaveBeenCalledTimes(3);
+  });
+
+  it("keeps the kind of permission mode last picked, for every CLI", () => {
+    const heard = vi.fn();
+    const stop = subscribeCodePreferences(heard);
+    writeCodePermissionPreference("full_access");
+    writeCodePermissionPreference("full_access");
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(readCodePreferences().permission).toBe("full_access");
+    // A value this version does not know starts in the person's own CLI settings.
+    window.localStorage.setItem("minddy.code-agent.permission", "bypassPermissions");
+    window.dispatchEvent(new StorageEvent("storage", { key: "minddy.code-agent.permission" }));
+    expect(heard).toHaveBeenCalledTimes(2);
+    expect(readCodePreferences().permission).toBeNull();
+    stop();
   });
 
   it("follows a pick made in another window", () => {

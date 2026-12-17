@@ -52,6 +52,10 @@ export const CODE_PERMISSION_KINDS = [
 ] as const;
 export type CodePermissionKind = (typeof CODE_PERMISSION_KINDS)[number];
 
+export function isCodePermissionKind(value: unknown): value is CodePermissionKind {
+  return typeof value === "string" && (CODE_PERMISSION_KINDS as readonly string[]).includes(value);
+}
+
 export interface CodeAgentPermissionMode {
   /** The id the CLI takes and reports (`acceptEdits`, `full-access`). */
   id: string;

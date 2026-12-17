@@ -12,6 +12,7 @@ import { useCodeSession, type CodeSessionController } from "./use-code-session";
 
 const h = vi.hoisted(() => ({
   desktop: null as null | Record<string, unknown>,
+  capabilities: null as unknown,
   fetch: vi.fn(),
   append: vi.fn(async (_id: string, events: unknown[]) => events.length),
   update: vi.fn(),
@@ -33,6 +34,7 @@ vi.mock("./desktop/bridge", () => ({ getDesktopBridge: () => h.desktop }));
 vi.mock("./auth-context", () => ({ useAuthOptional: () => ({ user: { id: h.userId } }) }));
 vi.mock("./code-agent/use-code-desktop", async (original) => ({
   ...await original<typeof import("./code-agent/use-code-desktop")>(), useCodeBridge: () => h.bridge,
+  useCodeCapabilities: () => h.capabilities,
 }));
 
 const at = (seq: number) => new Date(Date.UTC(2026, 11, 17, 10, 0, seq)).toISOString();
@@ -65,6 +67,8 @@ async function mount() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  h.capabilities = null;
+  window.localStorage.clear();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   h.userId = "owner";
   h.listener = null;
@@ -141,12 +145,17 @@ describe("useCodeSession", () => {
 
   it("saves a permission mode on the session, and sends the next message with it", async () => {
     h.bridge!.attach.mockResolvedValue(null);
+    h.capabilities = { models: [], defaultModel: null, interrupt: true, resume: true,
+      questions: true, approvals: true, subagents: true, workflows: false,
+      permissionModes: [{ id: "default", kind: "ask" }, { id: "acceptEdits", kind: "auto" }] };
     await mount();
     await act(async () => {
       await current.changePermissionMode("acceptEdits");
     });
     expect(h.update).toHaveBeenCalledWith("s1", { permissionMode: "acceptEdits" });
     expect(current.session?.permissionMode).toBe("acceptEdits");
+    // The next conversation, with whichever CLI, starts in the same kind of mode.
+    expect(window.localStorage.getItem("minddy.code-agent.permission")).toBe("auto");
     // The server holds it now; starting the CLI reads the session again.
     h.fetch.mockResolvedValue({ session: { ...SESSION, permissionMode: "acceptEdits" }, events: saved });
     await act(async () => {

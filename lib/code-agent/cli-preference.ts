@@ -1,10 +1,13 @@
-import { CODE_AGENT_CLIS, isCodeAgentCli, type CodeAgentCli } from "./capabilities";
+import {
+  CODE_AGENT_CLIS, isCodeAgentCli, isCodePermissionKind, type CodeAgentCli, type CodePermissionKind,
+} from "./capabilities";
 import type { CodeCliStatus } from "./desktop";
 
 /**
  * The coding CLI a new code agent session starts with (MIN-1132): the one
  * last picked on this computer when it is still usable, else the first
- * signed-in CLI, and the model and thinking level last used with each CLI.
+ * signed-in CLI, the model and thinking level last used with each CLI, and
+ * the permission mode last picked, by its kind, which every CLI offers.
  * Kept in `localStorage` and listed in `DEVICE_STORAGE_KEYS`, since they
  * describe the computer's CLIs, not the account.
  *
@@ -18,6 +21,9 @@ export const CODE_CLI_PREFERENCE_KEY = "minddy.code-agent.cli";
 /** The model and thinking level last used with each CLI on this computer. */
 export const CODE_MODEL_PREFERENCE_KEY = "minddy.code-agent.models";
 
+/** The kind of permission mode last picked, whatever the CLI. */
+export const CODE_PERMISSION_PREFERENCE_KEY = "minddy.code-agent.permission";
+
 export interface CodeModelChoice {
   model: string | null;
   effort: string | null;
@@ -26,9 +32,11 @@ export interface CodeModelChoice {
 export interface CodePreferences {
   cli: CodeAgentCli | null;
   models: Partial<Record<CodeAgentCli, CodeModelChoice>>;
+  /** Null until one is picked: a conversation then starts in the person's own CLI settings. */
+  permission: CodePermissionKind | null;
 }
 
-const NO_PREFERENCES: CodePreferences = { cli: null, models: {} };
+const NO_PREFERENCES: CodePreferences = { cli: null, models: {}, permission: null };
 
 const label = (value: unknown): string | null =>
   typeof value === "string" && value.length > 0 && value.length <= 200 ? value : null;
@@ -69,16 +77,21 @@ function writeRaw(key: string, value: string): void {
   }
 }
 
-let cached: { cli: string | null; models: string | null; value: CodePreferences } | null = null;
+let cached: { cli: string | null; models: string | null; permission: string | null; value: CodePreferences } | null = null;
 
 /** This computer's picks; the same object until one changes, as `useSyncExternalStore` needs. */
 export function readCodePreferences(): CodePreferences {
   if (typeof window === "undefined") return NO_PREFERENCES;
   const cli = readRaw(CODE_CLI_PREFERENCE_KEY);
   const models = readRaw(CODE_MODEL_PREFERENCE_KEY);
-  if (cached && cached.cli === cli && cached.models === models) return cached.value;
-  const value = { cli: isCodeAgentCli(cli) ? cli : null, models: parseModels(models) };
-  cached = { cli, models, value };
+  const permission = readRaw(CODE_PERMISSION_PREFERENCE_KEY);
+  if (cached && cached.cli === cli && cached.models === models && cached.permission === permission) return cached.value;
+  const value = {
+    cli: isCodeAgentCli(cli) ? cli : null,
+    models: parseModels(models),
+    permission: isCodePermissionKind(permission) ? permission : null,
+  };
+  cached = { cli, models, permission, value };
   return value;
 }
 
@@ -90,7 +103,8 @@ const listeners = new Set<() => void>();
 export function subscribeCodePreferences(listener: () => void): () => void {
   listeners.add(listener);
   const onStorage = (event: StorageEvent) => {
-    if (event.key === null || event.key === CODE_CLI_PREFERENCE_KEY || event.key === CODE_MODEL_PREFERENCE_KEY) listener();
+    if (event.key === null || event.key === CODE_CLI_PREFERENCE_KEY || event.key === CODE_MODEL_PREFERENCE_KEY ||
+      event.key === CODE_PERMISSION_PREFERENCE_KEY) listener();
   };
   window.addEventListener("storage", onStorage);
   return () => {
@@ -124,6 +138,17 @@ export function writeCodeModelPreference(cli: CodeAgentCli, choice: CodeModelCho
   const previous = current[cli];
   if (previous && previous.model === next.model && previous.effort === next.effort) return;
   writeRaw(CODE_MODEL_PREFERENCE_KEY, JSON.stringify({ ...current, [cli]: next }));
+  changed();
+}
+
+/** The kind of permission mode last picked here; null when none was. */
+export function readCodePermissionPreference(): CodePermissionKind | null {
+  return readCodePreferences().permission;
+}
+
+export function writeCodePermissionPreference(kind: CodePermissionKind): void {
+  if (readCodePreferences().permission === kind) return;
+  writeRaw(CODE_PERMISSION_PREFERENCE_KEY, kind);
   changed();
 }
 

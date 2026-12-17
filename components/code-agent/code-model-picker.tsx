@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -9,9 +9,10 @@ import {
 import { McpAgentLogo } from "@/components/mcp-agent-logo";
 import { ProviderLogo } from "@/components/model-logo";
 import { Button } from "@/components/ui/button";
+import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from "@/components/ui/responsive-popover";
 import {
-  Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue,
+  Select, SelectButton, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
   CODE_AGENT_CLI_LABELS, CODE_PERMISSION_KINDS, codePermissionModeForKind, codePermissionModeOf,
@@ -100,7 +101,6 @@ export function CodeModelPicker({
 
   const [open, setOpen] = useState(false);
   const reasoning = shownEffort ? codeEffortLabel(shownEffort, tAgent) : null;
-  const modelGroups = groupCodeModels(capabilities?.models ?? []);
 
   return (
     <ResponsivePopover open={open} onOpenChange={setOpen}>
@@ -130,26 +130,16 @@ export function CodeModelPicker({
       >
         <div className="flex flex-col gap-1">
           <CodePickerRow label={t("modelLabel")}>
-            <Select
-              value={current?.id}
-              onValueChange={(next) => {
-                const picked = capabilities?.models.find((candidate) => candidate.id === next);
-                if (picked && picked.id !== current?.id) pickModel(picked);
-              }}
+            <CodeModelSearch
+              cli={cli}
+              capabilities={capabilities}
+              current={current}
+              text={modelText}
               disabled={!capabilities || readOnly}
-            >
-              <SelectTrigger size="sm" aria-label={t("modelLabel")} className={PICKER_SELECT_CLASS}>
-                <SelectValue placeholder={modelText}>{modelText}</SelectValue>
-              </SelectTrigger>
-              <SelectContent align="end" className="max-h-80">
-                {modelGroups.map((group) => group.provider ? (
-                  <SelectGroup key={group.provider.id}>
-                    <SelectLabel>{group.provider.label}</SelectLabel>
-                    {group.models.map((candidate) => <CodeModelItem key={candidate.id} cli={cli} model={candidate} />)}
-                  </SelectGroup>
-                ) : group.models.map((candidate) => <CodeModelItem key={candidate.id} cli={cli} model={candidate} />))}
-              </SelectContent>
-            </Select>
+              onSelect={(picked) => {
+                if (picked.id !== current?.id) pickModel(picked);
+              }}
+            />
           </CodePickerRow>
           {efforts.length > 0 ? (
             <CodePickerRow label={tAgent("reasoning")}>
@@ -246,15 +236,90 @@ function CodePickerRow({ label, children }: { label: string; children: ReactNode
   );
 }
 
-/** A model in the model select: its provider's logo (OpenCode), else the CLI's. */
-function CodeModelItem({ cli, model }: { cli: CodeAgentCli; model: CodeAgentModel }) {
+/** A model's logo: its provider's (OpenCode), else the CLI's. */
+function CodeModelLogo({ cli, model }: { cli: CodeAgentCli; model: CodeAgentModel | null }) {
+  return model?.provider
+    ? <ProviderLogo provider={model.provider.id} />
+    : <McpAgentLogo agent={cli === "claude" ? "claude-desktop" : cli} size={14} />;
+}
+
+/**
+ * The model select: a pill like the popover's other selects, whose list is
+ * searchable and grouped under each model's provider.
+ */
+function CodeModelSearch({ cli, capabilities, current, text, disabled, onSelect }: {
+  cli: CodeAgentCli;
+  capabilities: CodeAgentCapabilities | null;
+  /** The model in effect: the chosen one, else the CLI's default. */
+  current: CodeAgentModel | null;
+  text: string;
+  disabled: boolean;
+  onSelect: (model: CodeAgentModel) => void;
+}) {
+  const t = useTranslations("CodeAgent");
+  const tAgent = useTranslations("Agent");
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const groups = useMemo(() => groupCodeModels(capabilities?.models ?? [], query), [capabilities, query]);
+
+  const row = (candidate: CodeAgentModel) => (
+    <CommandItem
+      key={candidate.id}
+      value={candidate.id}
+      onSelect={() => {
+        onSelect(candidate);
+        setOpen(false);
+        setQuery("");
+      }}
+    >
+      <CodeModelLogo cli={cli} model={candidate} />
+      <span className="flex-1 truncate">{candidate.label}</span>
+      <HugeiconsIcon icon={CheckIcon} className={cn("size-4 shrink-0", current?.id === candidate.id ? "opacity-100" : "opacity-0")} />
+    </CommandItem>
+  );
+
   return (
-    <SelectItem value={model.id}>
-      {model.provider
-        ? <ProviderLogo provider={model.provider.id} />
-        : <McpAgentLogo agent={cli === "claude" ? "claude-desktop" : cli} size={14} />}
-      <span className="truncate">{model.label}</span>
-    </SelectItem>
+    <ResponsivePopover open={open} onOpenChange={(next) => {
+      setOpen(next);
+      if (!next) setQuery("");
+    }}>
+      <ResponsivePopoverTrigger asChild>
+        <SelectButton
+          size="sm"
+          role="combobox"
+          aria-label={t("modelLabel")}
+          aria-expanded={open}
+          disabled={disabled}
+          className={PICKER_SELECT_CLASS}
+        >
+          <span data-slot="select-value">
+            <CodeModelLogo cli={cli} model={current} />
+            <span className="truncate">{text}</span>
+          </span>
+        </SelectButton>
+      </ResponsivePopoverTrigger>
+      <ResponsivePopoverContent mobileTitle={t("modelLabel")} className="w-80 rounded-xl p-0" align="end">
+        <Command shouldFilter={false}>
+          <CommandInput value={query} onValueChange={setQuery} placeholder={tAgent("modelSearchPlaceholder")} />
+          <CommandList className="p-1">
+            {groups.map((group) =>
+              group.provider ? (
+                <CommandGroup key={group.provider.id} heading={group.provider.label} className="p-0">
+                  {group.models.map(row)}
+                </CommandGroup>
+              ) : (
+                group.models.map(row)
+              ),
+            )}
+            {groups.length === 0 ? (
+              <div className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground">
+                {tAgent("modelSearchEmpty")}
+              </div>
+            ) : null}
+          </CommandList>
+        </Command>
+      </ResponsivePopoverContent>
+    </ResponsivePopover>
   );
 }
 

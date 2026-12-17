@@ -1,5 +1,8 @@
 import type { DesktopCodeBridge } from "@/lib/desktop/bridge";
-import { defaultCodeCli, readCodeCliPreference, readCodeModelPreference } from "./cli-preference";
+import { codePermissionModeForKind } from "./capabilities";
+import {
+  defaultCodeCli, readCodeCliPreference, readCodeModelPreference, readCodePermissionPreference,
+} from "./cli-preference";
 import { restoreCodeChoice } from "./model-options";
 import type { CodeStartFailure } from "./desktop";
 import { isCodeSessionFresh } from "./running-agents";
@@ -32,7 +35,7 @@ export function workingCodeSession(sessions: readonly CodeSession[], userId: str
  */
 export async function quickStartCodeSession(
   bridge: DesktopCodeBridge,
-  start: Omit<CodeSessionStart, "cli" | "cliVersion" | "model" | "effort">,
+  start: Omit<CodeSessionStart, "cli" | "cliVersion" | "model" | "effort" | "permissionMode">,
   { userId, worktreeSessions }: { userId: string | null; worktreeSessions: () => Promise<CodeSession[]> },
 ): Promise<CodeQuickStartResult> {
   // Nothing to look up: the branch is not in this repository.
@@ -49,8 +52,11 @@ export async function quickStartCodeSession(
     // The model last used with this CLI here, when it still declares it.
     const capabilities = await bridge.capabilities(cli, start.projectId).catch(() => null);
     const choice = restoreCodeChoice(capabilities, readCodeModelPreference(cli));
+    // The kind of permission mode last picked here, as this CLI names it.
+    const kind = readCodePermissionPreference();
+    const permissionMode = kind ? codePermissionModeForKind(capabilities, kind)?.id ?? null : null;
     const result = await startCodeSession(bridge, {
-      ...start, cli, cliVersion: status.version ?? null, ...choice,
+      ...start, cli, cliVersion: status.version ?? null, ...choice, permissionMode,
     });
     return result.ok
       ? { kind: "started", sessionId: result.sessionId, session: result.session }

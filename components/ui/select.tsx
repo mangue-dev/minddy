@@ -48,6 +48,8 @@ function SelectValue({
   return <SelectPrimitive.Value data-slot="select-value" {...props} />
 }
 
+const SELECT_TRIGGER_CLASS = `pointer-coarse:touch-manipulation ${COARSE_INSET_HIT_AREA} flex h-11 w-fit items-center justify-between gap-2 rounded-lg bg-control px-3.5 py-1.5 font-sans font-normal text-base app-desktop:text-sm whitespace-nowrap transition-colors outline-none select-none hover:bg-control-hover active:bg-control-hover data-pressed:bg-control-hover aria-expanded:bg-control-hover focus-visible:outline-none focus-visible:ring-0 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-11 data-[size=default]:app-desktop:h-9 data-[size=sm]:h-8 data-[size=sm]:app-desktop:h-8 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4`
+
 function SelectTrigger({
   className,
   size = "default",
@@ -61,7 +63,7 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        `pointer-coarse:touch-manipulation ${COARSE_INSET_HIT_AREA} flex h-11 w-fit items-center justify-between gap-2 rounded-lg bg-control px-3.5 py-1.5 font-sans font-normal text-base app-desktop:text-sm whitespace-nowrap transition-colors outline-none select-none hover:bg-control-hover active:bg-control-hover data-pressed:bg-control-hover aria-expanded:bg-control-hover focus-visible:outline-none focus-visible:ring-0 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-11 data-[size=default]:app-desktop:h-9 data-[size=sm]:h-8 data-[size=sm]:app-desktop:h-8 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4`,
+        SELECT_TRIGGER_CLASS,
         className
       )}
       {...props}
@@ -71,6 +73,33 @@ function SelectTrigger({
         <ChevronDownIcon className="pointer-events-none size-4 text-muted-foreground" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
+  )
+}
+
+/**
+ * A button dressed as a select's trigger, for a picker that opens its own list
+ * (a searchable one in a popover) and must sit among selects unnoticed. The
+ * host puts the value in a `data-slot="select-value"` span.
+ */
+function SelectButton({
+  className,
+  size = "default",
+  children,
+  ...props
+}: React.ComponentProps<"button"> & {
+  size?: "sm" | "default"
+}) {
+  return (
+    <button
+      type="button"
+      data-slot="select-trigger"
+      data-size={size}
+      className={cn(SELECT_TRIGGER_CLASS, className)}
+      {...props}
+    >
+      {children}
+      <ChevronDownIcon className="pointer-events-none size-4 text-muted-foreground" />
+    </button>
   )
 }
 
@@ -215,6 +244,7 @@ function SelectScrollDownButton({
 
 export {
   Select,
+  SelectButton,
   SelectContent,
   SelectGroup,
   SelectItem,

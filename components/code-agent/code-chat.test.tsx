@@ -22,6 +22,7 @@ const h = vi.hoisted(() => ({
   send: vi.fn(async () => true),
   interrupt: vi.fn(async () => {}),
   changePermissionMode: vi.fn(async (_mode: string) => {}),
+  changeModel: vi.fn(async (_model: string | null, _effort: string | null) => {}),
 }));
 
 vi.mock("@/lib/use-code-session", () => ({ useCodeSession: () => h.controller }));
@@ -92,7 +93,8 @@ const SESSION: CodeSession = {
   updatedAt: "2026-12-17T10:00:00.000Z", owner: { id: "owner", name: "Camille", avatarSeed: null },
 };
 const CAPABILITIES: CodeAgentCapabilities = {
-  models: [{ id: "opus", label: "Opus", resolvedId: "claude-opus-5-5", efforts: ["low", "high"] }],
+  models: [{ id: "opus", label: "Opus", resolvedId: "claude-opus-5-5", efforts: ["low", "high"] },
+    { id: "haiku", label: "Haiku", resolvedId: "claude-haiku-5-5", efforts: ["low", "high"] }],
   permissionModes: [{ id: "default", kind: "ask" }, { id: "auto", kind: "auto" },
     { id: "bypassPermissions", kind: "full_access" }, { id: "plan", kind: "ask" }],
   defaultModel: "opus", interrupt: true, resume: true, questions: true, approvals: true, subagents: true, workflows: false,
@@ -102,7 +104,7 @@ function controller(list: CodeEvent[], over: Partial<CodeSessionController> = {}
   return {
     session: SESSION, events: list, loading: false, error: null, readOnly: null, activity: codeActivity(list),
     busy: false, agentLive: false, capabilities: CAPABILITIES, startProblem: null, clearStartProblem: vi.fn(),
-    send: h.send, interrupt: h.interrupt, respond: h.respond, changeModel: vi.fn(async () => {}),
+    send: h.send, interrupt: h.interrupt, respond: h.respond, changeModel: h.changeModel,
     changePermissionMode: h.changePermissionMode,
     ...over,
   };
@@ -276,7 +278,7 @@ describe("CodeChat", () => {
     await render();
     await act(async () => button("Opus").click());
     // The model and its reasoning are labeled selects too, with no reset.
-    expect(document.body.querySelector("[role='combobox'][aria-label='Model']")?.textContent).toBe("Opus");
+    expect(document.body.querySelector("[role='combobox'][aria-label='Model']")?.textContent).toContain("Opus");
     expect(document.body.querySelector("[role='combobox'][aria-label='Reasoning']")?.textContent).toBe("Deep");
     expect(document.body.querySelector("[aria-label='Use the default model and reasoning']")).toBeNull();
     const select = document.body.querySelector<HTMLButtonElement>("[role='combobox'][aria-label='Permissions']")!;
@@ -295,6 +297,25 @@ describe("CodeChat", () => {
       option.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     });
     expect(h.changePermissionMode).toHaveBeenCalledWith("bypassPermissions");
+  });
+
+  it("finds a model by searching the model select", async () => {
+    h.controller = controller(events({ type: "user_message", text: "Go" }, { type: "turn_started", turnId: "t1" },
+      { type: "turn_finished", turnId: "t1", reason: "done" }), { agentLive: true });
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    Element.prototype.scrollIntoView ??= () => {};
+    await render();
+    await act(async () => button("Opus").click());
+    await act(async () => document.body.querySelector<HTMLButtonElement>("[role='combobox'][aria-label='Model']")!.click());
+    const search = document.body.querySelector<HTMLInputElement>("[cmdk-input]")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(search, "hai");
+      search.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const options = [...document.body.querySelectorAll<HTMLElement>("[cmdk-item]")];
+    expect(options.map((option) => option.textContent)).toEqual([expect.stringContaining("Haiku")]);
+    await act(async () => options[0].click());
+    expect(h.changeModel).toHaveBeenCalledWith("haiku", "high");
   });
 
   it("lets another member read along, with no composer and no stop", async () => {

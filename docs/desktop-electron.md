@@ -227,7 +227,7 @@ in a composer or in a conversation, applies at once to every composer of the
 app, in this window and the others
 ([cli-preference.ts](../lib/code-agent/cli-preference.ts)). These picks sit in
 the agent's popover under the composer, a column of labeled selects: the model
-and its reasoning level, then under a line the CLI and the permission mode
+(searchable, each with its logo) and its reasoning level, then under a line the CLI and the permission mode
 ([code-model-picker.tsx](../components/code-agent/code-model-picker.tsx)).
 
 A conversation's permission mode is picked in that popover, among three
@@ -257,9 +257,11 @@ OpenCode 2 sets rules on the session (`PATCH /api/session/{id}`,
 `permissions`) over the agent's and the person's. OpenCode 1 declares no mode.
 A refusal shows in the CLI's words and the turn runs in the mode it had;
 `turn_started.permissionMode` reports the mode each turn ran in, which the
-session then holds. A new conversation's composer offers the same choice;
-nothing carries a mode over to the next one, which starts in the person's own
-CLI settings until a mode is picked.
+session then holds. The kind last picked, in a composer or in a conversation,
+is kept on this computer like the CLI and the model
+(`minddy.code-agent.permission`): every new conversation, with whichever CLI,
+starts in that CLI's mode of the same kind, full access included. Until one is
+picked, a conversation starts in the person's own CLI settings.
 
 Pull requests are the agent's to open. "Create a pull request", shown once the
 conversation changed files and while it has no pull request, sends the CLI a

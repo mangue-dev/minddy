@@ -7,8 +7,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ChatInput, type ChatInputHandle } from "@/components/assistant/chat-input";
 import { RowsSkeleton } from "@/components/loading-skeletons";
 import { Button } from "@/components/ui/button";
-import { CODE_AGENT_CLI_LABELS, codePermissionModeOf, type CodeAgentCli } from "@/lib/code-agent/capabilities";
-import { defaultCodeCli, writeCodeCliPreference, writeCodeModelPreference } from "@/lib/code-agent/cli-preference";
+import {
+  CODE_AGENT_CLI_LABELS, codePermissionModeForKind, codePermissionModeOf, type CodeAgentCli,
+} from "@/lib/code-agent/capabilities";
+import {
+  defaultCodeCli, writeCodeCliPreference, writeCodeModelPreference, writeCodePermissionPreference,
+} from "@/lib/code-agent/cli-preference";
 import { codeDefaultEffort, codeModelOf, restoreCodeChoice } from "@/lib/code-agent/model-options";
 import type { CodeStartFailure } from "@/lib/code-agent/desktop";
 import { codePendingMessage, seedCodeSession, type CodePendingMessage } from "@/lib/code-agent/pending-message";
@@ -98,8 +102,6 @@ export function CodeNewSession({
   const [pending, setPending] = useState<(CodePendingMessage & {
     cli: CodeAgentCli; choice: { model: string | null; effort: string | null }; permissionMode: string | null;
   }) | null>(null);
-  // A permission mode picked for this conversation only: none carries over to the next one.
-  const [pickedMode, setPickedMode] = useState<{ cli: CodeAgentCli; mode: string } | null>(null);
   const inputRef = useRef<ChatInputHandle>(null);
   const project = allProjects.find((candidate) => candidate.id === projectId) ?? null;
 
@@ -111,8 +113,9 @@ export function CodeNewSession({
   const capabilities = useCodeCapabilities(cli, projectId);
   // The model last used with this CLI here, while the CLI still offers it.
   const choice = pending?.choice ?? restoreCodeChoice(capabilities, cli ? preferences.models[cli] ?? null : null);
+  // The kind of mode last picked on this computer, in this CLI's words.
   const permissionMode = pending ? pending.permissionMode
-    : codePermissionModeOf(capabilities, pickedMode?.cli === cli ? pickedMode.mode : null)?.id ?? null;
+    : preferences.permission ? codePermissionModeForKind(capabilities, preferences.permission)?.id ?? null : null;
   // The same "@" as Numo's composer: the CLI reads each mention's id (cli-message.ts).
   const mentions = useNumoMentionables(projectId);
 
@@ -210,7 +213,10 @@ export function CodeNewSession({
               onChange={(model, effort) => writeCodeModelPreference(cli, { model, effort })}
               // Until one is picked, the mode the CLI starts in.
               permissionMode={permissionMode ?? capabilities?.defaultPermissionMode ?? null}
-              onPermissionModeChange={starting ? undefined : (mode) => setPickedMode({ cli, mode })}
+              onPermissionModeChange={starting ? undefined : (mode) => {
+                const kind = codePermissionModeOf(capabilities, mode)?.kind;
+                if (kind) writeCodePermissionPreference(kind);
+              }}
               disabled={starting}
             />
           )}

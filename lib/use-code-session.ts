@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { queryOptions, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 import { useAuthOptional } from "./auth-context";
-import type { CodeAgentCapabilities } from "./code-agent/capabilities";
-import { writeCodeModelPreference } from "./code-agent/cli-preference";
+import { codePermissionModeOf, type CodeAgentCapabilities } from "./code-agent/capabilities";
+import { writeCodeModelPreference, writeCodePermissionPreference } from "./code-agent/cli-preference";
 import type { CodeAnswer, CodeStartFailure } from "./code-agent/desktop";
 import type { CodeEvent } from "./code-agent/events";
 import { isCodeSessionFresh } from "./code-agent/running-agents";
@@ -268,8 +268,11 @@ export function useCodeSession(sessionId: string): CodeSessionController {
   const changePermissionMode = useCallback(async (mode: string) => {
     if (!recorder) return;
     recorder.preview({ permissionMode: mode });
+    // The next conversation starts in it, with whichever CLI.
+    const kind = codePermissionModeOf(capabilities, mode)?.kind;
+    if (kind) writeCodePermissionPreference(kind);
     await recorder.patch({ permissionMode: mode });
-  }, [recorder]);
+  }, [recorder, capabilities]);
 
   const clearStartProblem = useCallback(() => setStartProblem(null), []);
 
