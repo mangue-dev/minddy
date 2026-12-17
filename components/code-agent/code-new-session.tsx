@@ -114,12 +114,19 @@ export function CodeNewSession({
     if (!message || starting) return false;
     setStarting(true);
     setProblem(null);
+    let created: string | null = null;
+    /** The message never reached the CLI: the empty conversation goes away with no trace. */
+    const fail = (reason: CodeStartFailure, detail?: string) => {
+      if (created) {
+        void bridge.close(created).catch(() => {});
+        void deleteCodeSessionApi(created).catch(() => {});
+      }
+      setProblem({ reason, ...(detail ? { message: detail } : {}) });
+      return false;
+    };
     try {
       const deviceId = await bridge.deviceId();
-      if (!deviceId) {
-        setProblem({ reason: "unsupported" });
-        return false;
-      }
+      if (!deviceId) return fail("unsupported");
       const session = await createCodeSessionApi({
         projectId, origin, issueId, pullRequestId, cli, deviceId,
         cliVersion: selected?.version ?? null,
@@ -127,26 +134,21 @@ export function CodeNewSession({
         model: choice.model,
         effort: choice.effort,
       });
+      created = session.id;
       const result = await bridge.start({
         sessionId: session.id, projectId, cli, model: choice.model, effort: choice.effort, resumeId: null, nextSeq: 0,
         workspace: codeWorkspaceRequest(session, { branch, fromFork }),
       });
-      if (!result.ok) {
-        // Nothing ran: the empty conversation goes away with no trace.
-        void deleteCodeSessionApi(session.id).catch(() => {});
-        setProblem({ reason: result.reason, ...(result.message ? { message: result.message } : {}) });
-        return false;
-      }
+      if (!result.ok) return fail(result.reason, result.message);
       if (!(await bridge.send({ sessionId: session.id, text: message, model: choice.model, effort: choice.effort }))) {
-        setProblem({ reason: "failed" });
-        return false;
+        return fail("failed");
       }
+      created = null;
       writeCodeCliPreference(cli);
       onStarted(session.id);
       return true;
     } catch (error) {
-      setProblem({ reason: "failed", message: error instanceof Error ? error.message : String(error) });
-      return false;
+      return fail("failed", error instanceof Error ? error.message : String(error));
     } finally {
       setStarting(false);
     }
@@ -166,7 +168,13 @@ export function CodeNewSession({
         />
       ) : null}
       {shownProblem ? (
-        <CodeStartProblem reason={shownProblem.reason} message={shownProblem.message} cli={cli} projectId={projectId} />
+        <CodeStartProblem
+          reason={shownProblem.reason}
+          message={shownProblem.message}
+          cli={cli}
+          projectId={projectId}
+          onFixed={() => setProblem(null)}
+        />
       ) : null}
       <ChatInput
         ref={inputRef}

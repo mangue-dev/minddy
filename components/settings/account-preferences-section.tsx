@@ -26,6 +26,7 @@ import {DictationVocabularySection} from "@/components/settings/dictation-vocabu
 import {useAccountTheme} from "@/lib/use-account-theme";
 import {useDesktopWindowMaterial} from "@/lib/desktop/use-window-material";
 import { McpAgentLogo } from "@/components/mcp-agent-logo";
+import { connectedAgents } from "@/lib/oauth-grants-api";
 import { useOAuthGrantsQuery } from "@/lib/use-oauth-grants-query";
 import {
   AGENT_TARGETS,
@@ -104,7 +105,7 @@ export function AccountPreferencesSection() {
   // Opening prompts in an agent's app needs an agent connected to the MCP
   // that has such an app (MIN-951).
   const { grants, loading: grantsLoading } = useOAuthGrantsQuery();
-  const agentTargets = connectedAgentTargets(grants.map((grant) => grant.agent));
+  const agentTargets = connectedAgentTargets(connectedAgents(grants));
   const [promptSend, setPromptSend] = useAccountPreference(PROMPT_SEND_META_KEY, resolvePromptSend);
   const [promptSendAgent, setPromptSendAgent] = useAccountPreference<AgentTarget | null>(
     PROMPT_SEND_AGENT_META_KEY,

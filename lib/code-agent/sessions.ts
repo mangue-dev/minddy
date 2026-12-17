@@ -12,8 +12,11 @@ import type { CodeEvent } from "./events";
  * its owner writes it. Device paths never appear here.
  */
 
-/** Events one read returns at most; a client pages by `seq` past it. */
-export const CODE_EVENT_READ_LIMIT = 2_000;
+/**
+ * Events one read returns at most; a client pages by `seq` past it. Never
+ * above the row cap of the database API (`max_rows`, supabase/config.toml).
+ */
+export const CODE_EVENT_READ_LIMIT = 1_000;
 
 export const CODE_SESSION_ORIGINS = ["issue", "pull_request", "free"] as const;
 export type CodeSessionOrigin = (typeof CODE_SESSION_ORIGINS)[number];
@@ -58,6 +61,11 @@ export interface CodeSessionDetail {
   session: CodeSession;
   /** Persisted events after the requested `seq`, in order. */
   events: CodeEvent[];
+}
+
+/** One read of a session: `nextAfterSeq` is where the next read starts, null when nothing is left. */
+export interface CodeSessionPage extends CodeSessionDetail {
+  nextAfterSeq: number | null;
 }
 
 const label = (max: number) => z.string().trim().min(1).max(max);

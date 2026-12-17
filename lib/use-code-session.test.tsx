@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CodeEventMessage } from "./code-agent/desktop";
 import type { CodeEvent } from "./code-agent/events";
 import type { CodeSession } from "./code-agent/sessions";
+import CodeSessionKeeper from "@/components/code-agent/code-session-keeper";
+import type { DesktopCodeBridge } from "./desktop/bridge";
 import { useCodeSession, type CodeSessionController } from "./use-code-session";
 
 const h = vi.hoisted(() => ({
@@ -68,6 +70,8 @@ beforeEach(() => {
       h.listener = listener;
       return () => {};
     }),
+    live: vi.fn(async () => [] as string[]),
+    close: vi.fn(async () => {}),
     attach: vi.fn(async () => ({ running: true, events: [
       { seq: 3, at: at(3), type: "user_message", text: "Again" },
       { seq: 4, at: at(4), type: "turn_started", turnId: "t2", permissionMode: "acceptEdits" },
@@ -151,6 +155,63 @@ describe("useCodeSession", () => {
     h.bridge!.deviceId.mockResolvedValue("device-2");
     await mount();
     expect(current.readOnly).toBe("other_device");
+    expect(h.bridge?.attach).not.toHaveBeenCalled();
+  });
+
+  it("keeps saving a conversation whose chat is closed, then shows all of it again", async () => {
+    h.fetch.mockImplementation(async (_id: string, after: number) => ({
+      session: SESSION, events: saved.filter((event) => event.seq > after),
+    }));
+    await mount();
+    await act(async () => root.render(null));
+    await act(async () => h.listener?.({ sessionId: "s1", events: [
+      { seq: 6, at: at(6), type: "text", messageId: "m", text: "Working" },
+      { seq: 7, at: at(7), type: "turn_finished", turnId: "t2", reason: "done" },
+    ] }));
+    const sent = h.append.mock.calls.flatMap(([, events]) => events as CodeEvent[]);
+    expect(sent.map((event) => event.seq)).toEqual([3, 4, 6, 7]);
+    expect(h.update).toHaveBeenLastCalledWith("s1", { status: "idle" });
+
+    await mount();
+    expect(current.events.map((event) => event.seq)).toEqual([0, 1, 2, 3, 4, 6, 7]);
+  });
+
+  it("shows a follower the whole conversation again when the chat reopens", async () => {
+    h.userId = "someone-else";
+    h.fetch.mockImplementation(async (_id: string, after: number) => ({
+      session: SESSION, events: saved.filter((event) => event.seq > after),
+    }));
+    await mount();
+    await act(async () => root.render(null));
+    await mount();
+    expect(h.fetch).toHaveBeenLastCalledWith("s1", 2);
+    expect(current.events.map((event) => event.seq)).toEqual([0, 1, 2]);
+  });
+});
+
+describe("CodeSessionKeeper", () => {
+  const keep = () => act(async () => root.render(
+    <QueryClientProvider client={client}>
+      <CodeSessionKeeper bridge={h.bridge as unknown as DesktopCodeBridge} userId={h.userId} />
+    </QueryClientProvider>,
+  ));
+
+  it("records the sessions still running after the page reloads", async () => {
+    h.bridge!.live.mockResolvedValue(["s1"]);
+    await keep();
+    await vi.waitFor(() => expect(h.bridge?.attach).toHaveBeenCalledWith("s1", 2));
+    await act(async () => h.listener?.({ sessionId: "s1", events: [
+      { seq: 6, at: at(6), type: "turn_finished", turnId: "t2", reason: "done" },
+    ] }));
+    const sent = h.append.mock.calls.flatMap(([, events]) => events as CodeEvent[]);
+    expect(sent.map((event) => event.seq)).toEqual([3, 4, 6]);
+  });
+
+  it("stops a session another account left running", async () => {
+    h.userId = "someone-else";
+    h.bridge!.live.mockResolvedValue(["s1"]);
+    await keep();
+    await vi.waitFor(() => expect(h.bridge?.close).toHaveBeenCalledWith("s1"));
     expect(h.bridge?.attach).not.toHaveBeenCalled();
   });
 });

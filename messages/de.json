@@ -3701,6 +3701,8 @@
     "commandNoOutput": "Keine Ausgabe",
     "commandOutputCut": "Nur der Anfang der Ausgabe wurde gespeichert.",
     "composerPlaceholder": "Nachricht an {cli}",
+    "errorMcpUnavailable": "{cli} konnte sich nicht mit minddy verbinden. In dieser Unterhaltung kann es deine Tickets weder lesen noch ändern.",
+    "errorResumeFailed": "Die vorherige Sitzung von {cli} konnte nicht fortgesetzt werden. Die Unterhaltung geht in einer neuen weiter.",
     "filesChanged": "{count, plural, one {# Datei geändert} other {# Dateien geändert}}",
     "loadFailed": "Diese Unterhaltung konnte nicht geladen werden.",
     "modelDefault": "Standardmodell",

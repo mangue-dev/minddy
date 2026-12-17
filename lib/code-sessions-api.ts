@@ -2,9 +2,8 @@
 
 import { fetchClientRead } from "./client-read";
 import type { CodeEvent } from "./code-agent/events";
-import {
-  CODE_EVENT_READ_LIMIT,
-  type CodeSession, type CodeSessionDetail, type CreateCodeSessionInput, type UpdateCodeSessionInput,
+import type {
+  CodeSession, CodeSessionDetail, CodeSessionPage, CreateCodeSessionInput, UpdateCodeSessionInput,
 } from "./code-agent/sessions";
 
 /** Browser client of the code agent session routes (MIN-1132). */
@@ -46,23 +45,19 @@ export async function fetchMyCodeSessions(): Promise<CodeSession[]> {
     await fetchClientRead("/api/code-sessions?mine=1"))).sessions;
 }
 
-/** A session and its persisted events after `afterSeq`. */
-export async function fetchCodeSession(id: string, afterSeq?: number): Promise<CodeSessionDetail> {
-  const query = afterSeq === undefined ? "" : `?afterSeq=${afterSeq}`;
-  return parseJson<CodeSessionDetail>(await fetchClientRead(`${sessionPath(id)}${query}`));
+/** A session and one page of its persisted events after `afterSeq`. */
+async function fetchCodeSessionPage(id: string, afterSeq: number): Promise<CodeSessionPage> {
+  return parseJson<CodeSessionPage>(await fetchClientRead(`${sessionPath(id)}?afterSeq=${afterSeq}`));
 }
 
-/**
- * A session and every persisted event after `afterSeq`, reading page after
- * page: one read returns at most `CODE_EVENT_READ_LIMIT` events.
- */
+/** A session and every persisted event after `afterSeq`, reading page after page. */
 export async function fetchCodeSessionSince(id: string, afterSeq: number): Promise<CodeSessionDetail> {
-  const first = await fetchCodeSession(id, afterSeq);
+  const first = await fetchCodeSessionPage(id, afterSeq);
   const events = [...first.events];
-  let page = first.events;
-  while (page.length >= CODE_EVENT_READ_LIMIT) {
-    page = (await fetchCodeSession(id, page[page.length - 1].seq)).events;
-    events.push(...page);
+  for (let next = first.nextAfterSeq; next !== null;) {
+    const page = await fetchCodeSessionPage(id, next);
+    events.push(...page.events);
+    next = page.nextAfterSeq;
   }
   return { session: first.session, events };
 }

@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth-context";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
-import { fetchOAuthGrantsApi } from "@/lib/oauth-grants-api";
+import { connectedAgents, fetchOAuthGrantsApi } from "@/lib/oauth-grants-api";
 import { oauthGrantsQueryKey } from "@/lib/use-oauth-grants-query";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 import {
@@ -62,7 +62,7 @@ export function PromptDeliveryProvider({ children }: { children: ReactNode }) {
     enabled: !!user,
     staleTime: GRANTS_STALE_MS,
   });
-  const agents = useMemo(() => (data?.grants ?? []).map((grant) => grant.agent), [data]);
+  const agents = useMemo(() => connectedAgents(data?.grants ?? []), [data]);
   const meta = user?.user_metadata;
   const { short, target: wanted } = useMemo(
     // An unresolved viewport counts as mobile: copying is always safe.

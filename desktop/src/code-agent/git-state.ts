@@ -26,9 +26,11 @@ export async function currentBranch(cwd: string): Promise<string | null> {
 }
 
 export async function uncommittedFiles(cwd: string): Promise<GitFileStat[]> {
+  // Git otherwise prints an accented path in quotes, with octal escapes.
+  const git = ["git", "-c", "core.quotepath=false"];
   const [diff, untracked] = await Promise.all([
-    runTool(["git", "diff", "--numstat", "HEAD"], { cwd, timeoutMs: GIT_TIMEOUT_MS }),
-    runTool(["git", "ls-files", "--others", "--exclude-standard"], { cwd, timeoutMs: GIT_TIMEOUT_MS }),
+    runTool([...git, "diff", "--numstat", "HEAD"], { cwd, timeoutMs: GIT_TIMEOUT_MS }),
+    runTool([...git, "ls-files", "--others", "--exclude-standard"], { cwd, timeoutMs: GIT_TIMEOUT_MS }),
   ]);
   return [
     ...(diff.ok ? parseNumstat(diff.stdout) : []),

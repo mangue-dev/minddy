@@ -48,6 +48,8 @@ export interface CodeMessageMetadata {
   codeResumedExternally?: true;
   /** On an assistant message: its content is an error the CLI reported. */
   codeError?: true;
+  /** On an error: minddy's code for it, when it has words of its own. */
+  codeErrorCode?: string;
   subagents?: Record<string, CodeSubagentView>;
 }
 
@@ -444,7 +446,7 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
         push(event, `error:${event.seq}`, {
           role: "assistant",
           content: event.message,
-          metadata: { codeError: true },
+          metadata: { codeError: true, ...(event.code ? { codeErrorCode: event.code } : {}) },
         });
         break;
       }

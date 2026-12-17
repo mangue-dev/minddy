@@ -61,6 +61,20 @@ describe("claudeArgs", () => {
 });
 
 describe("ClaudeProtocol", () => {
+  it("adds minddy's MCP server on stdin, and says when the CLI could not connect to it", async () => {
+    const mcp = { url: "https://minddy.example/api/mcp", token: "mdyat_test" };
+    const connected = fakeCli({ mcp_set_servers: { added: ["minddy"], removed: [], errors: {} } });
+    await connected.protocol.connectMinddy(mcp);
+    expect(connected.requests()).toEqual([{ subtype: "mcp_set_servers", servers: {
+      minddy: { type: "http", url: mcp.url, headers: { Authorization: "Bearer mdyat_test" } } } }]);
+    expect(connected.events).toEqual([]);
+
+    const refused = fakeCli({ mcp_set_servers: { added: [], removed: [], errors: { minddy: "HTTP 401" } } });
+    await refused.protocol.connectMinddy(mcp);
+    expect(refused.events).toEqual([{ type: "error", code: "mcp_unavailable",
+      message: "Claude Code could not connect to minddy: HTTP 401" }]);
+  });
+
   it("initializes, reads the applied settings and declares the CLI's models", async () => {
     const cli = fakeCli({ initialize: INITIALIZE, get_settings: settings("claude-opus-5-5", "high") });
     const { capabilities, version } = await cli.protocol.initialize();

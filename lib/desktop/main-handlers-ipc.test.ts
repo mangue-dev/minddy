@@ -131,6 +131,7 @@ function setup() {
       send: vi.fn(async () => true),
       interrupt: vi.fn(async () => true),
       respond: vi.fn(async () => true),
+      live: vi.fn(() => ["aaaaaaaa-0000-4000-8000-000000000001"]),
       attach: vi.fn(() => null),
       close: vi.fn(async () => {}),
       worktree: vi.fn(async () => ({ folderName: "min-42-login", branch: "min-42-login", removable: true })),
@@ -604,6 +605,11 @@ describe("the code agent", () => {
       .toEqual({ status: "missing" });
     expect(await call("minddy:code:worktree:get", page, "/repo")).toBeNull();
     expect(deps.code.removeWorktree).toHaveBeenCalledOnce();
+  });
+
+  it("lists the running sessions for a page that has just loaded", async () => {
+    const { call } = setup();
+    expect(await call("minddy:code:live", page)).toEqual([SESSION]);
   });
 
   it("tells the page this installation's id", async () => {

@@ -3701,6 +3701,8 @@
     "commandNoOutput": "No output",
     "commandOutputCut": "Only the start of the output was kept.",
     "composerPlaceholder": "Message {cli}",
+    "errorMcpUnavailable": "{cli} couldn't connect to minddy. It can't read or update your issues in this conversation.",
+    "errorResumeFailed": "The previous {cli} session couldn't be resumed, so the conversation continues in a new one.",
     "filesChanged": "{count, plural, one {# file changed} other {# files changed}}",
     "loadFailed": "Couldn't load this conversation.",
     "modelDefault": "Default model",

@@ -126,6 +126,8 @@ interface InvokeChannels {
   "minddy:code:send": { args: [input: CodeSendInput]; result: boolean };
   "minddy:code:interrupt": { args: [sessionId: string]; result: boolean };
   "minddy:code:respond": { args: [input: CodeRespondInput]; result: boolean };
+  /** The sessions whose CLI runs, for a page that has just loaded. */
+  "minddy:code:live": { args: []; result: string[] };
   "minddy:code:attach": { args: [input: { sessionId: string; afterSeq: number }]; result: CodeAttachResult | null };
   "minddy:code:close": { args: [sessionId: string]; result: void };
   /** The worktree a session works in on this computer, by its folder's name. */
@@ -304,6 +306,7 @@ export const DESKTOP_IPC: Contract = {
   "minddy:code:send": invoke("app", false, one(parseCodeSendInput)),
   "minddy:code:interrupt": invoke("app", false, one(parseCodeUuid)),
   "minddy:code:respond": invoke("app", false, one(parseCodeRespondInput)),
+  "minddy:code:live": invoke("app", [], noArgs),
   "minddy:code:attach": invoke("app", null, one(parseCodeAttachInput)),
   "minddy:code:close": invoke("app", undefined, one(parseCodeUuid)),
   "minddy:code:worktree:get": invoke("app", null, one(parseCodeUuid)),

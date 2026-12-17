@@ -1,7 +1,9 @@
+import { MCP_SERVER_NAME } from "@/lib/mcp-agents";
 import type { CodeAgentCapabilities } from "./capabilities";
-import { CodexTranslator, codexCapabilities, obj, str } from "./codex-parser";
+import { CodexTranslator, codexCapabilities, MCP_ELICITATION, obj, str } from "./codex-parser";
 import type { CodeAnswer } from "./desktop";
 import type { CodeEventInput } from "./events";
+import { codexMcpConfig, mcpUnavailable, type CodeMcpServer } from "./mcp-server";
 
 /**
  * The client side of `codex app-server` (MIN-1132): JSON-RPC 2.0 over JSON
@@ -50,6 +52,8 @@ export class CodexClient {
   private readonly requests = new Map<string, PendingRequest>();
   private signedIn = false;
   private stopped = false;
+  /** minddy's own MCP server was added to the thread, so its failure is worth saying, once. */
+  private givesMinddy = false;
   private readonly options: CodexClientOptions;
 
   constructor(options: CodexClientOptions) {
@@ -83,6 +87,13 @@ export class CodexClient {
       const resolved = obj(message.params).requestId;
       for (const [key, request] of this.requests) if (request.id === resolved) this.requests.delete(key);
     }
+    if (method === "mcpServer/startupStatus/updated") {
+      const { name, status, error } = obj(message.params);
+      if (this.givesMinddy && name === MCP_SERVER_NAME && status === "failed") {
+        this.givesMinddy = false;
+        this.options.emit(mcpUnavailable("codex", str(error)));
+      }
+    }
     this.emitAll(this.translator.notification(method, message.params));
   }
 
@@ -110,18 +121,20 @@ export class CodexClient {
    * Opens the conversation: resumes the CLI's thread, or starts a new one
    * when there is none or it can no longer be resumed.
    */
-  async open(resumeId: string | null, model: string | null): Promise<void> {
+  async open(resumeId: string | null, model: string | null, mcp: CodeMcpServer | null = null): Promise<void> {
     const { cwd } = this.options;
+    this.givesMinddy = mcp !== null;
+    // Codex forgets it between processes: a resumed thread needs it again.
+    const options = { cwd, ...(model ? { model } : {}), ...(mcp ? { config: codexMcpConfig(mcp) } : {}) };
     let result: Json | null = null;
     if (resumeId) {
       try {
-        result = await this.request("thread/resume", { threadId: resumeId, excludeTurns: true, cwd,
-          ...(model ? { model } : {}) });
+        result = await this.request("thread/resume", { threadId: resumeId, excludeTurns: true, ...options });
       } catch (error) {
         this.options.emit({ type: "error", code: "resume_failed", message: messageOf(error) });
       }
     }
-    result ??= await this.request("thread/start", { cwd, ...(model ? { model } : {}) });
+    result ??= await this.request("thread/start", options);
     const events = this.translator.threadOpened(result);
     if (!events.length) throw new Error("Codex opened no thread");
     this.emitAll(events);
@@ -169,8 +182,8 @@ export class CodexClient {
     this.write({ id: request.id, result: codexReply(request, answer) });
   }
 
-  /** The process ended: pending calls fail and a running turn ends. */
-  closed(): void {
+  /** The process ended, `byChoice` when minddy stopped it: pending calls fail and a running turn ends. */
+  closed(byChoice = false): void {
     if (this.stopped) return;
     this.stopped = true;
     for (const call of this.calls.values()) {
@@ -179,18 +192,27 @@ export class CodexClient {
     }
     this.calls.clear();
     this.requests.clear();
-    this.emitAll(this.translator.ended("Codex stopped before the turn finished."));
+    this.emitAll(this.translator.ended(byChoice ? null : "Codex stopped before the turn finished."));
   }
 
   private serverRequest(id: unknown, method: string, params: Json): void {
-    // The CLI numbers its requests from 0 in each process; the item id keeps
-    // a request id unique across a resumed session's processes.
-    const requestId = `${str(params.itemId) ?? "request"}:${String(id)}`.slice(0, 200);
+    // The CLI numbers its requests from 0 in each process; the item or turn id
+    // keeps a request id unique across a resumed session's processes.
+    const requestId = `${str(params.itemId) ?? str(params.turnId) ?? "request"}:${String(id)}`.slice(0, 200);
     let events: CodeEventInput[];
     switch (method) {
       case "item/commandExecution/requestApproval":
       case "item/fileChange/requestApproval":
       case "item/permissions/requestApproval":
+        events = this.translator.approval(requestId, method, params);
+        break;
+      case MCP_ELICITATION:
+        // Codex asks this way before a tool that writes. A form or a link
+        // from the server itself has no place in the chat: it is declined.
+        if (obj(params._meta).codex_approval_kind !== "mcp_tool_call") {
+          this.write({ id, result: codexReply({ method, params }, { kind: "approval", decision: "deny" }) });
+          return;
+        }
         events = this.translator.approval(requestId, method, params);
         break;
       case "item/tool/requestUserInput":
@@ -201,7 +223,7 @@ export class CodexClient {
         }
         break;
       default:
-        // Anything else (dynamic tools, MCP elicitations, token refresh) is
+        // Anything else (dynamic tools, token refresh) is
         // refused rather than left waiting.
         this.write({ id, error: { code: -32601, message: `minddy does not handle ${method}` } });
         return;
@@ -251,6 +273,8 @@ export function codexReply(request: { method: string; params: Json }, answer: Co
       }
       return { answers };
     }
+    case MCP_ELICITATION:
+      return { action: allow ? "accept" : "decline", content: allow ? {} : null, _meta: null };
     case "item/permissions/requestApproval": {
       const requested = obj(request.params.permissions);
       const permissions: Json = {};

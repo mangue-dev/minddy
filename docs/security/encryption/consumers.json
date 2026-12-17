@@ -3349,20 +3349,13 @@
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_session_events",
-    "line": 225,
+    "line": 236,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_session_events",
-    "line": 271,
-    "storage": false
-  },
-  {
-    "file": "lib/server/code-sessions/repository.ts",
-    "operation": "from",
-    "resource": "code_sessions",
     "line": 278,
     "storage": false
   },
@@ -3370,21 +3363,28 @@
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 303,
+    "line": 285,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 314,
+    "line": 310,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 338,
+    "line": 321,
+    "storage": false
+  },
+  {
+    "file": "lib/server/code-sessions/repository.ts",
+    "operation": "from",
+    "resource": "code_sessions",
+    "line": 344,
     "storage": false
   },
   {
@@ -10034,21 +10034,21 @@
     "file": "lib/server/oauth/clients.ts",
     "operation": "from",
     "resource": "oauth_clients",
-    "line": 84,
+    "line": 86,
     "storage": false
   },
   {
     "file": "lib/server/oauth/clients.ts",
     "operation": "from",
     "resource": "oauth_clients",
-    "line": 99,
+    "line": 101,
     "storage": false
   },
   {
     "file": "lib/server/oauth/clients.ts",
     "operation": "rpc",
     "resource": "delete_orphan_oauth_clients",
-    "line": 118,
+    "line": 120,
     "storage": false
   },
   {
@@ -10139,70 +10139,77 @@
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 211,
+    "line": 193,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 230,
+    "line": 238,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 268,
+    "line": 257,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 303,
+    "line": 295,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 350,
+    "line": 330,
+    "storage": false
+  },
+  {
+    "file": "lib/server/oauth/grants.ts",
+    "operation": "from",
+    "resource": "oauth_grants",
+    "line": 377,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "rpc",
     "resource": "touch_oauth_grant_activity",
-    "line": 372,
+    "line": 399,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 384,
+    "line": 411,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 414,
+    "line": 441,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "api_keys",
-    "line": 419,
+    "line": 446,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 438,
+    "line": 465,
     "storage": false
   },
   {

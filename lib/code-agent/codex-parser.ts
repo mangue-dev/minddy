@@ -62,6 +62,20 @@ function errorCode(error: Json): string | null {
   return key;
 }
 
+/** The method of a request an MCP server, or Codex in its name, makes to the person. */
+export const MCP_ELICITATION = "mcpServer/elicitation/request";
+
+/** A turn's error in words: the API's own message when Codex passes its JSON answer on. */
+function errorMessage(error: unknown): string | undefined {
+  const message = str(obj(error).message);
+  if (!message?.startsWith("{")) return message;
+  try {
+    return str(obj(obj(JSON.parse(message)).error).message) ?? message;
+  } catch {
+    return message;
+  }
+}
+
 interface ChildThread {
   started: boolean;
   finished: boolean;
@@ -120,11 +134,14 @@ export class CodexTranslator {
     if (turnId && turnId !== this.lastFinishedTurnId) this.activeTurnId ??= turnId;
   }
 
-  /** The process ended: a running turn ends with it. */
-  ended(message: string): CodeEventInput[] {
+  /** The process ended: a running turn ends with it, as an error unless minddy stopped it (no `message`). */
+  ended(message: string | null): CodeEventInput[] {
     const turnId = this.activeTurnId;
     this.activeTurnId = null;
-    return turnId ? [{ type: "turn_finished", turnId, reason: "error", error: message }] : [];
+    if (!turnId) return [];
+    return [message === null
+      ? { type: "turn_finished", turnId, reason: "interrupted" }
+      : { type: "turn_finished", turnId, reason: "error", error: message }];
   }
 
   notification(method: string, params: unknown): CodeEventInput[] {
@@ -147,6 +164,13 @@ export class CodexTranslator {
     } else if (method === "item/fileChange/requestApproval") {
       tool = "apply_patch";
       details = (toolId ? this.patches.get(toolId) ?? [] : []).map((change) => this.rel(str(change.path) ?? ""));
+    } else if (method === MCP_ELICITATION) {
+      // The request names the tool in its sentence only: `… to run tool "name"?`.
+      const server = str(p.serverName) ?? "mcp";
+      const called = /run tool "([^"]+)"/.exec(str(p.message) ?? "")?.[1];
+      tool = (called ? `${server}: ${called}` : server).slice(0, 200);
+      const args = obj(obj(p._meta).tool_params);
+      details = [Object.keys(args).length ? JSON.stringify(args) : called ? "" : str(p.message) ?? ""];
     } else {
       tool = "permissions";
       const permissions = obj(p.permissions);
@@ -221,7 +245,7 @@ export class CodexTranslator {
         this.lastFinishedTurnId = turnId;
         this.patches.clear();
         const status = turn.status;
-        const error = str(obj(turn.error).message);
+        const error = errorMessage(turn.error);
         return [{
           type: "turn_finished",
           turnId,
@@ -255,7 +279,7 @@ export class CodexTranslator {
         // A failure the CLI retries is not one yet; the last attempt's comes with `willRetry: false`.
         if (p.willRetry === true) return [];
         const error = obj(p.error);
-        const message = str(error.message);
+        const message = errorMessage(error);
         return message ? [{ type: "error", message: message.slice(0, 20_000), code: errorCode(error) }] : [];
       }
       default:

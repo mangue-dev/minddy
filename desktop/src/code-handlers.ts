@@ -15,7 +15,7 @@ interface CodeDependencies {
   linkRepo: (projectId: string, picked: string | null) => Promise<CodeRepoChoice>;
   forgetRepo: (projectId: string) => void;
   sessions: Pick<CodeSessionManager,
-    "capabilities" | "start" | "send" | "interrupt" | "respond" | "attach" | "close">;
+    "capabilities" | "start" | "send" | "interrupt" | "respond" | "live" | "attach" | "close">;
   worktree: (sessionId: string) => Promise<CodeWorktreeState | null>;
   removeWorktree: (sessionId: string, force: boolean) => Promise<CodeWorktreeRemoval>;
 }
@@ -32,6 +32,7 @@ type CodeChannel =
   | "minddy:code:send"
   | "minddy:code:interrupt"
   | "minddy:code:respond"
+  | "minddy:code:live"
   | "minddy:code:attach"
   | "minddy:code:close"
   | "minddy:code:worktree:get"
@@ -67,6 +68,7 @@ export function codeHandlers<E>(deps: CodeDependencies): Pick<DesktopIpcHandlers
     "minddy:code:send": (_event, input) => deps.sessions.send(input),
     "minddy:code:interrupt": (_event, sessionId) => deps.sessions.interrupt(sessionId),
     "minddy:code:respond": (_event, input) => deps.sessions.respond(input),
+    "minddy:code:live": () => deps.sessions.live(),
     "minddy:code:attach": (_event, input) => deps.sessions.attach(input.sessionId, input.afterSeq),
     "minddy:code:close": (_event, sessionId) => deps.sessions.close(sessionId),
     "minddy:code:worktree:get": async (_event, sessionId) => {

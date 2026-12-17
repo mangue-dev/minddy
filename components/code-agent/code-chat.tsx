@@ -188,7 +188,11 @@ export function CodeChat({ sessionId, className }: { sessionId: string; classNam
   const renderMessage = (message: AssistantMessage) => {
     if (askUserReplies.hiddenBubbleIds.has(message.id)) return null;
     if (message.role === "assistant" && isCodeError(message) && message.content) {
-      return <CodeErrorMessage key={message.id} text={message.content} />;
+      const code = message.metadata?.codeErrorCode;
+      const text = code === "resume_failed" ? t("errorResumeFailed", { cli: cliName })
+        : code === "mcp_unavailable" ? t("errorMcpUnavailable", { cli: cliName })
+        : message.content;
+      return <CodeErrorMessage key={message.id} text={text} />;
     }
     return (
       <ChatMessage
@@ -353,6 +357,7 @@ export function CodeChat({ sessionId, className }: { sessionId: string; classNam
                 message={startProblem.message}
                 cli={session.cli}
                 projectId={session.projectId}
+                onFixed={controller.clearStartProblem}
               />
             ) : null}
             {openApproval ? (

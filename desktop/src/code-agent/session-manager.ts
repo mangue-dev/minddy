@@ -1,8 +1,11 @@
-import { isDeclaredCodeModel, type CodeAgentCapabilities, type CodeAgentCli } from "@/lib/code-agent/capabilities";
+import {
+  CODE_AGENT_CLI_LABELS, isDeclaredCodeModel, type CodeAgentCapabilities, type CodeAgentCli,
+} from "@/lib/code-agent/capabilities";
 import type {
   CodeAttachResult, CodeEventMessage, CodeRespondInput, CodeSendInput, CodeStartFailure, CodeStartInput, CodeStartResult,
 } from "@/lib/code-agent/desktop";
 import type { CodeEvent } from "@/lib/code-agent/events";
+import { mcpUnavailable, type CodeMcpServer } from "@/lib/code-agent/mcp-server";
 import { changedSince, type GitFileStat } from "@/lib/code-agent/git-changes";
 import type { CodeAdapterEvent, CodeAgentAdapter, CodeAgentRun } from "./adapter";
 
@@ -16,7 +19,10 @@ import type { CodeAdapterEvent, CodeAgentAdapter, CodeAgentRun } from "./adapter
  * folder a session works in (its worktree) and the adapters.
  */
 
-/** Events kept per session for a page that attaches again. */
+/**
+ * Events kept per session for a page that attaches again. Live text goes
+ * first: the finished text that replaces it holds the same words.
+ */
 const BUFFER_LIMIT = 5_000;
 
 export interface CodeSessionManagerDeps {
@@ -30,6 +36,8 @@ export interface CodeSessionManagerDeps {
   workspace(input: CodeStartInput): Promise<string | null | { reason: CodeStartFailure; message?: string }>;
   /** Whether the CLI's executable is on this computer. */
   installed(cli: CodeAgentCli): Promise<boolean>;
+  /** minddy's MCP server for a session, or null when it is out of reach. */
+  mcp(input: CodeStartInput): Promise<CodeMcpServer | null>;
   /** Delivers events to the main window. */
   deliver(message: CodeEventMessage): void;
   /** The working folder's git state, read at the end of each turn. */
@@ -48,8 +56,10 @@ interface LiveSession {
   nextSeq: number;
   buffer: CodeEvent[];
   running: boolean;
-  /** A top-level turn started and has not finished. */
-  turnActive: boolean;
+  /** The top-level turn that started and has not finished. */
+  turnId: string | null;
+  /** minddy stopped the CLI: what it cuts was not a failure. */
+  closing: boolean;
   /** The branch last reported, so a turn that kept it reports nothing. */
   branch: string | null;
   /** The CLI reported a file change during the current turn. */
@@ -60,7 +70,7 @@ interface LiveSession {
 
 export class CodeSessionManager {
   private readonly sessions = new Map<string, LiveSession>();
-  private readonly starting = new Map<string, Promise<CodeStartResult>>();
+  private readonly starting = new Map<string, { result: Promise<CodeStartResult>; cancelled: boolean }>();
 
   constructor(private readonly deps: CodeSessionManagerDeps) {}
 
@@ -76,13 +86,19 @@ export class CodeSessionManager {
     const live = this.sessions.get(input.sessionId);
     if (live?.running) return Promise.resolve({ ok: true, capabilities: live.capabilities });
     const pending = this.starting.get(input.sessionId);
-    if (pending) return pending;
-    const started = this.launch(input).finally(() => this.starting.delete(input.sessionId));
-    this.starting.set(input.sessionId, started);
-    return started;
+    if (pending) return pending.result;
+    const entry = { cancelled: false, result: Promise.resolve<CodeStartResult>({ ok: false, reason: "failed" }) };
+    this.starting.set(input.sessionId, entry);
+    entry.result = this.launch(input, () => entry.cancelled).finally(() => this.starting.delete(input.sessionId));
+    return entry.result;
   }
 
-  private async launch(input: CodeStartInput): Promise<CodeStartResult> {
+  /** The sessions whose CLI runs, for a page that has just loaded. */
+  live(): string[] {
+    return [...this.sessions].filter(([, session]) => session.running && session.run).map(([id]) => id);
+  }
+
+  private async launch(input: CodeStartInput, cancelled: () => boolean): Promise<CodeStartResult> {
     const adapter = this.deps.adapters[input.cli];
     if (!adapter) return { ok: false, reason: "unsupported" };
     if (!(await this.deps.installed(input.cli))) return { ok: false, reason: "cli_missing" };
@@ -103,31 +119,40 @@ export class CodeSessionManager {
 
     const session: LiveSession = {
       cli: input.cli, cwd, run: null, capabilities, nextSeq: input.nextSeq, buffer: [], running: true,
-      turnActive: false, branch: null, reportedFiles: false, files: new Map(),
+      turnId: null, closing: false, branch: null, reportedFiles: false, files: new Map(),
     };
+    const [mcp, branch, files] = await Promise.all([
+      this.deps.mcp(input),
+      this.deps.git?.branch(cwd).catch(() => null) ?? null,
+      this.deps.git?.uncommitted(cwd).catch(() => []) ?? [],
+    ]);
+    session.branch = branch;
     // What the folder already holds is not this session's work.
-    if (this.deps.git) {
-      const [branch, files] = await Promise.all([
-        this.deps.git.branch(cwd).catch(() => null),
-        this.deps.git.uncommitted(cwd).catch(() => []),
-      ]);
-      session.branch = branch;
-      session.files = changedSince(new Map(), files).snapshot;
-    }
+    session.files = changedSince(new Map(), files).snapshot;
+    if (cancelled()) return { ok: false, reason: "failed" };
     this.sessions.set(input.sessionId, session);
+    let run: CodeAgentRun;
     try {
-      session.run = await adapter.start({
+      run = await adapter.start({
         cwd,
         model: input.model,
         effort: input.effort,
         resumeId: input.resumeId,
+        mcp,
         emit: (event) => this.emit(input.sessionId, session, event),
         ended: () => this.ended(input.sessionId, session),
       });
     } catch (error) {
-      this.sessions.delete(input.sessionId);
+      if (this.sessions.get(input.sessionId) === session) this.sessions.delete(input.sessionId);
       return { ok: false, reason: "failed", message: messageOf(error) };
     }
+    // Closed while its CLI was starting: nothing would ever stop it after this.
+    if (cancelled()) {
+      await run.close();
+      return { ok: false, reason: "failed" };
+    }
+    session.run = run;
+    if (!mcp) this.emit(input.sessionId, session, mcpUnavailable(input.cli));
     // The CLI's session may have moved on outside minddy since; it is resumed as it is.
     if (input.resumeId) this.emit(input.sessionId, session, { type: "resumed", external: false });
     // A new conversation records the branch it starts on, which a reused worktree may have changed.
@@ -169,10 +194,15 @@ export class CodeSessionManager {
   }
 
   async close(sessionId: string): Promise<void> {
+    const starting = this.starting.get(sessionId);
+    if (starting) starting.cancelled = true;
     const session = this.sessions.get(sessionId);
-    if (!session) return;
-    this.sessions.delete(sessionId);
-    await session.run?.close();
+    if (session) {
+      this.sessions.delete(sessionId);
+      session.closing = true;
+      await session.run?.close();
+    }
+    await starting?.result;
   }
 
   /**
@@ -181,18 +211,24 @@ export class CodeSessionManager {
    */
   async release(cwd: string): Promise<boolean> {
     const inside = [...this.sessions.entries()].filter(([, session]) => session.cwd === cwd);
-    if (inside.some(([, session]) => session.running && session.turnActive)) return false;
+    if (inside.some(([, session]) => session.running && session.turnId !== null)) return false;
     await Promise.all(inside.map(([sessionId]) => this.close(sessionId)));
     return true;
   }
 
   async closeAll(): Promise<void> {
-    await Promise.all([...this.sessions.keys()].map((id) => this.close(id)));
+    await Promise.all([...new Set([...this.sessions.keys(), ...this.starting.keys()])].map((id) => this.close(id)));
   }
 
   private emit(sessionId: string, session: LiveSession, event: CodeAdapterEvent): void {
+    // The last words of a CLI that another one already replaced would take its numbers.
+    const current = this.sessions.get(sessionId);
+    if (current && current !== session) return;
     const numbered = { ...event, at: event.at ?? (this.deps.now?.() ?? new Date()).toISOString(),
       seq: session.nextSeq++ } as CodeEvent;
+    if (numbered.type === "text") {
+      session.buffer = session.buffer.filter((held) => held.type !== "text_delta" || held.messageId !== numbered.messageId);
+    }
     session.buffer.push(numbered);
     if (session.buffer.length > BUFFER_LIMIT) session.buffer.splice(0, session.buffer.length - BUFFER_LIMIT);
     this.deps.deliver({ sessionId, events: [numbered] });
@@ -200,10 +236,10 @@ export class CodeSessionManager {
     if (event.type === "file_changed") session.reportedFiles = true;
     if (event.type === "turn_started" && !event.parent) {
       session.reportedFiles = false;
-      session.turnActive = true;
+      session.turnId = event.turnId;
     }
     if (event.type === "turn_finished" && !event.parent) {
-      session.turnActive = false;
+      session.turnId = null;
       void this.readGitState(sessionId, session);
     }
   }
@@ -220,7 +256,7 @@ export class CodeSessionManager {
       git.branch(session.cwd).catch(() => null),
       git.uncommitted(session.cwd).catch(() => null),
     ]);
-    if (!this.sessions.has(sessionId)) return;
+    if (this.sessions.get(sessionId) !== session) return;
     if (files) {
       const { changes, snapshot } = changedSince(session.files, files);
       session.files = snapshot;
@@ -236,8 +272,15 @@ export class CodeSessionManager {
 
   private ended(sessionId: string, session: LiveSession): void {
     if (!session.running) return;
+    // A turn the CLI could not close itself must not read as running forever.
+    if (session.turnId !== null) {
+      this.emit(sessionId, session, {
+        type: "turn_finished", turnId: session.turnId,
+        ...(session.closing ? { reason: "interrupted" }
+          : { reason: "error", error: `${CODE_AGENT_CLI_LABELS[session.cli]} stopped before the turn finished.` }),
+      });
+    }
     session.running = false;
-    session.turnActive = false;
     this.deps.deliver({ sessionId, events: [], ended: true });
   }
 }

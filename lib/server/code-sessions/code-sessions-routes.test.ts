@@ -50,7 +50,8 @@ function createDatabase() {
       if (ordering) {
         const { column, ascending } = ordering;
         selected = [...selected].sort((a, b) =>
-          (String(a[column]) < String(b[column]) ? -1 : String(a[column]) > String(b[column]) ? 1 : 0) *
+          (typeof a[column] === "number" ? (a[column] as number) - (b[column] as number)
+            : String(a[column]) < String(b[column]) ? -1 : String(a[column]) > String(b[column]) ? 1 : 0) *
           (ascending ? 1 : -1));
       }
       return { data: selected.slice(0, limit).map((row) => ({ ...row })), error: null };
@@ -261,6 +262,34 @@ describe("code session routes", () => {
       [1, "turn_started"], [2, "text"], [3, "turn_finished"],
     ]);
     expect(read.body.events[1]).toMatchObject({ text: "Done.", messageId: "m1", at: "2026-12-17T10:00:00.000Z" });
+  });
+
+  it("pages a long conversation, by rows and by size, without losing an event", async () => {
+    const { body } = await createSession(OWNER, { origin: "free" });
+    const id = body.session.id;
+    const post = (events: unknown[]) => as(OWNER, () =>
+      eventsRoute.POST(request(`/api/code-sessions/${id}/events`, "POST", { events }), context(id)));
+    for (let first = 0; first < 1_200; first += 200) {
+      // The last 200 events hold command outputs, over one page once sealed.
+      await post(Array.from({ length: 200 }, (_, index) => first < 1_000
+        ? event(first + index, { type: "text", messageId: `m${first + index}`, text: "ok" })
+        : event(first + index, { type: "tool_finished", toolId: `t${first + index}`, ok: true, output: "x".repeat(16_000) })));
+    }
+    // A row that no longer validates is skipped, and does not end the reading.
+    state.db.tables.code_session_events.find((row) => row.seq === 500)!.kind = "retired";
+
+    const seqs: number[] = [];
+    const pages: number[] = [];
+    for (let after: number | null = -1; after !== null;) {
+      const page: { body: { events: Array<{ seq: number }>; nextAfterSeq: number | null } } = await as(OWNER, () =>
+        sessionRoute.GET(request(`/api/code-sessions/${id}?afterSeq=${after}`), context(id)));
+      pages.push(page.body.events.length);
+      seqs.push(...page.body.events.map((item) => item.seq));
+      after = page.body.nextAfterSeq;
+    }
+    expect(pages.length).toBe(3);
+    expect(pages[0]).toBe(999);
+    expect(seqs).toEqual(Array.from({ length: 1_200 }, (_, seq) => seq).filter((seq) => seq !== 500));
   });
 
   it("rejects live deltas and batches whose seq does not increase", async () => {

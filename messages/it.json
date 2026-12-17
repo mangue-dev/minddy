@@ -3701,6 +3701,8 @@
     "commandNoOutput": "Nessun output",
     "commandOutputCut": "È stato salvato solo l’inizio dell’output.",
     "composerPlaceholder": "Messaggio per {cli}",
+    "errorMcpUnavailable": "{cli} non è riuscito a connettersi a minddy. In questa conversazione non può leggere né modificare i tuoi ticket.",
+    "errorResumeFailed": "Non è stato possibile riprendere la sessione precedente di {cli}. La conversazione continua in una nuova.",
     "filesChanged": "{count, plural, one {# file modificato} other {# file modificati}}",
     "loadFailed": "Impossibile caricare questa conversazione.",
     "modelDefault": "Modello predefinito",

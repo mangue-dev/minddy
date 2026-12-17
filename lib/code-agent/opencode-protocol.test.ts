@@ -63,6 +63,25 @@ describe("OpenCodeClient", () => {
     expect(events).toEqual([{ type: "session", nativeSessionId: SESSION, cliVersion: "1.18.30" }]);
   });
 
+  it("adds minddy's MCP server for the folder once, and says when it does not connect", async () => {
+    const mcp = { url: "https://minddy.example/api/mcp", token: "mdyat_test" };
+    const connect = async (status: OpenCodeResponse, connected: Map<string, string>) => {
+      const server = fakeServer({ "POST /mcp": status });
+      const events: CodeEventInput[] = [];
+      await new OpenCodeClient({ transport: server.transport, cwd: CWD, emit: (event) => events.push(event), connected })
+        .start(null, mcp);
+      return { added: server.sent.filter((request) => request.method === "POST" && request.path.startsWith("/mcp")), events };
+    };
+    const connected = new Map<string, string>();
+    const failed = await connect({ status: 200, body: { minddy: { status: "failed", error: "HTTP 401" } } }, connected);
+    expect(failed.events[0]).toEqual({ type: "error", code: "mcp_unavailable",
+      message: "OpenCode could not connect to minddy: HTTP 401" });
+    const ok = { status: 200, body: { minddy: { status: "connected" } } };
+    expect((await connect(ok, connected)).added).toEqual([{ method: "POST", path: `/mcp?${DIR}`, body: { name: "minddy",
+      config: { type: "remote", url: mcp.url, enabled: true, oauth: false, headers: { Authorization: "Bearer mdyat_test" } } } }]);
+    expect((await connect(ok, connected)).added).toEqual([]);
+  });
+
   it("resumes a saved session that still exists, and opens a new one otherwise", async () => {
     const resumed = setup({ "GET /session/ses_old": { status: 200, body: { id: "ses_old", version: "1.18.30" } } });
     await resumed.client.start("ses_old");

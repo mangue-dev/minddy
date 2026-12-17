@@ -266,6 +266,19 @@ describe("OpenCodeTranslator details", () => {
     ]);
   });
 
+  it("says once why OpenCode waits a long time before trying again", () => {
+    const translator = new OpenCodeTranslator("/repo", () => 1_000_000);
+    translator.setRoot(ROOT);
+    const retry = (message: string, next: number) => translator.handle({ type: "session.status",
+      properties: { sessionID: ROOT, status: { type: "retry", attempt: 1, message, next } } });
+    expect(retry("Free usage exceeded", 5_000_000)).toEqual([]);
+    translator.startTurn("t1", null, null);
+    expect(retry("Too many requests", 1_002_000)).toEqual([]);
+    expect(retry("Free usage exceeded", 5_000_000))
+      .toEqual([{ type: "error", code: "retrying", message: "Free usage exceeded" }]);
+    expect(retry("Free usage exceeded", 9_000_000)).toEqual([]);
+  });
+
   it("does not end a turn on an idle that comes before the turn got busy", () => {
     const translator = setup();
     translator.startTurn("t1", null, null);

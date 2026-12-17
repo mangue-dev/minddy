@@ -205,8 +205,10 @@ export class ClaudeStreamParser {
       if (questions.length) return [withParent({ type: "question", requestId, questions })];
     }
     const toolId = str(request.tool_use_id);
+    const mcp = mcpName(tool);
     return [withParent({
-      type: "approval", requestId, ...(toolId ? { toolId } : {}), tool: clip(tool, 200),
+      type: "approval", requestId, ...(toolId ? { toolId } : {}),
+      tool: clip(mcp ? `${mcp.server}: ${mcp.tool}` : tool, 200),
       summary: clip(this.summary(tool, input), 20_000),
     })];
   }

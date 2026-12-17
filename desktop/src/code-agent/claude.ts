@@ -97,6 +97,7 @@ export const claudeAdapter: CodeAgentAdapter = {
     });
     try {
       await session.protocol.initialize({ model: options.model, effort: options.effort });
+      if (options.mcp) await session.protocol.connectMinddy(options.mcp);
     } catch (error) {
       await session.process.stop();
       throw failure(session, error);

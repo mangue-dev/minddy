@@ -36,7 +36,6 @@ const SESSION_COLUMNS =
 
 /** Sessions one list returns at most, newest first. */
 export const CODE_SESSION_LIST_LIMIT = 100;
-export { CODE_EVENT_READ_LIMIT };
 
 export interface CodeSessionRow {
   id: string;
@@ -221,8 +220,19 @@ export async function listCodeSessions(actorId: string,
   return toViews(rows.filter((row) => readable.has(row.project_id)), actorId);
 }
 
-async function readCodeEventsPage(row: Pick<CodeSessionRow, "id" | "project_id">, actorId: string,
-  afterSeq: number): Promise<{ events: CodeEvent[]; lastSeq: number | null; full: boolean }> {
+/**
+ * Stored bytes one read returns at most. A long command output repeated over
+ * a whole page would exceed what a serverless response may hold (4.5 MB).
+ */
+const CODE_EVENT_READ_MAX_BYTES = 3_000_000;
+
+/**
+ * One page of persisted events after `afterSeq`, in order, and where the next
+ * one starts. A payload that no longer validates is skipped, so a page may
+ * hold fewer events than it read and still not be the last.
+ */
+export async function readCodeEvents(row: Pick<CodeSessionRow, "id" | "project_id">, actorId: string,
+  afterSeq = -1): Promise<{ events: CodeEvent[]; nextAfterSeq: number | null }> {
   const { data, error } = await service().from("code_session_events")
     .select("id, seq, kind, payload")
     .eq("session_id", row.id).gt("seq", afterSeq)
@@ -230,23 +240,19 @@ async function readCodeEventsPage(row: Pick<CodeSessionRow, "id" | "project_id">
   if (error) throw new Error("Unable to read code session events");
   const stored = data ?? [];
   const events: CodeEvent[] = [];
-  for (const item of stored) {
+  let size = 0;
+  for (const [index, item] of stored.entries()) {
+    size += Buffer.byteLength(item.payload as string);
+    if (index > 0 && size > CODE_EVENT_READ_MAX_BYTES) {
+      return { events, nextAfterSeq: stored[index - 1].seq as number };
+    }
     const payload = await decodeCodeEventPayload(item.id as string, row.project_id,
       item.payload as string, actorId);
     const parsed = codeEventSchema.safeParse({ ...(payload as object), seq: item.seq, type: item.kind });
     if (parsed.success) events.push(parsed.data);
   }
-  return {
-    events,
-    lastSeq: stored.length ? (stored[stored.length - 1].seq as number) : null,
-    full: stored.length === CODE_EVENT_READ_LIMIT,
-  };
-}
-
-/** Persisted events after `afterSeq`, in order. A payload that no longer validates is skipped. */
-export async function listCodeEvents(row: Pick<CodeSessionRow, "id" | "project_id">, actorId: string,
-  afterSeq = -1): Promise<CodeEvent[]> {
-  return (await readCodeEventsPage(row, actorId, afterSeq)).events;
+  const last = stored.length === CODE_EVENT_READ_LIMIT ? stored[stored.length - 1] : null;
+  return { events, nextAfterSeq: last ? (last.seq as number) : null };
 }
 
 /**
@@ -320,11 +326,10 @@ export async function exportOwnCodeSessions(userId: string): Promise<Record<stri
     const { user_id: _owner, device_id: _device, ...row } = await decodeCodeSessionRow(stored, userId);
     const events: CodeEvent[] = [];
     // Paged by seq: a long conversation holds more events than one read returns.
-    for (let after = -1; ;) {
-      const page = await readCodeEventsPage(stored, userId, after);
+    for (let after: number | null = -1; after !== null;) {
+      const page: Awaited<ReturnType<typeof readCodeEvents>> = await readCodeEvents(stored, userId, after);
       events.push(...page.events);
-      if (!page.full || page.lastSeq === null) break;
-      after = page.lastSeq;
+      after = page.nextAfterSeq;
     }
     return { ...row, events };
   }));

@@ -1,7 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { statSync } from "node:fs";
-import readline from "node:readline";
 
+import { LineSplitter } from "@/lib/code-agent/line-splitter";
 import { findWindowsExecutable, installerCommand } from "@/lib/desktop/local-installer";
 import { localRuntimeStopSpec } from "@/lib/desktop/local-runtime-platform";
 import { toolEnvironment } from "../local-toolchain";
@@ -17,14 +17,16 @@ import { toolEnvironment } from "../local-toolchain";
 
 /** Time a CLI gets to exit after SIGTERM before it is killed. */
 const STOP_GRACE_MS = 5_000;
+/** Time its last output gets to arrive: a process it left behind may hold the pipe open. */
+const DRAIN_MS = 1_000;
 
 export interface CodeProcess {
   readonly pid: number | undefined;
-  /** Writes one line to the CLI's stdin. */
+  /** Writes one line to the CLI's stdin; false when it no longer reads. */
   writeLine(line: string): boolean;
   /** Asks the process tree to stop, then kills it after a grace period. */
   stop(): Promise<void>;
-  /** Resolves when the process has exited. */
+  /** Resolves when the process has exited and its output was read. */
   readonly exited: Promise<{ code: number | null; signal: NodeJS.Signals | null }>;
 }
 
@@ -82,13 +84,18 @@ export async function startCodeProcess(options: CodeProcessOptions): Promise<Cod
   });
 
   const exited = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolve) => {
-    child.once("exit", (code, signal) => resolve({ code, signal }));
+    // `close` follows the last output, which says how the session ended.
+    child.once("close", (code, signal) => resolve({ code, signal }));
+    child.once("exit", (code, signal) => setTimeout(() => resolve({ code, signal }), DRAIN_MS));
     // A missing executable never exits: report it as an exit.
     child.once("error", () => resolve({ code: null, signal: null }));
   });
 
-  readline.createInterface({ input: child.stdout }).on("line", options.onStdoutLine);
-  readline.createInterface({ input: child.stderr }).on("line", (line) => options.onStderrLine?.(line));
+  for (const [stream, onLine] of [[child.stdout, options.onStdoutLine], [child.stderr, options.onStderrLine]] as const) {
+    const lines = new LineSplitter((line) => onLine?.(line));
+    stream.on("data", (chunk: Buffer) => lines.push(chunk));
+    stream.once("end", () => lines.end());
+  }
   // A CLI that exits while we write must not crash the main process.
   child.stdin.on("error", () => {});
 
@@ -97,7 +104,9 @@ export async function startCodeProcess(options: CodeProcessOptions): Promise<Cod
     pid: child.pid,
     writeLine(line) {
       if (child.stdin.destroyed || !child.stdin.writable) return false;
-      return child.stdin.write(`${line}\n`);
+      // `write` answers false when its buffer is full, yet the line is sent.
+      child.stdin.write(`${line}\n`);
+      return true;
     },
     stop() {
       stopping ??= (async () => {

@@ -3,13 +3,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { updateCodeSessionSchema } from "@/lib/code-agent/sessions";
 import { getAuthedUser } from "@/lib/server/api-auth";
 import {
-  archiveCodeSession, authorizeCodeSession, codeSessionView, listCodeEvents, updateCodeSession,
+  archiveCodeSession, authorizeCodeSession, codeSessionView, readCodeEvents, updateCodeSession,
 } from "@/lib/server/code-sessions/repository";
 
 /**
  * One code agent session (MIN-1132), by id or short code. Every project member
- * reads it with its events (`?afterSeq=` returns only newer ones); only its
- * owner updates or deletes it.
+ * reads it with a page of its events (`?afterSeq=` returns only newer ones,
+ * `nextAfterSeq` names the next page); only its owner updates or deletes it.
  */
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -33,11 +33,11 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
 
   const access = await authorizeCodeSession(auth.user.id, id, "read");
   if (!access.ok) return denied(access.status);
-  const [session, events] = await Promise.all([
+  const [session, page] = await Promise.all([
     codeSessionView(access.row, auth.user.id),
-    listCodeEvents(access.row, auth.user.id, afterSeq),
+    readCodeEvents(access.row, auth.user.id, afterSeq),
   ]);
-  return NextResponse.json({ session, events });
+  return NextResponse.json({ session, ...page });
 }
 
 export async function PATCH(request: NextRequest, { params }: RouteContext) {

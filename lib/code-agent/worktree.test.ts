@@ -101,6 +101,13 @@ describe("CodeWorktrees", () => {
     expect(await ensure(session(1), null)).toEqual({ cwd });
   });
 
+  it("makes one worktree for two conversations of an issue started together", async () => {
+    const request = { kind: "issue" as const, issueId: ISSUE, branch: "min-42-login" };
+    const [first, second] = await Promise.all([ensure(session(1), request), ensure(session(2), request)]);
+    expect(first).toEqual({ cwd: path.join(repo, ".minddy/worktrees/min-42-login") });
+    expect(second).toEqual(first);
+  });
+
   it("gives a free conversation its own branch, and a pull request its head branch", async () => {
     const free = await ensure(session(1), codeWorkspaceRequest({ id: session(1), origin: "free", issueId: null }));
     expect(free).toEqual({ cwd: path.join(repo, ".minddy/worktrees/minddy-aaaaaaa1") });

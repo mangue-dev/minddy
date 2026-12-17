@@ -38,6 +38,7 @@ import { withClientRequestDeadline } from "./client-request-deadline";
 import type { User, Session } from "@supabase/supabase-js";
 import { refreshResolvedMention } from "./mention-resolution";
 import { clearAiConsent } from "@/lib/mobile/ai-consent";
+import { stopCodeSessionsForSignOut } from "@/lib/code-agent/stop-sessions";
 import { isManagedLocalAccount } from "@/lib/desktop/local-reauth";
 import { fetchLocalSignOutAvatar, rememberLocalSignOut } from "@/lib/desktop/local-sign-out";
 
@@ -611,6 +612,7 @@ export function AuthProvider({
     const localOwner = isManagedLocalAccount(signedOutUser?.email);
     // Its avatar too, for the signed-out screen: only the session can read it.
     const localAvatar = localOwner ? await fetchLocalSignOutAvatar() : null;
+    await stopCodeSessionsForSignOut();
     // `scope: "local"` — WITHOUT it, supabase-js goes GLOBAL in scope and revokes
     // tokens from ALL devices in the account. Disconnect from your workstation
     // dev therefore also closed production, telephone and preview. Close one

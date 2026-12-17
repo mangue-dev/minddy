@@ -36,6 +36,14 @@ describe("CodeEventPersister", () => {
     expect(persister.persistedSeq).toBe(1);
   });
 
+  it("leaves out an event the API would refuse, so the ones after it are saved", async () => {
+    const append = vi.fn(async () => 1);
+    const persister = new CodeEventPersister({ append, persistedSeq: -1 });
+    persister.add([{ ...text(0), messageId: "" } as CodeEvent, text(1)]);
+    await persister.flush();
+    expect(append).toHaveBeenCalledWith([text(1)]);
+  });
+
   it("sends what arrives during a save right after it, and saves the rest when disposed", async () => {
     let release: () => void = () => {};
     const append = vi.fn((events: CodeEvent[]) => new Promise<number>((resolve) => {

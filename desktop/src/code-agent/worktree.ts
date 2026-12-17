@@ -68,10 +68,25 @@ function failure(reason: CodeStartFailure, output?: string): CodeWorkspace {
 }
 
 export class CodeWorktrees {
+  /** The last preparation asked for in each project: two at once would make the same branch twice. */
+  private readonly preparing = new Map<string, Promise<unknown>>();
+
   constructor(private readonly deps: CodeWorktreesDeps) {}
 
   /** The worktree a session starts in: the one it used before, an existing one for its key, or a new one. */
   async ensure(input: Pick<CodeStartInput, "sessionId" | "projectId" | "workspace">): Promise<CodeWorkspace> {
+    const before = this.preparing.get(input.projectId) ?? Promise.resolve();
+    const prepared = before.then(() => this.prepare(input));
+    const settled = prepared.catch(() => {});
+    this.preparing.set(input.projectId, settled);
+    try {
+      return await prepared;
+    } finally {
+      if (this.preparing.get(input.projectId) === settled) this.preparing.delete(input.projectId);
+    }
+  }
+
+  private async prepare(input: Pick<CodeStartInput, "sessionId" | "projectId" | "workspace">): Promise<CodeWorkspace> {
     const { git, store } = this.deps;
     const repo = this.deps.repository(input.projectId);
     if (!repo) return { reason: "no_repo" };

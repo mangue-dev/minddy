@@ -1,6 +1,7 @@
 "use client";
 
 import { trackEvent } from "./analytics";
+import { CODE_AGENT_CLIENT_PREFIX } from "./mcp-agents";
 
 export interface OAuthGrant {
   id: string;
@@ -11,6 +12,15 @@ export interface OAuthGrant {
   scope: string;
   created_at: string;
   last_used_at: string | null;
+}
+
+/**
+ * The agents the person connected to minddy themselves. A grant minddy's
+ * desktop app made for a CLI it runs (MIN-1132) serves those sessions only:
+ * the same CLI opened elsewhere still has no access.
+ */
+export function connectedAgents(grants: readonly OAuthGrant[]): Array<string | null> {
+  return grants.filter((grant) => !grant.client_id.startsWith(CODE_AGENT_CLIENT_PREFIX)).map((grant) => grant.agent);
 }
 
 async function parseJson<T>(response: Response): Promise<T> {

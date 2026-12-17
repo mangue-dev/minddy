@@ -14,6 +14,8 @@ const CAPABILITIES: CodeAgentCapabilities = {
   defaultModel: "opus", interrupt: true, resume: true, questions: true, approvals: true, subagents: true, workflows: false,
 };
 
+const MCP = { url: "https://minddy.example/api/mcp", token: "mdyat_test" };
+
 function setup(overrides: Partial<CodeSessionManagerDeps> = {}) {
   const delivered: CodeEventMessage[] = [];
   let options: CodeAdapterStartOptions | null = null;
@@ -32,6 +34,7 @@ function setup(overrides: Partial<CodeSessionManagerDeps> = {}) {
     repository: () => "/repo",
     workspace: async () => "/repo",
     installed: async () => true,
+    mcp: async () => MCP,
     deliver: (message) => delivered.push(message),
     now: () => new Date("2026-12-17T10:00:00.000Z"),
     ...overrides,
@@ -52,6 +55,20 @@ describe("code session manager", () => {
       .start()).toEqual({ ok: false, reason: "worktree_failed", message: "fatal: invalid reference" });
     expect(await setup().start({ model: "gpt-6" })).toEqual({ ok: false, reason: "invalid_model" });
     expect(await setup().start({ model: "opus", effort: "max" })).toEqual({ ok: false, reason: "invalid_model" });
+  });
+
+  it("hands minddy's MCP server to the CLI, and starts without it when there is none", async () => {
+    const connected = setup();
+    await connected.start();
+    expect(connected.options().mcp).toEqual(MCP);
+    expect(JSON.stringify(connected.delivered)).not.toContain(MCP.token);
+
+    const offline = setup({ mcp: async () => null });
+    expect(await offline.start()).toMatchObject({ ok: true });
+    expect(offline.options().mcp).toBeNull();
+    expect(offline.delivered.flatMap((message) => message.events)).toEqual([
+      expect.objectContaining({ type: "error", code: "mcp_unavailable" }),
+    ]);
   });
 
   it("numbers events from the persisted seq, records the person's messages and delivers everything", async () => {
@@ -108,6 +125,50 @@ describe("code session manager", () => {
     await manager.closeAll();
     expect(run.close).toHaveBeenCalledOnce();
     expect(manager.attach(SESSION, -1)).toBeNull();
+  });
+
+  it("stops a CLI whose session was closed while it was starting", async () => {
+    let opened: () => void = () => {};
+    const { start, manager, run, adapter } = setup();
+    vi.mocked(adapter.start).mockImplementation(() => new Promise((resolve) => {
+      opened = () => resolve(run);
+    }));
+    const started = start();
+    await vi.waitFor(() => expect(adapter.start).toHaveBeenCalled());
+    const closed = manager.close(SESSION);
+    opened();
+    expect(await started).toEqual({ ok: false, reason: "failed" });
+    await closed;
+    expect(run.close).toHaveBeenCalledOnce();
+    expect(manager.live()).toEqual([]);
+  });
+
+  it("lists the running sessions, and ends the turn a stopped CLI left open", async () => {
+    const { start, manager, delivered, options } = setup();
+    await start();
+    expect(manager.live()).toEqual([SESSION]);
+    options().emit({ type: "turn_started", turnId: "t1" });
+    options().ended();
+    expect(manager.live()).toEqual([]);
+    expect(delivered.at(-2)?.events).toEqual([expect.objectContaining({
+      type: "turn_finished", turnId: "t1", reason: "error", error: "Claude Code stopped before the turn finished.",
+    })]);
+
+    await start({ nextSeq: 10 });
+    options().emit({ type: "turn_started", turnId: "t2" });
+    const closing = manager.close(SESSION);
+    options().ended();
+    await closing;
+    expect(delivered.at(-2)?.events).toEqual([expect.objectContaining({ turnId: "t2", reason: "interrupted" })]);
+  });
+
+  it("keeps the finished text rather than its live pieces for a page that comes back", async () => {
+    const { start, manager, options } = setup();
+    await start();
+    options().emit({ type: "text_delta", messageId: "m1", delta: "Do" });
+    options().emit({ type: "text_delta", messageId: "m2", delta: "Ne" });
+    options().emit({ type: "text", messageId: "m1", text: "Done" });
+    expect(manager.attach(SESSION, -1)?.events.map((event) => event.seq)).toEqual([1, 2]);
   });
 
   it("reports a branch switch and, when the CLI said nothing, the files a turn changed", async () => {

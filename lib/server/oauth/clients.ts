@@ -61,18 +61,20 @@ export function isAllowedRedirectUri(uri: unknown): boolean {
 }
 
 export async function registerClient({
+  clientId = generateClientId(),
   clientName,
   redirectUris,
   logoUri,
   clientUri,
 }: {
+  /** Set only for the clients minddy registers itself (`code-agent.ts`). */
+  clientId?: string;
   clientName: string;
   redirectUris: string[];
   logoUri?: string | null;
   clientUri?: string | null;
 }): Promise<OAuthClient | null> {
   const service = getServiceClient();
-  const clientId = generateClientId();
   const content = { client_name: clientName, redirect_uris: redirectUris,
     logo_uri: logoUri ?? null, client_uri: clientUri ?? null };
   const protectedWrite = await shouldProtectOAuthClients();

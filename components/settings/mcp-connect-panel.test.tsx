@@ -7,7 +7,7 @@ import messages from "@/messages/en.json";
 import { McpConnectPanel } from "./mcp-connect-panel";
 
 const h = vi.hoisted(() => ({
-  grants: [] as { agent: string | null }[],
+  grants: [] as { agent: string | null; client_id: string }[],
   poll: vi.fn(),
   appUrl: null as string | null,
 }));
@@ -83,8 +83,10 @@ it("installs, then waits for the agent's sign-in while polling the grants", asyn
 
 it("says the agent is connected once its grant appears", async () => {
   const onConnected = vi.fn();
-  h.grants = [{ agent: "claude" }];
+  // The access minddy's desktop app gave the CLIs it runs connects no agent.
+  h.grants = [{ agent: "claude", client_id: "mdyc_code_abc" }];
   await render(onConnected);
+  h.grants = [{ agent: "claude", client_id: "mdyc_abc" }];
   const claude = [...host.querySelectorAll("button")].find((item) => item.textContent === "Claude Code")!;
   await act(async () => claude.click());
   await act(async () => cta().click());

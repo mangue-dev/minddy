@@ -40,6 +40,7 @@ import { AssistantFab } from "@/components/assistant-fab";
 import { AnalyticsProjectGroup } from "@/components/analytics-project-group";
 import { PushServiceWorker } from "@/components/push-service-worker";
 import { DesktopNotifications } from "@/components/desktop-notifications";
+import { DesktopCodeSessions } from "@/components/desktop-code-sessions";
 import { DesktopAnalyticsPrompt } from "@/components/desktop-analytics-prompt";
 import { PushNotificationDismiss } from "@/components/push-notification-dismiss";
 import { ProjectDraftResume } from "@/components/project-draft-resume";
@@ -204,6 +205,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                             {/* The desktop app's native banners (MIN-291), fed by
                                 the realtime bridge (MIN-89). */}
                             <DesktopNotifications />
+                            {/* The code agent conversations this computer runs,
+                                saved whether or not one is open (MIN-1132). */}
+                            <DesktopCodeSessions />
                             {/* The desktop app asks once about analytics: the
                                 site's banner does not reach it (MIN-291). */}
                             <DesktopAnalyticsPrompt />

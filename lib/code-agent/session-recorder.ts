@@ -1,0 +1,265 @@
+import type { DesktopCodeBridge } from "@/lib/desktop/bridge";
+import type { CodeEventMessage } from "./desktop";
+import { CodeEventPersister } from "./event-persister";
+import type { CodeEvent } from "./events";
+import type { CodeSession, CodeSessionDetail, CodeSessionStatus, UpdateCodeSessionInput } from "./sessions";
+import { codeActivity, codeSessionPatch, codeSessionStatusOf, lastCodeSeq, mergeCodeEvents } from "./session-state";
+
+/**
+ * Records the sessions this computer runs (MIN-1132). A recorder takes one
+ * session's events as the desktop delivers them, saves the finished ones in
+ * batches (at the end of a turn, and every few seconds while it runs) and
+ * keeps the stored session current: status, heartbeat, the CLI's own session
+ * id, branch and permission mode.
+ *
+ * Recorders live outside the chat: a conversation whose chat is closed keeps
+ * being saved while its CLI runs. The chat holds the recorder of the session
+ * it shows; `CodeSessionKeeper` opens those of the sessions nobody shows.
+ */
+
+/** Heartbeat while a turn runs; boards treat a session silent for 5 minutes as stopped. */
+export const CODE_HEARTBEAT_MS = 60_000;
+
+const SAVES_AT_ONCE = new Set<CodeEvent["type"]>(["turn_finished", "question", "approval", "session"]);
+
+export interface CodeRecorderDeps {
+  bridge: Pick<DesktopCodeBridge, "attach" | "onEvent">;
+  append(sessionId: string, events: CodeEvent[]): Promise<unknown>;
+  update(sessionId: string, change: UpdateCodeSessionInput): Promise<CodeSession>;
+}
+
+/** What the chat draws; a new object each time something changed. */
+export interface CodeRecorderState {
+  session: CodeSession;
+  events: CodeEvent[];
+  /** The CLI's process is alive. */
+  running: boolean;
+}
+
+type IncomingListener = (events: readonly CodeEvent[], ended: boolean) => void;
+
+export class CodeSessionRecorder {
+  private current: CodeRecorderState;
+  private readonly saver: CodeEventPersister;
+  private sentStatus: CodeSessionStatus | null;
+  private patches: Promise<unknown> = Promise.resolve();
+  private heartbeat: ReturnType<typeof setInterval> | null = null;
+  private readonly watchers = new Set<() => void>();
+  private readonly listeners = new Set<IncomingListener>();
+
+  constructor(private readonly deps: CodeRecorderDeps, detail: CodeSessionDetail) {
+    this.current = { session: detail.session, events: detail.events, running: false };
+    this.sentStatus = detail.session.status;
+    this.saver = new CodeEventPersister({
+      persistedSeq: lastCodeSeq(detail.events),
+      append: (batch) => deps.append(detail.session.id, batch),
+    });
+  }
+
+  /** The state for `useSyncExternalStore`. */
+  readonly state = (): CodeRecorderState => this.current;
+
+  readonly watch = (watcher: () => void): (() => void) => {
+    this.watchers.add(watcher);
+    return () => this.watchers.delete(watcher);
+  };
+
+  /** Hears each batch of new events, and the end of the CLI. */
+  onIncoming(listener: IncomingListener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  /** The `seq` the CLI's next event takes when it starts again. */
+  get nextSeq(): number {
+    return lastCodeSeq(this.current.events) + 1;
+  }
+
+  /** Replays what the desktop holds beyond the events known here. */
+  async attach(): Promise<void> {
+    const held = await this.deps.bridge.attach(this.current.session.id, this.nextSeq - 1).catch(() => null);
+    this.set({ running: held?.running ?? false });
+    if (!held?.events.length || !this.add(held.events)) this.report([]);
+  }
+
+  receive(message: CodeEventMessage): void {
+    if (message.events.length > 0) this.add(message.events);
+    if (!message.ended) return;
+    this.set({ running: false });
+    this.report([]);
+    void this.saver.flush();
+    for (const listener of this.listeners) listener([], true);
+  }
+
+  /** The CLI started, or still runs. */
+  started(): void {
+    this.set({ running: true });
+  }
+
+  /** What the server holds, when read again. */
+  absorb(detail: CodeSessionDetail): void {
+    this.set({ session: detail.session, events: mergeCodeEvents(this.current.events, detail.events) });
+  }
+
+  /** Saves changes to the session, one request after the other. */
+  patch(change: UpdateCodeSessionInput): Promise<void> {
+    const next = this.patches.then(async () => {
+      try {
+        this.set({ session: await this.deps.update(this.current.session.id, change) });
+      } catch {
+        // The next change or heartbeat sends the current state again.
+        if (change.status) this.sentStatus = null;
+      }
+    });
+    this.patches = next;
+    return next;
+  }
+
+  /** Shows a change before the server confirms it. */
+  preview(change: Partial<Pick<CodeSession, "model" | "effort">>): void {
+    this.set({ session: { ...this.current.session, ...change } });
+  }
+
+  flush(): Promise<void> {
+    return this.saver.flush();
+  }
+
+  dispose(): Promise<void> {
+    if (this.heartbeat) clearInterval(this.heartbeat);
+    this.heartbeat = null;
+    return this.saver.dispose();
+  }
+
+  private add(incoming: CodeEvent[]): boolean {
+    const events = mergeCodeEvents(this.current.events, incoming);
+    if (events === this.current.events) return false;
+    this.set({ events });
+    this.saver.add(incoming);
+    this.report(incoming);
+    if (incoming.some((event) => SAVES_AT_ONCE.has(event.type) && !event.parent)) void this.saver.flush();
+    for (const listener of this.listeners) listener(incoming, false);
+    return true;
+  }
+
+  /** Saves the status and session fields new events imply. */
+  private report(incoming: readonly CodeEvent[]): void {
+    const status = codeSessionStatusOf(codeActivity(this.current.events));
+    const effective: CodeSessionStatus = this.current.running || status === "error" ? status : "idle";
+    const working = effective === "running" || effective === "waiting_input";
+    const change: UpdateCodeSessionInput = { ...codeSessionPatch(incoming) };
+    if (effective !== this.sentStatus) {
+      this.sentStatus = effective;
+      change.status = effective;
+      if (working) change.heartbeat = true;
+    }
+    if (Object.keys(change).length > 0) void this.patch(change);
+    this.beat(working);
+  }
+
+  /** The heartbeat tells boards the agent still works. */
+  private beat(working: boolean): void {
+    if (working === (this.heartbeat !== null)) return;
+    if (this.heartbeat) clearInterval(this.heartbeat);
+    this.heartbeat = working ? setInterval(() => {
+      // A status that could not be saved goes with it.
+      const status = this.sentStatus === null ? codeSessionStatusOf(codeActivity(this.current.events)) : undefined;
+      if (status) this.sentStatus = status;
+      void this.patch({ heartbeat: true, ...(status ? { status } : {}) });
+    }, CODE_HEARTBEAT_MS) : null;
+  }
+
+  private set(change: Partial<CodeRecorderState>): void {
+    const keys = Object.keys(change) as Array<keyof CodeRecorderState>;
+    if (keys.every((key) => this.current[key] === change[key])) return;
+    this.current = { ...this.current, ...change };
+    for (const watcher of this.watchers) watcher();
+  }
+}
+
+/** The recorders of this page, one per session, fed by one subscription to the desktop. */
+export class CodeSessionRecorders {
+  private readonly open = new Map<string, { recorder: CodeSessionRecorder; holders: number }>();
+  private unknown: ((sessionId: string) => void) | null = null;
+
+  constructor(private readonly deps: CodeRecorderDeps) {
+    deps.bridge.onEvent((message) => {
+      const entry = this.open.get(message.sessionId);
+      if (!entry) {
+        if (!message.ended) this.unknown?.(message.sessionId);
+        return;
+      }
+      entry.recorder.receive(message);
+      if (message.ended) this.drop(message.sessionId);
+    });
+  }
+
+  has(sessionId: string): boolean {
+    return this.open.has(sessionId);
+  }
+
+  /** Hears the sessions that run without a recorder. One listener: the keeper. */
+  onUnknown(listener: (sessionId: string) => void): () => void {
+    this.unknown = listener;
+    return () => {
+      if (this.unknown === listener) this.unknown = null;
+    };
+  }
+
+  /** The session's recorder, kept at least until `release`. */
+  hold(detail: CodeSessionDetail): { recorder: CodeSessionRecorder; release: () => void } {
+    const id = detail.session.id;
+    let entry = this.open.get(id);
+    if (entry) {
+      entry.recorder.absorb(detail);
+    } else {
+      entry = { recorder: new CodeSessionRecorder(this.deps, detail), holders: 0 };
+      this.open.set(id, entry);
+    }
+    const held = entry;
+    held.holders += 1;
+    void held.recorder.attach();
+    let released = false;
+    return {
+      recorder: held.recorder,
+      release: () => {
+        if (released) return;
+        released = true;
+        held.holders -= 1;
+        this.drop(id);
+      },
+    };
+  }
+
+  /** Records a running session no chat shows. */
+  async adopt(detail: CodeSessionDetail): Promise<void> {
+    if (this.open.has(detail.session.id)) return;
+    const recorder = new CodeSessionRecorder(this.deps, detail);
+    this.open.set(detail.session.id, { recorder, holders: 0 });
+    await recorder.attach();
+    this.drop(detail.session.id);
+  }
+
+  flush(): void {
+    for (const { recorder } of this.open.values()) void recorder.flush();
+  }
+
+  /** Lets go of a recorder nobody holds once its CLI stopped. */
+  private drop(sessionId: string): void {
+    const entry = this.open.get(sessionId);
+    if (!entry || entry.holders > 0 || entry.recorder.state().running) return;
+    this.open.delete(sessionId);
+    void entry.recorder.dispose();
+  }
+}
+
+const shared = new WeakMap<object, CodeSessionRecorders>();
+
+/** The page's recorders for a bridge: the chat and the keeper share them. */
+export function codeSessionRecorders(deps: CodeRecorderDeps): CodeSessionRecorders {
+  let recorders = shared.get(deps.bridge);
+  if (!recorders) {
+    recorders = new CodeSessionRecorders(deps);
+    shared.set(deps.bridge, recorders);
+  }
+  return recorders;
+}

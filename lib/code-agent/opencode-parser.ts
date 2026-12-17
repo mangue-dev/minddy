@@ -19,6 +19,8 @@ const TOOL_OUTPUT_MAX_CHARS = 16_000;
 /** Same value as `CODE_TEXT_MAX_CHARS` in `./events`. */
 const TEXT_MAX_CHARS = 200_000;
 const SHORT_MAX_CHARS = 2_000;
+/** A wait this long before the next attempt is worth telling the person. */
+const RETRY_SAID_MS = 30_000;
 
 type Json = Record<string, unknown>;
 
@@ -73,6 +75,8 @@ interface Turn {
   busy: boolean;
   aborting: boolean;
   usage: { inputTokens: number; outputTokens: number; costUsd: number } | null;
+  /** Reasons already given for a long wait. */
+  retries: Set<string>;
 }
 
 /** Tools whose completion reports changed files. */
@@ -96,7 +100,7 @@ export class OpenCodeTranslator {
   /** The working folder as minddy names it, then as OpenCode resolved it (`/var` → `/private/var`). */
   private readonly roots: string[];
 
-  constructor(cwd: string) {
+  constructor(cwd: string, private readonly now: () => number = Date.now) {
     this.roots = [];
     this.addRoot(cwd);
   }
@@ -126,7 +130,7 @@ export class OpenCodeTranslator {
   }
 
   startTurn(turnId: string, model: string | null, effort: string | null): CodeEventInput[] {
-    this.turn = { id: turnId, busy: false, aborting: false, usage: null };
+    this.turn = { id: turnId, busy: false, aborting: false, usage: null, retries: new Set() };
     return [{ type: "turn_started", turnId, model, effort }];
   }
 
@@ -154,6 +158,7 @@ export class OpenCodeTranslator {
         break;
       case "session.status": {
         const status = asString(asRecord(props.status).type);
+        if (status === "retry") this.onRetry(asString(props.sessionID), asRecord(props.status));
         if (props.sessionID !== this.root || !this.turn) break;
         if (status === "busy") this.turn.busy = true;
         else if (status === "idle" && this.turn.busy) this.finish("done");
@@ -409,6 +414,19 @@ export class OpenCodeTranslator {
     for (const change of changes) this.emit(sessionId, { type: "file_changed", ...change });
   }
 
+  /**
+   * OpenCode waits before it calls the model again. A short wait is its own
+   * business; a long one (a used up quota can take an hour) would leave the
+   * turn running without a word, so its reason is said once.
+   */
+  private onRetry(sessionId: string | undefined, status: Json): void {
+    const message = asString(status.message)?.trim();
+    const wait = typeof status.next === "number" ? status.next - this.now() : 0;
+    if (!this.turn || !message || wait < RETRY_SAID_MS || this.turn.retries.has(message) || !this.inFamily(sessionId)) return;
+    this.turn.retries.add(message);
+    this.emit(sessionId, { type: "error", code: "retrying", message: message.slice(0, 20_000) });
+  }
+
   private onPermission(props: Json): void {
     const sessionId = props.sessionID;
     const requestId = asString(props.id);
@@ -418,12 +436,14 @@ export class OpenCodeTranslator {
     const toolId = callId ? this.calls.get(`${sessionId}\n${callId}`) : undefined;
     const filepath = asString(metadata.filepath);
     const patterns = Array.isArray(props.patterns) ? props.patterns.filter((p) => typeof p === "string") : [];
+    const permission = asString(props.permission) ?? "tool";
+    const mcp = this.mcpName(permission);
     const summary = asString(metadata.command) ?? (filepath ? this.relative(filepath) : patterns.join(", "));
     this.emit(sessionId, {
       type: "approval",
       requestId,
       ...(toolId ? { toolId } : {}),
-      tool: short(asString(props.permission) ?? "tool"),
+      tool: short(mcp ? `${mcp.server}: ${mcp.tool}` : permission),
       summary: summary.slice(0, 20_000),
     });
   }
@@ -530,15 +550,19 @@ export class OpenCodeTranslator {
       case "websearch":
         return { kind: "web", query: short(asString(input.query) ?? "") };
     }
-    // OpenCode names an MCP tool `<server>_<tool>`, both sanitized.
+    const mcp = this.mcpName(name);
+    return mcp ? { kind: "mcp", ...mcp, arguments: input } : { kind: "other", input };
+  }
+
+  /** OpenCode names an MCP tool `<server>_<tool>`, both sanitized. */
+  private mcpName(name: string): { server: string; tool: string } | null {
     for (const server of this.mcpServers) {
       const prefix = `${server.replace(/[^a-zA-Z0-9_-]/g, "_")}_`;
       if (name.startsWith(prefix) && name.length > prefix.length) {
-        return { kind: "mcp", server: server.slice(0, 200), tool: name.slice(prefix.length, prefix.length + 200),
-          arguments: input };
+        return { server: server.slice(0, 200), tool: name.slice(prefix.length, prefix.length + 200) };
       }
     }
-    return { kind: "other", input };
+    return null;
   }
 }
 

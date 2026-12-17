@@ -2,6 +2,7 @@ import { claudeCapabilities, type ClaudeStreamParser, type ClaudeTurnSettings } 
 import type { CodeAgentCapabilities } from "./capabilities";
 import type { CodeAnswer } from "./desktop";
 import type { CodeEventInput } from "./events";
+import { claudeMcpServers, mcpUnavailable, type CodeMcpServer } from "./mcp-server";
 
 /**
  * Claude Code's stream-json control protocol (MIN-1132), spoken directly
@@ -102,6 +103,22 @@ export class ClaudeProtocol {
     this.options.parser.setPermissionMode(label(init.current_permission_mode));
     await this.readSettings();
     return { capabilities: claudeCapabilities(init), version };
+  }
+
+  /**
+   * Adds minddy's MCP server to this session. It comes on top of the
+   * person's own servers, and travels on stdin only.
+   */
+  async connectMinddy(server: CodeMcpServer): Promise<void> {
+    let failure: string | null = null;
+    try {
+      const response = await this.request({ subtype: "mcp_set_servers", servers: claudeMcpServers(server) });
+      failure = Object.values(record(response.errors) ?? {}).map(String)[0] ?? null;
+    } catch (error) {
+      if (this.closed) throw error;
+      failure = error instanceof Error ? error.message : String(error);
+    }
+    if (failure) this.options.emit(mcpUnavailable("claude", failure));
   }
 
   /** A user turn, after switching model and effort when they differ from the last turn's. */

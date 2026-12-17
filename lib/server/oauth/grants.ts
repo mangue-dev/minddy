@@ -179,6 +179,33 @@ export async function issueTokens(grantId: string): Promise<TokenPair | null> {
   };
 }
 
+/**
+ * Pushes back the expiry of an access token in use, for the one client minddy
+ * runs itself (`code-agent.ts`). Returns its new lifetime in seconds, or null
+ * when the token is unknown, expired, revoked or someone else's.
+ */
+export async function extendAccessToken({ token, userId, clientId }: {
+  token: string;
+  userId: string;
+  clientId: string;
+}): Promise<number | null> {
+  const now = Date.now();
+  const { data, error } = await getServiceClient()
+    .from("oauth_grants")
+    .update({ access_token_expires_at: new Date(now + ACCESS_TTL_MS).toISOString() })
+    .eq("access_token_hash", sha256Hex(token))
+    .eq("user_id", userId)
+    .eq("client_id", clientId)
+    .is("revoked_at", null)
+    .gt("access_token_expires_at", new Date(now).toISOString())
+    .select("id");
+  if (error) {
+    console.error("[oauth/grants] extend failed:", error.message);
+    return null;
+  }
+  return data?.length ? Math.floor(ACCESS_TTL_MS / 1000) : null;
+}
+
 /** Atomic rotation of the refresh token, resilient to concurrent refreshes
  * (MIN-558). The successor is DETERMINISTIC (HMAC keyed by the grant's actor
  * key hash): every request presenting the same current token receives the

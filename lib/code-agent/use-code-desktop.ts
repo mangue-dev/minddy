@@ -46,6 +46,13 @@ export function useCodeClis(): {
   return { bridge, statuses, checking, refresh: () => load(true) };
 }
 
+/** Every view of a project's folder follows a choice made in another one. */
+const repoWatchers = new Set<(projectId: string, repo: CodeRepoState | null) => void>();
+
+function announceRepo(projectId: string, repo: CodeRepoState | null): void {
+  for (const watcher of repoWatchers) watcher(projectId, repo);
+}
+
 export function useCodeRepo(projectId: string): {
   bridge: DesktopCodeBridge | null;
   repo: CodeRepoState | null;
@@ -56,6 +63,14 @@ export function useCodeRepo(projectId: string): {
   const bridge = useCodeBridge();
   const [repo, setRepo] = useState<CodeRepoState | null>(null);
   const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    const watcher = (changed: string, next: CodeRepoState | null) => {
+      if (changed === projectId) setRepo(next);
+    };
+    repoWatchers.add(watcher);
+    return () => void repoWatchers.delete(watcher);
+  }, [projectId]);
 
   useEffect(() => {
     if (!bridge) return;
@@ -73,14 +88,14 @@ export function useCodeRepo(projectId: string): {
   const choose = useCallback(async () => {
     if (!bridge) return null;
     const choice = await bridge.chooseRepo(projectId);
-    if (choice.status === "chosen") setRepo({ folderName: choice.folderName });
+    if (choice.status === "chosen") announceRepo(projectId, { folderName: choice.folderName });
     return choice;
   }, [bridge, projectId]);
 
   const forget = useCallback(async () => {
     if (!bridge) return;
     await bridge.forgetRepo(projectId);
-    setRepo(null);
+    announceRepo(projectId, null);
   }, [bridge, projectId]);
 
   return { bridge, repo, loaded, choose, forget };

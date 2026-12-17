@@ -21,6 +21,8 @@ let cachedCapabilities: { at: number; value: Promise<CodeAgentCapabilities> } | 
 async function launch(cwd: string, emit: (event: CodeEventInput) => void): Promise<{
   client: CodexClient;
   server: CodeProcess;
+  /** Stops the CLI: a turn it cuts reads as interrupted, not as a failure. */
+  stop: () => Promise<void>;
 }> {
   const executable = await findCodeCli("codex");
   if (!executable) throw new Error("Codex is not installed");
@@ -36,17 +38,26 @@ async function launch(cwd: string, emit: (event: CodeEventInput) => void): Promi
     cwd,
     onStdoutLine: (line) => client.receive(line),
   });
-  void child.exited.then(() => client.closed());
-  return { client, server: child };
+  const server = child;
+  let stopping = false;
+  void server.exited.then(() => client.closed(stopping));
+  return {
+    client,
+    server,
+    stop: () => {
+      stopping = true;
+      return server.stop();
+    },
+  };
 }
 
 async function readCapabilities(cwd: string): Promise<CodeAgentCapabilities> {
-  const { client, server } = await launch(cwd, () => {});
+  const { client, stop } = await launch(cwd, () => {});
   try {
     await client.initialize();
     return await client.capabilities();
   } finally {
-    await server.stop();
+    await stop();
   }
 }
 
@@ -67,20 +78,25 @@ export const codexAdapter: CodeAgentAdapter = {
   },
 
   async start(options) {
-    const { client, server } = await launch(options.cwd, options.emit);
-    void server.exited.then(() => options.ended());
+    const { client, server, stop } = await launch(options.cwd, options.emit);
+    let started = false;
+    // A process that fails to start makes `start` throw instead.
+    void server.exited.then(() => {
+      if (started) options.ended();
+    });
     try {
       await client.initialize();
-      await client.open(options.resumeId, options.model);
+      await client.open(options.resumeId, options.model, options.mcp);
     } catch (error) {
-      await server.stop();
+      await stop();
       throw error;
     }
+    started = true;
     return {
       send: (text, turn) => client.send(text, turn),
       interrupt: () => client.interrupt(),
       respond: async (requestId, answer) => client.respond(requestId, answer),
-      close: () => server.stop(),
+      close: stop,
     };
   },
 };

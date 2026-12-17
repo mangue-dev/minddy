@@ -48,9 +48,11 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * repository folder per project and runs their sessions (about 20 KB
  * unminified), and drives Claude Code, Codex and OpenCode through their own
  * protocols, one adapter each (about 96 KB unminified for the three), then
- * makes and removes each session's git worktree (about 14 KB unminified).
+ * makes and removes each session's git worktree (about 14 KB unminified),
+ * stops the CLIs cleanly when the app quits or changes server and gives each
+ * session minddy's MCP server (about 13 KB unminified for the two).
  */
-const MAX_BUNDLE_BYTES = 420_000;
+const MAX_BUNDLE_BYTES = 440_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 

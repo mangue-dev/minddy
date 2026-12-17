@@ -1,6 +1,7 @@
 import type { CodeAgentCapabilities } from "./capabilities";
 import type { CodeAnswer } from "./desktop";
 import type { CodeEventInput } from "./events";
+import { mcpUnavailable, opencodeMcpServer, type CodeMcpServer } from "./mcp-server";
 import {
   asRecord, asString, opencodeCapabilities, OpenCodeTranslator, splitOpenCodeModel, type OpenCodeAskedQuestion,
 } from "./opencode-parser";
@@ -29,6 +30,11 @@ export interface OpenCodeClientOptions {
   transport: OpenCodeTransport;
   cwd: string;
   emit(event: CodeEventInput): void;
+  /**
+   * The minddy token each folder of this server already has. Adding the
+   * server again would cut the calls of another session in the same folder.
+   */
+  connected?: Map<string, string>;
   /** Turn ids; they must stay unique across runs of the same conversation. */
   newId?: () => string;
 }
@@ -107,7 +113,8 @@ export class OpenCodeClient {
   }
 
   /** Opens the session: the saved one when it still exists, else a new one. Returns its id. */
-  async start(resumeId: string | null): Promise<string> {
+  async start(resumeId: string | null, mcp: CodeMcpServer | null = null): Promise<string> {
+    if (mcp) await this.connectMinddy(mcp);
     const servers = await this.call("GET", "/mcp").catch(() => null);
     if (servers && ok(servers)) this.translator.setMcpServers(Object.keys(asRecord(servers.body)));
 
@@ -134,6 +141,27 @@ export class OpenCodeClient {
     this.translator.addRoot(info.directory);
     this.options.emit({ type: "session", nativeSessionId: id, cliVersion: asString(info.version)?.slice(0, 200) ?? null });
     return id;
+  }
+
+  /**
+   * Adds minddy's MCP server to the running server, for this folder: held in
+   * memory, over the person's own servers.
+   */
+  private async connectMinddy(mcp: CodeMcpServer): Promise<void> {
+    const { connected, cwd } = this.options;
+    if (connected?.get(cwd) === mcp.token) return;
+    const server = opencodeMcpServer(mcp);
+    let failure: string | null = null;
+    try {
+      const response = await this.call("POST", "/mcp", server);
+      const status = asRecord(asRecord(response.body)[String(server.name)]);
+      if (!ok(response)) failure = `HTTP ${response.status}`;
+      else if (status.status !== "connected") failure = asString(status.error) ?? asString(status.status) ?? "unknown status";
+    } catch (error) {
+      failure = errorText(error);
+    }
+    if (failure) this.options.emit(mcpUnavailable("opencode", failure));
+    else connected?.set(cwd, mcp.token);
   }
 
   /** Starts a turn. A message sent while a turn runs joins it: OpenCode queues it in the same run. */

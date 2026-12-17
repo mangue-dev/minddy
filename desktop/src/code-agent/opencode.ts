@@ -38,6 +38,8 @@ interface Server {
   process: CodeProcess;
   /** Runs on this server, told when it exits. */
   exits: Set<() => void>;
+  /** The minddy token given to each folder. */
+  connected: Map<string, string>;
 }
 
 let server: Promise<Server> | null = null;
@@ -78,7 +80,8 @@ async function launch(): Promise<Server> {
         timer = setTimeout(() => reject(new Error("The OpenCode server did not start")), START_TIMEOUT_MS);
       }),
     ]);
-    return { url: address, auth: `Basic ${Buffer.from(`opencode:${password}`).toString("base64")}`, process: child, exits };
+    return { url: address, auth: `Basic ${Buffer.from(`opencode:${password}`).toString("base64")}`, process: child, exits,
+      connected: new Map() };
   } catch (error) {
     await child.stop();
     throw error;
@@ -146,7 +149,6 @@ function transport(running: Server): OpenCodeTransport {
   };
 }
 
-/** Opens the event stream; the returned promise settles when it ends. */
 /** Opens the event stream; `done` settles when the stream ends. */
 async function openEvents(running: Server, path: string, onLine: (line: string) => void,
   signal: AbortSignal): Promise<{ done: Promise<void> }> {
@@ -197,10 +199,10 @@ export const opencodeAdapter: CodeAgentAdapter = {
     return value;
   },
 
-  async start({ cwd, resumeId, emit, ended }) {
+  async start({ cwd, resumeId, mcp, emit, ended }) {
     const running = await acquire();
     const controller = new AbortController();
-    const client = new OpenCodeClient({ transport: transport(running), cwd, emit });
+    const client = new OpenCodeClient({ transport: transport(running), cwd, emit, connected: running.connected });
     let over = false;
     const finish = (notify: boolean) => {
       if (over) return;
@@ -218,7 +220,7 @@ export const opencodeAdapter: CodeAgentAdapter = {
         controller.signal);
       // The stream only ends with the server or the run.
       void stream.done.then(() => finish(true), () => finish(true));
-      await client.start(resumeId);
+      await client.start(resumeId, mcp);
     } catch (error) {
       finish(false);
       throw error;

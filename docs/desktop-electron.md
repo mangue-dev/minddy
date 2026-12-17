@@ -179,6 +179,25 @@ and a kind; the worktree paths, and the one each session uses, stay in
 the installation, which each session stores: a session is continued only on
 the device that started it, and is read-only everywhere else.
 
+The main process runs the sessions and the page records them. The page lists
+the running ones through `minddy:code:live` when it loads, and a recorder
+mounted with the app saves their events even when no conversation is open.
+Quitting the app, signing out and selecting another server stop the CLIs.
+
+Each session gets minddy's MCP server without any setup. The main process asks
+the selected server for an access token (`POST /api/code-sessions/mcp-token`)
+with the page's session cookie, and keeps it in memory only. It is an ordinary
+OAuth grant, one per person, computer and CLI: it appears under Connected apps,
+where it can be revoked, and minddy attributes what the CLI does to that CLI. A
+token still held is extended rather than replaced, because a grant has a single
+access token and replacing it would cut the sessions already running. The token
+reaches each CLI in the message that configures it, never as an argument, in
+the environment or in a file: `mcp_set_servers` on Claude Code's standard
+input, the `config` of `thread/start` and `thread/resume` for Codex, `POST /mcp`
+on OpenCode's local server. The person's own permission settings in each CLI
+apply to these tools. Without a token or a connection, the session still runs
+and the conversation says that minddy's tools are missing.
+
 The values the bridge needs before the first render (version, caption
 controls, notification capabilities, window material) reach the preload in a
 single launch flag on the renderer command line

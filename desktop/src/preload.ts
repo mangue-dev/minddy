@@ -95,6 +95,7 @@ const bridge: DesktopBridge = {
     send: (input) => ipc.invoke("minddy:code:send", input),
     interrupt: (sessionId) => ipc.invoke("minddy:code:interrupt", sessionId),
     respond: (input) => ipc.invoke("minddy:code:respond", input),
+    live: () => ipc.invoke("minddy:code:live"),
     attach: (sessionId, afterSeq) => ipc.invoke("minddy:code:attach", { sessionId, afterSeq }),
     close: (sessionId) => ipc.invoke("minddy:code:close", sessionId),
     worktree: (sessionId) => ipc.invoke("minddy:code:worktree:get", sessionId),

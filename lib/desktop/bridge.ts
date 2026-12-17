@@ -60,6 +60,8 @@ export interface DesktopCodeBridge {
   send(input: CodeSendInput): Promise<boolean>;
   interrupt(sessionId: string): Promise<boolean>;
   respond(input: CodeRespondInput): Promise<boolean>;
+  /** The sessions whose CLI runs in this app. */
+  live(): Promise<string[]>;
   attach(sessionId: string, afterSeq: number): Promise<CodeAttachResult | null>;
   close(sessionId: string): Promise<void>;
   /** The session's worktree on this computer, or null when it has none here. */

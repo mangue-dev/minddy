@@ -1,4 +1,4 @@
-import { isPersistedCodeEvent, type CodeEvent } from "./events";
+import { codeEventSchema, isPersistedCodeEvent, type CodeEvent } from "./events";
 import { codeEventBatches } from "./session-state";
 
 /**
@@ -44,10 +44,15 @@ export class CodeEventPersister {
     return this.pending.size > 0;
   }
 
-  /** Queues events the server does not hold yet and schedules a save. */
+  /**
+   * Queues events the server does not hold yet and schedules a save. One the
+   * API would refuse is left out: it would hold back every event after it.
+   */
   add(events: readonly CodeEvent[]): void {
     for (const event of events) {
-      if (event.seq > this.persisted && isPersistedCodeEvent(event)) this.pending.set(event.seq, event);
+      if (event.seq > this.persisted && isPersistedCodeEvent(event) && codeEventSchema.safeParse(event).success) {
+        this.pending.set(event.seq, event);
+      }
     }
     if (this.pending.size > 0) this.schedule();
   }

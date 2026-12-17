@@ -146,6 +146,62 @@ describe("codex protocol client", () => {
     expect(fresh.events[1]).toMatchObject({ nativeSessionId: "th-2" });
   });
 
+  it("gives minddy's MCP server to the thread it starts and to the one it resumes", async () => {
+    const mcp = { url: "https://minddy.example/api/mcp", token: "mdyat_test" };
+    const config = { "mcp_servers.minddy.url": mcp.url, "mcp_servers.minddy.enabled": true,
+      "mcp_servers.minddy.http_headers": { Authorization: "Bearer mdyat_test" } };
+    const { client, sent, events, push } = harness();
+    await client.initialize();
+    await client.open(null, null, mcp);
+    expect(sent("thread/start")[0].params).toEqual({ cwd: "/repo", config });
+    const failed = (name: string) => push({ method: "mcpServer/startupStatus/updated",
+      params: { threadId: "th-1", name, status: "failed", error: "connection refused", failureReason: null } });
+    failed("figma");
+    expect(events).toHaveLength(1);
+    failed("minddy");
+    expect(events.at(-1)).toEqual({ type: "error", code: "mcp_unavailable",
+      message: "Codex could not connect to minddy: connection refused" });
+    // Codex reports the same failure again for the turn.
+    failed("minddy");
+    expect(events).toHaveLength(2);
+
+    const resumed = harness();
+    await resumed.client.initialize();
+    await resumed.client.open("th-1", null, mcp);
+    expect(resumed.sent("thread/resume")[0].params).toMatchObject({ threadId: "th-1", config });
+  });
+
+  it("asks the person before an MCP tool that writes, and declines what a server asks itself", async () => {
+    const { client, written, events, push } = await opened();
+    const request = (id: number, meta: Json | null) => push({ id, method: "mcpServer/elicitation/request", params: {
+      threadId: "th-1", turnId: "turn-1", serverName: "minddy", mode: "form", _meta: meta,
+      message: 'Allow the minddy MCP server to run tool "minddy_add_comment"?',
+      requestedSchema: { type: "object", properties: {} } } });
+    const toolCall = { codex_approval_kind: "mcp_tool_call", tool_params: { issue: "MIN-42" } };
+    request(0, toolCall);
+    expect(events.at(-1)).toEqual({ type: "approval", requestId: "turn-1:0", tool: "minddy: minddy_add_comment",
+      summary: '{"issue":"MIN-42"}' });
+    client.respond("turn-1:0", { kind: "approval", decision: "allow" });
+    expect(written.at(-1)).toEqual({ id: 0, result: { action: "accept", content: {}, _meta: null } });
+    request(1, toolCall);
+    client.respond("turn-1:1", { kind: "approval", decision: "deny" });
+    expect(written.at(-1)).toEqual({ id: 1, result: { action: "decline", content: null, _meta: null } });
+
+    const before = events.length;
+    request(2, null);
+    expect(written.at(-1)).toEqual({ id: 2, result: { action: "decline", content: null, _meta: null } });
+    expect(events).toHaveLength(before);
+  });
+
+  it("says an API refusal in its own words rather than as JSON", async () => {
+    const { client, events, push } = await opened();
+    await client.send("Work", { model: null, effort: null });
+    push({ method: "turn/started", params: { threadId: "th-1", turn: { id: "turn-1" } } });
+    const message = JSON.stringify({ type: "error", status: 400, error: { message: "The model is not supported." } });
+    push({ method: "turn/completed", params: { threadId: "th-1", turn: { id: "turn-1", status: "failed", error: { message } } } });
+    expect(events.at(-1)).toMatchObject({ type: "turn_finished", reason: "error", error: "The model is not supported." });
+  });
+
   it("ends a running turn when the process stops", async () => {
     const { client, events, push } = await opened({ "turn/interrupt": undefined });
     await client.send("Work", { model: null, effort: null });
@@ -154,5 +210,11 @@ describe("codex protocol client", () => {
     client.closed();
     await pending;
     expect(events.at(-1)).toMatchObject({ type: "turn_finished", turnId: "turn-1", reason: "error" });
+
+    const stopped = await opened({});
+    await stopped.client.send("Work", { model: null, effort: null });
+    stopped.push({ method: "turn/started", params: { threadId: "th-1", turn: { id: "turn-1" } } });
+    stopped.client.closed(true);
+    expect(stopped.events.at(-1)).toEqual({ type: "turn_finished", turnId: "turn-1", reason: "interrupted" });
   });
 });

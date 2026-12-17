@@ -22,8 +22,13 @@ export const CODE_TOOL_OUTPUT_MAX_CHARS = 16_000;
 export const CODE_TEXT_MAX_CHARS = 200_000;
 /** Events accepted in one persistence batch. */
 export const CODE_EVENT_BATCH_MAX = 200;
-/** Size of one persistence batch, as JSON text; the client splits larger ones. */
+/** Size of one persistence batch the API accepts, as JSON text. */
 export const CODE_EVENT_BATCH_MAX_CHARS = 4_000_000;
+/**
+ * Where the client cuts a batch. Well under the limit above: a character
+ * takes up to 3 bytes, and a serverless request holds 4.5 MB.
+ */
+export const CODE_EVENT_BATCH_CHARS = 1_000_000;
 
 const id = z.string().min(1).max(200);
 const shortText = z.string().max(2_000);

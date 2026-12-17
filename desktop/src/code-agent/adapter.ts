@@ -1,6 +1,7 @@
 import type { CodeAgentCapabilities, CodeAgentCli } from "@/lib/code-agent/capabilities";
 import type { CodeAnswer } from "@/lib/code-agent/desktop";
 import type { CodeEventInput } from "@/lib/code-agent/events";
+import type { CodeMcpServer } from "@/lib/code-agent/mcp-server";
 
 /**
  * The interface every CLI adapter implements (MIN-1132). An adapter starts
@@ -22,6 +23,8 @@ export interface CodeAdapterStartOptions extends CodeTurnOptions {
   cwd: string;
   /** The CLI's own session to continue. */
   resumeId: string | null;
+  /** minddy's MCP server, given to this session only; null when it is out of reach. */
+  mcp: CodeMcpServer | null;
   emit(event: CodeAdapterEvent): void;
   /** The CLI's process ended; the run accepts nothing more. */
   ended(): void;

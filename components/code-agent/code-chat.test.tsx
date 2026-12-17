@@ -81,7 +81,7 @@ const CAPABILITIES: CodeAgentCapabilities = {
 function controller(list: CodeEvent[], over: Partial<CodeSessionController> = {}): CodeSessionController {
   return {
     session: SESSION, events: list, loading: false, error: null, readOnly: null, activity: codeActivity(list),
-    busy: false, agentLive: false, capabilities: CAPABILITIES, startProblem: null,
+    busy: false, agentLive: false, capabilities: CAPABILITIES, startProblem: null, clearStartProblem: vi.fn(),
     send: h.send, interrupt: h.interrupt, respond: h.respond, changeModel: vi.fn(async () => {}),
     ...over,
   };

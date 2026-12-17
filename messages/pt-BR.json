@@ -3701,6 +3701,8 @@
     "commandNoOutput": "Sem saída",
     "commandOutputCut": "Só o início da saída foi guardado.",
     "composerPlaceholder": "Mensagem para {cli}",
+    "errorMcpUnavailable": "{cli} não conseguiu se conectar ao minddy. Nesta conversa, ele não pode ler nem alterar seus tickets.",
+    "errorResumeFailed": "Não foi possível retomar a sessão anterior do {cli}. A conversa continua em uma nova.",
     "filesChanged": "{count, plural, =0 {# arquivos alterados} one {# arquivo alterado} other {# arquivos alterados}}",
     "loadFailed": "Não foi possível carregar esta conversa.",
     "modelDefault": "Modelo padrão",

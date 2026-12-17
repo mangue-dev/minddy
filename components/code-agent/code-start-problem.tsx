@@ -25,11 +25,14 @@ export function CodeStartProblem({
   message,
   cli,
   projectId,
+  onFixed,
 }: {
   reason: CodeStartFailure | "signed_out";
   message?: string;
   cli: CodeAgentCli;
   projectId: string;
+  /** The folder was chosen: the next message can start the CLI. */
+  onFixed?: () => void;
 }) {
   const t = useTranslations("CodeAgent");
   const tSettings = useTranslations("Settings");
@@ -42,6 +45,7 @@ export function CodeStartProblem({
     try {
       const choice = await choose();
       if (choice?.status === "not_git") toast.error(tSettings("codeRepoNotGit"));
+      else if (choice?.status === "chosen") onFixed?.();
     } finally {
       setChoosing(false);
     }

@@ -1,7 +1,7 @@
 import type { AskUserQuestion } from "@/lib/ask-user";
 import {
+  CODE_EVENT_BATCH_CHARS,
   CODE_EVENT_BATCH_MAX,
-  CODE_EVENT_BATCH_MAX_CHARS,
   isPersistedCodeEvent,
   type CodeEvent,
   type CodeEventOf,
@@ -102,8 +102,8 @@ export function codeActivity(events: readonly CodeEvent[]): CodeActivity {
         approvals.clear();
         break;
       case "error":
-        // A failed resume is followed by a new session: the conversation goes on.
-        if (event.code !== "resume_failed" && !turnActive) failed = true;
+        // The conversation goes on: in a new session, or without minddy's tools.
+        if (event.code !== "resume_failed" && event.code !== "mcp_unavailable" && !turnActive) failed = true;
         break;
       case "question":
         questions.set(event.requestId, { requestId: event.requestId, questions: event.questions });
@@ -203,7 +203,7 @@ export function codeSessionPatch(events: readonly CodeEvent[]): UpdateCodeSessio
 
 /**
  * Batches the API accepts, in `seq` order: persisted types only, at most
- * `CODE_EVENT_BATCH_MAX` events and about `CODE_EVENT_BATCH_MAX_CHARS` of
+ * `CODE_EVENT_BATCH_MAX` events and about `CODE_EVENT_BATCH_CHARS` of
  * JSON each.
  */
 export function codeEventBatches(events: readonly CodeEvent[]): CodeEvent[][] {
@@ -213,7 +213,7 @@ export function codeEventBatches(events: readonly CodeEvent[]): CodeEvent[][] {
   for (const event of ordered(events)) {
     if (!isPersistedCodeEvent(event)) continue;
     const length = JSON.stringify(event).length + 1;
-    if (batch.length > 0 && (batch.length >= CODE_EVENT_BATCH_MAX || size + length > CODE_EVENT_BATCH_MAX_CHARS - 64)) {
+    if (batch.length > 0 && (batch.length >= CODE_EVENT_BATCH_MAX || size + length > CODE_EVENT_BATCH_CHARS)) {
       batches.push(batch);
       batch = [];
       size = 0;
