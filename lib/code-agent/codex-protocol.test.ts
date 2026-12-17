@@ -62,6 +62,15 @@ describe("codex protocol client", () => {
     expect(events).toEqual([{ type: "session", nativeSessionId: "th-1", cliVersion: "0.178.0" }]);
   });
 
+  it("hands Codex an image sent with a message by its path (MIN-1203)", async () => {
+    const { client, sent } = await opened();
+    await client.send("Look", { model: null, effort: null }, [{ path: "/data/s1/shot.png", name: "shot.png", mime: "image/png", data: new Uint8Array([104, 105]) }, { path: "/data/s1/notes.txt", name: "notes.txt", mime: "text/plain", data: new Uint8Array([1]) }]);
+    expect(sent("turn/start")[0].params).toMatchObject({ input: [
+      { type: "text", text: "Look", text_elements: [] },
+      { type: "localImage", path: "/data/s1/shot.png" },
+    ] });
+  });
+
   it("starts each turn with the model and effort chosen for it", async () => {
     const { client, sent, events, push } = await opened();
     await client.send("Add subtract", { model: "gpt-5.6-luna", effort: "low" });

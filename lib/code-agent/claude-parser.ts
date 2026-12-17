@@ -1,5 +1,6 @@
 import type { CodeAgentCapabilities, CodeAgentModel, CodeAgentPermissionMode } from "./capabilities";
 import type { CodeEventInput, CodeTool } from "./events";
+import { imageDataUrl, imageNameOf, type CodeFoundImage } from "./images";
 
 /**
  * Translates Claude Code's stream-json output (`claude -p --output-format
@@ -445,9 +446,11 @@ export class ClaudeStreamParser {
       const ok = block.is_error !== true;
       const text = resultText(block.content);
       const truncated = text.length > OUTPUT_MAX;
+      const foundImages = this.resultImages(block.content, tool);
       out.push({
         type: "tool_finished", toolId, ok, output: truncated ? text.slice(0, OUTPUT_MAX) : text,
-        ...(truncated ? { truncated } : {}), ...(tool.parent ? { parent: tool.parent } : {}),
+        ...(truncated ? { truncated } : {}), ...(foundImages.length ? { foundImages } : {}),
+        ...(tool.parent ? { parent: tool.parent } : {}),
       });
       const meta = record(msg.tool_use_result);
       if (AGENT_TOOLS.has(tool.name) && !(meta?.isAsync === true || meta?.status === "async_launched")) {
@@ -455,6 +458,26 @@ export class ClaudeStreamParser {
       }
       if (ok && EDIT_TOOLS.has(tool.name)) this.fileChanged(tool, meta, out);
     }
+  }
+
+  /**
+   * The images a result returned: `Read` on an image file, a screenshot an
+   * MCP tool took. Claude Code sends each as a base64 `image` block.
+   */
+  private resultImages(content: unknown, tool: ToolInfo): CodeFoundImage[] {
+    if (!Array.isArray(content)) return [];
+    const file = str(tool.input.file_path);
+    const images: CodeFoundImage[] = [];
+    for (const raw of content) {
+      const block = record(raw);
+      const source = record(block?.source);
+      if (block?.type !== "image" || source?.type !== "base64") continue;
+      const dataUrl = imageDataUrl(source.media_type, source.data);
+      if (!dataUrl) continue;
+      const name = file && images.length === 0 ? this.relative(file) : imageNameOf(str(source.media_type) ?? "", images.length);
+      images.push({ name, dataUrl });
+    }
+    return images;
   }
 
   private fileChanged(tool: ToolInfo, meta: Json | null, out: CodeEventInput[]): void {

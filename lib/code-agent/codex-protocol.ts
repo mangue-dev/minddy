@@ -5,6 +5,7 @@ import {
 } from "./codex-parser";
 import type { CodeAnswer } from "./desktop";
 import type { CodeEventInput } from "./events";
+import { CODE_INLINE_IMAGE_MIMES, type CodeCliFile } from "./images";
 import { codexMcpConfig, mcpUnavailable, type CodeMcpServer } from "./mcp-server";
 
 /**
@@ -147,13 +148,19 @@ export class CodexClient {
    * which keeps its model. A signed-out CLI gets an error instead: its turn
    * would fail after a minute of retries.
    */
-  async send(text: string, turn: { model: string | null; effort: string | null; permissionMode?: string | null }): Promise<void> {
+  async send(text: string, turn: { model: string | null; effort: string | null; permissionMode?: string | null },
+    files: readonly CodeCliFile[] = []): Promise<void> {
     const threadId = this.translator.threadId;
+    // An image is read from its file; any other file by the path `text` lists.
+    const input = [
+      { type: "text", text, text_elements: [] },
+      ...files.filter((file) => CODE_INLINE_IMAGE_MIMES.has(file.mime)).map((file) => ({ type: "localImage", path: file.path })),
+    ];
     if (!threadId) throw new Error("Codex has no open thread");
     const running = this.translator.activeTurnId;
     if (running) {
       const steered = await this.request("turn/steer", {
-        threadId, expectedTurnId: running, input: [{ type: "text", text, text_elements: [] }],
+        threadId, expectedTurnId: running, input,
       }).then(() => true, () => false);
       // The turn ended meanwhile: the message starts the next one.
       if (steered) return;
@@ -174,7 +181,7 @@ export class CodexClient {
       this.translator.turnRequested(turn.model, turn.effort, preset);
       const result = await this.request("turn/start", {
         threadId,
-        input: [{ type: "text", text, text_elements: [] }],
+        input,
         ...(turn.model ? { model: turn.model } : {}),
         ...(turn.effort ? { effort: turn.effort } : {}),
         ...(preset ? codexPresetParams(preset) : {}),

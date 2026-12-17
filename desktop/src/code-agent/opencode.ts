@@ -242,7 +242,7 @@ export const opencodeAdapter: CodeAgentAdapter = {
     }
 
     return {
-      send: (text, options) => client.send(text, options),
+      send: (text, options, files) => client.send(text, options, files),
       interrupt: () => client.interrupt(),
       respond: (requestId, answer) => client.respond(requestId, answer),
       async close() {

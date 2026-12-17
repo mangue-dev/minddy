@@ -32,6 +32,12 @@ it("refreshes application tabs on account broadcasts and reconnect", () => {
   expect(USER_SCOPE_KEYS).toContainEqual(["app-tabs"]);
 });
 
+it("reads the machines again when one comes online or leaves, and the commands' inbox when one arrives (MIN-1200)", () => {
+  expect(keysForUserEvent(change("code_devices"))).toEqual([{ key: ["code-devices"], refetch: "active" }]);
+  expect(keysForUserEvent(change("code_session_commands"))).toEqual([{ key: ["code-commands"], refetch: "active" }]);
+  expect(USER_SCOPE_KEYS).toEqual(expect.arrayContaining([["code-devices"], ["code-commands"]]));
+});
+
 it("narrows a load's first catch-up to what one user table feeds (MIN-910)", () => {
   // The page's own tab writes must not re-read the board and every account list.
   expect(userCatchUpKeysForTable("app_tabs")).toEqual([["app-tabs"]]);

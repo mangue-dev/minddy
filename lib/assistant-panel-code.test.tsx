@@ -7,7 +7,11 @@ import { AssistantFab } from "@/components/assistant-fab";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AssistantPanelProvider, useAssistantPanel, type AssistantPanelContextValue } from "./assistant-panel-context";
 
-const h = vi.hoisted(() => ({ ai: false, loading: false, bridge: null as null | object }));
+const h = vi.hoisted(() => ({ ai: false, loading: false, bridge: null as null | object, machine: false }));
+vi.mock("@/lib/code-agent/use-code-machines", () => ({
+  useCodeMachines: ({ enabled }: { enabled?: boolean }) => ({ devices: [], available: Boolean(enabled) && h.machine,
+    loaded: true, online: () => null }),
+}));
 vi.mock("@/lib/use-ai-availability", () => ({
   useAiAvailability: () => ({ loading: h.loading, runs: () => h.ai }),
 }));
@@ -38,7 +42,7 @@ const launcher = () => container.querySelector("button")?.getAttribute("aria-lab
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  Object.assign(h, { ai: false, loading: false, bridge: null });
+  Object.assign(h, { ai: false, loading: false, bridge: null, machine: false });
   container = document.createElement("div");
   root = createRoot(container);
 });
@@ -59,6 +63,17 @@ describe("the assistant panel without AI for Numo", () => {
     expect(panel).toMatchObject({ isOpen: true, pendingOptions: { codeSessionId: "8b1e04aa" } });
     await act(async () => panel.close());
     await act(async () => panel.toggle());
+    expect(panel.isOpen).toBe(false);
+  });
+
+  it("opens on Code on the web while a computer of the account can run an agent", async () => {
+    h.machine = true;
+    await mount();
+    expect(launcher()).toBe("CodeAgent.tab");
+    await act(async () => panel.toggle());
+    expect(panel.isOpen).toBe(true);
+    await act(async () => panel.close());
+    await act(async () => panel.open({ prompt: "Hello" }));
     expect(panel.isOpen).toBe(false);
   });
 

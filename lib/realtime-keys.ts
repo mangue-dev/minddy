@@ -2,6 +2,8 @@ import type { QueryClient, QueryKey } from "@tanstack/react-query";
 
 import {
   ALL_STATS_KEY,
+  CODE_COMMANDS_KEY,
+  CODE_DEVICES_KEY,
   CODE_SESSION_LISTS_KEY,
   GLOBAL_BOARD_KEY,
   GLOBAL_VIEWS_KEY,
@@ -243,6 +245,13 @@ export function keysForUserEvent(change: BroadcastChange): Invalidation[] {
       return [active(["billing", "usage"])];
     case "billing_accounts": // sync Stripe / override admin → plan effectif
       return [active(["billing", "status"]), active(["billing", "usage"])];
+    // A computer of mine came online, left, or its CLIs changed (MIN-1200):
+    // whether code conversations can be driven from here.
+    case "code_devices":
+      return [active(CODE_DEVICES_KEY)];
+    // Another device of mine sent a command to a session this computer runs.
+    case "code_session_commands":
+      return [active(CODE_COMMANDS_KEY)];
     default:
       return [];
   }
@@ -670,6 +679,8 @@ export const USER_SCOPE_KEYS: QueryKey[] = [
   TRIAGE_COUNTS_KEY,
   HOME_BRIEF_KEY,
   ["billing"],
+  CODE_DEVICES_KEY,
+  CODE_COMMANDS_KEY,
   ISSUE_PRS_KEY,
   ALL_PULL_REQUESTS_KEY,
   OPEN_PULL_REQUEST_COUNT_KEY,

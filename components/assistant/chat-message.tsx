@@ -44,6 +44,8 @@ import { TypedMentionChip } from "@/components/typed-mention-chip";
 import { keepMentionUrls, SANITIZE_SCHEMA } from "@/components/markdown";
 import { parseMentionHref } from "@/lib/mention-link";
 import { assistantMentionTarget, toAssistantMentionLinks } from "@/lib/assistant-mention-links";
+import { withCitedImages, type CitedImage } from "@/lib/markdown-cited-images";
+import { CitedImagesProvider, CitedMarkdownImg } from "@/components/assistant/cited-image";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 import { messageTimeLabel } from "@/lib/message-time";
 import { cn } from "@/lib/utils";
@@ -443,15 +445,30 @@ function AssistantLink(props: ComponentProps<typeof MarkdownLink>) {
 }
 
 const ASSISTANT_COMPONENTS = { ...PAGE_CODE_COMPONENTS, a: AssistantLink };
+const CITED_IMAGE_COMPONENTS = { ...ASSISTANT_COMPONENTS, img: CitedMarkdownImg };
 
 // Fenced code uses the app's code block, the one Pages and the notebook show;
-// Streamdown keeps the rest of the response.
-function AssistantText({ content }: { content: string }) {
-  const rendered = useMemo(() => toAssistantMentionLinks(content), [content]);
+// Streamdown keeps the rest of the response. An answer that cites local
+// images (a coding agent's, MIN-1203) shows their previews in their place.
+function AssistantText({ content, citedImages }: { content: string; citedImages?: readonly CitedImage[] }) {
+  const cited = useMemo(
+    () => (citedImages ? withCitedImages(content, citedImages) : null),
+    [content, citedImages],
+  );
+  const rendered = useMemo(() => toAssistantMentionLinks(cited?.text ?? content), [cited, content]);
+  if (!cited) {
+    return (
+      <MessageResponse components={ASSISTANT_COMPONENTS}>
+        {rendered}
+      </MessageResponse>
+    );
+  }
   return (
-    <MessageResponse components={ASSISTANT_COMPONENTS}>
-      {rendered}
-    </MessageResponse>
+    <CitedImagesProvider refs={cited.refs}>
+      <MessageResponse components={CITED_IMAGE_COMPONENTS}>
+        {rendered}
+      </MessageResponse>
+    </CitedImagesProvider>
   );
 }
 
@@ -540,7 +557,14 @@ export const ChatMessage = memo(function ChatMessage({
                   // Full width, so a code block stretches across the answer.
                   className="chat-selectable relative w-full px-0 py-0 text-sm leading-relaxed text-foreground"
                 >
-                  <AssistantText content={message.content} />
+                  <AssistantText
+                    content={message.content}
+                    citedImages={
+                      Array.isArray(message.metadata?.citedImages)
+                        ? (message.metadata.citedImages as CitedImage[])
+                        : undefined
+                    }
+                  />
                 </MessageContent>
                 {afterContent ? <div className="w-full">{afterContent}</div> : null}
                 {showCopyButton && (

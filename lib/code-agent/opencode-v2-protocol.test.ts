@@ -122,6 +122,14 @@ describe("OpenCodeV2Client", () => {
     expect((await connect([{ status: "connected" }], connected)).added).toEqual([]);
   });
 
+  it("attaches the files sent with a message by their file URL (MIN-1203)", async () => {
+    const { client, sent } = setup();
+    await client.start(null);
+    await client.send("Look", { model: null, effort: null }, [{ path: "/data/s1/shot.png", name: "shot.png", mime: "image/png", data: new Uint8Array([104, 105]) }]);
+    expect(sent.at(-1)).toEqual({ method: "POST", path: `/api/session/${SESSION}/prompt`,
+      body: { text: "Look", files: [{ uri: "file:///data/s1/shot.png", name: "shot.png" }] } });
+  });
+
   it("switches the session's rules for a mode it declared, and reports the mode each turn runs in", async () => {
     const { client, events, sent, stream } = setup({
       [`PATCH /api/session/${SESSION}`]: { status: 204, body: null },

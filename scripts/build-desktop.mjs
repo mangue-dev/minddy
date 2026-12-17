@@ -55,9 +55,12 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * the v2 API next to the first (about 30 KB unminified). A message's
  * mentions reach the CLI named, through the mention link parser (about 8 KB
  * unminified). Switching a session's permission mode adds each CLI's modes
- * and the calls that apply them (about 6 KB unminified).
+ * and the calls that apply them (about 6 KB unminified). Raised again for
+ * MIN-1203: the shell saves the files sent to a CLI, hands them over in each
+ * CLI's own form and makes the previews of the images the agent reads (about
+ * 19 KB unminified).
  */
-const MAX_BUNDLE_BYTES = 490_000;
+const MAX_BUNDLE_BYTES = 510_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 

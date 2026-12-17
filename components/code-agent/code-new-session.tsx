@@ -17,12 +17,13 @@ import { codeDefaultEffort, codeModelOf, restoreCodeChoice } from "@/lib/code-ag
 import type { CodeStartFailure } from "@/lib/code-agent/desktop";
 import { codePendingMessage, seedCodeSession, type CodePendingMessage } from "@/lib/code-agent/pending-message";
 import type { CodeSession, CodeSessionOrigin } from "@/lib/code-agent/sessions";
+import { codeMessageFiles } from "@/lib/code-agent/send-files";
 import { startCodeSession } from "@/lib/code-agent/start-session";
 import { useCodeCapabilities, useCodeClis, useCodePreferences, useCodeRepo } from "@/lib/code-agent/use-code-desktop";
 import { useProjects } from "@/lib/projects-context";
-import type { Project } from "@/lib/types";
+import type { Project, ResourceInput } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { CODE_COLUMN, CodeComposerBar, CodePendingThread, CodeProjectChip } from "./code-composer";
+import { CODE_COLUMN, CodeComposerBar, CodePendingThread, CodeProjectChip, useCodeAttachProps } from "./code-composer";
 import { CodeModelPicker } from "./code-model-picker";
 import { CODE_AGENTS_SETTINGS_HREF, CodeRepoMissing, CodeStartProblem } from "./code-start-problem";
 import { MentionLinksProvider } from "@/components/mention-links";
@@ -87,6 +88,7 @@ export function CodeNewSession({
   className?: string;
 }) {
   const t = useTranslations("CodeAgent");
+  const attachProps = useCodeAttachProps();
   const client = useQueryClient();
   const { projects: allProjects } = useProjects();
   const { bridge, statuses } = useCodeClis();
@@ -129,9 +131,10 @@ export function CodeNewSession({
   // Without its folder, the project says so in the app's empty state, above what the view lists.
   const repoMissing = !starting && shownProblem?.reason === "no_repo";
 
-  const start = async (text: string) => {
+  const start = async (text: string, resources: ResourceInput[] = []) => {
     if (!cli || !text.trim() || starting) return;
-    const sent = codePendingMessage(text);
+    const files = codeMessageFiles(resources);
+    const sent = codePendingMessage(text, new Date(), files);
     // Nothing chosen: the standard level, rather than the CLI's own default.
     const chosen = { model: choice.model, effort: choice.effort ?? codeDefaultEffort(codeModelOf(capabilities, choice.model)) };
     setPending({ ...sent, cli, choice: chosen, permissionMode });
@@ -142,6 +145,7 @@ export function CodeNewSession({
       ...chosen,
       permissionMode,
       message: sent.text,
+      attachments: files,
     });
     if (result.ok) {
       seedCodeSession(client, result.session);
@@ -182,14 +186,14 @@ export function CodeNewSession({
           className="px-0 py-0 pb-0"
           placeholder={t("composerPlaceholder", { cli: CODE_AGENT_CLI_LABELS[cli] })}
           initialValue={initialMessage}
-          onSend={(text) => void start(text)}
+          onSend={(text, resources) => void start(text, resources)}
+          {...attachProps}
           mentionables={mentions.mentionables}
           onMentionQuery={mentions.onMentionQuery}
           disabled={starting}
           sendDisabled={blocked !== null}
           sendDisabledTooltip={blocked === "no_repo" ? t("repoMissing") : t("cliSignedOut", { cli: CODE_AGENT_CLI_LABELS[cli] })}
           beam={starting}
-          hideAttach
         />
         <CodeComposerBar
           project={(

@@ -66,6 +66,12 @@ describe("claudeArgs", () => {
   });
 });
 
+describe("claudeArgs with sent files", () => {
+  it("lets the CLI read the folder of the files sent to it (MIN-1203)", () => {
+    expect(claudeArgs({ filesDir: "/data/s1" }).slice(-2)).toEqual(["--add-dir", "/data/s1"]);
+  });
+});
+
 describe("ClaudeProtocol", () => {
   it("adds minddy's MCP server on stdin, and says when the CLI could not connect to it", async () => {
     const mcp = { url: "https://minddy.example/api/mcp", token: "mdyat_test" };
@@ -96,6 +102,18 @@ describe("ClaudeProtocol", () => {
       { type: "session", nativeSessionId: "native-1", cliVersion: "2.1.300" },
       { type: "turn_started", turnId: "turn-1", model: "claude-opus-5-5", effort: "high", permissionMode: "default" },
     ]);
+  });
+
+  it("sends an image inline beside the text, and a plain text when there is none (MIN-1203)", async () => {
+    const cli = fakeCli({ initialize: INITIALIZE, get_settings: settings("claude-opus-5-5", "high") });
+    await cli.protocol.initialize({ model: null, effort: null });
+    await cli.protocol.send("Look", { model: null, effort: null }, [{ path: "/data/s1/shot.png", name: "shot.png", mime: "image/png", data: new Uint8Array([104, 105]) }, { path: "/data/s1/notes.txt", name: "notes.txt", mime: "text/plain", data: new Uint8Array([1]) }]);
+    expect(cli.written.at(-1)?.message.content).toEqual([
+      { type: "text", text: "Look" },
+      { type: "image", source: { type: "base64", media_type: "image/png", data: "aGk=" } },
+    ]);
+    await cli.protocol.send("Again", { model: null, effort: null }, [{ path: "/data/s1/notes.txt", name: "notes.txt", mime: "text/plain", data: new Uint8Array([1]) }]);
+    expect(cli.written.at(-1)?.message.content).toBe("Again");
   });
 
   it("switches model and effort before a turn that changes them, and only then", async () => {

@@ -1,5 +1,6 @@
 import type { CodeAgentCapabilities, CodeAgentModel, CodeAgentPermissionMode } from "./capabilities";
 import type { CodeEventInput, CodeTool } from "./events";
+import { asImageDataUrl, fileNameOf, imageNameOf, type CodeFoundImage } from "./images";
 import { asRecord, asString, openCodeTitle } from "./opencode-parser";
 
 /**
@@ -463,14 +464,33 @@ export class OpenCodeV2Translator {
     const content = toolText(data.content);
     const output = ok ? content : [asString(asRecord(data.error).message), content].filter(Boolean).join("\n\n");
     const truncated = output.length > TOOL_OUTPUT_MAX_CHARS;
+    const foundImages = this.resultImages(data.content);
     this.emit(call.sessionId, {
       type: "tool_finished",
       toolId: id,
       ok: ok && (typeof exit !== "number" || exit === 0),
       output: output.slice(0, TOOL_OUTPUT_MAX_CHARS),
       ...(truncated ? { truncated } : {}),
+      ...(foundImages.length ? { foundImages } : {}),
     });
     if (ok && EDIT_TOOLS.has(call.name)) this.fileChanges(call, metadata);
+  }
+
+  /** The images a result carries: `read` on an image file returns it as a `file` part with a data URL. */
+  private resultImages(content: unknown): CodeFoundImage[] {
+    if (!Array.isArray(content)) return [];
+    const images: CodeFoundImage[] = [];
+    for (const part of content.map(asRecord)) {
+      const dataUrl = part.type === "file" ? asImageDataUrl(part.uri) : null;
+      if (!dataUrl) continue;
+      const name = asString(part.name);
+      images.push({
+        name: name ? this.relative(name).slice(0, 500) || fileNameOf(name)
+          : imageNameOf(asString(part.mime) ?? "", images.length),
+        dataUrl,
+      });
+    }
+    return images;
   }
 
   /** Changed files an edit reports with their line counts; `write` reports none, the step's list covers it. */

@@ -8,8 +8,10 @@ import type { CodeCliStatus } from "./desktop";
  * last picked on this computer when it is still usable, else the first
  * signed-in CLI, the model and thinking level last used with each CLI, and
  * the permission mode last picked, by its kind, which every CLI offers.
- * Kept in `localStorage` and listed in `DEVICE_STORAGE_KEYS`, since they
- * describe the computer's CLIs, not the account.
+ * Read from `localStorage`, so a composer has them before the account loads,
+ * and kept on the account under `CODE_PREFERENCES_META_KEY`
+ * (`CodePreferencesSync`): a sign-out sweeps this copy and the next sign-in,
+ * on this computer or another, brings them back.
  *
  * A pick applies at once everywhere: every composer of this window reads the
  * same store (`subscribeCodePreferences`), and other windows hear of it
@@ -23,6 +25,9 @@ export const CODE_MODEL_PREFERENCE_KEY = "minddy.code-agent.models";
 
 /** The kind of permission mode last picked, whatever the CLI. */
 export const CODE_PERMISSION_PREFERENCE_KEY = "minddy.code-agent.permission";
+
+/** The same picks on the account, in `user_metadata`. */
+export const CODE_PREFERENCES_META_KEY = "code_agent_preferences";
 
 export interface CodeModelChoice {
   model: string | null;
@@ -41,20 +46,50 @@ const NO_PREFERENCES: CodePreferences = { cli: null, models: {}, permission: nul
 const label = (value: unknown): string | null =>
   typeof value === "string" && value.length > 0 && value.length <= 200 ? value : null;
 
+function modelsOf(parsed: unknown): CodePreferences["models"] {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+  const out: CodePreferences["models"] = {};
+  for (const [cli, value] of Object.entries(parsed)) {
+    if (!isCodeAgentCli(cli) || !value || typeof value !== "object") continue;
+    const entry = value as Record<string, unknown>;
+    out[cli] = { model: label(entry.model), effort: label(entry.effort) };
+  }
+  return out;
+}
+
 function parseModels(raw: string | null): CodePreferences["models"] {
   try {
-    const parsed: unknown = JSON.parse(raw ?? "{}");
-    if (!parsed || typeof parsed !== "object") return {};
-    const out: CodePreferences["models"] = {};
-    for (const [cli, value] of Object.entries(parsed)) {
-      if (!isCodeAgentCli(cli) || !value || typeof value !== "object") continue;
-      const entry = value as Record<string, unknown>;
-      out[cli] = { model: label(entry.model), effort: label(entry.effort) };
-    }
-    return out;
+    return modelsOf(JSON.parse(raw ?? "{}"));
   } catch {
     return {};
   }
+}
+
+/** The picks kept on the account; null when it has none or they do not parse. */
+export function parseCodePreferences(value: unknown): CodePreferences | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const entry = value as Record<string, unknown>;
+  return {
+    cli: isCodeAgentCli(entry.cli) ? entry.cli : null,
+    models: modelsOf(entry.models),
+    permission: isCodePermissionKind(entry.permission) ? entry.permission : null,
+  };
+}
+
+export function hasCodePreferences(value: CodePreferences): boolean {
+  return value.cli !== null || value.permission !== null || Object.keys(value.models).length > 0;
+}
+
+export function sameCodePreferences(a: CodePreferences | null, b: CodePreferences | null): boolean {
+  if (!a || !b) return a === b;
+  if (a.cli !== b.cli || a.permission !== b.permission) return false;
+  const clis = new Set([...Object.keys(a.models), ...Object.keys(b.models)]) as Set<CodeAgentCli>;
+  for (const cli of clis) {
+    const left = a.models[cli];
+    const right = b.models[cli];
+    if (left?.model !== right?.model || left?.effort !== right?.effort) return false;
+  }
+  return true;
 }
 
 // Storage can be blocked: the picks then live in memory, for this page.
@@ -68,10 +103,12 @@ function readRaw(key: string): string | null {
   }
 }
 
-function writeRaw(key: string, value: string): void {
-  memory.set(key, value);
+function writeRaw(key: string, value: string | null): void {
+  if (value === null) memory.delete(key);
+  else memory.set(key, value);
   try {
-    window.localStorage.setItem(key, value);
+    if (value === null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, value);
   } catch {
     // Kept in memory above.
   }
@@ -149,6 +186,15 @@ export function readCodePermissionPreference(): CodePermissionKind | null {
 export function writeCodePermissionPreference(kind: CodePermissionKind): void {
   if (readCodePreferences().permission === kind) return;
   writeRaw(CODE_PERMISSION_PREFERENCE_KEY, kind);
+  changed();
+}
+
+/** Replaces this computer's picks with the account's. */
+export function applyCodePreferences(value: CodePreferences): void {
+  if (sameCodePreferences(readCodePreferences(), value)) return;
+  writeRaw(CODE_CLI_PREFERENCE_KEY, value.cli);
+  writeRaw(CODE_MODEL_PREFERENCE_KEY, Object.keys(value.models).length > 0 ? JSON.stringify(value.models) : null);
+  writeRaw(CODE_PERMISSION_PREFERENCE_KEY, value.permission);
   changed();
 }
 

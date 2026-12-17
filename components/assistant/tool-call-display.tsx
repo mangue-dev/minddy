@@ -1069,26 +1069,30 @@ function ToolCallDetailsRow({
 }) {
   const [open, setOpen] = useState(false);
   const isError = item.status === "complete" && item.success === false;
+  const trailing = presenter?.trailing?.(item);
   return (
     <div className="flex min-w-0 flex-col">
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        className={cn(
-          TOOL_LINE_CLASS,
-          "group h-auto w-fit max-w-full justify-start bg-transparent px-0 text-left font-normal hover:bg-transparent hover:text-foreground",
-          isError ? "text-destructive" : "text-muted-foreground",
-        )}
-      >
-        <ToolCallFigure item={item} />
-        <span className={cn("min-w-0 truncate", item.status === "running" && "text-shimmer")}>
-          {toolCallLabel(item, t, presenter)}
-        </span>
-        <HugeiconsIcon icon={ArrowRight01Icon} className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-90")} />
-      </Button>
+      <div className="flex min-w-0 items-center gap-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          className={cn(
+            TOOL_LINE_CLASS,
+            "group h-auto w-fit min-w-0 max-w-full justify-start bg-transparent px-0 text-left font-normal hover:bg-transparent hover:text-foreground",
+            isError ? "text-destructive" : "text-muted-foreground",
+          )}
+        >
+          <ToolCallFigure item={item} />
+          <span className={cn("min-w-0 truncate", item.status === "running" && "text-shimmer")}>
+            {toolCallLabel(item, t, presenter)}
+          </span>
+          <HugeiconsIcon icon={ArrowRight01Icon} className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-90")} />
+        </Button>
+        {trailing}
+      </div>
       {open ? <div className="ml-6 min-w-0 py-1">{children}</div> : null}
     </div>
   );
@@ -1135,6 +1139,7 @@ function ToolCallLine({
         </span>
       )}
       {isError ? <HugeiconsIcon icon={Cancel01Icon} className={TOOL_ICON_CLASS} /> : null}
+      {presenter?.trailing?.(item)}
     </div>
   );
 }
@@ -1189,25 +1194,28 @@ export function ToolCallList({
 
     return (
       <div className="flex flex-col">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => setExpanded((o) => !o)}
-          className={cn(
-            TOOL_LINE_CLASS,
-            "group h-auto w-fit max-w-full justify-start bg-transparent px-0 text-left font-normal text-muted-foreground hover:bg-transparent hover:text-foreground",
-          )}
-        >
-          <ToolCallFigure item={running ?? rowItems[rowItems.length - 1]} />
-          <span className={cn("min-w-0 truncate", running && "text-shimmer")}>
-            {label}
-          </span>
-          <HugeiconsIcon icon={ArrowRight01Icon} className={cn(
-                              "size-3.5 shrink-0 transition-transform",
-                              expanded && "rotate-90",
-                            )} />
-        </Button>
+        <div className="flex min-w-0 items-center gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setExpanded((o) => !o)}
+            className={cn(
+              TOOL_LINE_CLASS,
+              "group h-auto w-fit max-w-full justify-start bg-transparent px-0 text-left font-normal text-muted-foreground hover:bg-transparent hover:text-foreground",
+            )}
+          >
+            <ToolCallFigure item={running ?? rowItems[rowItems.length - 1]} />
+            <span className={cn("min-w-0 truncate", running && "text-shimmer")}>
+              {label}
+            </span>
+            <HugeiconsIcon icon={ArrowRight01Icon} className={cn(
+                                "size-3.5 shrink-0 transition-transform",
+                                expanded && "rotate-90",
+                              )} />
+          </Button>
+          {presenter?.groupTrailing?.(rowItems)}
+        </div>
         {expanded && (
           <div className="ml-6 flex flex-col">
             {rowItems.map((item) => (

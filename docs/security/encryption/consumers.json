@@ -3339,6 +3339,76 @@
     "storage": false
   },
   {
+    "file": "lib/server/code-sessions/remote.ts",
+    "operation": "from",
+    "resource": "code_devices",
+    "line": 48,
+    "storage": false
+  },
+  {
+    "file": "lib/server/code-sessions/remote.ts",
+    "operation": "from",
+    "resource": "code_devices",
+    "line": 60,
+    "storage": false
+  },
+  {
+    "file": "lib/server/code-sessions/remote.ts",
+    "operation": "from",
+    "resource": "code_devices",
+    "line": 66,
+    "storage": false
+  },
+  {
+    "file": "lib/server/code-sessions/remote.ts",
+    "operation": "from",
+    "resource": "code_devices",
+    "line": 75,
+    "storage": false
+  },
+  {
+    "file": "lib/server/code-sessions/remote.ts",
+    "operation": "from",
+    "resource": "code_session_commands",
+    "line": 101,
+    "storage": false
+  },
+  {
+    "file": "lib/server/code-sessions/remote.ts",
+    "operation": "from",
+    "resource": "code_session_commands",
+    "line": 130,
+    "storage": false
+  },
+  {
+    "file": "lib/server/code-sessions/remote.ts",
+    "operation": "from",
+    "resource": "code_sessions",
+    "line": 139,
+    "storage": false
+  },
+  {
+    "file": "lib/server/code-sessions/remote.ts",
+    "operation": "from",
+    "resource": "code_session_commands",
+    "line": 157,
+    "storage": false
+  },
+  {
+    "file": "lib/server/code-sessions/remote.ts",
+    "operation": "from",
+    "resource": "code_session_commands",
+    "line": 165,
+    "storage": false
+  },
+  {
+    "file": "lib/server/code-sessions/remote.ts",
+    "operation": "from",
+    "resource": "code_session_commands",
+    "line": 179,
+    "storage": false
+  },
+  {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
@@ -11427,140 +11497,154 @@
     "file": "lib/server/retention.ts",
     "operation": "from",
     "resource": "notifications",
-    "line": 207,
+    "line": 214,
     "storage": false
   },
   {
     "file": "lib/server/retention.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 218,
+    "line": 225,
     "storage": false
   },
   {
     "file": "lib/server/retention.ts",
     "operation": "from",
     "resource": "oauth_authorization_codes",
-    "line": 229,
+    "line": 236,
     "storage": false
   },
   {
     "file": "lib/server/retention.ts",
     "operation": "from",
     "resource": "feedback_sessions",
-    "line": 240,
+    "line": 247,
     "storage": false
   },
   {
     "file": "lib/server/retention.ts",
     "operation": "from",
     "resource": "feedback_otp_codes",
-    "line": 243,
-    "storage": false
-  },
-  {
-    "file": "lib/server/retention.ts",
-    "operation": "from",
-    "resource": "feedback_users",
-    "line": 245,
-    "storage": false
-  },
-  {
-    "file": "lib/server/retention.ts",
-    "operation": "from",
-    "resource": "feedback_users",
     "line": 250,
+    "storage": false
+  },
+  {
+    "file": "lib/server/retention.ts",
+    "operation": "from",
+    "resource": "feedback_users",
+    "line": 252,
+    "storage": false
+  },
+  {
+    "file": "lib/server/retention.ts",
+    "operation": "from",
+    "resource": "feedback_users",
+    "line": 257,
     "storage": false
   },
   {
     "file": "lib/server/retention.ts",
     "operation": "rpc",
     "resource": "purge_dormant_feedback_identities",
-    "line": 264,
+    "line": 271,
     "storage": false
   },
   {
     "file": "lib/server/retention.ts",
     "operation": "from",
     "resource": "stripe_webhook_events",
-    "line": 277,
+    "line": 284,
     "storage": false
   },
   {
     "file": "lib/server/retention.ts",
     "operation": "from",
     "resource": "forge_webhook_deliveries",
-    "line": 289,
+    "line": 296,
     "storage": false
   },
   {
     "file": "lib/server/retention.ts",
     "operation": "from",
     "resource": "numo_wakes",
-    "line": 303,
+    "line": 310,
     "storage": false
   },
   {
     "file": "lib/server/retention.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 308,
+    "line": 315,
     "storage": false
   },
   {
     "file": "lib/server/retention.ts",
     "operation": "from",
     "resource": "numo_wakes",
-    "line": 313,
+    "line": 320,
     "storage": false
   },
   {
     "file": "lib/server/retention.ts",
     "operation": "from",
     "resource": "numo_urgent_note_claims",
-    "line": 317,
+    "line": 324,
     "storage": false
   },
   {
     "file": "lib/server/retention.ts",
     "operation": "from",
     "resource": "page_versions",
-    "line": 335,
+    "line": 342,
     "storage": false
   },
   {
     "file": "lib/server/retention.ts",
     "operation": "from",
     "resource": "page_versions",
-    "line": 345,
+    "line": 352,
     "storage": false
   },
   {
     "file": "lib/server/retention.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 350,
+    "line": 357,
     "storage": false
   },
   {
     "file": "lib/server/retention.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 361,
+    "line": 368,
+    "storage": false
+  },
+  {
+    "file": "lib/server/retention.ts",
+    "operation": "from",
+    "resource": "code_session_commands",
+    "line": 374,
+    "storage": false
+  },
+  {
+    "file": "lib/server/retention.ts",
+    "operation": "from",
+    "resource": "code_devices",
+    "line": 381,
     "storage": false
   },
   {
     "file": "lib/server/retention.ts",
     "operation": "from",
     "resource": null,
-    "line": 412,
+    "line": 433,
     "storage": false
   },
   {
     "file": "lib/server/retention.ts",
     "operation": "from",
     "resource": null,
-    "line": 440,
+    "line": 461,
     "storage": false
   },
   {

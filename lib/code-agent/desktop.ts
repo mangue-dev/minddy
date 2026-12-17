@@ -9,6 +9,7 @@
 
 import { CODE_AGENT_CLIS, type CodeAgentCapabilities, type CodeAgentCli } from "./capabilities";
 import type { CodeEvent } from "./events";
+import { CODE_ATTACHMENTS_MAX } from "./images";
 
 export type { CodeAgentCapabilities, CodeAgentCli };
 
@@ -83,9 +84,23 @@ export type CodeStartResult =
   | { ok: true; capabilities: CodeAgentCapabilities }
   | { ok: false; reason: CodeStartFailure; message?: string };
 
+/**
+ * A file sent with a message: where the conversation shows it from (the
+ * person's own `chat/{uid}` storage) and its bytes, which the shell hands to
+ * the CLI. `file_name` is a name only; the shell picks where it goes.
+ */
+export interface CodeSendAttachment {
+  storage_path: string;
+  file_name: string;
+  mime_type: string;
+  data: Uint8Array;
+}
+
 export interface CodeSendInput {
   sessionId: string;
   text: string;
+  /** Files sent with the message; absent from an older page. */
+  attachments?: CodeSendAttachment[];
   model: string | null;
   effort: string | null;
   /** The session's chosen permission mode; absent from an older page, which leaves it as it is. */
@@ -171,6 +186,12 @@ export interface CodeEventMessage {
 
 /** Characters of a message the page may send to a CLI. */
 export const CODE_MESSAGE_MAX_CHARS = 200_000;
+/** Bytes of one file sent to a CLI: the largest file the chat uploads (`MAX_ATTACHMENT_UPLOAD_BYTES`). */
+export const CODE_SEND_ATTACHMENT_MAX_BYTES = 20 * 1024 * 1024;
+
+/** An object of a person's own chat storage: `chat/<user id>/…`, nothing that climbs out of it. */
+// oxlint-disable-next-line no-control-regex -- a storage path never holds control characters, which this refuses
+const CHAT_STORAGE_PATH = /^chat\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[^\\\u0000-\u001f]{1,900}$/i;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -244,6 +265,24 @@ export function parseCodeStartInput(value: unknown): CodeStartInput | null {
   return { sessionId, projectId, cli, model, effort, resumeId, nextSeq, workspace };
 }
 
+function parseSendAttachment(value: unknown): CodeSendAttachment | null {
+  const input = record(value);
+  const storagePath = input?.storage_path;
+  const fileName = input?.file_name;
+  const mimeType = input?.mime_type;
+  const data = input?.data;
+  if (typeof storagePath !== "string" || !CHAT_STORAGE_PATH.test(storagePath) ||
+    storagePath.split("/").some((segment) => segment === "." || segment === "..")) {
+    return null;
+  }
+  if (typeof fileName !== "string" || !fileName.trim() || fileName.length > 255 ||
+    typeof mimeType !== "string" || mimeType.length > 200 ||
+    !(data instanceof Uint8Array) || data.byteLength > CODE_SEND_ATTACHMENT_MAX_BYTES) {
+    return null;
+  }
+  return { storage_path: storagePath, file_name: fileName.trim(), mime_type: mimeType.trim().toLowerCase(), data };
+}
+
 export function parseCodeSendInput(value: unknown): CodeSendInput | null {
   const input = record(value);
   if (!input) return null;
@@ -252,11 +291,19 @@ export function parseCodeSendInput(value: unknown): CodeSendInput | null {
   const effort = label(input.effort, 50);
   const permissionMode = label(input.permissionMode, 50);
   const text = input.text;
+  const rawAttachments = input.attachments === undefined || input.attachments === null ? [] : input.attachments;
+  if (!Array.isArray(rawAttachments) || rawAttachments.length > CODE_ATTACHMENTS_MAX) return null;
+  const attachments = rawAttachments.map(parseSendAttachment);
+  if (attachments.some((attachment) => attachment === null)) return null;
+  // A message of files alone is a message: the CLI gets their list.
   if (!sessionId || model === undefined || effort === undefined || permissionMode === undefined ||
-    typeof text !== "string" || !text.trim() || text.length > CODE_MESSAGE_MAX_CHARS) {
+    typeof text !== "string" || (!text.trim() && attachments.length === 0) || text.length > CODE_MESSAGE_MAX_CHARS) {
     return null;
   }
-  return { sessionId, text, model, effort, permissionMode };
+  return {
+    sessionId, text, model, effort, permissionMode,
+    ...(attachments.length ? { attachments: attachments as CodeSendAttachment[] } : {}),
+  };
 }
 
 function parseAnswer(value: unknown): CodeAnswer | null {

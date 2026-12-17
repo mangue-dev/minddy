@@ -1,4 +1,7 @@
 import { z } from "zod";
+import {
+  CODE_ATTACHMENTS_MAX, CODE_IMAGE_PREVIEW_MAX_CHARS, CODE_IMAGES_MAX, type CodeFoundImage,
+} from "./images";
 
 /**
  * The internal event format of the code agent (MIN-1132): what every CLI
@@ -30,10 +33,47 @@ export const CODE_EVENT_BATCH_MAX_CHARS = 4_000_000;
  */
 export const CODE_EVENT_BATCH_CHARS = 1_000_000;
 
+export { CODE_ATTACHMENTS_MAX, CODE_IMAGE_PREVIEW_MAX_CHARS, CODE_IMAGES_MAX } from "./images";
+
 const id = z.string().min(1).max(200);
 const shortText = z.string().max(2_000);
 const longText = z.string().max(CODE_TEXT_MAX_CHARS);
 const optionalLabel = z.string().max(200).nullable().optional();
+
+/** The image formats a preview may take: what every browser shows, and nothing that runs. */
+export const CODE_IMAGE_PREVIEW_PATTERN = /^data:image\/(?:png|jpeg|gif|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+/**
+ * An image the agent read with a tool or named in its text, with a small copy
+ * the chat shows wherever the conversation is read. `name` is a path inside
+ * the worktree or a file name, never an absolute path of the computer.
+ */
+export const codeImageSchema = z.object({
+  name: z.string().min(1).max(500),
+  /** In a text: the address as the agent wrote it, which the image answers. */
+  src: z.string().max(2_000).optional(),
+  preview: z.string().max(CODE_IMAGE_PREVIEW_MAX_CHARS).regex(CODE_IMAGE_PREVIEW_PATTERN),
+  width: z.number().int().positive().max(100_000).optional(),
+  height: z.number().int().positive().max(100_000).optional(),
+});
+
+export type CodeImage = z.infer<typeof codeImageSchema>;
+
+/**
+ * A file the person sent with a message, as Numo's chat stores one: the
+ * object in their own `chat/{uid}` storage, which the conversation shows.
+ */
+export const codeAttachmentSchema = z.object({
+  storage_path: z.string().min(1).max(1_000),
+  file_name: z.string().min(1).max(255),
+  mime_type: z.string().max(200),
+  size_bytes: z.number().int().nonnegative(),
+});
+
+export type CodeAttachment = z.infer<typeof codeAttachmentSchema>;
+
+const images = z.array(codeImageSchema).max(CODE_IMAGES_MAX).optional();
+const moreImages = z.number().int().positive().max(10_000).optional();
 
 /**
  * What a tool call does, as the chat describes it. `name` on the event keeps
@@ -80,7 +120,8 @@ const codeEventBodySchema = z.discriminatedUnion("type", [
   /** The session was resumed; `external` when the CLI's session moved on outside minddy. */
   z.object({ type: z.literal("resumed"), external: z.boolean() }),
   /** A message the person sent, including a prefilled one from an entry point. */
-  z.object({ type: z.literal("user_message"), text: longText }),
+  z.object({ type: z.literal("user_message"), text: longText,
+    attachments: z.array(codeAttachmentSchema).max(CODE_ATTACHMENTS_MAX).optional() }),
   /**
    * The parameters a turn really ran with, as the CLI reports them. A turn the
    * CLI starts by itself (a background sub-agent finished) has no user message.
@@ -89,12 +130,15 @@ const codeEventBodySchema = z.discriminatedUnion("type", [
     effort: optionalLabel, permissionMode: optionalLabel }),
   /** Live text being written. Never persisted: the final `text` replaces it. */
   z.object({ type: z.literal("text_delta"), messageId: id, delta: longText }),
-  z.object({ type: z.literal("text"), messageId: id, text: longText }),
+  /** `images`: the images the text names that minddy could read, for the chat to show. */
+  z.object({ type: z.literal("text"), messageId: id, text: longText, images, moreImages }),
   z.object({ type: z.literal("reasoning"), messageId: id, text: longText,
     durationMs: z.number().nonnegative().optional() }),
   z.object({ type: z.literal("tool_started"), toolId: id, name: z.string().min(1).max(200), tool: codeToolSchema }),
   z.object({ type: z.literal("tool_finished"), toolId: id, ok: z.boolean(),
-    output: z.string().max(CODE_TOOL_OUTPUT_MAX_CHARS).optional(), truncated: z.boolean().optional() }),
+    output: z.string().max(CODE_TOOL_OUTPUT_MAX_CHARS).optional(), truncated: z.boolean().optional(),
+    /** The images the call read or returned; `moreImages` counts those past the first ones. */
+    images, moreImages }),
   /** A sub-agent; the events it produces carry its id in `parent`. */
   z.object({ type: z.literal("subagent_started"), subagentId: id, toolId: id.optional(),
     description: shortText, agentType: optionalLabel }),
@@ -142,10 +186,13 @@ export type CodeEventOf<T extends CodeEventType> = Extract<CodeEvent, { type: T 
 
 /**
  * An event as a CLI adapter produces it: the session manager stamps `seq`,
- * and `at` when the adapter leaves it out.
+ * and `at` when the adapter leaves it out. A tool's result may carry the
+ * images the adapter found, which the manager turns into `images` previews.
  */
 export type CodeEventInput = CodeEvent extends infer E
-  ? E extends unknown ? Omit<E, "seq" | "at"> & { at?: string } : never
+  ? E extends unknown
+    ? Omit<E, "seq" | "at"> & { at?: string } & (E extends { type: "tool_finished" } ? { foundImages?: CodeFoundImage[] } : unknown)
+    : never
   : never;
 
 /** Event types a session stores. Live deltas stay on the desktop. */

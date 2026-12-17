@@ -13,6 +13,8 @@ import { ProjectOrb } from "@/components/project-orb";
 import { SearchSelect } from "@/components/search-select";
 import { Button } from "@/components/ui/button";
 import type { AssistantMessage } from "@/lib/assistant-types";
+import { MAX_ATTACHMENT_UPLOAD_MB } from "@/lib/attachment-upload-limits";
+import { CODE_ATTACHMENTS_MAX } from "@/lib/code-agent/images";
 import type { CodePendingMessage } from "@/lib/code-agent/pending-message";
 import { isProjectSwitchShortcut } from "@/lib/keyboard/project-switch-shortcut";
 import { projectOrbSeed } from "@/lib/project-orb-colors";
@@ -24,6 +26,18 @@ import { CODE_COMPOSER_PILL_CLASS } from "./code-model-picker";
 /** The column a code conversation's thread and composer share. */
 export const CODE_COLUMN = "mx-auto w-full max-w-[calc(var(--content-width)+2rem)] px-4";
 
+/**
+ * What a code composer's file picker offers: any file, since the agent reads
+ * it from its path, with the limits stated under "Add files".
+ */
+export function useCodeAttachProps(): { attachAccept: null; attachHint: string } {
+  const t = useTranslations("CodeAgent");
+  return {
+    attachAccept: null,
+    attachHint: t("attachLimits", { max: CODE_ATTACHMENTS_MAX, size: MAX_ATTACHMENT_UPLOAD_MB }),
+  };
+}
+
 /** A message sent and not yet echoed by the CLI, as the chat shows it. */
 export function pendingUserMessage(pending: CodePendingMessage, conversationId: string): AssistantMessage {
   return {
@@ -34,7 +48,7 @@ export function pendingUserMessage(pending: CodePendingMessage, conversationId: 
     tool_calls: null,
     tool_call_id: null,
     tool_name: null,
-    metadata: {},
+    metadata: pending.attachments?.length ? { attachments: pending.attachments } : {},
     created_at: pending.at,
   };
 }

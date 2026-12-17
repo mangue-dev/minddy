@@ -1,0 +1,79 @@
+import type { DesktopCodeBridge } from "@/lib/desktop/bridge";
+import { sendToCodeSession } from "./drive-session";
+import { queueCodeMessage } from "./message-queue";
+import type { CodeCommand, CodeCommandResult } from "./remote";
+import { codeActivity } from "./session-state";
+import type { CodeSessionRecorders } from "./session-recorder";
+import type { CodeSessionDetail } from "./sessions";
+
+/**
+ * Runs, on the computer that holds a code agent session, a command another
+ * device of its owner sent (MIN-1200). The server checked who sent it and
+ * that it is addressed to this installation; this side drives the CLI as the
+ * chat would, with the same queue and the same turn rules:
+ *
+ * - a message while no turn runs starts the CLI if needed and is sent;
+ * - during a turn, it goes into the turn when the CLI takes that, waits for
+ *   the end of the turn when asked to, and otherwise stops the turn and goes
+ *   first once it ended, through the queue the keeper empties;
+ * - a stop stops the running turn;
+ * - an answer goes to the CLI that asked, which must still run.
+ */
+
+export interface CodeCommandDeps {
+  bridge: Pick<DesktopCodeBridge, "start" | "send" | "interrupt" | "respond" | "capabilities">;
+  recorders: Pick<CodeSessionRecorders, "hold">;
+  /** The session as the server holds it now. */
+  read(sessionId: string): Promise<CodeSessionDetail>;
+}
+
+export async function runCodeCommand(command: CodeCommand, deps: CodeCommandDeps): Promise<CodeCommandResult> {
+  if (command.kind === "interrupt") {
+    // Nothing running to stop is not a failure: the turn ended meanwhile.
+    await deps.bridge.interrupt(command.sessionId);
+    return { status: "done" };
+  }
+
+  const { recorder, release } = deps.recorders.hold(await deps.read(command.sessionId));
+  try {
+    // Whether the CLI still runs here, and the events this app holds beyond the saved ones.
+    await recorder.attach();
+    const { session, events, running } = recorder.state();
+
+    if (command.kind === "respond") {
+      if (!running) return { status: "failed", reason: "not_running" };
+      const accepted = await deps.bridge.respond({
+        sessionId: session.id, requestId: command.requestId, answer: command.answer,
+      });
+      return accepted ? { status: "done" } : { status: "failed", reason: "not_running" };
+    }
+
+    // The choices made on the other device are already saved on the session; the recorder shows them at once.
+    const choices = { model: command.model, effort: command.effort, permissionMode: command.permissionMode };
+    recorder.preview(choices);
+    const attachments = command.attachments ?? [];
+
+    if (running && codeActivity(events).turnActive) {
+      const capabilities = await deps.bridge.capabilities(session.cli, session.projectId).catch(() => null);
+      if (command.afterTurn) {
+        queueCodeMessage(session.id, command.text, { attachments });
+        return { status: "done" };
+      }
+      if (capabilities?.steer !== true) {
+        queueCodeMessage(session.id, command.text, { first: true, attachments });
+        await deps.bridge.interrupt(session.id);
+        return { status: "done" };
+      }
+    }
+
+    const outcome = await sendToCodeSession(deps.bridge, recorder, () => deps.read(session.id), {
+      text: command.text, attachments, choices,
+    });
+    return outcome.ok ? { status: "done" } : { status: "failed", reason: outcome.reason };
+  } catch {
+    return { status: "failed", reason: "failed" };
+  } finally {
+    // A CLI it started keeps its recorder while it runs.
+    release();
+  }
+}

@@ -1042,7 +1042,8 @@
     "introWithProject": "Ciao {me}, sono Numo. Posso creare ticket in {project}, ritrovarne uno, pianificare il tuo lavoro o fare il punto. Se ti serve qualcosa, chiedimelo: ti aiuterò.",
     "introWithoutProject": "Ciao {me}, sono Numo. Appena avrai un progetto, potrò crearne i ticket, ritrovarne uno, pianificare il tuo lavoro o fare il punto. Se ti serve qualcosa, chiedimelo: ti aiuterò.",
     "introUnderGreetingWithProject": "Sono Numo. Posso creare ticket in {project}, ritrovarne uno, pianificare il tuo lavoro o fare il punto. Se ti serve qualcosa, chiedimelo: ti aiuterò.",
-    "introUnderGreetingWithoutProject": "Sono Numo. Appena avrai un progetto, potrò crearne i ticket, ritrovarne uno, pianificare il tuo lavoro o fare il punto. Se ti serve qualcosa, chiedimelo: ti aiuterò."
+    "introUnderGreetingWithoutProject": "Sono Numo. Appena avrai un progetto, potrò crearne i ticket, ritrovarne uno, pianificare il tuo lavoro o fare il punto. Se ti serve qualcosa, chiedimelo: ti aiuterò.",
+    "citedImageUnavailable": "Nessuna anteprima di {name}"
   },
   "Auth": {
     "callbackFailed": "Questo link di accesso non è più valido. Prova ad accedere di nuovo.",
@@ -3771,9 +3772,14 @@
     "permissionModeFullAccess": "Accesso completo",
     "permissionModeFullAccessHint": "Esegue tutto senza chiedere",
     "pullRequest": "Pull request",
-    "readOnlyNotDesktop": "Continua questa conversazione nell’app desktop, sul computer che l’ha avviata.",
-    "readOnlyOtherDevice": "Questa conversazione è in esecuzione su un altro computer. Continuala lì.",
     "readOnlyOtherMember": "Solo {name} può scrivere in questa conversazione.",
+    "noMachineHint": "Nessuno dei tuoi computer ha l’app desktop aperta: qui le tue conversazioni sono di sola lettura.",
+    "readOnlyDeviceOffline": "Il computer che esegue questa conversazione è offline. Apri lì l’app desktop per continuarla da qui.",
+    "remoteCliMissing": "{cli} non è pronto sul computer che esegue questa conversazione.",
+    "remoteDeviceOffline": "Il computer che esegue questa conversazione è offline. Non è stato inviato nulla.",
+    "remoteNotRunning": "{cli} si è fermato prima di ricevere la tua risposta.",
+    "remoteRepoMissing": "Scegli la cartella del repository di questo progetto sul computer che esegue questa conversazione.",
+    "startOnDesktopHint": "Avvia una conversazione nell’app desktop. Finché quel computer è acceso, puoi continuarla da qui.",
     "repoMissing": "Scegli la cartella del repository di questo progetto su questo computer.",
     "repoMissingTitle": "Nessuna cartella del repository per questo progetto su questo computer",
     "startFailed": "Impossibile avviare {cli}.",
@@ -3810,7 +3816,12 @@
     "toolWorkflowFailed": "Workflow {name} non riuscito",
     "turnSettingsHint": "Modello e ragionamento di questo turno",
     "worktreeFailed": "Impossibile preparare il worktree.",
-    "worktreeFork": "Questa pull request viene da un fork, e il suo branch non è in questo repository."
+    "worktreeFork": "Questa pull request viene da un fork, e il suo branch non è in questo repository.",
+    "attachLimits": "Qualsiasi file, fino a {max}, {size} MB ciascuno",
+    "queuedFiles": "{count, plural, one {# file} other {# file}}",
+    "imageOpen": "Apri {name}",
+    "imagesMore": "{count, plural, one {# altra immagine} other {altre # immagini}}",
+    "imagesNotPreviewed": "{count, plural, one {# altra immagine, senza anteprima} other {altre # immagini, senza anteprima}}"
   },
   "Projects": {
     "newProject": "Nuovo progetto",

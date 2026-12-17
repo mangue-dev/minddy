@@ -6,7 +6,8 @@ import { getEncryptedStore } from "@/lib/server/encryption/registry";
 
 /**
  * Codec of what a code agent session says in clear (MIN-1132): its title,
- * branch and the CLI's own session id, and every persisted event. It is
+ * branch and the CLI's own session id, every persisted event, and the
+ * commands another device of its owner sends it (MIN-1200). It is
  * project content, sealed under the project key like comments, so every
  * member reads it and nobody outside the project does.
  *
@@ -19,7 +20,7 @@ import { getEncryptedStore } from "@/lib/server/encryption/registry";
 export const CODE_SESSION_CONTENT_FIELDS = ["title", "branch", "native_session_id"] as const;
 export type CodeSessionContentField = (typeof CODE_SESSION_CONTENT_FIELDS)[number];
 
-type CodeSessionTable = "code_sessions" | "code_session_events";
+type CodeSessionTable = "code_sessions" | "code_session_events" | "code_session_commands";
 
 const PREFIX = "mdyw1";
 const ENCODED = /^mdyw1:([1-9][0-9]*):([A-Za-z0-9_-]+)$/;
@@ -109,5 +110,18 @@ export async function encodeCodeEventPayload(eventId: string, projectId: string,
 export async function decodeCodeEventPayload(eventId: string, projectId: string, stored: string,
   actorId: string | null): Promise<unknown> {
   const json = await open("code_session_events", "payload", eventId, projectId, stored, actorId);
+  return JSON.parse(json ?? "null");
+}
+
+/** The stored form of a command's payload (a message, an answer): JSON, sealed like the events. */
+export async function encodeCodeCommandPayload(commandId: string, projectId: string, payload: unknown,
+  sealed = shouldSealCodeSessionContent()): Promise<string> {
+  const json = JSON.stringify(payload);
+  return sealed ? seal("code_session_commands", "payload", commandId, projectId, json) : json;
+}
+
+export async function decodeCodeCommandPayload(commandId: string, projectId: string, stored: string,
+  actorId: string | null): Promise<unknown> {
+  const json = await open("code_session_commands", "payload", commandId, projectId, stored, actorId);
   return JSON.parse(json ?? "null");
 }

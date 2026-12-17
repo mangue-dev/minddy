@@ -1042,7 +1042,8 @@
     "introWithProject": "Hallo {me}, ich bin Numo. Ich kann Tickets in {project} erstellen, eines wiederfinden, deine Arbeit planen oder zusammenfassen, wo alles steht. Wenn du etwas brauchst, frag mich einfach.",
     "introWithoutProject": "Hallo {me}, ich bin Numo. Sobald du ein Projekt hast, kann ich seine Tickets erstellen, eines wiederfinden, deine Arbeit planen oder zusammenfassen, wo alles steht. Wenn du etwas brauchst, frag mich einfach.",
     "introUnderGreetingWithProject": "Ich bin Numo. Ich kann Tickets in {project} erstellen, eines wiederfinden, deine Arbeit planen oder zusammenfassen, wo alles steht. Wenn du etwas brauchst, frag mich einfach.",
-    "introUnderGreetingWithoutProject": "Ich bin Numo. Sobald du ein Projekt hast, kann ich seine Tickets erstellen, eines wiederfinden, deine Arbeit planen oder zusammenfassen, wo alles steht. Wenn du etwas brauchst, frag mich einfach."
+    "introUnderGreetingWithoutProject": "Ich bin Numo. Sobald du ein Projekt hast, kann ich seine Tickets erstellen, eines wiederfinden, deine Arbeit planen oder zusammenfassen, wo alles steht. Wenn du etwas brauchst, frag mich einfach.",
+    "citedImageUnavailable": "Keine Vorschau von {name}"
   },
   "Auth": {
     "callbackFailed": "Dieser Anmeldelink ist nicht mehr gültig. Versuche erneut, dich anzumelden.",
@@ -3771,9 +3772,14 @@
     "permissionModeFullAccess": "Vollzugriff",
     "permissionModeFullAccessHint": "Führt alles aus, ohne zu fragen",
     "pullRequest": "Pull Request",
-    "readOnlyNotDesktop": "Setze diese Unterhaltung in der Desktop-App fort, auf dem Computer, auf dem sie gestartet wurde.",
-    "readOnlyOtherDevice": "Diese Unterhaltung läuft auf einem anderen Computer. Setze sie dort fort.",
     "readOnlyOtherMember": "Nur {name} kann in dieser Unterhaltung schreiben.",
+    "noMachineHint": "Auf keinem deiner Computer ist die Desktop-App geöffnet. Deine Unterhaltungen sind hier nur lesbar.",
+    "readOnlyDeviceOffline": "Der Computer, auf dem diese Unterhaltung läuft, ist offline. Öffne dort die Desktop-App, um sie hier fortzusetzen.",
+    "remoteCliMissing": "{cli} ist auf dem Computer, auf dem diese Unterhaltung läuft, nicht bereit.",
+    "remoteDeviceOffline": "Der Computer, auf dem diese Unterhaltung läuft, ist offline. Es wurde nichts gesendet.",
+    "remoteNotRunning": "{cli} wurde beendet, bevor deine Antwort ankam.",
+    "remoteRepoMissing": "Wähle den Repository-Ordner dieses Projekts auf dem Computer, auf dem diese Unterhaltung läuft.",
+    "startOnDesktopHint": "Starte eine Unterhaltung in der Desktop-App. Solange der Computer an ist, kannst du sie hier fortsetzen.",
     "repoMissing": "Wähle den Repository-Ordner dieses Projekts auf diesem Computer.",
     "repoMissingTitle": "Kein Repository-Ordner für dieses Projekt auf diesem Computer",
     "startFailed": "{cli} konnte nicht starten.",
@@ -3810,7 +3816,12 @@
     "toolWorkflowFailed": "Workflow {name} fehlgeschlagen",
     "turnSettingsHint": "Modell und Reasoning für diesen Durchgang",
     "worktreeFailed": "Der Worktree konnte nicht vorbereitet werden.",
-    "worktreeFork": "Dieser Pull Request kommt aus einem Fork, und sein Branch liegt nicht in diesem Repository."
+    "worktreeFork": "Dieser Pull Request kommt aus einem Fork, und sein Branch liegt nicht in diesem Repository.",
+    "attachLimits": "Jede Datei, bis zu {max}, je {size} MB",
+    "queuedFiles": "{count, plural, one {# Datei} other {# Dateien}}",
+    "imageOpen": "{name} öffnen",
+    "imagesMore": "{count, plural, one {# weiteres Bild} other {# weitere Bilder}}",
+    "imagesNotPreviewed": "{count, plural, one {# weiteres Bild ohne Vorschau} other {# weitere Bilder ohne Vorschau}}"
   },
   "Projects": {
     "newProject": "Neues Projekt",

@@ -178,8 +178,9 @@ fork is refused, because the repository's remote does not have it. The page name
 issue id, a branch name that both the parser and `git check-ref-format` accept,
 and a kind; the worktree paths, and the one each session uses, stay in
 `code-repos.json`. The same file holds a random id for
-the installation, which each session stores: a session is continued only on
-the device that started it, and is read-only everywhere else.
+the installation, which each session stores: a session's CLI runs only on the
+device that started it. Its owner drives it from any other device while that
+one is online; everyone else reads it.
 
 Nobody removes a worktree by hand. A minute or two after the app starts, then
 every six hours, the session keeper lists the worktrees under
@@ -207,6 +208,43 @@ When the app starts, each session stored as working on this computer that the
 main process does not hold goes idle, and its open turn ends as `interrupted`.
 Quitting the app, signing out and selecting another server stop the CLIs.
 
+The owner drives a conversation from another device too (MIN-1200). While
+the app is open, the session keeper sends a heartbeat every minute
+(`PUT /api/code-devices/<installation id>`): the CLIs installed and signed in,
+and what each one declares (models, reasoning levels, permission modes) when
+that changed, read again every half hour. Closing the window says the
+installation is gone at once (`DELETE`). A row of `code_devices` per account and
+installation holds it; an installation silent for 150 seconds is offline. A
+machine is available, on the server's terms
+([remote.ts](../lib/code-agent/remote.ts)), when it is online with at least one
+CLI ready. Every device reads the account's machines
+(`GET /api/code-devices`, refetched when one comes online or leaves) to decide
+what to show: on the web and the phone, the issue's Code tab and the
+assistant's Code mode appear while a machine is available, with a line that
+says to start the conversation in the desktop app; with none, they show only
+the conversations there are to read. Starting a conversation remotely is not
+offered.
+
+On a device that is not the one running it, the owner's conversation keeps its
+composer while that installation is online. A message, a stop or an answer to a
+question or an approval goes to the server as a command
+(`POST /api/code-sessions/<id>/commands`); only the owner sends one (403 for
+another member) and only while the installation is online (409
+`device_offline`, nothing kept to run later). The command's payload is sealed
+like the session's events, its files must be in the owner's own chat storage,
+and it never names a path on the computer. The installation that runs the
+session claims its commands (`POST /api/code-devices/<id>/commands`, on its
+realtime topic and every 30 seconds): each command is taken once, and one
+nobody took within a minute is never run. The keeper runs it as the chat would
+([remote-commands.ts](../lib/code-agent/remote-commands.ts)): it starts the CLI
+if needed, joins the running turn when the CLI takes that, queues the message
+for the end of the turn when asked, or stops the turn and sends it first. It
+reports `done` or `failed` with a reason (`PATCH /api/code-commands/<id>`),
+which the sending device polls and shows. A change of model, reasoning or
+permission mode is saved on the session and applies from the next message on
+every device. Commands are deleted after a day, and installations silent for
+30 days by the retention job.
+
 On an open pull request, "Start an agent" opens the assistant's composer on
 its worktree, filled with a first message that asks the CLI to read the pull
 request and report before changing anything
@@ -220,12 +258,21 @@ not there (deleted after a merge, or a pull request of the demo forge) stops
 with git's own message.
 
 A new conversation starts with the model and reasoning last used with its CLI
-on this computer (`minddy.code-agent.models`, next to the CLI preference),
-while the CLI still offers that model; otherwise with the CLI's default model
-at the standard reasoning level, never a lighter one. A pick of CLI or model,
-in a composer or in a conversation, applies at once to every composer of the
-app, in this window and the others
-([cli-preference.ts](../lib/code-agent/cli-preference.ts)). These picks sit in
+(`minddy.code-agent.models`, next to the CLI preference), while the CLI still
+offers that model; otherwise with the CLI's default model at the standard
+reasoning level, never a lighter one. A pick of CLI or model, in a composer or
+in a conversation, applies at once to every composer of the app, in this window
+and the others ([cli-preference.ts](../lib/code-agent/cli-preference.ts)).
+The page reads them from `localStorage`, and
+[CodePreferencesSync](../components/code-agent/code-preferences-sync.tsx) keeps
+them on the account as well (`user_metadata.code_agent_preferences`): a
+sign-out sweeps the local copy like any account key, and the next sign-in, on
+this computer or another, writes the account's picks back. The first sign-in of
+an account that has none gives it this computer's. A copy of the account that
+only repeats what was last seen changes nothing, so a pick made here is never
+put back by an older copy. The repository folder linked to a project stays on
+the computer (`code-repos.json`), since a path only means something there.
+These picks sit in
 the agent's popover under the composer, a column of labeled selects: the model
 (searchable, each with its logo) and its reasoning level, then under a line the CLI and the permission mode
 ([code-model-picker.tsx](../components/code-agent/code-model-picker.tsx)).
@@ -258,7 +305,7 @@ OpenCode 2 sets rules on the session (`PATCH /api/session/{id}`,
 A refusal shows in the CLI's words and the turn runs in the mode it had;
 `turn_started.permissionMode` reports the mode each turn ran in, which the
 session then holds. The kind last picked, in a composer or in a conversation,
-is kept on this computer like the CLI and the model
+is kept like the CLI and the model
 (`minddy.code-agent.permission`): every new conversation, with whichever CLI,
 starts in that CLI's mode of the same kind, full access included. Until one is
 picked, a conversation starts in the person's own CLI settings.
@@ -315,6 +362,47 @@ holds the queue. The page keeps the queue in memory
 ([message-queue.ts](../lib/code-agent/message-queue.ts)), and the recorder
 that hears every session sends it, so it leaves with the conversation closed;
 a reload drops it.
+
+Files attached in the code composer (MIN-1203) follow Numo's path: up to five,
+20 MB each, uploaded to the person's `chat/{uid}/…` storage, and the user
+message keeps them as `attachments`, which the chat shows above the bubble.
+The code composer takes any type, since the CLI reads a file from its path.
+At send time the page fetches each file back and passes its bytes, never a
+path, over `minddy:code:send`
+([send-files.ts](../lib/code-agent/send-files.ts),
+[desktop.ts](../lib/code-agent/desktop.ts) checks the storage path, name, type
+and size). The main process writes them under
+`<userData>/code-attachments/<sessionId>/`, outside every repository, and
+prunes folders older than seven days at startup
+([files.ts](../desktop/src/code-agent/files.ts)). The CLI's message lists
+their paths; images also go in each CLI's own form: `image` content blocks on
+Claude Code's standard input (which also gets `--add-dir` for that folder),
+`localImage` inputs to Codex, `file` parts or `files` to OpenCode 1 and 2.
+
+Images reach the chat as previews the main process makes with `nativeImage`
+([image-preview.ts](../desktop/src/code-agent/image-preview.ts)): at most
+1600 px, PNG when it fits and JPEG otherwise, as `data:` URLs within the
+`images` field of `tool_finished` and `text` events, so a conversation keeps
+them when it is read again on any device. Each parser reports the images a
+tool returned (Claude Code's image blocks, Codex's `imageView` items and MCP
+image content, OpenCode's `file` parts); a read of an image file that returned
+none previews the file it read. A text's local references (`![…](path)`,
+`<img src>`, a link to an image file) are previewed too, and keep the address
+the agent wrote in `src`. Only a file inside the session's worktree or its
+attachments folder is read, and its name is shown relative to that folder. A
+text may also cite an image outside them that the agent read during the
+session or that the person named by its absolute path in a message: the CLI
+already has it, and the chat shows its file name alone, never the path. An
+event with images waits for its previews, at most ten seconds, and the events
+after it wait behind it so their order holds. Eight previews per event, about
+600 KB in all, and the rest is counted in `moreImages`. The chat shows a
+call's images as thumbnails at the end of its line, at the line's height and
+in the image's own shape, with a count of the others past four. A folded step
+shows on its summary line every image its calls read, in order, and the reader
+moves through all of them (`groupTrailing` of the tool presenter). It draws a text's
+references with their preview, or the file name alone when there is none;
+one reader per answer moves through its previews in their order
+([markdown-cited-images.ts](../lib/markdown-cited-images.ts)).
 
 The recorder that hears every session also asks for the native banners
 ([session-notifications.ts](../lib/code-agent/session-notifications.ts)): when

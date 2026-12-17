@@ -103,7 +103,7 @@ const CAPABILITIES: CodeAgentCapabilities = {
 function controller(list: CodeEvent[], over: Partial<CodeSessionController> = {}): CodeSessionController {
   return {
     session: SESSION, events: list, loading: false, error: null, readOnly: null, activity: codeActivity(list),
-    busy: false, agentLive: false, capabilities: CAPABILITIES, startProblem: null, clearStartProblem: vi.fn(),
+    busy: false, agentLive: false, remote: false, checking: false, capabilities: CAPABILITIES, startProblem: null, clearStartProblem: vi.fn(),
     send: h.send, interrupt: h.interrupt, respond: h.respond, changeModel: h.changeModel,
     changePermissionMode: h.changePermissionMode,
     ...over,
@@ -154,12 +154,58 @@ describe("CodeChat", () => {
     { type: "file_changed", path: "lib/a.ts", change: "modified", additions: 3, deletions: 1 },
   );
 
+  it("shows the images a call read at the end of its line, with a counter past the first ones (MIN-1203)", async () => {
+    const image = (name: string) => ({ name, preview: "data:image/png;base64,AAAA" });
+    h.controller = controller(events(
+      { type: "user_message", text: "Compare the screenshots" },
+      { type: "turn_started", turnId: "t1", model: null, effort: null },
+      { type: "tool_started", toolId: "r1", name: "Read", tool: { kind: "read", path: "shots" } },
+      { type: "tool_finished", toolId: "r1", ok: true,
+        images: ["a.png", "b.png", "c.png", "d.png", "e.png"].map((name) => image(`shots/${name}`)), moreImages: 2 },
+    ), { busy: true, agentLive: true });
+    await render();
+    const thumbnails = [...host.querySelectorAll("button[aria-label^='Open shots/']")];
+    expect(thumbnails.map((thumbnail) => thumbnail.getAttribute("aria-label"))).toEqual([
+      "Open shots/a.png", "Open shots/b.png", "Open shots/c.png", "Open shots/d.png",
+    ]);
+    // One more in the list, two the desktop did not preview.
+    expect(button("+3").getAttribute("aria-label")).toBe("3 more images");
+  });
+
+  it("shows on a folded step every image its calls read, and the reader moves through them all", async () => {
+    // jsdom has no modal dialog.
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
+    HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
+    const image = (name: string) => ({ name, preview: "data:image/png;base64,AAAA" });
+    h.controller = controller(events(
+      { type: "user_message", text: "Compare the screenshots" },
+      { type: "turn_started", turnId: "t1", model: null, effort: null },
+      { type: "tool_started", toolId: "r1", name: "Read", tool: { kind: "read", path: "shots/a.png" } },
+      { type: "tool_finished", toolId: "r1", ok: true, images: [image("shots/a.png")] },
+      { type: "tool_started", toolId: "c1", name: "Bash", tool: { kind: "command", command: "ls shots" } },
+      { type: "tool_finished", toolId: "c1", ok: true, output: "a.png b.png" },
+      { type: "tool_started", toolId: "r2", name: "Read", tool: { kind: "read", path: "shots/b.png" } },
+      { type: "tool_finished", toolId: "r2", ok: true, images: [image("shots/b.png")] },
+    ), { busy: true, agentLive: true });
+    await render();
+    const thumbnails = () => [...host.querySelectorAll("button[aria-label^='Open shots/']")]
+      .map((thumbnail) => thumbnail.getAttribute("aria-label"));
+    // The step is folded: its line alone carries the images of its three calls.
+    expect(thumbnails()).toEqual(["Open shots/a.png", "Open shots/b.png"]);
+
+    await act(async () => (host.querySelector("button[aria-label='Open shots/a.png']") as HTMLButtonElement).click());
+    const dialog = () => document.querySelector("dialog");
+    expect(dialog()?.getAttribute("aria-label")).toBe("shots/a.png");
+    await act(async () => (document.querySelector("button[aria-label='Next file']") as HTMLButtonElement).click());
+    expect(dialog()?.getAttribute("aria-label")).toBe("shots/b.png");
+  });
+
   it("asks the agent for a pull request once it changed files", async () => {
     h.controller = controller(changedFiles);
     await render("MIN-42");
     await act(async () => button("Create a pull request").click());
     expect(h.send).toHaveBeenCalledOnce();
-    expect(h.send).toHaveBeenCalledWith(expect.stringContaining('"Fixes MIN-42"'));
+    expect(h.send).toHaveBeenCalledWith(expect.stringContaining('"Fixes MIN-42"'), [], {});
   });
 
   it.each([
@@ -209,7 +255,7 @@ describe("CodeChat", () => {
       ...exchange("One", "t1", "claude-opus-5-5", "high"),
       ...exchange("Two", "t2", "claude-opus-5-5", "high"),
       ...exchange("Three", "t3", "claude-sonnet-5-5", "low"),
-    ), { readOnly: "other_device" });
+    ), { readOnly: "device_offline" });
     await render();
     const settings = [...host.querySelectorAll("[data-slot=meta-list]")].map((node) => node.textContent);
     expect(settings).toContain("Opus Deep");
@@ -350,7 +396,7 @@ describe("CodeChat", () => {
     h.controller = controller(done);
     await render();
     await act(async () => button("Send").click());
-    expect(h.send).toHaveBeenCalledWith("Run the linter too");
+    expect(h.send).toHaveBeenCalledWith("Run the linter too", [], {});
     expect(text()).toContain("Run the linter too");
     expect(text()).toContain("Thinking");
     expect(button("Stop")).toBeTruthy();
@@ -378,6 +424,14 @@ describe("CodeChat", () => {
     expect(text()).not.toContain("Run the linter too");
   });
 
+  it("says when the computer running the conversation is offline, with no composer", async () => {
+    h.controller = controller(events({ type: "user_message", text: "Go" }), { readOnly: "device_offline" });
+    await render();
+    expect(host.querySelector("[role=status]")?.textContent).toBe(
+      "The computer running this conversation is offline. Open the desktop app on it to continue from here.");
+    expect(host.querySelector("[data-composer]")).toBeNull();
+  });
+
   it("shows a CLI error in its own words", async () => {
     h.controller = controller(events(
       { type: "user_message", text: "Go" },
@@ -398,7 +452,7 @@ describe("CodeChat", () => {
       h.controller = controller(running, { busy: true, capabilities: { ...CAPABILITIES, steer: true } });
       await render();
       await act(async () => button("Send").click());
-      expect(h.send).toHaveBeenCalledWith("Run the linter too");
+      expect(h.send).toHaveBeenCalledWith("Run the linter too", [], {});
       expect(h.interrupt).not.toHaveBeenCalled();
     });
 
@@ -410,6 +464,17 @@ describe("CodeChat", () => {
       expect(h.interrupt).toHaveBeenCalledOnce();
       expect(h.send).not.toHaveBeenCalled();
       expect(queuedCodeMessages("s1").map((message) => message.text)).toEqual(["Run the linter too", "Then run the linter"]);
+    });
+
+    it("from another device, leaves the queue to the computer that runs the conversation", async () => {
+      h.controller = controller(running, { busy: true, remote: true });
+      await render();
+      await act(async () => button("Send when the agent is done").click());
+      await act(async () => button("Send").click());
+      expect(h.interrupt).not.toHaveBeenCalled();
+      expect(queuedCodeMessages("s1")).toHaveLength(0);
+      expect(h.send).toHaveBeenNthCalledWith(1, "Then run the linter", [], { afterTurn: true });
+      expect(h.send).toHaveBeenNthCalledWith(2, "Run the linter too", [], {});
     });
 
     it("waits for the end of the turn when asked, and can be taken back", async () => {

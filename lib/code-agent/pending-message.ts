@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { codeSessionQueryKey } from "@/lib/code-sessions-api";
+import type { AttachmentInput } from "@/lib/types";
 import type { CodeSession, CodeSessionDetail } from "./sessions";
 
 /**
@@ -12,10 +13,13 @@ export interface CodePendingMessage {
   text: string;
   /** ISO time it was sent. */
   at: string;
+  /** The files sent with it. */
+  attachments?: AttachmentInput[];
 }
 
-export function codePendingMessage(text: string, at = new Date()): CodePendingMessage {
-  return { text: text.trim(), at: at.toISOString() };
+export function codePendingMessage(text: string, at = new Date(),
+  attachments: readonly AttachmentInput[] = []): CodePendingMessage {
+  return { text: text.trim(), at: at.toISOString(), ...(attachments.length ? { attachments: [...attachments] } : {}) };
 }
 
 /**

@@ -1,8 +1,10 @@
 import { createCodeSessionApi, deleteCodeSessionApi } from "@/lib/code-sessions-api";
 import type { DesktopCodeBridge } from "@/lib/desktop/bridge";
+import type { AttachmentInput } from "@/lib/types";
 import { writeCodeCliPreference, writeCodeModelPreference } from "./cli-preference";
 import type { CodeAgentCli } from "./capabilities";
 import type { CodeStartFailure } from "./desktop";
+import { codeSendAttachments } from "./send-files";
 import { CODE_TITLE_SOURCE_MAX_CHARS, type CodeSession, type CodeSessionOrigin } from "./sessions";
 import { codeWorkspaceRequest } from "./workspace-request";
 
@@ -35,6 +37,8 @@ export interface CodeSessionStart {
   /** A mode the CLI declared; null starts in the person's own CLI settings. */
   permissionMode?: string | null;
   message: string;
+  /** Files sent with the first message, already in the person's storage. */
+  attachments?: readonly AttachmentInput[];
 }
 
 export type CodeSessionStartResult =
@@ -73,7 +77,10 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
       workspace: codeWorkspaceRequest(session, { branch: start.branch, fromFork: start.fromFork }),
     });
     if (!result.ok) return fail(result.reason, result.message);
-    if (!(await bridge.send({ sessionId: session.id, text: message, model, effort, permissionMode }))) return fail("failed");
+    const attachments = await codeSendAttachments(start.attachments ?? []);
+    if (!(await bridge.send({
+      sessionId: session.id, text: message, model, effort, permissionMode, ...(attachments.length ? { attachments } : {}),
+    }))) return fail("failed");
     writeCodeCliPreference(cli);
     writeCodeModelPreference(cli, { model, effort });
     return { ok: true, sessionId: session.id, session };

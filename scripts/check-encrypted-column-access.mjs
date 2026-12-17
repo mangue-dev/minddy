@@ -353,7 +353,7 @@ const RULES = [
  */
 const INVENTORY_GOVERNED_TABLES = [
   "agent_routines", "ai_decision_evaluations", "app_config", "app_tabs", "assistant_messages",
-  "attachments", "billing_accounts", "code_session_events", "code_sessions", "conversations",
+  "attachments", "billing_accounts", "code_session_commands", "code_session_events", "code_sessions", "conversations",
   "feedback_boards", "feedback_otp_codes",
   "feedback_users", "forge_relay_deliveries", "forge_relay_instances",
   "forge_relay_provisioning", "forge_relay_user_deliveries", "forge_repository_names",

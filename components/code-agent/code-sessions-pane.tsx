@@ -52,7 +52,15 @@ export default function CodeSessionsPane({ state, projectId }: {
     );
   }
   if (canStart) return <NewFreeSession state={state} projectId={projectId} />;
-  return null;
+  // Outside the desktop app, with nothing open: where a conversation starts (MIN-1200).
+  return state.machineAvailable ? <StartOnDesktopHint /> : null;
+}
+
+function StartOnDesktopHint() {
+  const t = useTranslations("CodeAgent");
+  return (
+    <p className="mx-auto max-w-sm px-6 py-10 text-center text-sm text-muted-foreground">{t("startOnDesktopHint")}</p>
+  );
 }
 
 /** A conversation on a project's code alone, in a worktree of its own. */

@@ -211,6 +211,18 @@ describe("ClaudeStreamParser", () => {
     expect(parser.end(null)).toEqual([]);
   });
 
+  it("hands over the image a read returned, named inside the worktree (MIN-1203)", () => {
+    const parser = new ClaudeStreamParser({ cwd: "/repo", turnId: () => "t" });
+    parser.push({ type: "assistant", message: { id: "m", content: [
+      { type: "tool_use", id: "r", name: "Read", input: { file_path: "/repo/docs/shot.png" } },
+    ] } });
+    const events = parser.push({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "r", content: [
+      { type: "image", source: { type: "base64", data: "AAAA", media_type: "image/png" } },
+    ] }] } });
+    expect(ofType(events, "tool_finished")).toEqual([expect.objectContaining({ toolId: "r", ok: true,
+      foundImages: [{ name: "docs/shot.png", dataUrl: "data:image/png;base64,AAAA" }] })]);
+  });
+
   it("cuts long tool output and counts the lines of a new file", () => {
     const parser = new ClaudeStreamParser({ cwd: "/repo", turnId: () => "t" });
     parser.push({ type: "assistant", message: { id: "m", content: [

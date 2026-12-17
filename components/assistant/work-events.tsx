@@ -57,18 +57,22 @@ function ActionGroup({
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger
-        className={cn(
-          TOOL_LINE_CLASS,
-          "group w-fit max-w-full text-left text-muted-foreground outline-hidden transition-colors hover:text-foreground",
-        )}
-      >
-        <AppIcon icon={headingIcon} className={TOOL_ICON_CLASS} />
-        <span className={cn("min-w-0 truncate", active && "text-shimmer")}>
-          {label}
-        </span>
-        <HugeiconsIcon icon={ArrowRight01Icon} className="size-3.5 shrink-0 transition-transform group-data-[state=open]:rotate-90" />
-      </CollapsibleTrigger>
+      <div className="flex min-w-0 items-center gap-2">
+        <CollapsibleTrigger
+          className={cn(
+            TOOL_LINE_CLASS,
+            "group w-fit min-w-0 max-w-full text-left text-muted-foreground outline-hidden transition-colors hover:text-foreground",
+          )}
+        >
+          <AppIcon icon={headingIcon} className={TOOL_ICON_CLASS} />
+          <span className={cn("min-w-0 truncate", active && "text-shimmer")}>
+            {label}
+          </span>
+          <HugeiconsIcon icon={ArrowRight01Icon} className="size-3.5 shrink-0 transition-transform group-data-[state=open]:rotate-90" />
+        </CollapsibleTrigger>
+        {/* What the calls of the step produced together, such as the images they read. */}
+        {toolCalls.length > 0 ? presenter?.groupTrailing?.(toolCalls) : null}
+      </div>
       <CollapsibleContent>
         <GroupedActionsProvider value={true}>
           <div className="ml-6 flex flex-col gap-1 pt-1">{children}</div>

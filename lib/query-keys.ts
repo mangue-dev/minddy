@@ -65,6 +65,10 @@ export const CODE_SESSION_LISTS_KEY = ["code-sessions"] as const;
 export const issueCodeSessionsQueryKey = (issueId: string) => ["code-sessions", "issue", issueId] as const;
 /** The viewer's own pull request and free conversations, for the assistant. */
 export const MY_CODE_SESSIONS_KEY = ["code-sessions", "mine"] as const;
+/** The caller's desktop installations online now (MIN-1200): whether a machine can run a code agent. */
+export const CODE_DEVICES_KEY = ["code-devices"] as const;
+/** The commands other devices sent to the sessions this desktop installation runs (MIN-1200). */
+export const CODE_COMMANDS_KEY = ["code-commands"] as const;
 /** One project's board, or a global board's projects read in one request. */
 export const runningCodeAgentsQueryKey = (projectIds: readonly string[]) =>
   ["code-sessions", "running", [...projectIds].sort().join(",")] as const;

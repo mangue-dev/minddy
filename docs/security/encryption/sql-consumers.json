@@ -713,6 +713,30 @@
       ],
       "functionReferences": []
     },
+    "broadcast_code_device()": {
+      "sha256": "378a1055e1e7aff4eeb4e132c6dd0c9ec0397dab0ba4b155af7246f861b30c06",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "code_devices"
+      ],
+      "protectedRelations": [],
+      "functionReferences": []
+    },
+    "broadcast_code_session_command()": {
+      "sha256": "454a7dba11a8d07a04c40df93246e3193f1b732895928afdc7d29c97c7519fa7",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [],
+      "protectedRelations": [],
+      "functionReferences": []
+    },
     "broadcast_event_scoped()": {
       "sha256": "727bd9c40c302a523a829f811c3aec06924239cfdb7114401ace304132141f60",
       "securityDefiner": true,
@@ -8493,6 +8517,14 @@
     "code_sessions.code_sessions_broadcast": {
       "function": "broadcast_code_session()",
       "definition": "CREATE TRIGGER code_sessions_broadcast AFTER INSERT OR DELETE OR UPDATE OF status, model, effort, permission_mode, branch, title, issue_id, pull_request_id, updated_at, archived_at ON code_sessions FOR EACH ROW EXECUTE FUNCTION broadcast_code_session()"
+    },
+    "code_devices.code_devices_broadcast": {
+      "function": "broadcast_code_device()",
+      "definition": "CREATE TRIGGER code_devices_broadcast AFTER INSERT OR DELETE OR UPDATE ON code_devices FOR EACH ROW EXECUTE FUNCTION broadcast_code_device()"
+    },
+    "code_session_commands.code_session_commands_broadcast": {
+      "function": "broadcast_code_session_command()",
+      "definition": "CREATE TRIGGER code_session_commands_broadcast AFTER INSERT ON code_session_commands FOR EACH ROW EXECUTE FUNCTION broadcast_code_session_command()"
     },
     "comments.comments_guard_client_update": {
       "function": "guard_comment_client_update()",

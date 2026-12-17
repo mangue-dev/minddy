@@ -10,6 +10,7 @@ import type { CodeStartFailure } from "./code-agent/desktop";
 import { codePendingMessage, seedCodeSession, type CodePendingMessage } from "./code-agent/pending-message";
 import { quickStartCodeSession } from "./code-agent/quick-start";
 import { useCodeBridge } from "./code-agent/use-code-desktop";
+import { useCodeMachines } from "./code-agent/use-code-machines";
 import { fetchIssueCodeSessions } from "./code-sessions-api";
 import { issueCodeSessionsQueryKey } from "./query-keys";
 
@@ -40,8 +41,9 @@ const LIST: IssueCodeView = { kind: "list" };
  * tab shows: every member's conversations, over the composer of a new one.
  * A conversation opens in the assistant's Code mode, where the viewer's own
  * are also in the history. Starting one needs the desktop app and write
- * access to the project. The tab shows there, and elsewhere once the issue
- * has a conversation to read.
+ * access to the project. The tab shows there; elsewhere, once the issue has a
+ * conversation to read, or while a computer of the viewer can run an agent
+ * (MIN-1200), from which its conversations are driven.
  *
  * `build` starts an agent on the issue in one go. When it cannot (no CLI,
  * no repository folder, a failed start), the composer takes over with the
@@ -60,6 +62,7 @@ export function useIssueCodeSessions({ issueId, open, canWrite, requested = null
   const userId = useAuthOptional()?.user?.id ?? null;
   const client = useQueryClient();
   const assistant = useOptionalAssistantPanelActions();
+  const machines = useCodeMachines({ enabled: open && bridge === null && canWrite && issueId !== null });
   const [held, setHeld] = useState<{ issueId: string; view: IssueCodeView } | null>(null);
   const building = useRef(false);
 
@@ -133,7 +136,9 @@ export function useIssueCodeSessions({ issueId, open, canWrite, requested = null
     loading: query.isPending,
     failed: query.isError,
     canStart,
-    visible: canStart || (sessions?.length ?? 0) > 0,
+    /** Outside the desktop app: a computer of the viewer can run an agent, so conversations can be driven from here. */
+    machineAvailable: bridge === null && machines.available,
+    visible: canStart || (sessions?.length ?? 0) > 0 || (canWrite && issueId !== null && machines.available),
     view,
     setView,
     openSession,

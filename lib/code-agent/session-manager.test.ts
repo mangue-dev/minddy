@@ -78,7 +78,7 @@ describe("code session manager", () => {
     expect(options()).toMatchObject({ cwd: "/repo", model: "opus", effort: "low", resumeId: null });
 
     expect(await manager.send({ sessionId: SESSION, text: "Fix it", model: "opus", effort: "high" })).toBe(true);
-    expect(run.send).toHaveBeenCalledWith("Fix it", { model: "opus", effort: "high", permissionMode: null });
+    expect(run.send).toHaveBeenCalledWith("Fix it", { model: "opus", effort: "high", permissionMode: null }, []);
     options().emit({ type: "text", messageId: "m1", text: "Done." });
 
     expect(delivered.flatMap((message) => message.events).map((event) => [event.seq, event.type])).toEqual([
@@ -258,5 +258,103 @@ describe("code session manager", () => {
     const { start, delivered } = setup({ git });
     await start({ resumeId: "native-1" });
     expect(delivered.flatMap((message) => message.events).at(-1)).toMatchObject({ type: "branch", branch: "fix-logout" });
+  });
+
+  it("saves the files sent with a message, records them on it and gives the CLI their paths", async () => {
+    const saved = [{ path: "/data/files/s1/shot.png", name: "shot.png", mime: "image/png", data: new Uint8Array([1, 2, 3]) }];
+    const files = { prepare: vi.fn(async () => "/data/files/s1"), save: vi.fn(async () => saved) };
+    const { start, manager, run, delivered, options } = setup({ files });
+    await start();
+    expect(options().filesDir).toBe("/data/files/s1");
+
+    const attachment = {
+      storage_path: "chat/cccccccc-0000-4000-8000-000000000001/a1", file_name: "shot.png",
+      mime_type: "image/png", data: new Uint8Array([1, 2, 3]),
+    };
+    expect(await manager.send({ sessionId: SESSION, text: "Look", model: null, effort: null, attachments: [attachment] }))
+      .toBe(true);
+    expect(files.save).toHaveBeenCalledWith(SESSION, [attachment]);
+    expect(run.send).toHaveBeenCalledWith(expect.stringContaining("/data/files/s1/shot.png"),
+      { model: null, effort: null, permissionMode: null }, saved);
+    const [message] = delivered.flatMap((delivery) => delivery.events);
+    // The conversation names the stored file, never the copy on this computer or its bytes.
+    expect(message).toMatchObject({ type: "user_message", text: "Look", attachments: [{
+      storage_path: attachment.storage_path, file_name: "shot.png", mime_type: "image/png", size_bytes: 3,
+    }] });
+    expect(JSON.stringify(message)).not.toContain("/data/files");
+  });
+
+  it("refuses files it cannot save", async () => {
+    const attachments = [{ storage_path: "chat/cccccccc-0000-4000-8000-000000000001/a1", file_name: "a.txt",
+      mime_type: "text/plain", data: new Uint8Array([1]) }];
+    const without = setup();
+    await without.start();
+    expect(await without.manager.send({ sessionId: SESSION, text: "", model: null, effort: null, attachments }))
+      .toBe(false);
+    const failing = setup({ files: { prepare: async () => "/data", save: async () => { throw new Error("disk full"); } } });
+    await failing.start();
+    expect(await failing.manager.send({ sessionId: SESSION, text: "", model: null, effort: null, attachments }))
+      .toBe(false);
+    expect(failing.run.send).not.toHaveBeenCalled();
+    expect(failing.delivered.flatMap((delivery) => delivery.events)).toEqual([]);
+  });
+
+  it("previews the images a call read inside the worktree, and keeps the events in order", async () => {
+    let finish: (value: { preview: string; width: number; height: number }) => void = () => {};
+    const preview = vi.fn((source: { dataUrl: string } | { path: string }) =>
+      "path" in source
+        ? new Promise<{ preview: string; width: number; height: number }>((resolve) => { finish = resolve; })
+        : Promise.resolve({ preview: "data:image/png;base64,AAAA", width: 2, height: 2 }));
+    const { start, delivered, options } = setup({ preview });
+    await start();
+    options().emit({ type: "tool_started", toolId: "r1", name: "Read", tool: { kind: "read", path: "/repo/docs/shot.png" } });
+    options().emit({ type: "tool_finished", toolId: "r1", ok: true });
+    options().emit({ type: "text", messageId: "m1", text: "Seen." });
+    // The text waits behind the call whose preview is not ready yet.
+    expect(delivered.flatMap((delivery) => delivery.events).map((event) => event.type)).toEqual(["tool_started"]);
+
+    await vi.waitFor(() => expect(preview).toHaveBeenCalled());
+    finish({ preview: "data:image/jpeg;base64,BBBB", width: 1600, height: 900 });
+    await vi.waitFor(() => expect(delivered.flatMap((delivery) => delivery.events)).toHaveLength(3));
+    const events = delivered.flatMap((delivery) => delivery.events);
+    expect(events.map((event) => [event.seq, event.type])).toEqual([[0, "tool_started"], [1, "tool_finished"], [2, "text"]]);
+    expect(events[1]).toMatchObject({ images: [{ name: "docs/shot.png", preview: "data:image/jpeg;base64,BBBB",
+      width: 1600, height: 900 }] });
+    expect(preview).toHaveBeenCalledWith({ path: "/repo/docs/shot.png" });
+  });
+
+  it("never reads an image outside the worktree, and names a returned one without its folder", async () => {
+    const preview = vi.fn(async () => ({ preview: "data:image/png;base64,AAAA" }));
+    const { start, delivered, options } = setup({ preview });
+    await start();
+    options().emit({ type: "text", messageId: "m1", text: "![key](/etc/secret.png) and ![shot](docs/shot.png)" });
+    options().emit({ type: "tool_finished", toolId: "t1", ok: true,
+      foundImages: [{ name: "/Users/someone/Desktop/photo.png", dataUrl: "data:image/png;base64,AAAA" }] });
+    await vi.waitFor(() => expect(delivered.flatMap((delivery) => delivery.events)).toHaveLength(2));
+    const [text, tool] = delivered.flatMap((delivery) => delivery.events);
+    expect(preview).not.toHaveBeenCalledWith({ path: "/etc/secret.png" });
+    expect(text).toMatchObject({ images: [{ name: "docs/shot.png", src: "docs/shot.png" }] });
+    expect(tool).toMatchObject({ images: [{ name: "photo.png" }] });
+    expect(tool).not.toHaveProperty("foundImages");
+  });
+
+  it("previews an image outside the worktree once the agent read it or the person named it", async () => {
+    const preview = vi.fn(async () => ({ preview: "data:image/png;base64,AAAA" }));
+    const { start, delivered, options, manager } = setup({ preview });
+    await start();
+    await manager.send({ sessionId: SESSION, text: "Attach /shots/named.png please.", model: null, effort: null });
+    options().emit({ type: "tool_started", toolId: "r1", name: "Read", tool: { kind: "read", path: "/shots/read.png" } });
+    options().emit({ type: "tool_finished", toolId: "r1", ok: true });
+    options().emit({ type: "text", messageId: "m1",
+      text: "![a](/shots/read.png) ![b](/shots/named.png) ![c](/shots/other.png)" });
+    await vi.waitFor(() => expect(delivered.flatMap((delivery) => delivery.events)
+      .some((event) => event.type === "text")).toBe(true));
+    const text = delivered.flatMap((delivery) => delivery.events).find((event) => event.type === "text");
+    // Under its file name alone: the chat never shows a path outside the worktree.
+    expect(text).toMatchObject({ images: [
+      { name: "read.png", src: "/shots/read.png" },
+      { name: "named.png", src: "/shots/named.png" },
+    ] });
+    expect(preview).not.toHaveBeenCalledWith({ path: "/shots/other.png" });
   });
 });

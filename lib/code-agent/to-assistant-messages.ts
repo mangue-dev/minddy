@@ -1,6 +1,6 @@
 import { composeAskUserReply } from "@/lib/ask-user";
 import type { AssistantMessage, AssistantToolCall } from "@/lib/assistant-types";
-import type { CodeEvent, CodeEventOf } from "./events";
+import type { CodeEvent, CodeEventOf, CodeImage } from "./events";
 
 /**
  * Turns a code agent session's events into the messages Numo's chat renders
@@ -46,6 +46,10 @@ export interface CodeMessageMetadata {
   codeTurnId?: string;
   /** On a user message: the CLI's session moved on outside minddy before it. */
   codeResumedExternally?: true;
+  /** On a user message: the files sent with it, in Numo's attachment shape. */
+  attachments?: CodeEventOf<"user_message">["attachments"];
+  /** On a text: previews of the local images it cites (MIN-1203). */
+  citedImages?: CodeImage[];
   /** On an assistant message: its content is an error the CLI reported. */
   codeError?: true;
   /** On an error: minddy's code for it, when it has words of its own. */
@@ -286,6 +290,8 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
       case "user_message": {
         const metadata: Record<string, unknown> = {};
         if (resumedExternally) metadata.codeResumedExternally = true;
+        // Numo's shape: the files row above the bubble reads them from here.
+        if (event.attachments?.length) metadata.attachments = event.attachments;
         resumedExternally = false;
         const message = push(event, `user:${event.seq}`, { role: "user", content: event.text, metadata });
         pendingUser = message;
@@ -318,9 +324,16 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
           // being written turns into the final one without a jump.
           draft.content = event.text;
           draft.created_at = event.at;
+          draft.metadata = { ...draft.metadata, citedImages: event.images ?? [] };
           drafts.delete(event.messageId);
         } else if (event.text.trim()) {
-          push(event, `text:${event.messageId}`, { role: "assistant", content: event.text });
+          // The images the text cites, previewed by the desktop; a local one
+          // without a preview still reads as its file name, never its path.
+          push(event, `text:${event.messageId}`, {
+            role: "assistant",
+            content: event.text,
+            metadata: { citedImages: event.images ?? [] },
+          });
         }
         break;
       }

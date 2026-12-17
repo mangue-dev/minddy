@@ -15,6 +15,10 @@ export interface ToolCallPresenter extends ToolCallLabelResolver {
   icon?(item: ToolCallItem): AppIcon | null;
   /** Content folded under the call's line, such as a command's output. */
   details?(item: ToolCallItem): ReactNode | null;
+  /** Drawn at the end of the call's line, such as previews of the images it read. */
+  trailing?(item: ToolCallItem): ReactNode | null;
+  /** Drawn at the end of the line that sums up several calls, such as the images they read together. */
+  groupTrailing?(items: ToolCallItem[]): ReactNode | null;
   /** Draws the call in place of its line, such as a sub-agent and its own work. */
   render?(item: ToolCallItem): ReactNode | null;
 }

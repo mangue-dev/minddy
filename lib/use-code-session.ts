@@ -6,20 +6,25 @@ import { queryOptions, useQuery, useQueryClient, type QueryClient } from "@tanst
 import { useAuthOptional } from "./auth-context";
 import { codePermissionModeOf, type CodeAgentCapabilities } from "./code-agent/capabilities";
 import { writeCodeModelPreference, writeCodePermissionPreference } from "./code-agent/cli-preference";
-import type { CodeAnswer, CodeStartFailure } from "./code-agent/desktop";
+import type { CodeAnswer } from "./code-agent/desktop";
+import { sendToCodeSession } from "./code-agent/drive-session";
 import type { CodeEvent } from "./code-agent/events";
+import type { CodeCommandFailure, CodeCommandInput } from "./code-agent/remote";
 import { isCodeSessionFresh } from "./code-agent/running-agents";
 import { codeSessionRecorders, type CodeSessionRecorder } from "./code-agent/session-recorder";
 import type { CodeSession, CodeSessionDetail } from "./code-agent/sessions";
 import {
   codeActivity, lastCodeSeq, mergeCodeEvents, type CodeActivity,
 } from "./code-agent/session-state";
-import { rememberCodeCapabilities, useCodeBridge, useCodeCapabilities } from "./code-agent/use-code-desktop";
-import { codeWorkspaceRequest } from "./code-agent/workspace-request";
+import { useCodeBridge, useCodeCapabilities } from "./code-agent/use-code-desktop";
+import { useCodeMachines } from "./code-agent/use-code-machines";
 import {
-  appendCodeEventsApi, codeSessionQueryKey, fetchCodeSessionSince, updateCodeSessionApi,
+  appendCodeEventsApi, CodeDeviceOfflineError, codeSessionQueryKey, fetchCodeSessionSince, sendCodeCommandApi,
+  updateCodeSessionApi, waitForCodeCommandApi,
 } from "./code-sessions-api";
+import { CODE_DEVICES_KEY } from "./query-keys";
 import type { DesktopCodeBridge } from "./desktop/bridge";
+import type { AttachmentInput } from "./types";
 
 /**
  * One code agent conversation in the chat (MIN-1132).
@@ -30,9 +35,14 @@ import type { DesktopCodeBridge } from "./desktop/bridge";
  * (`code-agent/session-recorder.ts`) saves them, whether or not this chat
  * stays open.
  *
- * Anyone else (another member, another computer, the web) follows read-only:
- * each broadcast of the session's row (`lib/realtime-keys.ts`) reads the
- * events saved after the last one held, a few seconds behind the owner.
+ * Everyone else follows: each broadcast of the session's row
+ * (`lib/realtime-keys.ts`) reads the events saved after the last one held, a
+ * few seconds behind the owner's computer. The owner, on another device (the
+ * web, the phone, another computer), also drives it while that computer is
+ * online (MIN-1200): a message, a stop or an answer goes to it as a command
+ * through the server, and a change of model or permission mode is saved on
+ * the session, which that computer reads before the next turn. Another member
+ * only reads.
  */
 
 /**
@@ -59,10 +69,14 @@ export function codeRecordersFor(bridge: DesktopCodeBridge) {
   return codeSessionRecorders({ bridge, append: appendCodeEventsApi, update: updateCodeSessionApi });
 }
 
-export type CodeReadOnlyReason = "other_member" | "other_device" | "not_desktop";
+/**
+ * Why a viewer cannot drive the session: it is another member's, or it runs on
+ * another computer of the owner that is offline now.
+ */
+export type CodeReadOnlyReason = "other_member" | "device_offline";
 
 export interface CodeStartProblem {
-  reason: CodeStartFailure;
+  reason: CodeCommandFailure;
   message?: string;
 }
 
@@ -71,8 +85,12 @@ export interface CodeSessionController {
   events: CodeEvent[];
   loading: boolean;
   error: string | null;
-  /** Why this viewer cannot drive the session; null for its owner on its computer. */
+  /** Why this viewer cannot drive the session; null for its owner on its computer, or elsewhere while it is online. */
   readOnly: CodeReadOnlyReason | null;
+  /** The owner drives the session from another device, through the computer that runs it. */
+  remote: boolean;
+  /** Whether the computer that runs it is online is not known yet. */
+  checking: boolean;
   activity: CodeActivity;
   /** The CLI is working on a turn, or about to start the one just sent. */
   busy: boolean;
@@ -82,7 +100,11 @@ export interface CodeSessionController {
   startProblem: CodeStartProblem | null;
   /** The cause was fixed: the next message tries again. */
   clearStartProblem(): void;
-  send(text: string): Promise<boolean>;
+  /**
+   * Sends a message, with the files already uploaded to the person's storage.
+   * From another device, `afterTurn` makes it wait for the running turn to end.
+   */
+  send(text: string, attachments?: readonly AttachmentInput[], options?: { afterTurn?: boolean }): Promise<boolean>;
   interrupt(): Promise<void>;
   respond(requestId: string, answer: CodeAnswer): Promise<boolean>;
   changeModel(model: string | null, effort: string | null): Promise<void>;
@@ -145,14 +167,16 @@ export function useCodeSession(sessionId: string): CodeSessionController {
 
   const ownerId = session?.owner.id ?? null;
   const sessionDevice = session?.deviceId ?? null;
-  const readOnly: CodeReadOnlyReason | null = useMemo(() => {
-    if (!ownerId) return null;
-    if (ownerId !== userId) return "other_member";
-    if (!bridge || deviceId === null) return "not_desktop";
-    if (deviceId && sessionDevice !== deviceId) return "other_device";
-    return null;
-  }, [ownerId, sessionDevice, userId, bridge, deviceId]);
-  const live = Boolean(ownerId && bridge && deviceId && readOnly === null);
+  const own = ownerId !== null && ownerId === userId;
+  // The desktop app that runs the session drives it itself; it may not have said its id yet.
+  const holder = own && bridge !== null && deviceId !== null && (deviceId === undefined || deviceId === sessionDevice);
+  const machines = useCodeMachines({ enabled: own && !holder, precise: true });
+  const holderDevice = own && !holder ? machines.online(sessionDevice) : null;
+  const remote = holderDevice !== null;
+  const checking = own && !holder && !machines.loaded;
+  const readOnly: CodeReadOnlyReason | null = !ownerId || holder || remote ? null
+    : own ? "device_offline" : "other_member";
+  const live = Boolean(ownerId && bridge && deviceId && holder);
 
   // The owner's computer: this chat holds the session's recorder while it is open.
   useEffect(() => {
@@ -187,92 +211,129 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     return () => clearInterval(timer);
   }, [live]);
 
-  // The model list and labels, from the CLI on this computer when it has it.
-  const capabilities = useCodeCapabilities(session?.cli ?? null, session?.projectId ?? null);
+  // The model list and labels, from the CLI on this computer when it has it,
+  // else from what the computer that runs the session declared.
+  const ownCapabilities = useCodeCapabilities(session?.cli ?? null, session?.projectId ?? null);
+  const capabilities = ownCapabilities ?? (session ? holderDevice?.capabilities[session.cli] ?? null : null);
 
   const followerLive = Boolean(session && (session.status === "running" || session.status === "waiting_input") &&
     isCodeSessionFresh(session, now));
   const agentLive = live ? runAlive : followerLive;
   const busy = live ? (activity.turnActive && runAlive) || sending : activity.turnActive && followerLive;
 
-  const ensureRunning = useCallback(async (target: CodeSessionRecorder): Promise<boolean> => {
-    if (!bridge) return false;
-    if (target.state().running) return true;
-    // New events must not take a `seq` the server already holds.
-    target.absorb(await client.fetchQuery(codeSessionQuery(client, sessionId)));
-    // Nor continue a turn a past run of the app left open.
-    await target.settle();
-    const { session: stored } = target.state();
-    const result = await bridge.start({
-      sessionId,
-      projectId: stored.projectId,
-      cli: stored.cli,
-      model: stored.model,
-      effort: stored.effort,
-      resumeId: stored.nativeSessionId,
-      nextSeq: target.nextSeq,
-      // The desktop reopens the worktree the session started in.
-      workspace: codeWorkspaceRequest(stored),
-    });
-    if (!result.ok) {
-      setStartProblem({ reason: result.reason, ...(result.message ? { message: result.message } : {}) });
-      return false;
-    }
-    setStartProblem(null);
-    rememberCodeCapabilities(stored.cli, stored.projectId, result.capabilities);
-    target.started();
-    return true;
-  }, [bridge, client, sessionId]);
+  const read = useCallback(() => client.fetchQuery(codeSessionQuery(client, sessionId)), [client, sessionId]);
 
-  const send = useCallback(async (text: string) => {
-    if (!bridge || !recorder || !text.trim()) return false;
+  /**
+   * Sends a command to the computer that runs the session and waits until it
+   * ran it. False, with the reason shown, when it could not.
+   */
+  const command = useCallback(async (input: CodeCommandInput): Promise<boolean> => {
+    try {
+      const sent = await sendCodeCommandApi(sessionId, input);
+      const outcome = await waitForCodeCommandApi(sent.id);
+      if (outcome.status !== "failed") return true;
+      setStartProblem({ reason: outcome.reason ?? "failed" });
+    } catch (error) {
+      setStartProblem(error instanceof CodeDeviceOfflineError
+        ? { reason: "device_offline" } : { reason: "failed", message: errorText(error) });
+    }
+    // The computer may be gone: the conversation says so at once.
+    void client.invalidateQueries({ queryKey: CODE_DEVICES_KEY });
+    return false;
+  }, [client, sessionId]);
+
+  const send = useCallback(async (text: string, files: readonly AttachmentInput[] = [],
+    options: { afterTurn?: boolean } = {}) => {
+    if (!text.trim()) return false;
+    if (remote && session) {
+      setSending(true);
+      setStartProblem(null);
+      const accepted = await command({
+        kind: "send", text, model: session.model, effort: session.effort, permissionMode: session.permissionMode,
+        ...(files.length ? {
+          attachments: files.map(({ storage_path, file_name, mime_type, size_bytes }) => ({
+            storage_path, file_name, mime_type, size_bytes,
+          })),
+        } : {}),
+        ...(options.afterTurn ? { afterTurn: true } : {}),
+      });
+      // Its echo, saved by the other computer, takes over from here.
+      setSending(false);
+      return accepted;
+    }
+    if (!bridge || !recorder) return false;
     setSending(true);
     try {
-      if (!(await ensureRunning(recorder))) {
+      const outcome = await sendToCodeSession(bridge, recorder, read, { text, attachments: files });
+      if (!outcome.ok) {
         setSending(false);
+        setStartProblem({ reason: outcome.reason, ...(outcome.message ? { message: outcome.message } : {}) });
         return false;
       }
-      const { model, effort, permissionMode } = recorder.state().session;
-      const accepted = await bridge.send({ sessionId, text, model, effort, permissionMode });
-      if (!accepted) {
-        setSending(false);
-        setStartProblem({ reason: "failed" });
-      }
-      return accepted;
+      setStartProblem(null);
+      return true;
     } catch (error) {
       setSending(false);
       setStartProblem({ reason: "failed", message: errorText(error) });
       return false;
     }
-  }, [bridge, recorder, sessionId, ensureRunning]);
+  }, [bridge, recorder, read, remote, session, command]);
 
   const interrupt = useCallback(async () => {
+    if (remote) {
+      await command({ kind: "interrupt" });
+      return;
+    }
     if (!recorder || !bridge) return;
     await bridge.interrupt(sessionId);
-  }, [recorder, bridge, sessionId]);
+  }, [recorder, bridge, sessionId, remote, command]);
 
   const respond = useCallback(async (requestId: string, answer: CodeAnswer) => {
+    if (remote) return command({ kind: "respond", requestId, answer });
     if (!bridge || !recorder?.state().running) return false;
     return bridge.respond({ sessionId, requestId, answer });
-  }, [recorder, bridge, sessionId]);
+  }, [recorder, bridge, sessionId, remote, command]);
+
+  /** From another device: saved on the session, which every device shows and the next turn runs with. */
+  const patchRemote = useCallback(async (change: Partial<Pick<CodeSession, "model" | "effort" | "permissionMode">>) => {
+    const key = codeSessionQueryKey(sessionId);
+    client.setQueryData<CodeSessionDetail>(key, (held) => (held ? { ...held, session: { ...held.session, ...change } } : held));
+    try {
+      const saved = await updateCodeSessionApi(sessionId, change);
+      client.setQueryData<CodeSessionDetail>(key, (held) => (held ? { ...held, session: saved } : held));
+    } catch {
+      void client.invalidateQueries({ queryKey: key });
+    }
+  }, [client, sessionId]);
 
   const changeModel = useCallback(async (model: string | null, effort: string | null) => {
+    if (remote && session) {
+      setStartProblem((problem) => (problem?.reason === "invalid_model" ? null : problem));
+      writeCodeModelPreference(session.cli, { model, effort });
+      await patchRemote({ model, effort });
+      return;
+    }
     if (!recorder) return;
     recorder.preview({ model, effort });
     setStartProblem((problem) => (problem?.reason === "invalid_model" ? null : problem));
     // The next conversation with this CLI starts on it.
     writeCodeModelPreference(recorder.state().session.cli, { model, effort });
     await recorder.patch({ model, effort });
-  }, [recorder]);
+  }, [recorder, remote, session, patchRemote]);
 
   const changePermissionMode = useCallback(async (mode: string) => {
-    if (!recorder) return;
-    recorder.preview({ permissionMode: mode });
     // The next conversation starts in it, with whichever CLI.
     const kind = codePermissionModeOf(capabilities, mode)?.kind;
+    if (remote) {
+      if (kind) writeCodePermissionPreference(kind);
+      await patchRemote({ permissionMode: mode });
+      return;
+    }
+    if (!recorder) return;
+    recorder.preview({ permissionMode: mode });
     if (kind) writeCodePermissionPreference(kind);
     await recorder.patch({ permissionMode: mode });
-  }, [recorder, capabilities]);
+  }, [recorder, capabilities, remote, patchRemote]);
 
   const clearStartProblem = useCallback(() => setStartProblem(null), []);
 
@@ -282,6 +343,8 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     loading: query.isPending,
     error: query.error ? errorText(query.error) : null,
     readOnly,
+    remote,
+    checking,
     activity,
     busy,
     agentLive,

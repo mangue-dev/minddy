@@ -2,6 +2,9 @@
 
 import { fetchClientRead } from "./client-read";
 import type { CodeEvent } from "./code-agent/events";
+import type {
+  CodeCommand, CodeCommandInput, CodeCommandResult, CodeCommandState, CodeDevice, CodeHeartbeat,
+} from "./code-agent/remote";
 import type { RunningCodeAgent } from "./code-agent/running-agents";
 import type { CodeWorktreeWork, CodeWorktreeWorkQuery } from "./code-agent/worktree-cleanup";
 import type {
@@ -106,4 +109,82 @@ export async function fetchCodeWorktreeWork(
   if (worktrees.length === 0) return {};
   return (await parseJson<{ work: Record<string, CodeWorktreeWork> }>(
     await send("/api/code-sessions/worktrees", "POST", { worktrees }))).work;
+}
+
+/** The caller's desktop installations online now (MIN-1200). */
+export async function fetchCodeDevices(): Promise<CodeDevice[]> {
+  return (await parseJson<{ devices: CodeDevice[] }>(await fetchClientRead("/api/code-devices"))).devices;
+}
+
+const devicePath = (id: string) => `/api/code-devices/${encodeURIComponent(id)}`;
+
+/** This installation is online, with its ready CLIs and, when they changed, what they declare. */
+export async function sendCodeHeartbeatApi(deviceId: string, heartbeat: CodeHeartbeat): Promise<void> {
+  await parseJson(await fetch(devicePath(deviceId), {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(heartbeat),
+  }));
+}
+
+/** This installation is closing; sent even while the page unloads. */
+export function forgetCodeDeviceApi(deviceId: string): void {
+  void fetch(devicePath(deviceId), { method: "DELETE", keepalive: true }).catch(() => {});
+}
+
+/** Takes the commands other devices sent to the sessions this installation runs. */
+export async function claimCodeCommandsApi(deviceId: string): Promise<CodeCommand[]> {
+  return (await parseJson<{ commands: CodeCommand[] }>(await send(`${devicePath(deviceId)}/commands`, "POST"))).commands;
+}
+
+/** Thrown when the computer that runs the session is offline. */
+export class CodeDeviceOfflineError extends Error {
+  constructor() {
+    super("device_offline");
+  }
+}
+
+/** Sends a command to a session that runs on another computer of the caller. */
+export async function sendCodeCommandApi(sessionId: string, command: CodeCommandInput): Promise<CodeCommandState> {
+  const response = await send(`${sessionPath(sessionId)}/commands`, "POST", command);
+  if (response.status === 409) throw new CodeDeviceOfflineError();
+  return (await parseJson<{ command: CodeCommandState }>(response)).command;
+}
+
+const commandPath = (id: string) => `/api/code-commands/${encodeURIComponent(id)}`;
+
+export async function fetchCodeCommandApi(commandId: string): Promise<CodeCommandState> {
+  return (await parseJson<{ command: CodeCommandState }>(await fetchClientRead(commandPath(commandId)))).command;
+}
+
+/** The report of a command this installation took. */
+export async function finishCodeCommandApi(commandId: string, result: CodeCommandResult): Promise<void> {
+  await parseJson(await send(commandPath(commandId), "PATCH", result));
+}
+
+/** Time between two reads of a command's progress. */
+const COMMAND_POLL_MS = 1_000;
+/** A command taken but not reported by then is treated as running: starting a CLI takes a while. */
+const COMMAND_WAIT_MS = 90_000;
+
+/**
+ * Waits until the computer that runs the session took a command and ran it,
+ * or until it failed. A command nobody takes fails as `device_offline` once
+ * its time is up (`CODE_COMMAND_TTL_MS`). A command still running after
+ * `COMMAND_WAIT_MS` is returned as taken: it will run.
+ */
+export async function waitForCodeCommandApi(commandId: string,
+  { pollMs = COMMAND_POLL_MS, waitMs = COMMAND_WAIT_MS }: { pollMs?: number; waitMs?: number } = {}): Promise<CodeCommandState> {
+  const deadline = Date.now() + waitMs;
+  for (;;) {
+    await new Promise((resolve) => setTimeout(resolve, pollMs));
+    let state: CodeCommandState | null = null;
+    try {
+      state = await fetchCodeCommandApi(commandId);
+    } catch {
+      // A read that failed is tried again on the next round.
+    }
+    if (state && (state.status === "done" || state.status === "failed")) return state;
+    if (Date.now() >= deadline) return state ?? { id: commandId, status: "failed", reason: "failed" };
+  }
 }

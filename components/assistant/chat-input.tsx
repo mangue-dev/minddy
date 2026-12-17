@@ -392,6 +392,13 @@ export interface ChatInputProps {
    */
   hideAttach?: boolean;
   /**
+   * What the file picker offers: Numo's readable types by default, `null` for
+   * any file (a coding agent reads a file from its path, whatever its type).
+   */
+  attachAccept?: string | null;
+  /** A line under "Add files" that states the host's limits. */
+  attachHint?: string;
+  /**
    * Context row placed at the top of the composer, above the text. A render
    * function receives the current uploads so the host can merge every context
    * item into one adaptive row.
@@ -460,7 +467,7 @@ export interface ChatInputProps {
    * (`sendWhileStreaming`): the send button splits, and its menu lists them.
    * The code agent offers "send once it has finished" here.
    */
-  alternateSends?: ReadonlyArray<{ key: string; label: string; onSend: (text: string) => void }>;
+  alternateSends?: ReadonlyArray<{ key: string; label: string; onSend: (text: string, attachments: ResourceInput[]) => void }>;
   /** What the send button does during a response in progress, as its tooltip says; "Send" by default. */
   streamingSendLabel?: string;
   /**
@@ -498,6 +505,8 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       placeholder,
       className,
       hideAttach = false,
+      attachAccept = ACCEPT,
+      attachHint,
       contextSlot,
       contextPlacement = "inside",
       mentionables,
@@ -1945,7 +1954,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                     ref={fileInputRef}
                     type="file"
                     multiple
-                    accept={ACCEPT}
+                    accept={attachAccept ?? undefined}
                     className="hidden"
                     onChange={(e) => {
                       if (e.target.files?.length) uploads.addFiles(e.target.files);
@@ -2002,8 +2011,17 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                               }}
                               className="gap-2"
                             >
-                              <HugeiconsIcon icon={AttachmentIcon} className="size-4 text-muted-foreground" />
-                              {tAttach("addFiles")}
+                              <HugeiconsIcon icon={AttachmentIcon} className="size-4 shrink-0 text-muted-foreground" />
+                              {attachHint ? (
+                                <span className="min-w-0">
+                                  <span className="block truncate">{tAttach("addFiles")}</span>
+                                  <span className="block truncate text-xs text-muted-foreground">
+                                    {attachHint}
+                                  </span>
+                                </span>
+                              ) : (
+                                tAttach("addFiles")
+                              )}
                               <CommandShortcut className="inline-flex items-center gap-0.5 tracking-normal">
                                 <Kbd size="sm">{modKey}</Kbd>
                                 <Kbd size="sm">
@@ -2112,7 +2130,12 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                           </Button>
                         </span>
                       </TooltipTrigger>
-                      <TooltipContent side="top">{tAttach("addFiles")}</TooltipContent>
+                      <TooltipContent side="top">
+                        {tAttach("addFiles")}
+                        {attachHint && (
+                          <span className="block opacity-70">{attachHint}</span>
+                        )}
+                      </TooltipContent>
                     </Tooltip>
                   )}
                 </>
@@ -2191,7 +2214,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                           menu={alternateSends.map((option) => (
                             <DropdownMenuItem
                               key={option.key}
-                              onSelect={() => submitWith((text) => option.onSend(text))}
+                              onSelect={() => submitWith((text, attachments) => option.onSend(text, attachments))}
                             >
                               {option.label}
                             </DropdownMenuItem>

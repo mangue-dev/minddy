@@ -20,6 +20,12 @@ const h = vi.hoisted(() => ({
   bridge: null as null | Record<string, ReturnType<typeof vi.fn>>,
   userId: "owner",
   listener: null as null | ((message: CodeEventMessage) => void),
+  devices: vi.fn(async () => [] as unknown[]),
+  command: vi.fn(),
+  wait: vi.fn(),
+  heartbeat: vi.fn(async () => {}),
+  claim: vi.fn(async () => [] as unknown[]),
+  finish: vi.fn(async () => {}),
 }));
 
 vi.mock("./code-sessions-api", () => ({
@@ -28,6 +34,14 @@ vi.mock("./code-sessions-api", () => ({
   appendCodeEventsApi: h.append,
   updateCodeSessionApi: h.update,
   fetchWorkingCodeSessions: h.working,
+  fetchCodeDevices: h.devices,
+  sendCodeCommandApi: h.command,
+  waitForCodeCommandApi: h.wait,
+  CodeDeviceOfflineError: class extends Error {},
+  sendCodeHeartbeatApi: h.heartbeat,
+  forgetCodeDeviceApi: vi.fn(),
+  claimCodeCommandsApi: h.claim,
+  finishCodeCommandApi: h.finish,
 }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("./desktop/bridge", () => ({ getDesktopBridge: () => h.desktop }));
@@ -75,6 +89,9 @@ beforeEach(() => {
   h.fetch.mockResolvedValue({ session: SESSION, events: saved });
   h.update.mockImplementation(async (_id: string, patch: Partial<CodeSession>) => ({ ...SESSION, ...patch }));
   h.desktop = null;
+  h.devices.mockResolvedValue([]);
+  h.command.mockImplementation(async () => ({ id: "c1", status: "pending", reason: null }));
+  h.wait.mockImplementation(async () => ({ id: "c1", status: "done", reason: null }));
   h.bridge = {
     deviceId: vi.fn(async () => "device-1"),
     capabilities: vi.fn(async () => null),
@@ -185,11 +202,77 @@ describe("useCodeSession", () => {
     expect(h.append).not.toHaveBeenCalled();
   });
 
-  it("reads a session started on another computer without driving it", async () => {
+  it("reads a session whose computer is offline, and says so", async () => {
     h.bridge!.deviceId.mockResolvedValue("device-2");
     await mount();
-    expect(current.readOnly).toBe("other_device");
+    expect(current.readOnly).toBe("device_offline");
+    expect(current.remote).toBe(false);
     expect(h.bridge?.attach).not.toHaveBeenCalled();
+    await act(async () => {
+      expect(await current.send("Hello")).toBe(false);
+    });
+    expect(h.command).not.toHaveBeenCalled();
+  });
+
+  describe("from another device of its owner, while its computer is online", () => {
+    const online = { id: "device-1", clis: ["claude"], seenAt: new Date().toISOString(), capabilities: {
+      claude: { models: [{ id: "opus", label: "Opus", efforts: ["high"] }], defaultModel: "opus", interrupt: true,
+        resume: true, questions: true, approvals: true, subagents: true, workflows: false },
+    } };
+    beforeEach(() => {
+      h.bridge = null;
+      h.devices.mockResolvedValue([online]);
+    });
+    /** The machines are read once the session says whose it is. */
+    const open = async () => {
+      await mount();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    };
+
+    it("drives it through commands, with the session's model and that computer's model list", async () => {
+      await open();
+      expect(current.readOnly).toBeNull();
+      expect(current.remote).toBe(true);
+      expect(current.capabilities?.models.map((model) => model.id)).toEqual(["opus"]);
+      await act(async () => {
+        expect(await current.send("Continue", [], { afterTurn: true })).toBe(true);
+      });
+      expect(h.command).toHaveBeenCalledWith("s1", { kind: "send", text: "Continue", model: "opus", effort: "high",
+        permissionMode: null, afterTurn: true });
+      expect(h.wait).toHaveBeenCalledWith("c1");
+      await act(async () => {
+        await current.interrupt();
+        await current.respond("q1", { kind: "approval", decision: "allow" });
+      });
+      expect(h.command).toHaveBeenCalledWith("s1", { kind: "interrupt" });
+      expect(h.command).toHaveBeenCalledWith("s1", { kind: "respond", requestId: "q1",
+        answer: { kind: "approval", decision: "allow" } });
+    });
+
+    it("shows why a command failed", async () => {
+      h.wait.mockResolvedValue({ id: "c1", status: "failed", reason: "not_running" });
+      await open();
+      await act(async () => {
+        expect(await current.respond("q1", { kind: "approval", decision: "deny" })).toBe(false);
+      });
+      expect(current.startProblem).toEqual({ reason: "not_running" });
+    });
+
+    it("saves a model change on the session, which that computer reads before the next turn", async () => {
+      await open();
+      await act(async () => {
+        await current.changeModel("haiku", "low");
+      });
+      expect(h.update).toHaveBeenCalledWith("s1", { model: "haiku", effort: "low" });
+      expect(current.session?.model).toBe("haiku");
+    });
+
+    it("falls back to reading once that computer goes silent", async () => {
+      h.devices.mockResolvedValue([{ ...online, seenAt: new Date(Date.now() - 10 * 60_000).toISOString() }]);
+      await open();
+      expect(current.remote).toBe(false);
+      expect(current.readOnly).toBe("device_offline");
+    });
   });
 
   it("keeps saving a conversation whose chat is closed, then shows all of it again", async () => {

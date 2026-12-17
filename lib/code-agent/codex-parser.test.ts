@@ -181,6 +181,23 @@ describe("codex translator", () => {
     }
   });
 
+  it("hands over the images a call looked at or returned (MIN-1203)", () => {
+    const translator = new CodexTranslator("/repo/");
+    translator.threadOpened({ thread: { id: "th" } });
+    const view = { type: "imageView", id: "v1", path: "/repo/docs/shot.png" };
+    translator.notification("item/started", { threadId: "th", item: view });
+    expect(ofType(translator.notification("item/completed", { threadId: "th", item: view }), "tool_finished"))
+      .toEqual([expect.objectContaining({ toolId: "v1", foundImages: [{ name: "docs/shot.png", path: "/repo/docs/shot.png" }] })]);
+
+    const mcp = { type: "mcpToolCall", id: "m1", server: "browser", tool: "screenshot", status: "inProgress", arguments: {} };
+    translator.notification("item/started", { threadId: "th", item: mcp });
+    const done = { ...mcp, status: "completed", result: { content: [
+      { type: "text", text: "Captured" }, { type: "image", data: "AAAA", mimeType: "image/png" },
+    ] } };
+    expect(ofType(translator.notification("item/completed", { threadId: "th", item: done }), "tool_finished")[0].foundImages)
+      .toEqual([{ name: "image-1.png", dataUrl: "data:image/png;base64,AAAA" }]);
+  });
+
   it("counts added, deleted and renamed files from their patches", () => {
     const translator = new CodexTranslator("/repo/");
     translator.threadOpened({ thread: { id: "th" } });

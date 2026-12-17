@@ -2,6 +2,7 @@ import { MCP_SERVER_NAME } from "@/lib/mcp-agents";
 import type { CodeAgentCapabilities } from "./capabilities";
 import type { CodeAnswer } from "./desktop";
 import type { CodeEventInput } from "./events";
+import { fileUrlOf, type CodeCliFile } from "./images";
 import { mcpUnavailable, opencodeV2McpConfig, type CodeMcpServer } from "./mcp-server";
 import { asRecord, asString, splitOpenCodeModel } from "./opencode-parser";
 import {
@@ -202,7 +203,8 @@ export class OpenCodeV2Client {
    * Starts a turn, in the permission mode chosen for it. A message sent while
    * a turn runs joins it: OpenCode steers it into the same run.
    */
-  async send(text: string, turn: { model: string | null; effort: string | null; permissionMode?: string | null }): Promise<void> {
+  async send(text: string, turn: { model: string | null; effort: string | null; permissionMode?: string | null },
+    files: readonly CodeCliFile[] = []): Promise<void> {
     const sessionId = this.requireSession();
     const model = splitOpenCodeModel(turn.model);
     if (!this.translator.turnActive) {
@@ -215,7 +217,10 @@ export class OpenCodeV2Client {
         this.emitAll(this.translator.failTurn(problem));
         return;
       }
-      const response = await this.call("POST", `/api/session/${sessionId}/prompt`, { text });
+      // OpenCode reads each file from its URL: an image becomes part of the message, a text file its content.
+      const response = await this.call("POST", `/api/session/${sessionId}/prompt`, {
+        text, ...(files.length ? { files: files.map((file) => ({ uri: fileUrlOf(file.path), name: file.name })) } : {}),
+      });
       if (!ok(response)) this.emitAll(this.translator.failTurn(failure(response, "OpenCode did not take the message")));
     } catch (error) {
       this.emitAll(this.translator.failTurn(`OpenCode did not take the message: ${errorText(error)}`));

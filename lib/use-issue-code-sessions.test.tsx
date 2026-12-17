@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
   list: vi.fn(),
   start: vi.fn(),
   openAssistant: vi.fn(),
+  machine: false,
 }));
 
 vi.mock("./code-sessions-api", () => ({
@@ -20,6 +21,10 @@ vi.mock("./code-sessions-api", () => ({
 vi.mock("./code-agent/start-session", () => ({ startCodeSession: h.start }));
 vi.mock("./auth-context", () => ({ useAuthOptional: () => ({ user: { id: "me" } }) }));
 vi.mock("./code-agent/use-code-desktop", () => ({ useCodeBridge: () => h.bridge }));
+vi.mock("./code-agent/use-code-machines", () => ({
+  useCodeMachines: ({ enabled }: { enabled?: boolean }) => ({ devices: [], available: Boolean(enabled) && h.machine,
+    loaded: true, online: () => null }),
+}));
 vi.mock("./assistant-panel-context", () => ({ useOptionalAssistantPanelActions: () => ({ open: h.openAssistant }) }));
 
 const session = (change: Partial<CodeSession> = {}): CodeSession => ({
@@ -52,6 +57,7 @@ const build = () => act(() => current.build(target));
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  h.machine = false;
   h.list.mockResolvedValue([]);
   h.start.mockResolvedValue({ ok: true, sessionId: "new", session: session({ id: "new" }) });
   h.bridge = {
@@ -81,6 +87,15 @@ describe("useIssueCodeSessions", () => {
     expect(current).toMatchObject({ visible: true, canStart: false });
   });
 
+  it("shows the tab on the web while a computer of the account can run an agent, to say where to start", async () => {
+    h.bridge = null;
+    h.machine = true;
+    await mount();
+    expect(current).toMatchObject({ visible: true, canStart: false, machineAvailable: true });
+    await mount({ canWrite: false });
+    expect(current).toMatchObject({ visible: false, machineAvailable: false });
+  });
+
   it("offers nothing to start to a project reader", async () => {
     await mount({ canWrite: false });
     expect(current).toMatchObject({ visible: false, canStart: false });
@@ -91,7 +106,7 @@ describe("useIssueCodeSessions", () => {
     await build();
     expect(h.start).toHaveBeenCalledWith(h.bridge, {
       projectId: "p1", origin: "issue", issueId: "i1", branch: "min-42-slug", cli: "claude", cliVersion: "2.1",
-      model: null, effort: null, message: "Implement MIN-42.",
+      model: null, effort: null, permissionMode: null, message: "Implement MIN-42.",
     });
     expect(onStarted).toHaveBeenCalledTimes(1);
     // The tab goes back to its list; the assistant opens the chat on the prompt, and on the session it already knows.

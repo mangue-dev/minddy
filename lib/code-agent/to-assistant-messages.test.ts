@@ -374,4 +374,21 @@ describe("codeEventsToAssistantMessages", () => {
     expect(messages.map((m) => m.content)).toEqual(["Let me look.", null, "Done."]);
     expect(new Set(messages.map((m) => m.id)).size).toBe(3);
   });
+
+  it("keeps the files sent with a message, and the previews of the images a text cites", () => {
+    const attachment = { storage_path: "chat/u1/a1", file_name: "shot.png", mime_type: "image/png", size_bytes: 3 };
+    const image = { name: "docs/shot.png", src: "docs/shot.png", preview: "data:image/png;base64,AAAA" };
+    const messages = convert(session(
+      { type: "user_message", text: "Look", attachments: [attachment] },
+      { type: "turn_started", turnId: "t1" },
+      { type: "text_delta", messageId: "m1", delta: "Here: ![shot](docs/shot.png)" },
+      { type: "text", messageId: "m1", text: "Here: ![shot](docs/shot.png)", images: [image] },
+      { type: "text", messageId: "m2", text: "Done." },
+    ));
+    expect(messages[0].metadata.attachments).toEqual([attachment]);
+    const texts = messages.filter((message) => message.role === "assistant");
+    expect(texts.map((message) => message.metadata.citedImages)).toEqual([[image], []]);
+    // The stored text stays what the agent wrote.
+    expect(texts[0].content).toBe("Here: ![shot](docs/shot.png)");
+  });
 });

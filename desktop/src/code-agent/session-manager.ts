@@ -5,10 +5,14 @@ import {
   CODE_AGENT_CLI_LABELS, codePermissionModeOf, isDeclaredCodeModel, type CodeAgentCapabilities, type CodeAgentCli,
 } from "@/lib/code-agent/capabilities";
 import type {
-  CodeAttachResult, CodeEventMessage, CodeRespondInput, CodeSendInput, CodeStartFailure, CodeStartInput, CodeStartResult,
+  CodeAttachResult, CodeEventMessage, CodeRespondInput, CodeSendAttachment, CodeSendInput, CodeStartFailure,
+  CodeStartInput, CodeStartResult,
 } from "@/lib/code-agent/desktop";
 import { codeCliText } from "@/lib/code-agent/cli-message";
-import type { CodeEvent } from "@/lib/code-agent/events";
+import type { CodeEvent, CodeImage } from "@/lib/code-agent/events";
+import {
+  CODE_IMAGES_MAX, codeFilesText, fileNameOf, imageMimeOfPath, imageReferences, localImagePath, namedImagePaths, type CodeCliFile, type CodeFoundImage,
+} from "@/lib/code-agent/images";
 import { mcpUnavailable, type CodeMcpServer } from "@/lib/code-agent/mcp-server";
 import { changedSince, type GitFileStat } from "@/lib/code-agent/git-changes";
 import type { CodeAdapterEvent, CodeAgentAdapter, CodeAgentRun } from "./adapter";
@@ -28,6 +32,15 @@ import type { CodeAdapterEvent, CodeAgentAdapter, CodeAgentRun } from "./adapter
  * first: the finished text that replaces it holds the same words.
  */
 const BUFFER_LIMIT = 5_000;
+/** Previews one event carries: the rest are counted. */
+const IMAGES_MAX = CODE_IMAGES_MAX;
+/** Characters of previews one event carries, well inside a persistence batch. */
+const IMAGES_MAX_CHARS = 600_000;
+/** How long the previews of one event may take before it goes on without them. */
+const IMAGES_TIMEOUT_MS = 10_000;
+
+/** A small copy of an image for the chat, made by the shell; null when it cannot read it. */
+export type CodeImagePreview = { preview: string; width?: number; height?: number } | null;
 
 export interface CodeSessionManagerDeps {
   adapters: Partial<Record<CodeAgentCli, CodeAgentAdapter>>;
@@ -44,6 +57,19 @@ export interface CodeSessionManagerDeps {
   mcp(input: CodeStartInput): Promise<CodeMcpServer | null>;
   /** Delivers events to the main window. */
   deliver(message: CodeEventMessage): void;
+  /**
+   * Where the files the person sends are saved for a session's CLI: `prepare`
+   * makes the folder and returns it, `save` writes a message's files there.
+   */
+  files?: {
+    prepare(sessionId: string): Promise<string>;
+    save(sessionId: string, attachments: readonly CodeSendAttachment[]): Promise<CodeCliFile[]>;
+  };
+  /**
+   * The preview of an image: its bytes as a data URL, or a file the manager
+   * already checked is inside the session's folders.
+   */
+  preview?(source: { dataUrl: string } | { path: string }): Promise<CodeImagePreview>;
   /** The working folder's git state, read at the end of each turn. */
   git?: {
     branch(cwd: string): Promise<string | null>;
@@ -70,6 +96,18 @@ interface LiveSession {
   reportedFiles: boolean;
   /** Uncommitted files as last read, so the fallback reports only what moved. */
   files: Map<string, string>;
+  /** The folder of the files the person sent, which previews may read too. */
+  filesDir: string | null;
+  /** The file each read tool opened, by tool id: an image it read gets its preview. */
+  reads: Map<string, string>;
+  /**
+   * Images outside the worktree that the agent already read or the person
+   * named: the text may cite them, since the CLI has them anyway.
+   */
+  knownImages: Set<string>;
+  /** Events wait their turn behind one whose previews are being made, so the order holds. */
+  queue: Promise<void>;
+  waiting: number;
 }
 
 export class CodeSessionManager {
@@ -124,13 +162,16 @@ export class CodeSessionManager {
     const session: LiveSession = {
       cli: input.cli, cwd, run: null, capabilities, nextSeq: input.nextSeq, buffer: [], running: true,
       turnId: null, closing: false, branch: null, reportedFiles: false, files: new Map(),
+      filesDir: null, reads: new Map(), knownImages: new Set(), queue: Promise.resolve(), waiting: 0,
     };
-    const [mcp, branch, files] = await Promise.all([
+    const [mcp, branch, files, filesDir] = await Promise.all([
       this.deps.mcp(input),
       this.deps.git?.branch(cwd).catch(() => null) ?? null,
       this.deps.git?.uncommitted(cwd).catch(() => []) ?? [],
+      this.deps.files?.prepare(input.sessionId).catch(() => null) ?? null,
     ]);
     session.branch = branch;
+    session.filesDir = filesDir;
     // What the folder already holds is not this session's work.
     session.files = changedSince(new Map(), files).snapshot;
     if (cancelled()) return { ok: false, reason: "failed" };
@@ -142,6 +183,7 @@ export class CodeSessionManager {
         model: input.model,
         effort: input.effort,
         resumeId: input.resumeId,
+        filesDir,
         mcp,
         emit: (event) => this.emit(input.sessionId, session, event),
         ended: () => this.ended(input.sessionId, session),
@@ -168,11 +210,31 @@ export class CodeSessionManager {
     const session = this.sessions.get(input.sessionId);
     if (!session?.running || !session.run) return false;
     if (input.model && !isDeclaredCodeModel(session.capabilities, input.model, input.effort)) return false;
-    this.emit(input.sessionId, session, { type: "user_message", text: input.text });
-    // The conversation keeps the message as written; the CLI reads its mentions named.
+    const attachments = input.attachments ?? [];
+    let files: CodeCliFile[] = [];
+    if (attachments.length) {
+      if (!this.deps.files) return false;
+      try {
+        files = await this.deps.files.save(input.sessionId, attachments);
+      } catch {
+        return false;
+      }
+      if (this.sessions.get(input.sessionId) !== session || !session.run) return false;
+    }
+    for (const file of namedImagePaths(input.text)) session.knownImages.add(canonical(file));
+    // The conversation shows the files from the person's storage, never from this computer.
+    this.emit(input.sessionId, session, {
+      type: "user_message", text: input.text,
+      ...(attachments.length ? { attachments: attachments.map((attachment) => ({
+        storage_path: attachment.storage_path, file_name: attachment.file_name,
+        mime_type: attachment.mime_type, size_bytes: attachment.data.byteLength,
+      })) } : {}),
+    });
+    // The conversation keeps the message as written; the CLI reads its mentions named, and where its files are.
     // Only a mode the CLI declared is switched to; one it merely reported (Codex's own policy) stays as it is.
     const permissionMode = codePermissionModeOf(session.capabilities, input.permissionMode)?.id ?? null;
-    await session.run.send(codeCliText(input.text), { model: input.model, effort: input.effort, permissionMode });
+    await session.run.send(codeCliText(input.text) + codeFilesText(files),
+      { model: input.model, effort: input.effort, permissionMode }, files);
     return true;
   }
 
@@ -234,11 +296,140 @@ export class CodeSessionManager {
     await Promise.all([...new Set([...this.sessions.keys(), ...this.starting.keys()])].map((id) => this.close(id)));
   }
 
+  /**
+   * Numbers an event and delivers it. One that names images waits for their
+   * previews, and the events after it wait their turn behind it.
+   */
   private emit(sessionId: string, session: LiveSession, event: CodeAdapterEvent): void {
+    const current = this.sessions.get(sessionId);
+    if (current && current !== session) return;
+    const at = event.at ?? (this.deps.now?.() ?? new Date()).toISOString();
+    if (event.type === "tool_started" && event.tool.kind === "read" && event.tool.path) {
+      session.reads.set(event.toolId, event.tool.path);
+    }
+    const found = this.imagesOf(session, event);
+    if (!found && session.waiting === 0) {
+      this.stamp(sessionId, session, { ...event, at });
+      return;
+    }
+    this.later(session, async () => {
+      let ready: CodeAdapterEvent = event;
+      if (found) {
+        ready = await withTimeout(this.withPreviews(session, event, found), IMAGES_TIMEOUT_MS).catch(() => null)
+          ?? withoutFound(event);
+      }
+      this.stamp(sessionId, session, { ...ready, at });
+    });
+  }
+
+  /** Runs after every event already waiting, in order. */
+  private later(session: LiveSession, task: () => void | Promise<void>): void {
+    session.waiting += 1;
+    session.queue = session.queue.then(task).catch(() => {}).finally(() => {
+      session.waiting -= 1;
+    });
+  }
+
+  /**
+   * The images an event names: what a tool returned or read, what a text
+   * cites. Null when there is nothing to preview, so the event goes at once.
+   */
+  private imagesOf(session: LiveSession, event: CodeAdapterEvent): CodeFoundImage[] | null {
+    if (!this.deps.preview) return null;
+    if (event.type === "tool_finished") {
+      const read = session.reads.get(event.toolId);
+      session.reads.delete(event.toolId);
+      if (event.ok && read && imageMimeOfPath(read)) session.knownImages.add(canonical(path.resolve(session.cwd, read)));
+      if (event.foundImages?.length) return event.foundImages;
+      // A CLI that read an image without returning it (Codex's `view_image`) shows the file it opened.
+      return event.ok && read && imageMimeOfPath(read) ? [{ name: read, path: read }] : null;
+    }
+    if (event.type === "text") {
+      const found = imageReferences(event.text).flatMap((src): CodeFoundImage[] => {
+        const path = localImagePath(src);
+        return path && imageMimeOfPath(path) ? [{ name: src, path }] : [];
+      });
+      return found.length ? found : null;
+    }
+    return null;
+  }
+
+  /** The event with the previews of its images, and the count of those past the limit. */
+  private async withPreviews(session: LiveSession, event: CodeAdapterEvent,
+    found: CodeFoundImage[]): Promise<CodeAdapterEvent> {
+    const preview = this.deps.preview;
+    const made = await Promise.all(found.slice(0, IMAGES_MAX * 2).map(async (image): Promise<CodeImage | null> => {
+      try {
+        let result: CodeImagePreview = null;
+        let name = image.name;
+        if (image.dataUrl) {
+          result = await preview!({ dataUrl: image.dataUrl });
+          const inside = image.name.startsWith("/") || /^[a-z]:[\\/]/i.test(image.name)
+            ? this.inside(session, image.name) : null;
+          name = inside ? inside.name : image.name.startsWith("/") ? fileNameOf(image.name) : image.name;
+        } else if (image.path) {
+          const inside = this.inside(session, image.path) ?? this.known(session, image.path);
+          if (!inside) return null;
+          result = await preview!({ path: inside.path });
+          name = inside.name;
+        }
+        if (!result) return null;
+        return {
+          name: name.slice(0, 500) || "image",
+          ...(event.type === "text" ? { src: image.name.slice(0, 2_000) } : {}),
+          preview: result.preview,
+          ...(result.width ? { width: result.width } : {}),
+          ...(result.height ? { height: result.height } : {}),
+        };
+      } catch {
+        return null;
+      }
+    }));
+    const images: CodeImage[] = [];
+    let chars = 0;
+    for (const image of made) {
+      if (!image || images.length >= IMAGES_MAX || chars + image.preview.length > IMAGES_MAX_CHARS) continue;
+      images.push(image);
+      chars += image.preview.length;
+    }
+    const more = made.filter(Boolean).length - images.length + Math.max(0, found.length - IMAGES_MAX * 2);
+    const base = withoutFound(event);
+    return images.length || more > 0
+      ? { ...base, ...(images.length ? { images } : {}), ...(more > 0 ? { moreImages: more } : {}) } as CodeAdapterEvent
+      : base;
+  }
+
+  /**
+   * A file inside the session's worktree or its sent files, as an absolute
+   * path and the name the chat shows; null for anything outside them.
+   */
+  private inside(session: LiveSession, file: string): { path: string; name: string } | null {
+    const roots = [session.cwd, ...(session.filesDir ? [session.filesDir] : [])];
+    const absolute = path.isAbsolute(file) ? file : path.resolve(session.cwd, file);
+    const real = canonical(absolute);
+    for (const root of roots) {
+      const base = canonical(root);
+      const relative = path.relative(base, real);
+      if (relative && !relative.startsWith("..") && !path.isAbsolute(relative)) {
+        // A file sent by the person reads under its own name, not the folder it was saved in.
+        return { path: real, name: root === session.filesDir ? fileNameOf(real) : relative.split(path.sep).join("/") };
+      }
+    }
+    return null;
+  }
+
+  /** An image outside the worktree the session already has, under its file name alone. */
+  private known(session: LiveSession, file: string): { path: string; name: string } | null {
+    if (!path.isAbsolute(file)) return null;
+    const real = canonical(file);
+    return session.knownImages.has(real) ? { path: real, name: fileNameOf(real) } : null;
+  }
+
+  private stamp(sessionId: string, session: LiveSession, event: CodeAdapterEvent): void {
     // The last words of a CLI that another one already replaced would take its numbers.
     const current = this.sessions.get(sessionId);
     if (current && current !== session) return;
-    const numbered = { ...event, at: event.at ?? (this.deps.now?.() ?? new Date()).toISOString(),
+    const numbered = { ...withoutFound(event), at: event.at ?? (this.deps.now?.() ?? new Date()).toISOString(),
       seq: session.nextSeq++ } as CodeEvent;
     if (numbered.type === "text") {
       session.buffer = session.buffer.filter((held) => held.type !== "text_delta" || held.messageId !== numbered.messageId);
@@ -285,10 +476,16 @@ export class CodeSessionManager {
   }
 
   private ended(sessionId: string, session: LiveSession): void {
+    // After the events still waiting for their previews: the end comes last.
+    if (session.waiting > 0) this.later(session, () => this.end(sessionId, session));
+    else this.end(sessionId, session);
+  }
+
+  private end(sessionId: string, session: LiveSession): void {
     if (!session.running) return;
     // A turn the CLI could not close itself must not read as running forever.
     if (session.turnId !== null) {
-      this.emit(sessionId, session, {
+      this.stamp(sessionId, session, {
         type: "turn_finished", turnId: session.turnId,
         ...(session.closing ? { reason: "interrupted" }
           : { reason: "error", error: `${CODE_AGENT_CLI_LABELS[session.cli]} stopped before the turn finished.` }),
@@ -297,6 +494,26 @@ export class CodeSessionManager {
     session.running = false;
     this.deps.deliver({ sessionId, events: [], ended: true });
   }
+}
+
+/** An event without the images an adapter found, which never leave the desktop. */
+function withoutFound(event: CodeAdapterEvent): CodeAdapterEvent {
+  if (event.type !== "tool_finished" || !("foundImages" in event)) return event;
+  const { foundImages: _found, ...rest } = event;
+  return rest as CodeAdapterEvent;
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("timeout")), ms);
+    promise.then((value) => {
+      clearTimeout(timer);
+      resolve(value);
+    }, (error: unknown) => {
+      clearTimeout(timer);
+      reject(error instanceof Error ? error : new Error(String(error)));
+    });
+  });
 }
 
 function messageOf(error: unknown): string | undefined {

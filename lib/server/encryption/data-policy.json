@@ -5032,5 +5032,56 @@
         "created_at"
       ]
     }
+  },
+  "code_devices": {
+    "scope": {
+      "kind": "user",
+      "column": "user_id"
+    },
+    "encrypted": [],
+    "clear": {
+      "operational_configuration": [
+        "capabilities",
+        "clis"
+      ],
+      "routing_identity": [
+        "id",
+        "user_id"
+      ],
+      "timestamp": [
+        "created_at",
+        "seen_at"
+      ]
+    }
+  },
+  "code_session_commands": {
+    "scope": {
+      "ancestors": [
+        "code_sessions:session_id"
+      ]
+    },
+    "encrypted": [
+      "payload"
+    ],
+    "clear": {
+      "bounded_metadata": [
+        "reason",
+        "status"
+      ],
+      "operational_configuration": [
+        "kind"
+      ],
+      "routing_identity": [
+        "device_id",
+        "id",
+        "session_id",
+        "user_id"
+      ],
+      "timestamp": [
+        "created_at",
+        "finished_at",
+        "taken_at"
+      ]
+    }
   }
 }

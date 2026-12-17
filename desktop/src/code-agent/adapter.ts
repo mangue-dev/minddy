@@ -1,6 +1,7 @@
 import type { CodeAgentCapabilities, CodeAgentCli } from "@/lib/code-agent/capabilities";
 import type { CodeAnswer } from "@/lib/code-agent/desktop";
 import type { CodeEventInput } from "@/lib/code-agent/events";
+import type { CodeCliFile } from "@/lib/code-agent/images";
 import type { CodeMcpServer } from "@/lib/code-agent/mcp-server";
 
 /**
@@ -31,6 +32,8 @@ export interface CodeAdapterStartOptions extends CodeModelOptions {
   cwd: string;
   /** The CLI's own session to continue. */
   resumeId: string | null;
+  /** The folder the files the person sends are saved in, which the CLI may read. */
+  filesDir: string | null;
   /** minddy's MCP server, given to this session only; null when it is out of reach. */
   mcp: CodeMcpServer | null;
   emit(event: CodeAdapterEvent): void;
@@ -39,8 +42,12 @@ export interface CodeAdapterStartOptions extends CodeModelOptions {
 }
 
 export interface CodeAgentRun {
-  /** Starts a turn with the person's message, in the model, effort and permission mode chosen for it. */
-  send(text: string, options: CodeTurnOptions): Promise<void>;
+  /**
+   * Starts a turn with the person's message, in the model, effort and
+   * permission mode chosen for it. `text` already lists the files; the run
+   * also hands them over in the form its CLI takes, when it takes one.
+   */
+  send(text: string, options: CodeTurnOptions, files: readonly CodeCliFile[]): Promise<void>;
   /** Stops the running turn, keeping the session. */
   interrupt(): Promise<void>;
   /** Hands the person's answer to a question or an approval back to the CLI, as is. */

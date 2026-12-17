@@ -9,6 +9,11 @@ import { useMyCodeSessions, type MyCodeSessionsState } from "./use-my-code-sessi
 
 const h = vi.hoisted(() => ({
   bridge: null as null | object, list: vi.fn(), issueList: vi.fn(), start: vi.fn(), projects: [] as object[],
+  machine: false,
+}));
+vi.mock("./code-agent/use-code-machines", () => ({
+  useCodeMachines: ({ enabled }: { enabled?: boolean }) => ({ devices: [], available: Boolean(enabled) && h.machine,
+    loaded: true, online: () => null }),
 }));
 vi.mock("./code-sessions-api", () => ({
   fetchMyCodeSessions: h.list, fetchIssueCodeSessions: h.issueList, codeSessionQueryKey: (id: string) => ["code-session", id],
@@ -37,6 +42,7 @@ async function mount() {
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   h.bridge = null;
+  h.machine = false;
   h.projects = [{ id: "p1", role: "owner" }, { id: "p2", role: "reader" }];
   h.list.mockReset().mockResolvedValue([]);
   h.issueList.mockReset().mockResolvedValue([]);
@@ -54,6 +60,12 @@ describe("useMyCodeSessions", () => {
     expect(current).toMatchObject({ visible: false, canStart: false, view: { kind: "new" } });
     await act(async () => current.setView({ kind: "chat", sessionId: "8b1e04aa" }));
     expect(current).toMatchObject({ visible: true, listed: false });
+  });
+
+  it("shows on the web while a computer of the account can run an agent, with nothing to start here", async () => {
+    h.machine = true;
+    await mount();
+    expect(current).toMatchObject({ visible: true, canStart: false, machineAvailable: true });
   });
 
   it("opens on the latest conversation on the web", async () => {

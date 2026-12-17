@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { RowsSkeleton } from "@/components/loading-skeletons";
+import { useAuthOptional } from "@/lib/auth-context";
 import type { IssueCodeSessionsState } from "@/lib/use-issue-code-sessions";
 import { CodeErrorMessage } from "./code-messages";
 import { CodeNewSession, CodeStartingSession } from "./code-new-session";
@@ -15,8 +16,9 @@ const PANEL_COLUMN = "px-6";
  * The issue panel's Code tab (MIN-1132): the conversations of every member on
  * the issue and on the pull requests linked to it, over the composer of a new
  * one, which stays at the bottom. A conversation opens in the assistant's
- * Code mode, the one sent from here included. Writing needs the desktop app;
- * elsewhere the tab only lists.
+ * Code mode, the one sent from here included. Starting one needs the desktop
+ * app; elsewhere the tab lists them, and says whether the viewer's own can be
+ * driven from here: they can while their computer is on (MIN-1200).
  */
 export default function IssueCodeSessions({ state, projectId, issueId, branch, onBuildStarted }: {
   state: IssueCodeSessionsState;
@@ -29,6 +31,7 @@ export default function IssueCodeSessions({ state, projectId, issueId, branch, o
 }) {
   const t = useTranslations("CodeAgent");
   const tAssistant = useTranslations("Assistant");
+  const userId = useAuthOptional()?.user?.id ?? null;
   const { view, setView, sessions, canStart, openSession } = state;
   // A fresh composer after each conversation it started.
   const [round, setRound] = useState(0);
@@ -56,7 +59,16 @@ export default function IssueCodeSessions({ state, projectId, issueId, branch, o
     <RowsSkeleton rows={2} leading="avatar-sm" secondLine className={`${PANEL_COLUMN} gap-3 py-1`} />
   );
 
-  if (!canStart) return <div className="min-h-0 flex-1 overflow-y-auto">{list()}</div>;
+  if (!canStart) {
+    const hasOwn = sessions?.some((session) => session.owner.id === userId) ?? false;
+    const hint = state.machineAvailable ? t("startOnDesktopHint") : hasOwn ? t("noMachineHint") : null;
+    return (
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {list()}
+        {hint ? <p className={`${PANEL_COLUMN} py-3 text-sm text-muted-foreground`}>{hint}</p> : null}
+      </div>
+    );
+  }
 
   const build = view.kind === "new" && view.build;
   return (

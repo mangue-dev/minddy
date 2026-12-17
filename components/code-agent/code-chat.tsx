@@ -20,9 +20,10 @@ import { matchAskUserAnswers } from "@/lib/ask-user";
 import { assistantMessageReasoning } from "@/lib/assistant-reasoning";
 import { answersAskUser, buildAssistantBlocks, copyableMessageIds } from "@/lib/assistant-turns";
 import type { AssistantMessage } from "@/lib/assistant-types";
+import type { AttachmentInput } from "@/lib/types";
 import { CODE_AGENT_CLI_LABELS, codeModelLabel } from "@/lib/code-agent/capabilities";
 import { buildCreatePullRequestPrompt } from "@/lib/code-agent/create-pull-request";
-import type { CodeEvent } from "@/lib/code-agent/events";
+import type { CodeEvent, CodeImage } from "@/lib/code-agent/events";
 import { showCodeSession } from "@/lib/code-agent/code-activity";
 import { useNumoMentionables } from "@/lib/use-numo-mentionables";
 import { MentionLinksProvider } from "@/components/mention-links";
@@ -30,6 +31,7 @@ import {
   queueCodeMessage, queuedCodeMessages, subscribeCodeQueue, unqueueCodeMessage, type QueuedCodeMessage,
 } from "@/lib/code-agent/message-queue";
 import { codePendingMessage, type CodePendingMessage } from "@/lib/code-agent/pending-message";
+import { codeMessageFiles } from "@/lib/code-agent/send-files";
 import { codeOpenCallIds, codeTurnsByUserMessage } from "@/lib/code-agent/session-state";
 import {
   codeEventsToAssistantMessages, codeTurnSummaries, CODE_APPROVAL_TOOL,
@@ -46,7 +48,7 @@ import { cn } from "@/lib/utils";
 import { AppIcon } from "@/components/icon";
 import { CodeApprovalCard } from "./code-approval-card";
 import { CodeFileChanges } from "./code-file-changes";
-import { CODE_COLUMN, CodeComposerBar, CodeProjectChip, pendingUserMessage } from "./code-composer";
+import { CODE_COLUMN, CodeComposerBar, CodeProjectChip, pendingUserMessage, useCodeAttachProps } from "./code-composer";
 import { CodeErrorMessage, isCodeError } from "./code-messages";
 import { CodeModelPicker } from "./code-model-picker";
 import { CodeStartProblem } from "./code-start-problem";
@@ -116,7 +118,11 @@ function codeThreadOf(messages: readonly AssistantMessage[], events: readonly Co
     if (linked) for (const [callId, view] of Object.entries(linked)) subagents.set(callId, view);
   }
   const subagentTimes = new Map<string, { startedAt: string; endedAt: string | null }>();
+  const images = new Map<string, { images: readonly CodeImage[]; more: number }>();
   for (const event of events) {
+    if (event.type === "tool_finished" && (event.images?.length || event.moreImages)) {
+      images.set(event.toolId, { images: event.images ?? [], more: event.moreImages ?? 0 });
+    }
     if (event.type === "subagent_started" && !subagentTimes.has(event.subagentId)) {
       subagentTimes.set(event.subagentId, { startedAt: event.at, endedAt: null });
     } else if (event.type === "subagent_finished") {
@@ -124,7 +130,7 @@ function codeThreadOf(messages: readonly AssistantMessage[], events: readonly Co
       if (times) times.endedAt = event.at;
     }
   }
-  return { results, subagents, subagentTimes };
+  return { results, subagents, subagentTimes, images };
 }
 
 /** The files the turns of one exchange changed, the latest change of a path winning. */
@@ -164,6 +170,7 @@ export function CodeChat({ sessionId, issueIdentifier, pendingMessage = null, he
 }) {
   const t = useTranslations("CodeAgent");
   const tAgent = useTranslations("Agent");
+  const attachProps = useCodeAttachProps();
   const { projects } = useProjects();
   const controller = useCodeSession(sessionId);
   // On screen, its turns end seen: Numo's launcher and the Code tab stay quiet.
@@ -244,18 +251,20 @@ export function CodeChat({ sessionId, issueIdentifier, pendingMessage = null, he
 
   const queued = useSyncExternalStore(subscribeCodeQueue, () => queuedCodeMessages(sessionId), () => NO_QUEUE);
 
-  const send = useCallback((text: string) => {
+  const send = useCallback((text: string, attachments: readonly AttachmentInput[] = [],
+    options: { afterTurn?: boolean } = {}) => {
     if (!text.trim()) return;
     // The CLI cannot take a message mid-turn: the turn stops, and the message goes first once it has.
-    if (working && capabilities?.steer !== true) {
-      queueCodeMessage(sessionId, text, { first: true });
+    // From another device, the computer that runs it does this with its own queue.
+    if (working && capabilities?.steer !== true && !controller.remote) {
+      queueCodeMessage(sessionId, text, { first: true, attachments });
       void controller.interrupt();
       return;
     }
-    const sent = codePendingMessage(text);
+    const sent = codePendingMessage(text, new Date(), attachments);
     rememberSent(sessionId, echoed, sent.at);
     setPending({ ...sent, echoed });
-    void controller.send(text).then((sent) => {
+    void controller.send(text, attachments, options).then((sent) => {
       if (sent) return;
       setPending(null);
       chatInputRef.current?.fill(text);
@@ -263,11 +272,12 @@ export function CodeChat({ sessionId, issueIdentifier, pendingMessage = null, he
   }, [controller, echoed, sessionId, working, capabilities]);
 
   /** Holds a message until the running turn ends; with no turn running, sends it. */
-  const sendLater = useCallback((text: string) => {
+  const sendLater = useCallback((text: string, attachments: readonly AttachmentInput[] = []) => {
     if (!text.trim()) return;
-    if (working) queueCodeMessage(sessionId, text);
-    else send(text);
-  }, [working, sessionId, send]);
+    if (working && controller.remote) send(text, attachments, { afterTurn: true });
+    else if (working) queueCodeMessage(sessionId, text, { attachments });
+    else send(text, attachments);
+  }, [working, sessionId, send, controller.remote]);
 
   // The issue named to the agent that opens the pull request, read when the opener did not give it.
   const issueId = issueIdentifier === undefined ? session?.issueId ?? null : null;
@@ -439,11 +449,9 @@ export function CodeChat({ sessionId, issueIdentifier, pendingMessage = null, he
 
   const readOnlyNotice = readOnly === "other_member"
     ? t("readOnlyOtherMember", { name: session.owner.name })
-    : readOnly === "other_device"
-      ? t("readOnlyOtherDevice")
-      : readOnly === "not_desktop"
-        ? t("readOnlyNotDesktop")
-        : null;
+    : readOnly === "device_offline"
+      ? t("readOnlyDeviceOffline")
+      : null;
 
   // Work to propose, on the computer that runs the conversation.
   const pullRequestButton = canCreatePullRequest && readOnly === null ? (
@@ -480,8 +488,8 @@ export function CodeChat({ sessionId, issueIdentifier, pendingMessage = null, he
         </CodeThreadProvider>
 
         <div data-keyboard-dock className={cn(CODE_COLUMN, "flex shrink-0 flex-col gap-2 pb-4")}>
-          {readOnlyNotice ? (
-            <p className="rounded-lg bg-surface-sunken px-3 py-2 text-sm text-muted-foreground">{readOnlyNotice}</p>
+          {controller.checking ? null : readOnlyNotice ? (
+            <p role="status" className="rounded-lg bg-surface-sunken px-3 py-2 text-sm text-muted-foreground">{readOnlyNotice}</p>
           ) : (
             <>
               {startProblem ? (
@@ -490,6 +498,7 @@ export function CodeChat({ sessionId, issueIdentifier, pendingMessage = null, he
                   message={startProblem.message}
                   cli={session.cli}
                   projectId={session.projectId}
+                  remote={controller.remote}
                   onFixed={controller.clearStartProblem}
                 />
               ) : null}
@@ -514,6 +523,11 @@ export function CodeChat({ sessionId, issueIdentifier, pendingMessage = null, he
                       <li key={message.id} className="flex min-w-0 items-center gap-2 rounded-lg bg-surface-sunken py-1 pr-1 pl-3 text-sm">
                         <span className="shrink-0 text-xs text-muted-foreground">{t("queuedLabel")}</span>
                         <span className="min-w-0 flex-1 truncate">{message.text}</span>
+                        {message.attachments?.length ? (
+                          <span className="shrink-0 text-xs text-muted-foreground">
+                            {t("queuedFiles", { count: message.attachments.length })}
+                          </span>
+                        ) : null}
                         <Button
                           type="button"
                           size="icon-sm"
@@ -531,17 +545,20 @@ export function CodeChat({ sessionId, issueIdentifier, pendingMessage = null, he
                   ref={chatInputRef}
                   className="px-0 py-0 pb-0"
                   placeholder={t("composerPlaceholder", { cli: cliName })}
-                  onSend={(text) => send(text)}
+                  onSend={(text, resources) => send(text, codeMessageFiles(resources))}
+                  {...attachProps}
                   mentionables={mentions.mentionables}
                   onMentionQuery={mentions.onMentionQuery}
                   onAbort={capabilities?.interrupt === false ? undefined : () => void controller.interrupt()}
                   isStreaming={working}
                   // Typed during a turn, a message goes into it, or waits for its end from the menu.
                   sendWhileStreaming
-                  alternateSends={[{ key: "queue", label: t("sendWhenDone"), onSend: sendLater }]}
+                  alternateSends={[{
+                    key: "queue", label: t("sendWhenDone"),
+                    onSend: (text, resources) => sendLater(text, codeMessageFiles(resources)),
+                  }]}
                 streamingSendLabel={capabilities?.steer === true ? t("sendSteer") : t("sendInterrupt")}
                   beam={working}
-                  hideAttach
                 />
               </div>
             </>

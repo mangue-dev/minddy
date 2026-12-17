@@ -154,6 +154,13 @@ export const RETENTION_DAYS = {
    * their events.
    */
   archivedCodeSessions: TRASH_RETENTION_DAYS,
+  /**
+   * Commands another device sent to a code agent session (MIN-1200): run or
+   * expired within a minute, kept a day so their sender can read the outcome.
+   */
+  codeSessionCommands: 1,
+  /** Desktop installations silent this long: the app was removed, or the account left that computer. */
+  silentCodeDevices: 30,
 } as const;
 
 const DAY_MS = 86_400_000;
@@ -362,6 +369,20 @@ async function purgeArchivedCodeSessions(service: Service, now: Date) {
   );
 }
 
+async function purgeCodeSessionCommands(service: Service, now: Date) {
+  return counted(
+    await service.from("code_session_commands").delete({ count: "exact" })
+      .lt("created_at", cutoff(RETENTION_DAYS.codeSessionCommands, now))
+  );
+}
+
+async function purgeSilentCodeDevices(service: Service, now: Date) {
+  return counted(
+    await service.from("code_devices").delete({ count: "exact" })
+      .lt("seen_at", cutoff(RETENTION_DAYS.silentCodeDevices, now))
+  );
+}
+
 /**
  * The tables in the trash, and the type that corresponds to them.
  *
@@ -488,6 +509,8 @@ export async function runRetentionSweep(now: Date = new Date()): Promise<Retenti
     ),
     await step("trash", () => purgeTrash(service, now)),
     await step("archived_code_sessions", () => purgeArchivedCodeSessions(service, now)),
+    await step("code_session_commands", () => purgeCodeSessionCommands(service, now)),
+    await step("silent_code_devices", () => purgeSilentCodeDevices(service, now)),
     await step("numo_journal_entries", () => purgeJournalEntries(service, {
       closedBefore: cutoff(RETENTION_DAYS.closedJournalEntries, now),
       unseenClosedBefore: cutoff(RETENTION_DAYS.unseenClosedJournalEntries, now),

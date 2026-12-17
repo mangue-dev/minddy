@@ -1,5 +1,6 @@
 import type { CodeAgentCapabilities, CodeAgentPermissionMode } from "./capabilities";
 import type { CodeEventInput, CodeTool } from "./events";
+import { asImageDataUrl, imageDataUrl, imageNameOf, type CodeFoundImage } from "./images";
 
 /**
  * Translates what `codex app-server` reports (codex-cli 0.178, JSON-RPC
@@ -480,7 +481,37 @@ export class CodexTranslator {
         break;
     }
     const { output: kept, truncated } = cut(output, OUTPUT_MAX);
-    return { type: "tool_finished", toolId, ok, ...(kept ? { output: kept } : {}), ...(truncated ? { truncated } : {}) };
+    const foundImages = this.resultImages(item);
+    return {
+      type: "tool_finished", toolId, ok, ...(kept ? { output: kept } : {}), ...(truncated ? { truncated } : {}),
+      ...(foundImages.length ? { foundImages } : {}),
+    };
+  }
+
+  /**
+   * The images a call read or returned: the file `view_image` looked at, the
+   * `image` blocks of an MCP result, a dynamic tool's `inputImage` items.
+   */
+  private resultImages(item: Json): CodeFoundImage[] {
+    if (item.type === "imageView") {
+      const path = str(item.path);
+      return path ? [{ name: this.rel(path).slice(0, 500), path }] : [];
+    }
+    const urls: string[] = [];
+    if (item.type === "mcpToolCall") {
+      for (const part of list(obj(item.result).content)) {
+        const url = part.type === "image" ? imageDataUrl(part.mimeType, part.data) : null;
+        if (url) urls.push(url);
+      }
+    } else if (item.type === "dynamicToolCall") {
+      for (const part of list(item.contentItems)) {
+        const url = part.type === "inputImage" ? asImageDataUrl(part.imageUrl) : null;
+        if (url) urls.push(url);
+      }
+    }
+    return urls.map((dataUrl, index) => ({
+      name: imageNameOf(/^data:([^;]+);/.exec(dataUrl)?.[1] ?? "", index), dataUrl,
+    }));
   }
 
   private fileChanges(item: Json): CodeEventInput[] {

@@ -1,6 +1,7 @@
 import type { CodeAgentCapabilities } from "./capabilities";
 import type { CodeAnswer } from "./desktop";
 import type { CodeEventInput } from "./events";
+import { fileUrlOf, type CodeCliFile } from "./images";
 import { mcpUnavailable, opencodeMcpServer, type CodeMcpServer } from "./mcp-server";
 import {
   asRecord, asString, opencodeCapabilities, OpenCodeTranslator, splitOpenCodeModel, type OpenCodeAskedQuestion,
@@ -165,9 +166,15 @@ export class OpenCodeClient {
   }
 
   /** Starts a turn. A message sent while a turn runs joins it: OpenCode queues it in the same run. */
-  async send(text: string, turn: { model: string | null; effort: string | null }): Promise<void> {
+  async send(text: string, turn: { model: string | null; effort: string | null },
+    files: readonly CodeCliFile[] = []): Promise<void> {
     const sessionId = this.requireSession();
-    const body: Record<string, unknown> = { parts: [{ type: "text", text }] };
+    // OpenCode reads each file from its URL: an image becomes part of the message, a text file its content.
+    const body: Record<string, unknown> = { parts: [
+      { type: "text", text },
+      ...files.map((file) => ({ type: "file", mime: file.mime || "application/octet-stream", filename: file.name,
+        url: fileUrlOf(file.path) })),
+    ] };
     const model = splitOpenCodeModel(turn.model);
     if (model) body.model = model;
     if (turn.effort) body.variant = turn.effort;

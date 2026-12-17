@@ -8,7 +8,7 @@ import { Folder01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { EmptyScene } from "@/components/empty-scene";
 import { CODE_AGENT_CLI_LABELS, type CodeAgentCli } from "@/lib/code-agent/capabilities";
-import type { CodeStartFailure } from "@/lib/code-agent/desktop";
+import type { CodeCommandFailure } from "@/lib/code-agent/remote";
 import { useCodeRepo } from "@/lib/code-agent/use-code-desktop";
 import { SETTINGS_SECTION_PARAM, SETTINGS_SECTIONS } from "@/lib/settings-sections";
 
@@ -61,19 +61,24 @@ export function CodeRepoMissing({ projectId, onFixed, className }: {
  * it (MIN-1132): a missing or signed-out CLI opens its settings, a project
  * without a repository folder on this computer offers to choose one (a new
  * conversation shows `CodeRepoMissing` instead). A CLI or git error is shown
- * in its own words.
+ * in its own words. From another device (`remote`, MIN-1200), the fix is on
+ * the computer that runs the session: the text says so and offers nothing to
+ * click here.
  */
 export function CodeStartProblem({
   reason,
   message,
   cli,
   projectId,
+  remote = false,
   onFixed,
 }: {
-  reason: CodeStartFailure | "signed_out";
+  reason: CodeCommandFailure | "signed_out";
   message?: string;
   cli: CodeAgentCli;
   projectId: string;
+  /** Driven from another device: what failed is on the computer that runs the session. */
+  remote?: boolean;
   /** The folder was chosen: the next message can start the CLI. */
   onFixed?: () => void;
 }) {
@@ -83,9 +88,11 @@ export function CodeStartProblem({
   const name = CODE_AGENT_CLI_LABELS[cli];
 
   const text = {
-    no_repo: t("repoMissing"),
-    cli_missing: t("cliMissing", { cli: name }),
-    signed_out: t("cliSignedOut", { cli: name }),
+    no_repo: remote ? t("remoteRepoMissing") : t("repoMissing"),
+    cli_missing: remote ? t("remoteCliMissing", { cli: name }) : t("cliMissing", { cli: name }),
+    signed_out: remote ? t("remoteCliMissing", { cli: name }) : t("cliSignedOut", { cli: name }),
+    device_offline: t("remoteDeviceOffline"),
+    not_running: t("remoteNotRunning", { cli: name }),
     unsupported: t("cliUnsupported", { cli: name }),
     invalid_model: t("modelUnavailable", { cli: name }),
     failed: t("startFailed", { cli: name }),
@@ -93,7 +100,7 @@ export function CodeStartProblem({
     fork: t("worktreeFork"),
   }[reason];
 
-  const action = reason === "no_repo" ? (
+  const action = remote ? null : reason === "no_repo" ? (
     <Button type="button" variant="outline" size="sm" disabled={choosing} onClick={() => void pick()}>
       {tSettings("codeRepoChoose")}
     </Button>

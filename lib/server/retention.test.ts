@@ -53,6 +53,8 @@ describe("RETENTION_DAYS", () => {
     ["staleOpenJournalEntries", 180, "Numo's journal: entries left open, 180 days"],
     ["numoWakes", 30, "background wakes: 30 days"],
     ["finishedNumoWatches", 90, "Numo's reminders: 90 days after they fire, are cancelled or expire"],
+    ["codeSessionCommands", 1, "commands sent to a code agent from another device: 1 day"],
+    ["silentCodeDevices", 30, "desktop installations silent for 30 days"],
   ] as const)("%s has %i days of retention — %s", (key, days, _promise) => {
     expect(RETENTION_DAYS[key]).toBe(days);
   });

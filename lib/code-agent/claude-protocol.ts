@@ -2,6 +2,7 @@ import { claudeCapabilities, type ClaudeStreamParser, type ClaudeTurnSettings } 
 import type { CodeAgentCapabilities } from "./capabilities";
 import type { CodeAnswer } from "./desktop";
 import type { CodeEventInput } from "./events";
+import { base64Of, isInlineImage, type CodeCliFile } from "./images";
 import { claudeMcpServers, mcpUnavailable, type CodeMcpServer } from "./mcp-server";
 
 /**
@@ -22,7 +23,11 @@ type Json = Record<string, unknown>;
  * one of the modes `set_permission_mode` takes: the session starts in the
  * person's own mode.
  */
-export function claudeArgs(options: { resumeId?: string | null; model?: string | null; effort?: string | null }): string[] {
+export function claudeArgs(options: {
+  resumeId?: string | null; model?: string | null; effort?: string | null;
+  /** The folder of the files the person sends, readable without asking. */
+  filesDir?: string | null;
+}): string[] {
   return [
     "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
     "--include-partial-messages", "--permission-prompt-tool", "stdio", "--forward-subagent-text",
@@ -30,6 +35,7 @@ export function claudeArgs(options: { resumeId?: string | null; model?: string |
     ...(options.resumeId ? ["--resume", options.resumeId] : []),
     ...(options.model ? ["--model", options.model] : []),
     ...(options.effort ? ["--effort", options.effort] : []),
+    ...(options.filesDir ? ["--add-dir", options.filesDir] : []),
   ];
 }
 
@@ -131,7 +137,8 @@ export class ClaudeProtocol {
    * A user turn, after switching model and effort when they differ from the
    * last turn's, and the permission mode when it differs from the CLI's.
    */
-  async send(text: string, settings: ClaudeTurnSettings & { permissionMode?: string | null }): Promise<void> {
+  async send(text: string, settings: ClaudeTurnSettings & { permissionMode?: string | null },
+    files: readonly CodeCliFile[] = []): Promise<void> {
     if (settings.permissionMode) await this.applyPermissionMode(settings.permissionMode);
     const modelChanged = settings.model !== this.requested.model;
     const effortChanged = settings.effort !== this.requested.effort;
@@ -148,7 +155,12 @@ export class ClaudeProtocol {
       }
       await this.readSettings();
     }
-    this.write({ type: "user", message: { role: "user", content: text }, parent_tool_use_id: null, session_id: "" });
+    // An image travels as a block of the message; any other file by the path `text` lists.
+    const images = files.filter(isInlineImage).map((file) => ({
+      type: "image", source: { type: "base64", media_type: file.mime, data: base64Of(file.data) },
+    }));
+    const content = images.length ? [{ type: "text", text }, ...images] : text;
+    this.write({ type: "user", message: { role: "user", content }, parent_tool_use_id: null, session_id: "" });
   }
 
   /**

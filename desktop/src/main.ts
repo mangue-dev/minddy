@@ -121,6 +121,8 @@ import { currentBranch, runGit, uncommittedFiles } from "./code-agent/git-state"
 import { claudeAdapter } from "./code-agent/claude";
 import { codexAdapter } from "./code-agent/codex";
 import { opencodeAdapter } from "./code-agent/opencode";
+import { codeFilesStore } from "./code-agent/files";
+import { codeImagePreview } from "./code-agent/image-preview";
 import { updateHandlers } from "./update-handlers";
 import { notificationHandlers, pushHandlers } from "./notification-handlers";
 import { windowHandlers } from "./window-handlers";
@@ -1253,6 +1255,9 @@ const codeMcpAccess = new CodeMcpAccess({
     return { status: response.status, body: await response.json().catch(() => null) };
   },
 });
+/** The files people send to the code agents of this app, kept a week (MIN-1203). */
+const codeFiles = codeFilesStore(() => path.join(app.getPath("userData"), "code-attachments"));
+
 const codeSessions = new CodeSessionManager({
   adapters: { claude: claudeAdapter, codex: codexAdapter, opencode: opencodeAdapter },
   repository: (projectId) => codeRepoPath(app.getPath("userData"), projectId),
@@ -1264,6 +1269,8 @@ const codeSessions = new CodeSessionManager({
   installed: async (cli) => (await detectCodeClis()).some((status) => status.cli === cli && status.installed),
   mcp: (input) => codeMcpAccess.server(codeSessionOrigins.get(input.sessionId) ?? origin, input.cli),
   git: { branch: currentBranch, uncommitted: uncommittedFiles },
+  files: codeFiles,
+  preview: codeImagePreview,
   deliver: (message) => {
     if (codeSessionOrigins.get(message.sessionId) !== origin) return;
     const contents = mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null;
@@ -1625,6 +1632,8 @@ if (!app.requestSingleInstanceLock()) {
     hardenSession();
     serveServerChoicePage();
     registerIpc();
+    // The files sent to code agents a week ago or more (MIN-1203).
+    void codeFiles.prune();
     const localSelected = customServerOrigin === LOCAL_SELF_HOST_ORIGIN;
     const localRoot = localSelected ? readLocalRuntimeRoot() : null;
     // Windows and Linux: start with the frame this origin's last document

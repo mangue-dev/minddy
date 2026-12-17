@@ -1,5 +1,6 @@
 import type { CodeAgentCapabilities, CodeAgentModel } from "./capabilities";
 import type { CodeEventInput, CodeTool } from "./events";
+import { asImageDataUrl, imageNameOf, type CodeFoundImage } from "./images";
 
 /**
  * Translates OpenCode's server events (`GET /event`, OpenCode 1.18) into the
@@ -394,12 +395,23 @@ export class OpenCodeTranslator {
     const exit = metadata.exit;
     const output = (completed ? asString(state.output) : asString(state.error)) ?? "";
     const truncated = output.length > TOOL_OUTPUT_MAX_CHARS;
+    // `read` on an image returns it as a file part with a data URL.
+    const read = asString(input.filePath);
+    const foundImages: CodeFoundImage[] = [];
+    for (const part of Array.isArray(state.attachments) ? state.attachments.map(asRecord) : []) {
+      const dataUrl = part.type === "file" ? asImageDataUrl(part.url) : null;
+      if (!dataUrl) continue;
+      const name = read && foundImages.length === 0 ? this.relative(read)
+        : asString(part.filename) ?? imageNameOf(asString(part.mime) ?? "", foundImages.length);
+      foundImages.push({ name: name.slice(0, 500), dataUrl });
+    }
     this.emit(sessionId, {
       type: "tool_finished",
       toolId: id,
       ok: completed && (typeof exit !== "number" || exit === 0),
       output: output.slice(0, TOOL_OUTPUT_MAX_CHARS),
       ...(truncated ? { truncated } : {}),
+      ...(foundImages.length ? { foundImages } : {}),
     });
     if (completed && EDIT_TOOLS.has(name)) this.fileChanges(sessionId, input, metadata);
 

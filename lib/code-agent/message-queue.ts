@@ -1,3 +1,4 @@
+import type { AttachmentInput } from "@/lib/types";
 import type { CodeEvent } from "./events";
 
 /**
@@ -11,6 +12,8 @@ import type { CodeEvent } from "./events";
 export interface QueuedCodeMessage {
   id: string;
   text: string;
+  /** The files sent with it, already in the person's storage. */
+  attachments?: AttachmentInput[];
 }
 
 const NONE: readonly QueuedCodeMessage[] = [];
@@ -35,9 +38,10 @@ export function subscribeCodeQueue(watcher: () => void): () => void {
 }
 
 /** Queues a message after the others, or before them (`first`) for one that replaces the running turn. */
-export function queueCodeMessage(sessionId: string, text: string, { first = false } = {}): void {
+export function queueCodeMessage(sessionId: string, text: string,
+  { first = false, attachments = [] }: { first?: boolean; attachments?: readonly AttachmentInput[] } = {}): void {
   counter += 1;
-  const message = { id: `queued-${counter}`, text };
+  const message: QueuedCodeMessage = { id: `queued-${counter}`, text, ...(attachments.length ? { attachments: [...attachments] } : {}) };
   const current = queuedCodeMessages(sessionId);
   set(sessionId, first ? [message, ...current] : [...current, message]);
 }

@@ -10,6 +10,7 @@ import { type CodePendingMessage, seedCodeSession } from "./code-agent/pending-m
 import { workingCodeSession } from "./code-agent/quick-start";
 import type { CodeSession } from "./code-agent/sessions";
 import { useCodeBridge } from "./code-agent/use-code-desktop";
+import { useCodeMachines } from "./code-agent/use-code-machines";
 import { fetchIssueCodeSessions, fetchMyCodeSessions } from "./code-sessions-api";
 import { getDesktopBridge } from "./desktop/bridge";
 import { useProjects } from "./projects-context";
@@ -32,9 +33,9 @@ export type MyCodeView =
  * here, without listing it.
  *
  * Starting one needs the desktop app and a project the viewer can write to.
- * Elsewhere the mode shows only when there is something to read, and opens
- * on the latest conversation. The list itself lives in the header's
- * conversations popover.
+ * Elsewhere the mode shows when there is something to read or a computer of
+ * the viewer can run an agent (MIN-1200), and opens on the latest
+ * conversation. The list itself lives in the header's conversations popover.
  */
 export function useMyCodeSessions({ open }: { open: boolean }) {
   const bridge = useCodeBridge();
@@ -54,8 +55,9 @@ export function useMyCodeSessions({ open }: { open: boolean }) {
     [allProjects, userId],
   );
   const canStart = bridge !== null && projects.length > 0;
+  const machines = useCodeMachines({ enabled: open && bridge === null });
 
-  const listed = bridge !== null || (sessions?.length ?? 0) > 0;
+  const listed = bridge !== null || (sessions?.length ?? 0) > 0 || machines.available;
 
   // The mode opens on the composer, or on the latest conversation for someone who only reads.
   const latest = sessions?.[0]?.id;
@@ -100,6 +102,8 @@ export function useMyCodeSessions({ open }: { open: boolean }) {
     projects,
     allProjects,
     canStart,
+    /** Outside the desktop app: a computer of the viewer can run an agent, so conversations can be driven from here. */
+    machineAvailable: bridge === null && machines.available,
     /** There is a list to go to; false for someone who only reads a linked conversation. */
     listed,
     visible: listed || chosen?.kind === "chat",

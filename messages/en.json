@@ -1042,7 +1042,8 @@
     "introWithProject": "Hi {me}, I'm Numo. I can create issues in {project}, find one, plan your work or sum up where things stand. If you need anything, ask me: I'll help.",
     "introWithoutProject": "Hi {me}, I'm Numo. Once you have a project, I can create its issues, find one, plan your work or sum up where things stand. If you need anything, ask me: I'll help.",
     "introUnderGreetingWithProject": "I'm Numo. I can create issues in {project}, find one, plan your work or sum up where things stand. If you need anything, ask me: I'll help.",
-    "introUnderGreetingWithoutProject": "I'm Numo. Once you have a project, I can create its issues, find one, plan your work or sum up where things stand. If you need anything, ask me: I'll help."
+    "introUnderGreetingWithoutProject": "I'm Numo. Once you have a project, I can create its issues, find one, plan your work or sum up where things stand. If you need anything, ask me: I'll help.",
+    "citedImageUnavailable": "No preview of {name}"
   },
   "Auth": {
     "callbackFailed": "This sign-in link is no longer valid. Try signing in again.",
@@ -3771,9 +3772,14 @@
     "permissionModeFullAccess": "Full access",
     "permissionModeFullAccessHint": "Runs everything without asking",
     "pullRequest": "Pull request",
-    "readOnlyNotDesktop": "Continue this conversation in the desktop app, on the computer that started it.",
-    "readOnlyOtherDevice": "This conversation runs on another computer. Continue it there.",
     "readOnlyOtherMember": "Only {name} can write in this conversation.",
+    "noMachineHint": "None of your computers has the desktop app open, so your conversations are read-only here.",
+    "readOnlyDeviceOffline": "The computer running this conversation is offline. Open the desktop app on it to continue from here.",
+    "remoteCliMissing": "{cli} isn't ready on the computer running this conversation.",
+    "remoteDeviceOffline": "The computer running this conversation is offline. Nothing was sent.",
+    "remoteNotRunning": "{cli} stopped before your answer reached it.",
+    "remoteRepoMissing": "Choose this project's repository folder on the computer running this conversation.",
+    "startOnDesktopHint": "Start a conversation in the desktop app. While that computer is on, you can continue it from here.",
     "repoMissing": "Choose this project's repository folder on this computer.",
     "repoMissingTitle": "No repository folder for this project on this computer",
     "startFailed": "{cli} couldn't start.",
@@ -3810,7 +3816,12 @@
     "toolWorkflowFailed": "Workflow {name} failed",
     "turnSettingsHint": "Model and reasoning for this turn",
     "worktreeFailed": "Couldn't prepare the worktree.",
-    "worktreeFork": "This pull request comes from a fork, and its branch isn't in this repository."
+    "worktreeFork": "This pull request comes from a fork, and its branch isn't in this repository.",
+    "attachLimits": "Any file, up to {max}, {size} MB each",
+    "queuedFiles": "{count, plural, one {# file} other {# files}}",
+    "imageOpen": "Open {name}",
+    "imagesMore": "{count, plural, one {# more image} other {# more images}}",
+    "imagesNotPreviewed": "{count, plural, one {# more image, not previewed} other {# more images, not previewed}}"
   },
   "Projects": {
     "newProject": "New project",

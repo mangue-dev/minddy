@@ -117,6 +117,16 @@ describe("OpenCodeClient", () => {
     expect(fresh.events.at(-1)).toEqual({ type: "turn_started", turnId: "turn-1", model: null, effort: null });
   });
 
+  it("attaches the files sent with a message as file parts (MIN-1203)", async () => {
+    const { client, sent } = setup();
+    await client.start(null);
+    await client.send("Look", { model: null, effort: null }, [{ path: "/data/s1/shot.png", name: "shot.png", mime: "image/png", data: new Uint8Array([104, 105]) }]);
+    expect(sent.at(-1)!.body).toEqual({ parts: [
+      { type: "text", text: "Look" },
+      { type: "file", mime: "image/png", filename: "shot.png", url: "file:///data/s1/shot.png" },
+    ] });
+  });
+
   it("ends the turn with the reason when OpenCode refuses the message", async () => {
     const { client, events } = setup({
       [`POST /session/${SESSION}/prompt_async`]: { status: 400, body: { data: { message: "Unknown agent" } } },

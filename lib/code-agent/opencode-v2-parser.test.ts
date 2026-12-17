@@ -46,6 +46,13 @@ const ofType = <T extends CodeEventInput["type"]>(events: CodeEventInput[], type
   events.filter((event): event is Extract<CodeEventInput, { type: T }> => event.type === type);
 
 describe("OpenCodeV2Translator on recorded sessions", () => {
+  it("hands over the image a read returned, named inside the worktree (MIN-1203)", () => {
+    const { events } = replay("read-image");
+    const [read] = ofType(events, "tool_finished");
+    expect(read.foundImages).toEqual([{ name: "shot.png", dataUrl: expect.stringMatching(/^data:image\/png;base64,iVBOR/) }]);
+    expect(read.output).not.toContain("base64");
+  });
+
   it("reports the conversation's title when OpenCode renames it (MIN-1197)", () => {
     expect(ofType(replay("tools-write").events, "title")).toEqual([{ type: "title", title: "Create note.txt via bash" }]);
     expect(ofType(replay("approval-allow").events, "title")).toEqual([]);

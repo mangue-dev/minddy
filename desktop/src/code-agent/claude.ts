@@ -84,7 +84,8 @@ export const claudeAdapter: CodeAgentAdapter = {
 
   async start(options) {
     const session = await launch(options.cwd,
-      claudeArgs({ resumeId: options.resumeId, model: options.model, effort: options.effort }), options.emit);
+      claudeArgs({ resumeId: options.resumeId, model: options.model, effort: options.effort, filesDir: options.filesDir }),
+      options.emit);
     let started = false;
     let closing = false;
     void session.process.exited.then(() => {
@@ -104,7 +105,7 @@ export const claudeAdapter: CodeAgentAdapter = {
     }
     started = true;
     return {
-      send: (text, turn) => session.protocol.send(text, turn),
+      send: (text, turn, files) => session.protocol.send(text, turn, files),
       interrupt: () => session.protocol.interrupt(),
       respond: async (requestId, answer) => session.protocol.respond(requestId, answer),
       close: async () => {

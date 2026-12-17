@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  applyCodePreferences,
   CODE_CLI_PREFERENCE_KEY,
+  CODE_MODEL_PREFERENCE_KEY,
+  parseCodePreferences,
   readCodePreferences,
   subscribeCodePreferences,
   writeCodeCliPreference,
@@ -58,6 +61,29 @@ describe("code agent preferences", () => {
     window.dispatchEvent(new StorageEvent("storage", { key: "minddy.other" }));
     expect(heard).toHaveBeenCalledTimes(1);
     expect(readCodePreferences().cli).toBe("opencode");
+    stop();
+  });
+
+  it("reads the picks kept on the account and drops what it does not know", () => {
+    expect(parseCodePreferences(undefined)).toBeNull();
+    expect(parseCodePreferences("claude")).toBeNull();
+    expect(parseCodePreferences({
+      cli: "codex",
+      models: { codex: { model: "gpt-5.6", effort: "high" }, other: { model: "x" } },
+      permission: "bypassPermissions",
+    })).toEqual({ cli: "codex", models: { codex: { model: "gpt-5.6", effort: "high" } }, permission: null });
+  });
+
+  it("replaces this computer's picks with the account's, and tells subscribers once", () => {
+    writeCodeCliPreference("claude");
+    writeCodeModelPreference("claude", { model: "opus", effort: "high" });
+    const heard = vi.fn();
+    const stop = subscribeCodePreferences(heard);
+    applyCodePreferences({ cli: "opencode", models: {}, permission: "auto" });
+    expect(readCodePreferences()).toEqual({ cli: "opencode", models: {}, permission: "auto" });
+    expect(window.localStorage.getItem(CODE_MODEL_PREFERENCE_KEY)).toBeNull();
+    applyCodePreferences({ cli: "opencode", models: {}, permission: "auto" });
+    expect(heard).toHaveBeenCalledTimes(1);
     stop();
   });
 });

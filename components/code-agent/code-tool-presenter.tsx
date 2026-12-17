@@ -11,6 +11,7 @@ import type { ToolCallPresenter } from "@/components/assistant/tool-call-present
 import { codeToolCallFamily, codeToolCallLabel, codeToolOf } from "@/lib/code-agent/tool-labels";
 import { CODE_APPROVAL_TOOL, CODE_SUBAGENT_TOOL, CODE_WORKFLOW_TOOL } from "@/lib/code-agent/to-assistant-messages";
 import type { ToolCallItem } from "@/lib/tool-call-view";
+import { CodeImageStrip } from "./code-image-strip";
 import { CodeSubagent } from "./code-subagent";
 import type { CodeThread } from "./code-thread-context";
 
@@ -45,8 +46,9 @@ function CommandOutput({ result }: { result: unknown }) {
 
 /**
  * The presenter Numo's tool lines use inside a code agent thread: the CLI's
- * calls get their label and icon, a command unfolds its output, and a call
- * that started a sub-agent draws the sub-agent with its own work.
+ * calls get their label and icon, a command unfolds its output, a call that
+ * read images shows them at the end of its line, and a call that started a
+ * sub-agent draws the sub-agent with its own work.
  */
 export function useCodeToolPresenter(thread: CodeThread): ToolCallPresenter {
   const t = useTranslations("CodeAgent");
@@ -62,6 +64,17 @@ export function useCodeToolPresenter(thread: CodeThread): ToolCallPresenter {
     },
     details: (item) =>
       item.status === "complete" && codeToolOf(item)?.kind === "command" ? <CommandOutput result={item.result} /> : null,
+    trailing: (item) => {
+      const read = thread.images.get(item.id);
+      return read ? <CodeImageStrip images={read.images} more={read.more} /> : null;
+    },
+    // A folded step shows every image its calls read, in order, and the reader moves through them all.
+    groupTrailing: (items) => {
+      const reads = items.flatMap((item) => thread.images.get(item.id) ?? []);
+      if (reads.length === 0) return null;
+      return <CodeImageStrip images={reads.flatMap((read) => read.images)}
+        more={reads.reduce((sum, read) => sum + read.more, 0)} />;
+    },
     render: (item) => {
       const view = thread.subagents.get(item.id);
       return view ? <CodeSubagent item={item} view={view} /> : null;

@@ -15,19 +15,22 @@ type Row = Record<string, unknown>;
 function createDatabase() {
   const tables: Record<string, Row[]> = {
     code_sessions: [], code_session_events: [], pull_request_issues: [], pull_requests: [], issues: [],
-    project_git_links: [],
+    project_git_links: [], code_devices: [], code_session_commands: [],
   };
   const defaults: Record<string, () => Row> = {
     code_sessions: () => ({ status: "idle", heartbeat_at: null, archived_at: null, native_session_id: null,
       created_at: new Date().toISOString(), updated_at: new Date().toISOString() }),
     code_session_events: () => ({ created_at: new Date().toISOString() }),
+    code_devices: () => ({ capabilities: {}, created_at: new Date().toISOString() }),
+    code_session_commands: () => ({ status: "pending", reason: null, taken_at: null, finished_at: null,
+      created_at: new Date().toISOString() }),
   };
 
   function query(table: string) {
     const filters: Array<(row: Row) => boolean> = [];
     let ordering: { column: string; ascending: boolean } | null = null;
     let limit = Infinity;
-    let mutation: { kind: "insert" | "upsert" | "update"; values: Row | Row[]; options?: Row } | null = null;
+    let mutation: { kind: "insert" | "upsert" | "update" | "delete"; values: Row | Row[]; options?: Row } | null = null;
 
     const run = (): { data: Row[]; error: null } => {
       const rows = tables[table];
@@ -36,7 +39,9 @@ function createDatabase() {
         for (const value of [mutation.values].flat()) {
           if (mutation.kind === "upsert") {
             const keys = String(mutation.options?.onConflict).split(",");
-            if (rows.some((row) => keys.every((key) => row[key] === value[key]))) continue;
+            const existing = rows.find((row) => keys.every((key) => row[key] === value[key]));
+            if (existing && !mutation.options?.ignoreDuplicates) Object.assign(existing, value);
+            if (existing) continue;
           }
           const row = { ...defaults[table]?.(), ...value };
           rows.push(row);
@@ -48,6 +53,7 @@ function createDatabase() {
       if (mutation?.kind === "update") {
         for (const row of selected) Object.assign(row, mutation.values);
       }
+      if (mutation?.kind === "delete") tables[table] = rows.filter((row) => !selected.includes(row));
       if (ordering) {
         const { column, ascending } = ordering;
         selected = [...selected].sort((a, b) =>
@@ -83,6 +89,7 @@ function createDatabase() {
       insert: (values: Row | Row[]) => { mutation = { kind: "insert", values }; return builder; },
       upsert: (values: Row[], options: Row) => { mutation = { kind: "upsert", values, options }; return builder; },
       update: (values: Row) => { mutation = { kind: "update", values }; return builder; },
+      delete: () => { mutation = { kind: "delete", values: [] }; return builder; },
       single: async () => ({ data: run().data[0] ?? null, error: null }),
       maybeSingle: async () => ({ data: run().data[0] ?? null, error: null }),
       then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
@@ -157,6 +164,11 @@ const runningRoute = await import("@/app/api/code-sessions/running/route");
 const worktreesRoute = await import("@/app/api/code-sessions/worktrees/route");
 const sessionRoute = await import("@/app/api/code-sessions/[id]/route");
 const eventsRoute = await import("@/app/api/code-sessions/[id]/events/route");
+const devicesRoute = await import("@/app/api/code-devices/route");
+const deviceRoute = await import("@/app/api/code-devices/[id]/route");
+const inboxRoute = await import("@/app/api/code-devices/[id]/commands/route");
+const commandsRoute = await import("@/app/api/code-sessions/[id]/commands/route");
+const commandRoute = await import("@/app/api/code-commands/[id]/route");
 const { followPullRequests } = await import("@/lib/server/code-sessions/repository");
 
 function request(path: string, method = "GET", body?: unknown) {
@@ -502,5 +514,124 @@ describe("code session routes", () => {
     expect(list.body.sessions).toEqual([]);
     expect((await as(OWNER, () => sessionRoute.GET(request(`/api/code-sessions/${id}`), context(id)))).status).toBe(404);
     expect(state.db.tables.code_sessions[0].archived_at).not.toBeNull();
+  });
+});
+
+describe("driving a session from another device (MIN-1200)", () => {
+  const OTHER_DEVICE = "eeeeeeee-0000-4000-8000-000000000002";
+  const CAPABILITIES = { models: [{ id: "opus", label: "Opus", efforts: ["high"] }], defaultModel: "opus",
+    interrupt: true, resume: true, questions: true, approvals: true, subagents: true, workflows: false };
+  const heartbeat = (actor: string, device: string, body: unknown) => as(actor, () =>
+    deviceRoute.PUT(request(`/api/code-devices/${device}`, "PUT", body), context(device)));
+  const send = (actor: string, id: string, body: unknown) => as<{ command: { id: string; status: string } }>(actor, () =>
+    commandsRoute.POST(request(`/api/code-sessions/${id}/commands`, "POST", body), context(id)));
+  const claim = (actor: string, device: string) => as<{ commands: Array<Record<string, unknown>> }>(actor, () =>
+    inboxRoute.POST(request(`/api/code-devices/${device}/commands`, "POST"), context(device)));
+  const message = { kind: "send", text: "Run the tests", model: "opus", effort: "high", permissionMode: null };
+
+  async function runningSession() {
+    const { body } = await createSession(OWNER, { origin: "free" });
+    expect((await heartbeat(OWNER, DEVICE, { clis: ["claude"], capabilities: { claude: CAPABILITIES } })).status).toBe(200);
+    return body.session.id;
+  }
+
+  it("lists the owner's online installations with what their CLIs declare, and only theirs", async () => {
+    await runningSession();
+    await heartbeat(MEMBER, OTHER_DEVICE, { clis: ["codex"] });
+    const mine = await as<{ devices: Array<{ id: string; clis: string[]; capabilities: object }> }>(OWNER, () =>
+      devicesRoute.GET(request("/api/code-devices")));
+    expect(mine.body.devices).toEqual([expect.objectContaining({ id: DEVICE, clis: ["claude"],
+      capabilities: { claude: CAPABILITIES } })]);
+
+    // A heartbeat without capabilities keeps the ones declared before.
+    await heartbeat(OWNER, DEVICE, { clis: ["claude"] });
+    expect(state.db.tables.code_devices.find((row) => row.user_id === OWNER)?.capabilities).toEqual({ claude: CAPABILITIES });
+
+    state.db.tables.code_devices.find((row) => row.user_id === OWNER)!.seen_at = new Date(Date.now() - 10 * 60_000).toISOString();
+    const silent = await as<{ devices: unknown[] }>(OWNER, () => devicesRoute.GET(request("/api/code-devices")));
+    expect(silent.body.devices).toEqual([]);
+  });
+
+  it("goes offline at once when the app closes", async () => {
+    await runningSession();
+    await as(OWNER, () => deviceRoute.DELETE(request(`/api/code-devices/${DEVICE}`, "DELETE"), context(DEVICE)));
+    const listed = await as<{ devices: unknown[] }>(OWNER, () => devicesRoute.GET(request("/api/code-devices")));
+    expect(listed.body.devices).toEqual([]);
+  });
+
+  it("keeps a computer online when one CLI declares something it cannot read", async () => {
+    await heartbeat(OWNER, DEVICE, { clis: ["claude", "codex"],
+      capabilities: { claude: CAPABILITIES, codex: { models: "all of them" } } });
+    const listed = await as<{ devices: Array<{ clis: string[]; capabilities: object }> }>(OWNER, () =>
+      devicesRoute.GET(request("/api/code-devices")));
+    expect(listed.body.devices).toEqual([expect.objectContaining({ clis: ["claude", "codex"],
+      capabilities: { claude: CAPABILITIES } })]);
+  });
+
+  it("refuses a heartbeat that is not a CLI list", async () => {
+    expect((await heartbeat(OWNER, DEVICE, { clis: ["bash"] })).status).toBe(400);
+    expect((await heartbeat(OWNER, "not-a-device", { clis: [] })).status).toBe(400);
+  });
+
+  it("relays the owner's message to the installation that runs the session, sealed, once", async () => {
+    const id = await runningSession();
+    const sent = await send(OWNER, id, message);
+    expect(sent.status).toBe(201);
+    expect(sent.body.command.status).toBe("pending");
+    expect(JSON.stringify(state.db.tables.code_session_commands)).not.toContain("Run the tests");
+
+    // Another installation of the same account, or the same one for another account, sees nothing.
+    expect((await claim(OWNER, OTHER_DEVICE)).body.commands).toEqual([]);
+    expect((await claim(MEMBER, DEVICE)).body.commands).toEqual([]);
+
+    const claimed = await claim(OWNER, DEVICE);
+    expect(claimed.body.commands).toEqual([expect.objectContaining({ ...message, id: sent.body.command.id, sessionId: id })]);
+    expect((await claim(OWNER, DEVICE)).body.commands).toEqual([]);
+
+    const read = () => as<{ command: { status: string; reason: string | null } }>(OWNER, () =>
+      commandRoute.GET(request(`/api/code-commands/${sent.body.command.id}`), context(sent.body.command.id)));
+    expect((await read()).body.command.status).toBe("taken");
+    const finish = (body: unknown) => as(OWNER, () => commandRoute.PATCH(
+      request(`/api/code-commands/${sent.body.command.id}`, "PATCH", body), context(sent.body.command.id)));
+    expect((await finish({ status: "failed", reason: "not_running" })).status).toBe(200);
+    expect((await read()).body.command).toMatchObject({ status: "failed", reason: "not_running" });
+    // Reported once: a second report finds nothing taken.
+    expect((await finish({ status: "done" })).status).toBe(404);
+  });
+
+  it("lets only the owner drive, and only while its computer is online", async () => {
+    const id = await runningSession();
+    expect((await send(MEMBER, id, message)).status).toBe(403);
+    expect((await send(READER, id, { kind: "interrupt" })).status).toBe(403);
+    expect((await send(STRANGER, id, { kind: "interrupt" })).status).toBe(404);
+
+    await as(OWNER, () => deviceRoute.DELETE(request(`/api/code-devices/${DEVICE}`, "DELETE"), context(DEVICE)));
+    const offline = await send(OWNER, id, { kind: "interrupt" });
+    expect(offline.status).toBe(409);
+    expect(offline.body).toEqual({ error: "device_offline" });
+    expect(state.db.tables.code_session_commands).toEqual([]);
+  });
+
+  it("refuses files outside the owner's own chat storage, and an empty message", async () => {
+    const id = await runningSession();
+    const file = (path: string) => ({ ...message, attachments: [{ storage_path: path, file_name: "a.png",
+      mime_type: "image/png", size_bytes: 10 }] });
+    expect((await send(OWNER, id, file(`chat/${MEMBER}/aaaaaaaa-0000-4000-8000-000000000009/a.png`))).status).toBe(400);
+    expect((await send(OWNER, id, file("chat/../secrets/a.png"))).status).toBe(400);
+    expect((await send(OWNER, id, file(`chat/${OWNER}/%2e%2e/%2e%2e/chat/${MEMBER}/a.png`))).status).toBe(400);
+    expect((await send(OWNER, id, { ...message, text: "  " })).status).toBe(400);
+    expect((await send(OWNER, id, file(`chat/${OWNER}/aaaaaaaa-0000-4000-8000-000000000009/a.png`))).status).toBe(201);
+  });
+
+  it("never runs a command nobody took in time, and tells its sender the computer is offline", async () => {
+    const id = await runningSession();
+    const sent = await send(OWNER, id, { kind: "interrupt" });
+    state.db.tables.code_session_commands[0].created_at = new Date(Date.now() - 5 * 60_000).toISOString();
+    expect((await claim(OWNER, DEVICE)).body.commands).toEqual([]);
+    const read = await as<{ command: { status: string; reason: string } }>(OWNER, () =>
+      commandRoute.GET(request(`/api/code-commands/${sent.body.command.id}`), context(sent.body.command.id)));
+    expect(read.body.command).toMatchObject({ status: "failed", reason: "device_offline" });
+    expect((await as(MEMBER, () => commandRoute.GET(request(`/api/code-commands/${sent.body.command.id}`),
+      context(sent.body.command.id)))).status).toBe(404);
   });
 });

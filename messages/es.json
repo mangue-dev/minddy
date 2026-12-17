@@ -1042,7 +1042,8 @@
     "introWithProject": "Hola {me}, soy Numo. Puedo crear incidencias en {project}, encontrar una, planificar tu trabajo o resumir cómo va todo. Si necesitas algo, pregúntame: te ayudaré.",
     "introWithoutProject": "Hola {me}, soy Numo. En cuanto tengas un proyecto, podré crear sus incidencias, encontrar una, planificar tu trabajo o resumir cómo va todo. Si necesitas algo, pregúntame: te ayudaré.",
     "introUnderGreetingWithProject": "Soy Numo. Puedo crear incidencias en {project}, encontrar una, planificar tu trabajo o resumir cómo va todo. Si necesitas algo, pregúntame: te ayudaré.",
-    "introUnderGreetingWithoutProject": "Soy Numo. En cuanto tengas un proyecto, podré crear sus incidencias, encontrar una, planificar tu trabajo o resumir cómo va todo. Si necesitas algo, pregúntame: te ayudaré."
+    "introUnderGreetingWithoutProject": "Soy Numo. En cuanto tengas un proyecto, podré crear sus incidencias, encontrar una, planificar tu trabajo o resumir cómo va todo. Si necesitas algo, pregúntame: te ayudaré.",
+    "citedImageUnavailable": "Sin vista previa de {name}"
   },
   "Auth": {
     "callbackFailed": "Este enlace de inicio de sesión ya no es válido. Intenta iniciar sesión de nuevo.",
@@ -3771,9 +3772,14 @@
     "permissionModeFullAccess": "Acceso total",
     "permissionModeFullAccessHint": "Ejecuta todo sin preguntar",
     "pullRequest": "Pull request",
-    "readOnlyNotDesktop": "Continúa esta conversación en la aplicación de escritorio, en el ordenador que la inició.",
-    "readOnlyOtherDevice": "Esta conversación se ejecuta en otro ordenador. Continúala allí.",
     "readOnlyOtherMember": "Solo {name} puede escribir en esta conversación.",
+    "noMachineHint": "Ninguno de tus ordenadores tiene abierta la aplicación de escritorio: aquí tus conversaciones son de solo lectura.",
+    "readOnlyDeviceOffline": "El ordenador que ejecuta esta conversación está desconectado. Abre allí la aplicación de escritorio para continuarla desde aquí.",
+    "remoteCliMissing": "{cli} no está listo en el ordenador que ejecuta esta conversación.",
+    "remoteDeviceOffline": "El ordenador que ejecuta esta conversación está desconectado. No se envió nada.",
+    "remoteNotRunning": "{cli} se detuvo antes de recibir tu respuesta.",
+    "remoteRepoMissing": "Elige la carpeta del repositorio de este proyecto en el ordenador que ejecuta esta conversación.",
+    "startOnDesktopHint": "Inicia una conversación en la aplicación de escritorio. Mientras ese ordenador esté encendido, puedes continuarla desde aquí.",
     "repoMissing": "Elige la carpeta del repositorio de este proyecto en este ordenador.",
     "repoMissingTitle": "No hay carpeta del repositorio de este proyecto en este ordenador",
     "startFailed": "{cli} no pudo iniciarse.",
@@ -3810,7 +3816,12 @@
     "toolWorkflowFailed": "El flujo de trabajo {name} falló",
     "turnSettingsHint": "Modelo y razonamiento de este turno",
     "worktreeFailed": "No se pudo preparar el worktree.",
-    "worktreeFork": "Esta pull request viene de un fork, y su rama no está en este repositorio."
+    "worktreeFork": "Esta pull request viene de un fork, y su rama no está en este repositorio.",
+    "attachLimits": "Cualquier archivo, hasta {max}, de {size} MB cada uno",
+    "queuedFiles": "{count, plural, one {# archivo} other {# archivos}}",
+    "imageOpen": "Abrir {name}",
+    "imagesMore": "{count, plural, one {# imagen más} other {# imágenes más}}",
+    "imagesNotPreviewed": "{count, plural, one {# imagen más, sin vista previa} other {# imágenes más, sin vista previa}}"
   },
   "Projects": {
     "newProject": "Nuevo proyecto",

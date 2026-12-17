@@ -64,6 +64,21 @@ describe("code agent IPC inputs", () => {
     expect(parseCodeSendInput({ sessionId: SESSION, text: "x".repeat(CODE_MESSAGE_MAX_CHARS + 1) })).toBeNull();
   });
 
+  it("accepts up to five files from the person's chat storage, with or without text (MIN-1203)", () => {
+    const file = (overrides: Record<string, unknown> = {}) => ({
+      storage_path: "chat/cccccccc-0000-4000-8000-000000000001/a1", file_name: "shot.png",
+      mime_type: "IMAGE/PNG", data: new Uint8Array([1]), ...overrides,
+    });
+    const send = (attachments: unknown[], text = "") => parseCodeSendInput({ sessionId: SESSION, text, attachments });
+    expect(send([file()])?.attachments).toEqual([{ ...file(), mime_type: "image/png" }]);
+    expect(send([])).toBeNull();
+    expect(send(Array.from({ length: 6 }, () => file()), "Look")).toBeNull();
+    expect(send([file({ storage_path: "issues/cccccccc-0000-4000-8000-000000000001/a1" })])).toBeNull();
+    expect(send([file({ storage_path: "chat/cccccccc-0000-4000-8000-000000000001/../a1" })])).toBeNull();
+    expect(send([file({ data: "AAAA" })])).toBeNull();
+    expect(send([file({ data: new Uint8Array(20 * 1024 * 1024 + 1) })])).toBeNull();
+  });
+
   it("accepts an approval decision or question answers, nothing else", () => {
     expect(parseCodeRespondInput({ sessionId: SESSION, requestId: "r1", answer: { kind: "approval", decision: "deny" } }))
       .toEqual({ sessionId: SESSION, requestId: "r1", answer: { kind: "approval", decision: "deny" } });
