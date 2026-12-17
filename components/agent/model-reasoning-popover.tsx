@@ -26,13 +26,11 @@ export function ModelReasoningControlContent({ reasoning, model }: { reasoning: 
 }
 
 /**
- * The model and reasoning popover every model picker opens (the instance
- * administration, the account's AI settings, the code agent): the reasoning
- * level over the model, whose list `modelControl` opens, a reset, then the
+ * The model and reasoning popover of the settings' model pickers (the
+ * instance administration, the account's AI settings): the reasoning level
+ * over the model, whose list `modelControl` opens, a reset, then the
  * reasoning slider. A drag moves the slider and the labels; the level is
- * handed over once it is released. `footer` adds the host's own settings
- * under the slider. `readOnly` still opens it, to read the settings, with
- * every control disabled.
+ * handed over once it is released.
  */
 export function ModelReasoningPopover<Level extends string>({
   trigger,
@@ -44,9 +42,7 @@ export function ModelReasoningPopover<Level extends string>({
   onLevelChange,
   modelControl,
   reset,
-  footer,
   align = "end",
-  readOnly = false,
 }: {
   trigger: (state: { open: boolean; reasoning: string | null }) => ReactNode;
   mobileTitle: string;
@@ -62,9 +58,7 @@ export function ModelReasoningPopover<Level extends string>({
   /** The control that opens the model list, given the reasoning label to show. */
   modelControl: (reasoning: string | null) => ReactNode;
   reset: { label: string; disabled: boolean; onReset: () => void };
-  footer?: ReactNode;
   align?: "start" | "end";
-  readOnly?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
@@ -96,7 +90,7 @@ export function ModelReasoningPopover<Level extends string>({
                 size="icon"
                 className="shrink-0 app-desktop:absolute app-desktop:top-1.5 app-desktop:right-1.5"
                 aria-label={reset.label}
-                disabled={reset.disabled || readOnly}
+                disabled={reset.disabled}
                 onClick={reset.onReset}
               >
                 <HugeiconsIcon icon={Undo02Icon} className="size-4" />
@@ -111,7 +105,7 @@ export function ModelReasoningPopover<Level extends string>({
             min={0}
             max={Math.max(0, levels.length - 1)}
             step={1}
-            disabled={levels.length < 2 || readOnly}
+            disabled={levels.length < 2}
             aria-label={reasoningAriaLabel}
             onValueChange={(values) => setDragIndex(values[0] ?? 0)}
             onValueCommit={(values) => {
@@ -121,7 +115,6 @@ export function ModelReasoningPopover<Level extends string>({
             }}
           />
         </div>
-        {footer}
       </ResponsivePopoverContent>
     </ResponsivePopover>
   );

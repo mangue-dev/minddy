@@ -225,9 +225,12 @@ while the CLI still offers that model; otherwise with the CLI's default model
 at the standard reasoning level, never a lighter one. A pick of CLI or model,
 in a composer or in a conversation, applies at once to every composer of the
 app, in this window and the others
-([cli-preference.ts](../lib/code-agent/cli-preference.ts)).
+([cli-preference.ts](../lib/code-agent/cli-preference.ts)). These picks sit in
+the agent's popover under the composer, a column of labeled selects: the model
+and its reasoning level, then under a line the CLI and the permission mode
+([code-model-picker.tsx](../components/code-agent/code-model-picker.tsx)).
 
-A conversation's permission mode is picked in the same popover, among three
+A conversation's permission mode is picked in that popover, among three
 kinds whatever the CLI: `ask` (asks before anything beyond reading), `auto`
 (routine actions run, risky ones ask) and `full_access` (everything runs
 without asking). Each CLI files its own modes under them in `permissionModes`;

@@ -3757,6 +3757,7 @@
     "modelPickerAria": "Modelo: {model}",
     "modelPickerAriaWithEffort": "Modelo: {model}, raciocínio: {effort}",
     "modelPickerLabel": "Modelo e raciocínio",
+    "modelLabel": "Modelo",
     "modelUnavailable": "{cli} não oferece mais este modelo. Escolha outro.",
     "noCli": "Instale Claude Code, Codex ou OpenCode neste computador para iniciar uma conversa.",
     "openSettings": "Abrir configurações",

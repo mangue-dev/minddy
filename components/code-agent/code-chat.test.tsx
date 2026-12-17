@@ -275,6 +275,10 @@ describe("CodeChat", () => {
     Element.prototype.scrollIntoView ??= () => {};
     await render();
     await act(async () => button("Opus").click());
+    // The model and its reasoning are labeled selects too, with no reset.
+    expect(document.body.querySelector("[role='combobox'][aria-label='Model']")?.textContent).toBe("Opus");
+    expect(document.body.querySelector("[role='combobox'][aria-label='Reasoning']")?.textContent).toBe("Deep");
+    expect(document.body.querySelector("[aria-label='Use the default model and reasoning']")).toBeNull();
     const select = document.body.querySelector<HTMLButtonElement>("[role='combobox'][aria-label='Permissions']")!;
     expect(select.textContent).toBe("Ask first");
     await act(async () => {
@@ -308,7 +312,9 @@ describe("CodeChat", () => {
     await act(async () => button("Opus").click());
     expect(document.body.textContent).toContain("Ask first");
     expect(document.body.querySelector("[role='combobox'][aria-label='Permissions']")).toBeNull();
-    expect(document.body.querySelector<HTMLButtonElement>("[aria-label='Model and reasoning']")?.disabled).toBe(true);
+    for (const label of ["Model", "Reasoning"]) {
+      expect(document.body.querySelector<HTMLButtonElement>(`[role='combobox'][aria-label='${label}']`)?.disabled).toBe(true);
+    }
   });
 
   it("shows a message as soon as it is sent, with the agent thinking, until the CLI echoes it", async () => {

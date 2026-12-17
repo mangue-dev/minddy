@@ -1,20 +1,18 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowDown01Icon, BubbleChatIcon, CheckIcon, Shield01Icon, SquareUnlock02Icon,
 } from "@hugeicons/core-free-icons";
-import {
-  MODEL_REASONING_CONTROL_CLASS, ModelReasoningControlContent, ModelReasoningPopover,
-} from "@/components/agent/model-reasoning-popover";
 import { McpAgentLogo } from "@/components/mcp-agent-logo";
 import { ProviderLogo } from "@/components/model-logo";
 import { Button } from "@/components/ui/button";
-import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from "@/components/ui/responsive-popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
 import {
   CODE_AGENT_CLI_LABELS, CODE_PERMISSION_KINDS, codePermissionModeForKind, codePermissionModeOf,
   type CodeAgentCapabilities, type CodeAgentCli, type CodeAgentModel, type CodePermissionKind,
@@ -28,6 +26,9 @@ import { cn } from "@/lib/utils";
 export const CODE_COMPOSER_PILL_CLASS =
   "h-8 max-w-full shrink gap-1.5 rounded-full border border-transparent bg-transparent px-2 text-xs font-medium text-foreground/80 hover:bg-muted/50";
 
+/** The popover's selects: pills, like the composer's. */
+const PICKER_SELECT_CLASS = "max-w-48 rounded-full px-3 data-[size=sm]:rounded-full";
+
 /** The name of each kind of permission mode: a mode is shown by its kind, never by the CLI's id. */
 const PERMISSION_KINDS: Record<CodePermissionKind, {
   label: MessageKey<"CodeAgent">; hint: MessageKey<"CodeAgent">; icon: typeof CheckIcon;
@@ -38,15 +39,14 @@ const PERMISSION_KINDS: Record<CodePermissionKind, {
 };
 
 /**
- * The agent of a code conversation (MIN-1132), under its composer: the CLI,
- * its model and thinking level, and its permission mode. It opens the model
- * popover every picker of minddy shares; the CLI is a select under the
- * slider, fixed once the conversation started. The models are the CLI's
- * own: the one it uses by default is checked while nothing is chosen, and
- * choosing it keeps following the CLI's default. A model that declares a
- * provider (OpenCode) shows its logo and is grouped under it. The permission
- * mode is a select of the modes the CLI declares (MIN-1198); a mode it only
- * reports, or a CLI that declares none, shows as text.
+ * The agent of a code conversation (MIN-1132), under its composer: a popover
+ * of labeled pill selects, the model and its thinking level, then under a
+ * line the CLI (fixed once the conversation started) and the permission mode.
+ * The models are the CLI's own: the one it uses by default is selected while
+ * nothing is chosen, and choosing it keeps following the CLI's default. A
+ * model that declares a provider (OpenCode) shows its logo and is grouped
+ * under it. The permission mode is one of three kinds (MIN-1198); a CLI that
+ * declares none shows the mode it reports as text.
  */
 export function CodeModelPicker({
   cli,
@@ -79,7 +79,6 @@ export function CodeModelPicker({
 }) {
   const t = useTranslations("CodeAgent");
   const tAgent = useTranslations("Agent");
-  const tAccount = useTranslations("Account");
 
   const current = codeModelOf(capabilities, model);
   const efforts = current?.efforts ?? [];
@@ -99,23 +98,13 @@ export function CodeModelPicker({
     onChange(id, codeEffortFor(next, effort));
   };
 
+  const [open, setOpen] = useState(false);
+  const reasoning = shownEffort ? codeEffortLabel(shownEffort, tAgent) : null;
+  const modelGroups = groupCodeModels(capabilities?.models ?? []);
+
   return (
-    <ModelReasoningPopover
-      mobileTitle={t("modelPickerLabel")}
-      reasoningAriaLabel={tAgent("reasoning")}
-      levels={efforts}
-      level={shownEffort && efforts.includes(shownEffort) ? shownEffort : null}
-      levelLabel={(level) => codeEffortLabel(level, tAgent)}
-      readOnly={readOnly}
-      onLevelChange={(level) => {
-        if (level !== effort) onChange(model, level);
-      }}
-      reset={{
-        label: tAccount("numoModelReset"),
-        disabled: model === null && effort === null,
-        onReset: () => onChange(null, null),
-      }}
-      trigger={({ open, reasoning }) => (
+    <ResponsivePopover open={open} onOpenChange={setOpen}>
+      <ResponsivePopoverTrigger asChild>
         <Button
           type="button"
           variant="ghost"
@@ -132,18 +121,57 @@ export function CodeModelPicker({
           {reasoning ? <span className="shrink-0 text-muted-foreground">{reasoning}</span> : null}
           <HugeiconsIcon icon={ArrowDown01Icon} className="size-3.5 shrink-0 text-muted-foreground" />
         </Button>
-      )}
-      modelControl={(reasoning) => (
-        <CodeModelList
-          cli={cli}
-          capabilities={capabilities}
-          checked={current?.id ?? null}
-          onSelect={pickModel}
-          disabled={readOnly}
-          triggerContent={<ModelReasoningControlContent reasoning={reasoning} model={modelText} />}
-        />
-      )}
-      footer={(
+      </ResponsivePopoverTrigger>
+      <ResponsivePopoverContent
+        mobileTitle={t("modelPickerLabel")}
+        align="end"
+        sideOffset={8}
+        className="w-[min(22rem,calc(100vw-2rem))] rounded-xl p-3"
+      >
+        <div className="flex flex-col gap-1">
+          <CodePickerRow label={t("modelLabel")}>
+            <Select
+              value={current?.id}
+              onValueChange={(next) => {
+                const picked = capabilities?.models.find((candidate) => candidate.id === next);
+                if (picked && picked.id !== current?.id) pickModel(picked);
+              }}
+              disabled={!capabilities || readOnly}
+            >
+              <SelectTrigger size="sm" aria-label={t("modelLabel")} className={PICKER_SELECT_CLASS}>
+                <SelectValue placeholder={modelText}>{modelText}</SelectValue>
+              </SelectTrigger>
+              <SelectContent align="end" className="max-h-80">
+                {modelGroups.map((group) => group.provider ? (
+                  <SelectGroup key={group.provider.id}>
+                    <SelectLabel>{group.provider.label}</SelectLabel>
+                    {group.models.map((candidate) => <CodeModelItem key={candidate.id} cli={cli} model={candidate} />)}
+                  </SelectGroup>
+                ) : group.models.map((candidate) => <CodeModelItem key={candidate.id} cli={cli} model={candidate} />))}
+              </SelectContent>
+            </Select>
+          </CodePickerRow>
+          {efforts.length > 0 ? (
+            <CodePickerRow label={tAgent("reasoning")}>
+              <Select
+                value={shownEffort && efforts.includes(shownEffort) ? shownEffort : undefined}
+                onValueChange={(next) => {
+                  if (next !== effort) onChange(model, next);
+                }}
+                disabled={readOnly || efforts.length < 2}
+              >
+                <SelectTrigger size="sm" aria-label={tAgent("reasoning")} className={PICKER_SELECT_CLASS}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent align="end">
+                  {efforts.map((level) => (
+                    <SelectItem key={level} value={level}>{codeEffortLabel(level, tAgent)}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </CodePickerRow>
+          ) : null}
+        </div>
         <div className="mt-3 flex flex-col gap-1 border-t border-border pt-3">
           <CodePickerRow label={t("cliPickerLabel")}>
             <Select
@@ -151,7 +179,7 @@ export function CodeModelPicker({
               onValueChange={(next) => onCliChange?.(next as CodeAgentCli)}
               disabled={!onCliChange || readOnly || cliOptions.length < 2}
             >
-              <SelectTrigger size="sm" aria-label={t("cliPickerLabel")} className="max-w-48">
+              <SelectTrigger size="sm" aria-label={t("cliPickerLabel")} className={PICKER_SELECT_CLASS}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent align="end">
@@ -174,7 +202,7 @@ export function CodeModelPicker({
                 }}
               >
                 <SelectTrigger size="sm" aria-label={t("permissionModeLabel")}
-                  className={cn("max-w-48", currentKind === "full_access" && "text-warning-strong")}>
+                  className={cn(PICKER_SELECT_CLASS, currentKind === "full_access" && "text-warning-strong")}>
                   {/* The kind alone: its description belongs to the list. */}
                   <SelectValue placeholder={t("permissionModeCliDefault")}>
                     {currentKind ? <PermissionKindLabel kind={currentKind} label={t(PERMISSION_KINDS[currentKind].label)} /> : null}
@@ -204,8 +232,8 @@ export function CodeModelPicker({
             </CodePickerRow>
           ) : null}
         </div>
-      )}
-    />
+      </ResponsivePopoverContent>
+    </ResponsivePopover>
   );
 }
 
@@ -218,86 +246,15 @@ function CodePickerRow({ label, children }: { label: string; children: ReactNode
   );
 }
 
-/**
- * The CLI's models, searchable, opened from the popover's center like the
- * model list of the other pickers.
- */
-function CodeModelList({ cli, capabilities, checked, onSelect, triggerContent, disabled = false }: {
-  cli: CodeAgentCli;
-  capabilities: CodeAgentCapabilities | null;
-  /** The model in effect: the chosen one, else the CLI's default. */
-  checked: string | null;
-  onSelect: (model: CodeAgentModel) => void;
-  triggerContent: ReactNode;
-  disabled?: boolean;
-}) {
-  const t = useTranslations("CodeAgent");
-  const tAgent = useTranslations("Agent");
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const groups = useMemo(() => groupCodeModels(capabilities?.models ?? [], query), [capabilities, query]);
-
-  const row = (candidate: CodeAgentModel) => (
-    <CommandItem
-      key={candidate.id}
-      value={candidate.id}
-      onSelect={() => {
-        onSelect(candidate);
-        setOpen(false);
-        setQuery("");
-      }}
-    >
-      {candidate.provider
-        ? <ProviderLogo provider={candidate.provider.id} />
-        : <McpAgentLogo agent={cli === "claude" ? "claude-desktop" : cli} size={14} />}
-      <span className="flex-1 truncate">{candidate.label}</span>
-      <HugeiconsIcon icon={CheckIcon} className={cn("size-4 shrink-0", checked === candidate.id ? "opacity-100" : "opacity-0")} />
-    </CommandItem>
-  );
-
+/** A model in the model select: its provider's logo (OpenCode), else the CLI's. */
+function CodeModelItem({ cli, model }: { cli: CodeAgentCli; model: CodeAgentModel }) {
   return (
-    <ResponsivePopover open={open} onOpenChange={(next) => {
-      setOpen(next);
-      if (!next) setQuery("");
-    }}>
-      <ResponsivePopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          role="combobox"
-          aria-label={t("modelPickerLabel")}
-          aria-expanded={open}
-          disabled={!capabilities || disabled}
-          className={cn(
-            "h-8 shrink gap-1.5 rounded-full border border-transparent bg-transparent px-1.5 text-xs font-medium text-foreground/80 hover:bg-muted/50",
-            MODEL_REASONING_CONTROL_CLASS,
-          )}
-        >
-          {triggerContent}
-        </Button>
-      </ResponsivePopoverTrigger>
-      <ResponsivePopoverContent className="w-80 rounded-xl p-0" align="start">
-        <Command shouldFilter={false}>
-          <CommandInput value={query} onValueChange={setQuery} placeholder={tAgent("modelSearchPlaceholder")} />
-          <CommandList className="p-1">
-            {groups.map((group) =>
-              group.provider ? (
-                <CommandGroup key={group.provider.id} heading={group.provider.label} className="p-0">
-                  {group.models.map(row)}
-                </CommandGroup>
-              ) : (
-                group.models.map(row)
-              ),
-            )}
-            {groups.length === 0 ? (
-              <div className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground">
-                {tAgent("modelSearchEmpty")}
-              </div>
-            ) : null}
-          </CommandList>
-        </Command>
-      </ResponsivePopoverContent>
-    </ResponsivePopover>
+    <SelectItem value={model.id}>
+      {model.provider
+        ? <ProviderLogo provider={model.provider.id} />
+        : <McpAgentLogo agent={cli === "claude" ? "claude-desktop" : cli} size={14} />}
+      <span className="truncate">{model.label}</span>
+    </SelectItem>
   );
 }
 
