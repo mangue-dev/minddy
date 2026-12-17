@@ -17,6 +17,14 @@ regexTarget = "secret"
 regexes = ['''^scheduler-test-secret-with-32-characters$''']
 
 [[allowlists]]
+description = "Renumbered Anthropic message ids (msg_fixture0001…) in recorded Claude Code streams, which carry them under an api_message_id key; identifiers, never credentials."
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''(?:^|/)lib/code-agent/fixtures/claude/[a-z-]+\.jsonl$''']
+regexTarget = "secret"
+regexes = ['''^msg_fixture\d{4}$''']
+
+[[allowlists]]
 description = "Exact credentials-in-URL sample (user u, password p, host acme.io) that the link-icon route must refuse; not an address."
 targetRules = ["minddy-personal-email-marker"]
 condition = "AND"
