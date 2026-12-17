@@ -545,17 +545,19 @@ export function normalizeQuestions(value: unknown): ClaudeQuestion[] {
 
 /** The capabilities Claude Code declares in its `initialize` response. */
 /**
- * The modes `set_permission_mode` takes, in Claude Code's own order (its
- * Shift+Tab cycle). `bypassPermissions` needs the process started with
- * `--allow-dangerously-skip-permissions`, which `claudeArgs` passes.
+ * The modes `set_permission_mode` takes, filed under the three kinds; the
+ * first of each kind is the one minddy switches to. Full access is Claude
+ * Code's "dangerously skip permissions" (`bypassPermissions`), which needs the
+ * process started with `--allow-dangerously-skip-permissions`, as `claudeArgs`
+ * does. The other modes are only shown, when the person started in one.
  */
 export const CLAUDE_PERMISSION_MODES: CodeAgentPermissionMode[] = [
   { id: "default", kind: "ask" },
-  { id: "acceptEdits", kind: "accept_edits" },
-  { id: "plan", kind: "plan" },
   { id: "auto", kind: "auto" },
-  { id: "dontAsk", kind: "dont_ask" },
   { id: "bypassPermissions", kind: "full_access" },
+  { id: "plan", kind: "ask" },
+  { id: "dontAsk", kind: "ask" },
+  { id: "acceptEdits", kind: "auto" },
 ];
 
 export function claudeCapabilities(initialize: unknown): CodeAgentCapabilities {
@@ -574,6 +576,7 @@ export function claudeCapabilities(initialize: unknown): CodeAgentCapabilities {
   return {
     models,
     permissionModes: CLAUDE_PERMISSION_MODES,
+    defaultPermissionMode: str(record(initialize)?.current_permission_mode) ?? null,
     defaultModel: models.some((model) => model.id === "default") ? "default" : null,
     interrupt: true, resume: true, questions: true, approvals: true, subagents: true, workflows: false, steer: true,
   };

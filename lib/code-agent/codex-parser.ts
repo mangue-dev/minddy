@@ -36,14 +36,15 @@ function policyLabel(policy: unknown): string | null {
 }
 
 /**
- * Codex's own presets (its `/permissions` menu): an approval policy and a
- * sandbox, sent together with `turn/start`, which keeps them for the turns
- * after. A preset that asks routes its requests to the person rather than to
- * Codex's automatic reviewer, so they reach the chat.
+ * The presets minddy puts a Codex thread in, one per kind: an approval policy
+ * and a sandbox, sent together with `turn/start`, which keeps them for the
+ * turns after. Full access is Codex's own "dangerously bypass approvals and
+ * sandbox". A preset that asks routes its requests to the person rather than
+ * to Codex's automatic reviewer, so they reach the chat.
  */
 export const CODEX_PERMISSION_PRESETS = {
-  "read-only": { kind: "read_only", approvalPolicy: "on-request", sandbox: "readOnly", reviewer: "user" },
-  auto: { kind: "workspace", approvalPolicy: "on-request", sandbox: "workspaceWrite", reviewer: "user" },
+  ask: { kind: "ask", approvalPolicy: "untrusted", sandbox: "workspaceWrite", reviewer: "user" },
+  auto: { kind: "auto", approvalPolicy: "on-request", sandbox: "workspaceWrite", reviewer: "user" },
   "full-access": { kind: "full_access", approvalPolicy: "never", sandbox: "dangerFullAccess", reviewer: null },
 } as const satisfies Record<string, {
   kind: CodeAgentPermissionMode["kind"]; approvalPolicy: string; sandbox: string; reviewer: "user" | null;
@@ -59,6 +60,19 @@ export function codexPresetParams(preset: CodexPermissionPreset): Json {
   const { approvalPolicy, sandbox, reviewer } = CODEX_PERMISSION_PRESETS[preset];
   return { approvalPolicy, sandboxPolicy: { type: sandbox }, ...(reviewer ? { approvalsReviewer: reviewer } : {}) };
 }
+
+/**
+ * The approval policies Codex may report outside a preset (from the person's
+ * own configuration), filed by how often they ask.
+ */
+const CODEX_REPORTED_POLICIES: CodeAgentPermissionMode[] = [
+  { id: "untrusted", kind: "ask" },
+  { id: "on-request", kind: "auto" },
+  { id: "on-failure", kind: "auto" },
+  { id: "granular", kind: "auto" },
+  // Never asks, but stays in its sandbox.
+  { id: "never", kind: "auto" },
+];
 
 /** The preset an approval policy and a sandbox make, else the policy's own label. */
 export function codexPermissionMode(policy: unknown, sandbox: unknown): string | null {
@@ -535,7 +549,10 @@ export function codexCapabilities(models: readonly unknown[]): CodeAgentCapabili
       defaultEffort: str(model.defaultReasoningEffort) ?? null,
     })),
     defaultModel: str(visible.find((model) => model.isDefault === true)?.id) ?? null,
-    permissionModes: Object.entries(CODEX_PERMISSION_PRESETS).map(([id, preset]) => ({ id, kind: preset.kind })),
+    permissionModes: [
+      ...Object.entries(CODEX_PERMISSION_PRESETS).map(([id, preset]) => ({ id, kind: preset.kind })),
+      ...CODEX_REPORTED_POLICIES,
+    ],
     interrupt: true,
     resume: true,
     // `request_user_input` only runs in plan mode, which minddy does not start.

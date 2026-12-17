@@ -88,6 +88,8 @@ describe("ClaudeProtocol", () => {
     expect(version).toBe("2.1.300");
     expect(capabilities.defaultModel).toBe("default");
     expect(capabilities.models.map((model) => model.id)).toEqual(["default", "sonnet"]);
+    // The mode a new session starts in: the person's own setting.
+    expect(capabilities.defaultPermissionMode).toBe("default");
 
     cli.receive({ type: "system", subtype: "init", session_id: "native-1", model: "claude-opus-5-5" });
     expect(cli.events).toEqual([

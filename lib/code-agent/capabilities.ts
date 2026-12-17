@@ -38,27 +38,16 @@ export interface CodeAgentModel {
 }
 
 /**
- * What a permission mode lets the agent do, in words every CLI shares: the
- * interface names a mode by its kind, never by the CLI's own id.
+ * The three permission modes the interface offers, whatever the CLI: each
+ * CLI files its own modes under one of them, and the interface names a mode by
+ * its kind, never by the CLI's own id.
  */
 export const CODE_PERMISSION_KINDS = [
-  /** The person's own CLI settings decide. */
-  "cli_default",
-  /** The CLI asks before it changes files or runs commands. */
+  /** The CLI asks before anything that only reads. */
   "ask",
-  /** File edits go through; commands still ask. */
-  "accept_edits",
-  /** The CLI plans and reads, and changes nothing. */
-  "plan",
-  /** The CLI decides itself which actions need asking. */
+  /** Routine actions run; the risky ones ask. */
   "auto",
-  /** The CLI reads, and asks for anything else. */
-  "read_only",
-  /** The CLI edits and runs commands inside the folder; it asks to go beyond. */
-  "workspace",
-  /** Anything not allowed beforehand is refused, without asking. */
-  "dont_ask",
-  /** Everything runs without asking. */
+  /** Everything runs without asking (Claude Code's "dangerously skip permissions"). */
   "full_access",
 ] as const;
 export type CodePermissionKind = (typeof CODE_PERMISSION_KINDS)[number];
@@ -72,11 +61,14 @@ export interface CodeAgentPermissionMode {
 export interface CodeAgentCapabilities {
   models: CodeAgentModel[];
   /**
-   * The permission modes a running session can switch to, in the order the
-   * picker lists them. Absent (an older desktop app) or empty: the mode the
-   * CLI reports is shown, never changed.
+   * The CLI's permission modes, each filed under one of the three kinds.
+   * Picking a kind switches to the first mode of that kind; the others are
+   * modes the CLI may report, shown under their kind. Absent (an older desktop
+   * app) or empty: the mode the CLI reports is shown, never changed.
    */
   permissionModes?: CodeAgentPermissionMode[];
+  /** The mode a new session starts in, when the CLI says before one starts. */
+  defaultPermissionMode?: string | null;
   /** The model the CLI uses when none is chosen; null when it does not say. */
   defaultModel: string | null;
   /** A running turn can be stopped without ending the session. */
@@ -112,6 +104,12 @@ export function codePermissionModeOf(capabilities: Pick<CodeAgentCapabilities, "
   id: string | null | undefined): CodeAgentPermissionMode | null {
   if (!id) return null;
   return capabilities?.permissionModes?.find((mode) => mode.id === id) ?? null;
+}
+
+/** The mode picking a kind switches to: the first the CLI files under it. */
+export function codePermissionModeForKind(capabilities: Pick<CodeAgentCapabilities, "permissionModes"> | null | undefined,
+  kind: CodePermissionKind): CodeAgentPermissionMode | null {
+  return capabilities?.permissionModes?.find((mode) => mode.kind === kind) ?? null;
 }
 
 /** Whether the person can change the mode of a session of this CLI. */

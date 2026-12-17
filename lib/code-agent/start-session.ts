@@ -28,6 +28,8 @@ export interface CodeSessionStart {
   cliVersion: string | null;
   model: string | null;
   effort: string | null;
+  /** A mode the CLI declared; null starts in the person's own CLI settings. */
+  permissionMode?: string | null;
   message: string;
 }
 
@@ -43,7 +45,7 @@ export type CodeSessionStartResult =
  */
 export async function startCodeSession(bridge: DesktopCodeBridge,
   start: CodeSessionStart): Promise<CodeSessionStartResult> {
-  const { projectId, origin, issueId = null, pullRequestId = null, cli, model, effort } = start;
+  const { projectId, origin, issueId = null, pullRequestId = null, cli, model, effort, permissionMode = null } = start;
   const message = start.message.trim();
   let created: string | null = null;
   const fail = (reason: CodeStartFailure, detail?: string): CodeSessionStartResult => {
@@ -58,7 +60,7 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
     if (!deviceId) return fail("unsupported");
     const session = await createCodeSessionApi({
       projectId, origin, issueId, pullRequestId, cli, deviceId,
-      cliVersion: start.cliVersion, title: titleOf(message), model, effort,
+      cliVersion: start.cliVersion, title: titleOf(message), model, effort, permissionMode,
     });
     created = session.id;
     const result = await bridge.start({
@@ -66,7 +68,7 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
       workspace: codeWorkspaceRequest(session, { branch: start.branch, fromFork: start.fromFork }),
     });
     if (!result.ok) return fail(result.reason, result.message);
-    if (!(await bridge.send({ sessionId: session.id, text: message, model, effort }))) return fail("failed");
+    if (!(await bridge.send({ sessionId: session.id, text: message, model, effort, permissionMode }))) return fail("failed");
     writeCodeCliPreference(cli);
     writeCodeModelPreference(cli, { model, effort });
     return { ok: true, sessionId: session.id, session };

@@ -3,7 +3,9 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowDown01Icon, CheckIcon } from "@hugeicons/core-free-icons";
+import {
+  ArrowDown01Icon, BubbleChatIcon, CheckIcon, Shield01Icon, SquareUnlock02Icon,
+} from "@hugeicons/core-free-icons";
 import {
   MODEL_REASONING_CONTROL_CLASS, ModelReasoningControlContent, ModelReasoningPopover,
 } from "@/components/agent/model-reasoning-popover";
@@ -14,8 +16,8 @@ import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@
 import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from "@/components/ui/responsive-popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  CODE_AGENT_CLI_LABELS, codePermissionModeOf, type CodeAgentCapabilities, type CodeAgentCli, type CodeAgentModel,
-  type CodePermissionKind,
+  CODE_AGENT_CLI_LABELS, CODE_PERMISSION_KINDS, codePermissionModeForKind, codePermissionModeOf,
+  type CodeAgentCapabilities, type CodeAgentCli, type CodeAgentModel, type CodePermissionKind,
 } from "@/lib/code-agent/capabilities";
 import type { MessageKey } from "@/lib/i18n-keys";
 import { codeDefaultEffort, codeEffortFor, codeModelOf, groupCodeModels } from "@/lib/code-agent/model-options";
@@ -27,16 +29,12 @@ export const CODE_COMPOSER_PILL_CLASS =
   "h-8 max-w-full shrink gap-1.5 rounded-full border border-transparent bg-transparent px-2 text-xs font-medium text-foreground/80 hover:bg-muted/50";
 
 /** The name of each kind of permission mode: a mode is shown by its kind, never by the CLI's id. */
-const PERMISSION_KIND_LABELS: Record<CodePermissionKind, MessageKey<"CodeAgent">> = {
-  cli_default: "permissionModeCliDefault",
-  ask: "permissionModeAsk",
-  accept_edits: "permissionModeAcceptEdits",
-  plan: "permissionModePlan",
-  auto: "permissionModeAuto",
-  read_only: "permissionModeReadOnly",
-  workspace: "permissionModeWorkspace",
-  dont_ask: "permissionModeDontAsk",
-  full_access: "permissionModeFullAccess",
+const PERMISSION_KINDS: Record<CodePermissionKind, {
+  label: MessageKey<"CodeAgent">; hint: MessageKey<"CodeAgent">; icon: typeof CheckIcon;
+}> = {
+  ask: { label: "permissionModeAsk", hint: "permissionModeAskHint", icon: BubbleChatIcon },
+  auto: { label: "permissionModeAuto", hint: "permissionModeAutoHint", icon: Shield01Icon },
+  full_access: { label: "permissionModeFullAccess", hint: "permissionModeFullAccessHint", icon: SquareUnlock02Icon },
 };
 
 /**
@@ -88,10 +86,12 @@ export function CodeModelPicker({
   const shownEffort = effort ?? codeDefaultEffort(current);
   const modelText = current?.label ?? model ?? t("modelDefault");
   const cliOptions = clis && clis.length > 0 ? clis : [cli];
-  const permissionModes = capabilities?.permissionModes ?? [];
-  const currentMode = codePermissionModeOf(capabilities, permissionMode);
-  const modeText = currentMode ? t(PERMISSION_KIND_LABELS[currentMode.kind]) : permissionMode;
-  const canPickMode = Boolean(onPermissionModeChange) && !readOnly && permissionModes.length > 0;
+  // Whatever the CLI's own modes, the person sees and picks one of three kinds.
+  const kinds = CODE_PERMISSION_KINDS.filter((kind) => codePermissionModeForKind(capabilities, kind));
+  const currentKind = codePermissionModeOf(capabilities, permissionMode)?.kind ?? null;
+  // A mode the CLI did not file under a kind: its own settings apply.
+  const modeText = currentKind ? t(PERMISSION_KINDS[currentKind].label) : permissionMode ? t("permissionModeCliDefault") : null;
+  const canPickMode = Boolean(onPermissionModeChange) && !readOnly && kinds.length > 0;
 
   const pickModel = (next: CodeAgentModel) => {
     // The CLI's own default is followed rather than pinned.
@@ -167,21 +167,33 @@ export function CodeModelPicker({
           {canPickMode ? (
             <CodePickerRow label={t("permissionModeLabel")}>
               <Select
-                value={currentMode?.id ?? permissionMode ?? undefined}
+                value={currentKind ?? undefined}
                 onValueChange={(next) => {
-                  if (next !== permissionMode) onPermissionModeChange?.(next);
+                  const mode = codePermissionModeForKind(capabilities, next as CodePermissionKind);
+                  if (mode && next !== currentKind) onPermissionModeChange?.(mode.id);
                 }}
               >
-                <SelectTrigger size="sm" aria-label={t("permissionModeLabel")} className="max-w-48">
-                  <SelectValue />
+                <SelectTrigger size="sm" aria-label={t("permissionModeLabel")}
+                  className={cn("max-w-48", currentKind === "full_access" && "text-warning-strong")}>
+                  {/* The kind alone: its description belongs to the list. */}
+                  <SelectValue placeholder={t("permissionModeCliDefault")}>
+                    {currentKind ? <PermissionKindLabel kind={currentKind} label={t(PERMISSION_KINDS[currentKind].label)} /> : null}
+                  </SelectValue>
                 </SelectTrigger>
-                <SelectContent align="end">
-                  {permissionMode && !currentMode ? (
-                    // A mode the CLI reports but does not offer: shown, not chosen again.
-                    <SelectItem value={permissionMode} disabled>{permissionMode}</SelectItem>
-                  ) : null}
-                  {permissionModes.map((mode) => (
-                    <SelectItem key={mode.id} value={mode.id}>{t(PERMISSION_KIND_LABELS[mode.kind])}</SelectItem>
+                <SelectContent align="end" className="max-w-80">
+                  {kinds.map((kind) => (
+                    <SelectItem key={kind} value={kind} className="items-start py-2">
+                      <HugeiconsIcon icon={PERMISSION_KINDS[kind].icon}
+                        className={cn("mt-0.5", kind === "full_access" && "text-warning-strong")} />
+                      <span className="flex min-w-0 flex-col items-start gap-0.5">
+                        <span className={cn("font-medium", kind === "full_access" && "text-warning-strong")}>
+                          {t(PERMISSION_KINDS[kind].label)}
+                        </span>
+                        <span className={cn("text-xs text-muted-foreground", kind === "full_access" && "text-warning-strong/80")}>
+                          {t(PERMISSION_KINDS[kind].hint)}
+                        </span>
+                      </span>
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -286,5 +298,15 @@ function CodeModelList({ cli, capabilities, checked, onSelect, triggerContent, d
         </Command>
       </ResponsivePopoverContent>
     </ResponsivePopover>
+  );
+}
+
+/** A permission kind's icon and name, in the select's trigger. */
+function PermissionKindLabel({ kind, label }: { kind: CodePermissionKind; label: string }) {
+  return (
+    <span className="flex min-w-0 items-center gap-1.5">
+      <HugeiconsIcon icon={PERMISSION_KINDS[kind].icon} className="size-3.5" />
+      <span className="truncate">{label}</span>
+    </span>
   );
 }

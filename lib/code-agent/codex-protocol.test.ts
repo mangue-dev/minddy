@@ -89,11 +89,11 @@ describe("codex protocol client", () => {
     expect(events.at(-1)).toMatchObject({ type: "turn_started", permissionMode: "auto" });
     push({ method: "turn/completed", params: { threadId: "th-1", turn: { id: "turn-1", status: "completed" } } });
 
-    await client.send("Two", { model: null, effort: null, permissionMode: "read-only" });
-    expect(sent("turn/start")[1].params).toMatchObject({ approvalPolicy: "on-request",
-      sandboxPolicy: { type: "readOnly" }, approvalsReviewer: "user" });
+    await client.send("Two", { model: null, effort: null, permissionMode: "ask" });
+    expect(sent("turn/start")[1].params).toMatchObject({ approvalPolicy: "untrusted",
+      sandboxPolicy: { type: "workspaceWrite" }, approvalsReviewer: "user" });
     push({ method: "turn/started", params: { threadId: "th-1", turn: { id: "turn-2" } } });
-    expect(events.at(-1)).toMatchObject({ type: "turn_started", permissionMode: "read-only" });
+    expect(events.at(-1)).toMatchObject({ type: "turn_started", permissionMode: "ask" });
     push({ method: "turn/completed", params: { threadId: "th-1", turn: { id: "turn-2", status: "completed" } } });
 
     await client.send("Three", { model: null, effort: null, permissionMode: "full-access" });
@@ -108,7 +108,7 @@ describe("codex protocol client", () => {
 
   it("reports a policy that makes no preset by its own name, and leaves it alone", async () => {
     const { client, sent, events, push } = await opened({ "thread/start": { ...THREAD, approvalPolicy: "untrusted",
-      sandbox: { type: "workspaceWrite" } } });
+      sandbox: { type: "readOnly" } } });
     await client.send("One", { model: null, effort: null, permissionMode: "untrusted" });
     expect(sent("turn/start")[0].params).not.toHaveProperty("approvalPolicy");
     push({ method: "turn/started", params: { threadId: "th-1", turn: { id: "turn-1" } } });

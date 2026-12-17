@@ -687,12 +687,13 @@ function toolText(content: unknown): string {
 /**
  * The permission modes minddy offers on OpenCode 2: rules set on the session
  * (`PATCH /api/session/{id}`, `permissions`), over those of its agent and the
- * person's configuration. `default` sets none, so those apply alone.
+ * person's configuration. `auto` sets none, so those apply alone: OpenCode's
+ * own defaults run routine actions and ask about the risky ones.
  */
 export const OPENCODE_V2_PERMISSION_MODES = {
-  default: { kind: "cli_default", rules: [] },
   ask: { kind: "ask", rules: [{ action: "*", resource: "*", effect: "ask" }] },
-  allow: { kind: "full_access", rules: [{ action: "*", resource: "*", effect: "allow" }] },
+  auto: { kind: "auto", rules: [] },
+  "full-access": { kind: "full_access", rules: [{ action: "*", resource: "*", effect: "allow" }] },
 } as const satisfies Record<string, {
   kind: CodeAgentPermissionMode["kind"];
   rules: ReadonlyArray<{ action: string; resource: string; effect: "allow" | "ask" | "deny" }>;
@@ -745,6 +746,8 @@ export function opencodeV2Capabilities(providersBody: unknown, modelsBody: unkno
     models,
     defaultModel: defaultModel && ids.has(defaultModel) ? defaultModel : null,
     permissionModes: Object.entries(OPENCODE_V2_PERMISSION_MODES).map(([id, mode]) => ({ id, kind: mode.kind })),
+    // A new session has no rules of its own.
+    defaultPermissionMode: "auto",
     interrupt: true,
     resume: true,
     questions: true,

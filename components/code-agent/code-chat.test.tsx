@@ -93,7 +93,8 @@ const SESSION: CodeSession = {
 };
 const CAPABILITIES: CodeAgentCapabilities = {
   models: [{ id: "opus", label: "Opus", resolvedId: "claude-opus-5-5", efforts: ["low", "high"] }],
-  permissionModes: [{ id: "default", kind: "ask" }, { id: "acceptEdits", kind: "accept_edits" }],
+  permissionModes: [{ id: "default", kind: "ask" }, { id: "auto", kind: "auto" },
+    { id: "bypassPermissions", kind: "full_access" }, { id: "plan", kind: "ask" }],
   defaultModel: "opus", interrupt: true, resume: true, questions: true, approvals: true, subagents: true, workflows: false,
 };
 
@@ -266,7 +267,7 @@ describe("CodeChat", () => {
     expect(h.respond).toHaveBeenCalledWith("q1", { kind: "question", answers: [{ question: "Which?", answer: "B" }] });
   });
 
-  it("lets its owner pick a permission mode the CLI declares, between turns", async () => {
+  it("lets its owner pick one of three permission modes, between turns", async () => {
     h.controller = controller(events({ type: "user_message", text: "Go" }, { type: "turn_started", turnId: "t1" },
       { type: "turn_finished", turnId: "t1", reason: "done" }), { agentLive: true });
     vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
@@ -280,13 +281,16 @@ describe("CodeChat", () => {
       select.focus();
       select.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
     });
-    const option = [...document.body.querySelectorAll<HTMLElement>("[role='option']")]
-      .find((candidate) => candidate.textContent === "Accept edits")!;
+    // The CLI's fourth mode (plan) files under "Ask first" and adds no option.
+    const options = [...document.body.querySelectorAll<HTMLElement>("[role='option']")];
+    expect(options.map((candidate) => candidate.querySelector(".font-medium")?.textContent))
+      .toEqual(["Ask first", "Auto", "Full access"]);
+    const option = options[2];
     await act(async () => {
       option.focus();
       option.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     });
-    expect(h.changePermissionMode).toHaveBeenCalledWith("acceptEdits");
+    expect(h.changePermissionMode).toHaveBeenCalledWith("bypassPermissions");
   });
 
   it("lets another member read along, with no composer and no stop", async () => {

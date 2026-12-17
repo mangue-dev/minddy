@@ -144,9 +144,9 @@ describe("OpenCodeV2Client", () => {
     }
 
     stream("session.execution.succeeded", {});
-    await client.send("back", { model: null, effort: null, permissionMode: "default" });
+    await client.send("back", { model: null, effort: null, permissionMode: "auto" });
     expect(sent.at(-2)).toEqual({ method: "PATCH", path: `/api/session/${SESSION}`, body: { permissions: [] } });
-    expect(events.at(-1)).toMatchObject({ type: "turn_started", permissionMode: "default" });
+    expect(events.at(-1)).toMatchObject({ type: "turn_started", permissionMode: "auto" });
   });
 
   it("says why OpenCode refused a mode, and runs the turn under the rules it had", async () => {
@@ -154,10 +154,10 @@ describe("OpenCodeV2Client", () => {
       [`PATCH /api/session/${SESSION}`]: { status: 400, body: { _tag: "BadRequest", message: "invalid ruleset" } },
     });
     await client.start(null);
-    await client.send("hello", { model: null, effort: null, permissionMode: "allow" });
+    await client.send("hello", { model: null, effort: null, permissionMode: "full-access" });
     expect(events.slice(-2)).toEqual([
       { type: "error", message: "OpenCode did not take the permission mode: invalid ruleset" },
-      { type: "turn_started", turnId: "turn-1", model: null, effort: null, permissionMode: "default" },
+      { type: "turn_started", turnId: "turn-1", model: null, effort: null, permissionMode: "auto" },
     ]);
     expect(routeOf(sent.at(-1)!)).toBe(`POST /api/session/${SESSION}/prompt`);
   });
@@ -166,8 +166,8 @@ describe("OpenCodeV2Client", () => {
     const { client, events, sent } = setup({ "GET /api/session/ses_old": { status: 200, body: { data: {
       id: "ses_old", permissions: [{ action: "*", resource: "*", effect: "allow" }] } } } });
     await client.start("ses_old");
-    await client.send("hello", { model: null, effort: null, permissionMode: "allow" });
-    expect(events.find((event) => event.type === "turn_started")).toMatchObject({ permissionMode: "allow" });
+    await client.send("hello", { model: null, effort: null, permissionMode: "full-access" });
+    expect(events.find((event) => event.type === "turn_started")).toMatchObject({ permissionMode: "full-access" });
     expect(sent.some((request) => request.method === "PATCH")).toBe(false);
   });
 
@@ -192,7 +192,7 @@ describe("OpenCodeV2Client", () => {
       { method: "POST", path: `/api/session/${SESSION}/prompt`, body: { text: "hello" } },
     ]);
     expect(events.at(-1)).toEqual({ type: "turn_started", turnId: "turn-1", model: "openrouter/z-ai/glm-5", effort: "high",
-      permissionMode: "default" });
+      permissionMode: "auto" });
 
     stream("session.execution.succeeded", {});
     const before = sent.length;
