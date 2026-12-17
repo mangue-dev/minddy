@@ -86,6 +86,8 @@ export interface CodeSessionController {
   interrupt(): Promise<void>;
   respond(requestId: string, answer: CodeAnswer): Promise<boolean>;
   changeModel(model: string | null, effort: string | null): Promise<void>;
+  /** Saves a permission mode the CLI declared; the next turn runs in it. */
+  changePermissionMode(mode: string): Promise<void>;
 }
 
 function errorText(error: unknown): string {
@@ -230,8 +232,8 @@ export function useCodeSession(sessionId: string): CodeSessionController {
         setSending(false);
         return false;
       }
-      const { model, effort } = recorder.state().session;
-      const accepted = await bridge.send({ sessionId, text, model, effort });
+      const { model, effort, permissionMode } = recorder.state().session;
+      const accepted = await bridge.send({ sessionId, text, model, effort, permissionMode });
       if (!accepted) {
         setSending(false);
         setStartProblem({ reason: "failed" });
@@ -263,6 +265,12 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     await recorder.patch({ model, effort });
   }, [recorder]);
 
+  const changePermissionMode = useCallback(async (mode: string) => {
+    if (!recorder) return;
+    recorder.preview({ permissionMode: mode });
+    await recorder.patch({ permissionMode: mode });
+  }, [recorder]);
+
   const clearStartProblem = useCallback(() => setStartProblem(null), []);
 
   return {
@@ -281,5 +289,6 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     interrupt,
     respond,
     changeModel,
+    changePermissionMode,
   };
 }

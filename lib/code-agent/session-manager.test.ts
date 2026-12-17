@@ -11,6 +11,7 @@ const PROJECT = "bbbbbbbb-0000-4000-8000-000000000001";
 
 const CAPABILITIES: CodeAgentCapabilities = {
   models: [{ id: "opus", label: "Opus", efforts: ["low", "high"] }],
+  permissionModes: [{ id: "default", kind: "ask" }, { id: "bypassPermissions", kind: "full_access" }],
   defaultModel: "opus", interrupt: true, resume: true, questions: true, approvals: true, subagents: true, workflows: false,
 };
 
@@ -77,7 +78,7 @@ describe("code session manager", () => {
     expect(options()).toMatchObject({ cwd: "/repo", model: "opus", effort: "low", resumeId: null });
 
     expect(await manager.send({ sessionId: SESSION, text: "Fix it", model: "opus", effort: "high" })).toBe(true);
-    expect(run.send).toHaveBeenCalledWith("Fix it", { model: "opus", effort: "high" });
+    expect(run.send).toHaveBeenCalledWith("Fix it", { model: "opus", effort: "high", permissionMode: null });
     options().emit({ type: "text", messageId: "m1", text: "Done." });
 
     expect(delivered.flatMap((message) => message.events).map((event) => [event.seq, event.type])).toEqual([
@@ -85,6 +86,20 @@ describe("code session manager", () => {
     ]);
     expect(delivered[0].events[0].at).toBe("2026-12-17T10:00:00.000Z");
     expect(await manager.send({ sessionId: SESSION, text: "Again", model: "unknown", effort: null })).toBe(false);
+  });
+
+  it("hands the CLI a permission mode it declared, and leaves the session's alone otherwise", async () => {
+    const { start, manager, run } = setup();
+    await start();
+    await manager.send({ sessionId: SESSION, text: "One", model: null, effort: null, permissionMode: "bypassPermissions" });
+    // A mode the CLI only reported, or a page that sends none.
+    await manager.send({ sessionId: SESSION, text: "Two", model: null, effort: null, permissionMode: "on-request" });
+    await manager.send({ sessionId: SESSION, text: "Three", model: null, effort: null });
+    expect(run.send.mock.calls.map((call) => (call as unknown[])[1])).toEqual([
+      { model: null, effort: null, permissionMode: "bypassPermissions" },
+      { model: null, effort: null, permissionMode: null },
+      { model: null, effort: null, permissionMode: null },
+    ]);
   });
 
   it("starts a session once, even when the page asks twice", async () => {

@@ -16,11 +16,17 @@ import { claudeMcpServers, mcpUnavailable, type CodeMcpServer } from "./mcp-serv
 
 type Json = Record<string, unknown>;
 
-/** Arguments after the executable. Model and effort only when the person chose them. */
+/**
+ * Arguments after the executable. Model and effort only when the person chose
+ * them. `--allow-dangerously-skip-permissions` only makes `bypassPermissions`
+ * one of the modes `set_permission_mode` takes: the session starts in the
+ * person's own mode.
+ */
 export function claudeArgs(options: { resumeId?: string | null; model?: string | null; effort?: string | null }): string[] {
   return [
     "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
     "--include-partial-messages", "--permission-prompt-tool", "stdio", "--forward-subagent-text",
+    "--allow-dangerously-skip-permissions",
     ...(options.resumeId ? ["--resume", options.resumeId] : []),
     ...(options.model ? ["--model", options.model] : []),
     ...(options.effort ? ["--effort", options.effort] : []),
@@ -121,8 +127,12 @@ export class ClaudeProtocol {
     if (failure) this.options.emit(mcpUnavailable("claude", failure));
   }
 
-  /** A user turn, after switching model and effort when they differ from the last turn's. */
-  async send(text: string, settings: ClaudeTurnSettings): Promise<void> {
+  /**
+   * A user turn, after switching model and effort when they differ from the
+   * last turn's, and the permission mode when it differs from the CLI's.
+   */
+  async send(text: string, settings: ClaudeTurnSettings & { permissionMode?: string | null }): Promise<void> {
+    if (settings.permissionMode) await this.applyPermissionMode(settings.permissionMode);
     const modelChanged = settings.model !== this.requested.model;
     const effortChanged = settings.effort !== this.requested.effort;
     if (modelChanged || effortChanged) {
@@ -139,6 +149,21 @@ export class ClaudeProtocol {
       await this.readSettings();
     }
     this.write({ type: "user", message: { role: "user", content: text }, parent_tool_use_id: null, session_id: "" });
+  }
+
+  /**
+   * Switches the session's permission mode. A refusal (a mode the CLI does
+   * not offer this session) is shown in the CLI's words, and the turn runs in
+   * the mode it had: `turn_started` reports it.
+   */
+  private async applyPermissionMode(mode: string): Promise<void> {
+    if (mode === this.options.parser.currentPermissionMode) return;
+    try {
+      const response = await this.request({ subtype: "set_permission_mode", mode });
+      this.options.parser.setPermissionMode(label(response.mode) ?? mode);
+    } catch (error) {
+      if (!this.closed) this.options.emit({ type: "error", message: error instanceof Error ? error.message : String(error) });
+    }
   }
 
   /** Stops the running turn; the CLI answers with an `error_during_execution` result and stays alive. */

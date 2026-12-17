@@ -150,7 +150,7 @@ export class CodeSessionRecorder {
   }
 
   /** Shows a change before the server confirms it. */
-  preview(change: Partial<Pick<CodeSession, "model" | "effort">>): void {
+  preview(change: Partial<Pick<CodeSession, "model" | "effort" | "permissionMode">>): void {
     this.set({ session: { ...this.current.session, ...change } });
   }
 

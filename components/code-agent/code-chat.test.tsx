@@ -21,6 +21,7 @@ const h = vi.hoisted(() => ({
   respond: vi.fn(async () => true),
   send: vi.fn(async () => true),
   interrupt: vi.fn(async () => {}),
+  changePermissionMode: vi.fn(async (_mode: string) => {}),
 }));
 
 vi.mock("@/lib/use-code-session", () => ({ useCodeSession: () => h.controller }));
@@ -92,6 +93,7 @@ const SESSION: CodeSession = {
 };
 const CAPABILITIES: CodeAgentCapabilities = {
   models: [{ id: "opus", label: "Opus", resolvedId: "claude-opus-5-5", efforts: ["low", "high"] }],
+  permissionModes: [{ id: "default", kind: "ask" }, { id: "acceptEdits", kind: "accept_edits" }],
   defaultModel: "opus", interrupt: true, resume: true, questions: true, approvals: true, subagents: true, workflows: false,
 };
 
@@ -100,6 +102,7 @@ function controller(list: CodeEvent[], over: Partial<CodeSessionController> = {}
     session: SESSION, events: list, loading: false, error: null, readOnly: null, activity: codeActivity(list),
     busy: false, agentLive: false, capabilities: CAPABILITIES, startProblem: null, clearStartProblem: vi.fn(),
     send: h.send, interrupt: h.interrupt, respond: h.respond, changeModel: vi.fn(async () => {}),
+    changePermissionMode: h.changePermissionMode,
     ...over,
   };
 }
@@ -263,6 +266,29 @@ describe("CodeChat", () => {
     expect(h.respond).toHaveBeenCalledWith("q1", { kind: "question", answers: [{ question: "Which?", answer: "B" }] });
   });
 
+  it("lets its owner pick a permission mode the CLI declares, between turns", async () => {
+    h.controller = controller(events({ type: "user_message", text: "Go" }, { type: "turn_started", turnId: "t1" },
+      { type: "turn_finished", turnId: "t1", reason: "done" }), { agentLive: true });
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    // Radix's select scrolls to the checked option, which jsdom does not lay out.
+    Element.prototype.scrollIntoView ??= () => {};
+    await render();
+    await act(async () => button("Opus").click());
+    const select = document.body.querySelector<HTMLButtonElement>("[role='combobox'][aria-label='Permissions']")!;
+    expect(select.textContent).toBe("Ask first");
+    await act(async () => {
+      select.focus();
+      select.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    });
+    const option = [...document.body.querySelectorAll<HTMLElement>("[role='option']")]
+      .find((candidate) => candidate.textContent === "Accept edits")!;
+    await act(async () => {
+      option.focus();
+      option.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+    expect(h.changePermissionMode).toHaveBeenCalledWith("acceptEdits");
+  });
+
   it("lets another member read along, with no composer and no stop", async () => {
     h.controller = controller(events({ type: "user_message", text: "Go" }, { type: "turn_started", turnId: "t1" }), {
       session: { ...SESSION, owner: { id: "other", name: "Alex", avatarSeed: null } },
@@ -272,9 +298,13 @@ describe("CodeChat", () => {
     await render();
     expect(text()).toContain("Only Alex can write in this conversation.");
     expect(host.querySelector("[data-composer]")).toBeNull();
-    // The project and the agent stay under it, fixed.
+    // The project and the agent stay under it: the agent's settings open to be read, not changed.
     expect(text()).toContain("Website");
-    expect(button("Opus")).toHaveProperty("disabled", true);
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    await act(async () => button("Opus").click());
+    expect(document.body.textContent).toContain("Ask first");
+    expect(document.body.querySelector("[role='combobox'][aria-label='Permissions']")).toBeNull();
+    expect(document.body.querySelector<HTMLButtonElement>("[aria-label='Model and reasoning']")?.disabled).toBe(true);
   });
 
   it("shows a message as soon as it is sent, with the agent thinking, until the CLI echoes it", async () => {

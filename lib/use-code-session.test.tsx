@@ -135,7 +135,24 @@ describe("useCodeSession", () => {
       sessionId: "s1", projectId: "p1", cli: "claude", model: "opus", effort: "high", resumeId: "native-1", nextSeq: 3,
       workspace: { kind: "free", issueId: null, branch: "minddy-s1" },
     });
-    expect(h.bridge?.send).toHaveBeenCalledWith({ sessionId: "s1", text: "Continue", model: "opus", effort: "high" });
+    expect(h.bridge?.send).toHaveBeenCalledWith({ sessionId: "s1", text: "Continue", model: "opus", effort: "high",
+      permissionMode: null });
+  });
+
+  it("saves a permission mode on the session, and sends the next message with it", async () => {
+    h.bridge!.attach.mockResolvedValue(null);
+    await mount();
+    await act(async () => {
+      await current.changePermissionMode("acceptEdits");
+    });
+    expect(h.update).toHaveBeenCalledWith("s1", { permissionMode: "acceptEdits" });
+    expect(current.session?.permissionMode).toBe("acceptEdits");
+    // The server holds it now; starting the CLI reads the session again.
+    h.fetch.mockResolvedValue({ session: { ...SESSION, permissionMode: "acceptEdits" }, events: saved });
+    await act(async () => {
+      await current.send("Continue");
+    });
+    expect(h.bridge?.send).toHaveBeenCalledWith(expect.objectContaining({ text: "Continue", permissionMode: "acceptEdits" }));
   });
 
   it("follows another member's session read-only, reading events after the last one on each broadcast", async () => {

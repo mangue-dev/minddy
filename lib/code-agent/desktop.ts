@@ -88,6 +88,8 @@ export interface CodeSendInput {
   text: string;
   model: string | null;
   effort: string | null;
+  /** The session's chosen permission mode; absent from an older page, which leaves it as it is. */
+  permissionMode?: string | null;
 }
 
 export type CodeAnswer =
@@ -248,12 +250,13 @@ export function parseCodeSendInput(value: unknown): CodeSendInput | null {
   const sessionId = parseCodeUuid(input.sessionId);
   const model = label(input.model, 200);
   const effort = label(input.effort, 50);
+  const permissionMode = label(input.permissionMode, 50);
   const text = input.text;
-  if (!sessionId || model === undefined || effort === undefined || typeof text !== "string" ||
-    !text.trim() || text.length > CODE_MESSAGE_MAX_CHARS) {
+  if (!sessionId || model === undefined || effort === undefined || permissionMode === undefined ||
+    typeof text !== "string" || !text.trim() || text.length > CODE_MESSAGE_MAX_CHARS) {
     return null;
   }
-  return { sessionId, text, model, effort };
+  return { sessionId, text, model, effort, permissionMode };
 }
 
 function parseAnswer(value: unknown): CodeAnswer | null {

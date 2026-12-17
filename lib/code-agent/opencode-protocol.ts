@@ -23,7 +23,7 @@ export interface OpenCodeResponse {
 }
 
 export interface OpenCodeTransport {
-  request(method: "GET" | "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<OpenCodeResponse>;
+  request(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<OpenCodeResponse>;
 }
 
 export interface OpenCodeClientOptions {

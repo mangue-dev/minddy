@@ -54,9 +54,10 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * replaced its server API, so OpenCode has a second client and translator for
  * the v2 API next to the first (about 30 KB unminified). A message's
  * mentions reach the CLI named, through the mention link parser (about 8 KB
- * unminified).
+ * unminified). Switching a session's permission mode adds each CLI's modes
+ * and the calls that apply them (about 6 KB unminified).
  */
-const MAX_BUNDLE_BYTES = 480_000;
+const MAX_BUNDLE_BYTES = 490_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 

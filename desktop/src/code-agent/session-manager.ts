@@ -2,7 +2,7 @@ import { realpathSync } from "node:fs";
 import path from "node:path";
 
 import {
-  CODE_AGENT_CLI_LABELS, isDeclaredCodeModel, type CodeAgentCapabilities, type CodeAgentCli,
+  CODE_AGENT_CLI_LABELS, codePermissionModeOf, isDeclaredCodeModel, type CodeAgentCapabilities, type CodeAgentCli,
 } from "@/lib/code-agent/capabilities";
 import type {
   CodeAttachResult, CodeEventMessage, CodeRespondInput, CodeSendInput, CodeStartFailure, CodeStartInput, CodeStartResult,
@@ -170,7 +170,9 @@ export class CodeSessionManager {
     if (input.model && !isDeclaredCodeModel(session.capabilities, input.model, input.effort)) return false;
     this.emit(input.sessionId, session, { type: "user_message", text: input.text });
     // The conversation keeps the message as written; the CLI reads its mentions named.
-    await session.run.send(codeCliText(input.text), { model: input.model, effort: input.effort });
+    // Only a mode the CLI declared is switched to; one it merely reported (Codex's own policy) stays as it is.
+    const permissionMode = codePermissionModeOf(session.capabilities, input.permissionMode)?.id ?? null;
+    await session.run.send(codeCliText(input.text), { model: input.model, effort: input.effort, permissionMode });
     return true;
   }
 

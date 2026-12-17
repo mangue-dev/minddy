@@ -57,6 +57,10 @@ describe("code agent IPC inputs", () => {
   it("bounds a message and refuses an empty one", () => {
     expect(parseCodeSendInput({ sessionId: SESSION, text: "Fix the build" })).toMatchObject({ text: "Fix the build" });
     expect(parseCodeSendInput({ sessionId: SESSION, text: "   " })).toBeNull();
+    expect(parseCodeSendInput({ sessionId: SESSION, text: "Go", permissionMode: "acceptEdits" }))
+      .toMatchObject({ permissionMode: "acceptEdits" });
+    expect(parseCodeSendInput({ sessionId: SESSION, text: "Go", permissionMode: "x".repeat(51) })).toBeNull();
+    expect(parseCodeSendInput({ sessionId: SESSION, text: "Go", permissionMode: 3 })).toBeNull();
     expect(parseCodeSendInput({ sessionId: SESSION, text: "x".repeat(CODE_MESSAGE_MAX_CHARS + 1) })).toBeNull();
   });
 

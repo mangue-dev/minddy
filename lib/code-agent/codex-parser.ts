@@ -1,4 +1,4 @@
-import type { CodeAgentCapabilities } from "./capabilities";
+import type { CodeAgentCapabilities, CodeAgentPermissionMode } from "./capabilities";
 import type { CodeEventInput, CodeTool } from "./events";
 
 /**
@@ -33,6 +33,41 @@ function cut(text: string, max: number): { output: string; truncated?: true } {
 function policyLabel(policy: unknown): string | null {
   if (typeof policy === "string") return policy;
   return Object.keys(obj(policy))[0] ?? null;
+}
+
+/**
+ * Codex's own presets (its `/permissions` menu): an approval policy and a
+ * sandbox, sent together with `turn/start`, which keeps them for the turns
+ * after. A preset that asks routes its requests to the person rather than to
+ * Codex's automatic reviewer, so they reach the chat.
+ */
+export const CODEX_PERMISSION_PRESETS = {
+  "read-only": { kind: "read_only", approvalPolicy: "on-request", sandbox: "readOnly", reviewer: "user" },
+  auto: { kind: "workspace", approvalPolicy: "on-request", sandbox: "workspaceWrite", reviewer: "user" },
+  "full-access": { kind: "full_access", approvalPolicy: "never", sandbox: "dangerFullAccess", reviewer: null },
+} as const satisfies Record<string, {
+  kind: CodeAgentPermissionMode["kind"]; approvalPolicy: string; sandbox: string; reviewer: "user" | null;
+}>;
+export type CodexPermissionPreset = keyof typeof CODEX_PERMISSION_PRESETS;
+
+export function isCodexPermissionPreset(value: unknown): value is CodexPermissionPreset {
+  return typeof value === "string" && Object.hasOwn(CODEX_PERMISSION_PRESETS, value);
+}
+
+/** The `turn/start` fields that put a thread in a preset. */
+export function codexPresetParams(preset: CodexPermissionPreset): Json {
+  const { approvalPolicy, sandbox, reviewer } = CODEX_PERMISSION_PRESETS[preset];
+  return { approvalPolicy, sandboxPolicy: { type: sandbox }, ...(reviewer ? { approvalsReviewer: reviewer } : {}) };
+}
+
+/** The preset an approval policy and a sandbox make, else the policy's own label. */
+export function codexPermissionMode(policy: unknown, sandbox: unknown): string | null {
+  const label = policyLabel(policy);
+  const type = str(obj(sandbox).type) ?? (typeof sandbox === "string" ? sandbox : undefined);
+  for (const [id, preset] of Object.entries(CODEX_PERMISSION_PRESETS)) {
+    if (preset.approvalPolicy === label && preset.sandbox === type) return id;
+  }
+  return label;
 }
 
 /** Lines a unified diff adds and removes; a whole file's content for an added or deleted file. */
@@ -118,15 +153,21 @@ export class CodexTranslator {
     this.settings = {
       model: str(response.model) ?? str(thread.model) ?? null,
       effort: str(response.reasoningEffort) ?? str(thread.reasoningEffort) ?? null,
-      permissionMode: policyLabel(response.approvalPolicy),
+      permissionMode: codexPermissionMode(response.approvalPolicy, response.sandbox),
     };
     return [{ type: "session", nativeSessionId: id, cliVersion: str(thread.cliVersion) ?? null }];
   }
 
-  /** The model and effort sent with `turn/start`; the CLI keeps them for later turns. */
-  turnRequested(model: string | null, effort: string | null): void {
+  /** The thread's permission mode as Codex last reported it: a preset's id, else its approval policy. */
+  get permissionMode(): string | null {
+    return this.settings.permissionMode;
+  }
+
+  /** The model, effort and preset sent with `turn/start`; the CLI keeps them for later turns. */
+  turnRequested(model: string | null, effort: string | null, permissionMode: string | null = null): void {
     if (model) this.settings.model = model;
     if (effort) this.settings.effort = effort;
+    if (permissionMode) this.settings.permissionMode = permissionMode;
   }
 
   /** The id `turn/start` answered with, so a turn can be stopped before `turn/started` arrives. */
@@ -218,7 +259,8 @@ export class CodexTranslator {
         this.settings = {
           model: str(settings.model) ?? this.settings.model,
           effort: str(settings.effort) ?? this.settings.effort,
-          permissionMode: policyLabel(settings.approvalPolicy) ?? this.settings.permissionMode,
+          permissionMode: settings.approvalPolicy === undefined ? this.settings.permissionMode
+            : codexPermissionMode(settings.approvalPolicy, settings.sandboxPolicy) ?? this.settings.permissionMode,
         };
         return [];
       }
@@ -493,6 +535,7 @@ export function codexCapabilities(models: readonly unknown[]): CodeAgentCapabili
       defaultEffort: str(model.defaultReasoningEffort) ?? null,
     })),
     defaultModel: str(visible.find((model) => model.isDefault === true)?.id) ?? null,
+    permissionModes: Object.entries(CODEX_PERMISSION_PRESETS).map(([id, preset]) => ({ id, kind: preset.kind })),
     interrupt: true,
     resume: true,
     // `request_user_input` only runs in plan mode, which minddy does not start.

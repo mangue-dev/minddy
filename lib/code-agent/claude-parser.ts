@@ -1,4 +1,4 @@
-import type { CodeAgentCapabilities, CodeAgentModel } from "./capabilities";
+import type { CodeAgentCapabilities, CodeAgentModel, CodeAgentPermissionMode } from "./capabilities";
 import type { CodeEventInput, CodeTool } from "./events";
 
 /**
@@ -145,6 +145,11 @@ export class ClaudeStreamParser {
 
   setPermissionMode(mode: string | null): void {
     if (mode) this.permissionMode = mode;
+  }
+
+  /** The mode the CLI last reported; the next `turn_started` carries it. */
+  get currentPermissionMode(): string | null {
+    return this.permissionMode;
   }
 
   get turnActive(): boolean {
@@ -539,6 +544,20 @@ export function normalizeQuestions(value: unknown): ClaudeQuestion[] {
 }
 
 /** The capabilities Claude Code declares in its `initialize` response. */
+/**
+ * The modes `set_permission_mode` takes, in Claude Code's own order (its
+ * Shift+Tab cycle). `bypassPermissions` needs the process started with
+ * `--allow-dangerously-skip-permissions`, which `claudeArgs` passes.
+ */
+export const CLAUDE_PERMISSION_MODES: CodeAgentPermissionMode[] = [
+  { id: "default", kind: "ask" },
+  { id: "acceptEdits", kind: "accept_edits" },
+  { id: "plan", kind: "plan" },
+  { id: "auto", kind: "auto" },
+  { id: "dontAsk", kind: "dont_ask" },
+  { id: "bypassPermissions", kind: "full_access" },
+];
+
 export function claudeCapabilities(initialize: unknown): CodeAgentCapabilities {
   const raw = record(initialize)?.models;
   const models: CodeAgentModel[] = [];
@@ -554,6 +573,7 @@ export function claudeCapabilities(initialize: unknown): CodeAgentCapabilities {
   }
   return {
     models,
+    permissionModes: CLAUDE_PERMISSION_MODES,
     defaultModel: models.some((model) => model.id === "default") ? "default" : null,
     interrupt: true, resume: true, questions: true, approvals: true, subagents: true, workflows: false, steer: true,
   };

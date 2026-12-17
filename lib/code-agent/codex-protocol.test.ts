@@ -80,6 +80,41 @@ describe("codex protocol client", () => {
     expect(sent("account/read")).toHaveLength(1);
   });
 
+  it("puts the thread in a permission preset with the turn that changes it, and only then", async () => {
+    const { client, sent, events, push } = await opened({ "thread/start": { ...THREAD, sandbox: { type: "workspaceWrite" } } });
+    // The person's own settings already make the `auto` preset: nothing to send.
+    await client.send("One", { model: null, effort: null, permissionMode: "auto" });
+    expect(sent("turn/start")[0].params).not.toHaveProperty("approvalPolicy");
+    push({ method: "turn/started", params: { threadId: "th-1", turn: { id: "turn-1" } } });
+    expect(events.at(-1)).toMatchObject({ type: "turn_started", permissionMode: "auto" });
+    push({ method: "turn/completed", params: { threadId: "th-1", turn: { id: "turn-1", status: "completed" } } });
+
+    await client.send("Two", { model: null, effort: null, permissionMode: "read-only" });
+    expect(sent("turn/start")[1].params).toMatchObject({ approvalPolicy: "on-request",
+      sandboxPolicy: { type: "readOnly" }, approvalsReviewer: "user" });
+    push({ method: "turn/started", params: { threadId: "th-1", turn: { id: "turn-2" } } });
+    expect(events.at(-1)).toMatchObject({ type: "turn_started", permissionMode: "read-only" });
+    push({ method: "turn/completed", params: { threadId: "th-1", turn: { id: "turn-2", status: "completed" } } });
+
+    await client.send("Three", { model: null, effort: null, permissionMode: "full-access" });
+    expect(sent("turn/start")[2].params).toMatchObject({ approvalPolicy: "never", sandboxPolicy: { type: "dangerFullAccess" } });
+    expect(sent("turn/start")[2].params).not.toHaveProperty("approvalsReviewer");
+    // Codex confirms what the thread now runs with.
+    push({ method: "thread/settings/updated", params: { threadId: "th-1",
+      threadSettings: { approvalPolicy: "never", sandboxPolicy: { type: "dangerFullAccess" } } } });
+    push({ method: "turn/started", params: { threadId: "th-1", turn: { id: "turn-3" } } });
+    expect(events.at(-1)).toMatchObject({ type: "turn_started", permissionMode: "full-access" });
+  });
+
+  it("reports a policy that makes no preset by its own name, and leaves it alone", async () => {
+    const { client, sent, events, push } = await opened({ "thread/start": { ...THREAD, approvalPolicy: "untrusted",
+      sandbox: { type: "workspaceWrite" } } });
+    await client.send("One", { model: null, effort: null, permissionMode: "untrusted" });
+    expect(sent("turn/start")[0].params).not.toHaveProperty("approvalPolicy");
+    push({ method: "turn/started", params: { threadId: "th-1", turn: { id: "turn-1" } } });
+    expect(events.at(-1)).toMatchObject({ type: "turn_started", permissionMode: "untrusted" });
+  });
+
   it("adds a message sent while a turn runs to that turn", async () => {
     const { client, sent, push } = await opened({ "turn/steer": { turnId: "turn-1" } });
     await client.send("Count", { model: null, effort: null });

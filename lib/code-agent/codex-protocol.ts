@@ -1,6 +1,8 @@
 import { MCP_SERVER_NAME } from "@/lib/mcp-agents";
 import type { CodeAgentCapabilities } from "./capabilities";
-import { CodexTranslator, codexCapabilities, MCP_ELICITATION, obj, str } from "./codex-parser";
+import {
+  CodexTranslator, codexCapabilities, codexPresetParams, isCodexPermissionPreset, MCP_ELICITATION, obj, str,
+} from "./codex-parser";
 import type { CodeAnswer } from "./desktop";
 import type { CodeEventInput } from "./events";
 import { codexMcpConfig, mcpUnavailable, type CodeMcpServer } from "./mcp-server";
@@ -12,9 +14,9 @@ import { codexMcpConfig, mcpUnavailable, type CodeMcpServer } from "./mcp-server
  * and effort chosen for it, and hands every notification to the translator.
  *
  * Transport-agnostic: the desktop writes the lines to the process and feeds
- * its stdout back through `receive`. It never calls `account/login/*` and
- * passes no approval or sandbox setting: the person's Codex configuration
- * applies.
+ * its stdout back through `receive`. It never calls `account/login/*`. The
+ * person's Codex configuration applies until they pick a permission preset,
+ * whose approval policy and sandbox go with each `turn/start` from then on.
  */
 
 type Json = Record<string, unknown>;
@@ -145,7 +147,7 @@ export class CodexClient {
    * which keeps its model. A signed-out CLI gets an error instead: its turn
    * would fail after a minute of retries.
    */
-  async send(text: string, turn: { model: string | null; effort: string | null }): Promise<void> {
+  async send(text: string, turn: { model: string | null; effort: string | null; permissionMode?: string | null }): Promise<void> {
     const threadId = this.translator.threadId;
     if (!threadId) throw new Error("Codex has no open thread");
     const running = this.translator.activeTurnId;
@@ -165,12 +167,17 @@ export class CodexClient {
         }
         this.signedIn = true;
       }
-      this.translator.turnRequested(turn.model, turn.effort);
+      // A preset is sent only to change the thread's: one the person's own settings already make stays theirs.
+      const preset = isCodexPermissionPreset(turn.permissionMode) && turn.permissionMode !== this.translator.permissionMode
+        ? turn.permissionMode : null;
+      // `turn/started` may come before the answer: it reports what was asked.
+      this.translator.turnRequested(turn.model, turn.effort, preset);
       const result = await this.request("turn/start", {
         threadId,
         input: [{ type: "text", text, text_elements: [] }],
         ...(turn.model ? { model: turn.model } : {}),
         ...(turn.effort ? { effort: turn.effort } : {}),
+        ...(preset ? codexPresetParams(preset) : {}),
       });
       this.translator.turnAccepted(str(obj(result.turn).id));
     } catch (error) {

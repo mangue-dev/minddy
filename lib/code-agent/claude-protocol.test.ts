@@ -13,7 +13,8 @@ type Json = Record<string, any>;
 
 const SECRET = "sk-ant-secret-value";
 
-function fakeCli(answers: Record<string, Json> = {}) {
+/** `refusals` answers a request with an error, in the CLI's words. */
+function fakeCli(answers: Record<string, Json> = {}, refusals: Record<string, string> = {}) {
   const written: Json[] = [];
   const events: CodeEventInput[] = [];
   let turns = 0;
@@ -25,9 +26,12 @@ function fakeCli(answers: Record<string, Json> = {}) {
       const message = JSON.parse(line) as Json;
       written.push(message);
       if (message.type !== "control_request") return;
+      const refusal = refusals[message.request.subtype];
       const response = answers[message.request.subtype] ?? {};
       queueMicrotask(() => protocol.receive(JSON.stringify({
-        type: "control_response", response: { subtype: "success", request_id: message.request_id, response },
+        type: "control_response", response: refusal
+          ? { subtype: "error", request_id: message.request_id, error: refusal }
+          : { subtype: "success", request_id: message.request_id, response },
       })));
     },
   });
@@ -53,10 +57,12 @@ describe("claudeArgs", () => {
   it("passes a model, an effort and a session only when given", () => {
     const base = claudeArgs({});
     expect(base).toEqual(["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
-      "--include-partial-messages", "--permission-prompt-tool", "stdio", "--forward-subagent-text"]);
+      "--include-partial-messages", "--permission-prompt-tool", "stdio", "--forward-subagent-text",
+      "--allow-dangerously-skip-permissions"]);
     expect(claudeArgs({ resumeId: "s1", model: "opus", effort: "high" }))
       .toEqual([...base, "--resume", "s1", "--model", "opus", "--effort", "high"]);
-    expect(base.join(" ")).not.toMatch(/permission-mode/);
+    // Full access becomes a mode to switch to; the session starts in the person's own.
+    expect(base.join(" ")).not.toMatch(/--permission-mode|--dangerously-skip-permissions/);
   });
 });
 
@@ -112,6 +118,37 @@ describe("ClaudeProtocol", () => {
     const started = cli.events.find((event) => event.type === "turn_started");
     expect(started).toMatchObject({ model: "claude-opus-5-5", effort: "high", permissionMode: "acceptEdits" });
     expect(JSON.stringify(cli.events)).not.toContain(SECRET);
+  });
+
+  it("switches the permission mode before a turn when it differs from the CLI's", async () => {
+    const answers: Record<string, Json> = { initialize: INITIALIZE, get_settings: settings("claude-opus-5-5", "high"),
+      set_permission_mode: { mode: "acceptEdits" } };
+    const cli = fakeCli(answers);
+    await cli.protocol.initialize();
+    await cli.protocol.send("one", { model: null, effort: null, permissionMode: "default" });
+    expect(cli.requests().map((request) => request.subtype)).toEqual(["initialize", "get_settings"]);
+
+    await cli.protocol.send("two", { model: null, effort: null, permissionMode: "acceptEdits" });
+    expect(cli.requests().slice(2)).toEqual([{ subtype: "set_permission_mode", mode: "acceptEdits" }]);
+    expect(cli.written.at(-1)?.message.content).toBe("two");
+    cli.receive({ type: "system", subtype: "init", session_id: "native-1" });
+    expect(cli.events.at(-1)).toMatchObject({ type: "turn_started", permissionMode: "acceptEdits" });
+
+    // Now the CLI's own mode: nothing to switch.
+    await cli.protocol.send("three", { model: null, effort: null, permissionMode: "acceptEdits" });
+    expect(cli.requests()).toHaveLength(3);
+  });
+
+  it("shows a refused permission mode in the CLI's words and still sends the turn", async () => {
+    const refusal = "Cannot set permission mode to bypassPermissions because the session was not launched with --dangerously-skip-permissions";
+    const cli = fakeCli({ initialize: INITIALIZE, get_settings: settings("claude-opus-5-5", "high") },
+      { set_permission_mode: refusal });
+    await cli.protocol.initialize();
+    await cli.protocol.send("go", { model: null, effort: null, permissionMode: "bypassPermissions" });
+    expect(cli.events).toEqual([{ type: "error", message: refusal }]);
+    expect(cli.written.at(-1)?.message.content).toBe("go");
+    cli.receive({ type: "system", subtype: "init", session_id: "native-1" });
+    expect(cli.events.at(-1)).toMatchObject({ type: "turn_started", permissionMode: "default" });
   });
 
   it("goes back to the CLI's default model when the choice is cleared", async () => {

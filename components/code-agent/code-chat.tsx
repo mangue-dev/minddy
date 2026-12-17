@@ -556,7 +556,9 @@ export function CodeChat({ sessionId, issueIdentifier, pendingMessage = null, he
                 effort={session.effort}
                 permissionMode={session.permissionMode}
                 onChange={(model, effort) => void controller.changeModel(model, effort)}
-                disabled={readOnly !== null || working}
+                onPermissionModeChange={(mode) => void controller.changePermissionMode(mode)}
+                // Everyone can read the agent's settings; its owner changes them between turns.
+                readOnly={readOnly !== null || working}
               />
             )}
           />

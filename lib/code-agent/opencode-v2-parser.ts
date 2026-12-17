@@ -1,4 +1,4 @@
-import type { CodeAgentCapabilities, CodeAgentModel } from "./capabilities";
+import type { CodeAgentCapabilities, CodeAgentModel, CodeAgentPermissionMode } from "./capabilities";
 import type { CodeEventInput, CodeTool } from "./events";
 import { asRecord, asString } from "./opencode-parser";
 
@@ -87,6 +87,7 @@ const EDIT_TOOLS = new Set(["edit", "write", "multiedit", "apply_patch", "patch"
 
 export class OpenCodeV2Translator {
   private root: string | null = null;
+  private permissionMode: string | null = null;
   private mcpServers: string[] = [];
   private readonly texts = new Map<string, OpenText>();
   private readonly tools = new Map<string, ToolCall>();
@@ -129,6 +130,15 @@ export class OpenCodeV2Translator {
     return this.turn !== null;
   }
 
+  /** The session's permission mode, which each `turn_started` from now on carries. */
+  setPermissionMode(mode: string | null): void {
+    this.permissionMode = mode;
+  }
+
+  get currentPermissionMode(): string | null {
+    return this.permissionMode;
+  }
+
   /** Sub-agent sessions still at work, to stop them with the turn. */
   runningSubagents(): string[] {
     return [...this.children.entries()].flatMap(([id, child]) => (child.finished ? [] : [id]));
@@ -141,7 +151,8 @@ export class OpenCodeV2Translator {
 
   startTurn(turnId: string, model: string | null, effort: string | null): CodeEventInput[] {
     this.turn = { id: turnId, aborting: false, usage: null, retries: new Set() };
-    return [{ type: "turn_started", turnId, model, effort }];
+    const permissionMode = this.permissionMode;
+    return [{ type: "turn_started", turnId, model, effort, ...(permissionMode ? { permissionMode } : {}) }];
   }
 
   /** An interrupt was asked: sub-agents ending now were interrupted, not failed. */
@@ -673,6 +684,37 @@ function toolText(content: unknown): string {
  * Models carry the headers and body OpenCode sends with them, which can hold
  * keys: only ids, names and variant ids are read.
  */
+/**
+ * The permission modes minddy offers on OpenCode 2: rules set on the session
+ * (`PATCH /api/session/{id}`, `permissions`), over those of its agent and the
+ * person's configuration. `default` sets none, so those apply alone.
+ */
+export const OPENCODE_V2_PERMISSION_MODES = {
+  default: { kind: "cli_default", rules: [] },
+  ask: { kind: "ask", rules: [{ action: "*", resource: "*", effect: "ask" }] },
+  allow: { kind: "full_access", rules: [{ action: "*", resource: "*", effect: "allow" }] },
+} as const satisfies Record<string, {
+  kind: CodeAgentPermissionMode["kind"];
+  rules: ReadonlyArray<{ action: string; resource: string; effect: "allow" | "ask" | "deny" }>;
+}>;
+export type OpenCodeV2PermissionMode = keyof typeof OPENCODE_V2_PERMISSION_MODES;
+
+export function isOpenCodeV2PermissionMode(value: unknown): value is OpenCodeV2PermissionMode {
+  return typeof value === "string" && Object.hasOwn(OPENCODE_V2_PERMISSION_MODES, value);
+}
+
+/** The mode a session's rules make; null for rules set elsewhere, which match none. */
+export function opencodeV2PermissionModeOf(rules: unknown): OpenCodeV2PermissionMode | null {
+  const list = Array.isArray(rules) ? rules.map(asRecord) : [];
+  for (const [id, mode] of Object.entries(OPENCODE_V2_PERMISSION_MODES)) {
+    if (mode.rules.length === list.length && mode.rules.every((rule, index) => rule.action === list[index].action &&
+      rule.resource === list[index].resource && rule.effect === list[index].effect)) {
+      return id as OpenCodeV2PermissionMode;
+    }
+  }
+  return null;
+}
+
 export function opencodeV2Capabilities(providersBody: unknown, modelsBody: unknown, defaultBody?: unknown): CodeAgentCapabilities {
   const labels = new Map<string, string>();
   for (const provider of listOf(providersBody)) {
@@ -702,6 +744,7 @@ export function opencodeV2Capabilities(providersBody: unknown, modelsBody: unkno
   return {
     models,
     defaultModel: defaultModel && ids.has(defaultModel) ? defaultModel : null,
+    permissionModes: Object.entries(OPENCODE_V2_PERMISSION_MODES).map(([id, mode]) => ({ id, kind: mode.kind })),
     interrupt: true,
     resume: true,
     questions: true,

@@ -13,12 +13,20 @@ import type { CodeMcpServer } from "@/lib/code-agent/mcp-server";
 /** An event as an adapter emits it: the manager stamps `seq`, and `at` when it is missing. */
 export type CodeAdapterEvent = CodeEventInput;
 
-export interface CodeTurnOptions {
+export interface CodeModelOptions {
   model: string | null;
   effort: string | null;
 }
 
-export interface CodeAdapterStartOptions extends CodeTurnOptions {
+export interface CodeTurnOptions extends CodeModelOptions {
+  /**
+   * A mode the adapter declared in `permissionModes`, to switch to before the
+   * turn when the session is in another; null leaves the session's as it is.
+   */
+  permissionMode: string | null;
+}
+
+export interface CodeAdapterStartOptions extends CodeModelOptions {
   /** The folder the CLI works in. */
   cwd: string;
   /** The CLI's own session to continue. */
@@ -31,7 +39,7 @@ export interface CodeAdapterStartOptions extends CodeTurnOptions {
 }
 
 export interface CodeAgentRun {
-  /** Starts a turn with the person's message, in the model and effort chosen for it. */
+  /** Starts a turn with the person's message, in the model, effort and permission mode chosen for it. */
   send(text: string, options: CodeTurnOptions): Promise<void>;
   /** Stops the running turn, keeping the session. */
   interrupt(): Promise<void>;

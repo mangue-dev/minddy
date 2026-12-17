@@ -7,7 +7,10 @@ import { asRecord, asString, splitOpenCodeModel } from "./opencode-parser";
 import {
   errorText, failure, ok, type OpenCodeClientOptions, type OpenCodeResponse, type OpenCodeTransport,
 } from "./opencode-protocol";
-import { opencodeV2Capabilities, OpenCodeV2Translator, type OpenCodeV2FormField } from "./opencode-v2-parser";
+import {
+  isOpenCodeV2PermissionMode, OPENCODE_V2_PERMISSION_MODES, opencodeV2Capabilities, opencodeV2PermissionModeOf,
+  OpenCodeV2Translator, type OpenCodeV2FormField,
+} from "./opencode-v2-parser";
 
 /**
  * The client of OpenCode 2's server (MIN-1132): the "v2 API" under `/api/`
@@ -114,7 +117,7 @@ export class OpenCodeV2Client {
     return this.translator.turnActive;
   }
 
-  private call(method: "GET" | "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<OpenCodeResponse> {
+  private call(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<OpenCodeResponse> {
     return this.options.transport.request(method, path, body);
   }
 
@@ -155,6 +158,7 @@ export class OpenCodeV2Client {
     const id = asString(info.id)!;
     this.sessionId = id;
     this.translator.setRoot(id);
+    this.translator.setPermissionMode(opencodeV2PermissionModeOf(info.permissions));
     this.translator.addRoot(asRecord(info.location).directory);
     this.options.emit({ type: "session", nativeSessionId: id, cliVersion: this.options.version?.slice(0, 200) ?? null });
     return id;
@@ -194,11 +198,15 @@ export class OpenCodeV2Client {
     return "still connecting";
   }
 
-  /** Starts a turn. A message sent while a turn runs joins it: OpenCode steers it into the same run. */
-  async send(text: string, turn: { model: string | null; effort: string | null }): Promise<void> {
+  /**
+   * Starts a turn, in the permission mode chosen for it. A message sent while
+   * a turn runs joins it: OpenCode steers it into the same run.
+   */
+  async send(text: string, turn: { model: string | null; effort: string | null; permissionMode?: string | null }): Promise<void> {
     const sessionId = this.requireSession();
     const model = splitOpenCodeModel(turn.model);
     if (!this.translator.turnActive) {
+      await this.applyPermissionMode(sessionId, turn.permissionMode ?? null);
       this.emitAll(this.translator.startTurn(this.newId(), model ? turn.model : null, turn.effort));
     }
     try {
@@ -212,6 +220,24 @@ export class OpenCodeV2Client {
     } catch (error) {
       this.emitAll(this.translator.failTurn(`OpenCode did not take the message: ${errorText(error)}`));
     }
+  }
+
+  /**
+   * Sets the session's rules for a mode other than its own. A refusal is
+   * shown in OpenCode's words, and the turn runs under the rules it had.
+   */
+  private async applyPermissionMode(sessionId: string, mode: string | null): Promise<void> {
+    if (!isOpenCodeV2PermissionMode(mode) || mode === this.translator.currentPermissionMode) return;
+    let problem: string | null = null;
+    try {
+      const response = await this.call("PATCH", `/api/session/${sessionId}`,
+        { permissions: OPENCODE_V2_PERMISSION_MODES[mode].rules });
+      if (!ok(response)) problem = failure(response, "OpenCode did not take the permission mode");
+    } catch (error) {
+      problem = `OpenCode did not take the permission mode: ${errorText(error)}`;
+    }
+    if (problem) this.options.emit({ type: "error", message: problem });
+    else this.translator.setPermissionMode(mode);
   }
 
   /**

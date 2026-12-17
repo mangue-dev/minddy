@@ -227,6 +227,25 @@ in a composer or in a conversation, applies at once to every composer of the
 app, in this window and the others
 ([cli-preference.ts](../lib/code-agent/cli-preference.ts)).
 
+A conversation's permission mode is picked in the same popover, among the
+modes its CLI declares in `permissionModes`: each mode has the CLI's own id
+and a kind the interface names (`ask`, `full_access`, …), never the CLI's
+vocabulary (MIN-1198). The choice is saved on the session (`permission_mode`)
+and goes with each message; the main process passes on only a declared mode,
+and the adapter switches to it before the turn when the CLI runs in another.
+Claude Code takes `set_permission_mode`, and starts with
+`--allow-dangerously-skip-permissions` so that `bypassPermissions` is one of
+the modes to switch to, not the one it starts in. Codex offers its own
+presets (`read-only`, `auto`, `full-access`), an approval policy and a sandbox
+sent with `turn/start`; a preset that asks routes its requests to the person,
+not to Codex's automatic reviewer. OpenCode 2 sets rules on the session
+(`PATCH /api/session/{id}`, `permissions`) over the agent's and the person's:
+none (`default`), ask for everything (`ask`), allow everything (`allow`).
+OpenCode 1 declares no mode. A refusal shows in the CLI's words and the turn
+runs in the mode it had; `turn_started.permissionMode` reports the mode each
+turn ran in, which the session then holds. Nothing carries a mode over to a
+new conversation, which starts in the person's own CLI settings.
+
 Pull requests are the agent's to open. "Create a pull request", shown once the
 conversation changed files and while it has no pull request, sends the CLI a
 fixed message
