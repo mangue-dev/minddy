@@ -25,6 +25,41 @@ import type {
 import type { LocalDockerFix } from "@/lib/desktop/ipc-contract";
 import type { DesktopServerChoiceState, LocalRuntimeStatus } from "@/lib/desktop/server-choice";
 import type { LocalAccountSession } from "@/lib/desktop/local-account";
+import type {
+  CodeAgentCapabilities,
+  CodeAgentCli,
+  CodeAttachResult,
+  CodeCliStatus,
+  CodeEventMessage,
+  CodeLoginResult,
+  CodeRepoChoice,
+  CodeRepoState,
+  CodeRespondInput,
+  CodeSendInput,
+  CodeStartInput,
+  CodeStartResult,
+} from "@/lib/code-agent/desktop";
+
+/**
+ * The code agent (MIN-1132): the CLIs on this computer, the repository folder
+ * linked to each project, and the sessions this app runs. Absent from shells
+ * that predate it.
+ */
+export interface DesktopCodeBridge {
+  clis(options?: { refresh?: boolean }): Promise<CodeCliStatus[]>;
+  capabilities(cli: CodeAgentCli, projectId: string | null): Promise<CodeAgentCapabilities | null>;
+  login(cli: CodeAgentCli): Promise<CodeLoginResult | null>;
+  repo(projectId: string): Promise<CodeRepoState | null>;
+  chooseRepo(projectId: string): Promise<CodeRepoChoice>;
+  forgetRepo(projectId: string): Promise<void>;
+  start(input: CodeStartInput): Promise<CodeStartResult>;
+  send(input: CodeSendInput): Promise<boolean>;
+  interrupt(sessionId: string): Promise<boolean>;
+  respond(input: CodeRespondInput): Promise<boolean>;
+  attach(sessionId: string, afterSeq: number): Promise<CodeAttachResult | null>;
+  close(sessionId: string): Promise<void>;
+  onEvent(handler: (message: CodeEventMessage) => void): () => void;
+}
 
 /**
  * The self-hosting page's actions (MIN-781). The main process answers them
@@ -189,6 +224,7 @@ export interface DesktopBridge {
    * released before it existed.
    */
   restartLocalInstance?(): Promise<boolean>;
+  code?: DesktopCodeBridge;
   /**
    * Shows the local instance's logs folder, from that instance's own pages
    * (MIN-1163). Optional for desktop shells released before it existed.

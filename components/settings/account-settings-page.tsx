@@ -12,6 +12,7 @@ import { SettingsShell, type SettingsTab } from "@/components/settings-shell";
 import { AccountProfileSection } from "@/components/settings/account-profile-section";
 import { AccountSecuritySection } from "@/components/settings/account-security-section";
 import { AccountDesktopSection } from "@/components/settings/account-desktop-section";
+import { AccountCodeAgentsSection } from "@/components/settings/account-code-agents-section";
 import { AccountMobileSection } from "@/components/settings/account-mobile-section";
 import { AccountPreferencesSection } from "@/components/settings/account-preferences-section";
 import { AccountCyclesSection } from "@/components/settings/account-cycles-section";
@@ -85,6 +86,7 @@ export default function AccountSettingsPage({ browse }: { browse?: SidebarBrowse
         <>
           <AccountPreferencesSection />
           <AccountDesktopSection />
+          <AccountCodeAgentsSection />
           <AccountMobileSection />
         </>
       ),

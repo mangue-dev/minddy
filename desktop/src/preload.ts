@@ -83,6 +83,21 @@ const bridge: DesktopBridge = {
   restartLocalInstance: () => ipc.invoke("minddy:local-runtime:restart"),
   openLocalLog: () => ipc.send("minddy:local-runtime:open-log"),
   flushStorage: () => ipc.invoke("minddy:storage:flush"),
+  code: {
+    clis: (options) => ipc.invoke("minddy:code:clis", options?.refresh === true),
+    capabilities: (cli, projectId) => ipc.invoke("minddy:code:capabilities", cli, projectId),
+    login: (cli) => ipc.invoke("minddy:code:login", cli),
+    repo: (projectId) => ipc.invoke("minddy:code:repo:get", projectId),
+    chooseRepo: (projectId) => ipc.invoke("minddy:code:repo:choose", projectId),
+    forgetRepo: (projectId) => ipc.invoke("minddy:code:repo:forget", projectId),
+    start: (input) => ipc.invoke("minddy:code:start", input),
+    send: (input) => ipc.invoke("minddy:code:send", input),
+    interrupt: (sessionId) => ipc.invoke("minddy:code:interrupt", sessionId),
+    respond: (input) => ipc.invoke("minddy:code:respond", input),
+    attach: (sessionId, afterSeq) => ipc.invoke("minddy:code:attach", { sessionId, afterSeq }),
+    close: (sessionId) => ipc.invoke("minddy:code:close", sessionId),
+    onEvent: (handler) => ipc.subscribe("minddy:code:event", handler),
+  },
 };
 
 /**

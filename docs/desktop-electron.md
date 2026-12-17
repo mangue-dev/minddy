@@ -147,8 +147,8 @@ arguments.
 
 The handlers live in `desktop/src/*-handlers.ts`, one module per concern
 (`navigation-handlers.ts`, `local-handlers.ts`, `update-handlers.ts`,
-`notification-handlers.ts`, `window-handlers.ts`, and `server-choice.ts` for
-the self-hosting page). Each exports a function that takes the getters and
+`notification-handlers.ts`, `window-handlers.ts`, `code-handlers.ts` for the
+code agent, and `server-choice.ts` for the self-hosting page). Each exports a function that takes the getters and
 actions it uses and returns its part of the handler map; `main.ts` builds
 those dependencies once and spreads the parts into `registerDesktopIpc`.
 `lib/desktop/main-handlers-ipc.test.ts` drives them through the registry
@@ -159,9 +159,16 @@ Every policy requires the main window's top frame, then:
 | Policy | Documents | Channels |
 | --- | --- | --- |
 | `window` | any document there: the selected server's pages, `minddy-app://welcome/`, the shell's `data:` recovery pages | external links, the server picker, window chrome, focus, storage flush, replays of window and update state |
-| `app` | a page of the selected server | notifications, badge, native push, Linux background, updates, agent app links, window material preference, local model discovery, sign-in links |
+| `app` | a page of the selected server | notifications, badge, native push, Linux background, updates, agent app links, window material preference, local model discovery, sign-in links, the code agent (`code`) |
 | `local` | the local instance this app installed, while selected | its managed session and restart |
 | `welcome` | the bundled self-hosting page | `serverChoice` |
+
+The code agent's channels (`minddy:code:*`, MIN-1132) follow the rule that no
+argument names a file: a project's repository folder is picked in a native
+dialog and kept in `code-repos.json` under the app's data folder, and the page
+only learns the folder's name. The main process chooses the CLI's executable,
+its arguments and the folder it runs in; the page sends ids, a model and effort
+that the CLI declared, and bounded text.
 
 The values the bridge needs before the first render (version, caption
 controls, notification capabilities, window material) reach the preload in a

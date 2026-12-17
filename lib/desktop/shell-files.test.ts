@@ -29,6 +29,11 @@ const SHELL_FILES: Record<string, string> = {
   "window-handlers.ts":
     "answers window chrome, material, buttons, focus and storage flush; decisions live in @/lib/desktop/window-frame " +
     "and @/lib/desktop/window-material, with regressions in @/lib/desktop/main-handlers-ipc.test",
+  "code-handlers.ts":
+    "answers the code agent channels; parsing lives in @/lib/desktop/ipc-contract, with regressions in " +
+    "@/lib/desktop/main-handlers-ipc.test; its code-agent/ folder runs the CLIs: detection, sign-in commands and " +
+    "IPC inputs are decided in lib/code-agent/cli-detection and lib/code-agent/desktop, sessions are tested in " +
+    "lib/code-agent/session-manager.test",
   "preload.ts": "builds the bridge of @/lib/desktop/bridge from @/lib/desktop/ipc-renderer and @/lib/desktop/launch-state",
   "menu.ts": "composes the native menu from Electron APIs",
   "open-external.ts":

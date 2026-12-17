@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { BrainIcon, Mic01Icon, AppWindowIcon as AppWindow, AiAutoRotateIcon as CycleIcon, Analytics01Icon, BlurIcon, ChartLineData01Icon, Copy01Icon, LaptopIcon, Link01Icon, Moon02Icon, PlayIcon, SearchList01Icon, Sun01Icon, UserCheck01Icon, BellRingIcon as BellRing, CalendarClockIcon, CodeSimpleIcon as Code2, Download, GitBranchIcon as GitBranch, ImportIcon, InboxIcon as Inbox, Keyboard, KeyRoundIcon as KeyRound, Languages, ListPlus, Target01Icon, LockIcon, LogOut, MessageMultiple01Icon as MessagesSquare, Palette, PlugIcon as Plug, RepeatIcon as Repeat, Settings02Icon as Settings2, ShieldOff, Sparkles, TagsIcon as Tags, TicketIcon as Ticket, Trash2, TriangleAlertIcon, Upload04Icon as Upload, ViewOffIcon, UserGroupIcon as Users, UserIcon as User } from "@hugeicons/core-free-icons";
 import { useTranslations } from "next-intl";
 import { useDesktopWindowMaterial } from "@/lib/desktop/use-window-material";
+import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
 import { SMART_ASSIGN_ICON, SMART_FILL_ICON } from "@/components/feature-icons";
 
 /**
@@ -147,6 +148,7 @@ export const SETTINGS_SECTIONS = {
   accountDictationVocabulary: "account-dictation-vocabulary",
   accountHiddenProjects: "account-hidden-projects",
   accountDesktop: "account-desktop",
+  accountCodeAgents: "account-code-agents",
   // The id predates MIN-737, when the card held every issue preference. It
   // now names the Assignment card; keeping it preserves palette favorites.
   accountIssues: "account-issues",
@@ -196,6 +198,7 @@ export const SETTINGS_SECTIONS = {
   projectFeedbackTranslation: "project-feedback-translation",
   projectFeedbackParticipants: "project-feedback-participants",
   projectGit: "project-git",
+  projectCodeRepo: "project-code-repo",
   projectImport: "project-import",
   projectIntegrations: "project-integrations",
   projectShares: "project-shares",
@@ -272,6 +275,8 @@ export function useSettingsSections(): SettingsSection[] {
   const tSettings = useTranslations("Settings");
   const tLanguage = useTranslations("Language");
   const desktopMaterialSupported = useDesktopWindowMaterial().state?.supported === true;
+  // The code agent's device settings exist only in a desktop app that has it (MIN-1132).
+  const codeAgentAvailable = useCodeBridge() !== null;
   const tStats = useTranslations("Stats");
   const tProjectStats = useTranslations("ProjectStats");
   const hasAi = useAiRoleAvailable("llm");
@@ -526,6 +531,16 @@ export function useSettingsSections(): SettingsSection[] {
           "update", "serveur", "server",
         ],
       }),
+      ...(codeAgentAvailable ? [account({
+        id: SETTINGS_SECTIONS.accountCodeAgents,
+        tab: "preferences",
+        icon: Code2,
+        title: tAccount("codeAgentsTitle"),
+        keywords: [
+          "agent", "agents", "code", "claude", "claude code", "codex", "opencode",
+          "cli", "terminal", "connexion", "sign in", "login",
+        ],
+      })] : []),
       account({
         id: SETTINGS_SECTIONS.accountIssues,
         tab: "issues",
@@ -1005,6 +1020,16 @@ export function useSettingsSections(): SettingsSection[] {
           "lier", "link", "branche", "branch", "pull request",
         ],
       }),
+      ...(codeAgentAvailable ? [project({
+        id: SETTINGS_SECTIONS.projectCodeRepo,
+        tab: "general",
+        icon: LaptopIcon,
+        title: tSettings("codeRepoTitle"),
+        keywords: [
+          "dossier", "folder", "dépôt", "depot", "repository", "repo", "local",
+          "ordinateur", "computer", "agent", "code", "clone",
+        ],
+      })] : []),
       project({
         id: SETTINGS_SECTIONS.projectImport,
         tab: "import",
@@ -1053,5 +1078,6 @@ export function useSettingsSections(): SettingsSection[] {
     tStats,
     tProjectStats,
     desktopMaterialSupported,
+    codeAgentAvailable,
   ]);
 }

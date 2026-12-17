@@ -41,6 +41,27 @@ import { normalizeDesktopServerOrigin } from "./server-origin";
 import type { DesktopUpdateStatus } from "./update-status";
 import { isDesktopWindowMaterialState, type DesktopWindowMaterialState } from "./window-material";
 import { isAgentAppLink } from "./agent-app-links";
+import {
+  isCodeEventMessage,
+  parseCodeAttachInput,
+  parseCodeCli,
+  parseCodeRespondInput,
+  parseCodeSendInput,
+  parseCodeStartInput,
+  parseCodeUuid,
+  type CodeAgentCapabilities,
+  type CodeAgentCli,
+  type CodeAttachResult,
+  type CodeCliStatus,
+  type CodeEventMessage,
+  type CodeLoginResult,
+  type CodeRepoChoice,
+  type CodeRepoState,
+  type CodeRespondInput,
+  type CodeSendInput,
+  type CodeStartInput,
+  type CodeStartResult,
+} from "@/lib/code-agent/desktop";
 
 /**
  * Which document may use a channel. Every policy first requires the main
@@ -87,6 +108,21 @@ interface InvokeChannels {
   "minddy:server-choice:runtime-retry": { args: []; result: ServerChoiceAnswer };
   /** `null` when the page asked for an action that is not a Docker fix. */
   "minddy:server-choice:docker-fix": { args: [action: LocalDockerFix | null]; result: ServerChoiceAnswer };
+  /** The code agent CLIs on this computer (MIN-1132); `refresh` checks again. */
+  "minddy:code:clis": { args: [refresh: boolean]; result: CodeCliStatus[] };
+  /** What a CLI declares, read in the project's repository when one is linked. */
+  "minddy:code:capabilities": { args: [cli: CodeAgentCli, projectId: string | null]; result: CodeAgentCapabilities | null };
+  "minddy:code:login": { args: [cli: CodeAgentCli]; result: CodeLoginResult | null };
+  "minddy:code:repo:get": { args: [projectId: string]; result: CodeRepoState | null };
+  /** Opens the native folder dialog; the page only learns the folder's name. */
+  "minddy:code:repo:choose": { args: [projectId: string]; result: CodeRepoChoice };
+  "minddy:code:repo:forget": { args: [projectId: string]; result: void };
+  "minddy:code:start": { args: [input: CodeStartInput]; result: CodeStartResult };
+  "minddy:code:send": { args: [input: CodeSendInput]; result: boolean };
+  "minddy:code:interrupt": { args: [sessionId: string]; result: boolean };
+  "minddy:code:respond": { args: [input: CodeRespondInput]; result: boolean };
+  "minddy:code:attach": { args: [input: { sessionId: string; afterSeq: number }]; result: CodeAttachResult | null };
+  "minddy:code:close": { args: [sessionId: string]; result: void };
 }
 
 /** Renderer to main, unanswered. */
@@ -128,6 +164,8 @@ interface EventChannels {
   "minddy:notification:wake": void;
   "minddy:server-choice:progress": LocalInstallProgress;
   "minddy:server-choice:runtime": LocalRuntimeStatus | null;
+  /** Events of the code agent sessions this app runs, for the main window only. */
+  "minddy:code:event": CodeEventMessage;
 }
 
 export type DesktopInvokeChannel = keyof InvokeChannels;
@@ -199,6 +237,13 @@ function send<A extends unknown[]>(policy: DesktopSenderPolicy, parse: Parser<A>
   return { kind: "send", policy, parse };
 }
 
+/** One argument reduced by `parse`, the call refused when it returns null. */
+const one = <T>(parse: (value: unknown) => T | null): Parser<[T]> => ([value]) => {
+  const parsed = parse(value);
+  return parsed === null ? null : [parsed];
+};
+const CODE_START_REFUSED: CodeStartResult = { ok: false, reason: "failed" };
+
 export const DESKTOP_IPC: Contract = {
   "minddy:push:register": invoke("app", null, ([options]) => [
     { activate: typeof options === "object" && options !== null && (options as { activate?: unknown }).activate === true },
@@ -236,6 +281,22 @@ export const DESKTOP_IPC: Contract = {
   "minddy:server-choice:docker-fix": invoke("welcome", SERVER_CHOICE_REFUSED, ([action]) => [
     LOCAL_DOCKER_FIXES.includes(action as LocalDockerFix) ? (action as LocalDockerFix) : null,
   ]),
+  "minddy:code:clis": invoke("app", [], ([refresh]) => [refresh === true]),
+  "minddy:code:capabilities": invoke("app", null, ([cli, projectId]) => {
+    const parsedCli = parseCodeCli(cli);
+    const parsedProject = projectId === null || projectId === undefined ? null : parseCodeUuid(projectId);
+    return parsedCli && (parsedProject || projectId == null) ? [parsedCli, parsedProject] : null;
+  }),
+  "minddy:code:login": invoke("app", null, one(parseCodeCli)),
+  "minddy:code:repo:get": invoke("app", null, one(parseCodeUuid)),
+  "minddy:code:repo:choose": invoke("app", { status: "cancelled" }, one(parseCodeUuid)),
+  "minddy:code:repo:forget": invoke("app", undefined, one(parseCodeUuid)),
+  "minddy:code:start": invoke("app", CODE_START_REFUSED, one(parseCodeStartInput)),
+  "minddy:code:send": invoke("app", false, one(parseCodeSendInput)),
+  "minddy:code:interrupt": invoke("app", false, one(parseCodeUuid)),
+  "minddy:code:respond": invoke("app", false, one(parseCodeRespondInput)),
+  "minddy:code:attach": invoke("app", null, one(parseCodeAttachInput)),
+  "minddy:code:close": invoke("app", undefined, one(parseCodeUuid)),
 
   "minddy:window-chrome": send("window", ([theme, followsSystem]) =>
     theme === "light" || theme === "dark"
@@ -302,6 +363,7 @@ export const DESKTOP_IPC: Contract = {
   "minddy:notification:wake": { kind: "event" },
   "minddy:server-choice:progress": { kind: "event" },
   "minddy:server-choice:runtime": { kind: "event" },
+  "minddy:code:event": { kind: "event", valid: isCodeEventMessage },
 };
 
 export type DesktopIpcChannel = keyof Contract;

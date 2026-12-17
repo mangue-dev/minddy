@@ -6,6 +6,7 @@ import { updateHandlers } from "../../desktop/src/update-handlers";
 import { notificationHandlers, pushHandlers, type NativeBanner } from "../../desktop/src/notification-handlers";
 import { windowHandlers } from "../../desktop/src/window-handlers";
 import { serverChoiceHandlers } from "../../desktop/src/server-choice";
+import { codeHandlers } from "../../desktop/src/code-handlers";
 import { buildAgentDeepLink } from "@/lib/prompt-delivery";
 import { createDesktopAuthLinkDelivery } from "./auth-link-delivery";
 import { DESKTOP_IPC, type DesktopIpcChannel } from "./ipc-contract";
@@ -117,6 +118,21 @@ function setup() {
       unregisterWns: vi.fn(async () => {}),
       openExternal: vi.fn(),
     },
+    code: {
+      detect: vi.fn(async () => [{ cli: "claude" as const, installed: true, version: "2.1.300", signedIn: true }]),
+      login: vi.fn(async () => ({ opened: true, command: "claude auth login" })),
+      repoState: vi.fn(() => ({ folderName: "minddy" })),
+      pickFolder: vi.fn(async (): Promise<string | null> => "/work/minddy/src"),
+      linkRepo: vi.fn(async () => ({ status: "chosen" as const, folderName: "minddy" })),
+      forgetRepo: vi.fn(),
+      capabilities: vi.fn(async () => null),
+      start: vi.fn(async () => ({ ok: false as const, reason: "unsupported" as const })),
+      send: vi.fn(async () => true),
+      interrupt: vi.fn(async () => true),
+      respond: vi.fn(async () => true),
+      attach: vi.fn(() => null),
+      close: vi.fn(async () => {}),
+    },
     window: {
       platform: "win32" as NodeJS.Platform,
       mainWindow: () => (shell.mainWindow ? window : null),
@@ -152,6 +168,7 @@ function setup() {
     notification: notificationHandlers<FakeEvent>(deps.notification),
     push: pushHandlers<FakeEvent>(deps.push),
     window: windowHandlers<FakeEvent>(deps.window),
+    code: codeHandlers<FakeEvent>({ ...deps.code, sessions: deps.code }),
   };
 
   const listeners = new Map<string, (event: FakeEvent, ...args: unknown[]) => unknown>();
@@ -545,5 +562,39 @@ describe("the window", () => {
     call("minddy:storage:flush");
     expect(deps.window.focus).toHaveBeenCalledTimes(1);
     expect(contents.session.flushStorageData).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the code agent", () => {
+  const SESSION = "aaaaaaaa-0000-4000-8000-000000000001";
+  const PROJECT = "bbbbbbbb-0000-4000-8000-000000000001";
+
+  it("links the folder picked in the native dialog and tells the page only its name", async () => {
+    const { deps, call } = setup();
+    expect(await call("minddy:code:repo:choose", page, PROJECT)).toEqual({ status: "chosen", folderName: "minddy" });
+    expect(deps.code.linkRepo).toHaveBeenCalledWith(PROJECT, "/work/minddy/src");
+    expect(await call("minddy:code:repo:get", page, PROJECT)).toEqual({ folderName: "minddy" });
+  });
+
+  it("refuses a page's path, CLI or session id it does not know", async () => {
+    const { deps, call } = setup();
+    expect(await call("minddy:code:repo:choose", page, "/etc")).toEqual({ status: "cancelled" });
+    expect(await call("minddy:code:login", page, "bash")).toBeNull();
+    expect(await call("minddy:code:start", page, { sessionId: SESSION, projectId: PROJECT, cli: "claude",
+      nextSeq: 0, cwd: "/tmp" })).toEqual({ ok: false, reason: "unsupported" });
+    expect(await call("minddy:code:start", page, { sessionId: "x", projectId: PROJECT, cli: "claude", nextSeq: 0 }))
+      .toEqual({ ok: false, reason: "failed" });
+    expect(await call("minddy:code:interrupt", page, "x")).toBe(false);
+    expect(deps.code.start).toHaveBeenCalledOnce();
+    expect(deps.code.start.mock.calls[0]).not.toContainEqual(expect.objectContaining({ cwd: "/tmp" }));
+    expect(deps.code.linkRepo).not.toHaveBeenCalled();
+    expect(deps.code.interrupt).not.toHaveBeenCalled();
+  });
+
+  it("checks the CLIs again only when asked", async () => {
+    const { deps, call } = setup();
+    await call("minddy:code:clis", page);
+    await call("minddy:code:clis", page, true);
+    expect(deps.code.detect.mock.calls).toEqual([[false], [true]]);
   });
 });

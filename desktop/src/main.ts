@@ -107,6 +107,12 @@ import { installEditContextMenu } from "./edit-context-menu";
 import { registerServerChoiceScheme, serveServerChoicePage, serverChoiceHandlers } from "./server-choice";
 import { navigationHandlers } from "./navigation-handlers";
 import { localHandlers } from "./local-handlers";
+import { codeHandlers } from "./code-handlers";
+import { CodeSessionManager } from "./code-agent/session-manager";
+import { detectCodeClis } from "./code-agent/detect";
+import { openCodeCliLogin } from "./code-agent/login";
+import { codeRepoPath, codeRepoState, forgetCodeRepo, linkCodeRepo } from "./code-agent/repo-store";
+import { stopAllCodeProcesses } from "./code-agent/process";
 import { updateHandlers } from "./update-handlers";
 import { notificationHandlers, pushHandlers } from "./notification-handlers";
 import { windowHandlers } from "./window-handlers";
@@ -1187,6 +1193,22 @@ type ShellIpcEvent = IpcMainEvent | IpcMainInvokeEvent;
  * one handler module. The contract's sender policy and parser run before
  * every handler.
  */
+/**
+ * The code agent sessions this app runs (MIN-1132). Adapters arrive with each
+ * CLI's support; until a session has its own worktree it works in the
+ * project's repository.
+ */
+const codeSessions = new CodeSessionManager({
+  adapters: {},
+  repository: (projectId) => codeRepoPath(app.getPath("userData"), projectId),
+  workspace: async (projectId) => codeRepoPath(app.getPath("userData"), projectId),
+  installed: async (cli) => (await detectCodeClis()).some((status) => status.cli === cli && status.installed),
+  deliver: (message) => {
+    const contents = mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null;
+    if (contents && !contents.isDestroyed()) sendDesktopEvent(contents, "minddy:code:event", message);
+  },
+});
+
 function registerIpc(): void {
   const openExternal = (url: string) => void openDesktopExternal(url);
   const mainWindowOrNull = () => (mainWindow && !mainWindow.isDestroyed() ? mainWindow : null);
@@ -1213,6 +1235,20 @@ function registerIpc(): void {
         startRuntime: startLocalRuntime,
         reloadWindow: () => mainWindow?.webContents.reload(),
         openLog: openLocalLogs,
+      }),
+      ...codeHandlers<ShellIpcEvent>({
+        detect: detectCodeClis,
+        login: openCodeCliLogin,
+        repoState: (projectId) => codeRepoState(app.getPath("userData"), projectId),
+        pickFolder: async () => {
+          const window = mainWindowOrNull();
+          const options = { properties: ["openDirectory" as const] };
+          const selection = window ? await dialog.showOpenDialog(window, options) : await dialog.showOpenDialog(options);
+          return selection.canceled ? null : selection.filePaths[0] ?? null;
+        },
+        linkRepo: (projectId, picked) => linkCodeRepo(app.getPath("userData"), projectId, picked),
+        forgetRepo: (projectId) => forgetCodeRepo(app.getPath("userData"), projectId),
+        sessions: codeSessions,
       }),
       ...updateHandlers<ShellIpcEvent>({
         checkForUpdates: checkForUpdatesManually,
@@ -1595,6 +1631,8 @@ if (!app.requestSingleInstanceLock()) {
   app.on("before-quit", (event) => {
     quitting = true;
     cancelLocalInstall();
+    // A CLI left running would keep working in the repository after the app is gone.
+    void codeSessions.closeAll().finally(() => stopAllCodeProcesses());
     if (!stoppedForQuit && localRuntimeNeedsStop()) {
       event.preventDefault();
       mainWindow?.hide();

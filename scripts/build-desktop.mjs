@@ -44,8 +44,11 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * no longer offers before signing its account in (about 3 KB unminified).
  * Raised again for MIN-1179: the recovery dialogs speak the window's language,
  * so the shell carries their six translations (about 5 KB unminified).
+ * Raised again for MIN-1132: the shell finds the code agent CLIs, links a
+ * repository folder per project and runs their sessions (about 20 KB
+ * unminified); each CLI's adapter will add its own share.
  */
-const MAX_BUNDLE_BYTES = 290_000;
+const MAX_BUNDLE_BYTES = 310_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 
