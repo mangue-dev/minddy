@@ -101,6 +101,8 @@ export class OpenCodeV2Translator {
   /** Files already reported for an assistant message, by its id. */
   private readonly reported = new Map<string, Set<string>>();
   private turn: Turn | null = null;
+  /** The compaction under way in each session (MIN-1205). */
+  private readonly compactions = new Map<string, string>();
   private lastError: string | null = null;
   private out: CodeEventInput[] = [];
   /** The working folder as minddy names it, then as OpenCode resolved it (`/var` → `/private/var`). */
@@ -233,6 +235,15 @@ export class OpenCodeV2Translator {
       case "session.retry.scheduled":
         this.onRetry(data);
         break;
+      case "session.compaction.started":
+        this.onCompaction(data, "started", asString(event.id));
+        break;
+      case "session.compaction.ended":
+        this.onCompaction(data, "finished");
+        break;
+      case "session.compaction.failed":
+        this.onCompaction(data, "failed");
+        break;
       case "permission.asked":
         this.onPermission(data);
         break;
@@ -344,6 +355,27 @@ export class OpenCodeV2Translator {
   private runningChildren(): boolean {
     for (const child of this.children.values()) if (!child.finished) return true;
     return false;
+  }
+
+  /**
+   * OpenCode summarizes the session's history (`session.compaction.*`). The
+   * summary it streams is what the agent now knows, not a message: only the
+   * line shows. Its token counts are the summary call's, not the context's.
+   */
+  private onCompaction(data: Json, state: "started" | "finished" | "failed", eventId?: string): void {
+    const sessionId = asString(data.sessionID);
+    if (!this.inFamily(sessionId)) return;
+    const trigger = data.reason === "auto" || data.reason === "manual" ? data.reason : undefined;
+    let id = this.compactions.get(sessionId);
+    if (state === "started") {
+      if (id) return;
+      id = asString(data.inputID) ?? eventId ?? `compaction:${sessionId}`;
+      this.compactions.set(sessionId, id);
+    } else {
+      if (!id) return;
+      this.compactions.delete(sessionId);
+    }
+    this.emit(sessionId, { type: "compaction", compactionId: id, state, ...(trigger ? { trigger } : {}) });
   }
 
   private finishChild(id: string, child: Child, status: "done" | "interrupted" | "error", error?: string): void {
@@ -620,6 +652,11 @@ export class OpenCodeV2Translator {
     this.turn = null;
     for (const text of this.texts.values()) if (this.inFamily(text.sessionId)) this.emitText(text);
     this.texts.clear();
+    // A compaction OpenCode never reported done did not finish.
+    for (const [sessionId, id] of this.compactions) {
+      if (this.inFamily(sessionId)) this.emit(sessionId, { type: "compaction", compactionId: id, state: "failed" });
+    }
+    this.compactions.clear();
     for (const [id, child] of this.children) {
       if (!child.started || child.finished) continue;
       child.finished = true;

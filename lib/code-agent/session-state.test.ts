@@ -94,6 +94,19 @@ describe("codeOpenCallIds", () => {
     expect([...codeOpenCallIds(events)].sort()).toEqual(["agent", "child"]);
   });
 
+  it("keeps a compaction working until it ends, unless its turn ended first (MIN-1205)", () => {
+    const events = session(
+      { type: "turn_started", turnId: "t1" },
+      { type: "compaction", compactionId: "cut", state: "started" },
+      { type: "turn_finished", turnId: "t1", reason: "error" },
+      { type: "turn_started", turnId: "t2" },
+      { type: "compaction", compactionId: "done", state: "started" },
+      { type: "compaction", compactionId: "done", state: "finished" },
+      { type: "compaction", compactionId: "live", state: "started" },
+    );
+    expect([...codeOpenCallIds(events)]).toEqual(["compaction:live"]);
+  });
+
   it("keeps a background sub-agent working after its turn ended", () => {
     const events = session(
       { type: "turn_started", turnId: "t1" },

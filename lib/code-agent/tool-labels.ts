@@ -2,7 +2,9 @@ import type { useTranslations } from "next-intl";
 
 import type { ToolCallFamily, ToolCallItem } from "@/lib/tool-call-view";
 import { codeToolSchema, type CodeTool } from "./events";
-import { CODE_APPROVAL_TOOL, CODE_SUBAGENT_TOOL, CODE_WORKFLOW_TOOL } from "./to-assistant-messages";
+import {
+  CODE_APPROVAL_TOOL, CODE_SUBAGENT_TOOL, CODE_WORKFLOW_TOOL, isCodeCompactionCall,
+} from "./to-assistant-messages";
 
 /**
  * The line each CLI tool gets in the code chat (MIN-1132). A call's
@@ -89,11 +91,11 @@ function toolLabel(tool: CodeTool, name: string, phase: Phase, t: CodeTranslate)
 
 /**
  * The label of a code agent call, or null for one the Numo table labels
- * (`ask_user`). `subagentDescription` names the sub-agent a call started,
+ * (`ask_user`, a compaction). `subagentDescription` names the sub-agent a call started,
  * when it started one (Claude Code's `Agent` tool).
  */
 export function codeToolCallLabel(item: ToolCallItem, t: CodeTranslate, subagentDescription?: string | null): string | null {
-  if (item.name === "ask_user") return null;
+  if (item.name === "ask_user" || isCodeCompactionCall(item)) return null;
   const args = parseArguments(item);
   const result = record(item.result);
 
@@ -117,6 +119,27 @@ export function codeToolCallLabel(item: ToolCallItem, t: CodeTranslate, subagent
   }
   const tool = codeToolOf(item);
   return toolLabel(tool ?? { kind: "other" }, item.name, phaseOf(item), t);
+}
+
+/** What a compaction reported: how it started and the context's size before and after. */
+export interface CodeCompactionFacts {
+  trigger: "auto" | "manual" | null;
+  tokensBefore: number | null;
+  tokensAfter: number | null;
+}
+
+/** The facts of a compaction call, or null for any other call. */
+export function codeCompactionFacts(item: ToolCallItem): CodeCompactionFacts | null {
+  if (!isCodeCompactionCall(item)) return null;
+  const result = record(item.result);
+  const args = parseArguments(item);
+  const trigger = result?.trigger ?? args.trigger;
+  const tokens = (value: unknown) => (typeof value === "number" && value >= 0 ? value : null);
+  return {
+    trigger: trigger === "auto" || trigger === "manual" ? trigger : null,
+    tokensBefore: tokens(result?.tokensBefore),
+    tokensAfter: tokens(result?.tokensAfter),
+  };
 }
 
 /** How a group heading counts a code agent call ("2 lookups, 1 update"). */

@@ -8,8 +8,12 @@ import {
 } from "@hugeicons/core-free-icons";
 import type { AppIcon } from "@/components/icon";
 import type { ToolCallPresenter } from "@/components/assistant/tool-call-presenter";
-import { codeToolCallFamily, codeToolCallLabel, codeToolOf } from "@/lib/code-agent/tool-labels";
-import { CODE_APPROVAL_TOOL, CODE_SUBAGENT_TOOL, CODE_WORKFLOW_TOOL } from "@/lib/code-agent/to-assistant-messages";
+import {
+  codeCompactionFacts, codeToolCallFamily, codeToolCallLabel, codeToolOf, type CodeCompactionFacts,
+} from "@/lib/code-agent/tool-labels";
+import {
+  CODE_APPROVAL_TOOL, CODE_SUBAGENT_TOOL, CODE_WORKFLOW_TOOL, isCodeCompactionCall,
+} from "@/lib/code-agent/to-assistant-messages";
 import type { ToolCallItem } from "@/lib/tool-call-view";
 import { CodeImageStrip } from "./code-image-strip";
 import { CodeSubagent } from "./code-subagent";
@@ -44,11 +48,32 @@ function CommandOutput({ result }: { result: unknown }) {
   );
 }
 
+/** How a compaction started and how much context it left, when the CLI said so (MIN-1205). */
+function CompactionDetails({ facts }: { facts: CodeCompactionFacts }) {
+  const t = useTranslations("CodeAgent");
+  const parts: string[] = [];
+  if (facts.trigger) parts.push(facts.trigger === "auto" ? t("compactionAuto") : t("compactionManual"));
+  if (facts.tokensBefore !== null && facts.tokensAfter !== null) {
+    parts.push(t("compactionTokens", { before: facts.tokensBefore, after: facts.tokensAfter }));
+  }
+  return <span className="text-sm text-muted-foreground">{parts.join(" · ")}</span>;
+}
+
+/** A finished compaction's facts, when it has any to unfold. */
+function compactionDetailsOf(item: ToolCallItem): CodeCompactionFacts | null {
+  if (item.status !== "complete") return null;
+  const facts = codeCompactionFacts(item);
+  if (!facts) return null;
+  const sized = facts.tokensBefore !== null && facts.tokensAfter !== null;
+  return facts.trigger || sized ? facts : null;
+}
+
 /**
  * The presenter Numo's tool lines use inside a code agent thread: the CLI's
  * calls get their label and icon, a command unfolds its output, a call that
- * read images shows them at the end of its line, and a call that started a
- * sub-agent draws the sub-agent with its own work.
+ * read images shows them at the end of its line, a compaction unfolds how it
+ * started and the context's size, and a call that started a sub-agent draws
+ * the sub-agent with its own work.
  */
 export function useCodeToolPresenter(thread: CodeThread): ToolCallPresenter {
   const t = useTranslations("CodeAgent");
@@ -59,11 +84,15 @@ export function useCodeToolPresenter(thread: CodeThread): ToolCallPresenter {
       if (thread.subagents.has(item.id) || item.name === CODE_SUBAGENT_TOOL) return BotIcon;
       if (item.name === CODE_APPROVAL_TOOL) return SecurityCheckIcon;
       if (item.name === CODE_WORKFLOW_TOOL) return WorkflowSquare01Icon;
-      if (item.name === "ask_user") return null;
+      // Numo's icons for its own lines.
+      if (item.name === "ask_user" || isCodeCompactionCall(item)) return null;
       return KIND_ICONS[codeToolOf(item)?.kind ?? "other"] ?? Wrench01Icon;
     },
-    details: (item) =>
-      item.status === "complete" && codeToolOf(item)?.kind === "command" ? <CommandOutput result={item.result} /> : null,
+    details: (item) => {
+      const compaction = compactionDetailsOf(item);
+      if (compaction) return <CompactionDetails facts={compaction} />;
+      return item.status === "complete" && codeToolOf(item)?.kind === "command" ? <CommandOutput result={item.result} /> : null;
+    },
     trailing: (item) => {
       const read = thread.images.get(item.id);
       return read ? <CodeImageStrip images={read.images} more={read.more} /> : null;

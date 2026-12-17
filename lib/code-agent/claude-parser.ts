@@ -128,6 +128,9 @@ export class ClaudeStreamParser {
   private readonly subagents = new Set<string>();
   private readonly finished = new Set<string>();
   private readonly taskTools = new Map<string, string>();
+  /** The compaction under way, until its boundary (or the turn's end) closes it. */
+  private compaction: { id: string; done: boolean } | null = null;
+  private compactions = 0;
 
   constructor(options: ClaudeParserOptions) {
     this.roots = [options.cwd];
@@ -222,12 +225,14 @@ export class ClaudeStreamParser {
   /** The process ended: closes a turn still running. */
   end(error: string | null): CodeEventInput[] {
     if (!this.turn) return [];
+    const out: CodeEventInput[] = [];
+    this.closeCompaction(out);
     const event: CodeEventInput = this.interrupting
       ? { type: "turn_finished", turnId: this.turn, reason: "interrupted" }
       : { type: "turn_finished", turnId: this.turn, reason: "error", error: clip(error || "Claude Code stopped.", 20_000) };
     this.turn = null;
     this.interrupting = false;
-    return [event];
+    return [...out, event];
   }
 
   private session(sessionId: unknown, out: CodeEventInput[]): void {
@@ -259,6 +264,10 @@ export class ClaudeStreamParser {
       }
       case "status":
         this.setPermissionMode(str(msg.permissionMode) ?? null);
+        this.compactionStatus(msg, out);
+        break;
+      case "compact_boundary":
+        this.compactBoundary(record(msg.compact_metadata), out);
         break;
       case "task_started": {
         const toolId = str(msg.tool_use_id);
@@ -285,6 +294,51 @@ export class ClaudeStreamParser {
         break;
       }
     }
+  }
+
+  /**
+   * `status: "compacting"` opens a compaction, a turn's work even when `/compact`
+   * runs it alone; `compact_result` reports how it ended. A success waits for
+   * the `compact_boundary` that follows, which carries the trigger and sizes.
+   */
+  private compactionStatus(msg: Json, out: CodeEventInput[]): void {
+    if (msg.status === "compacting" && !this.compaction) {
+      this.startTurn(out);
+      this.compaction = { id: `compaction-${++this.compactions}`, done: false };
+      out.push({ type: "compaction", compactionId: this.compaction.id, state: "started" });
+      return;
+    }
+    const result = str(msg.compact_result);
+    if (!result || !this.compaction) return;
+    if (result === "success") {
+      this.compaction.done = true;
+      return;
+    }
+    out.push({ type: "compaction", compactionId: this.compaction.id, state: "failed" });
+    this.compaction = null;
+  }
+
+  private compactBoundary(meta: Json | null, out: CodeEventInput[]): void {
+    const count = (value: unknown) => (typeof value === "number" && value >= 0 ? Math.round(value) : undefined);
+    const trigger = meta?.trigger === "auto" || meta?.trigger === "manual" ? meta.trigger : undefined;
+    const tokensBefore = count(meta?.pre_tokens);
+    const tokensAfter = count(meta?.post_tokens);
+    // A boundary with no status before it still marks a compaction.
+    const id = this.compaction?.id ?? `compaction-${++this.compactions}`;
+    this.compaction = null;
+    out.push({
+      type: "compaction", compactionId: id, state: "finished",
+      ...(trigger ? { trigger } : {}),
+      ...(tokensBefore !== undefined ? { tokensBefore } : {}),
+      ...(tokensAfter !== undefined ? { tokensAfter } : {}),
+    });
+  }
+
+  /** The turn ends with a compaction still open: it ended as its last status said. */
+  private closeCompaction(out: CodeEventInput[]): void {
+    if (!this.compaction) return;
+    out.push({ type: "compaction", compactionId: this.compaction.id, state: this.compaction.done ? "finished" : "failed" });
+    this.compaction = null;
   }
 
   private subagentStarted(toolId: string, description: string, agentType: string | null,
@@ -507,6 +561,7 @@ export class ClaudeStreamParser {
   private result(msg: Json, out: CodeEventInput[]): void {
     this.session(msg.session_id, out);
     this.startTurn(out);
+    this.closeCompaction(out);
     const turnId = this.turn as string;
     const usage = record(msg.usage);
     const num = (value: unknown) => (typeof value === "number" && value >= 0 ? Math.round(value) : 0);

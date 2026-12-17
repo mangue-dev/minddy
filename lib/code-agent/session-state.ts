@@ -160,18 +160,21 @@ export function interruptedCodeTurn(events: readonly CodeEvent[],
  * The calls still working, by the call id the chat gives them, assuming the
  * CLI still runs: a tool started in the running turn (or by a sub-agent that
  * still works) with no result, a sub-agent that has not finished, a running
- * workflow. Every other call without a result was cut short.
+ * workflow, a compaction under way. Every other call without a result was cut short.
  */
 export function codeOpenCallIds(events: readonly CodeEvent[]): Set<string> {
   const list = ordered(events);
   const finishedTools = new Set<string>();
   const finishedSubagents = new Set<string>();
   const workflows = new Map<string, CodeEventOf<"workflow">["status"]>();
+  /** Each compaction's latest event, which says whether it is still under way. */
+  const compactions = new Map<string, CodeEventOf<"compaction">>();
   let currentTurnStart = -1;
   for (const event of list) {
     if (event.type === "tool_finished") finishedTools.add(event.toolId);
     else if (event.type === "subagent_finished") finishedSubagents.add(event.subagentId);
     else if (event.type === "workflow") workflows.set(event.workflowId, event.status);
+    else if (event.type === "compaction") compactions.set(event.compactionId, event);
     else if (event.type === "turn_started" && !event.parent) currentTurnStart = event.seq;
     else if (event.type === "turn_finished" && !event.parent) currentTurnStart = Number.POSITIVE_INFINITY;
   }
@@ -192,6 +195,10 @@ export function codeOpenCallIds(events: readonly CodeEvent[]): Set<string> {
   }
   for (const [workflowId, status] of workflows) {
     if (status === "running") open.add(`workflow:${workflowId}`);
+  }
+  // Like a tool: one left open by a turn that ended was cut short.
+  for (const [compactionId, last] of compactions) {
+    if (last.state === "started" && last.seq > currentTurnStart) open.add(`compaction:${compactionId}`);
   }
   return open;
 }

@@ -353,6 +353,31 @@ describe("codeEventsToAssistantMessages", () => {
     expect(results(messages).get("workflow:w1")?.success).toBe(false);
   });
 
+  it("shows a compaction as a step of its turn, with what the CLI reported at the end (MIN-1205)", () => {
+    const messages = convert(session(
+      { type: "user_message", text: "/compact" },
+      turn("t1"),
+      { type: "compaction", compactionId: "c1", state: "started" },
+      { type: "compaction", compactionId: "c1", state: "finished", trigger: "manual", tokensBefore: 61_506,
+        tokensAfter: 25_850 },
+      { type: "turn_finished", turnId: "t1", reason: "done" },
+    ));
+    expect(callNames(messages)).toEqual(["compact_context"]);
+    const [block] = turns(messages);
+    expect(block.work.flatMap((m) => m.tool_calls ?? []).map((c) => c.id)).toEqual(["compaction:c1"]);
+    expect(results(messages).get("compaction:c1")).toEqual({ success: true,
+      result: { status: "finished", trigger: "manual", tokensBefore: 61_506, tokensAfter: 25_850 } });
+  });
+
+  it("marks a compaction the CLI reports as failed", () => {
+    const messages = convert(session(
+      { type: "compaction", compactionId: "c1", state: "started", trigger: "auto" },
+      { type: "compaction", compactionId: "c1", state: "failed", trigger: "auto" },
+    ));
+    expect(callNames(messages)).toEqual(["compact_context"]);
+    expect(results(messages).get("compaction:c1")?.success).toBe(false);
+  });
+
   it("reads events in seq order and ignores a repeated seq", () => {
     const events = session(
       { type: "user_message", text: "Hi" },

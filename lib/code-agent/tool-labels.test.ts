@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import messages from "@/messages/en.json";
 import type { ToolCallItem } from "@/lib/tool-call-view";
 import type { CodeTool } from "./events";
-import { codeToolCallFamily, codeToolCallLabel } from "./tool-labels";
+import { codeCompactionFacts, codeToolCallFamily, codeToolCallLabel } from "./tool-labels";
 
 /** The English catalog, formatted the way next-intl fills simple placeholders. */
 const catalog = messages.CodeAgent as Record<string, string>;
@@ -44,6 +44,23 @@ describe("codeToolCallLabel", () => {
   it("names the sub-agent a call started, and leaves questions to the Numo table", () => {
     expect(codeToolCallLabel(tool("Agent", { kind: "other" }), t, "Explore the code")).toBe("Sub-agent: Explore the code");
     expect(codeToolCallLabel(call("ask_user", { questions: [] }), t)).toBeNull();
+  });
+});
+
+describe("compactions (MIN-1205)", () => {
+  const compaction = (extra: Partial<ToolCallItem>) => ({ ...call("compact_context", {}), id: "compaction:c1", ...extra });
+
+  it("leaves a compaction's label to Numo's line, but not a CLI tool that shares its name", () => {
+    expect(codeToolCallLabel(compaction({}), t)).toBeNull();
+    expect(codeToolCallLabel(tool("compact_context", { kind: "other" }), t)).toBe("Used compact_context");
+  });
+
+  it("reads how a compaction started and the context's size from its result", () => {
+    expect(codeCompactionFacts(compaction({ result: { status: "finished", trigger: "manual", tokensBefore: 61_506,
+      tokensAfter: 25_850 } }))).toEqual({ trigger: "manual", tokensBefore: 61_506, tokensAfter: 25_850 });
+    expect(codeCompactionFacts(compaction({ result: { status: "finished" } })))
+      .toEqual({ trigger: null, tokensBefore: null, tokensAfter: null });
+    expect(codeCompactionFacts(tool("compact_context", { kind: "other" }))).toBeNull();
   });
 });
 

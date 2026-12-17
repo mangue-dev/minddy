@@ -111,6 +111,10 @@ export class OpenCodeTranslator {
   private readonly children = new Map<string, Child>();
   private readonly questions = new Map<string, OpenCodeAskedQuestion[]>();
   private turn: Turn | null = null;
+  /** Assistant messages that write a compaction's summary: kept out of the thread. */
+  private readonly summaries = new Set<string>();
+  /** The compaction under way in each session, by its part id (MIN-1205). */
+  private readonly compactions = new Map<string, string>();
   private lastError: string | null = null;
   private out: CodeEventInput[] = [];
   /** The working folder as minddy names it, then as OpenCode resolved it (`/var` → `/private/var`). */
@@ -186,9 +190,15 @@ export class OpenCodeTranslator {
       case "session.error":
         this.onError(asString(props.sessionID), asRecord(props.error));
         break;
+      case "session.compacted":
+        this.endCompaction(asString(props.sessionID), "finished");
+        break;
       case "message.updated": {
         const info = asRecord(props.info);
         if (typeof info.id === "string") this.roles.set(info.id, info.role);
+        if (typeof info.id === "string" && (info.summary === true || info.mode === "compaction")) {
+          this.summaries.add(info.id);
+        }
         if (info.sessionID === this.root) this.addRoot(asRecord(info.path).cwd);
         break;
       }
@@ -302,7 +312,15 @@ export class OpenCodeTranslator {
   private onPart(part: Json): void {
     const sessionId = part.sessionID;
     const id = asString(part.id);
-    if (!id || !this.inFamily(sessionId) || this.roles.get(asString(part.messageID) ?? "") === "user") return;
+    if (!id || !this.inFamily(sessionId)) return;
+    // A compaction starts as a part of the user message OpenCode adds to ask for it.
+    if (part.type === "compaction") {
+      this.startCompaction(id, sessionId, part.auto === true ? "auto" : part.auto === false ? "manual" : undefined);
+      return;
+    }
+    const messageId = asString(part.messageID) ?? "";
+    // The summary is what the CLI now knows, not something it said to the person.
+    if (this.roles.get(messageId) === "user" || this.summaries.has(messageId)) return;
     switch (part.type) {
       case "text":
       case "reasoning":
@@ -341,6 +359,19 @@ export class OpenCodeTranslator {
       this.emit(text.sessionId, { type: "reasoning", messageId: id, text: body,
         ...(durationMs !== undefined ? { durationMs } : {}) });
     }
+  }
+
+  private startCompaction(id: string, sessionId: string, trigger: "auto" | "manual" | undefined): void {
+    if (this.compactions.has(sessionId)) return;
+    this.compactions.set(sessionId, id);
+    this.emit(sessionId, { type: "compaction", compactionId: id, state: "started", ...(trigger ? { trigger } : {}) });
+  }
+
+  private endCompaction(sessionId: string | undefined, state: "finished" | "failed"): void {
+    const id = sessionId ? this.compactions.get(sessionId) : undefined;
+    if (!sessionId || !id || !this.inFamily(sessionId)) return;
+    this.compactions.delete(sessionId);
+    this.emit(sessionId, { type: "compaction", compactionId: id, state });
   }
 
   private onDelta(props: Json): void {
@@ -529,6 +560,8 @@ export class OpenCodeTranslator {
     for (const [id, text] of this.texts) {
       if (!text.done && this.inFamily(text.sessionId)) this.closeText(id, text);
     }
+    // A compaction OpenCode never reported done did not finish.
+    for (const sessionId of this.compactions.keys()) this.endCompaction(sessionId, "failed");
     if (reason !== "done") {
       for (const [id, child] of this.children) {
         if (!child.started || child.finished) continue;

@@ -348,6 +348,8 @@ export class CodexTranslator {
     const id = str(item.id);
     if (!id) return [];
     if (item.type === "fileChange") this.patches.set(id, list(item.changes));
+    // The context is being summarized (MIN-1205); the item says neither why nor how much.
+    if (item.type === "contextCompaction") return [{ type: "compaction", compactionId: id, state: "started" }];
     // A web search learns its query only when it completes.
     if (item.type === "webSearch") return [];
     return this.toolStarted(item);
@@ -375,6 +377,8 @@ export class CodexTranslator {
       }
       case "subAgentActivity":
         return this.subAgent(item);
+      case "contextCompaction":
+        return [{ type: "compaction", compactionId: id, state: "finished" }];
     }
     const started = this.toolStarted(item);
     if (!started.length && !this.started.has(id)) return [];

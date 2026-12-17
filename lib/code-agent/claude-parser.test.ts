@@ -61,7 +61,7 @@ function numbered(events: CodeEventInput[]): CodeEvent[] {
 }
 
 const FIXTURES = ["simple", "turn-settings", "tools-edit", "approval", "interrupt", "resume", "question", "subagent",
-  "auth-error", "mcp-session", "mcp-set-servers"];
+  "auth-error", "mcp-session", "mcp-set-servers", "compaction"];
 
 describe("ClaudeStreamParser", () => {
   it.each(FIXTURES)("produces only valid events with unique ids for %s", (name) => {
@@ -221,6 +221,33 @@ describe("ClaudeStreamParser", () => {
     ] }] } });
     expect(ofType(events, "tool_finished")).toEqual([expect.objectContaining({ toolId: "r", ok: true,
       foundImages: [{ name: "docs/shot.png", dataUrl: "data:image/png;base64,AAAA" }] })]);
+  });
+
+  it("shows a /compact as a compaction inside its own turn, with its trigger and sizes (MIN-1205)", () => {
+    const events = replay("compaction");
+    const compactions = ofType(events, "compaction");
+    expect(compactions).toEqual([
+      { type: "compaction", compactionId: "compaction-1", state: "started" },
+      { type: "compaction", compactionId: "compaction-1", state: "finished", trigger: "manual",
+        tokensBefore: 61_506, tokensAfter: 25_850 },
+    ]);
+    // The compaction runs between the second turn's start and end; the summary the CLI replays is not text.
+    const types = events.map((event) => event.type);
+    const second = types.indexOf("turn_started", types.indexOf("turn_finished"));
+    expect(types.slice(second, second + 3)).toEqual(["turn_started", "compaction", "compaction"]);
+    expect(types[second + 3]).toBe("turn_finished");
+    expect(ofType(events, "text").map((event) => event.text)).not.toContainEqual(expect.stringContaining("Summary"));
+  });
+
+  it("ends a compaction the CLI reports as failed, or one still open when the turn ends", () => {
+    const parser = new ClaudeStreamParser({ cwd: "/repo", turnId: () => "t" });
+    parser.push({ type: "system", subtype: "status", status: "compacting" });
+    expect(ofType(parser.push({ type: "system", subtype: "status", status: null, compact_result: "failed",
+      compact_error: "Not enough messages" }), "compaction")).toEqual([
+      { type: "compaction", compactionId: "compaction-1", state: "failed" }]);
+    parser.push({ type: "system", subtype: "status", status: "compacting" });
+    expect(ofType(parser.end("crashed"), "compaction")).toEqual([
+      { type: "compaction", compactionId: "compaction-2", state: "failed" }]);
   });
 
   it("cuts long tool output and counts the lines of a new file", () => {

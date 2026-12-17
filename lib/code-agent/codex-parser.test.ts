@@ -70,6 +70,19 @@ describe("codex translator", () => {
       reason: "done", usage: { inputTokens: 9593, outputTokens: 5 } });
   });
 
+  it("shows a context compaction inside the turn that ran it (MIN-1205)", () => {
+    const { events } = replay("compaction");
+    const id = "01a28622-a0e8-74f0-9db8-90e7ab1f22e4";
+    const types = events.map((event) => event.type);
+    const at = types.indexOf("compaction");
+    expect(types.slice(at - 1, at + 3)).toEqual(["turn_started", "compaction", "compaction", "turn_finished"]);
+    expect(ofType(events, "compaction")).toEqual([
+      { type: "compaction", compactionId: id, state: "started" },
+      { type: "compaction", compactionId: id, state: "finished" },
+    ]);
+    expect(ofType(events, "tool_started")).toEqual([]);
+  });
+
   it("shows commands, reads and edits with their results and the changed file", () => {
     const { events } = replay("tools-edit");
     const tools = ofType(events, "tool_started").map((event) => event.tool);

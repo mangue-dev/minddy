@@ -46,6 +46,27 @@ const ofType = <T extends CodeEventInput["type"]>(events: CodeEventInput[], type
   events.filter((event): event is Extract<CodeEventInput, { type: T }> => event.type === type);
 
 describe("OpenCodeV2Translator on recorded sessions", () => {
+  it("shows a compaction inside the run that made it, without the summary OpenCode streams (MIN-1205)", () => {
+    const { events } = replay("compaction");
+    const id = "msg_286233eec001C8iMVpYj1lXR3j";
+    expect(ofType(events, "compaction")).toEqual([
+      { type: "compaction", compactionId: id, state: "started", trigger: "manual" },
+      { type: "compaction", compactionId: id, state: "finished", trigger: "manual" },
+    ]);
+    const types = events.map((event) => event.type).filter((type) => type !== "title");
+    const at = types.indexOf("compaction");
+    expect(types.slice(at - 1, at + 3)).toEqual(["turn_started", "compaction", "compaction", "turn_finished"]);
+    expect(ofType(events, "text").map((event) => event.text)).toEqual(["pong"]);
+  });
+
+  it("ends a compaction OpenCode reports as failed", () => {
+    const translator = new OpenCodeV2Translator("/repo", { now: () => 0, newId: () => "t" });
+    translator.setRoot("ses_1");
+    translator.handle({ type: "session.compaction.started", id: "evt_1", data: { sessionID: "ses_1", reason: "auto" } });
+    expect(translator.handle({ type: "session.compaction.failed", data: { sessionID: "ses_1", reason: "auto" } }))
+      .toEqual([{ type: "compaction", compactionId: "evt_1", state: "failed", trigger: "auto" }]);
+  });
+
   it("hands over the image a read returned, named inside the worktree (MIN-1203)", () => {
     const { events } = replay("read-image");
     const [read] = ofType(events, "tool_finished");

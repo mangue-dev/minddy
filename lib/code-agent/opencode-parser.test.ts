@@ -72,6 +72,30 @@ describe("OpenCodeTranslator on recorded sessions", () => {
       usage: { outputTokens: 4 } });
   });
 
+  it("shows a compaction with its trigger, and keeps the summary OpenCode writes out of the thread (MIN-1205)", () => {
+    const { events } = replay("compaction");
+    expect(ofType(events, "compaction")).toEqual([
+      { type: "compaction", compactionId: "prt_286244edd00173F9JnLZbAMHaY", state: "started", trigger: "manual" },
+      { type: "compaction", compactionId: "prt_286244edd00173F9JnLZbAMHaY", state: "finished" },
+    ]);
+    expect(ofType(events, "text").map((event) => event.text)).toEqual(["pong"]);
+    expect(ofType(events, "reasoning")).toEqual([]);
+    expect(ofType(events, "text_delta").every((event) => !event.delta.includes("Objective"))).toBe(true);
+  });
+
+  it("ends a compaction still open when its turn ends", () => {
+    const translator = new OpenCodeTranslator("/repo");
+    translator.setRoot("ses_1");
+    translator.startTurn("t", null, null);
+    translator.handle({ type: "session.status", properties: { sessionID: "ses_1", status: { type: "busy" } } });
+    expect(ofType(translator.handle({ type: "message.part.updated", properties: { part: {
+      id: "prt_c", sessionID: "ses_1", messageID: "msg_u", type: "compaction", auto: true } } }), "compaction"))
+      .toEqual([{ type: "compaction", compactionId: "prt_c", state: "started", trigger: "auto" }]);
+    const events = translator.handle({ type: "session.idle", properties: { sessionID: "ses_1" } });
+    expect(events.map((event) => event.type)).toEqual(["compaction", "turn_finished"]);
+    expect(events[0]).toEqual({ type: "compaction", compactionId: "prt_c", state: "failed" });
+  });
+
   it("maps reads, edits and commands, with results and changed files relative to the folder", () => {
     const { events } = replay("tools-edit");
     expect(ofType(events, "tool_started").map((event) => [event.name, event.tool])).toEqual([

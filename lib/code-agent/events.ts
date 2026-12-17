@@ -147,6 +147,15 @@ const codeEventBodySchema = z.discriminatedUnion("type", [
   /** Claude Code workflows, when the stream lets the adapter recognize one. */
   z.object({ type: z.literal("workflow"), workflowId: id, name: shortText,
     status: z.enum(["running", "done", "error"]) }),
+  /**
+   * The CLI compacted its context (MIN-1205): `started` while it summarizes
+   * the conversation, then `finished` or `failed` with the same id. `trigger`
+   * and the context size before and after are there when the CLI reports them.
+   */
+  z.object({ type: z.literal("compaction"), compactionId: id, state: z.enum(["started", "finished", "failed"]),
+    trigger: z.enum(["auto", "manual"]).optional(),
+    tokensBefore: z.number().int().nonnegative().optional(),
+    tokensAfter: z.number().int().nonnegative().optional() }),
   /** A file the turn changed, relative to the worktree. */
   z.object({ type: z.literal("file_changed"), path: shortText,
     change: z.enum(["added", "modified", "deleted", "renamed"]),

@@ -22,6 +22,17 @@ import type { CodeEvent, CodeEventOf, CodeImage } from "./events";
 export const CODE_APPROVAL_TOOL = "code_approval";
 export const CODE_SUBAGENT_TOOL = "code_subagent";
 export const CODE_WORKFLOW_TOOL = "code_workflow";
+/**
+ * The CLI compacted its context (MIN-1205). Numo's own name for the same
+ * step, so the line reads as Numo's does; its call id starts with
+ * `compaction:`, which tells it from a CLI tool of the same name.
+ */
+export const CODE_COMPACTION_TOOL = "compact_context";
+
+/** Whether a call is a compaction the converter drew, not a CLI tool named the same. */
+export function isCodeCompactionCall(call: { id: string; name: string }): boolean {
+  return call.name === CODE_COMPACTION_TOOL && call.id.startsWith("compaction:");
+}
 
 export type CodeSubagentStatus = "running" | "done" | "error" | "interrupted";
 
@@ -117,6 +128,8 @@ function openerKey(event: CodeEvent): string | null {
       return `subagent:${event.subagentId}`;
     case "workflow":
       return `workflow:${event.workflowId}`;
+    case "compaction":
+      return `compaction:${event.compactionId}`;
     default:
       return null;
   }
@@ -452,6 +465,29 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
         }
         if (event.status !== "running") {
           setResult(event, callId, { name: event.name, status: event.status }, event.status === "done");
+        }
+        break;
+      }
+      case "compaction": {
+        // A line of the turn's work, like a workflow: running while the CLI
+        // summarizes, then what it reported once it is done.
+        const callId = `compaction:${event.compactionId}`;
+        if (!calls.has(callId)) {
+          pushCall(event, callId, functionCall(callId, CODE_COMPACTION_TOOL,
+            event.trigger ? { trigger: event.trigger } : {}));
+        }
+        if (event.state !== "started") {
+          const call = calls.get(callId)?.call;
+          // The trigger may only be known at the end (Claude Code's boundary).
+          if (call && event.trigger) {
+            call.function.arguments = JSON.stringify({ trigger: event.trigger });
+          }
+          setResult(event, callId, {
+            status: event.state,
+            ...(event.trigger ? { trigger: event.trigger } : {}),
+            ...(event.tokensBefore !== undefined ? { tokensBefore: event.tokensBefore } : {}),
+            ...(event.tokensAfter !== undefined ? { tokensAfter: event.tokensAfter } : {}),
+          }, event.state === "finished");
         }
         break;
       }
