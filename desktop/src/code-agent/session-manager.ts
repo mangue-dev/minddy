@@ -1,9 +1,13 @@
+import { realpathSync } from "node:fs";
+import path from "node:path";
+
 import {
   CODE_AGENT_CLI_LABELS, isDeclaredCodeModel, type CodeAgentCapabilities, type CodeAgentCli,
 } from "@/lib/code-agent/capabilities";
 import type {
   CodeAttachResult, CodeEventMessage, CodeRespondInput, CodeSendInput, CodeStartFailure, CodeStartInput, CodeStartResult,
 } from "@/lib/code-agent/desktop";
+import { codeCliText } from "@/lib/code-agent/cli-message";
 import type { CodeEvent } from "@/lib/code-agent/events";
 import { mcpUnavailable, type CodeMcpServer } from "@/lib/code-agent/mcp-server";
 import { changedSince, type GitFileStat } from "@/lib/code-agent/git-changes";
@@ -155,8 +159,8 @@ export class CodeSessionManager {
     if (!mcp) this.emit(input.sessionId, session, mcpUnavailable(input.cli));
     // The CLI's session may have moved on outside minddy since; it is resumed as it is.
     if (input.resumeId) this.emit(input.sessionId, session, { type: "resumed", external: false });
-    // A new conversation records the branch it starts on, which a reused worktree may have changed.
-    else if (session.branch) this.emit(input.sessionId, session, { type: "branch", branch: session.branch });
+    // The branch it starts on, which another conversation of the worktree may have changed.
+    if (session.branch) this.emit(input.sessionId, session, { type: "branch", branch: session.branch });
     return { ok: true, capabilities };
   }
 
@@ -165,7 +169,8 @@ export class CodeSessionManager {
     if (!session?.running || !session.run) return false;
     if (input.model && !isDeclaredCodeModel(session.capabilities, input.model, input.effort)) return false;
     this.emit(input.sessionId, session, { type: "user_message", text: input.text });
-    await session.run.send(input.text, { model: input.model, effort: input.effort });
+    // The conversation keeps the message as written; the CLI reads its mentions named.
+    await session.run.send(codeCliText(input.text), { model: input.model, effort: input.effort });
     return true;
   }
 
@@ -209,8 +214,15 @@ export class CodeSessionManager {
    * Stops the CLIs working in a folder before it goes away. False, stopping
    * nothing, when one of them is in the middle of a turn.
    */
+  /** Whether a CLI of this app runs in a folder, mid-turn or between two. */
+  inUse(cwd: string): boolean {
+    const folder = canonical(cwd);
+    return [...this.sessions.values()].some((session) => canonical(session.cwd) === folder);
+  }
+
   async release(cwd: string): Promise<boolean> {
-    const inside = [...this.sessions.entries()].filter(([, session]) => session.cwd === cwd);
+    const folder = canonical(cwd);
+    const inside = [...this.sessions.entries()].filter(([, session]) => canonical(session.cwd) === folder);
     if (inside.some(([, session]) => session.running && session.turnId !== null)) return false;
     await Promise.all(inside.map(([sessionId]) => this.close(sessionId)));
     return true;
@@ -287,4 +299,13 @@ export class CodeSessionManager {
 
 function messageOf(error: unknown): string | undefined {
   return error instanceof Error ? error.message.slice(0, 2_000) : undefined;
+}
+
+/** A folder as the file system resolves it, so two spellings of one folder compare equal. */
+function canonical(folder: string): string {
+  try {
+    return realpathSync(folder);
+  } catch {
+    return path.resolve(folder);
+  }
 }

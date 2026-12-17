@@ -11,12 +11,16 @@ const h = vi.hoisted(() => ({
   bridge: null as null | Record<string, ReturnType<typeof vi.fn>>,
   list: vi.fn(),
   start: vi.fn(),
+  openAssistant: vi.fn(),
 }));
 
-vi.mock("./code-sessions-api", () => ({ fetchIssueCodeSessions: h.list }));
+vi.mock("./code-sessions-api", () => ({
+  fetchIssueCodeSessions: h.list, codeSessionQueryKey: (id: string) => ["code-session", id],
+}));
 vi.mock("./code-agent/start-session", () => ({ startCodeSession: h.start }));
 vi.mock("./auth-context", () => ({ useAuthOptional: () => ({ user: { id: "me" } }) }));
 vi.mock("./code-agent/use-code-desktop", () => ({ useCodeBridge: () => h.bridge }));
+vi.mock("./assistant-panel-context", () => ({ useOptionalAssistantPanelActions: () => ({ open: h.openAssistant }) }));
 
 const session = (change: Partial<CodeSession> = {}): CodeSession => ({
   id: "8b1e04aa-0000-4000-8000-000000000001", projectId: "p1", issueId: "i1", pullRequestId: null, pullRequestRef: null, origin: "issue",
@@ -49,10 +53,11 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   h.list.mockResolvedValue([]);
-  h.start.mockResolvedValue({ ok: true, sessionId: "new" });
+  h.start.mockResolvedValue({ ok: true, sessionId: "new", session: session({ id: "new" }) });
   h.bridge = {
     clis: vi.fn(async () => [{ cli: "claude", installed: true, version: "2.1", signedIn: true }]),
     repo: vi.fn(async () => ({ folderName: "repo" })),
+    capabilities: vi.fn(async () => null),
   };
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   host = document.createElement("div");
@@ -81,7 +86,7 @@ describe("useIssueCodeSessions", () => {
     expect(current).toMatchObject({ visible: false, canStart: false });
   });
 
-  it("builds in one go, then shows the conversation", async () => {
+  it("builds in one go, then opens the conversation in the assistant", async () => {
     await mount();
     await build();
     expect(h.start).toHaveBeenCalledWith(h.bridge, {
@@ -89,7 +94,12 @@ describe("useIssueCodeSessions", () => {
       model: null, effort: null, message: "Implement MIN-42.",
     });
     expect(onStarted).toHaveBeenCalledTimes(1);
-    expect(current.view).toEqual({ kind: "chat", sessionId: "new" });
+    // The tab goes back to its list; the assistant opens the chat on the prompt, and on the session it already knows.
+    expect(current.view).toEqual({ kind: "list" });
+    expect(h.openAssistant).toHaveBeenCalledWith({
+      codeSessionId: "new", codePending: expect.objectContaining({ text: "Implement MIN-42." }),
+    });
+    expect(client.getQueryData(["code-session", "new"])).toMatchObject({ session: { id: "new" }, events: [] });
   });
 
   it("hands the prompt to the composer when this computer is not ready, or the start failed", async () => {
@@ -113,7 +123,7 @@ describe("useIssueCodeSessions", () => {
     await mount();
     await build();
     expect(h.start).not.toHaveBeenCalled();
-    expect(current.view).toEqual({ kind: "chat", sessionId: "mine" });
+    expect(h.openAssistant).toHaveBeenCalledWith({ codeSessionId: "mine" });
 
     h.list.mockResolvedValue([other, { ...mine, status: "idle" }]);
     await build();
@@ -129,16 +139,17 @@ describe("useIssueCodeSessions", () => {
     expect(current.view.kind).toBe("starting");
     await mount({ issueId: "i2" });
     expect(current.view.kind).toBe("list");
-    await act(async () => { finish({ ok: true, sessionId: "new" }); await building; });
+    await act(async () => { finish({ ok: true, sessionId: "new", session: session({ id: "new" }) }); await building; });
     expect(current.view.kind).toBe("list");
     expect(onStarted).toHaveBeenCalledTimes(1);
   });
 
-  it("opens the conversation a link names by its short code, until the person goes back", async () => {
+  it("opens the conversation a link names by its short code in the assistant, once", async () => {
     h.list.mockResolvedValue([session()]);
     await mount({ requested: "8b1e04aa" });
-    expect(current.view).toEqual({ kind: "chat", sessionId: session().id });
-    await act(async () => current.setView({ kind: "list" }));
+    expect(h.openAssistant).toHaveBeenCalledWith({ codeSessionId: session().id });
+    await mount({ requested: "8b1e04aa" });
+    expect(h.openAssistant).toHaveBeenCalledOnce();
     expect(current.view.kind).toBe("list");
   });
 });

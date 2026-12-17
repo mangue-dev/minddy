@@ -237,4 +237,11 @@ describe("code session manager", () => {
     await start({ resumeId: "native-1" });
     expect(delivered.flatMap((message) => message.events)).toEqual([expect.objectContaining({ type: "resumed", external: false })]);
   });
+
+  it("records the branch another conversation left a resumed one's worktree on", async () => {
+    const git = { branch: vi.fn(async () => "fix-logout"), uncommitted: vi.fn(async () => []) };
+    const { start, delivered } = setup({ git });
+    await start({ resumeId: "native-1" });
+    expect(delivered.flatMap((message) => message.events).at(-1)).toMatchObject({ type: "branch", branch: "fix-logout" });
+  });
 });

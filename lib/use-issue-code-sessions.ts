@@ -1,24 +1,26 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { resolveRef } from "./app-urls";
+import { useOptionalAssistantPanelActions } from "./assistant-panel-context";
 import { useAuthOptional } from "./auth-context";
 import type { CodeStartFailure } from "./code-agent/desktop";
+import { codePendingMessage, seedCodeSession, type CodePendingMessage } from "./code-agent/pending-message";
 import { quickStartCodeSession } from "./code-agent/quick-start";
 import { useCodeBridge } from "./code-agent/use-code-desktop";
 import { fetchIssueCodeSessions } from "./code-sessions-api";
 import { issueCodeSessionsQueryKey } from "./query-keys";
 
-/** What the issue panel's Code tab shows. */
+/** What the issue panel's Code tab shows; conversations themselves open in the assistant. */
 export type IssueCodeView =
+  /** The issue's conversations, over the composer of a new one. */
   | { kind: "list" }
-  /** Build is starting the agent. */
-  | { kind: "starting" }
-  /** The composer of a new conversation; `build` when it stands in for a Build that could not start alone. */
-  | { kind: "new"; build: boolean; message?: string; problem?: { reason: CodeStartFailure; message?: string } }
-  | { kind: "chat"; sessionId: string };
+  /** Build is starting the agent with its prompt. */
+  | { kind: "starting"; pending: CodePendingMessage }
+  /** The list, with the prompt of a Build that could not start alone waiting in the composer. */
+  | { kind: "new"; build: boolean; message?: string; problem?: { reason: CodeStartFailure; message?: string } };
 
 /** What Build needs from its issue. */
 export interface IssueBuildTarget {
@@ -35,27 +37,30 @@ const LIST: IssueCodeView = { kind: "list" };
 
 /**
  * The code agent conversations of an open issue (MIN-1132) and what its Code
- * tab shows. Every member's conversations are listed; starting one needs the
- * desktop app and write access to the project. The tab shows there, and
- * elsewhere once the issue has a conversation to read.
+ * tab shows: every member's conversations, over the composer of a new one.
+ * A conversation opens in the assistant's Code mode, where the viewer's own
+ * are also in the history. Starting one needs the desktop app and write
+ * access to the project. The tab shows there, and elsewhere once the issue
+ * has a conversation to read.
  *
  * `build` starts an agent on the issue in one go. When it cannot (no CLI,
  * no repository folder, a failed start), the composer takes over with the
  * prompt and the reason. An agent of this account already at work on the
- * issue is shown instead: two would edit the same worktree.
+ * issue is opened instead: two would edit the same worktree.
  */
 export function useIssueCodeSessions({ issueId, open, canWrite, requested = null }: {
   /** Null for a viewer who may not read conversations. */
   issueId: string | null;
   open: boolean;
   canWrite: boolean;
-  /** The conversation a link opens, by id or short code (`codeSessionHref`). */
+  /** The conversation a link names, by id or short code: it opens in the assistant. */
   requested?: string | null;
 }) {
   const bridge = useCodeBridge();
   const userId = useAuthOptional()?.user?.id ?? null;
   const client = useQueryClient();
-  const [held, setHeld] = useState<{ issueId: string; requested: string | null; view: IssueCodeView } | null>(null);
+  const assistant = useOptionalAssistantPanelActions();
+  const [held, setHeld] = useState<{ issueId: string; view: IssueCodeView } | null>(null);
   const building = useRef(false);
 
   const query = useQuery({
@@ -65,22 +70,34 @@ export function useIssueCodeSessions({ issueId, open, canWrite, requested = null
   });
 
   const sessions = query.data;
-  // A link shows its conversation until the person moves elsewhere in the tab.
-  const linked = resolveRef(requested, sessions);
-  const view: IssueCodeView = held && held.issueId === issueId && held.requested === requested ? held.view
-    : linked ? { kind: "chat", sessionId: linked.id } : LIST;
+  const view: IssueCodeView = held && held.issueId === issueId ? held.view : LIST;
   const setView = useCallback((next: IssueCodeView) => {
-    if (issueId) setHeld({ issueId, requested, view: next });
-  }, [issueId, requested]);
+    if (issueId) setHeld({ issueId, view: next });
+  }, [issueId]);
+
+  /** Opens a conversation in the assistant, with the message it was just started with. */
+  const openSession = useCallback((sessionId: string, pending?: CodePendingMessage) => {
+    assistant?.open({ codeSessionId: sessionId, ...(pending ? { codePending: pending } : {}) });
+  }, [assistant]);
+
+  // A link to one of the issue's conversations opens it once, in the assistant.
+  const opened = useRef<string | null>(null);
+  const linked = resolveRef(requested, sessions);
+  useEffect(() => {
+    if (!open || !linked || opened.current === linked.id) return;
+    opened.current = linked.id;
+    openSession(linked.id);
+  }, [open, linked, openSession]);
 
   const build = useCallback(async (target: IssueBuildTarget) => {
     if (!bridge || building.current) return;
     building.current = true;
     const { issueId: builtId, projectId } = target;
-    // The panel may have moved on to another issue, or to another conversation.
+    // The panel may have moved on to another issue meanwhile.
     const show = (next: IssueCodeView) => setHeld((current) =>
       (current?.issueId === builtId && current.view.kind === "starting" ? { ...current, view: next } : current));
-    setHeld({ issueId: builtId, requested, view: { kind: "starting" } });
+    const pending = codePendingMessage(target.prompt);
+    setHeld({ issueId: builtId, view: { kind: "starting", pending } });
     const result = await quickStartCodeSession(bridge, {
       projectId, origin: "issue", issueId: builtId, branch: target.branch, message: target.prompt,
     }, {
@@ -94,14 +111,23 @@ export function useIssueCodeSessions({ issueId, open, canWrite, requested = null
       show({ kind: "new", build: true, message: target.prompt, ...(result.problem ? { problem: result.problem } : {}) });
       return;
     }
+    show(LIST);
     if (result.kind === "started") {
       target.onStarted();
+      seedCodeSession(client, result.session);
       void client.invalidateQueries({ queryKey: issueCodeSessionsQueryKey(builtId) });
+      openSession(result.sessionId, pending);
+      return;
     }
-    show({ kind: "chat", sessionId: result.sessionId });
-  }, [bridge, client, userId, requested]);
+    openSession(result.sessionId);
+  }, [bridge, client, userId, openSession]);
 
   const canStart = bridge !== null && canWrite && issueId !== null;
+  /** Reads the list again, after a conversation started from the composer. */
+  const refresh = useCallback(
+    () => client.invalidateQueries({ queryKey: issueCodeSessionsQueryKey(issueId ?? "") }),
+    [client, issueId],
+  );
   return {
     sessions,
     loading: query.isPending,
@@ -110,7 +136,9 @@ export function useIssueCodeSessions({ issueId, open, canWrite, requested = null
     visible: canStart || (sessions?.length ?? 0) > 0,
     view,
     setView,
+    openSession,
     build,
+    refresh,
   };
 }
 

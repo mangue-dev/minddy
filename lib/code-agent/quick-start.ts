@@ -1,12 +1,13 @@
 import type { DesktopCodeBridge } from "@/lib/desktop/bridge";
-import { defaultCodeCli, readCodeCliPreference } from "./cli-preference";
+import { defaultCodeCli, readCodeCliPreference, readCodeModelPreference } from "./cli-preference";
+import { restoreCodeChoice } from "./model-options";
 import type { CodeStartFailure } from "./desktop";
 import { isCodeSessionFresh } from "./running-agents";
 import type { CodeSession } from "./sessions";
 import { startCodeSession, type CodeSessionStart } from "./start-session";
 
 export type CodeQuickStartResult =
-  | { kind: "started"; sessionId: string }
+  | { kind: "started"; sessionId: string; session: CodeSession }
   /** An agent of this account is already at work there. */
   | { kind: "working"; sessionId: string }
   /** The composer takes over: it says what is missing and offers the fix. */
@@ -16,10 +17,16 @@ function isWorking(session: CodeSession, now: number): boolean {
   return (session.status === "running" || session.status === "waiting_input") && isCodeSessionFresh(session, now);
 }
 
+/** The conversation of `userId`'s already at work among `sessions`, if any. */
+export function workingCodeSession(sessions: readonly CodeSession[], userId: string | null): CodeSession | null {
+  const now = Date.now();
+  return sessions.find((session) => session.owner.id === userId && isWorking(session, now)) ?? null;
+}
+
 /**
  * Starts an agent in one click (MIN-1132), with the CLI last picked on this
- * computer and its default model: Build on an issue, and its counterpart on a
- * pull request. `worktreeSessions` are the conversations sharing the worktree
+ * computer and the model last used with it (`restoreCodeChoice`): Build on
+ * an issue. `worktreeSessions` are the conversations sharing the worktree
  * it would work in. One of `userId`'s already at work there is returned
  * instead, since two agents would edit the same files.
  */
@@ -31,8 +38,7 @@ export async function quickStartCodeSession(
   // Nothing to look up: the branch is not in this repository.
   if (start.fromFork) return { kind: "compose", problem: { reason: "fork" } };
   try {
-    const now = Date.now();
-    const working = (await worktreeSessions()).find((session) => session.owner.id === userId && isWorking(session, now));
+    const working = workingCodeSession(await worktreeSessions(), userId);
     if (working) return { kind: "working", sessionId: working.id };
 
     const [statuses, repo] = await Promise.all([bridge.clis({ refresh: false }), bridge.repo(start.projectId)]);
@@ -40,11 +46,14 @@ export async function quickStartCodeSession(
     const status = statuses.find((candidate) => candidate.cli === cli);
     if (!cli || !status || status.signedIn === false || !repo) return { kind: "compose" };
 
+    // The model last used with this CLI here, when it still declares it.
+    const capabilities = await bridge.capabilities(cli, start.projectId).catch(() => null);
+    const choice = restoreCodeChoice(capabilities, readCodeModelPreference(cli));
     const result = await startCodeSession(bridge, {
-      ...start, cli, cliVersion: status.version ?? null, model: null, effort: null,
+      ...start, cli, cliVersion: status.version ?? null, ...choice,
     });
     return result.ok
-      ? { kind: "started", sessionId: result.sessionId }
+      ? { kind: "started", sessionId: result.sessionId, session: result.session }
       : { kind: "compose", problem: { reason: result.reason, message: result.message } };
   } catch (error) {
     return { kind: "compose", problem: { reason: "failed", message: error instanceof Error ? error.message : String(error) } };

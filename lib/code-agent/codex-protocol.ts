@@ -140,10 +140,22 @@ export class CodexClient {
     this.emitAll(events);
   }
 
-  /** Starts a turn. A signed-out CLI gets an error instead: its turn would fail after a minute of retries. */
+  /**
+   * Starts a turn, or adds the message to the running one (`turn/steer`),
+   * which keeps its model. A signed-out CLI gets an error instead: its turn
+   * would fail after a minute of retries.
+   */
   async send(text: string, turn: { model: string | null; effort: string | null }): Promise<void> {
     const threadId = this.translator.threadId;
     if (!threadId) throw new Error("Codex has no open thread");
+    const running = this.translator.activeTurnId;
+    if (running) {
+      const steered = await this.request("turn/steer", {
+        threadId, expectedTurnId: running, input: [{ type: "text", text, text_elements: [] }],
+      }).then(() => true, () => false);
+      // The turn ended meanwhile: the message starts the next one.
+      if (steered) return;
+    }
     try {
       if (!this.signedIn) {
         const account = await this.request("account/read", { refreshToken: false });

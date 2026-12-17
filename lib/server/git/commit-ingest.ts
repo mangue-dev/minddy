@@ -15,8 +15,8 @@ import {
   issueRefsFromCommit,
   parseIssueRef,
 } from "@/lib/server/agent/pr-ingest-core";
-import { decodePullRequestContentRow } from "@/lib/server/agent/pull-request-content";
 import {
+  findPullRequestByHeadBranch,
   pullRequestIssueIds,
   type PullRequestRow,
 } from "@/lib/server/agent/pull-requests";
@@ -186,27 +186,6 @@ async function allPushCommits(
     console.error("[commit-ingest] push_completion_failed");
   }
   return push.commits;
-}
-
-/** The live pull request whose head is this branch, the most recently updated one. */
-async function livePullRequestOnBranch(
-  provider: RepoProviderId,
-  repoFullName: string,
-  branch: string,
-): Promise<string | null> {
-  const service = getServiceClient();
-  const { data, error } = await service.from("pull_requests")
-    .select("id, head_branch, updated_at")
-    .eq("provider", provider)
-    .eq("repo_full_name", await repositoryStorageName(provider, repoFullName, false, service))
-    .in("state", ["draft", "open"])
-    .order("updated_at", { ascending: false });
-  if (error) throw new Error("Unable to read live pull requests");
-  // Branch names are sealed per row: the match is made in memory.
-  for (const row of (data ?? []) as Array<{ id: string; head_branch: string | null }>) {
-    if ((await decodePullRequestContentRow(row)).head_branch === branch) return row.id;
-  }
-  return null;
 }
 
 /** sha → the pull request whose merge produced this commit. */
@@ -506,7 +485,7 @@ export async function ingestPush(push: RepoPush): Promise<PushIngestion> {
   // pull request only takes a commit for the issues it is linked to.
   const livePullRequestId = push.onDefaultBranch
     ? null
-    : await livePullRequestOnBranch(push.provider, push.repoFullName, branch);
+    : await findPullRequestByHeadBranch({ provider: push.provider, repoFullName: push.repoFullName }, branch);
   const mergedBy = push.onDefaultBranch
     ? await pullRequestsByMergeCommit(
         push.provider, push.repoFullName, cited.map(({ commit }) => commit.sha))

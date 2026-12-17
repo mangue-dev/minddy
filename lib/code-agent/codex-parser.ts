@@ -500,5 +500,6 @@ export function codexCapabilities(models: readonly unknown[]): CodeAgentCapabili
     approvals: true,
     subagents: true,
     workflows: false,
+    steer: true,
   };
 }

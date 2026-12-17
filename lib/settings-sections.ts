@@ -40,6 +40,7 @@ export type AccountSettingsTab =
   | "cycles"
   | "inbox"
   | "numo"
+  | "code"
   | "ai"
   | "mcp"
   | "git"
@@ -149,6 +150,7 @@ export const SETTINGS_SECTIONS = {
   accountHiddenProjects: "account-hidden-projects",
   accountDesktop: "account-desktop",
   accountCodeAgents: "account-code-agents",
+  accountCodeWorktrees: "account-code-worktrees",
   // The id predates MIN-737, when the card held every issue preference. It
   // now names the Assignment card; keeping it preserves palette favorites.
   accountIssues: "account-issues",
@@ -288,6 +290,7 @@ export function useSettingsSections(): SettingsSection[] {
       security: tAccount("securityTab"),
       preferences: tAccount("preferencesTab"),
       "hidden-projects": tAccount("hiddenProjectsTitle"),
+      code: tAccount("codeTab"),
       issues: tAccount("issuesTab"),
       "smart-fill": tAccount("smartFillTab"),
       cycles: tAccount("cyclesTab"),
@@ -533,12 +536,21 @@ export function useSettingsSections(): SettingsSection[] {
       }),
       ...(codeAgentAvailable ? [account({
         id: SETTINGS_SECTIONS.accountCodeAgents,
-        tab: "preferences",
+        tab: "code",
         icon: Code2,
         title: tAccount("codeAgentsTitle"),
         keywords: [
           "agent", "agents", "code", "claude", "claude code", "codex", "opencode",
           "cli", "terminal", "connexion", "sign in", "login",
+        ],
+      }), account({
+        id: SETTINGS_SECTIONS.accountCodeWorktrees,
+        tab: "code",
+        icon: GitBranch,
+        title: tAccount("worktreesTitle"),
+        keywords: [
+          "worktree", "worktrees", "dossier", "folder", "branche", "branch", "disque", "disk",
+          "espace", "space", "stockage", "storage", "nettoyer", "clean", "supprimer", "remove",
         ],
       })] : []),
       account({

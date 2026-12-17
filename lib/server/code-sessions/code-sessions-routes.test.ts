@@ -15,6 +15,7 @@ type Row = Record<string, unknown>;
 function createDatabase() {
   const tables: Record<string, Row[]> = {
     code_sessions: [], code_session_events: [], pull_request_issues: [], pull_requests: [], issues: [],
+    project_git_links: [],
   };
   const defaults: Record<string, () => Row> = {
     code_sessions: () => ({ status: "idle", heartbeat_at: null, archived_at: null, native_session_id: null,
@@ -61,6 +62,7 @@ function createDatabase() {
       select: () => builder,
       eq: (column: string, value: unknown) => { filters.push((row) => row[column] === value); return builder; },
       is: (column: string, value: unknown) => { filters.push((row) => (row[column] ?? null) === value); return builder; },
+      not: (column: string, _operator: "is", value: unknown) => { filters.push((row) => (row[column] ?? null) !== value); return builder; },
       gt: (column: string, value: number) => { filters.push((row) => (row[column] as number) > value); return builder; },
       gte: (column: string, value: string) => { filters.push((row) => String(row[column]) >= value); return builder; },
       lte: (column: string, value: string) => { filters.push((row) => String(row[column]) <= value); return builder; },
@@ -139,6 +141,11 @@ vi.mock("@/lib/server/auth-users", () => ({
 vi.mock("@/lib/server/avatar-seeds", () => ({
   fetchAvatarSeeds: async (_client: unknown, ids: string[]) => new Map(ids.map((id) => [id, `seed-${id.slice(-1)}`])),
 }));
+vi.mock("@/lib/server/git/repository-name-content", () => ({
+  repositoryStorageName: async (_provider: string, name: string) => name,
+  decodeRepositoryName: async (_provider: string, name: string) => name,
+  createRepositoryNameDecoder: () => async (_provider: string, name: string) => name,
+}));
 vi.mock("@/lib/server/agent/pull-requests", async (original) => ({
   ...(await original<typeof import("@/lib/server/agent/pull-requests")>()),
   findPullRequestsWithProjects: async (ids: string[]) =>
@@ -147,8 +154,10 @@ vi.mock("@/lib/server/agent/pull-requests", async (original) => ({
 
 const listRoute = await import("@/app/api/code-sessions/route");
 const runningRoute = await import("@/app/api/code-sessions/running/route");
+const worktreesRoute = await import("@/app/api/code-sessions/worktrees/route");
 const sessionRoute = await import("@/app/api/code-sessions/[id]/route");
 const eventsRoute = await import("@/app/api/code-sessions/[id]/events/route");
+const { followPullRequests } = await import("@/lib/server/code-sessions/repository");
 
 function request(path: string, method = "GET", body?: unknown) {
   return new NextRequest(`http://localhost${path}`, {
@@ -310,7 +319,65 @@ describe("code session routes", () => {
     expect((await createSession(MEMBER, { origin: "free" })).body.session).toMatchObject({ pullRequestRef: null });
   });
 
-  it("lists an issue's sessions with those of its pull requests, and the assistant's without the issues'", async () => {
+  describe("a pull request its agent opens", () => {
+    const REPO = { provider: "github" as const, repoFullName: "acme/app" };
+    const NEXT = "cccccccc-0000-4000-8000-000000000002";
+    type Stored = { id: string; state: "draft" | "open" | "merged" | "closed"; head_branch: string; base_branch: string };
+    const store = (id: string, number: number, head: string, over: Partial<Stored> = {}): Stored => {
+      const row = { id, number, provider: REPO.provider, repo_full_name: REPO.repoFullName, state: "open" as const,
+        head_branch: head, base_branch: "main", updated_at: `2026-12-17T10:00:0${number}.000Z`, ...over };
+      state.db.tables.pull_requests.push(row);
+      return row;
+    };
+    const onBranch = async (id: string, branch: string) => (await as<SessionBody>(OWNER, () =>
+      sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", { branch }), context(id)))).body.session;
+    const session = async (id: string) => (await as<SessionBody>(OWNER, () =>
+      sessionRoute.GET(request(`/api/code-sessions/${id}`), context(id)))).body.session;
+    const start = async (projectId = PROJECT) => (await createSession(OWNER, { origin: "free", projectId })).body.session.id;
+
+    beforeEach(() => {
+      state.db.tables.project_git_links.push({ project_id: PROJECT, provider: REPO.provider,
+        repo_full_name: REPO.repoFullName, project: { id: PROJECT, key: "MIN", deleted_at: null } });
+    });
+
+    it("is followed whichever of the branch and the pull request is stored first", async () => {
+      const early = await start();
+      await onBranch(early, "fix-login");
+      const row = store(PULL_REQUEST, 1, "fix-login");
+      await followPullRequests(REPO, [row, store(NEXT, 0, "fix-login")]);
+      expect(await session(early)).toMatchObject({ pullRequestId: PULL_REQUEST, pullRequestRef: "#1" });
+
+      expect(await onBranch(await start(), "fix-login")).toMatchObject({ pullRequestId: PULL_REQUEST });
+    });
+
+    it("leaves the other branches, projects and closed or forked pull requests alone", async () => {
+      const onMain = await start();
+      const elsewhere = await start(OTHER_PROJECT);
+      await onBranch(elsewhere, "fix-login");
+      const rows = [store(PULL_REQUEST, 1, "fix-login"), store(NEXT, 2, "main")];
+      store("cccccccc-0000-4000-8000-000000000003", 3, "old", { state: "closed" });
+      expect(await onBranch(onMain, "main")).toMatchObject({ pullRequestId: null });
+      await followPullRequests(REPO, rows);
+      expect(await session(onMain)).toMatchObject({ pullRequestId: null });
+      expect(await session(elsewhere)).toMatchObject({ pullRequestId: null });
+      expect(await onBranch(onMain, "old")).toMatchObject({ pullRequestId: null });
+    });
+
+    it("stays the conversation's until it is merged, then gives way to the next one", async () => {
+      const id = await start();
+      const first = store(PULL_REQUEST, 1, "fix-login");
+      const next = store(NEXT, 2, "fix-logout");
+      await onBranch(id, "fix-login");
+      expect(await onBranch(id, "fix-logout")).toMatchObject({ pullRequestId: PULL_REQUEST });
+      await followPullRequests(REPO, [next]);
+      expect(await session(id)).toMatchObject({ pullRequestId: PULL_REQUEST });
+      first.state = "merged";
+      await followPullRequests(REPO, [next]);
+      expect(await session(id)).toMatchObject({ pullRequestId: NEXT });
+    });
+  });
+
+  it("lists an issue's sessions with those of its pull requests, and in the assistant all of the caller's own", async () => {
     state.db.tables.pull_request_issues.push({ issue_id: ISSUE, pull_request_id: PULL_REQUEST });
     const fromIssue = (await createSession(OWNER, { origin: "issue", issueId: ISSUE })).body.session.id;
     const fromPullRequest = (await createSession(MEMBER, { origin: "pull_request", pullRequestId: PULL_REQUEST })).body.session.id;
@@ -324,7 +391,7 @@ describe("code session routes", () => {
     expect(mine.body.sessions.map((session) => session.id).sort()).toEqual([fromPullRequest, free].sort());
 
     const ownerMine = await as<{ sessions: Array<{ id: string }> }>(OWNER, () => listRoute.GET(request("/api/code-sessions?mine=1")));
-    expect(ownerMine.body.sessions).toEqual([]);
+    expect(ownerMine.body.sessions.map((session) => session.id)).toEqual([fromIssue]);
   });
 
   it("shows the agents at work on the issues of the caller's projects, until their computer goes silent", async () => {
@@ -368,6 +435,53 @@ describe("code session routes", () => {
     await beat();
     expect(stored.updated_at).toBe(woken);
     expect((await running(READER, PROJECT)).body.agents).toHaveLength(2);
+  });
+
+  it("says which worktrees' work is over, from their pull requests and issues", async () => {
+    const SECOND_PULL_REQUEST = "cccccccc-0000-4000-8000-000000000002";
+    state.db.tables.issues[0].status = "in_progress";
+    state.db.tables.issues[0].updated_at = "2026-12-01T10:00:00.000Z";
+    state.db.tables.issues[1].status = "done";
+    state.db.tables.issues[1].updated_at = "2026-12-02T10:00:00.000Z";
+    state.db.tables.pull_requests.push(
+      { id: PULL_REQUEST, state: "merged", merged_at: "2026-12-03T10:00:00.000Z", updated_at: "2026-12-04T10:00:00.000Z" },
+      { id: SECOND_PULL_REQUEST, state: "open", merged_at: null, updated_at: "2026-12-05T10:00:00.000Z" },
+    );
+    const onPullRequest = (await createSession(OWNER, { origin: "pull_request", pullRequestId: PULL_REQUEST })).body.session.id;
+    const free = (await createSession(OWNER, { origin: "free" })).body.session.id;
+    const others = (await createSession(MEMBER, { origin: "pull_request", pullRequestId: PULL_REQUEST })).body.session.id;
+
+    type Work = { work: Record<string, { verdict: string; endedAt: string | null }> };
+    const ask = (actor: string, worktrees: unknown[]) =>
+      as<Work>(actor, () => worktreesRoute.POST(request("/api/code-sessions/worktrees", "POST", { worktrees })));
+    const worktree = (id: string, input: Record<string, unknown>) =>
+      ({ id, projectId: PROJECT, issueId: null, sessionIds: [], ...input });
+
+    const { body } = await ask(OWNER, [
+      worktree("merged", { sessionIds: [onPullRequest] }),
+      worktree("issue-open", { issueId: ISSUE }),
+      worktree("issue-done", { projectId: OTHER_PROJECT, issueId: OTHER_ISSUE }),
+      worktree("free", { sessionIds: [free] }),
+      worktree("someone-else", { sessionIds: [others] }),
+      // An issue of another project never stands for this one.
+      worktree("wrong-project", { issueId: OTHER_ISSUE }),
+    ]);
+    expect(body.work).toEqual({
+      merged: { verdict: "finished", endedAt: "2026-12-03T10:00:00.000Z" },
+      "issue-open": { verdict: "active", endedAt: null },
+      "issue-done": { verdict: "finished", endedAt: "2026-12-02T10:00:00.000Z" },
+      free: { verdict: "unknown", endedAt: null },
+      "someone-else": { verdict: "unknown", endedAt: null },
+      "wrong-project": { verdict: "unknown", endedAt: null },
+    });
+
+    // An open pull request of the issue keeps its worktree going, whatever the issue's status.
+    state.db.tables.issues[0].status = "done";
+    state.db.tables.pull_request_issues.push(
+      { issue_id: ISSUE, pull_request_id: PULL_REQUEST }, { issue_id: ISSUE, pull_request_id: SECOND_PULL_REQUEST });
+    expect((await ask(OWNER, [worktree("issue", { issueId: ISSUE })])).body.work.issue.verdict).toBe("active");
+    expect((await ask(STRANGER, [worktree("issue", { issueId: ISSUE })])).body.work.issue.verdict).toBe("unknown");
+    expect((await ask(OWNER, [{ id: "x", projectId: "/repo" }])).status).toBe(400);
   });
 
   it("lists what a computer left working, to its owner only", async () => {

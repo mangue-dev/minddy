@@ -72,11 +72,22 @@ describe("codex protocol client", () => {
     expect(events.at(-1)).toEqual({ type: "turn_started", turnId: "turn-1", model: "gpt-5.6-luna", effort: "low",
       permissionMode: "on-request" });
 
+    push({ method: "turn/completed", params: { threadId: "th-1", turn: { id: "turn-1", status: "completed" } } });
     // A turn with the CLI's defaults sends neither, and the sign-in is not asked again.
     await client.send("Again", { model: null, effort: null });
     expect(sent("turn/start")[1].params).not.toHaveProperty("model");
     expect(sent("turn/start")[1].params).not.toHaveProperty("effort");
     expect(sent("account/read")).toHaveLength(1);
+  });
+
+  it("adds a message sent while a turn runs to that turn", async () => {
+    const { client, sent, push } = await opened({ "turn/steer": { turnId: "turn-1" } });
+    await client.send("Count", { model: null, effort: null });
+    push({ method: "turn/started", params: { threadId: "th-1", turn: { id: "turn-1" } } });
+    await client.send("Count to five instead", { model: null, effort: null });
+    expect(sent("turn/steer")[0].params).toEqual({ threadId: "th-1", expectedTurnId: "turn-1",
+      input: [{ type: "text", text: "Count to five instead", text_elements: [] }] });
+    expect(sent("turn/start")).toHaveLength(1);
   });
 
   it("does not start a turn when Codex is not signed in", async () => {

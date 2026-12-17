@@ -40,6 +40,12 @@ function memoryStore(): WorktreeStore {
     },
     sessionWorktree: (sessionId) => sessions.get(sessionId) ?? null,
     setSessionWorktree: (sessionId, value) => void sessions.set(sessionId, value),
+    projectWorktrees: (projectId) => Object.fromEntries([...worktrees]
+      .filter(([id]) => id.startsWith(`${projectId} `))
+      .map(([id, record]) => [id.slice(projectId.length + 1), record])),
+    sessionsOf: (projectId, key) => [...sessions]
+      .filter(([, value]) => value.projectId === projectId && value.key === key)
+      .map(([sessionId]) => sessionId),
   };
 }
 
@@ -73,7 +79,7 @@ beforeEach(async () => {
   await must(["push", "origin", "main", "feature/pr-head"], seed);
   repo = path.join(root, "repo");
   await must(["clone", origin, repo], root);
-  worktrees = new CodeWorktrees({ repository: () => repo, git, store: memoryStore() });
+  worktrees = new CodeWorktrees({ repository: () => repo, projects: () => [PROJECT], git, store: memoryStore() });
 });
 
 afterEach(() => {
@@ -119,10 +125,22 @@ describe("CodeWorktrees", () => {
     expect(await must(["rev-parse", "--abbrev-ref", "feature/pr-head@{upstream}"], cwd)).toBe("origin/feature/pr-head");
   });
 
+  it("checks out a pull request's head that exists only on this computer", async () => {
+    await must(["branch", "feature/local-only"], repo);
+    for (const workspace of [
+      { kind: "pull_request" as const, issueId: null, branch: "feature/local-only" },
+      { kind: "issue" as const, issueId: ISSUE, branch: "feature/local-only", pullRequestHead: true },
+    ]) {
+      const { cwd } = await ensure(session(workspace.kind === "issue" ? 2 : 1), workspace) as { cwd: string };
+      expect(await must(["rev-parse", "--abbrev-ref", "HEAD"], cwd)).toBe("feature/local-only");
+    }
+  });
+
   it("uses the folder that already has the branch, and says when git cannot", async () => {
     await must(["checkout", "-b", "min-7-fix"], repo);
     expect(await ensure(session(1), { kind: "issue", issueId: ISSUE, branch: "min-7-fix" })).toEqual({ cwd: repo });
-    expect(await worktrees.state(session(1))).toEqual({ folderName: "repo", branch: "min-7-fix", removable: false });
+    // The repository's own folder is never one minddy lists, nor removes.
+    expect(await worktrees.list({ size: false, inUse: () => false })).toEqual([]);
 
     expect(await ensure(session(2), { kind: "pull_request", issueId: null, branch: "feature/x", fromFork: true }))
       .toEqual({ reason: "fork" });
@@ -140,25 +158,54 @@ describe("CodeWorktrees", () => {
     expect(await ensure(session(3), { kind: "issue", issueId: ISSUE, branch: "min-42-login" })).toEqual({ cwd });
   });
 
+  it("lists the worktrees minddy made, with what each holds, and leaves the others out", async () => {
+    const { cwd } = await ensure(session(1), { kind: "issue", issueId: ISSUE, branch: "min-42-login" }) as { cwd: string };
+    await ensure(session(2), { kind: "issue", issueId: ISSUE, branch: "min-42-login" });
+    await must(["worktree", "add", path.join(root, "mine"), "-b", "mine"], repo);
+    writeFileSync(path.join(cwd, "draft.md"), "wip\n");
+
+    const listed = await worktrees.list({ size: true, inUse: (folder) => folder === cwd });
+    expect(listed).toEqual([{
+      id: `${PROJECT}/min-42-login`, projectId: PROJECT, issueId: ISSUE, sessionIds: [session(1), session(2)],
+      folderName: "min-42-login", branch: "min-42-login", sizeBytes: expect.any(Number), changes: 1, inUse: true,
+      usedAt: expect.any(String),
+    }]);
+    expect(listed[0].sizeBytes).toBeGreaterThan(0);
+    expect((await worktrees.list({ size: false, inUse: () => false }))[0].sizeBytes).toBeNull();
+  });
+
   it("removes a clean worktree at once and one with changes only when forced, keeping the branch", async () => {
     const { cwd } = await ensure(session(1), { kind: "issue", issueId: ISSUE, branch: "min-42-login" }) as { cwd: string };
-    expect(await worktrees.state(session(1))).toEqual({ folderName: "min-42-login", branch: "min-42-login", removable: true });
+    const id = `${PROJECT}/min-42-login`;
     writeFileSync(path.join(cwd, "draft.md"), "wip\n");
 
     const release = vi.fn(async () => true);
-    expect(await worktrees.remove(session(1), false, release)).toEqual({ status: "dirty", changes: 1 });
+    const inUse = vi.fn(() => false);
+    const remove = (force: boolean, options: { release?: () => Promise<boolean>; unusedOnly?: boolean } = {}) =>
+      worktrees.removeMany({ ids: [id], force, unusedOnly: options.unusedOnly ?? false },
+        { release: options.release ?? release, inUse });
+    expect(await remove(false)).toEqual([{ id, status: "dirty", changes: 1 }]);
     expect(release).not.toHaveBeenCalled();
-    expect(await worktrees.remove(session(1), true, async () => false)).toEqual({ status: "busy" });
+    expect(await remove(true, { release: async () => false })).toEqual([{ id, status: "busy" }]);
+    inUse.mockReturnValueOnce(true);
+    expect(await remove(true, { unusedOnly: true })).toEqual([{ id, status: "busy" }]);
     expect(existsSync(cwd)).toBe(true);
-    expect(await worktrees.remove(session(1), true, release)).toEqual({ status: "removed" });
+    expect(await remove(true)).toEqual([{ id, status: "removed" }]);
     expect(release).toHaveBeenCalledWith(cwd);
     expect(existsSync(cwd)).toBe(false);
-    expect(await worktrees.state(session(1))).toBeNull();
-    expect(await worktrees.remove(session(1), false, release)).toEqual({ status: "missing" });
+    expect(await remove(false)).toEqual([{ id, status: "missing" }]);
+    expect(await worktrees.list({ size: false, inUse })).toEqual([]);
 
     // The next start makes it again on the same branch.
     expect(await ensure(session(1), null)).toEqual({ cwd });
     expect(await must(["rev-parse", "--abbrev-ref", "HEAD"], cwd)).toBe("min-42-login");
+  });
+
+  it("forgets a worktree whose folder was deleted by hand", async () => {
+    const { cwd } = await ensure(session(1), null) as { cwd: string };
+    rmSync(cwd, { recursive: true, force: true });
+    expect(await worktrees.list({ size: false, inUse: () => false })).toEqual([]);
+    expect(await must(["worktree", "list", "--porcelain"], repo)).not.toContain(cwd);
   });
 });
 

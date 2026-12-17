@@ -82,6 +82,7 @@ const spies = vi.hoisted(() => ({
   upsert: vi.fn(),
   findByNumber: vi.fn(),
   reconcile: vi.fn(),
+  follow: vi.fn(),
   backfill: vi.fn(),
   journal: vi.fn(),
   notifyOpened: vi.fn(),
@@ -100,6 +101,10 @@ vi.mock("@/lib/server/agent/pull-requests", () => ({
 vi.mock("@/lib/server/git/commit-ingest", () => ({
   reconcilePullRequestCommits: spies.reconcile,
   ingestPush: async () => {},
+}));
+vi.mock("@/lib/server/code-sessions/repository", () => ({
+  followPullRequests: async (repo: { provider: string; repoFullName: string }, rows: unknown[]) =>
+    spies.follow(repo.provider, repo.repoFullName, rows.length),
 }));
 vi.mock("@/lib/server/agent/pr-comment-sync", () => ({
   backfillPendingPrComments: spies.backfill,
@@ -146,6 +151,7 @@ function effects() {
   return {
     upserts: calls(spies.upsert),
     reconciles: spies.reconcile.mock.calls,
+    follows: spies.follow.mock.calls,
     backfills: calls(spies.backfill),
     journal: calls(spies.journal),
     opened: spies.notifyOpened.mock.calls,

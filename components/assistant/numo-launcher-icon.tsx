@@ -21,15 +21,25 @@ export function NumoLauncherIcon({
   return (
     <span className={cn("relative inline-flex shrink-0", className)}>
       <NumoIcon animated={false} outlineWidth={outlineWidth} className="size-full" />
-      {unread && (
-        <span
-          aria-hidden="true"
-          className={cn(
-            "absolute -right-1 -top-1 size-2 rounded-full ring-2 ring-sidebar",
-            question ? "bg-orange-500 dark:bg-orange-400" : "bg-blue-500 dark:bg-blue-400"
-          )}
-        />
-      )}
+      {unread && <LauncherUnreadDot question={question} />}
     </span>
+  );
+}
+
+/** The launcher's unread dot, over the corner of an icon in a `relative` box (MIN-1132: also beside the assistant's mode tabs). */
+export function LauncherUnreadDot({ question = false, className }: {
+  question?: boolean;
+  /** Overrides the corner placement, e.g. for a dot beside a label. */
+  className?: string;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "absolute -right-1 -top-1 size-2 rounded-full ring-2 ring-sidebar",
+        question ? "bg-orange-500 dark:bg-orange-400" : "bg-blue-500 dark:bg-blue-400",
+        className,
+      )}
+    />
   );
 }

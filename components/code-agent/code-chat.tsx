@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useMemo, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { useQuery } from "@tanstack/react-query";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { ThinkingStep, ReasoningBlock } from "@/components/agent/reasoning-block";
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation";
 import { AskUserCard } from "@/components/assistant/ask-user-card";
@@ -12,14 +14,22 @@ import { WorkAccordion } from "@/components/assistant/work-accordion";
 import { WorkEvents } from "@/components/assistant/work-events";
 import { TextLinesSkeleton } from "@/components/loading-skeletons";
 import { AppTooltip } from "@/components/ui/app-tooltip";
+import { Button } from "@/components/ui/button";
 import { MetaList } from "@/components/ui/meta-list";
 import { matchAskUserAnswers } from "@/lib/ask-user";
 import { assistantMessageReasoning } from "@/lib/assistant-reasoning";
 import { answersAskUser, buildAssistantBlocks, copyableMessageIds } from "@/lib/assistant-turns";
 import type { AssistantMessage } from "@/lib/assistant-types";
-import { useAuthOptional } from "@/lib/auth-context";
 import { CODE_AGENT_CLI_LABELS, codeModelLabel } from "@/lib/code-agent/capabilities";
+import { buildCreatePullRequestPrompt } from "@/lib/code-agent/create-pull-request";
 import type { CodeEvent } from "@/lib/code-agent/events";
+import { showCodeSession } from "@/lib/code-agent/code-activity";
+import { useNumoMentionables } from "@/lib/use-numo-mentionables";
+import { MentionLinksProvider } from "@/components/mention-links";
+import {
+  queueCodeMessage, queuedCodeMessages, subscribeCodeQueue, unqueueCodeMessage, type QueuedCodeMessage,
+} from "@/lib/code-agent/message-queue";
+import { codePendingMessage, type CodePendingMessage } from "@/lib/code-agent/pending-message";
 import { codeOpenCallIds, codeTurnsByUserMessage } from "@/lib/code-agent/session-state";
 import {
   codeEventsToAssistantMessages, codeTurnSummaries, CODE_APPROVAL_TOOL,
@@ -27,17 +37,50 @@ import {
 } from "@/lib/code-agent/to-assistant-messages";
 import { buildToolCallResultsFromMessages, toolCallItemsOf, type ToolCallResult } from "@/lib/tool-call-view";
 import { codeEffortLabel } from "@/lib/reasoning-labels";
+import { issueIdentifier as formatIssueIdentifier } from "@/lib/issue-constants";
+import { fetchIssueApi } from "@/lib/issues-api";
+import { useProjects } from "@/lib/projects-context";
 import { useCodeSession } from "@/lib/use-code-session";
 import type { WorkEvent } from "@/lib/work-event-groups";
 import { cn } from "@/lib/utils";
+import { AppIcon } from "@/components/icon";
 import { CodeApprovalCard } from "./code-approval-card";
 import { CodeFileChanges } from "./code-file-changes";
+import { CODE_COLUMN, CodeComposerBar, CodeProjectChip, pendingUserMessage } from "./code-composer";
 import { CodeErrorMessage, isCodeError } from "./code-messages";
-import { CodeSessionMeta } from "./code-session-meta";
+import { CodeModelPicker } from "./code-model-picker";
 import { CodeStartProblem } from "./code-start-problem";
 import { CodeThreadProvider, type CodeThread } from "./code-thread-context";
 import { useCodeToolPresenter } from "./code-tool-presenter";
-import { CodeWorktreeMenu } from "./code-worktree-menu";
+
+/**
+ * When each message of a conversation was sent from this page, by its rank
+ * among the person's messages. The CLI's echo can carry a later time; the
+ * turn's timer keeps counting from the send.
+ */
+const sentTimes = new Map<string, Map<number, number>>();
+const NO_QUEUE: readonly QueuedCodeMessage[] = [];
+/** Messages shown before their echo that the CLI has echoed since: a chat opened again shows them as saved. */
+const echoedPending = new Set<string>();
+
+function rememberSent(sessionId: string, rank: number, at: string): void {
+  const times = sentTimes.get(sessionId) ?? new Map<number, number>();
+  times.set(rank, Date.parse(at));
+  sentTimes.set(sessionId, times);
+}
+
+/** The events with each echoed message dated no later than its send. */
+function datedFromSend(sessionId: string, events: CodeEvent[]): CodeEvent[] {
+  const times = sentTimes.get(sessionId);
+  if (!times?.size) return events;
+  let rank = -1;
+  return events.map((event) => {
+    if (event.type !== "user_message" || event.parent) return event;
+    rank += 1;
+    const sent = times.get(rank);
+    return sent !== undefined && sent < Date.parse(event.at) ? { ...event, at: new Date(sent).toISOString() } : event;
+  });
+}
 
 /** Every message of a thread, a sub-agent's own included. */
 function allMessages(messages: readonly AssistantMessage[]): AssistantMessage[] {
@@ -102,26 +145,51 @@ function changedFiles(turns: readonly CodeTurnSummary[]): CodeFileChange[] {
  * lines; a command unfolds its output, a sub-agent its own work; each
  * exchange ends with the files it changed and, when it differs from the one
  * before, says which model and reasoning ran it. A question or a permission
- * takes the composer's place. Its owner writes and stops it from the
- * computer that runs it; everyone else reads along.
+ * takes the composer's place. Under the composer, the project and the agent
+ * (CLI, model, reasoning, permission mode) stay in view. Its owner writes and
+ * stops it from the computer that runs it; everyone else reads along.
+ *
+ * A message shows as soon as it is sent, with the agent thinking under it,
+ * until the CLI echoes it: `pendingMessage` is the one a new conversation
+ * was started with.
  */
-export function CodeChat({ sessionId, headerStart, className }: {
+export function CodeChat({ sessionId, issueIdentifier, pendingMessage = null, headerStart, className }: {
   sessionId: string;
+  /** The issue the conversation is read from, named to the agent that opens its pull request. */
+  issueIdentifier?: string;
+  pendingMessage?: CodePendingMessage | null;
   /** What leads back to where the conversation was opened from. */
   headerStart?: ReactNode;
   className?: string;
 }) {
   const t = useTranslations("CodeAgent");
   const tAgent = useTranslations("Agent");
-  const userId = useAuthOptional()?.user?.id ?? null;
+  const { projects } = useProjects();
   const controller = useCodeSession(sessionId);
-  const { session, events, activity, busy, agentLive, readOnly, capabilities, startProblem } = controller;
+  // On screen, its turns end seen: Numo's launcher and the Code tab stay quiet.
+  useEffect(() => showCodeSession(sessionId), [sessionId]);
+  const { session, events: recordedEvents, activity, busy, agentLive, readOnly, capabilities, startProblem } = controller;
   const chatInputRef = useRef<ChatInputHandle>(null);
 
-  const messages = useMemo(
-    () => codeEventsToAssistantMessages(events, { conversationId: sessionId }),
-    [events, sessionId],
+  // The message sent, until the CLI echoes it: the number of messages it had echoed then.
+  const [pending, setPending] = useState<(CodePendingMessage & { echoed: number }) | null>(() => {
+    if (!pendingMessage || echoedPending.has(`${sessionId}:${pendingMessage.at}`)) return null;
+    rememberSent(sessionId, 0, pendingMessage.at);
+    return { ...pendingMessage, echoed: 0 };
+  });
+  const echoed = useMemo(
+    () => recordedEvents.filter((event) => event.type === "user_message" && !event.parent).length,
+    [recordedEvents],
   );
+  const shownPending = pending && echoed <= pending.echoed ? pending : null;
+  if (pending && !shownPending) echoedPending.add(`${sessionId}:${pending.at}`);
+  const events = useMemo(() => datedFromSend(sessionId, recordedEvents), [sessionId, recordedEvents]);
+  const working = busy || shownPending !== null;
+
+  const messages = useMemo(() => {
+    const list = codeEventsToAssistantMessages(events, { conversationId: sessionId });
+    return shownPending ? [...list, pendingUserMessage(shownPending, sessionId)] : list;
+  }, [events, sessionId, shownPending]);
   const summaries = useMemo(() => codeTurnSummaries(events), [events]);
   const thread = useMemo(() => {
     const open = agentLive ? codeOpenCallIds(events) : new Set<string>();
@@ -155,7 +223,7 @@ export function CodeChat({ sessionId, headerStart, className }: {
     return { byMessageId, hiddenBubbleIds };
   }, [messages]);
 
-  const blocks = useMemo(() => buildAssistantBlocks(messages, { active: busy }), [messages, busy]);
+  const blocks = useMemo(() => buildAssistantBlocks(messages, { active: working }), [messages, working]);
   const copyIds = useMemo(() => copyableMessageIds(blocks), [blocks]);
   const latestCopyId = useMemo(() => [...copyIds].at(-1), [copyIds]);
   const openers = useMemo(
@@ -174,31 +242,78 @@ export function CodeChat({ sessionId, headerStart, className }: {
     void controller.respond(openQuestion.requestId, { kind: "question", answers });
   }, [controller, openQuestion]);
 
+  const queued = useSyncExternalStore(subscribeCodeQueue, () => queuedCodeMessages(sessionId), () => NO_QUEUE);
+
   const send = useCallback((text: string) => {
+    if (!text.trim()) return;
+    // The CLI cannot take a message mid-turn: the turn stops, and the message goes first once it has.
+    if (working && capabilities?.steer !== true) {
+      queueCodeMessage(sessionId, text, { first: true });
+      void controller.interrupt();
+      return;
+    }
+    const sent = codePendingMessage(text);
+    rememberSent(sessionId, echoed, sent.at);
+    setPending({ ...sent, echoed });
     void controller.send(text).then((sent) => {
-      if (!sent) chatInputRef.current?.fill(text);
+      if (sent) return;
+      setPending(null);
+      chatInputRef.current?.fill(text);
     });
-  }, [controller]);
+  }, [controller, echoed, sessionId, working, capabilities]);
+
+  /** Holds a message until the running turn ends; with no turn running, sends it. */
+  const sendLater = useCallback((text: string) => {
+    if (!text.trim()) return;
+    if (working) queueCodeMessage(sessionId, text);
+    else send(text);
+  }, [working, sessionId, send]);
+
+  // The issue named to the agent that opens the pull request, read when the opener did not give it.
+  const issueId = issueIdentifier === undefined ? session?.issueId ?? null : null;
+  const issueQuery = useQuery({
+    queryKey: ["code-session-issue", issueId],
+    queryFn: () => fetchIssueApi(issueId!),
+    enabled: issueId !== null,
+    staleTime: 5 * 60_000,
+  });
+  const issueProject = projects.find((candidate) => candidate.id === session?.projectId);
+  const pullRequestIssue = issueIdentifier ?? (issueQuery.data && issueProject?.key
+    ? formatIssueIdentifier(issueProject.key, issueQuery.data.number) : null);
+
+  // The same "@" as Numo's composer: the CLI reads each mention's id (cli-message.ts).
+  const mentions = useNumoMentionables(session?.projectId ?? null);
+
+  const headerRow = (end: ReactNode) => headerStart || end ? (
+    <div className={cn(CODE_COLUMN, "flex shrink-0 items-center justify-between gap-2 pt-1")}>
+      <div className="min-w-0">{headerStart}</div>
+      {end}
+    </div>
+  ) : null;
+  const header = headerRow(null);
 
   if (controller.error && !session) {
     return (
-      <div className={cn("flex flex-col items-start gap-3 p-4", className)}>
-        {headerStart}
-        <CodeErrorMessage text={t("loadFailed")} />
+      <div className={cn("flex flex-col gap-3", className)}>
+        {header}
+        <div className={cn(CODE_COLUMN, "py-3")}><CodeErrorMessage text={t("loadFailed")} /></div>
       </div>
     );
   }
   if (!session) {
     return (
-      <div className={cn("flex flex-col gap-3 p-4", className)}>
-        {headerStart}
-        <TextLinesSkeleton lines={5} />
+      <div className={cn("flex flex-col gap-3", className)}>
+        {header}
+        <div className={cn(CODE_COLUMN, "py-3")}><TextLinesSkeleton lines={5} /></div>
       </div>
     );
   }
 
   const cliName = CODE_AGENT_CLI_LABELS[session.cli];
   const userMessageCount = openers.length;
+  // Work to propose, and no pull request minddy knows of yet.
+  const canCreatePullRequest = !working && !session.pullRequestId &&
+    summaries.some((turn) => turn.fileChanges.length > 0);
 
   const renderMessage = (message: AssistantMessage) => {
     if (askUserReplies.hiddenBubbleIds.has(message.id)) return null;
@@ -330,83 +445,123 @@ export function CodeChat({ sessionId, headerStart, className }: {
         ? t("readOnlyNotDesktop")
         : null;
 
+  // Work to propose, on the computer that runs the conversation.
+  const pullRequestButton = canCreatePullRequest && readOnly === null ? (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      className="shrink-0"
+      onClick={() => send(buildCreatePullRequestPrompt(pullRequestIssue))}
+    >
+      {t("createPullRequest")}
+    </Button>
+  ) : null;
+
   return (
-    <div className={cn("flex h-full min-h-0 flex-col", className)}>
-      <div className="shrink-0 border-b border-border">
-        <div className="mx-auto flex w-full max-w-[calc(var(--content-width)+2rem)] items-start gap-2 px-4 py-3">
-          {headerStart}
-          <div className="min-w-0 flex-1">
-            <CodeSessionMeta
-              session={session}
-              capabilities={capabilities}
-              ownerView={session.owner.id === userId}
-              editable={readOnly === null && !busy}
-              onModelChange={(model, effort) => void controller.changeModel(model, effort)}
-            />
-          </div>
-          {readOnly === null ? <CodeWorktreeMenu sessionId={sessionId} busy={busy} /> : null}
+    <MentionLinksProvider value={mentions.links}>
+      <div className={cn("flex h-full min-h-0 flex-col", className)}>
+        {headerRow(pullRequestButton)}
+
+        <CodeThreadProvider value={thread}>
+          <ToolCallPresenterProvider value={presenter}>
+            <Conversation
+              className="min-h-0 flex-1"
+              anchor={`${sessionId}:${userMessageCount}`}
+              aria-busy={working}
+              aria-live={working ? "off" : "polite"}
+            >
+              <ConversationContent className={cn(CODE_COLUMN, "gap-6 py-4")}>
+                {nodes}
+              </ConversationContent>
+              <ConversationScrollButton />
+            </Conversation>
+          </ToolCallPresenterProvider>
+        </CodeThreadProvider>
+
+        <div data-keyboard-dock className={cn(CODE_COLUMN, "flex shrink-0 flex-col gap-2 pb-4")}>
+          {readOnlyNotice ? (
+            <p className="rounded-lg bg-surface-sunken px-3 py-2 text-sm text-muted-foreground">{readOnlyNotice}</p>
+          ) : (
+            <>
+              {startProblem ? (
+                <CodeStartProblem
+                  reason={startProblem.reason}
+                  message={startProblem.message}
+                  cli={session.cli}
+                  projectId={session.projectId}
+                  onFixed={controller.clearStartProblem}
+                />
+              ) : null}
+              {openApproval ? (
+                <CodeApprovalCard
+                  key={openApproval.requestId}
+                  approval={openApproval}
+                  onRespond={(decision) => controller.respond(openApproval.requestId, { kind: "approval", decision })}
+                />
+              ) : openQuestion ? (
+                <AskUserCard
+                  key={openQuestion.requestId}
+                  questions={openQuestion.questions}
+                  onAnswer={(text) => respondQuestion(text)}
+                  onSkip={() => respondQuestion(null)}
+                />
+              ) : null}
+              <div className={cn("flex flex-col gap-2", (openApproval || openQuestion) && "hidden")}>
+                {queued.length > 0 ? (
+                  <ul className="flex flex-col gap-1" aria-label={t("queuedLabel")}>
+                    {queued.map((message) => (
+                      <li key={message.id} className="flex min-w-0 items-center gap-2 rounded-lg bg-surface-sunken py-1 pr-1 pl-3 text-sm">
+                        <span className="shrink-0 text-xs text-muted-foreground">{t("queuedLabel")}</span>
+                        <span className="min-w-0 flex-1 truncate">{message.text}</span>
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label={t("queuedRemove")}
+                          onClick={() => unqueueCodeMessage(sessionId, message.id)}
+                        >
+                          <AppIcon icon={Cancel01Icon} className="size-3.5" aria-hidden />
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                <ChatInput
+                  ref={chatInputRef}
+                  className="px-0 py-0 pb-0"
+                  placeholder={t("composerPlaceholder", { cli: cliName })}
+                  onSend={(text) => send(text)}
+                  mentionables={mentions.mentionables}
+                  onMentionQuery={mentions.onMentionQuery}
+                  onAbort={capabilities?.interrupt === false ? undefined : () => void controller.interrupt()}
+                  isStreaming={working}
+                  // Typed during a turn, a message goes into it, or waits for its end from the menu.
+                  sendWhileStreaming
+                  alternateSends={[{ key: "queue", label: t("sendWhenDone"), onSend: sendLater }]}
+                streamingSendLabel={capabilities?.steer === true ? t("sendSteer") : t("sendInterrupt")}
+                  beam={working}
+                  hideAttach
+                />
+              </div>
+            </>
+          )}
+          <CodeComposerBar
+            project={<CodeProjectChip project={projects.find((candidate) => candidate.id === session.projectId)} />}
+            agent={(
+              <CodeModelPicker
+                cli={session.cli}
+                capabilities={capabilities}
+                model={session.model}
+                effort={session.effort}
+                permissionMode={session.permissionMode}
+                onChange={(model, effort) => void controller.changeModel(model, effort)}
+                disabled={readOnly !== null || working}
+              />
+            )}
+          />
         </div>
       </div>
-
-      <CodeThreadProvider value={thread}>
-        <ToolCallPresenterProvider value={presenter}>
-          <Conversation
-            className="min-h-0 flex-1"
-            anchor={`${sessionId}:${userMessageCount}`}
-            aria-busy={busy}
-            aria-live={busy ? "off" : "polite"}
-          >
-            <ConversationContent className="mx-auto w-full max-w-[calc(var(--content-width)+2rem)] gap-6 p-4">
-              {nodes}
-            </ConversationContent>
-            <ConversationScrollButton />
-          </Conversation>
-        </ToolCallPresenterProvider>
-      </CodeThreadProvider>
-
-      <div data-keyboard-dock className="mx-auto flex w-full max-w-[calc(var(--content-width)+2rem)] shrink-0 flex-col gap-2 px-4 pb-4">
-        {readOnlyNotice ? (
-          <p className="rounded-lg bg-surface-sunken px-3 py-2 text-sm text-muted-foreground">{readOnlyNotice}</p>
-        ) : (
-          <>
-            {startProblem ? (
-              <CodeStartProblem
-                reason={startProblem.reason}
-                message={startProblem.message}
-                cli={session.cli}
-                projectId={session.projectId}
-                onFixed={controller.clearStartProblem}
-              />
-            ) : null}
-            {openApproval ? (
-              <CodeApprovalCard
-                key={openApproval.requestId}
-                approval={openApproval}
-                onRespond={(decision) => controller.respond(openApproval.requestId, { kind: "approval", decision })}
-              />
-            ) : openQuestion ? (
-              <AskUserCard
-                key={openQuestion.requestId}
-                questions={openQuestion.questions}
-                onAnswer={(text) => respondQuestion(text)}
-                onSkip={() => respondQuestion(null)}
-              />
-            ) : null}
-            <div className={cn((openApproval || openQuestion) && "hidden")}>
-              <ChatInput
-                ref={chatInputRef}
-                className="px-0 py-0 pb-0"
-                placeholder={t("composerPlaceholder", { cli: cliName })}
-                onSend={(text) => send(text)}
-                onAbort={capabilities?.interrupt === false ? undefined : () => void controller.interrupt()}
-                isStreaming={busy}
-                beam={busy}
-                hideAttach
-              />
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+    </MentionLinksProvider>
   );
 }

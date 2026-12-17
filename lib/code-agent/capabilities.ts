@@ -53,6 +53,12 @@ export interface CodeAgentCapabilities {
   subagents: boolean;
   /** Claude Code workflows are recognized as their own item. */
   workflows: boolean;
+  /**
+   * A message sent while a turn runs joins that turn, which takes it at its
+   * next step. Absent (an older desktop app) or false: minddy stops the turn
+   * and sends the message once it ended.
+   */
+  steer?: boolean;
 }
 
 /** A model's label, or its raw id when the CLI no longer declares it. */

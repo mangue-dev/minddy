@@ -1,8 +1,9 @@
 import { beforeEach, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ list: vi.fn(), rpc: vi.fn(), broadcast: vi.fn(), stamp: vi.fn(),
+const mocks = vi.hoisted(() => ({ list: vi.fn(), rpc: vi.fn(), broadcast: vi.fn(), stamp: vi.fn(), follow: vi.fn(),
   before: { number: 1, issue_id: "issue", state: "open", head_sha: "old", updated_at: "2026-10-04T12:00:00Z" } }));
 vi.mock("./forge", () => ({ forgeFor: () => ({ listPullRequests: mocks.list }) }));
 vi.mock("./pr-live", () => ({ broadcastPrChangedByNumber: mocks.broadcast }));
+vi.mock("@/lib/server/code-sessions/repository", () => ({ followPullRequests: mocks.follow }));
 vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({ rpc: mocks.rpc, from: (table: string) => {
   const chain = { select: () => chain, eq: () => chain,
     upsert: mocks.stamp,
@@ -23,6 +24,7 @@ it("does not rewrite or broadcast unchanged PRs in frequent discovery sweeps", a
   expect(await syncRepoPullRequests(options)).toEqual({ count: 1, truncated: false });
   expect(mocks.rpc).not.toHaveBeenCalled();
   expect(mocks.broadcast).not.toHaveBeenCalled();
+  expect(mocks.follow).not.toHaveBeenCalled();
   expect(mocks.stamp).toHaveBeenCalledOnce();
 });
 
@@ -31,6 +33,8 @@ it("broadcasts a changed head by comparing with the pre-sweep snapshot", async (
   mocks.rpc.mockResolvedValue({ data: { applied: true, row: { ...mocks.before, id: "pr", provider: "github", repo_full_name: "acme/app", head_sha: "new" } }, error: null });
   await syncRepoPullRequests(options);
   expect(mocks.broadcast).toHaveBeenCalledWith(expect.objectContaining({ number: 1, parts: ["pr", "conversation", "commits"] }));
+  // An instance without webhooks attaches the pull request to its code conversation here.
+  expect(mocks.follow).toHaveBeenCalledWith(expect.objectContaining({ repoFullName: "acme/app" }), [expect.objectContaining({ id: "pr" })]);
 });
 
 it("recovers invalid sync stamps and catches up after one minute", () => {

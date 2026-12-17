@@ -1,8 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { lstat, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 
 import type {
-  CodeStartFailure, CodeStartInput, CodeWorktreeRemoval, CodeWorktreeState,
+  CodeStartFailure, CodeStartInput, CodeWorktreeRemoval, CodeWorktreeRemoveInput, CodeWorktreeSummary,
 } from "@/lib/code-agent/desktop";
 import {
   CODE_WORKTREES_DIR, CODE_WORKTREES_EXCLUDE, countStatusChanges, fallbackWorktreeBranch, parseWorktreeList,
@@ -20,6 +21,10 @@ import {
  * is, whatever branch it is on now: once a session runs, the CLI does what it
  * wants with git and minddy no longer touches it. A git error is returned in
  * git's own words.
+ *
+ * The worktrees under `.minddy/worktrees` are listed for the account settings
+ * and for the cleanup that removes those whose work is over: removing one
+ * keeps its branch, so the next message makes it again.
  */
 
 export type GitRunner = (args: string[], cwd: string) => Promise<{ ok: boolean; stdout: string; output: string }>;
@@ -27,6 +32,8 @@ export type GitRunner = (args: string[], cwd: string) => Promise<{ ok: boolean; 
 export interface WorktreeRecord {
   path: string;
   branch: string;
+  /** When a session last started in it (ISO). */
+  usedAt?: string;
 }
 
 export interface SessionWorktree {
@@ -41,11 +48,17 @@ export interface WorktreeStore {
   setWorktree(projectId: string, key: string, record: WorktreeRecord | null): void;
   sessionWorktree(sessionId: string): SessionWorktree | null;
   setSessionWorktree(sessionId: string, value: SessionWorktree): void;
+  /** Every worktree of a project, by key. */
+  projectWorktrees(projectId: string): Record<string, WorktreeRecord>;
+  /** The sessions that started in a project's worktree of this key. */
+  sessionsOf(projectId: string, key: string): string[];
 }
 
 export interface CodeWorktreesDeps {
   /** The project's repository on this computer, or null. */
   repository(projectId: string): string | null;
+  /** The projects linked to a repository on this computer. */
+  projects(): string[];
   git: GitRunner;
   store: WorktreeStore;
 }
@@ -98,7 +111,7 @@ export class CodeWorktrees {
     const key = own?.key ?? worktreeKey(request, input.sessionId);
     const branch = own?.branch ?? request?.branch ?? fallbackWorktreeBranch(input.sessionId);
     const remember = (cwd: string) => {
-      store.setWorktree(input.projectId, key, { path: cwd, branch });
+      store.setWorktree(input.projectId, key, { path: cwd, branch, usedAt: new Date().toISOString() });
       store.setSessionWorktree(input.sessionId, { projectId: input.projectId, key, branch });
       return { cwd };
     };
@@ -136,52 +149,99 @@ export class CodeWorktrees {
     return remember(folder);
   }
 
-  /** The folder a session works in, when this computer has one for it. */
-  pathOf(sessionId: string): { repo: string; projectId: string; key: string; path: string } | null {
-    const own = this.deps.store.sessionWorktree(sessionId);
-    if (!own) return null;
-    const repo = this.deps.repository(own.projectId);
-    const record = this.deps.store.worktree(own.projectId, own.key);
-    if (!repo || !record || !existsSync(record.path)) return null;
-    return { repo, projectId: own.projectId, key: own.key, path: record.path };
-  }
-
-  async state(sessionId: string): Promise<CodeWorktreeState | null> {
-    const located = this.pathOf(sessionId);
-    if (!located) return null;
-    const head = await this.deps.git(["rev-parse", "--abbrev-ref", "HEAD"], located.path);
-    const branch = head.ok ? head.stdout.trim() : "";
-    return {
-      folderName: path.basename(located.path),
-      branch: branch && branch !== "HEAD" ? branch : null,
-      removable: !samePath(located.path, located.repo),
-    };
+  /**
+   * The worktrees minddy made in the linked repositories, those git still
+   * knows; `git worktree prune` first forgets the ones whose folder is gone.
+   * A repository linked to two projects lists each worktree once.
+   */
+  async list(options: { size: boolean; inUse: (cwd: string) => boolean }): Promise<CodeWorktreeSummary[]> {
+    const found = await this.located();
+    return Promise.all(found.map(async (entry): Promise<CodeWorktreeSummary> => {
+      const status = await this.deps.git(["status", "--porcelain"], entry.path);
+      return {
+        id: entry.id,
+        projectId: entry.projectId,
+        issueId: entry.key?.startsWith("issue:") ? entry.key.slice("issue:".length) : null,
+        sessionIds: entry.key ? this.deps.store.sessionsOf(entry.projectId, entry.key) : [],
+        folderName: path.basename(entry.path),
+        branch: entry.branch,
+        sizeBytes: options.size ? await folderSize(entry.path) : null,
+        changes: status.ok ? countStatusChanges(status.stdout) : 0,
+        inUse: options.inUse(entry.path),
+        usedAt: entry.usedAt ?? await modifiedAt(entry.path),
+      };
+    }));
   }
 
   /**
-   * Removes a session's worktree. One with uncommitted changes stays unless
-   * `force`; `release` stops the conversations working in it first, and
-   * answers false when one of them is in the middle of a turn. The branch
-   * stays: the next message makes the worktree again on it.
+   * Removes worktrees by id. One with uncommitted changes stays unless
+   * `force`; one where a CLI runs stays with `unusedOnly`, and otherwise
+   * `release` stops its conversations first, answering false when one is in
+   * the middle of a turn. The branch stays.
    */
-  async remove(sessionId: string, force: boolean, release: (cwd: string) => Promise<boolean>): Promise<CodeWorktreeRemoval> {
-    const { git, store } = this.deps;
-    const located = this.pathOf(sessionId);
-    if (!located) return { status: "missing" };
-    if (samePath(located.path, located.repo)) return { status: "failed" };
-    if (!force) {
-      const status = await git(["status", "--porcelain"], located.path);
-      const changes = status.ok ? countStatusChanges(status.stdout) : 0;
-      if (changes > 0) return { status: "dirty", changes };
+  async removeMany(input: CodeWorktreeRemoveInput, deps: {
+    release: (cwd: string) => Promise<boolean>;
+    inUse: (cwd: string) => boolean;
+  }): Promise<CodeWorktreeRemoval[]> {
+    const found = new Map((await this.located()).map((entry) => [entry.id, entry]));
+    const results: CodeWorktreeRemoval[] = [];
+    // One at a time: two `git worktree remove` in the same repository race for its lock.
+    for (const id of input.ids) {
+      const entry = found.get(id);
+      results.push(entry ? await this.removeOne(entry, input, deps) : { id, status: "missing" });
     }
-    if (!(await release(located.path))) return { status: "busy" };
-    const removed = await git(["worktree", "remove", ...(force ? ["--force"] : []), located.path], located.repo);
+    return results;
+  }
+
+  private async removeOne(entry: LocatedWorktree, input: CodeWorktreeRemoveInput, deps: {
+    release: (cwd: string) => Promise<boolean>;
+    inUse: (cwd: string) => boolean;
+  }): Promise<CodeWorktreeRemoval> {
+    const { git, store } = this.deps;
+    const id = entry.id;
+    if (!input.force) {
+      const status = await git(["status", "--porcelain"], entry.path);
+      if (!status.ok) return { id, status: "failed" };
+      const changes = countStatusChanges(status.stdout);
+      if (changes > 0) return { id, status: "dirty", changes };
+    }
+    if (input.unusedOnly && deps.inUse(entry.path)) return { id, status: "busy" };
+    if (!(await deps.release(entry.path))) return { id, status: "busy" };
+    const removed = await git(["worktree", "remove", ...(input.force ? ["--force"] : []), entry.path], entry.repo);
     if (!removed.ok) {
       const message = removed.output.trim().slice(0, 2_000);
-      return message ? { status: "failed", message } : { status: "failed" };
+      return message ? { id, status: "failed", message } : { id, status: "failed" };
     }
-    store.setWorktree(located.projectId, located.key, null);
-    return { status: "removed" };
+    if (entry.key) store.setWorktree(entry.projectId, entry.key, null);
+    return { id, status: "removed" };
+  }
+
+  /** The worktrees under each linked repository's `.minddy/worktrees`, with the key that made each. */
+  private async located(): Promise<LocatedWorktree[]> {
+    const { git, store } = this.deps;
+    const result: LocatedWorktree[] = [];
+    const seen = new Set<string>();
+    for (const projectId of this.deps.projects()) {
+      const repo = this.deps.repository(projectId);
+      if (!repo) continue;
+      await git(["worktree", "prune"], repo);
+      const listing = await git(["worktree", "list", "--porcelain"], repo);
+      if (!listing.ok) continue;
+      const root = real(path.join(repo, CODE_WORKTREES_DIR));
+      const records = Object.entries(store.projectWorktrees(projectId));
+      for (const entry of parseWorktreeList(listing.stdout)) {
+        const folder = real(entry.path);
+        if (entry.prunable || path.dirname(folder) !== root || seen.has(folder)) continue;
+        seen.add(folder);
+        const known = records.find(([, record]) => samePath(record.path, entry.path));
+        result.push({
+          id: `${projectId}/${path.basename(folder)}`,
+          projectId, repo, path: entry.path, branch: entry.branch,
+          key: known?.[0] ?? null, usedAt: known?.[1].usedAt ?? null,
+        });
+      }
+    }
+    return result;
   }
 
   /** The branch new work starts from: the remote's default branch, else the repository's HEAD. */
@@ -216,4 +276,53 @@ export class CodeWorktrees {
     for (let index = 2; existsSync(candidate); index += 1) candidate = path.join(root, `${name}-${index}`);
     return candidate;
   }
+}
+
+interface LocatedWorktree {
+  id: string;
+  projectId: string;
+  repo: string;
+  path: string;
+  branch: string | null;
+  /** The key minddy made it for; null for a folder its records lost. */
+  key: string | null;
+  usedAt: string | null;
+}
+
+async function modifiedAt(folder: string): Promise<string | null> {
+  try {
+    return (await stat(folder)).mtime.toISOString();
+  } catch {
+    return null;
+  }
+}
+
+/** The bytes of every file under a folder, links not followed; a folder it cannot read counts nothing. */
+export async function folderSize(root: string): Promise<number> {
+  let total = 0;
+  const pending = [root];
+  while (pending.length > 0) {
+    const batch = pending.splice(0, 16);
+    await Promise.all(batch.map(async (folder) => {
+      let entries;
+      try {
+        entries = await readdir(folder, { withFileTypes: true });
+      } catch {
+        return;
+      }
+      await Promise.all(entries.map(async (entry) => {
+        const full = path.join(folder, entry.name);
+        if (entry.isDirectory()) {
+          pending.push(full);
+          return;
+        }
+        try {
+          total += (await lstat(full)).size;
+        } catch {
+          // Gone between the listing and the read.
+        }
+      }));
+    }));
+  }
+  return total;
 }

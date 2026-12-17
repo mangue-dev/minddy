@@ -10,7 +10,9 @@ import { useMyCodeSessions, type MyCodeSessionsState } from "./use-my-code-sessi
 const h = vi.hoisted(() => ({
   bridge: null as null | object, list: vi.fn(), issueList: vi.fn(), start: vi.fn(), projects: [] as object[],
 }));
-vi.mock("./code-sessions-api", () => ({ fetchMyCodeSessions: h.list, fetchIssueCodeSessions: h.issueList }));
+vi.mock("./code-sessions-api", () => ({
+  fetchMyCodeSessions: h.list, fetchIssueCodeSessions: h.issueList, codeSessionQueryKey: (id: string) => ["code-session", id],
+}));
 vi.mock("./code-agent/start-session", () => ({ startCodeSession: h.start }));
 vi.mock("./auth-context", () => ({ useAuthOptional: () => ({ user: { id: "me" } }) }));
 vi.mock("./code-agent/use-code-desktop", () => ({ useCodeBridge: () => h.bridge }));
@@ -38,7 +40,7 @@ beforeEach(() => {
   h.projects = [{ id: "p1", role: "owner" }, { id: "p2", role: "reader" }];
   h.list.mockReset().mockResolvedValue([]);
   h.issueList.mockReset().mockResolvedValue([]);
-  h.start.mockReset().mockResolvedValue({ ok: true, sessionId: "new" });
+  h.start.mockReset().mockResolvedValue({ ok: true, sessionId: "new", session: { id: "new" } });
   root = createRoot(document.createElement("div"));
 });
 afterEach(async () => {
@@ -49,15 +51,15 @@ afterEach(async () => {
 describe("useMyCodeSessions", () => {
   it("shows on the web only with a conversation to read, listed or linked", async () => {
     await mount();
-    expect(current).toMatchObject({ visible: false, canStart: false, view: { kind: "list" } });
+    expect(current).toMatchObject({ visible: false, canStart: false, view: { kind: "new" } });
     await act(async () => current.setView({ kind: "chat", sessionId: "8b1e04aa" }));
     expect(current).toMatchObject({ visible: true, listed: false });
   });
 
-  it("lists existing conversations on the web", async () => {
-    h.list.mockResolvedValue([{ id: "s1" }]);
+  it("opens on the latest conversation on the web", async () => {
+    h.list.mockResolvedValue([{ id: "s1" }, { id: "s0" }]);
     await mount();
-    expect(current).toMatchObject({ visible: true, canStart: false, view: { kind: "list" } });
+    expect(current).toMatchObject({ visible: true, canStart: false, view: { kind: "chat", sessionId: "s1" } });
   });
 
   it("opens on the composer in the desktop app when nothing is listed", async () => {
@@ -71,15 +73,11 @@ describe("useMyCodeSessions", () => {
     h.bridge = {};
     h.projects = [{ id: "p2", role: "reader" }];
     await mount();
-    expect(current).toMatchObject({ visible: true, canStart: false, view: { kind: "list" } });
+    expect(current).toMatchObject({ visible: true, canStart: false, view: { kind: "new" } });
   });
 });
 
 describe("starting on a pull request", () => {
-  const ready = () => ({
-    clis: vi.fn(async () => [{ cli: "codex", installed: true, version: "1.0", signedIn: true }]),
-    repo: vi.fn(async (): Promise<{ folderName: string } | null> => ({ folderName: "repo" })),
-  });
   const target = (change: Partial<CodePullRequestTarget> = {}): CodePullRequestTarget => ({
     id: "pr1", projectId: "p1", reference: "#12", url: "https://forge.example/pull/12", branch: "feature/x",
     fromFork: false, issue: null, ...change,
@@ -90,53 +88,46 @@ describe("starting on a pull request", () => {
   });
   const run = (pullRequest: CodePullRequestTarget) => act(() => current.startOnPullRequest(pullRequest));
 
-  it("starts on the head branch, linked to its issue, and shows the conversation", async () => {
-    h.bridge = ready();
+  it("prepares the composer with its message and sends nothing", async () => {
+    h.bridge = {};
     await mount();
     await run(target({ issue: { id: "i1", identifier: "MIN-42" } }));
     expect(h.issueList).toHaveBeenCalledWith("i1");
-    expect(h.start).toHaveBeenCalledWith(h.bridge, expect.objectContaining({
-      projectId: "p1", origin: "pull_request", pullRequestId: "pr1", issueId: "i1", branch: "feature/x",
-      fromFork: false, cli: "codex", message: expect.stringContaining('with issue "MIN-42"'),
-    }));
-    expect(current.view).toEqual({ kind: "chat", sessionId: "new" });
+    expect(h.start).not.toHaveBeenCalled();
+    expect(current.view).toMatchObject({
+      kind: "new", pullRequest: { target: { id: "pr1", branch: "feature/x" }, message: expect.stringContaining('with issue "MIN-42"') },
+    });
   });
 
   it("shows this account's agent already at work on it, not one on another pull request", async () => {
-    h.bridge = ready();
+    h.bridge = {};
     h.list.mockResolvedValue([working({ id: "elsewhere", pullRequestId: "pr2" }), working({})]);
     await mount();
     await run(target());
-    expect(h.start).not.toHaveBeenCalled();
     expect(current.view).toEqual({ kind: "chat", sessionId: "busy" });
     h.list.mockResolvedValue([working({ id: "elsewhere", pullRequestId: "pr2" })]);
     await run(target());
-    expect(h.start).toHaveBeenCalledTimes(1);
+    expect(current.view).toMatchObject({ kind: "new", pullRequest: { target: { id: "pr1" } } });
   });
 
-  it("hands the message to the composer when the start cannot finish alone", async () => {
-    const bridge = ready();
-    h.bridge = bridge;
-    bridge.repo.mockResolvedValue(null);
+  it("says a fork's branch is not in the repository", async () => {
+    h.bridge = {};
     await mount();
-    await run(target());
-    expect(current.view).toMatchObject({ kind: "new", pullRequest: { target: { id: "pr1" }, message: expect.stringContaining("#12") } });
+    const looked = h.list.mock.calls.length;
     await run(target({ fromFork: true }));
     expect(current.view).toMatchObject({ kind: "new", pullRequest: { problem: { reason: "fork" } } });
-    expect(h.start).not.toHaveBeenCalled();
+    expect(h.list).toHaveBeenCalledTimes(looked);
   });
 
-  it("starts once for two clicks, and leaves alone the conversation opened meanwhile", async () => {
-    h.bridge = ready();
-    let finish = (_result: unknown) => {};
-    h.start.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+  it("leaves alone the conversation opened while it looked for one at work", async () => {
+    h.bridge = {};
+    let answer = (_sessions: unknown) => {};
+    h.list.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
     await mount();
     let first: Promise<void> = Promise.resolve();
-    await act(async () => { first = current.startOnPullRequest(target()); void current.startOnPullRequest(target()); });
-    expect(current.view).toEqual({ kind: "starting", pullRequestId: "pr1" });
+    await act(async () => { first = current.startOnPullRequest(target()); });
     await act(async () => current.setView({ kind: "chat", sessionId: "other" }));
-    await act(async () => { finish({ ok: true, sessionId: "new" }); await first; });
-    expect(h.start).toHaveBeenCalledTimes(1);
+    await act(async () => { answer([working({})]); await first; });
     expect(current.view).toEqual({ kind: "chat", sessionId: "other" });
   });
 });

@@ -39,7 +39,8 @@ import type {
   CodeStartInput,
   CodeStartResult,
   CodeWorktreeRemoval,
-  CodeWorktreeState,
+  CodeWorktreeRemoveInput,
+  CodeWorktreeSummary,
 } from "@/lib/code-agent/desktop";
 
 /**
@@ -64,10 +65,10 @@ export interface DesktopCodeBridge {
   live(): Promise<string[]>;
   attach(sessionId: string, afterSeq: number): Promise<CodeAttachResult | null>;
   close(sessionId: string): Promise<void>;
-  /** The session's worktree on this computer, or null when it has none here. */
-  worktree(sessionId: string): Promise<CodeWorktreeState | null>;
-  /** Removes it; one with uncommitted changes stays unless `force`. */
-  removeWorktree(sessionId: string, force: boolean): Promise<CodeWorktreeRemoval>;
+  /** The worktrees minddy made on this computer; their size on disk takes `size`, which walks every file. */
+  worktrees(options?: { size?: boolean }): Promise<CodeWorktreeSummary[]>;
+  /** Removes them, branches kept; one with uncommitted changes stays unless `force`. */
+  removeWorktrees(input: CodeWorktreeRemoveInput): Promise<CodeWorktreeRemoval[]>;
   onEvent(handler: (message: CodeEventMessage) => void): () => void;
 }
 

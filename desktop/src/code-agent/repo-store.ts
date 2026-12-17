@@ -42,7 +42,11 @@ function worktreesOf(value: unknown): Record<string, Record<string, WorktreeReco
     for (const [key, entry] of Object.entries(plainRecord(keys) ?? {})) {
       const record = plainRecord(entry);
       if (typeof record?.path !== "string" || typeof record.branch !== "string") continue;
-      (result[projectId] ??= {})[key] = { path: record.path, branch: record.branch };
+      (result[projectId] ??= {})[key] = {
+        path: record.path,
+        branch: record.branch,
+        ...(typeof record.usedAt === "string" ? { usedAt: record.usedAt } : {}),
+      };
     }
   }
   return result;
@@ -128,6 +132,11 @@ export async function linkCodeRepo(userData: string, projectId: string,
   return { status: "chosen", folderName: path.basename(top) };
 }
 
+/** The projects with a repository folder linked on this computer. */
+export function codeRepoProjects(userData: string): string[] {
+  return Object.keys(read(userData).projects);
+}
+
 export function forgetCodeRepo(userData: string, projectId: string): void {
   const file = read(userData);
   if (!file.projects[projectId]) return;
@@ -142,7 +151,8 @@ export function codeWorktreeStore(userData: string): WorktreeStore {
     setWorktree: (projectId, key, record) => {
       const file = read(userData);
       const current = file.worktrees?.[projectId]?.[key];
-      if (record && current?.path === record.path && current.branch === record.branch) return;
+      if (record && current?.path === record.path && current.branch === record.branch &&
+        current.usedAt === record.usedAt) return;
       if (!record && !current) return;
       const project = { ...file.worktrees?.[projectId] };
       if (record) project[key] = record;
@@ -159,5 +169,9 @@ export function codeWorktreeStore(userData: string): WorktreeStore {
       file.sessions = { ...file.sessions, [sessionId]: value };
       write(userData, file);
     },
+    projectWorktrees: (projectId) => ({ ...read(userData).worktrees?.[projectId] }),
+    sessionsOf: (projectId, key) => Object.entries(read(userData).sessions ?? {})
+      .filter(([, value]) => value.projectId === projectId && value.key === key)
+      .map(([sessionId]) => sessionId),
   };
 }

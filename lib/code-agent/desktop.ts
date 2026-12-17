@@ -107,23 +107,57 @@ export interface CodeAttachResult {
   events: CodeEvent[];
 }
 
-/** The worktree a session works in on this computer: its folder's name, never its path. */
-export interface CodeWorktreeState {
+/**
+ * A worktree minddy made on this computer, under the repository's
+ * `.minddy/worktrees` folder (MIN-1132). The page learns its folder's name,
+ * never its path.
+ */
+export interface CodeWorktreeSummary {
+  /** `<projectId>/<folder name>`: what removing it names. */
+  id: string;
+  projectId: string;
+  /** The issue whose conversations share it, when it is an issue's. */
+  issueId: string | null;
+  /** The conversations of this computer that started in it. */
+  sessionIds: string[];
   folderName: string;
-  /** The branch checked out now, which the CLI may have changed. */
+  /** The branch checked out now; null when HEAD is detached. */
   branch: string | null;
-  /** False for the repository's own folder, which a session may reuse but minddy never removes. */
-  removable: boolean;
+  /** Its files on disk, when asked for; the repository's shared history is not counted. */
+  sizeBytes: number | null;
+  /** Files changed and not committed, new files included. */
+  changes: number;
+  /** A CLI of this app runs in it now. */
+  inUse: boolean;
+  /** When a conversation last started in it, else when its folder last changed. */
+  usedAt: string | null;
 }
 
-export type CodeWorktreeRemoval =
-  | { status: "removed" }
+export type CodeWorktreeRemovalStatus =
+  | "removed"
   /** Not removed: it holds uncommitted changes. Removing it anyway takes `force`. */
-  | { status: "dirty"; changes: number }
+  | "dirty"
   /** Not removed: a conversation is working in it. */
-  | { status: "busy" }
-  | { status: "missing" }
-  | { status: "failed"; message?: string };
+  | "busy"
+  | "missing"
+  | "failed";
+
+export interface CodeWorktreeRemoval {
+  id: string;
+  status: CodeWorktreeRemovalStatus;
+  /** For `dirty`: how many files would be lost. */
+  changes?: number;
+  /** For `failed`: git's own words. */
+  message?: string;
+}
+
+export interface CodeWorktreeRemoveInput {
+  ids: string[];
+  /** Removes one with uncommitted changes too. */
+  force: boolean;
+  /** Leaves one where a CLI runs, even between two turns: the automatic cleanup's rule. */
+  unusedOnly: boolean;
+}
 
 /** One message of the `minddy:code:event` channel. */
 export interface CodeEventMessage {
@@ -262,10 +296,23 @@ export function parseCodeAttachInput(value: unknown): { sessionId: string; after
     : null;
 }
 
-export function parseCodeWorktreeRemoval(value: unknown): { sessionId: string; force: boolean } | null {
+const WORKTREE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[a-z0-9._-]{1,90}$/i;
+/** How many worktrees one removal names at most. */
+export const CODE_WORKTREE_REMOVE_MAX = 200;
+
+/** A worktree id the page sent: a project id and a folder name, nothing that walks out of the folder. */
+export function parseCodeWorktreeId(value: unknown): string | null {
+  return typeof value === "string" && WORKTREE_ID.test(value) && !value.includes("/..") && !value.endsWith("/.")
+    ? value
+    : null;
+}
+
+export function parseCodeWorktreeRemoveInput(value: unknown): CodeWorktreeRemoveInput | null {
   const input = record(value);
-  const sessionId = parseCodeUuid(input?.sessionId);
-  return sessionId ? { sessionId, force: input?.force === true } : null;
+  if (!Array.isArray(input?.ids) || input.ids.length > CODE_WORKTREE_REMOVE_MAX) return null;
+  const ids = input.ids.map(parseCodeWorktreeId);
+  if (ids.some((id) => id === null)) return null;
+  return { ids: [...new Set(ids as string[])], force: input.force === true, unusedOnly: input.unusedOnly === true };
 }
 
 export function isCodeEventMessage(value: unknown): value is CodeEventMessage {

@@ -50,9 +50,13 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * protocols, one adapter each (about 96 KB unminified for the three), then
  * makes and removes each session's git worktree (about 14 KB unminified),
  * stops the CLIs cleanly when the app quits or changes server and gives each
- * session minddy's MCP server (about 13 KB unminified for the two).
+ * session minddy's MCP server (about 13 KB unminified for the two). OpenCode 2
+ * replaced its server API, so OpenCode has a second client and translator for
+ * the v2 API next to the first (about 30 KB unminified). A message's
+ * mentions reach the CLI named, through the mention link parser (about 8 KB
+ * unminified).
  */
-const MAX_BUNDLE_BYTES = 440_000;
+const MAX_BUNDLE_BYTES = 480_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 

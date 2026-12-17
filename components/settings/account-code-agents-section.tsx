@@ -14,9 +14,11 @@ import { useCodeClis } from "@/lib/code-agent/use-code-desktop";
 import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
 
 /**
- * Account → Preferences, in the desktop app only (MIN-1132): the coding CLIs
- * on this computer that the code agent runs, and their sign-in. Signing in
- * happens in the CLI's own flow, in a terminal; minddy sees no credential.
+ * Account → Code, in the desktop app only (MIN-1132): the coding CLIs on this
+ * computer that the code agent runs, and their sign-in. Signing in happens in
+ * the CLI's own flow, in a terminal; minddy sees no credential. OpenCode has
+ * no account of its own: its command adds a model provider, and it works
+ * without one (free models, a local server), so it never reads as signed out.
  */
 export function AccountCodeAgentsSection() {
   const t = useTranslations("Account");
@@ -30,7 +32,7 @@ export function AccountCodeAgentsSection() {
     try {
       const result = await bridge.login(cli);
       if (!result) return;
-      if (result.opened) toast.info(t("codeAgentSignInOpened"));
+      if (result.opened) toast.info(t(cli === "opencode" ? "codeAgentProviderOpened" : "codeAgentSignInOpened"));
       else toast.info(t("codeAgentSignInCommand", { command: result.command }), { duration: 15_000 });
     } finally {
       setSigningIn(null);
@@ -43,8 +45,8 @@ export function AccountCodeAgentsSection() {
       <MetaList
         items={[
           status.version && t("codeAgentVersion", { version: status.version }),
-          status.signedIn === true && t("codeAgentSignedIn"),
-          status.signedIn === false && t("codeAgentSignedOut"),
+          status.cli !== "opencode" && status.signedIn === true && t("codeAgentSignedIn"),
+          status.cli !== "opencode" && status.signedIn === false && t("codeAgentSignedOut"),
         ]}
       />
     );
@@ -72,7 +74,7 @@ export function AccountCodeAgentsSection() {
           }
           hint={describe(status)}
           control={
-            status.installed && status.signedIn !== true ? (
+            status.installed && (status.cli === "opencode" || status.signedIn !== true) ? (
               <Button
                 type="button"
                 variant="outline"
@@ -80,7 +82,7 @@ export function AccountCodeAgentsSection() {
                 disabled={signingIn !== null}
                 onClick={() => void signIn(status.cli)}
               >
-                {t("codeAgentSignIn")}
+                {t(status.cli === "opencode" ? "codeAgentAddProvider" : "codeAgentSignIn")}
               </Button>
             ) : undefined
           }

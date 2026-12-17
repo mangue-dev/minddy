@@ -219,9 +219,10 @@ export function pullRequestHref(pullRequestId: string): string {
 }
 
 /**
- * A code agent conversation (MIN-1132). One started from an issue opens in the
- * issue's panel, on its Code tab: `/projects/min-3f2a9c81?issue=MIN-42&session=8b1e04aa`.
- * Any other opens the assistant in Code mode from home: `/home?session=8b1e04aa`.
+ * A code agent conversation (MIN-1132), shown in the assistant's Code mode.
+ * One started from an issue goes through the issue's panel, which opens it in
+ * the assistant: `/projects/min-3f2a9c81?issue=MIN-42&session=8b1e04aa`. Any
+ * other opens from home: `/home?session=8b1e04aa`.
  */
 export function codeSessionHref(
   sessionId: string,

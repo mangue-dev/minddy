@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CodeAgentModel } from "./capabilities";
 import { defaultCodeCli } from "./cli-preference";
-import { codeEffortFor, codeModelOf, groupCodeModels } from "./model-options";
+import { codeDefaultEffort, codeEffortFor, codeModelOf, groupCodeModels, restoreCodeChoice } from "./model-options";
 
 const openrouter = { id: "openrouter", label: "OpenRouter" };
 const ollama = { id: "ollama", label: "Ollama" };
@@ -47,6 +47,23 @@ describe("codeModelOf and codeEffortFor", () => {
     expect(codeEffortFor(claude[0], "max")).toBe("max");
     expect(codeEffortFor(claude[0], "minimal")).toBe("high");
     expect(codeEffortFor(claude[1], "max")).toBeNull();
+  });
+
+  it("starts at the standard level, never a light one", () => {
+    expect(codeDefaultEffort({ id: "gpt", label: "GPT", efforts: ["minimal", "low", "medium", "high"], defaultEffort: "low" }))
+      .toBe("medium");
+    expect(codeDefaultEffort({ id: "x", label: "X", efforts: ["off", "low", "high"], defaultEffort: "off" })).toBe("high");
+    expect(codeDefaultEffort({ id: "y", label: "Y", efforts: ["low"], defaultEffort: "low" })).toBe("low");
+    expect(codeDefaultEffort(claude[1])).toBeNull();
+  });
+
+  it("restores the model last used with the CLI while it still offers it", () => {
+    const capabilities = { models: claude, defaultModel: "opus" };
+    expect(restoreCodeChoice(capabilities, { model: "opus", effort: "max" })).toEqual({ model: "opus", effort: "max" });
+    // Gone from the CLI: its default model, at the standard level it accepts.
+    expect(restoreCodeChoice(capabilities, { model: "sonnet-3", effort: "max" })).toEqual({ model: null, effort: "high" });
+    expect(restoreCodeChoice(capabilities, null)).toEqual({ model: null, effort: "high" });
+    expect(restoreCodeChoice(null, { model: "opus", effort: "max" })).toEqual({ model: null, effort: null });
   });
 });
 

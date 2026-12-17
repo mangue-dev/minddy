@@ -22,6 +22,7 @@ import type { ResourceInput } from "@/lib/types";
 import { projectIdFromPath } from "@/lib/project-id-from-path";
 import { trackEvent } from "@/lib/analytics";
 import { useAiAvailability } from "@/lib/use-ai-availability";
+import type { CodePendingMessage } from "@/lib/code-agent/pending-message";
 import type { CodePullRequestTarget } from "@/lib/code-agent/pull-request-target";
 import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
 
@@ -41,6 +42,8 @@ export interface OpenAssistantOptions {
    * not use.
    */
   codeSessionId?: string;
+  /** The message `codeSessionId` was just started with, shown until the CLI echoes it. */
+  codePending?: CodePendingMessage;
   /** Start a code agent on a pull request, in the desktop app (MIN-1132). */
   codePullRequest?: CodePullRequestTarget;
   /** Auto-send a one-shot message right after opening. */

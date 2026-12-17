@@ -49,7 +49,7 @@ import {
   parseCodeSendInput,
   parseCodeStartInput,
   parseCodeUuid,
-  parseCodeWorktreeRemoval,
+  parseCodeWorktreeRemoveInput,
   type CodeAgentCapabilities,
   type CodeAgentCli,
   type CodeAttachResult,
@@ -63,7 +63,8 @@ import {
   type CodeStartInput,
   type CodeStartResult,
   type CodeWorktreeRemoval,
-  type CodeWorktreeState,
+  type CodeWorktreeRemoveInput,
+  type CodeWorktreeSummary,
 } from "@/lib/code-agent/desktop";
 
 /**
@@ -130,9 +131,9 @@ interface InvokeChannels {
   "minddy:code:live": { args: []; result: string[] };
   "minddy:code:attach": { args: [input: { sessionId: string; afterSeq: number }]; result: CodeAttachResult | null };
   "minddy:code:close": { args: [sessionId: string]; result: void };
-  /** The worktree a session works in on this computer, by its folder's name. */
-  "minddy:code:worktree:get": { args: [sessionId: string]; result: CodeWorktreeState | null };
-  "minddy:code:worktree:remove": { args: [input: { sessionId: string; force: boolean }]; result: CodeWorktreeRemoval };
+  /** The worktrees minddy made on this computer, by their folders' names. */
+  "minddy:code:worktrees:list": { args: [input: { size: boolean }]; result: CodeWorktreeSummary[] };
+  "minddy:code:worktrees:remove": { args: [input: CodeWorktreeRemoveInput]; result: CodeWorktreeRemoval[] };
 }
 
 /** Renderer to main, unanswered. */
@@ -309,8 +310,8 @@ export const DESKTOP_IPC: Contract = {
   "minddy:code:live": invoke("app", [], noArgs),
   "minddy:code:attach": invoke("app", null, one(parseCodeAttachInput)),
   "minddy:code:close": invoke("app", undefined, one(parseCodeUuid)),
-  "minddy:code:worktree:get": invoke("app", null, one(parseCodeUuid)),
-  "minddy:code:worktree:remove": invoke("app", { status: "missing" }, one(parseCodeWorktreeRemoval)),
+  "minddy:code:worktrees:list": invoke("app", [], ([input]) => [{ size: (input as { size?: unknown } | null)?.size === true }]),
+  "minddy:code:worktrees:remove": invoke("app", [], one(parseCodeWorktreeRemoveInput)),
 
   "minddy:window-chrome": send("window", ([theme, followsSystem]) =>
     theme === "light" || theme === "dark"

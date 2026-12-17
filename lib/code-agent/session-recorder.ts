@@ -37,12 +37,18 @@ export interface CodeRecorderState {
 }
 
 type IncomingListener = (events: readonly CodeEvent[], ended: boolean) => void;
-type SessionEventsListener = (session: CodeSession, events: readonly CodeEvent[]) => void;
+type SessionEventsListener = (
+  session: CodeSession,
+  events: readonly CodeEvent[],
+  /** Where the session stands after these events, as saved. */
+  status: CodeSessionStatus,
+) => void;
 
 export class CodeSessionRecorder {
   private current: CodeRecorderState;
   private readonly saver: CodeEventPersister;
   private sentStatus: CodeSessionStatus | null;
+  private lastStatus: CodeSessionStatus;
   private patches: Promise<unknown> = Promise.resolve();
   private heartbeat: ReturnType<typeof setInterval> | null = null;
   private readonly watchers = new Set<() => void>();
@@ -51,10 +57,16 @@ export class CodeSessionRecorder {
   constructor(private readonly deps: CodeRecorderDeps, detail: CodeSessionDetail) {
     this.current = { session: detail.session, events: detail.events, running: false };
     this.sentStatus = detail.session.status;
+    this.lastStatus = detail.session.status;
     this.saver = new CodeEventPersister({
       persistedSeq: lastCodeSeq(detail.events),
       append: (batch) => deps.append(detail.session.id, batch),
     });
+  }
+
+  /** Where the session stands, from its events: what its saved status says. */
+  get status(): CodeSessionStatus {
+    return this.lastStatus;
   }
 
   /** The state for `useSyncExternalStore`. */
@@ -168,6 +180,7 @@ export class CodeSessionRecorder {
     const status = codeSessionStatusOf(codeActivity(this.current.events));
     const effective: CodeSessionStatus = this.current.running || status === "error" ? status : "idle";
     const working = effective === "running" || effective === "waiting_input";
+    this.lastStatus = effective;
     const change: UpdateCodeSessionInput = { ...codeSessionPatch(incoming) };
     if (effective !== this.sentStatus) {
       this.sentStatus = effective;
@@ -218,6 +231,11 @@ export class CodeSessionRecorders {
 
   has(sessionId: string): boolean {
     return this.open.has(sessionId);
+  }
+
+  /** The session's recorder when this page already has one, to show its state before holding it. */
+  peek(sessionId: string): CodeSessionRecorder | null {
+    return this.open.get(sessionId)?.recorder ?? null;
   }
 
   /** Hears the sessions that run without a recorder. One listener: the keeper. */
@@ -287,9 +305,10 @@ export class CodeSessionRecorders {
 
   private create(detail: CodeSessionDetail): CodeSessionRecorder {
     const recorder = new CodeSessionRecorder(this.deps, detail);
-    recorder.onIncoming((events) => {
-      if (events.length === 0) return;
-      for (const listener of this.eventListeners) listener(recorder.state().session, events);
+    // The end of the CLI comes with no event, and changes where the session stands.
+    recorder.onIncoming((events, ended) => {
+      if (events.length === 0 && !ended) return;
+      for (const listener of this.eventListeners) listener(recorder.state().session, events, recorder.status);
     });
     return recorder;
   }

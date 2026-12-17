@@ -36,6 +36,11 @@ export function opencodeMcpServer(server: CodeMcpServer): Record<string, unknown
     config: { type: "remote", url: server.url, enabled: true, oauth: false, headers: authorization(server) } };
 }
 
+/** OpenCode 2: the body of `PUT /api/experimental/mcp/{name}`, under `MCP_SERVER_NAME`. */
+export function opencodeV2McpConfig(server: CodeMcpServer): Record<string, unknown> {
+  return { config: { type: "remote", url: server.url, oauth: false, headers: authorization(server) } };
+}
+
 /** The session runs without minddy's tools. It is said, and the conversation goes on. */
 export function mcpUnavailable(cli: CodeAgentCli, detail?: string | null): CodeEventInput {
   return { type: "error", code: "mcp_unavailable",

@@ -31,7 +31,9 @@ vi.mock("./code-sessions-api", () => ({
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("./desktop/bridge", () => ({ getDesktopBridge: () => h.desktop }));
 vi.mock("./auth-context", () => ({ useAuthOptional: () => ({ user: { id: h.userId } }) }));
-vi.mock("./code-agent/use-code-desktop", () => ({ useCodeBridge: () => h.bridge }));
+vi.mock("./code-agent/use-code-desktop", async (original) => ({
+  ...await original<typeof import("./code-agent/use-code-desktop")>(), useCodeBridge: () => h.bridge,
+}));
 
 const at = (seq: number) => new Date(Date.UTC(2026, 11, 17, 10, 0, seq)).toISOString();
 const SESSION: CodeSession = {

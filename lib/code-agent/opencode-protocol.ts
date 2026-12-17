@@ -23,7 +23,7 @@ export interface OpenCodeResponse {
 }
 
 export interface OpenCodeTransport {
-  request(method: "GET" | "POST", path: string, body?: unknown): Promise<OpenCodeResponse>;
+  request(method: "GET" | "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<OpenCodeResponse>;
 }
 
 export interface OpenCodeClientOptions {
@@ -39,15 +39,15 @@ export interface OpenCodeClientOptions {
   newId?: () => string;
 }
 
-const ok = (response: OpenCodeResponse) => response.status >= 200 && response.status < 300;
+export const ok = (response: OpenCodeResponse) => response.status >= 200 && response.status < 300;
 
-function failure(response: OpenCodeResponse, fallback: string): string {
+export function failure(response: OpenCodeResponse, fallback: string): string {
   const body = asRecord(response.body);
   const message = asString(asRecord(body.data).message) ?? asString(body.message);
   return (message ? `${fallback}: ${message}` : `${fallback} (HTTP ${response.status})`).slice(0, 2_000);
 }
 
-function errorText(error: unknown): string {
+export function errorText(error: unknown): string {
   return error instanceof Error ? error.message.slice(0, 2_000) : String(error).slice(0, 2_000);
 }
 

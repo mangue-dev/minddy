@@ -120,7 +120,7 @@ export const ACCOUNT_NUMO_TOOLS = [
             prompt_send_to_agent: {
               type: "boolean",
               description:
-                "Account → Preferences → Coding agent: open prompts directly in the coding agent's app instead of copying them. Only takes effect on a computer and while an agent with an app (Claude, Codex, Cursor) is connected to minddy's MCP; otherwise prompts are copied.",
+                "Account → Code → Coding agent: open prompts directly in the coding agent's app instead of copying them. Only takes effect on a computer and while an agent with an app (Claude, Codex, Cursor) is connected to minddy's MCP; otherwise prompts are copied.",
             },
             prompt_send_agent: {
               type: ["string", "null"],

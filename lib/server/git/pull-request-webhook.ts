@@ -14,6 +14,7 @@ import {
   type PullRequestUpsertOutcome,
 } from "@/lib/server/agent/pull-requests";
 import { journalPullRequestSignal } from "@/lib/server/numo/forge-signals";
+import { followPullRequests } from "@/lib/server/code-sessions/repository";
 import { reconcilePullRequestCommits } from "@/lib/server/git/commit-ingest";
 
 type PullRequestRow = NonNullable<PullRequestUpsertOutcome["row"]>;
@@ -83,6 +84,8 @@ export async function handleForgePullRequestEvent(event: ForgePullRequestEvent):
   // The pull request takes the commits that are its own (MIN-1037).
   if (ingested && !stale) {
     await reconcilePullRequestCommits(ingested, ingested.state === "merged" ? [...event.mergeCommitShas] : []);
+    // The conversation whose agent opened it follows it (MIN-1132).
+    await followPullRequests(event, [ingested]);
   }
 
   await event.afterIngest?.();

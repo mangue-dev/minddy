@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   CODE_MESSAGE_MAX_CHARS, isCodeBranchName, parseCodeAttachInput, parseCodeRespondInput, parseCodeSendInput,
-  parseCodeStartInput, parseCodeWorktreeRemoval,
+  parseCodeStartInput, parseCodeWorktreeRemoveInput,
 } from "./desktop";
 
 const SESSION = "aaaaaaaa-0000-4000-8000-000000000001";
@@ -36,8 +36,12 @@ describe("code agent IPC inputs", () => {
     expect(start({ kind: "issue", branch: "min-42" })).toBeUndefined();
     expect(start({ kind: "free", branch: "../../etc" })).toBeUndefined();
     expect(start({ kind: "worktree", branch: "main" })).toBeUndefined();
-    expect(parseCodeWorktreeRemoval({ sessionId: SESSION, force: "yes" })).toEqual({ sessionId: SESSION, force: false });
-    expect(parseCodeWorktreeRemoval({ sessionId: "/tmp", force: true })).toBeNull();
+    const worktree = `${PROJECT}/min-42-login`;
+    expect(parseCodeWorktreeRemoveInput({ ids: [worktree, worktree], force: "yes" }))
+      .toEqual({ ids: [worktree], force: false, unusedOnly: false });
+    for (const id of ["/tmp", `${PROJECT}/..`, `${PROJECT}/a/b`, `${PROJECT}/`, "min-42-login"]) {
+      expect(parseCodeWorktreeRemoveInput({ ids: [id], force: true })).toBeNull();
+    }
   });
 
   it("knows a branch name from a path or an option", () => {

@@ -555,6 +555,6 @@ export function claudeCapabilities(initialize: unknown): CodeAgentCapabilities {
   return {
     models,
     defaultModel: models.some((model) => model.id === "default") ? "default" : null,
-    interrupt: true, resume: true, questions: true, approvals: true, subagents: true, workflows: false,
+    interrupt: true, resume: true, questions: true, approvals: true, subagents: true, workflows: false, steer: true,
   };
 }

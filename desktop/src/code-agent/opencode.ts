@@ -5,6 +5,9 @@ import type { CodeAgentCapabilities } from "@/lib/code-agent/capabilities";
 import {
   loadOpenCodeCapabilities, OpenCodeClient, opencodePath, type OpenCodeTransport,
 } from "@/lib/code-agent/opencode-protocol";
+import {
+  loadOpenCodeV2Capabilities, OpenCodeV2Client, opencodeV2Version,
+} from "@/lib/code-agent/opencode-v2-protocol";
 import type { CodeAgentAdapter } from "./adapter";
 import { findCodeCli } from "./detect";
 import { startCodeProcess, type CodeProcess } from "./process";
@@ -14,6 +17,10 @@ import { startCodeProcess, type CodeProcess } from "./process";
  * 127.0.0.1 with a random password, serves every OpenCode session of the
  * app; each call names its working folder. The server starts with the first
  * use and stops once no session uses it.
+ *
+ * OpenCode 2 replaced the server's API: the v2 API under `/api/` has its own
+ * client (`./opencode-v2-protocol`), OpenCode 1 keeps the first one. The
+ * server says which when it starts, through `GET /api/info`.
  */
 
 const START_TIMEOUT_MS = 30_000;
@@ -40,6 +47,8 @@ interface Server {
   exits: Set<() => void>;
   /** The minddy token given to each folder. */
   connected: Map<string, string>;
+  /** The version of an OpenCode 2 server, which serves the v2 API; null for OpenCode 1. */
+  v2: string | null;
 }
 
 let server: Promise<Server> | null = null;
@@ -80,8 +89,10 @@ async function launch(): Promise<Server> {
         timer = setTimeout(() => reject(new Error("The OpenCode server did not start")), START_TIMEOUT_MS);
       }),
     ]);
-    return { url: address, auth: `Basic ${Buffer.from(`opencode:${password}`).toString("base64")}`, process: child, exits,
-      connected: new Map() };
+    const running: Server = { url: address, auth: `Basic ${Buffer.from(`opencode:${password}`).toString("base64")}`,
+      process: child, exits, connected: new Map(), v2: null };
+    running.v2 = await opencodeV2Version(transport(running));
+    return running;
   } catch (error) {
     await child.stop();
     throw error;
@@ -186,7 +197,9 @@ export const opencodeAdapter: CodeAgentAdapter = {
     const value = (async () => {
       const running = await acquire();
       try {
-        return await loadOpenCodeCapabilities(transport(running), cwd);
+        return running.v2 !== null
+          ? await loadOpenCodeV2Capabilities(transport(running), cwd)
+          : await loadOpenCodeCapabilities(transport(running), cwd);
       } finally {
         release(true);
       }
@@ -202,7 +215,8 @@ export const opencodeAdapter: CodeAgentAdapter = {
   async start({ cwd, resumeId, mcp, emit, ended }) {
     const running = await acquire();
     const controller = new AbortController();
-    const client = new OpenCodeClient({ transport: transport(running), cwd, emit, connected: running.connected });
+    const options = { transport: transport(running), cwd, emit, connected: running.connected };
+    const client = running.v2 !== null ? new OpenCodeV2Client({ ...options, version: running.v2 }) : new OpenCodeClient(options);
     let over = false;
     const finish = (notify: boolean) => {
       if (over) return;
@@ -216,8 +230,9 @@ export const opencodeAdapter: CodeAgentAdapter = {
     running.exits.add(onExit);
 
     try {
-      const stream = await openEvents(running, opencodePath("/event", cwd), (line) => client.feedSseLine(line),
-        controller.signal);
+      // The v2 stream carries every folder's events; the client keeps its session's.
+      const stream = await openEvents(running, running.v2 !== null ? "/api/event" : opencodePath("/event", cwd),
+        (line) => client.feedSseLine(line), controller.signal);
       // The stream only ends with the server or the run.
       void stream.done.then(() => finish(true), () => finish(true));
       await client.start(resumeId, mcp);

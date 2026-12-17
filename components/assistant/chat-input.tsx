@@ -35,6 +35,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { MAX_CHAT_ATTACHMENTS, MAX_INLINE_MESSAGE_CHARS, pastedTextStamp } from "@/lib/numo-message-limits";
 import { dateMentionOptions, datesFirst } from "@/lib/mention-date";
 import { Button } from "@/components/ui/button";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { SplitButton } from "@/components/ui/split-button";
 import {
   CommandGroup,
   CommandItem,
@@ -454,6 +456,14 @@ export interface ChatInputProps {
    */
   sendWhileStreaming?: boolean;
   /**
+   * Other ways to send a message typed during a response in progress
+   * (`sendWhileStreaming`): the send button splits, and its menu lists them.
+   * The code agent offers "send once it has finished" here.
+   */
+  alternateSends?: ReadonlyArray<{ key: string; label: string; onSend: (text: string) => void }>;
+  /** What the send button does during a response in progress, as its tooltip says; "Send" by default. */
+  streamingSendLabel?: string;
+  /**
    * ONLY blocks sending (free entry, inert entry): the button becomes
    * an inactive chip carrying `sendDisabledTooltip`, which explains what to do
    * First of all. The launch composer uses it as long as no project is
@@ -503,6 +513,8 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       attachmentUploads,
       beam,
       sendWhileStreaming,
+      alternateSends,
+      streamingSendLabel,
       sendDisabled,
       sendDisabledTooltip,
       autoFocus = true,
@@ -1243,13 +1255,13 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       [placeSkill, readSlash],
     );
 
-    const handleSubmit = useCallback(() => {
+    const submitWith = useCallback((send: typeof onSend) => {
       const value = serializeContent();
       if (!value || disabled || sendDisabled || uploads.uploading) return;
       // Read before the editor empties, which drops its focus.
       const editor = editorRef.current;
       const hadFocus = !!editor && editor.contains(document.activeElement);
-      const accepted = onSend(
+      const accepted = send(
         value,
         uploads.inputs,
         // Mentions travel in the text as typed links (MIN-872).
@@ -1275,13 +1287,13 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       setMentionQuery(null);
     }, [
       serializeContent,
-      onSend,
       disabled,
       sendDisabled,
       clearEditor,
       uploads,
       collectSkills,
     ]);
+    const handleSubmit = useCallback(() => submitWith(onSend), [submitWith, onSend]);
 
     const handleKeyDown = useCallback(
       (e: React.KeyboardEvent) => {
@@ -2161,6 +2173,33 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                         <TooltipContent side="top">{sendDisabledTooltip}</TooltipContent>
                       </Tooltip>
                     ) : (
+                      isStreaming && alternateSends?.length ? (
+                        <SplitButton
+                          size="icon-sm"
+                          onClick={handleSubmit}
+                          disabled={(disabled ?? false) || uploads.uploading}
+                          aria-label={streamingSendLabel ?? t("send")}
+                          actionTooltip={
+                            <span className="inline-flex items-center gap-1.5">
+                              {streamingSendLabel ?? t("send")}
+                              <SendShortcutKeys />
+                            </span>
+                          }
+                          menuLabel={t("sendOptions")}
+                          actionClassName="h-8 w-8"
+                          triggerClassName="h-8 w-6"
+                          menu={alternateSends.map((option) => (
+                            <DropdownMenuItem
+                              key={option.key}
+                              onSelect={() => submitWith((text) => option.onSend(text))}
+                            >
+                              {option.label}
+                            </DropdownMenuItem>
+                          ))}
+                        >
+                          <HugeiconsIcon icon={ArrowUp01Icon} className="h-3.5 w-3.5" />
+                        </SplitButton>
+                      ) : (
                       <SendButtonWithCost
                         cost={null}
                         isLoading={false}
@@ -2177,6 +2216,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                           </span>
                         }
                       />
+                      )
                     ))}
                 </>
               )}

@@ -1,6 +1,7 @@
 import type { CodeAgentCapabilities, CodeAgentCli } from "@/lib/code-agent/capabilities";
 import type {
-  CodeCliStatus, CodeLoginResult, CodeRepoChoice, CodeRepoState, CodeWorktreeRemoval, CodeWorktreeState,
+  CodeCliStatus, CodeLoginResult, CodeRepoChoice, CodeRepoState, CodeWorktreeRemoval, CodeWorktreeRemoveInput,
+  CodeWorktreeSummary,
 } from "@/lib/code-agent/desktop";
 import type { DesktopIpcHandlers } from "@/lib/desktop/ipc-main";
 import type { CodeSessionManager } from "./code-agent/session-manager";
@@ -16,8 +17,8 @@ interface CodeDependencies {
   forgetRepo: (projectId: string) => void;
   sessions: Pick<CodeSessionManager,
     "capabilities" | "start" | "send" | "interrupt" | "respond" | "live" | "attach" | "close">;
-  worktree: (sessionId: string) => Promise<CodeWorktreeState | null>;
-  removeWorktree: (sessionId: string, force: boolean) => Promise<CodeWorktreeRemoval>;
+  worktrees: (size: boolean) => Promise<CodeWorktreeSummary[]>;
+  removeWorktrees: (input: CodeWorktreeRemoveInput) => Promise<CodeWorktreeRemoval[]>;
 }
 
 type CodeChannel =
@@ -35,8 +36,8 @@ type CodeChannel =
   | "minddy:code:live"
   | "minddy:code:attach"
   | "minddy:code:close"
-  | "minddy:code:worktree:get"
-  | "minddy:code:worktree:remove";
+  | "minddy:code:worktrees:list"
+  | "minddy:code:worktrees:remove";
 
 /**
  * The code agent's channels (MIN-1132), for pages of the selected server. A
@@ -71,18 +72,19 @@ export function codeHandlers<E>(deps: CodeDependencies): Pick<DesktopIpcHandlers
     "minddy:code:live": () => deps.sessions.live(),
     "minddy:code:attach": (_event, input) => deps.sessions.attach(input.sessionId, input.afterSeq),
     "minddy:code:close": (_event, sessionId) => deps.sessions.close(sessionId),
-    "minddy:code:worktree:get": async (_event, sessionId) => {
+    "minddy:code:worktrees:list": async (_event, input) => {
       try {
-        return await deps.worktree(sessionId);
+        return await deps.worktrees(input.size);
       } catch {
-        return null;
+        return [];
       }
     },
-    "minddy:code:worktree:remove": async (_event, input): Promise<CodeWorktreeRemoval> => {
+    "minddy:code:worktrees:remove": async (_event, input): Promise<CodeWorktreeRemoval[]> => {
       try {
-        return await deps.removeWorktree(input.sessionId, input.force);
+        return await deps.removeWorktrees(input);
       } catch (error) {
-        return { status: "failed", ...(error instanceof Error ? { message: error.message.slice(0, 2_000) } : {}) };
+        const message = error instanceof Error ? error.message.slice(0, 2_000) : undefined;
+        return input.ids.map((id) => ({ id, status: "failed" as const, ...(message ? { message } : {}) }));
       }
     },
   };

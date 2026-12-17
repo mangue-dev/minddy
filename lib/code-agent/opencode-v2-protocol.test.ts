@@ -1,0 +1,239 @@
+import { describe, expect, it } from "vitest";
+
+import type { CodeEventInput } from "./events";
+import type { OpenCodeResponse, OpenCodeTransport } from "./opencode-protocol";
+import {
+  loadOpenCodeV2Capabilities, OpenCodeV2Client, opencodeV2FormAnswer, opencodeV2Path, opencodeV2Version,
+} from "./opencode-v2-protocol";
+
+const CWD = "/work/repo";
+const LOCATION = `location%5Bdirectory%5D=${encodeURIComponent(CWD)}`;
+const SESSION = "ses_main";
+
+interface Sent {
+  method: string;
+  path: string;
+  body?: unknown;
+}
+
+type Route = OpenCodeResponse | ((body: unknown) => OpenCodeResponse);
+
+/** A v2 server that answers by `METHOD path` (without the query), 404 otherwise. */
+function fakeServer(routes: Record<string, Route> = {}) {
+  const sent: Sent[] = [];
+  const all: Record<string, Route> = {
+    "GET /api/mcp": { status: 200, body: { location: { directory: CWD }, data: [{ name: "spike", status: { status: "connected" } }] } },
+    "POST /api/session": { status: 200, body: { data: { id: SESSION, location: { directory: CWD } } } },
+    [`POST /api/session/${SESSION}/prompt`]: { status: 200, body: { data: { id: "msg_1", type: "user" } } },
+    [`POST /api/session/${SESSION}/model`]: { status: 204, body: null },
+    [`POST /api/session/${SESSION}/interrupt`]: { status: 200, body: { interrupted: true } },
+    "GET /api/model/default": { status: 200, body: { data: { id: "big-pickle", providerID: "opencode" } } },
+    ...routes,
+  };
+  const transport: OpenCodeTransport = {
+    async request(method, fullPath, body) {
+      sent.push({ method, path: fullPath, ...(body === undefined ? {} : { body }) });
+      const route = all[`${method} ${fullPath.split("?")[0]}`];
+      if (!route) return { status: 404, body: { _tag: "NotFound", message: "Not found" } };
+      return typeof route === "function" ? route(body) : route;
+    },
+  };
+  return { transport, sent };
+}
+
+function setup(routes?: Record<string, Route>) {
+  const server = fakeServer(routes);
+  const events: CodeEventInput[] = [];
+  let ids = 0;
+  const client = new OpenCodeV2Client({ transport: server.transport, cwd: CWD, emit: (event) => events.push(event),
+    newId: () => `turn-${++ids}`, version: "2.6.1", delayMs: 0 });
+  const stream = (type: string, data: Record<string, unknown>) => {
+    client.feedSseLine(`data: ${JSON.stringify({ type, data: { sessionID: SESSION, ...data } })}`);
+    client.feedSseLine("");
+  };
+  return { client, events, sent: server.sent, stream };
+}
+
+const routeOf = (request: Sent) => `${request.method} ${request.path.split("?")[0]}`;
+
+describe("opencodeV2Version", () => {
+  it("reads the version of a v2 server, and none from OpenCode 1's web page", async () => {
+    const v2 = fakeServer({ "GET /api/info": { status: 200, body: { version: "2.6.1", pid: 1 } } });
+    await expect(opencodeV2Version(v2.transport)).resolves.toBe("2.6.1");
+    const v1 = fakeServer({ "GET /api/info": { status: 200, body: "<!doctype html>" } });
+    await expect(opencodeV2Version(v1.transport)).resolves.toBeNull();
+    await expect(opencodeV2Version(fakeServer().transport)).resolves.toBeNull();
+  });
+});
+
+describe("loadOpenCodeV2Capabilities", () => {
+  it("asks again while a server that just started has no model yet", async () => {
+    let calls = 0;
+    const server = fakeServer({
+      "GET /api/model": () => ({ status: 200, body: { data: ++calls < 3 ? [] : [{ id: "m", providerID: "p", name: "M" }] } }),
+      "GET /api/provider": { status: 200, body: { data: [{ id: "p", name: "Provider" }] } },
+      "GET /api/model/default": { status: 200, body: { data: { id: "m", providerID: "p" } } },
+    });
+    const capabilities = await loadOpenCodeV2Capabilities(server.transport, CWD, { delayMs: 0 });
+    expect(calls).toBe(3);
+    expect(capabilities.models).toEqual([{ id: "p/m", label: "M", efforts: [], provider: { id: "p", label: "Provider" } }]);
+    expect(capabilities.defaultModel).toBe("p/m");
+    expect(server.sent.every((request) => request.path.endsWith(`?${LOCATION}`))).toBe(true);
+  });
+
+  it("says why when the server refuses", async () => {
+    const server = fakeServer({ "GET /api/model": { status: 503, body: { _tag: "Unavailable", message: "loading" } } });
+    await expect(loadOpenCodeV2Capabilities(server.transport, CWD)).rejects.toThrow("OpenCode did not list its models: loading");
+  });
+});
+
+describe("OpenCodeV2Client", () => {
+  it("opens a new session in the folder and reports its id with the server's version", async () => {
+    const { client, events, sent } = setup();
+    await expect(client.start(null)).resolves.toBe(SESSION);
+    expect(sent).toEqual([
+      { method: "GET", path: opencodeV2Path("/api/mcp", CWD) },
+      { method: "POST", path: "/api/session", body: { location: { directory: CWD } } },
+    ]);
+    expect(events).toEqual([{ type: "session", nativeSessionId: SESSION, cliVersion: "2.6.1" }]);
+  });
+
+  it("adds minddy's MCP server for the folder once it connects, and says when it does not", async () => {
+    const mcp = { url: "https://minddy.example/api/mcp", token: "mdyat_test" };
+    const connect = async (statuses: Array<Record<string, unknown>>, connected: Map<string, string>) => {
+      let read = 0;
+      const server = fakeServer({
+        "PUT /api/experimental/mcp/minddy": { status: 204, body: null },
+        "GET /api/mcp": () => ({ status: 200, body: { data: [{ name: "minddy", status: statuses[Math.min(read++, statuses.length - 1)] }] } }),
+      });
+      const events: CodeEventInput[] = [];
+      await new OpenCodeV2Client({ transport: server.transport, cwd: CWD, emit: (event) => events.push(event), connected, delayMs: 0 })
+        .start(null, mcp);
+      return { added: server.sent.filter((request) => request.method === "PUT"), events };
+    };
+    const connected = new Map<string, string>();
+    const failed = await connect([{ status: "pending" }, { status: "failed", error: "HTTP 401" }], connected);
+    expect(failed.events[0]).toEqual({ type: "error", code: "mcp_unavailable",
+      message: "OpenCode could not connect to minddy: HTTP 401" });
+    const joined = await connect([{ status: "pending" }, { status: "connected" }], connected);
+    expect(joined.added).toEqual([{ method: "PUT", path: opencodeV2Path("/api/experimental/mcp/minddy", CWD), body: {
+      config: { type: "remote", url: mcp.url, oauth: false, headers: { Authorization: "Bearer mdyat_test" } } } }]);
+    expect(joined.events.some((event) => event.type === "error")).toBe(false);
+    expect((await connect([{ status: "connected" }], connected)).added).toEqual([]);
+  });
+
+  it("resumes a saved session that still exists, and opens a new one otherwise", async () => {
+    const resumed = setup({ "GET /api/session/ses_old": { status: 200, body: { data: { id: "ses_old" } } } });
+    await resumed.client.start("ses_old");
+    expect(resumed.sent.map(routeOf)).toEqual(["GET /api/mcp", "GET /api/session/ses_old"]);
+
+    const gone = setup();
+    await expect(gone.client.start("ses_old")).resolves.toBe(SESSION);
+    expect(gone.events[0]).toMatchObject({ type: "error", code: "resume_failed" });
+    expect(routeOf(gone.sent.at(-1)!)).toBe("POST /api/session");
+  });
+
+  it("gives the session its model and variant when they change, then sends the message", async () => {
+    const { client, events, sent } = setup();
+    await client.start(null);
+    await client.send("hello", { model: "openrouter/z-ai/glm-5", effort: "high" });
+    expect(sent.slice(-2)).toEqual([
+      { method: "POST", path: `/api/session/${SESSION}/model`,
+        body: { model: { id: "z-ai/glm-5", providerID: "openrouter", variant: "high" } } },
+      { method: "POST", path: `/api/session/${SESSION}/prompt`, body: { text: "hello" } },
+    ]);
+    expect(events.at(-1)).toEqual({ type: "turn_started", turnId: "turn-1", model: "openrouter/z-ai/glm-5", effort: "high" });
+
+    stream("session.execution.succeeded", {});
+    const before = sent.length;
+    await client.send("again", { model: "openrouter/z-ai/glm-5", effort: "high" });
+    expect(sent.slice(before).map(routeOf)).toEqual([`POST /api/session/${SESSION}/prompt`]);
+
+    // Back to OpenCode's default model.
+    stream("session.execution.succeeded", {});
+    await client.send("default", { model: null, effort: null });
+    expect(sent.slice(-3).map((request) => [routeOf(request), request.body])).toEqual([
+      ["GET /api/model/default", undefined],
+      [`POST /api/session/${SESSION}/model`, { model: { id: "big-pickle", providerID: "opencode" } }],
+      [`POST /api/session/${SESSION}/prompt`, { text: "default" }],
+    ]);
+
+    function stream(type: string, data: Record<string, unknown>) {
+      client.feedSseLine(`data: ${JSON.stringify({ type, data: { sessionID: SESSION, ...data } })}`);
+      client.feedSseLine("");
+    }
+  });
+
+  it("sends nothing but the message on a new session with no model chosen", async () => {
+    const { client, sent } = setup();
+    await client.start(null);
+    await client.send("hello", { model: null, effort: null });
+    expect(routeOf(sent.at(-1)!)).toBe(`POST /api/session/${SESSION}/prompt`);
+    expect(sent.some((request) => request.path.includes("/model"))).toBe(false);
+  });
+
+  it("ends the turn with the reason when OpenCode refuses the model or the message", async () => {
+    const refused = setup({ [`POST /api/session/${SESSION}/model`]: { status: 400, body: { message: "Unknown model" } } });
+    await refused.client.start(null);
+    await refused.client.send("hello", { model: "p/nope", effort: null });
+    expect(refused.events.slice(-2)).toEqual([
+      { type: "error", message: "OpenCode did not take the model: Unknown model" },
+      { type: "turn_finished", turnId: "turn-1", reason: "error", error: "OpenCode did not take the model: Unknown model" },
+    ]);
+    expect(refused.sent.some((request) => request.path.endsWith("/prompt"))).toBe(false);
+  });
+
+  it("stops the root and its sub-agents, and ends the turn when nothing was running", async () => {
+    const { client, events, sent, stream } = setup({
+      [`POST /api/session/${SESSION}/interrupt`]: { status: 200, body: { interrupted: false } },
+      "POST /api/session/ses_child/interrupt": { status: 200, body: { interrupted: true } },
+    });
+    await client.start(null);
+    await client.send("go", { model: null, effort: null });
+    stream("session.created", { sessionID: "ses_child", parentID: SESSION, agent: "general" });
+    stream("session.execution.started", { sessionID: "ses_child" });
+    stream("session.execution.succeeded", {});
+    expect(client.turnActive).toBe(true);
+    await client.interrupt();
+    expect(sent.slice(-2).map(routeOf)).toEqual([
+      "POST /api/session/ses_child/interrupt", `POST /api/session/${SESSION}/interrupt`]);
+    expect(events.at(-1)).toEqual({ type: "turn_finished", turnId: "turn-1", reason: "interrupted" });
+    expect(client.turnActive).toBe(false);
+  });
+
+  it("answers approvals, fills forms with option values, and dismisses an empty one", async () => {
+    const { client, sent, stream } = setup({
+      [`POST /api/session/${SESSION}/permission/per_1/reply`]: { status: 204, body: null },
+      [`POST /api/session/${SESSION}/form/frm_1/reply`]: { status: 204, body: null },
+      [`DELETE /api/session/${SESSION}/form/frm_1`]: { status: 204, body: null },
+    });
+    await client.start(null);
+    await client.respond("per_1", { kind: "approval", decision: "deny" });
+    expect(sent.at(-1)!.body).toEqual({ decision: "reject" });
+
+    stream("form.created", { form: { id: "frm_1", sessionID: SESSION, title: "Questions", fields: [
+      { key: "q0", type: "string", title: "Color", description: "Which color?", custom: true,
+        options: [{ value: "red", label: "Red" }, { value: "blue", label: "Blue" }] },
+    ] } });
+    await client.respond("frm_1", { kind: "question", answers: [{ question: "Which color?", answer: "Blue" }] });
+    expect(sent.at(-1)).toEqual({ method: "POST", path: `/api/session/${SESSION}/form/frm_1/reply`,
+      body: { answer: { q0: "blue" } } });
+    await client.respond("frm_1", { kind: "question", answers: [{ question: "Which color?", answer: " " }] });
+    expect(routeOf(sent.at(-1)!)).toBe(`DELETE /api/session/${SESSION}/form/frm_1`);
+  });
+});
+
+describe("opencodeV2FormAnswer", () => {
+  const fields = [
+    { key: "q0", question: "Color?", multiple: false, options: [{ label: "Red", value: "red" }] },
+    { key: "q1", question: "Fruits?", multiple: true, options: [{ label: "Apple", value: "apple" }, { label: "Plum", value: "plum" }] },
+  ];
+
+  it("turns labels into values, keeps free text, and splits a multiple choice", () => {
+    expect(opencodeV2FormAnswer(fields, [{ question: "Color?", answer: "Green" }, { question: "Fruits?", answer: "Apple, Plum" }]))
+      .toEqual({ q0: "Green", q1: ["apple", "plum"] });
+    expect(opencodeV2FormAnswer(fields, [{ question: "x", answer: "Red" }, { question: "y", answer: "Apple, kiwi" }]))
+      .toEqual({ q0: "red", q1: ["Apple, kiwi"] });
+    expect(opencodeV2FormAnswer(null, [{ question: "Color?", answer: "Red" }])).toEqual({});
+  });
+});

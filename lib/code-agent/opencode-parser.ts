@@ -612,5 +612,6 @@ export function opencodeCapabilities(providersBody: unknown, configModel?: strin
     approvals: true,
     subagents: true,
     workflows: false,
+    steer: true,
   };
 }

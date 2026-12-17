@@ -146,6 +146,7 @@ vi.mock("@/lib/server/agent/pull-requests", () => ({
 }));
 const syncPrCommentToIssues = vi.fn(async () => {});
 const backfillPendingPrComments = vi.fn(async () => {});
+vi.mock("@/lib/server/code-sessions/repository", () => ({ followPullRequests: async () => {} }));
 vi.mock("@/lib/server/agent/pr-comment-sync", () => ({
   syncPrCommentToIssues: (...a: unknown[]) => syncPrCommentToIssues(...(a as [])),
   backfillPendingPrComments: (...a: unknown[]) => backfillPendingPrComments(...(a as [])),

@@ -36,6 +36,10 @@ type DisplayMode = PanelDisplayMode;
 const CodeSessionsPane = dynamic(() => import("@/components/code-agent/code-sessions-pane"), {
   loading: () => <RowsSkeleton rows={3} leading="avatar-sm" secondLine className="gap-3 px-4" />,
 });
+const CodeSessionList = dynamic(
+  () => import("@/components/code-agent/code-sessions-pane").then((module) => module.CodeSessionList),
+  { loading: () => <RowsSkeleton rows={3} leading="avatar-sm" secondLine className="gap-3 p-2" /> },
+);
 
 /**
  * Global panel hosting the AssistantShell. Opened from anywhere via
@@ -95,10 +99,12 @@ export function AssistantPanel() {
   const codeActive = !numoAvailable || (codeChosen && code.visible);
   useLayoutEffect(() => {
     if (!pendingOptions) return;
-    const { codeSessionId, codePullRequest } = pendingOptions;
+    const { codeSessionId, codePending, codePullRequest } = pendingOptions;
     setCodeChosen(!!(codeSessionId || codePullRequest));
     if (codePullRequest) void startOnPullRequest(codePullRequest);
-    else if (codeSessionId) setCodeView({ kind: "chat", sessionId: codeSessionId });
+    else if (codeSessionId) {
+      setCodeView({ kind: "chat", sessionId: codeSessionId, ...(codePending ? { pending: codePending } : {}) });
+    }
     else return;
     if (pendingOptions.displayMode) setDisplayMode(pendingOptions.displayMode);
     clearPendingOptions();
@@ -290,7 +296,7 @@ export function AssistantPanel() {
             code={codeActive || code.visible ? {
               active: codeActive,
               onActiveChange: numoAvailable ? setCodeChosen : null,
-              onShowList: code.view.kind === "list" || !code.listed ? null : () => setCodeView({ kind: "list" }),
+              history: code.listed ? (close) => <CodeSessionList state={code} onOpen={close} /> : null,
               onNew: code.canStart && (code.view.kind !== "new" || code.view.pullRequest) ? () => setCodeView({ kind: "new" }) : null,
               pane: codeActive
                 ? <CodeSessionsPane state={code} projectId={activePageContext?.projectId ?? routeProjectId} />

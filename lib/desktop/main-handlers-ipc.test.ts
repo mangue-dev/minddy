@@ -134,8 +134,8 @@ function setup() {
       live: vi.fn(() => ["aaaaaaaa-0000-4000-8000-000000000001"]),
       attach: vi.fn(() => null),
       close: vi.fn(async () => {}),
-      worktree: vi.fn(async () => ({ folderName: "min-42-login", branch: "min-42-login", removable: true })),
-      removeWorktree: vi.fn(async () => ({ status: "removed" as const })),
+      worktrees: vi.fn(async () => []),
+      removeWorktrees: vi.fn(async (input: { ids: string[] }) => input.ids.map((id) => ({ id, status: "removed" as const }))),
     },
     window: {
       platform: "win32" as NodeJS.Platform,
@@ -595,16 +595,16 @@ describe("the code agent", () => {
     expect(deps.code.interrupt).not.toHaveBeenCalled();
   });
 
-  it("shows and removes a session's worktree by session id only", async () => {
+  it("lists the worktrees and removes them by id only, never by path", async () => {
     const { deps, call } = setup();
-    expect(await call("minddy:code:worktree:get", page, SESSION)).toMatchObject({ folderName: "min-42-login" });
-    expect(await call("minddy:code:worktree:remove", page, { sessionId: SESSION, force: true }))
-      .toEqual({ status: "removed" });
-    expect(deps.code.removeWorktree).toHaveBeenCalledWith(SESSION, true);
-    expect(await call("minddy:code:worktree:remove", page, { sessionId: "/repo/.minddy/worktrees/x" }))
-      .toEqual({ status: "missing" });
-    expect(await call("minddy:code:worktree:get", page, "/repo")).toBeNull();
-    expect(deps.code.removeWorktree).toHaveBeenCalledOnce();
+    const id = `${SESSION}/min-42-login`;
+    expect(await call("minddy:code:worktrees:list", page, { size: "yes" })).toEqual([]);
+    expect(deps.code.worktrees).toHaveBeenCalledWith(false);
+    expect(await call("minddy:code:worktrees:remove", page, { ids: [id], force: true }))
+      .toEqual([{ id, status: "removed" }]);
+    expect(deps.code.removeWorktrees).toHaveBeenCalledWith({ ids: [id], force: true, unusedOnly: false });
+    expect(await call("minddy:code:worktrees:remove", page, { ids: ["/repo/.minddy/worktrees/x"] })).toEqual([]);
+    expect(deps.code.removeWorktrees).toHaveBeenCalledOnce();
   });
 
   it("lists the running sessions for a page that has just loaded", async () => {

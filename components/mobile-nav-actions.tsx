@@ -6,13 +6,8 @@ import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { NumoLauncherIcon } from "@/components/assistant/numo-launcher-icon";
-import {
-  useAssistantBusy,
-  useAssistantUnreadAwaitsAnswer,
-  useAssistantUnreadResponseConversationId,
-} from "@/lib/assistant-chat-context";
 import { AppIcon } from "@/components/icon";
-import { useAssistantPanel, useAssistantPanelActions } from "@/lib/assistant-panel-context";
+import { useAssistantLauncherSignals } from "@/lib/use-assistant-launcher-signals";
 import { useCreateActions, type CreateAction } from "@/components/new-menu";
 import { SCRATCHPAD_ICON } from "@/components/feature-icons";
 import { useOptionalScratchpad } from "@/lib/scratchpad-context";
@@ -24,23 +19,15 @@ const SLOT_CLASS = "flex h-full min-w-0 items-center justify-center rounded-full
 export function MobileNumoButton() {
   const tk = useTranslations("Keyboard.shortcuts");
   const ta = useTranslations("Assistant");
-  const { isOpen, fabSuppressed } = useAssistantPanel();
-  const busy = useAssistantBusy();
-  const unreadConversationId = useAssistantUnreadResponseConversationId();
   // Panel open, or a page showing the conversation (Home): nothing to signal.
-  const unread = !!unreadConversationId && !isOpen && !fabSuppressed && !busy;
-  const question = useAssistantUnreadAwaitsAnswer() && unread;
+  const { unread, question, activate } = useAssistantLauncherSignals();
   const numoLabel = unread
     ? `${tk("navAssistant")} — ${ta(question ? "unreadQuestion" : "unreadConversation")}`
     : tk("navAssistant");
-  const { toggle, open } = useAssistantPanelActions();
 
   return (
     <button type="button" data-mobile-numo-launcher data-nav-slot="assistant" data-nav-badge={unread ? "" : undefined} className={SLOT_CLASS} aria-label={numoLabel}
-      onClick={() => {
-        if (unread && unreadConversationId) open({ conversationId: unreadConversationId });
-        else toggle();
-      }}
+      onClick={activate}
     >
       {/* Static: an animation of SVG attributes looping on a navigation bar
  says nothing, and even runs hidden (MIN-323). */}

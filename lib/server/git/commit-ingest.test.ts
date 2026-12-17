@@ -18,7 +18,7 @@ interface Call {
 const state = vi.hoisted(() => ({
   links: [] as Array<{ created_by: string | null; project: { id: string; key: string; deleted_at: string | null } }>,
   issues: [] as Array<{ id: string; number: number; project_id: string }>,
-  livePullRequests: [] as Array<{ id: string; head_branch: string }>,
+  livePullRequests: [] as Array<{ id: string; state: string; head_branch: string }>,
   mergedPullRequests: [] as Array<{ id: string; merge_commit_shas: string[] }>,
   branches: [] as Array<{ id: string; issue_id: string; branch: string; head_sha: string | null }>,
   /** (issue, sha) pairs already stored, with the pull request that carries them. */
@@ -161,7 +161,10 @@ vi.mock("./forge-members", () => ({
 vi.mock("@/lib/server/agent/pull-request-content", () => ({
   decodePullRequestContentRow: async (row: unknown) => row,
 }));
-vi.mock("@/lib/server/agent/pull-requests", () => ({ pullRequestIssueIds: async () => [] }));
+vi.mock("@/lib/server/agent/pull-requests", async (original) => ({
+  ...(await original<typeof import("@/lib/server/agent/pull-requests")>()),
+  pullRequestIssueIds: async () => [],
+}));
 vi.mock("@/lib/server/issue-event-store", () => ({
   removeForgeIssueEvents: vi.fn(async (_service: unknown, options: unknown) => {
     state.removedLines.push(options);
@@ -333,7 +336,7 @@ describe("ingestPush", () => {
   });
 
   it("leaves the commits of a live pull request to that pull request", async () => {
-    state.livePullRequests = [{ id: "pr-7", head_branch: "feature/board" }];
+    state.livePullRequests = [{ id: "pr-7", state: "open", head_branch: "feature/board" }];
     state.linked = [link("issue-1", "pr-7", 7)];
     await ingestPush(push());
     expect(state.upserts[0].pull_request_id).toBe("pr-7");
@@ -342,7 +345,7 @@ describe("ingestPush", () => {
   });
 
   it("keeps for its issue a commit pushed on the branch of a pull request linked to another", async () => {
-    state.livePullRequests = [{ id: "pr-7", head_branch: "feature/board" }];
+    state.livePullRequests = [{ id: "pr-7", state: "open", head_branch: "feature/board" }];
     state.linked = [link("issue-1", "pr-7", 7)];
     await ingestPush(push({ commits: [commit("s1", "MIN-1 pass, fixes MIN-2")] }));
     expect(state.upserts.map((row) => [row.issue_id, row.pull_request_id]))
@@ -451,7 +454,7 @@ describe("ingestPush", () => {
     await ingestPush(push({ branch: "min-2-keyboard", commits: [] }));
     await ingestPush(push({ branch: "min-2-keyboard", commits: [], after: null, deleted: true }));
     expect(state.branches).toEqual([]);
-    state.livePullRequests = [{ id: "pr-7", head_branch: "min-2-keyboard" }];
+    state.livePullRequests = [{ id: "pr-7", state: "open", head_branch: "min-2-keyboard" }];
     await ingestPush(push({ branch: "min-2-keyboard", commits: [] }));
     expect(state.branches).toEqual([]);
   });

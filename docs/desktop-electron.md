@@ -181,6 +181,23 @@ and a kind; the worktree paths, and the one each session uses, stay in
 the installation, which each session stores: a session is continued only on
 the device that started it, and is read-only everywhere else.
 
+Nobody removes a worktree by hand. A minute or two after the app starts, then
+every six hours, the session keeper lists the worktrees under
+`.minddy/worktrees/` of every linked repository (`minddy:code:worktrees:list`,
+by `<projectId>/<folder name>` ids, never paths) and asks
+`POST /api/code-sessions/worktrees` where each one's work stands, from the
+caller's own sessions that started in it and the issue it was made for. A
+worktree goes when every pull request of it is merged or closed, or its issue
+is closed, and no conversation started in it since; or when nobody used it
+for 30 days and none of its work is open
+([worktree-cleanup.ts](../lib/code-agent/worktree-cleanup.ts)). The main
+process checks again before each removal: one with uncommitted changes, new
+files included, or where a CLI of the app runs stays. Removing one keeps its
+branch and every commit, and the next message makes the worktree again.
+Account settings → Code shows the same list with the room each worktree takes
+on disk, runs the cleanup on demand and removes one at once, after a
+confirmation that says how many uncommitted changes go with it.
+
 The main process runs the sessions and the page records them. The page lists
 the running ones through `minddy:code:live` when it loads, and a recorder
 mounted with the app saves their events even when no conversation is open.
@@ -190,21 +207,78 @@ When the app starts, each session stored as working on this computer that the
 main process does not hold goes idle, and its open turn ends as `interrupted`.
 Quitting the app, signing out and selecting another server stop the CLIs.
 
-On an open pull request, "Start an agent" opens the assistant on a conversation
-in its worktree, whose first message asks the CLI to read the pull request and
-report before changing anything
-([pull-request-target.ts](../lib/code-agent/pull-request-target.ts)). With a
-linked issue the agent reads it through `minddy_get_pull_request`, which takes
-an issue; without one, through git and the forge's own command line tool. Like
-Build, it shows the person's agent already at work in that worktree instead of
-starting a second one.
+On an open pull request, "Start an agent" opens the assistant's composer on
+its worktree, filled with a first message that asks the CLI to read the pull
+request and report before changing anything
+([pull-request-target.ts](../lib/code-agent/pull-request-target.ts)); nothing
+starts until the person sends it. With a linked issue the agent reads it
+through `minddy_get_pull_request`, which takes an issue; without one, through
+git and the forge's own command line tool. Like Build, it shows the person's
+agent already at work in that worktree instead of a second composer. The
+worktree checks out the pull request's head from `origin`, so a head that is
+not there (deleted after a merge, or a pull request of the demo forge) stops
+with git's own message.
 
-Conversations started from an issue are listed in that issue's Code tab. The
-person's others, on a pull request or on a project alone, are listed in the
-assistant's Code mode, which the app also offers to an account without AI:
-it uses the person's own CLI. A browser shows the mode only with a conversation
-to read. `codeSessionHref` builds a conversation's link: the project board with
-`?issue=&session=` for an issue, `/home?session=` otherwise.
+A new conversation starts with the model and reasoning last used with its CLI
+on this computer (`minddy.code-agent.models`, next to the CLI preference),
+while the CLI still offers that model; otherwise with the CLI's default model
+at the standard reasoning level, never a lighter one. A pick of CLI or model,
+in a composer or in a conversation, applies at once to every composer of the
+app, in this window and the others
+([cli-preference.ts](../lib/code-agent/cli-preference.ts)).
+
+Pull requests are the agent's to open. "Create a pull request", shown once the
+conversation changed files and while it has no pull request, sends the CLI a
+fixed message
+([create-pull-request.ts](../lib/code-agent/create-pull-request.ts)): minddy
+neither pushes nor calls the forge. The conversation then follows the open pull
+request whose head is its branch. Both sides look for it, because either can be
+stored first: the session when it saves a new branch
+(`findPullRequestByHeadBranch`), and the webhook and the repository sweep when
+they store a pull request (`followPullRequests`). A conversation keeps the pull
+request it follows until that one is merged or closed.
+
+Every conversation opens in the assistant's Code mode. An issue's Code tab
+lists every member's conversations on that issue, over the composer that
+starts a new one; a click, a link or a start from that composer opens the
+conversation in the assistant. The conversations popover of Code mode lists
+all of the person's own, issue conversations included. Code mode opens on a
+composer, and the app also offers it to an account without AI: it uses the
+person's own CLI. A browser shows the mode only with a conversation to read.
+`codeSessionHref` builds a conversation's link: the project board with
+`?issue=&session=` for an issue, where the panel hands it to the assistant,
+`/home?session=` otherwise.
+
+The code composer offers the same "@" mentions as Numo's. A mention is stored
+as a link without a name, which the chat shows as a live pill; the main
+process hands the CLI the message with each mention named by what it points
+to and its id, which minddy's MCP tools take
+([cli-message.ts](../lib/code-agent/cli-message.ts)). A project without its
+repository folder on this computer shows the app's empty state with the
+action that chooses it, above a new conversation's composer and above an
+issue's conversations. ⌘⇧P opens the project picker of a new conversation in
+the assistant, as it does in the creation dialogs.
+
+Numo's launcher signals the code conversations of this computer as it does
+Numo's own, while the panel is closed: the beam while a turn runs, then a dot
+until the conversation shows, orange when the CLI waits on an answer; a click
+opens that conversation. With the panel open, the Chat and Code tabs carry the
+same beam and dot for the mode not shown. The recorder that hears every
+session reports each one's status
+([code-activity.ts](../lib/code-agent/code-activity.ts)), and a chat on
+screen marks its conversation seen.
+
+A message typed while the agent works goes into the running turn, which takes
+it at its next step: Claude Code reads it from its standard input, Codex gets
+it through `turn/steer`, OpenCode adds it to the run. A CLI that does not
+declare `steer` in its capabilities, as with an older desktop app, has its
+turn stopped and the message sent first once it has. The send button's menu
+offers the other way: the message waits in a queue above the composer, where
+it can be removed, and leaves when the turn before it ends; a failed turn
+holds the queue. The page keeps the queue in memory
+([message-queue.ts](../lib/code-agent/message-queue.ts)), and the recorder
+that hears every session sends it, so it leaves with the conversation closed;
+a reload drops it.
 
 The recorder that hears every session also asks for the native banners
 ([session-notifications.ts](../lib/code-agent/session-notifications.ts)): when
@@ -222,10 +296,33 @@ token still held is extended rather than replaced, because a grant has a single
 access token and replacing it would cut the sessions already running. The token
 reaches each CLI in the message that configures it, never as an argument, in
 the environment or in a file: `mcp_set_servers` on Claude Code's standard
-input, the `config` of `thread/start` and `thread/resume` for Codex, `POST /mcp`
-on OpenCode's local server. The person's own permission settings in each CLI
-apply to these tools. Without a token or a connection, the session still runs
-and the conversation says that minddy's tools are missing.
+input, the `config` of `thread/start` and `thread/resume` for Codex, and on
+OpenCode's local server `POST /mcp` (OpenCode 1) or
+`PUT /api/experimental/mcp/minddy` (OpenCode 2), held in that server's memory
+for the folder and never written to the person's configuration. The person's
+own permission settings in each CLI apply to these tools. Without a token or a
+connection, the session still runs and the conversation says that minddy's
+tools are missing.
+
+OpenCode runs as one `opencode serve` process on 127.0.0.1, shared by every
+OpenCode session of the app. OpenCode 2 replaced that server's API: its old
+routes now return the web interface, and the "v2 API" lives under `/api/`. When
+the server starts, the main process asks `GET /api/info`, which only OpenCode 2
+answers with its version, and picks a client for the server's lifetime:
+[opencode-protocol.ts](../lib/code-agent/opencode-protocol.ts) for OpenCode 1,
+[opencode-v2-protocol.ts](../lib/code-agent/opencode-v2-protocol.ts) and
+[opencode-v2-parser.ts](../lib/code-agent/opencode-v2-parser.ts) for OpenCode
+2. In the v2 API each call names its folder with `location[directory]`, the
+model and its variant belong to the session (`POST /api/session/{id}/model`,
+sent only when they change), questions are forms, and a single `/api/event`
+stream carries every folder's events. A server that has just started lists no
+model for a moment, so the model list is asked again until it fills. Two
+behaviors of OpenCode 2 shape the translation: a sub-agent runs in the
+background, so the turn stays open until the main session has answered with
+every sub-agent's result, and an MCP tool is called from a short script
+(`execute`), whose `tools.<server>.<tool>` call names the tool shown in the
+conversation. The recorded streams the tests replay are in
+`lib/code-agent/fixtures/opencode-v2/`.
 
 The values the bridge needs before the first render (version, caption
 controls, notification capabilities, window material) reach the preload in a

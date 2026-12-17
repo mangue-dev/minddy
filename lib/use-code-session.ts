@@ -5,6 +5,7 @@ import { queryOptions, useQuery, useQueryClient, type QueryClient } from "@tanst
 
 import { useAuthOptional } from "./auth-context";
 import type { CodeAgentCapabilities } from "./code-agent/capabilities";
+import { writeCodeModelPreference } from "./code-agent/cli-preference";
 import type { CodeAnswer, CodeStartFailure } from "./code-agent/desktop";
 import type { CodeEvent } from "./code-agent/events";
 import { isCodeSessionFresh } from "./code-agent/running-agents";
@@ -13,7 +14,7 @@ import type { CodeSession, CodeSessionDetail } from "./code-agent/sessions";
 import {
   codeActivity, lastCodeSeq, mergeCodeEvents, type CodeActivity,
 } from "./code-agent/session-state";
-import { useCodeBridge } from "./code-agent/use-code-desktop";
+import { rememberCodeCapabilities, useCodeBridge, useCodeCapabilities } from "./code-agent/use-code-desktop";
 import { codeWorkspaceRequest } from "./code-agent/workspace-request";
 import {
   appendCodeEventsApi, codeSessionQueryKey, fetchCodeSessionSince, updateCodeSessionApi,
@@ -94,16 +95,17 @@ function errorText(error: unknown): string {
 const STOPS_SENDING = new Set<CodeEvent["type"]>(["turn_started", "turn_finished", "error", "question", "approval"]);
 const NO_EVENTS: CodeEvent[] = [];
 const watchNothing = () => () => {};
+/** This computer's id per shell bridge, once it answered: a chat opened again knows at once whether it drives. */
+const knownDeviceIds = new WeakMap<object, string | null>();
 
 export function useCodeSession(sessionId: string): CodeSessionController {
   const userId = useAuthOptional()?.user?.id ?? null;
   const bridge = useCodeBridge();
   const client = useQueryClient();
   /** Undefined until the shell answers; null from a shell that cannot say. */
-  const [deviceId, setDeviceId] = useState<string | null | undefined>(undefined);
+  const [deviceId, setDeviceId] = useState<string | null | undefined>(() => (bridge ? knownDeviceIds.get(bridge) : undefined));
   const [held, setHeld] = useState<CodeSessionRecorder | null>(null);
   const [sending, setSending] = useState(false);
-  const [capabilities, setCapabilities] = useState<CodeAgentCapabilities | null>(null);
   const [startProblem, setStartProblem] = useState<CodeStartProblem | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
@@ -117,6 +119,7 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     if (!bridge) return;
     let current = true;
     void bridge.deviceId().then((id) => {
+      knownDeviceIds.set(bridge, id);
       if (current) setDeviceId(id);
     }, () => {
       if (current) setDeviceId(null);
@@ -129,7 +132,10 @@ export function useCodeSession(sessionId: string): CodeSessionController {
   const query = useQuery(codeSessionQuery(client, sessionId));
   const saved = query.data ?? null;
 
-  const recorder = held?.state().session.id === sessionId ? held : null;
+  // A recorder this page already runs (only this computer's sessions have
+  // one) shows its state from the first render, not an older saved copy.
+  const peeked = bridge ? codeRecordersFor(bridge).peek(sessionId) : null;
+  const recorder = held?.state().session.id === sessionId ? held : peeked;
   const recorded = useSyncExternalStore(recorder?.watch ?? watchNothing, () => recorder?.state() ?? null, () => null);
   const session = recorded?.session ?? saved?.session ?? null;
   const events = recorded?.events ?? saved?.events ?? NO_EVENTS;
@@ -158,6 +164,9 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     setHeld(opened);
     return () => {
       stopListening();
+      // The saved copy catches up, so the chat opened again starts from where this one was.
+      const { session: last, events: recorded } = opened.state();
+      client.setQueryData<CodeSessionDetail>(codeSessionQueryKey(sessionId), { session: last, events: recorded });
       release();
       setHeld(null);
     };
@@ -177,18 +186,7 @@ export function useCodeSession(sessionId: string): CodeSessionController {
   }, [live]);
 
   // The model list and labels, from the CLI on this computer when it has it.
-  const cli = session?.cli ?? null;
-  const projectId = session?.projectId ?? null;
-  useEffect(() => {
-    if (!bridge || !cli) return;
-    let current = true;
-    void bridge.capabilities(cli, projectId).then((declared) => {
-      if (current && declared) setCapabilities(declared);
-    }).catch(() => {});
-    return () => {
-      current = false;
-    };
-  }, [bridge, cli, projectId]);
+  const capabilities = useCodeCapabilities(session?.cli ?? null, session?.projectId ?? null);
 
   const followerLive = Boolean(session && (session.status === "running" || session.status === "waiting_input") &&
     isCodeSessionFresh(session, now));
@@ -219,7 +217,7 @@ export function useCodeSession(sessionId: string): CodeSessionController {
       return false;
     }
     setStartProblem(null);
-    setCapabilities(result.capabilities);
+    rememberCodeCapabilities(stored.cli, stored.projectId, result.capabilities);
     target.started();
     return true;
   }, [bridge, client, sessionId]);
@@ -260,6 +258,8 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     if (!recorder) return;
     recorder.preview({ model, effort });
     setStartProblem((problem) => (problem?.reason === "invalid_model" ? null : problem));
+    // The next conversation with this CLI starts on it.
+    writeCodeModelPreference(recorder.state().session.cli, { model, effort });
     await recorder.patch({ model, effort });
   }, [recorder]);
 

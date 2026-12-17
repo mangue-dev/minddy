@@ -955,8 +955,8 @@ export function IssueSidePanel({
       onStarted: startIssue,
     });
   };
-  // An open conversation takes the tab's height and scrolls by itself.
-  const codeFillsPanel = tab === "code" && codeSessions.view.kind !== "list";
+  // The Code tab takes the panel's height: its composer stays at the bottom.
+  const codeFillsPanel = tab === "code";
 
   // The git tutorial does the next step from where the project stands: with a
   // repository linked, the branch name that ties work to this issue; without
@@ -1042,7 +1042,7 @@ export function IssueSidePanel({
               )}
             </div>
             <div data-mobile-sheet-header-actions className="-mr-1.5 flex items-center gap-0.5">
-              {/* The Code tab carries its own. */}
+              {/* The Code tab has its composer instead. */}
               {codeSessions.canStart && tab !== "code" && (
                 <Button type="button" variant="outline" size="sm" className="mr-1" onClick={buildIssue}>
                   {tCode("build")}
@@ -1181,7 +1181,6 @@ export function IssueSidePanel({
                     projectId={issue.project_id}
                     issueId={issue.id}
                     branch={codeBranch}
-                    onBuild={buildIssue}
                     onBuildStarted={startIssue}
                   />
                 </TabsContent>

@@ -4,7 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { Folder01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
+import { EmptyScene } from "@/components/empty-scene";
 import { CODE_AGENT_CLI_LABELS, type CodeAgentCli } from "@/lib/code-agent/capabilities";
 import type { CodeStartFailure } from "@/lib/code-agent/desktop";
 import { useCodeRepo } from "@/lib/code-agent/use-code-desktop";
@@ -14,11 +16,52 @@ import { SETTINGS_SECTION_PARAM, SETTINGS_SECTIONS } from "@/lib/settings-sectio
 export const CODE_AGENTS_SETTINGS_HREF =
   `/settings?${new URLSearchParams({ tab: "preferences", [SETTINGS_SECTION_PARAM]: SETTINGS_SECTIONS.accountCodeAgents })}`;
 
+/** Picks the project's repository folder; true once one is chosen. */
+function useRepoFolderPicker(projectId: string, onFixed?: () => void) {
+  const tSettings = useTranslations("Settings");
+  const { choose } = useCodeRepo(projectId);
+  const [choosing, setChoosing] = useState(false);
+  const pick = async () => {
+    setChoosing(true);
+    try {
+      const choice = await choose();
+      if (choice?.status === "not_git") toast.error(tSettings("codeRepoNotGit"));
+      else if (choice?.status === "chosen") onFixed?.();
+    } finally {
+      setChoosing(false);
+    }
+  };
+  return { choosing, pick };
+}
+
+/**
+ * A project without its repository folder on this computer (MIN-1132): the
+ * app's empty state, with the one action that lets the agent start. Shown
+ * above a new conversation's composer, and above an issue's conversations.
+ */
+export function CodeRepoMissing({ projectId, onFixed, className }: {
+  projectId: string;
+  onFixed?: () => void;
+  className?: string;
+}) {
+  const t = useTranslations("CodeAgent");
+  const tSettings = useTranslations("Settings");
+  const { choosing, pick } = useRepoFolderPicker(projectId, onFixed);
+  return (
+    <EmptyScene size="compact" icon={Folder01Icon} title={t("repoMissingTitle")} className={className}>
+      <Button type="button" size="sm" disabled={choosing} onClick={() => void pick()}>
+        {tSettings("codeRepoChoose")}
+      </Button>
+    </EmptyScene>
+  );
+}
+
 /**
  * Why a code agent session cannot run here, and the one action that fixes
  * it (MIN-1132): a missing or signed-out CLI opens its settings, a project
- * without a repository folder on this computer offers to choose one. A CLI
- * or git error is shown in its own words.
+ * without a repository folder on this computer offers to choose one (a new
+ * conversation shows `CodeRepoMissing` instead). A CLI or git error is shown
+ * in its own words.
  */
 export function CodeStartProblem({
   reason,
@@ -36,20 +79,8 @@ export function CodeStartProblem({
 }) {
   const t = useTranslations("CodeAgent");
   const tSettings = useTranslations("Settings");
-  const { choose } = useCodeRepo(projectId);
-  const [choosing, setChoosing] = useState(false);
+  const { choosing, pick } = useRepoFolderPicker(projectId, onFixed);
   const name = CODE_AGENT_CLI_LABELS[cli];
-
-  const pickFolder = async () => {
-    setChoosing(true);
-    try {
-      const choice = await choose();
-      if (choice?.status === "not_git") toast.error(tSettings("codeRepoNotGit"));
-      else if (choice?.status === "chosen") onFixed?.();
-    } finally {
-      setChoosing(false);
-    }
-  };
 
   const text = {
     no_repo: t("repoMissing"),
@@ -63,7 +94,7 @@ export function CodeStartProblem({
   }[reason];
 
   const action = reason === "no_repo" ? (
-    <Button type="button" variant="outline" size="sm" disabled={choosing} onClick={() => void pickFolder()}>
+    <Button type="button" variant="outline" size="sm" disabled={choosing} onClick={() => void pick()}>
       {tSettings("codeRepoChoose")}
     </Button>
   ) : reason === "cli_missing" || reason === "signed_out" ? (

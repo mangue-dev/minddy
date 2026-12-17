@@ -4,6 +4,9 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 
+import { reportCodeStatus } from "@/lib/code-agent/code-activity";
+import { endsCodeTurn, queueCodeMessage, takeQueuedCodeMessage } from "@/lib/code-agent/message-queue";
+import { cleanUpCodeWorktrees, codeWorktreesQueryKey } from "@/lib/code-agent/use-code-worktrees";
 import { CodeSessionNotifier, type CodeNoticeText } from "@/lib/code-agent/session-notifications";
 import { fetchWorkingCodeSessions } from "@/lib/code-sessions-api";
 import { getDesktopBridge, type DesktopCodeBridge } from "@/lib/desktop/bridge";
@@ -13,14 +16,20 @@ import { codeRecordersFor, codeSessionQuery } from "@/lib/use-code-session";
 const RETRY_MS = 5_000;
 /** Time before the sessions a past run left working are looked up again. */
 const SETTLE_RETRY_MS = 60_000;
+/** The worktrees' cleanup: a while after the app starts, then every few hours. */
+const CLEANUP_FIRST_MS = 2 * 60_000;
+const CLEANUP_EVERY_MS = 6 * 60 * 60_000;
 
 /**
  * Keeps recording the code agent sessions this computer runs while no chat
  * shows them (MIN-1132): a conversation closed mid-turn, or every running one
  * after the page reloads. When the app starts, it also closes those a past
  * run left working. While the window does not have the focus, a native banner
- * says that a turn ended or that the CLI waits for an answer. Renders nothing;
- * mounted once, in the desktop app.
+ * says that a turn ended or that the CLI waits for an answer. Sends each
+ * queued message when the turn before it ends, and tells Numo's launcher
+ * where each session stands (`code-activity.ts`). Removes the worktrees whose
+ * work is over (`worktree-cleanup.ts`). Renders nothing; mounted once, in the
+ * desktop app.
  */
 export default function CodeSessionKeeper({ bridge, userId }: { bridge: DesktopCodeBridge; userId: string }) {
   const client = useQueryClient();
@@ -49,6 +58,38 @@ export default function CodeSessionKeeper({ bridge, userId }: { bridge: DesktopC
       notifier.dismissAll();
     };
   }, [bridge, userId]);
+
+  // A queued message leaves when the turn before it ends, the conversation on screen or not.
+  // Numo's launcher and the assistant's tabs follow where each session stands.
+  useEffect(() => codeRecordersFor(bridge).onEvents((session, events, status) => {
+    reportCodeStatus(session.id, status);
+    if (endsCodeTurn(events) !== "sent") return;
+    const next = takeQueuedCodeMessage(session.id);
+    if (!next) return;
+    void bridge.send({ sessionId: session.id, text: next.text, model: session.model, effort: session.effort })
+      .then((accepted) => {
+        // Not taken (the CLI stopped meanwhile): it waits at the head of the queue again.
+        if (!accepted) queueCodeMessage(session.id, next.text, { first: true });
+      }, () => queueCodeMessage(session.id, next.text, { first: true }));
+  }), [bridge]);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    let stopped = false;
+    const clean = async () => {
+      try {
+        if (await cleanUpCodeWorktrees(bridge) > 0) await client.invalidateQueries({ queryKey: codeWorktreesQueryKey });
+      } catch {
+        // The next round tries again.
+      }
+      if (!stopped) timer = setTimeout(() => void clean(), CLEANUP_EVERY_MS);
+    };
+    timer = setTimeout(() => void clean(), CLEANUP_FIRST_MS);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [bridge, client, userId]);
 
   useEffect(() => {
     const recorders = codeRecordersFor(bridge);

@@ -13,8 +13,13 @@ import {
   type CodeSession, type CodeSessionOrigin, type CodeSessionStatus, type CreateCodeSessionInput,
   type ListCodeSessionsQuery, type UpdateCodeSessionInput,
 } from "@/lib/code-agent/sessions";
+import type { CodeWorktreeWork, CodeWorktreeWorkQuery } from "@/lib/code-agent/worktree-cleanup";
 import { displayName } from "@/lib/display-name";
-import { findPullRequestsWithProjects, readPullRequestReferences } from "@/lib/server/agent/pull-requests";
+import { isClosedStatus, type IssueStatus } from "@/lib/issue-constants";
+import {
+  findPullRequestByHeadBranch, findPullRequestsWithProjects, liveHeadBranch, livePullRequestIds, projectsForRepo,
+  readPullRequestReferences, repoForProject, type PullRequestRow, type RepoRef,
+} from "@/lib/server/agent/pull-requests";
 import { fetchAuthUsersById, toNamed } from "@/lib/server/auth-users";
 import { fetchAvatarSeeds } from "@/lib/server/avatar-seeds";
 import { issueStore } from "@/lib/server/issue-store";
@@ -201,8 +206,8 @@ export async function createCodeSession(actorId: string,
 }
 
 /**
- * Sessions of an issue, with those of the pull requests linked to it; the
- * caller's own pull request and free sessions across projects; or the
+ * Sessions of an issue, with those of the pull requests linked to it; all
+ * the caller's own sessions across projects (the assistant's history); or the
  * caller's own sessions stored as working on one computer. Only sessions
  * whose project the caller can still read are returned.
  */
@@ -221,7 +226,7 @@ export async function listCodeSessions(actorId: string,
   } else if ("workingOn" in scope) {
     query = query.eq("user_id", actorId).eq("device_id", scope.workingOn).in("status", WORKING_STATUSES);
   } else {
-    query = query.eq("user_id", actorId).in("origin", ["pull_request", "free"]);
+    query = query.eq("user_id", actorId);
   }
   const { data, error } = await query.order("updated_at", { ascending: false }).limit(CODE_SESSION_LIST_LIMIT);
   if (error) throw new Error("Unable to list code sessions");
@@ -275,6 +280,94 @@ export async function listRunningCodeAgents(actorId: string,
       model: row.model, effort: row.effort, owner: owners.get(row.user_id)!,
     }];
   });
+}
+
+const LIVE_PULL_REQUEST_STATES = new Set(["draft", "open"]);
+
+/**
+ * Where the work of each worktree of the caller's computer stands, from the
+ * caller's own sessions that started in it and the issue it was made for: its
+ * pull requests (the sessions' own, and those linked to its issues) and its
+ * issues. An issue or session of a project the caller cannot read counts for
+ * nothing. Nothing sealed is read.
+ */
+export async function codeWorktreeWork(actorId: string,
+  worktrees: readonly CodeWorktreeWorkQuery[]): Promise<Record<string, CodeWorktreeWork>> {
+  const readable = await accessibleProjectIds(actorId, [...new Set(worktrees.map((worktree) => worktree.projectId))]);
+  const asked = worktrees.filter((worktree) => readable.has(worktree.projectId));
+  const result: Record<string, CodeWorktreeWork> = {};
+  for (const worktree of worktrees) result[worktree.id] = { verdict: "unknown", endedAt: null };
+  if (asked.length === 0) return result;
+  const client = service();
+
+  const sessionIds = [...new Set(asked.flatMap((worktree) => worktree.sessionIds))];
+  const sessions = new Map<string, Pick<CodeSessionRow, "project_id" | "issue_id" | "pull_request_id">>();
+  if (sessionIds.length > 0) {
+    const { data, error } = await client.from("code_sessions")
+      .select("id, project_id, issue_id, pull_request_id").in("id", sessionIds).eq("user_id", actorId);
+    if (error) throw new Error("Unable to read the worktrees' sessions");
+    for (const row of (data ?? []) as Array<Pick<CodeSessionRow, "id" | "project_id" | "issue_id" | "pull_request_id">>) {
+      sessions.set(row.id, row);
+    }
+  }
+  const ownSessions = (worktree: CodeWorktreeWorkQuery) => worktree.sessionIds
+    .flatMap((id) => sessions.get(id) ?? []).filter((row) => row.project_id === worktree.projectId);
+  const issuesOf = (worktree: CodeWorktreeWorkQuery) => [...new Set([
+    ...(worktree.issueId ? [worktree.issueId] : []),
+    ...ownSessions(worktree).flatMap((row) => row.issue_id ?? []),
+  ])];
+
+  const issueIds = [...new Set(asked.flatMap(issuesOf))];
+  const issues = new Map<string, { projectId: string; closed: boolean; updatedAt: string }>();
+  const issuePullRequests = new Map<string, string[]>();
+  if (issueIds.length > 0) {
+    const { data, error } = await issueStore(client, actorId).select("id, project_id, status, updated_at")
+      .in("id", issueIds);
+    if (error) throw new Error("Unable to read the worktrees' issues");
+    for (const row of (data ?? []) as Array<{ id: string; project_id: string; status: IssueStatus; updated_at: string }>) {
+      issues.set(row.id, { projectId: row.project_id, closed: isClosedStatus(row.status), updatedAt: row.updated_at });
+    }
+    const { data: links, error: linkError } = await client.from("pull_request_issues")
+      .select("pull_request_id, issue_id").in("issue_id", issueIds);
+    if (linkError) throw new Error("Unable to read the worktrees' pull requests");
+    for (const link of links ?? []) {
+      const held = issuePullRequests.get(link.issue_id as string);
+      if (held) held.push(link.pull_request_id as string);
+      else issuePullRequests.set(link.issue_id as string, [link.pull_request_id as string]);
+    }
+  }
+  const projectIssues = (worktree: CodeWorktreeWorkQuery) =>
+    issuesOf(worktree).filter((id) => issues.get(id)?.projectId === worktree.projectId);
+  const pullRequestsOf = (worktree: CodeWorktreeWorkQuery) => [...new Set([
+    ...ownSessions(worktree).flatMap((row) => row.pull_request_id ?? []),
+    ...projectIssues(worktree).flatMap((id) => issuePullRequests.get(id) ?? []),
+  ])];
+
+  const pullRequestIds = [...new Set(asked.flatMap(pullRequestsOf))];
+  const pullRequests = new Map<string, { live: boolean; endedAt: string }>();
+  if (pullRequestIds.length > 0) {
+    const { data, error } = await client.from("pull_requests")
+      .select("id, state, merged_at, updated_at").in("id", pullRequestIds);
+    if (error) throw new Error("Unable to read the worktrees' pull requests");
+    for (const row of (data ?? []) as Array<{ id: string; state: string; merged_at: string | null; updated_at: string }>) {
+      pullRequests.set(row.id, { live: LIVE_PULL_REQUEST_STATES.has(row.state), endedAt: row.merged_at ?? row.updated_at });
+    }
+  }
+
+  for (const worktree of asked) {
+    const pulls = pullRequestsOf(worktree).flatMap((id) => pullRequests.get(id) ?? []);
+    const ownIssues = projectIssues(worktree).map((id) => issues.get(id)!);
+    const ended = [
+      ...pulls.filter((pull) => !pull.live).map((pull) => pull.endedAt),
+      ...ownIssues.filter((issue) => issue.closed).map((issue) => issue.updatedAt),
+    ].sort();
+    const endedAt = ended.at(-1) ?? null;
+    if (pulls.some((pull) => pull.live)) result[worktree.id] = { verdict: "active", endedAt };
+    else if (pulls.length > 0) result[worktree.id] = { verdict: "finished", endedAt };
+    else if (ownIssues.some((issue) => !issue.closed)) result[worktree.id] = { verdict: "active", endedAt };
+    else if (ownIssues.length > 0) result[worktree.id] = { verdict: "finished", endedAt };
+  }
+  return result;
 }
 
 /**
@@ -347,11 +440,70 @@ export async function appendCodeEvents(row: Pick<CodeSessionRow, "id" | "project
 }
 
 /**
+ * The pull request a session moves to when its worktree is on `branch`. A
+ * session keeps a pull request that is still open: the one it started on, or
+ * the one its agent opened first. Best effort: the branch is saved either way.
+ */
+async function pullRequestOnBranch(row: Pick<CodeSessionRow, "project_id" | "pull_request_id">,
+  branch: string): Promise<string | null> {
+  try {
+    const held = row.pull_request_id;
+    if (held && (await livePullRequestIds([held])).has(held)) return null;
+    const repo = await repoForProject(row.project_id);
+    return repo ? await findPullRequestByHeadBranch(repo, branch) : null;
+  } catch {
+    console.error("[code-sessions] pull_request_lookup_failed");
+    return null;
+  }
+}
+
+/**
+ * Pull requests of a repository just written, newest first: each one goes to the sessions
+ * whose worktree is on its head branch, under the same rule as
+ * `pullRequestOnBranch`. An agent's pull request reaches minddy after or
+ * before the branch it switched to is saved, so both sides look. Best effort.
+ */
+export async function followPullRequests(repo: RepoRef,
+  pullRequests: readonly Pick<PullRequestRow, "id" | "state" | "head_branch" | "base_branch">[]): Promise<void> {
+  const byBranch = new Map<string, string>();
+  for (const pullRequest of pullRequests) {
+    const branch = liveHeadBranch(pullRequest);
+    if (branch && !byBranch.has(branch)) byBranch.set(branch, pullRequest.id);
+  }
+  if (byBranch.size === 0) return;
+  try {
+    const projectIds = (await projectsForRepo(repo.provider, repo.repoFullName)).map((project) => project.id);
+    if (projectIds.length === 0) return;
+    const client = service();
+    const { data, error } = await client.from("code_sessions")
+      .select("id, project_id, pull_request_id, branch")
+      .is("archived_at", null).in("project_id", projectIds).not("branch", "is", null)
+      .order("updated_at", { ascending: false }).limit(CODE_SESSION_LIST_LIMIT);
+    if (error) throw new Error("Unable to read the repository's code sessions");
+    const rows = (data ?? []) as unknown as Array<Pick<CodeSessionRow, "id" | "project_id" | "pull_request_id" | "branch">>;
+    const live = await livePullRequestIds(rows.flatMap((row) => row.pull_request_id ?? []));
+    for (const row of rows) {
+      const held = row.pull_request_id;
+      if (held && live.has(held)) continue;
+      const pullRequestId = byBranch.get((await decodeCodeSessionRow(row, null)).branch ?? "");
+      if (!pullRequestId) continue;
+      const update = client.from("code_sessions").update({ pull_request_id: pullRequestId }).eq("id", row.id);
+      const { error: updateError } = await (held ? update.eq("pull_request_id", held) : update.is("pull_request_id", null));
+      if (updateError) throw new Error("Unable to attach the pull request");
+    }
+  } catch {
+    console.error("[code-sessions] pull_request_follow_failed");
+  }
+}
+
+/**
  * Applies an owner's update. A heartbeat alone does not move `updated_at`,
  * so it is not broadcast, except the first one after a silence (a computer
- * that slept mid-turn): boards had stopped showing the agent.
+ * that slept mid-turn): boards had stopped showing the agent. A branch that
+ * has a pull request brings it along.
  */
-export async function updateCodeSession(row: Pick<CodeSessionRow, "id" | "project_id" | "heartbeat_at">,
+export async function updateCodeSession(
+  row: Pick<CodeSessionRow, "id" | "project_id" | "heartbeat_at" | "pull_request_id">,
   patch: UpdateCodeSessionInput): Promise<CodeSessionRow> {
   const now = new Date().toISOString();
   const silent = !row.heartbeat_at || Date.parse(now) - Date.parse(row.heartbeat_at) >= CODE_AGENT_FRESH_MS;
@@ -366,6 +518,8 @@ export async function updateCodeSession(row: Pick<CodeSessionRow, "id" | "projec
   if (patch.branch !== undefined) content.branch = patch.branch;
   if (patch.nativeSessionId !== undefined) content.native_session_id = patch.nativeSessionId;
   Object.assign(changes, await encodeCodeSessionFields(row.id, row.project_id, content));
+  const pullRequestId = patch.branch ? await pullRequestOnBranch(row, patch.branch) : null;
+  if (pullRequestId) changes.pull_request_id = pullRequestId;
   if (Object.keys(changes).length > 0 || (patch.heartbeat && silent)) changes.updated_at = now;
   if (patch.heartbeat) changes.heartbeat_at = now;
 

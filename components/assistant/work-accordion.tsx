@@ -45,7 +45,12 @@ export function WorkAccordion({
   // Chrono: live count (1 s tick) while active, otherwise fixed duration.
   const now = useNow({ updateInterval: active ? 1000 : undefined });
   const startMs = Date.parse(startedAt);
-  const safeStart = Number.isNaN(startMs) ? now.getTime() : startMs;
+  // The count never goes back: a start that moves later (a message echoed
+  // after it was shown) keeps the earliest one this turn had.
+  const [earliest, setEarliest] = useState(startMs);
+  if (!Number.isNaN(startMs) && !(earliest <= startMs)) setEarliest(startMs);
+  const known = Number.isNaN(earliest) ? startMs : Math.min(earliest, startMs);
+  const safeStart = Number.isNaN(known) ? now.getTime() : known;
   const ms = active
     ? Math.max(0, now.getTime() - safeStart)
     : Math.max(0, Date.parse(endedAt ?? startedAt) - safeStart);

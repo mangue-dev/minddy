@@ -2,12 +2,15 @@
 import { act, forwardRef, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "@/messages/en.json";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { AssistantMessage } from "@/lib/assistant-types";
 import type { CodeAgentCapabilities } from "@/lib/code-agent/capabilities";
 import type { CodeEvent } from "@/lib/code-agent/events";
+import { queuedCodeMessages, takeQueuedCodeMessage } from "@/lib/code-agent/message-queue";
+import type { CodePendingMessage } from "@/lib/code-agent/pending-message";
 import type { CodeSession } from "@/lib/code-agent/sessions";
 import { codeActivity } from "@/lib/code-agent/session-state";
 import type { CodeSessionController } from "@/lib/use-code-session";
@@ -22,9 +25,16 @@ const h = vi.hoisted(() => ({
 
 vi.mock("@/lib/use-code-session", () => ({ useCodeSession: () => h.controller }));
 vi.mock("@/lib/auth-context", () => ({ useAuthOptional: () => ({ user: { id: "owner" } }) }));
+vi.mock("@/lib/use-numo-mentionables", () => ({
+  useNumoMentionables: () => ({ mentionables: [], links: {}, scan: () => [], onMentionQuery: () => {} }),
+}));
 vi.mock("@/lib/code-agent/use-code-desktop", () => ({ useCodeRepo: () => ({ choose: vi.fn() }), useCodeBridge: () => null }));
 vi.mock("next/link", () => ({ default: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a> }));
 vi.mock("@/components/user-avatar", () => ({ UserAvatar: () => null }));
+vi.mock("@/components/project-orb", () => ({ ProjectOrb: () => null }));
+vi.mock("@/lib/projects-context", () => ({
+  useProjects: () => ({ projects: [{ id: "p1", name: "Website", key: "WEB", icon_url: null }] }),
+}));
 vi.mock("@/components/markdown", () => ({ Markdown: ({ children }: { children: ReactNode }) => <p>{children}</p> }));
 vi.mock("@/components/ai-elements/conversation", () => ({
   Conversation: ({ children }: { children: ReactNode }) => <div role="log">{children}</div>,
@@ -38,13 +48,20 @@ vi.mock("@/components/assistant/ask-user-card", () => ({
 }));
 vi.mock("@/components/assistant/chat-input", () => ({
   ChatInput: forwardRef(function ChatInput(
-    { placeholder, onAbort, isStreaming }: { placeholder: string; onAbort?: () => void; isStreaming?: boolean },
+    { placeholder, onAbort, onSend, isStreaming, alternateSends }: {
+      placeholder: string; onAbort?: () => void; onSend: (text: string) => void; isStreaming?: boolean;
+      alternateSends?: { key: string; label: string; onSend: (text: string) => void }[];
+    },
     _ref,
   ) {
     return (
       <div data-composer>
         <textarea aria-label={placeholder} />
         {isStreaming && onAbort ? <button type="button" onClick={onAbort}>Stop</button> : null}
+        <button type="button" onClick={() => onSend("Run the linter too")}>Send</button>
+        {isStreaming ? alternateSends?.map((option) => (
+          <button key={option.key} type="button" onClick={() => option.onSend("Then run the linter")}>{option.label}</button>
+        )) : null}
       </div>
     );
   }),
@@ -90,11 +107,15 @@ function controller(list: CodeEvent[], over: Partial<CodeSessionController> = {}
 let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 
-async function render() {
+async function render(issueIdentifier?: string, pendingMessage?: CodePendingMessage) {
   await act(async () => root.render(
-    <NextIntlClientProvider locale="en" timeZone="UTC" messages={messages} now={new Date("2026-12-17T10:01:00Z")}>
-      <TooltipProvider><CodeChat sessionId="s1" /></TooltipProvider>
-    </NextIntlClientProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <NextIntlClientProvider locale="en" timeZone="UTC" messages={messages} now={new Date("2026-12-17T10:01:00Z")}>
+        <TooltipProvider>
+          <CodeChat sessionId="s1" issueIdentifier={issueIdentifier} pendingMessage={pendingMessage} />
+        </TooltipProvider>
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
   ));
 }
 
@@ -113,12 +134,40 @@ beforeEach(() => {
   root = createRoot(host);
 });
 afterEach(async () => {
+  while (takeQueuedCodeMessage("s1"));
   await act(async () => root.unmount());
   host.remove();
   vi.unstubAllGlobals();
 });
 
 describe("CodeChat", () => {
+  const changedFiles = events(
+    { type: "user_message", text: "Fix the failing test" },
+    { type: "turn_started", turnId: "t1", model: null, effort: null },
+    { type: "turn_finished", turnId: "t1", reason: "done" },
+    { type: "file_changed", path: "lib/a.ts", change: "modified", additions: 3, deletions: 1 },
+  );
+
+  it("asks the agent for a pull request once it changed files", async () => {
+    h.controller = controller(changedFiles);
+    await render("MIN-42");
+    await act(async () => button("Create a pull request").click());
+    expect(h.send).toHaveBeenCalledOnce();
+    expect(h.send).toHaveBeenCalledWith(expect.stringContaining('"Fixes MIN-42"'));
+  });
+
+  it.each([
+    ["nothing changed", changedFiles.slice(0, 3), {}],
+    ["the agent works", changedFiles, { busy: true }],
+    ["the conversation has its pull request", changedFiles,
+      { session: { ...SESSION, pullRequestId: "pr1", pullRequestRef: "#12" } }],
+    ["the viewer only reads", changedFiles, { readOnly: "other_member" as const }],
+  ])("offers no pull request when %s", async (_case, list, over) => {
+    h.controller = controller(list, over);
+    await render();
+    expect(text()).not.toContain("Create a pull request");
+  });
+
   it("shows the CLI's work with readable lines, a command's output and the files the turn changed", async () => {
     h.controller = controller(events(
       { type: "user_message", text: "Fix the failing test" },
@@ -134,7 +183,7 @@ describe("CodeChat", () => {
     await render();
     expect(text()).toContain("Fixed the test.");
     expect(text()).toContain("Opus");
-    expect(text()).toContain("1 file changed");
+    expect(text()).toContain("Edited a.ts");
     await act(async () => button("Worked for").click());
     await act(async () => button("1 update").click());
     expect(text()).toContain("npm test failed");
@@ -221,11 +270,51 @@ describe("CodeChat", () => {
       busy: true,
     });
     await render();
-    expect(text()).toContain("Alex's agent");
     expect(text()).toContain("Only Alex can write in this conversation.");
     expect(host.querySelector("[data-composer]")).toBeNull();
-    expect(text()).toContain("Permissions: default");
-    expect(text()).toContain("min-42-tests");
+    // The project and the agent stay under it, fixed.
+    expect(text()).toContain("Website");
+    expect(button("Opus")).toHaveProperty("disabled", true);
+  });
+
+  it("shows a message as soon as it is sent, with the agent thinking, until the CLI echoes it", async () => {
+    const done = events(
+      { type: "user_message", text: "Fix the failing test" },
+      { type: "turn_started", turnId: "t1" },
+      { type: "text", messageId: "m1", text: "Fixed." },
+      { type: "turn_finished", turnId: "t1", reason: "done" },
+    );
+    let finish: (sent: boolean) => void = () => {};
+    h.send.mockReturnValueOnce(new Promise<boolean>((resolve) => { finish = resolve; }));
+    h.controller = controller(done);
+    await render();
+    await act(async () => button("Send").click());
+    expect(h.send).toHaveBeenCalledWith("Run the linter too");
+    expect(text()).toContain("Run the linter too");
+    expect(text()).toContain("Thinking");
+    expect(button("Stop")).toBeTruthy();
+
+    // The CLI echoes it: the conversation shows it once.
+    const echoed = [...done, ...events({ type: "user_message", text: "Run the linter too" }).map((event) => ({ ...event, seq: 4 }))];
+    h.controller = controller(echoed, { busy: true });
+    await act(async () => finish(true));
+    await render();
+    expect(text().split("Run the linter too")).toHaveLength(2);
+  });
+
+  it("opens a new conversation on the message it was started with", async () => {
+    h.controller = controller([]);
+    await render(undefined, { text: "Add a dark theme", at: "2026-12-17T10:00:30.000Z" });
+    expect(text()).toContain("Add a dark theme");
+    expect(text()).toContain("Thinking");
+  });
+
+  it("gives the message back when it could not be sent", async () => {
+    h.send.mockResolvedValueOnce(false);
+    h.controller = controller(events({ type: "user_message", text: "Go" }));
+    await render();
+    await act(async () => button("Send").click());
+    expect(text()).not.toContain("Run the linter too");
   });
 
   it("shows a CLI error in its own words", async () => {
@@ -236,5 +325,41 @@ describe("CodeChat", () => {
     ));
     await render();
     expect(host.querySelector("[role=alert]")?.textContent).toBe("Not logged in · Please run /login");
+  });
+
+  describe("a message typed while the agent works", () => {
+    const running = events(
+      { type: "user_message", text: "Fix the failing test" },
+      { type: "turn_started", turnId: "t1", model: null, effort: null },
+    );
+
+    it("joins the running turn when the CLI takes it", async () => {
+      h.controller = controller(running, { busy: true, capabilities: { ...CAPABILITIES, steer: true } });
+      await render();
+      await act(async () => button("Send").click());
+      expect(h.send).toHaveBeenCalledWith("Run the linter too");
+      expect(h.interrupt).not.toHaveBeenCalled();
+    });
+
+    it("stops the turn first when the CLI cannot take it, and goes first in the queue", async () => {
+      h.controller = controller(running, { busy: true });
+      await render();
+      await act(async () => button("Send when the agent is done").click());
+      await act(async () => button("Send").click());
+      expect(h.interrupt).toHaveBeenCalledOnce();
+      expect(h.send).not.toHaveBeenCalled();
+      expect(queuedCodeMessages("s1").map((message) => message.text)).toEqual(["Run the linter too", "Then run the linter"]);
+    });
+
+    it("waits for the end of the turn when asked, and can be taken back", async () => {
+      h.controller = controller(running, { busy: true, capabilities: { ...CAPABILITIES, steer: true } });
+      await render();
+      await act(async () => button("Send when the agent is done").click());
+      expect(h.send).not.toHaveBeenCalled();
+      expect(text()).toContain("Then run the linter");
+      await act(async () => (host.querySelector("[aria-label='Remove from queue']") as HTMLButtonElement).click());
+      expect(queuedCodeMessages("s1")).toHaveLength(0);
+      expect(text()).not.toContain("Then run the linter");
+    });
   });
 });

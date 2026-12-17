@@ -2,52 +2,92 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowRight01Icon, FileEditIcon } from "@hugeicons/core-free-icons";
-import { TOOL_ICON_CLASS, TOOL_LINE_CLASS } from "@/components/assistant/tool-call-display";
-import { DiffCounters, FilePathLabel, FileStatusIcon } from "@/components/pull-requests/pr-file-marks";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { ArrowDown01Icon, ArrowUp01Icon, DiffIcon } from "@hugeicons/core-free-icons";
+import { AppIcon } from "@/components/icon";
+import { DiffCounters, FilePathLabel } from "@/components/pull-requests/pr-file-marks";
 import type { CodeFileChange } from "@/lib/code-agent/to-assistant-messages";
-import type { FileStatus } from "@/lib/pr-file-tree";
+import { cn } from "@/lib/utils";
 
-const STATUS: Record<CodeFileChange["change"], FileStatus> = {
-  added: "added",
-  modified: "modified",
-  deleted: "removed",
-  renamed: "renamed",
-};
+/** Files listed before "View more". */
+const INITIAL_VISIBLE_FILES = 5;
+
+type ChangeKind = "created" | "deleted" | "edited";
+
+const SUMMARY_KEYS = { created: "filesCreated", deleted: "filesDeleted", edited: "filesEdited" } as const;
+const SINGLE_FILE_KEYS = { created: "fileCreated", deleted: "fileDeleted", edited: "fileEdited" } as const;
+
+function changeKind(changes: readonly CodeFileChange[]): ChangeKind {
+  if (changes.every((change) => change.change === "added")) return "created";
+  if (changes.every((change) => change.change === "deleted")) return "deleted";
+  return "edited";
+}
+
+function fileName(path: string): string {
+  return path.slice(path.lastIndexOf("/") + 1);
+}
+
+/** The lines of a change when the CLI reported them: an unknown count stays out rather than reading as zero. */
+function Counters({ change, className }: { change: { additions?: number; deletions?: number }; className?: string }) {
+  if (change.additions === undefined && change.deletions === undefined) return null;
+  return <DiffCounters additions={change.additions ?? 0} deletions={change.deletions ?? 0} hideEmpty className={className} />;
+}
 
 /**
- * The files a turn changed (MIN-1132), with the marks of a pull request's
- * file list: what happened to each file, its path and its lines. Counts the
- * CLI did not report stay out rather than read as zero.
+ * The files an exchange changed (MIN-1132), as the card minddy's first agent
+ * ended a turn with: what happened and the lines in all, then the files with
+ * their own lines, five at first.
  */
 export function CodeFileChanges({ changes }: { changes: readonly CodeFileChange[] }) {
   const t = useTranslations("CodeAgent");
-  const [open, setOpen] = useState(changes.length <= 6);
+  const [expanded, setExpanded] = useState(false);
   if (changes.length === 0) return null;
+
+  const kind = changeKind(changes);
+  const counted = changes.some((change) => change.additions !== undefined || change.deletions !== undefined);
+  const totals = counted ? {
+    additions: changes.reduce((sum, change) => sum + (change.additions ?? 0), 0),
+    deletions: changes.reduce((sum, change) => sum + (change.deletions ?? 0), 0),
+  } : {};
+  const summary = changes.length === 1
+    ? t(SINGLE_FILE_KEYS[kind], { file: fileName(changes[0].path) })
+    : t(SUMMARY_KEYS[kind], { count: changes.length });
+  const visible = changes.length === 1 ? [] : expanded ? changes : changes.slice(0, INITIAL_VISIBLE_FILES);
+  const hidden = changes.length - INITIAL_VISIBLE_FILES;
+
   return (
-    <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger
-        className={`${TOOL_LINE_CLASS} group w-fit max-w-full text-left text-muted-foreground outline-hidden transition-colors hover:text-foreground`}
-      >
-        <HugeiconsIcon icon={FileEditIcon} className={TOOL_ICON_CLASS} />
-        <span>{t("filesChanged", { count: changes.length })}</span>
-        <HugeiconsIcon icon={ArrowRight01Icon} className="size-3.5 shrink-0 transition-transform group-data-[state=open]:rotate-90" />
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <ul className="ml-6 flex flex-col gap-1 pt-1">
-          {changes.map((change) => (
-            <li key={change.path} className="flex min-w-0 items-center gap-2">
-              <FileStatusIcon status={STATUS[change.change]} />
-              <FilePathLabel path={change.path} />
-              {change.additions !== undefined || change.deletions !== undefined ? (
-                <DiffCounters additions={change.additions ?? 0} deletions={change.deletions ?? 0} hideEmpty />
-              ) : null}
+    <div className="overflow-hidden rounded-lg border border-border bg-card">
+      <div className={cn("flex min-w-0 items-center gap-3 px-3 py-2.5", visible.length > 0 && "border-b border-border")}>
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent/50">
+          <AppIcon icon={DiffIcon} className="size-5 text-muted-foreground" aria-hidden />
+        </div>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-medium text-foreground">{summary}</p>
+          <Counters change={totals} className="mt-0.5 text-sm" />
+        </div>
+      </div>
+
+      {visible.length > 0 ? (
+        <ul>
+          {visible.map((change) => (
+            <li key={change.path} className="flex w-full min-w-0 items-center gap-2 bg-background px-3 py-2.5">
+              <FilePathLabel path={change.path} className="text-sm" />
+              <Counters change={change} className="text-sm" />
             </li>
           ))}
         </ul>
-      </CollapsibleContent>
-    </Collapsible>
+      ) : null}
+
+      {hidden > 0 ? (
+        <button
+          type="button"
+          onClick={() => setExpanded((open) => !open)}
+          aria-expanded={expanded}
+          className="flex w-full items-center justify-between border-t border-border px-3 py-2.5 text-left text-sm font-medium text-foreground outline-hidden transition-colors hover:bg-muted focus-visible:bg-muted"
+        >
+          <span>{t(expanded ? "filesHide" : "filesShowMore", { count: hidden })}</span>
+          <AppIcon icon={expanded ? ArrowUp01Icon : ArrowDown01Icon} className="size-4 shrink-0" aria-hidden />
+        </button>
+      ) : null}
+    </div>
   );
 }

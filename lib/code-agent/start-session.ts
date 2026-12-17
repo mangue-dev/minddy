@@ -1,9 +1,9 @@
 import { createCodeSessionApi, deleteCodeSessionApi } from "@/lib/code-sessions-api";
 import type { DesktopCodeBridge } from "@/lib/desktop/bridge";
-import { writeCodeCliPreference } from "./cli-preference";
+import { writeCodeCliPreference, writeCodeModelPreference } from "./cli-preference";
 import type { CodeAgentCli } from "./capabilities";
 import type { CodeStartFailure } from "./desktop";
-import type { CodeSessionOrigin } from "./sessions";
+import type { CodeSession, CodeSessionOrigin } from "./sessions";
 import { codeWorkspaceRequest } from "./workspace-request";
 
 const TITLE_MAX = 200;
@@ -32,7 +32,7 @@ export interface CodeSessionStart {
 }
 
 export type CodeSessionStartResult =
-  | { ok: true; sessionId: string }
+  | { ok: true; sessionId: string; session: CodeSession }
   | { ok: false; reason: CodeStartFailure; message?: string };
 
 /**
@@ -68,7 +68,8 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
     if (!result.ok) return fail(result.reason, result.message);
     if (!(await bridge.send({ sessionId: session.id, text: message, model, effort }))) return fail("failed");
     writeCodeCliPreference(cli);
-    return { ok: true, sessionId: session.id };
+    writeCodeModelPreference(cli, { model, effort });
+    return { ok: true, sessionId: session.id, session };
   } catch (error) {
     return fail("failed", error instanceof Error ? error.message : String(error));
   }

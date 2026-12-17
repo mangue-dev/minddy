@@ -112,7 +112,7 @@ import { CodeSessionManager } from "./code-agent/session-manager";
 import { detectCodeClis } from "./code-agent/detect";
 import { openCodeCliLogin } from "./code-agent/login";
 import {
-  codeDeviceId, codeRepoPath, codeRepoState, codeWorktreeStore, forgetCodeRepo, linkCodeRepo,
+  codeDeviceId, codeRepoPath, codeRepoProjects, codeRepoState, codeWorktreeStore, forgetCodeRepo, linkCodeRepo,
 } from "./code-agent/repo-store";
 import { CodeWorktrees } from "./code-agent/worktree";
 import { CodeMcpAccess } from "./code-agent/mcp-session";
@@ -1224,12 +1224,15 @@ async function stopBeforeQuit(): Promise<void> {
  */
 const codeWorktrees = new CodeWorktrees({
   repository: (projectId) => codeRepoPath(app.getPath("userData"), projectId),
+  projects: () => codeRepoProjects(app.getPath("userData")),
   git: runGit,
   store: {
     worktree: (...args) => codeWorktreeStore(app.getPath("userData")).worktree(...args),
     setWorktree: (...args) => codeWorktreeStore(app.getPath("userData")).setWorktree(...args),
     sessionWorktree: (...args) => codeWorktreeStore(app.getPath("userData")).sessionWorktree(...args),
     setSessionWorktree: (...args) => codeWorktreeStore(app.getPath("userData")).setSessionWorktree(...args),
+    projectWorktrees: (...args) => codeWorktreeStore(app.getPath("userData")).projectWorktrees(...args),
+    sessionsOf: (...args) => codeWorktreeStore(app.getPath("userData")).sessionsOf(...args),
   },
 });
 /** The server each session was started from: another server's page never reads its events. */
@@ -1314,9 +1317,11 @@ function registerIpc(): void {
         linkRepo: (projectId, picked) => linkCodeRepo(app.getPath("userData"), projectId, picked),
         forgetRepo: (projectId) => forgetCodeRepo(app.getPath("userData"), projectId),
         sessions: codeSessions,
-        worktree: (sessionId) => codeWorktrees.state(sessionId),
-        removeWorktree: (sessionId, force) =>
-          codeWorktrees.remove(sessionId, force, (cwd) => codeSessions.release(cwd)),
+        worktrees: (size) => codeWorktrees.list({ size, inUse: (cwd) => codeSessions.inUse(cwd) }),
+        removeWorktrees: (input) => codeWorktrees.removeMany(input, {
+          release: (cwd) => codeSessions.release(cwd),
+          inUse: (cwd) => codeSessions.inUse(cwd),
+        }),
       }),
       ...updateHandlers<ShellIpcEvent>({
         checkForUpdates: checkForUpdatesManually,

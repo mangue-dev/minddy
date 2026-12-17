@@ -1,0 +1,9 @@
+{"fixture": "opencode-v2/variant-unavailable", "cli": "opencode", "version": "2.6.1", "root": "ses_d7b4e53dbffe5kriYvgL6VjXEs", "cwd": "/workspace/opencode-v2-mcp"}
+{"id": "evt_284b2448400216FEMb8Lc2GJxm", "created": 1797522605188, "type": "session.inbox.enqueued", "location": {"directory": "/workspace/opencode-v2-mcp"}, "data": {"inboxID": "msg_284b24484001kNrVHQpjoI7bU7", "sessionID": "ses_d7b4e53dbffe5kriYvgL6VjXEs", "item": {"type": "user", "payload": {"text": "Say hi."}, "delivery": "steer"}}}
+{"id": "evt_284b24486001BHpnOBY4cjkfkx", "created": 1797522605190, "type": "session.execution.started", "data": {"sessionID": "ses_d7b4e53dbffe5kriYvgL6VjXEs"}}
+{"id": "evt_284b24489001NTs89fp6CiKGad", "created": 1797522605193, "type": "session.inbox.delivered", "location": {"directory": "/workspace/opencode-v2-mcp"}, "data": {"sessionID": "ses_d7b4e53dbffe5kriYvgL6VjXEs", "inboxID": "msg_284b24484001kNrVHQpjoI7bU7"}}
+{"id": "evt_284b2448b001iz2na0CY3hq8sP", "created": 1797522605195, "type": "session.execution.failed", "data": {"sessionID": "ses_d7b4e53dbffe5kriYvgL6VjXEs", "error": {"type": "provider.no-route", "message": "Variant unavailable for opencode/deepseek-v4.1-flash-free: bogus"}}}
+{"id": "evt_284b2d8a0001Q0jTdiuzU41FId", "created": 1797522643104, "type": "mcp.status.changed", "location": {"directory": "/workspace/opencode-v2"}, "data": {"server": "minddy"}}
+{"id": "evt_284b2d8ab0014lxIvuEqGbzK0u", "created": 1797522643115, "type": "mcp.status.changed", "location": {"directory": "/workspace/opencode-v2"}, "data": {"server": "minddy"}}
+{"id": "evt_284b32d60001Wo1d3UWbNyqu7R", "created": 1797522664800, "type": "mcp.status.changed", "location": {"directory": "/workspace/opencode-v2"}, "data": {"server": "minddy"}}
+{"id": "evt_284b32d69001fEXOx8Bi5rJtMT", "created": 1797522664809, "type": "mcp.status.changed", "location": {"directory": "/workspace/opencode-v2"}, "data": {"server": "minddy"}}

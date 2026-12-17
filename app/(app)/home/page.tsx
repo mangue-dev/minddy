@@ -19,7 +19,10 @@ import { mediaSettled } from "@/lib/media-settled";
 import { markPageContentShown } from "@/lib/mobile/launch-cover";
 import { cn } from "@/lib/utils";
 import { AppContentHeader } from "@/components/app-content-header";
-import { AssistantShell, type AssistantShellHandle } from "@/components/assistant/assistant-shell";
+import dynamic from "next/dynamic";
+import { AssistantModeTabs, AssistantShell, type AssistantShellHandle } from "@/components/assistant/assistant-shell";
+import { RowsSkeleton } from "@/components/loading-skeletons";
+import { useMyCodeSessions } from "@/lib/use-my-code-sessions";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { HomeNumoBrief } from "@/components/home/home-numo-brief";
@@ -30,6 +33,11 @@ import { HomeCodeSessionLink } from "@/components/home/home-code-session-link";
 import { HomeWithoutAi, useHomeWithoutAiLoading } from "@/components/home/home-without-ai";
 import { DesktopInstallBanner } from "@/components/home/desktop-install-banner";
 import { MobileInstallHint } from "@/components/home/mobile-install-hint";
+
+// Its chat reads the code agent's event format: loaded once Code is chosen.
+const CodeSessionsPane = dynamic(() => import("@/components/code-agent/code-sessions-pane"), {
+  loading: () => <RowsSkeleton rows={3} leading="avatar-sm" secondLine className="gap-3 px-4" />,
+});
 
 type AuthMeta = { display_name?: string; full_name?: string; name?: string };
 
@@ -168,6 +176,13 @@ function HomeConversation() {
   const { state: chat, isBusy } = useAssistantChatContext();
   // Already on a blank conversation: starting another would change nothing.
   const blankConversation = !chat.conversationId && chat.messages.length === 0 && !isBusy;
+  // Code mode (MIN-1132), in the desktop app: a code conversation starts and
+  // goes on here, in Home's own shell, as Numo's does.
+  const code = useMyCodeSessions({ open: true });
+  const { setView: setCodeView } = code;
+  const [codeChosen, setCodeChosen] = useState(false);
+  const codeActive = codeChosen && code.canStart;
+  const blankCode = code.view.kind === "new" && !code.view.pullRequest;
   const aiAvailability = useAiSurfaceAvailability("assistant");
   const aiUnavailable = !aiAvailability.loading && !aiAvailability.available;
   // Without AI, Home lists what minddy knows without a model (MIN-1168), and
@@ -204,14 +219,17 @@ function HomeConversation() {
         <HomeCodeSessionLink />
       </Suspense>
       <AppContentHeader contentClassName="justify-end gap-2">
-        {aiUnavailable || blankConversation ? null : (
+        {code.canStart ? (
+          <AssistantModeTabs codeActive={codeActive} onCodeActiveChange={setCodeChosen} className="absolute left-1/2 -translate-x-1/2" />
+        ) : null}
+        {(codeActive ? blankCode : aiUnavailable || blankConversation) ? null : (
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
               variant="ghost"
               size="icon-sm"
               aria-label={t("newConversation")}
-              onClick={() => shellRef.current?.newConversation()}
+              onClick={() => (codeActive ? setCodeView({ kind: "new" }) : shellRef.current?.newConversation())}
             >
               <HugeiconsIcon icon={Add01Icon} className="size-4" />
             </Button>
@@ -234,6 +252,13 @@ function HomeConversation() {
           startFresh
           displayMode="expanded"
           visible={!panelOpen}
+          code={codeActive ? {
+            active: true,
+            onActiveChange: setCodeChosen,
+            history: null,
+            onNew: () => setCodeView({ kind: "new" }),
+            pane: <CodeSessionsPane state={code} projectId={null} />,
+          } : null}
           intro={
             <div
               ref={introRef}

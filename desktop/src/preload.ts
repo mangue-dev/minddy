@@ -98,8 +98,8 @@ const bridge: DesktopBridge = {
     live: () => ipc.invoke("minddy:code:live"),
     attach: (sessionId, afterSeq) => ipc.invoke("minddy:code:attach", { sessionId, afterSeq }),
     close: (sessionId) => ipc.invoke("minddy:code:close", sessionId),
-    worktree: (sessionId) => ipc.invoke("minddy:code:worktree:get", sessionId),
-    removeWorktree: (sessionId, force) => ipc.invoke("minddy:code:worktree:remove", { sessionId, force }),
+    worktrees: (options) => ipc.invoke("minddy:code:worktrees:list", { size: options?.size === true }),
+    removeWorktrees: (input) => ipc.invoke("minddy:code:worktrees:remove", input),
     onEvent: (handler) => ipc.subscribe("minddy:code:event", handler),
   },
 };

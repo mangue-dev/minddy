@@ -3,6 +3,7 @@
 import { fetchClientRead } from "./client-read";
 import type { CodeEvent } from "./code-agent/events";
 import type { RunningCodeAgent } from "./code-agent/running-agents";
+import type { CodeWorktreeWork, CodeWorktreeWorkQuery } from "./code-agent/worktree-cleanup";
 import type {
   CodeSession, CodeSessionDetail, CodeSessionPage, CreateCodeSessionInput, UpdateCodeSessionInput,
 } from "./code-agent/sessions";
@@ -96,4 +97,13 @@ export async function deleteCodeSessionApi(id: string): Promise<void> {
 export async function appendCodeEventsApi(id: string, events: CodeEvent[]): Promise<number> {
   return (await parseJson<{ added: number }>(
     await send(`${sessionPath(id)}/events`, "POST", { events }))).added;
+}
+
+/** Where the work of the worktrees on this computer stands, by worktree id. */
+export async function fetchCodeWorktreeWork(
+  worktrees: readonly CodeWorktreeWorkQuery[],
+): Promise<Record<string, CodeWorktreeWork>> {
+  if (worktrees.length === 0) return {};
+  return (await parseJson<{ work: Record<string, CodeWorktreeWork> }>(
+    await send("/api/code-sessions/worktrees", "POST", { worktrees }))).work;
 }

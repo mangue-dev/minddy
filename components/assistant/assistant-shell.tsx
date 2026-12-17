@@ -23,13 +23,21 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { NumoIcon } from "@/components/numo-icon";
 import { useTypeaheadTarget } from "@/lib/keyboard/typeahead";
 import { SecondarySidebar } from "@/components/secondary-sidebar";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Conversation,
   ConversationContent,
   ConversationScrollButton,
 } from "@/components/ai-elements/conversation";
-import { useAssistantChatContext } from "@/lib/assistant-chat-context";
+import {
+  useAssistantBusy,
+  useAssistantChatContext,
+  useAssistantUnreadAwaitsAnswer,
+  useAssistantUnreadResponseConversationId,
+} from "@/lib/assistant-chat-context";
+import { useCodeActivitySignals } from "@/lib/code-agent/code-activity";
+import { AgentBeam } from "@/components/agent-beam";
+import { LauncherUnreadDot } from "@/components/assistant/numo-launcher-icon";
 import { useOptionalAssistantPanelActions } from "@/lib/assistant-panel-context";
 import {
   type ChatInputContextAttachments,
@@ -210,8 +218,11 @@ export interface AssistantCodeMode {
   active: boolean;
   /** Null when only Code is available: the account has no AI for Numo. */
   onActiveChange: ((active: boolean) => void) | null;
-  /** Null when the list is already on screen, or empty for this viewer. */
-  onShowList: (() => void) | null;
+  /**
+   * The code conversations, in the header's conversations popover; `close`
+   * closes it once one is opened. Null when this viewer has none to list.
+   */
+  history: ((close: () => void) => ReactNode) | null;
   /** Null where no conversation can start: outside the desktop app. */
   onNew: (() => void) | null;
   pane: ReactNode;
@@ -263,7 +274,6 @@ export const AssistantShell = forwardRef<
   const tc = useTranslations("Common");
   const tToolCall = useTranslations("ToolCall");
   const tSeed = useTranslations("Seed");
-  const tCode = useTranslations("CodeAgent");
   const codeActive = code?.active === true;
   const aiAvailability = useAiSurfaceAvailability("assistant");
 
@@ -839,25 +849,6 @@ export const AssistantShell = forwardRef<
       data-mobile-sheet-header
       className="flex shrink-0 items-center gap-1 px-4 py-4"
     >
-      {codeActive ? (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t("conversations")}
-              data-mobile-sheet-lead
-              disabled={!code.onShowList}
-              onClick={() => code.onShowList?.()}
-            >
-              <HugeiconsIcon icon={Clock01Icon} className="h-4 w-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" sideOffset={6}>
-            {t("conversations")}
-          </TooltipContent>
-        </Tooltip>
-      ) : (
       <ResponsivePopover open={historyOpen} onOpenChange={setHistoryOpen}>
         <Tooltip>
           <TooltipTrigger asChild>
@@ -867,6 +858,7 @@ export const AssistantShell = forwardRef<
                 size="icon-sm"
                 aria-label={t("conversations")}
                 data-mobile-sheet-lead
+                disabled={codeActive && !code.history}
               >
                 <HugeiconsIcon icon={Clock01Icon} className="h-4 w-4" />
               </Button>
@@ -882,30 +874,37 @@ export const AssistantShell = forwardRef<
           align="start"
           sideOffset={6}
           container={historyContainer}
-          className="flex max-h-[360px] w-72 flex-col gap-0 overflow-hidden p-0"
+          className={cn("flex max-h-[360px] flex-col gap-0 overflow-hidden p-0", codeActive ? "w-80" : "w-72")}
         >
-          <div data-sheet-search className="flex h-11 shrink-0 items-center border-b border-border px-3">
-            <SidebarFilterField {...sidebarFilter} />
-          </div>
-          <div className="scrollbar-quiet min-h-0 flex-1 overflow-y-auto p-1.5 app-mobile:p-0">
-            <ConversationList
-              activeConversationId={state.conversationId}
-              onSelect={(id, convProjectId) => {
-                handleSelectConversation(id, convProjectId);
-                setHistoryOpen(false);
-              }}
-              onNew={() => {
-                handleNewConversation();
-                setHistoryOpen(false);
-              }}
-              refreshKey={refreshKey}
-              query={historyQuery}
-              onVisibleCountChange={setVisibleConversationCount}
-            />
-          </div>
+          {codeActive ? (
+            <div className="scrollbar-quiet min-h-0 flex-1 overflow-y-auto p-1.5 app-mobile:p-0">
+              {code.history?.(() => setHistoryOpen(false))}
+            </div>
+          ) : (
+            <>
+              <div data-sheet-search className="flex h-11 shrink-0 items-center border-b border-border px-3">
+                <SidebarFilterField {...sidebarFilter} />
+              </div>
+              <div className="scrollbar-quiet min-h-0 flex-1 overflow-y-auto p-1.5 app-mobile:p-0">
+                <ConversationList
+                  activeConversationId={state.conversationId}
+                  onSelect={(id, convProjectId) => {
+                    handleSelectConversation(id, convProjectId);
+                    setHistoryOpen(false);
+                  }}
+                  onNew={() => {
+                    handleNewConversation();
+                    setHistoryOpen(false);
+                  }}
+                  refreshKey={refreshKey}
+                  query={historyQuery}
+                  onVisibleCountChange={setVisibleConversationCount}
+                />
+              </div>
+            </>
+          )}
         </ResponsivePopoverContent>
       </ResponsivePopover>
-      )}
 
       {/* Compact ⇄ expanded toggle — desktop only (mobile is full-bleed). */}
       {onToggleDisplayMode && (
@@ -938,13 +937,7 @@ export const AssistantShell = forwardRef<
  other, it is displayed (and turned off) as a pill in the composer. */}
 
       {code?.onActiveChange ? (
-        <SegmentedControl
-          ariaLabel={tCode("modeLabel")}
-          className="mx-auto w-36"
-          options={[{ value: "chat", label: tCode("modeChat") }, { value: "code", label: tCode("tab") }]}
-          value={codeActive ? "code" : "chat"}
-          onChange={(mode) => code.onActiveChange?.(mode === "code")}
-        />
+        <AssistantModeTabs codeActive={codeActive} onCodeActiveChange={code.onActiveChange} className="mx-auto min-w-0" />
       ) : null}
 
       <Tooltip>
@@ -1447,4 +1440,70 @@ export const AssistantShell = forwardRef<
 function isTextEntry(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return target.isContentEditable || target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement;
+}
+
+/**
+ * The assistant's Chat and Code tabs (MIN-1132), in its header and in Home's.
+ * The mode not shown signals its own conversations there.
+ */
+export function AssistantModeTabs({ codeActive, onCodeActiveChange, className }: {
+  codeActive: boolean;
+  onCodeActiveChange: (active: boolean) => void;
+  className?: string;
+}) {
+  const tCode = useTranslations("CodeAgent");
+  const chatBusy = useAssistantBusy();
+  const chatUnreadId = useAssistantUnreadResponseConversationId();
+  const chatAwaitsAnswer = useAssistantUnreadAwaitsAnswer();
+  const codeSignals = useCodeActivitySignals();
+  return (
+    <Tabs
+      value={codeActive ? "code" : "chat"}
+      onValueChange={(mode) => onCodeActiveChange(mode === "code")}
+      className={className}
+    >
+      <TabsList variant="line" aria-label={tCode("modeLabel")}>
+        {/* The other mode's conversations signal there: the beam while one
+            works, a dot once one ended unseen. */}
+        <ModeTab value="chat" label={tCode("modeChat")} watched={!codeActive}
+          busy={chatBusy} unread={!!chatUnreadId} question={chatAwaitsAnswer} />
+        <ModeTab value="code" label={tCode("tab")} watched={codeActive}
+          busy={codeSignals.busy} unread={!!codeSignals.unreadSessionId} question={codeSignals.awaitsAnswer} />
+      </TabsList>
+    </Tabs>
+  );
+}
+
+/**
+ * A Chat or Code tab of the assistant's header (MIN-1132). On the tab not
+ * shown, the beam says one of its conversations works, then a dot that one
+ * ended unseen, orange when it waits on the person.
+ */
+function ModeTab({ value, label, watched, busy, unread, question }: {
+  value: "chat" | "code";
+  label: string;
+  /** This mode is the one on screen. */
+  watched: boolean;
+  busy: boolean;
+  unread: boolean;
+  question: boolean;
+}) {
+  const t = useTranslations("Assistant");
+  const beam = busy && !watched;
+  const dot = unread && !beam && !watched;
+  // The beam runs around the label, inside the tab: a box around the tab
+  // itself would take its width and the measure of the active tab's line.
+  return (
+    <TabsTrigger value={value} className="px-2">
+      <AgentBeam active={beam} size="sm" keepMounted className="flex items-center gap-1.5 rounded-md px-2 py-1">
+        {label}
+        {dot ? (
+          <>
+            <LauncherUnreadDot question={question} className="static size-1.5 ring-0" />
+            <span className="sr-only">{t(question ? "unreadQuestion" : "unreadConversation")}</span>
+          </>
+        ) : null}
+      </AgentBeam>
+    </TabsTrigger>
+  );
 }
