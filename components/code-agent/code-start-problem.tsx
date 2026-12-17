@@ -18,7 +18,7 @@ export const CODE_AGENTS_SETTINGS_HREF =
  * Why a code agent session cannot run here, and the one action that fixes
  * it (MIN-1132): a missing or signed-out CLI opens its settings, a project
  * without a repository folder on this computer offers to choose one. A CLI
- * error is shown in the CLI's own words.
+ * or git error is shown in its own words.
  */
 export function CodeStartProblem({
   reason,
@@ -54,6 +54,8 @@ export function CodeStartProblem({
     unsupported: t("cliUnsupported", { cli: name }),
     invalid_model: t("modelUnavailable", { cli: name }),
     failed: t("startFailed", { cli: name }),
+    worktree_failed: t("worktreeFailed"),
+    fork: t("worktreeFork"),
   }[reason];
 
   const action = reason === "no_repo" ? (
@@ -72,7 +74,7 @@ export function CodeStartProblem({
         <span>{text}</span>
         {action}
       </div>
-      {message && reason === "failed" ? (
+      {message && (reason === "failed" || reason === "worktree_failed") ? (
         <pre className="content-selectable max-h-40 overflow-auto font-mono text-xs whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">
           {message}
         </pre>

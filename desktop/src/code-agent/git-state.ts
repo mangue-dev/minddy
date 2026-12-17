@@ -9,6 +9,15 @@ import { runTool } from "../local-toolchain";
 
 const GIT_TIMEOUT_MS = 10_000;
 
+/** Time a worktree's git command gets; a fetch over a slow network is the longest. */
+const WORKTREE_GIT_TIMEOUT_MS = 120_000;
+
+/** Runs one git command for the worktrees, without a shell. */
+export async function runGit(args: string[], cwd: string): Promise<{ ok: boolean; stdout: string; output: string }> {
+  const result = await runTool(["git", ...args], { cwd, timeoutMs: WORKTREE_GIT_TIMEOUT_MS });
+  return { ok: result.ok, stdout: result.stdout, output: result.output };
+}
+
 export async function currentBranch(cwd: string): Promise<string | null> {
   const result = await runTool(["git", "rev-parse", "--abbrev-ref", "HEAD"], { cwd, timeoutMs: GIT_TIMEOUT_MS });
   const branch = result.ok ? result.stdout.trim() : "";

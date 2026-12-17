@@ -37,7 +37,8 @@ function setup(overrides: Partial<CodeSessionManagerDeps> = {}) {
     ...overrides,
   });
   const start = (input: Partial<Parameters<CodeSessionManager["start"]>[0]> = {}) => manager.start({
-    sessionId: SESSION, projectId: PROJECT, cli: "claude", model: null, effort: null, resumeId: null, nextSeq: 0, ...input,
+    sessionId: SESSION, projectId: PROJECT, cli: "claude", model: null, effort: null, resumeId: null, nextSeq: 0,
+    workspace: null, ...input,
   });
   return { manager, adapter, run, delivered, start, options: () => options! };
 }
@@ -47,6 +48,8 @@ describe("code session manager", () => {
     expect(await setup().start({ cli: "codex" })).toEqual({ ok: false, reason: "unsupported" });
     expect(await setup({ installed: async () => false }).start()).toEqual({ ok: false, reason: "cli_missing" });
     expect(await setup({ workspace: async () => null }).start()).toEqual({ ok: false, reason: "no_repo" });
+    expect(await setup({ workspace: async () => ({ reason: "worktree_failed", message: "fatal: invalid reference" }) })
+      .start()).toEqual({ ok: false, reason: "worktree_failed", message: "fatal: invalid reference" });
     expect(await setup().start({ model: "gpt-6" })).toEqual({ ok: false, reason: "invalid_model" });
     expect(await setup().start({ model: "opus", effort: "max" })).toEqual({ ok: false, reason: "invalid_model" });
   });
@@ -140,6 +143,32 @@ describe("code session manager", () => {
     await vi.waitFor(() => expect(git.uncommitted).toHaveBeenCalledTimes(2));
     await Promise.resolve();
     expect(delivered.flatMap((message) => message.events).filter((event) => event.type === "file_changed")).toHaveLength(1);
+  });
+
+  it("asks for the worktree the page requests, and records the branch a new conversation starts on", async () => {
+    const workspace = vi.fn(async () => "/repo/.minddy/worktrees/min-42-login");
+    const git = { branch: vi.fn(async () => "min-42-login"), uncommitted: vi.fn(async (): Promise<GitFileStat[]> => []) };
+    const { start, delivered, options } = setup({ workspace, git });
+    const request = { kind: "issue" as const, issueId: PROJECT, branch: "min-42-login" };
+    await start({ workspace: request });
+    expect(workspace).toHaveBeenCalledWith(expect.objectContaining({ sessionId: SESSION, workspace: request }));
+    expect(options().cwd).toBe("/repo/.minddy/worktrees/min-42-login");
+    expect(delivered.flatMap((message) => message.events)).toEqual([
+      expect.objectContaining({ type: "branch", branch: "min-42-login" }),
+    ]);
+  });
+
+  it("stops the CLIs in a worktree before it goes, unless one is mid-turn", async () => {
+    const { start, manager, run, options } = setup();
+    await start();
+    options().emit({ type: "turn_started", turnId: "t1" });
+    expect(await manager.release("/repo")).toBe(false);
+    expect(run.close).not.toHaveBeenCalled();
+    options().emit({ type: "turn_finished", turnId: "t1", reason: "interrupted" });
+    expect(await manager.release("/elsewhere")).toBe(true);
+    expect(run.close).not.toHaveBeenCalled();
+    expect(await manager.release("/repo")).toBe(true);
+    expect(run.close).toHaveBeenCalledOnce();
   });
 
   it("marks a resumed session in the thread", async () => {

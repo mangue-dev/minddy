@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  CODE_MESSAGE_MAX_CHARS, parseCodeAttachInput, parseCodeRespondInput, parseCodeSendInput, parseCodeStartInput,
+  CODE_MESSAGE_MAX_CHARS, isCodeBranchName, parseCodeAttachInput, parseCodeRespondInput, parseCodeSendInput,
+  parseCodeStartInput, parseCodeWorktreeRemoval,
 } from "./desktop";
 
 const SESSION = "aaaaaaaa-0000-4000-8000-000000000001";
@@ -12,6 +13,7 @@ describe("code agent IPC inputs", () => {
     expect(parseCodeStartInput({ sessionId: SESSION, projectId: PROJECT, cli: "codex", model: "gpt-6-luna",
       effort: "low", resumeId: null, nextSeq: 0 })).toEqual({
       sessionId: SESSION, projectId: PROJECT, cli: "codex", model: "gpt-6-luna", effort: "low", resumeId: null, nextSeq: 0,
+      workspace: null,
     });
     expect(parseCodeStartInput({ sessionId: SESSION, projectId: PROJECT, cli: "codex", nextSeq: 3 }))
       .toMatchObject({ model: null, effort: null, resumeId: null });
@@ -20,6 +22,29 @@ describe("code agent IPC inputs", () => {
     expect(parseCodeStartInput({ sessionId: SESSION, projectId: PROJECT, cli: "claude", nextSeq: -1 })).toBeNull();
     expect(parseCodeStartInput({ sessionId: SESSION, projectId: PROJECT, cli: "claude", nextSeq: 0,
       model: "x".repeat(201) })).toBeNull();
+  });
+
+  it("takes a worktree request by issue, branch and kind, never a path", () => {
+    const start = (workspace: unknown) =>
+      parseCodeStartInput({ sessionId: SESSION, projectId: PROJECT, cli: "claude", nextSeq: 0, workspace })?.workspace;
+    expect(start({ kind: "issue", issueId: PROJECT, branch: "min-42-login" }))
+      .toEqual({ kind: "issue", issueId: PROJECT, branch: "min-42-login" });
+    expect(start({ kind: "pull_request", branch: "feature/x", fromFork: true }))
+      .toEqual({ kind: "pull_request", issueId: null, branch: "feature/x", fromFork: true });
+    expect(start({ kind: "issue", branch: "min-42" })).toBeUndefined();
+    expect(start({ kind: "free", branch: "../../etc" })).toBeUndefined();
+    expect(start({ kind: "worktree", branch: "main" })).toBeUndefined();
+    expect(parseCodeWorktreeRemoval({ sessionId: SESSION, force: "yes" })).toEqual({ sessionId: SESSION, force: false });
+    expect(parseCodeWorktreeRemoval({ sessionId: "/tmp", force: true })).toBeNull();
+  });
+
+  it("knows a branch name from a path or an option", () => {
+    for (const name of ["main", "min-42-login", "feature/new-ui", "release-1.2", "minddy-3f2a9c81"]) {
+      expect(isCodeBranchName(name), name).toBe(true);
+    }
+    for (const name of ["", "-x", "/abs", "a..b", "a//b", "a/.b", "x.lock", "a@{1}", "end/", "end.", "sp ace", "a\\b"]) {
+      expect(isCodeBranchName(name), name).toBe(false);
+    }
   });
 
   it("bounds a message and refuses an empty one", () => {

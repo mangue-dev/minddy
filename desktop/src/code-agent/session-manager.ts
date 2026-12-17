@@ -1,6 +1,6 @@
 import { isDeclaredCodeModel, type CodeAgentCapabilities, type CodeAgentCli } from "@/lib/code-agent/capabilities";
 import type {
-  CodeAttachResult, CodeEventMessage, CodeRespondInput, CodeSendInput, CodeStartInput, CodeStartResult,
+  CodeAttachResult, CodeEventMessage, CodeRespondInput, CodeSendInput, CodeStartFailure, CodeStartInput, CodeStartResult,
 } from "@/lib/code-agent/desktop";
 import type { CodeEvent } from "@/lib/code-agent/events";
 import { changedSince, type GitFileStat } from "@/lib/code-agent/git-changes";
@@ -13,7 +13,7 @@ import type { CodeAdapterEvent, CodeAgentAdapter, CodeAgentRun } from "./adapter
  * again and replays what it missed before it was saved.
  *
  * It knows no Electron API: the shell hands it the window delivery, the
- * folder a session works in and the adapters.
+ * folder a session works in (its worktree) and the adapters.
  */
 
 /** Events kept per session for a page that attaches again. */
@@ -23,8 +23,11 @@ export interface CodeSessionManagerDeps {
   adapters: Partial<Record<CodeAgentCli, CodeAgentAdapter>>;
   /** The project's repository on this computer, or null. */
   repository(projectId: string): string | null;
-  /** The folder a session works in; null when the project has no repository here. */
-  workspace(projectId: string, sessionId: string): Promise<string | null>;
+  /**
+   * The folder a session works in, or why there is none: null when the
+   * project has no repository here.
+   */
+  workspace(input: CodeStartInput): Promise<string | null | { reason: CodeStartFailure; message?: string }>;
   /** Whether the CLI's executable is on this computer. */
   installed(cli: CodeAgentCli): Promise<boolean>;
   /** Delivers events to the main window. */
@@ -45,6 +48,8 @@ interface LiveSession {
   nextSeq: number;
   buffer: CodeEvent[];
   running: boolean;
+  /** A top-level turn started and has not finished. */
+  turnActive: boolean;
   /** The branch last reported, so a turn that kept it reports nothing. */
   branch: string | null;
   /** The CLI reported a file change during the current turn. */
@@ -81,8 +86,10 @@ export class CodeSessionManager {
     const adapter = this.deps.adapters[input.cli];
     if (!adapter) return { ok: false, reason: "unsupported" };
     if (!(await this.deps.installed(input.cli))) return { ok: false, reason: "cli_missing" };
-    const cwd = await this.deps.workspace(input.projectId, input.sessionId);
-    if (!cwd) return { ok: false, reason: "no_repo" };
+    const workspace = await this.deps.workspace(input);
+    if (!workspace) return { ok: false, reason: "no_repo" };
+    if (typeof workspace !== "string") return { ok: false, ...workspace };
+    const cwd = workspace;
 
     let capabilities: CodeAgentCapabilities;
     try {
@@ -96,7 +103,7 @@ export class CodeSessionManager {
 
     const session: LiveSession = {
       cli: input.cli, cwd, run: null, capabilities, nextSeq: input.nextSeq, buffer: [], running: true,
-      branch: null, reportedFiles: false, files: new Map(),
+      turnActive: false, branch: null, reportedFiles: false, files: new Map(),
     };
     // What the folder already holds is not this session's work.
     if (this.deps.git) {
@@ -123,6 +130,8 @@ export class CodeSessionManager {
     }
     // The CLI's session may have moved on outside minddy since; it is resumed as it is.
     if (input.resumeId) this.emit(input.sessionId, session, { type: "resumed", external: false });
+    // A new conversation records the branch it starts on, which a reused worktree may have changed.
+    else if (session.branch) this.emit(input.sessionId, session, { type: "branch", branch: session.branch });
     return { ok: true, capabilities };
   }
 
@@ -166,6 +175,17 @@ export class CodeSessionManager {
     await session.run?.close();
   }
 
+  /**
+   * Stops the CLIs working in a folder before it goes away. False, stopping
+   * nothing, when one of them is in the middle of a turn.
+   */
+  async release(cwd: string): Promise<boolean> {
+    const inside = [...this.sessions.entries()].filter(([, session]) => session.cwd === cwd);
+    if (inside.some(([, session]) => session.running && session.turnActive)) return false;
+    await Promise.all(inside.map(([sessionId]) => this.close(sessionId)));
+    return true;
+  }
+
   async closeAll(): Promise<void> {
     await Promise.all([...this.sessions.keys()].map((id) => this.close(id)));
   }
@@ -178,8 +198,14 @@ export class CodeSessionManager {
     this.deps.deliver({ sessionId, events: [numbered] });
 
     if (event.type === "file_changed") session.reportedFiles = true;
-    if (event.type === "turn_started" && !event.parent) session.reportedFiles = false;
-    if (event.type === "turn_finished" && !event.parent) void this.readGitState(sessionId, session);
+    if (event.type === "turn_started" && !event.parent) {
+      session.reportedFiles = false;
+      session.turnActive = true;
+    }
+    if (event.type === "turn_finished" && !event.parent) {
+      session.turnActive = false;
+      void this.readGitState(sessionId, session);
+    }
   }
 
   /**
@@ -211,6 +237,7 @@ export class CodeSessionManager {
   private ended(sessionId: string, session: LiveSession): void {
     if (!session.running) return;
     session.running = false;
+    session.turnActive = false;
     this.deps.deliver({ sessionId, events: [], ended: true });
   }
 }

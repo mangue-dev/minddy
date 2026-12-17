@@ -49,6 +49,7 @@ import {
   parseCodeSendInput,
   parseCodeStartInput,
   parseCodeUuid,
+  parseCodeWorktreeRemoval,
   type CodeAgentCapabilities,
   type CodeAgentCli,
   type CodeAttachResult,
@@ -61,6 +62,8 @@ import {
   type CodeSendInput,
   type CodeStartInput,
   type CodeStartResult,
+  type CodeWorktreeRemoval,
+  type CodeWorktreeState,
 } from "@/lib/code-agent/desktop";
 
 /**
@@ -125,6 +128,9 @@ interface InvokeChannels {
   "minddy:code:respond": { args: [input: CodeRespondInput]; result: boolean };
   "minddy:code:attach": { args: [input: { sessionId: string; afterSeq: number }]; result: CodeAttachResult | null };
   "minddy:code:close": { args: [sessionId: string]; result: void };
+  /** The worktree a session works in on this computer, by its folder's name. */
+  "minddy:code:worktree:get": { args: [sessionId: string]; result: CodeWorktreeState | null };
+  "minddy:code:worktree:remove": { args: [input: { sessionId: string; force: boolean }]; result: CodeWorktreeRemoval };
 }
 
 /** Renderer to main, unanswered. */
@@ -300,6 +306,8 @@ export const DESKTOP_IPC: Contract = {
   "minddy:code:respond": invoke("app", false, one(parseCodeRespondInput)),
   "minddy:code:attach": invoke("app", null, one(parseCodeAttachInput)),
   "minddy:code:close": invoke("app", undefined, one(parseCodeUuid)),
+  "minddy:code:worktree:get": invoke("app", null, one(parseCodeUuid)),
+  "minddy:code:worktree:remove": invoke("app", { status: "missing" }, one(parseCodeWorktreeRemoval)),
 
   "minddy:window-chrome": send("window", ([theme, followsSystem]) =>
     theme === "light" || theme === "dark"

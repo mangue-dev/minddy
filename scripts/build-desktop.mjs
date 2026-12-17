@@ -47,9 +47,10 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * Raised again for MIN-1132: the shell finds the code agent CLIs, links a
  * repository folder per project and runs their sessions (about 20 KB
  * unminified), and drives Claude Code, Codex and OpenCode through their own
- * protocols, one adapter each (about 96 KB unminified for the three).
+ * protocols, one adapter each (about 96 KB unminified for the three), then
+ * makes and removes each session's git worktree (about 14 KB unminified).
  */
-const MAX_BUNDLE_BYTES = 406_000;
+const MAX_BUNDLE_BYTES = 420_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 

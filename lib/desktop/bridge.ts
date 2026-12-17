@@ -38,6 +38,8 @@ import type {
   CodeSendInput,
   CodeStartInput,
   CodeStartResult,
+  CodeWorktreeRemoval,
+  CodeWorktreeState,
 } from "@/lib/code-agent/desktop";
 
 /**
@@ -60,6 +62,10 @@ export interface DesktopCodeBridge {
   respond(input: CodeRespondInput): Promise<boolean>;
   attach(sessionId: string, afterSeq: number): Promise<CodeAttachResult | null>;
   close(sessionId: string): Promise<void>;
+  /** The session's worktree on this computer, or null when it has none here. */
+  worktree(sessionId: string): Promise<CodeWorktreeState | null>;
+  /** Removes it; one with uncommitted changes stays unless `force`. */
+  removeWorktree(sessionId: string, force: boolean): Promise<CodeWorktreeRemoval>;
   onEvent(handler: (message: CodeEventMessage) => void): () => void;
 }
 

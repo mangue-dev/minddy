@@ -37,6 +37,7 @@ import { CodeSessionMeta } from "./code-session-meta";
 import { CodeStartProblem } from "./code-start-problem";
 import { CodeThreadProvider, type CodeThread } from "./code-thread-context";
 import { useCodeToolPresenter } from "./code-tool-presenter";
+import { CodeWorktreeMenu } from "./code-worktree-menu";
 
 /** Every message of a thread, a sub-agent's own included. */
 function allMessages(messages: readonly AssistantMessage[]): AssistantMessage[] {
@@ -312,14 +313,17 @@ export function CodeChat({ sessionId, className }: { sessionId: string; classNam
 
   return (
     <div className={cn("flex h-full min-h-0 flex-col", className)}>
-      <div className="shrink-0 border-b border-border px-4 py-3">
-        <CodeSessionMeta
-          session={session}
-          capabilities={capabilities}
-          ownerView={session.owner.id === userId}
-          editable={readOnly === null && !busy}
-          onModelChange={(model, effort) => void controller.changeModel(model, effort)}
-        />
+      <div className="flex shrink-0 items-start gap-2 border-b border-border px-4 py-3">
+        <div className="min-w-0 flex-1">
+          <CodeSessionMeta
+            session={session}
+            capabilities={capabilities}
+            ownerView={session.owner.id === userId}
+            editable={readOnly === null && !busy}
+            onModelChange={(model, effort) => void controller.changeModel(model, effort)}
+          />
+        </div>
+        {readOnly === null ? <CodeWorktreeMenu sessionId={sessionId} busy={busy} /> : null}
       </div>
 
       <CodeThreadProvider value={thread}>

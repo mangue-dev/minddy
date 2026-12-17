@@ -13,6 +13,7 @@ import {
   codeActivity, codeSessionPatch, codeSessionStatusOf, lastCodeSeq, mergeCodeEvents, type CodeActivity,
 } from "./code-agent/session-state";
 import { useCodeBridge } from "./code-agent/use-code-desktop";
+import { codeWorkspaceRequest } from "./code-agent/workspace-request";
 import {
   appendCodeEventsApi, codeSessionQueryKey, fetchCodeSessionSince, updateCodeSessionApi,
 } from "./code-sessions-api";
@@ -286,6 +287,8 @@ export function useCodeSession(sessionId: string): CodeSessionController {
       effort: session.effort,
       resumeId: session.nativeSessionId,
       nextSeq: knownSeq.current + 1,
+      // The desktop reopens the worktree the session started in.
+      workspace: codeWorkspaceRequest(session),
     });
     if (!result.ok) {
       setStartProblem({ reason: result.reason, ...(result.message ? { message: result.message } : {}) });

@@ -5,12 +5,14 @@ import path from "node:path";
 import type { CodeRepoChoice, CodeRepoState } from "@/lib/code-agent/desktop";
 import { writeFileAtomic } from "../local-instance-store";
 import { runTool } from "../local-toolchain";
+import type { SessionWorktree, WorktreeRecord, WorktreeStore } from "./worktree";
 
 /**
  * The repository folder of each project on this computer (MIN-1132), in
  * `code-repos.json` under the app's data folder. A path enters only through
  * the native folder dialog, is checked to be inside a git repository, and
- * never leaves the main process: the page sees the folder's name.
+ * never leaves the main process: the page sees the folder's name. The same
+ * file keeps the worktrees minddy made and the one each session uses.
  */
 
 const FILE = "code-repos.json";
@@ -24,6 +26,36 @@ interface RepoFile {
    */
   deviceId?: string;
   projects: Record<string, { path: string }>;
+  /** Per project, the worktree of each key (`issue:<id>`, `branch:<name>`, `session:<id>`). */
+  worktrees?: Record<string, Record<string, WorktreeRecord>>;
+  /** The worktree each session started in, so it reopens there. */
+  sessions?: Record<string, SessionWorktree>;
+}
+
+function plainRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+}
+
+function worktreesOf(value: unknown): Record<string, Record<string, WorktreeRecord>> {
+  const result: Record<string, Record<string, WorktreeRecord>> = {};
+  for (const [projectId, keys] of Object.entries(plainRecord(value) ?? {})) {
+    for (const [key, entry] of Object.entries(plainRecord(keys) ?? {})) {
+      const record = plainRecord(entry);
+      if (typeof record?.path !== "string" || typeof record.branch !== "string") continue;
+      (result[projectId] ??= {})[key] = { path: record.path, branch: record.branch };
+    }
+  }
+  return result;
+}
+
+function sessionsOf(value: unknown): Record<string, SessionWorktree> {
+  const result: Record<string, SessionWorktree> = {};
+  for (const [sessionId, entry] of Object.entries(plainRecord(value) ?? {})) {
+    const record = plainRecord(entry);
+    if (typeof record?.projectId !== "string" || typeof record.key !== "string" || typeof record.branch !== "string") continue;
+    result[sessionId] = { projectId: record.projectId, key: record.key, branch: record.branch };
+  }
+  return result;
 }
 
 function read(userData: string): RepoFile {
@@ -31,7 +63,13 @@ function read(userData: string): RepoFile {
     const parsed = JSON.parse(readFileSync(path.join(userData, FILE), "utf8")) as Partial<RepoFile>;
     if (parsed.version === 1 && parsed.projects && typeof parsed.projects === "object") {
       const deviceId = typeof parsed.deviceId === "string" && UUID.test(parsed.deviceId) ? parsed.deviceId : undefined;
-      return { version: 1, ...(deviceId ? { deviceId } : {}), projects: parsed.projects };
+      return {
+        version: 1,
+        ...(deviceId ? { deviceId } : {}),
+        projects: parsed.projects,
+        worktrees: worktreesOf(parsed.worktrees),
+        sessions: sessionsOf(parsed.sessions),
+      };
     }
   } catch {
     // Missing or unreadable: no folder is linked.
@@ -95,4 +133,31 @@ export function forgetCodeRepo(userData: string, projectId: string): void {
   if (!file.projects[projectId]) return;
   delete file.projects[projectId];
   write(userData, file);
+}
+
+/** The worktrees of this computer, kept in the same file. */
+export function codeWorktreeStore(userData: string): WorktreeStore {
+  return {
+    worktree: (projectId, key) => read(userData).worktrees?.[projectId]?.[key] ?? null,
+    setWorktree: (projectId, key, record) => {
+      const file = read(userData);
+      const current = file.worktrees?.[projectId]?.[key];
+      if (record && current?.path === record.path && current.branch === record.branch) return;
+      if (!record && !current) return;
+      const project = { ...file.worktrees?.[projectId] };
+      if (record) project[key] = record;
+      else delete project[key];
+      file.worktrees = { ...file.worktrees, [projectId]: project };
+      write(userData, file);
+    },
+    sessionWorktree: (sessionId) => read(userData).sessions?.[sessionId] ?? null,
+    setSessionWorktree: (sessionId, value) => {
+      const file = read(userData);
+      const current = file.sessions?.[sessionId];
+      if (current && current.projectId === value.projectId && current.key === value.key &&
+        current.branch === value.branch) return;
+      file.sessions = { ...file.sessions, [sessionId]: value };
+      write(userData, file);
+    },
+  };
 }

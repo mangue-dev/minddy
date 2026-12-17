@@ -12,6 +12,7 @@ import { defaultCodeCli, readCodeCliPreference, writeCodeCliPreference } from "@
 import type { CodeStartFailure } from "@/lib/code-agent/desktop";
 import type { CodeSessionOrigin } from "@/lib/code-agent/sessions";
 import { useCodeClis, useCodeRepo } from "@/lib/code-agent/use-code-desktop";
+import { codeWorkspaceRequest } from "@/lib/code-agent/workspace-request";
 import { createCodeSessionApi, deleteCodeSessionApi } from "@/lib/code-sessions-api";
 import { cn } from "@/lib/utils";
 import { CodeModelPicker } from "./code-model-picker";
@@ -30,15 +31,20 @@ function titleOf(text: string): string | null {
  * Starts a code agent conversation (MIN-1132), in the desktop app only:
  * the CLI it talks to (the one last picked on this computer by default), the
  * model and reasoning, and the first message, which an entry point may
- * prefill. Once the CLI took the message, `onStarted` hands the new session
- * to the chat. A CLI missing or signed out, or a project without its
- * repository folder here, says so and offers the fix.
+ * prefill. The CLI starts in the worktree of the issue, of the pull
+ * request's branch or of the conversation alone; `branch` names the branch
+ * that worktree gets the first time. Once the CLI took the message,
+ * `onStarted` hands the new session to the chat. A CLI missing or signed out,
+ * or a project without its repository folder here, says so and offers the
+ * fix.
  */
 export function CodeNewSession({
   projectId,
   origin,
   issueId = null,
   pullRequestId = null,
+  branch = null,
+  fromFork = false,
   initialMessage,
   onStarted,
   className,
@@ -47,6 +53,10 @@ export function CodeNewSession({
   origin: CodeSessionOrigin;
   issueId?: string | null;
   pullRequestId?: string | null;
+  /** The issue's suggested branch, or the pull request's head. */
+  branch?: string | null;
+  /** The pull request's head is in a fork. */
+  fromFork?: boolean;
   initialMessage?: string;
   onStarted: (sessionId: string) => void;
   className?: string;
@@ -119,6 +129,7 @@ export function CodeNewSession({
       });
       const result = await bridge.start({
         sessionId: session.id, projectId, cli, model: choice.model, effort: choice.effort, resumeId: null, nextSeq: 0,
+        workspace: codeWorkspaceRequest(session, { branch, fromFork }),
       });
       if (!result.ok) {
         // Nothing ran: the empty conversation goes away with no trace.

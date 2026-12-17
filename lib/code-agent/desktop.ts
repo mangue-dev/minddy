@@ -39,6 +39,24 @@ export interface CodeLoginResult {
   command: string;
 }
 
+export const CODE_WORKSPACE_KINDS = ["issue", "pull_request", "free"] as const;
+export type CodeWorkspaceKind = (typeof CODE_WORKSPACE_KINDS)[number];
+
+/**
+ * The worktree a session asks for. An issue's conversations, and those of
+ * the pull requests linked to it, share the issue's worktree; a pull request
+ * without an issue gets its head branch's; a free conversation its own.
+ * `branch` is the one to create or check out the first time; the shell
+ * remembers each session's worktree and reopens it after that.
+ */
+export interface CodeWorkspaceRequest {
+  kind: CodeWorkspaceKind;
+  issueId: string | null;
+  branch: string | null;
+  /** The pull request's head lives in a fork: the repository's remote does not have it. */
+  fromFork?: boolean;
+}
+
 export interface CodeStartInput {
   sessionId: string;
   projectId: string;
@@ -49,9 +67,15 @@ export interface CodeStartInput {
   resumeId: string | null;
   /** The `seq` the next event takes: one past the last persisted event. */
   nextSeq: number;
+  workspace: CodeWorkspaceRequest | null;
 }
 
-export type CodeStartFailure = "no_repo" | "cli_missing" | "unsupported" | "invalid_model" | "failed";
+export type CodeStartFailure =
+  | "no_repo" | "cli_missing" | "unsupported" | "invalid_model" | "failed"
+  /** git could not prepare the worktree; `message` holds its own words. */
+  | "worktree_failed"
+  /** A pull request from a fork: its branch is not on the repository's remote. */
+  | "fork";
 
 export type CodeStartResult =
   | { ok: true; capabilities: CodeAgentCapabilities }
@@ -80,6 +104,24 @@ export interface CodeAttachResult {
   /** Events this app holds after the requested `seq`. */
   events: CodeEvent[];
 }
+
+/** The worktree a session works in on this computer: its folder's name, never its path. */
+export interface CodeWorktreeState {
+  folderName: string;
+  /** The branch checked out now, which the CLI may have changed. */
+  branch: string | null;
+  /** False for the repository's own folder, which a session may reuse but minddy never removes. */
+  removable: boolean;
+}
+
+export type CodeWorktreeRemoval =
+  | { status: "removed" }
+  /** Not removed: it holds uncommitted changes. Removing it anyway takes `force`. */
+  | { status: "dirty"; changes: number }
+  /** Not removed: a conversation is working in it. */
+  | { status: "busy" }
+  | { status: "missing" }
+  | { status: "failed"; message?: string };
 
 /** One message of the `minddy:code:event` channel. */
 export interface CodeEventMessage {
@@ -118,6 +160,28 @@ function record(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
+/**
+ * A branch name a page may ask for: what `git check-ref-format --branch`
+ * accepts, narrowed to the characters branch names use in practice. The
+ * shell checks it with git again before using it.
+ */
+export function isCodeBranchName(value: unknown): value is string {
+  return typeof value === "string" && value.length <= 200 && /^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(value) &&
+    !/\.\.|\/\/|\/\.|@\{|\.lock(\/|$)|[./]$/.test(value);
+}
+
+function parseWorkspace(value: unknown): CodeWorkspaceRequest | null | undefined {
+  if (value === null || value === undefined) return null;
+  const input = record(value);
+  if (!input || !(CODE_WORKSPACE_KINDS as readonly unknown[]).includes(input.kind)) return undefined;
+  const issueId = input.issueId === null || input.issueId === undefined ? null : parseCodeUuid(input.issueId);
+  const branch = input.branch === null || input.branch === undefined ? null : input.branch;
+  if ((input.issueId != null && !issueId) || (branch !== null && !isCodeBranchName(branch))) return undefined;
+  const kind = input.kind as CodeWorkspaceKind;
+  if (kind === "issue" && !issueId) return undefined;
+  return { kind, issueId, branch, ...(input.fromFork === true ? { fromFork: true } : {}) };
+}
+
 export function parseCodeStartInput(value: unknown): CodeStartInput | null {
   const input = record(value);
   if (!input) return null;
@@ -128,11 +192,13 @@ export function parseCodeStartInput(value: unknown): CodeStartInput | null {
   const effort = label(input.effort, 50);
   const resumeId = label(input.resumeId, 200);
   const nextSeq = input.nextSeq;
+  const workspace = parseWorkspace(input.workspace);
   if (!sessionId || !projectId || !cli || model === undefined || effort === undefined ||
-    resumeId === undefined || typeof nextSeq !== "number" || !Number.isSafeInteger(nextSeq) || nextSeq < 0) {
+    resumeId === undefined || workspace === undefined ||
+    typeof nextSeq !== "number" || !Number.isSafeInteger(nextSeq) || nextSeq < 0) {
     return null;
   }
-  return { sessionId, projectId, cli, model, effort, resumeId, nextSeq };
+  return { sessionId, projectId, cli, model, effort, resumeId, nextSeq, workspace };
 }
 
 export function parseCodeSendInput(value: unknown): CodeSendInput | null {
@@ -187,6 +253,12 @@ export function parseCodeAttachInput(value: unknown): { sessionId: string; after
   return sessionId && typeof afterSeq === "number" && Number.isSafeInteger(afterSeq) && afterSeq >= -1
     ? { sessionId, afterSeq }
     : null;
+}
+
+export function parseCodeWorktreeRemoval(value: unknown): { sessionId: string; force: boolean } | null {
+  const input = record(value);
+  const sessionId = parseCodeUuid(input?.sessionId);
+  return sessionId ? { sessionId, force: input?.force === true } : null;
 }
 
 export function isCodeEventMessage(value: unknown): value is CodeEventMessage {

@@ -3749,7 +3749,16 @@
     "toolWorkflowRunning": "Workflow {name} wird ausgeführt…",
     "toolWorkflowDone": "Workflow {name} ausgeführt",
     "toolWorkflowFailed": "Workflow {name} fehlgeschlagen",
-    "turnSettingsHint": "Modell und Reasoning für diesen Durchgang"
+    "turnSettingsHint": "Modell und Reasoning für diesen Durchgang",
+    "worktreeActions": "Worktree-Aktionen",
+    "worktreeBusy": "In diesem Worktree arbeitet eine Unterhaltung. Stoppe sie zuerst.",
+    "worktreeFailed": "Der Worktree konnte nicht vorbereitet werden.",
+    "worktreeFork": "Dieser Pull Request kommt aus einem Fork, und sein Branch liegt nicht in diesem Repository.",
+    "worktreeRemove": "Worktree entfernen",
+    "worktreeRemoveDescription": "{count, plural, one {Seine nicht committete Änderung geht verloren.} other {Seine # nicht committeten Änderungen gehen verloren.}} Der Branch und seine Commits bleiben. Das lässt sich nicht rückgängig machen.",
+    "worktreeRemoveFailed": "Der Worktree konnte nicht entfernt werden.",
+    "worktreeRemoveTitle": "Worktree „{folder}“ entfernen?",
+    "worktreeRemoved": "Worktree entfernt"
   },
   "Projects": {
     "newProject": "Neues Projekt",

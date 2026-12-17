@@ -3749,7 +3749,16 @@
     "toolWorkflowRunning": "Running workflow {name}…",
     "toolWorkflowDone": "Ran workflow {name}",
     "toolWorkflowFailed": "Workflow {name} failed",
-    "turnSettingsHint": "Model and reasoning for this turn"
+    "turnSettingsHint": "Model and reasoning for this turn",
+    "worktreeActions": "Worktree actions",
+    "worktreeBusy": "A conversation is working in this worktree. Stop it first.",
+    "worktreeFailed": "Couldn't prepare the worktree.",
+    "worktreeFork": "This pull request comes from a fork, and its branch isn't in this repository.",
+    "worktreeRemove": "Remove worktree",
+    "worktreeRemoveDescription": "{count, plural, one {Its uncommitted change will be lost.} other {Its # uncommitted changes will be lost.}} The branch and its commits stay. This can't be undone.",
+    "worktreeRemoveFailed": "Couldn't remove the worktree.",
+    "worktreeRemoveTitle": "Remove the worktree “{folder}”?",
+    "worktreeRemoved": "Worktree removed"
   },
   "Projects": {
     "newProject": "New project",

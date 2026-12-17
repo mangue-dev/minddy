@@ -121,6 +121,7 @@ describe("useCodeSession", () => {
     });
     expect(h.bridge?.start).toHaveBeenCalledWith({
       sessionId: "s1", projectId: "p1", cli: "claude", model: "opus", effort: "high", resumeId: "native-1", nextSeq: 3,
+      workspace: { kind: "free", issueId: null, branch: "minddy-s1" },
     });
     expect(h.bridge?.send).toHaveBeenCalledWith({ sessionId: "s1", text: "Continue", model: "opus", effort: "high" });
   });

@@ -168,7 +168,14 @@ argument names a file: a project's repository folder is picked in a native
 dialog and kept in `code-repos.json` under the app's data folder, and the page
 only learns the folder's name. The main process chooses the CLI's executable,
 its arguments and the folder it runs in; the page sends ids, a model and effort
-that the CLI declared, and bounded text. The same file holds a random id for
+that the CLI declared, and bounded text. Each session runs in a worktree the
+main process makes with `git worktree add` under `.minddy/worktrees/` in that
+repository (excluded through `.git/info/exclude`): one per issue, shared by the
+issue's conversations and those of its pull requests, one per pull request
+branch without an issue, and one per free conversation. The page names an
+issue id, a branch name that both the parser and `git check-ref-format` accept,
+and a kind; the worktree paths, and the one each session uses, stay in
+`code-repos.json`. The same file holds a random id for
 the installation, which each session stores: a session is continued only on
 the device that started it, and is read-only everywhere else.
 

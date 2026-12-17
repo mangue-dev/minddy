@@ -111,9 +111,12 @@ import { codeHandlers } from "./code-handlers";
 import { CodeSessionManager } from "./code-agent/session-manager";
 import { detectCodeClis } from "./code-agent/detect";
 import { openCodeCliLogin } from "./code-agent/login";
-import { codeDeviceId, codeRepoPath, codeRepoState, forgetCodeRepo, linkCodeRepo } from "./code-agent/repo-store";
+import {
+  codeDeviceId, codeRepoPath, codeRepoState, codeWorktreeStore, forgetCodeRepo, linkCodeRepo,
+} from "./code-agent/repo-store";
+import { CodeWorktrees } from "./code-agent/worktree";
 import { stopAllCodeProcesses } from "./code-agent/process";
-import { currentBranch, uncommittedFiles } from "./code-agent/git-state";
+import { currentBranch, runGit, uncommittedFiles } from "./code-agent/git-state";
 import { claudeAdapter } from "./code-agent/claude";
 import { codexAdapter } from "./code-agent/codex";
 import { opencodeAdapter } from "./code-agent/opencode";
@@ -1198,13 +1201,26 @@ type ShellIpcEvent = IpcMainEvent | IpcMainInvokeEvent;
  * every handler.
  */
 /**
- * The code agent sessions this app runs (MIN-1132), one adapter per CLI.
- * Until a session has its own worktree it works in the project's repository.
+ * The code agent sessions this app runs (MIN-1132), one adapter per CLI,
+ * each in the worktree minddy prepared for it.
  */
+const codeWorktrees = new CodeWorktrees({
+  repository: (projectId) => codeRepoPath(app.getPath("userData"), projectId),
+  git: runGit,
+  store: {
+    worktree: (...args) => codeWorktreeStore(app.getPath("userData")).worktree(...args),
+    setWorktree: (...args) => codeWorktreeStore(app.getPath("userData")).setWorktree(...args),
+    sessionWorktree: (...args) => codeWorktreeStore(app.getPath("userData")).sessionWorktree(...args),
+    setSessionWorktree: (...args) => codeWorktreeStore(app.getPath("userData")).setSessionWorktree(...args),
+  },
+});
 const codeSessions = new CodeSessionManager({
   adapters: { claude: claudeAdapter, codex: codexAdapter, opencode: opencodeAdapter },
   repository: (projectId) => codeRepoPath(app.getPath("userData"), projectId),
-  workspace: async (projectId) => codeRepoPath(app.getPath("userData"), projectId),
+  workspace: async (input) => {
+    const workspace = await codeWorktrees.ensure(input);
+    return "cwd" in workspace ? workspace.cwd : workspace;
+  },
   installed: async (cli) => (await detectCodeClis()).some((status) => status.cli === cli && status.installed),
   git: { branch: currentBranch, uncommitted: uncommittedFiles },
   deliver: (message) => {
@@ -1254,6 +1270,9 @@ function registerIpc(): void {
         linkRepo: (projectId, picked) => linkCodeRepo(app.getPath("userData"), projectId, picked),
         forgetRepo: (projectId) => forgetCodeRepo(app.getPath("userData"), projectId),
         sessions: codeSessions,
+        worktree: (sessionId) => codeWorktrees.state(sessionId),
+        removeWorktree: (sessionId, force) =>
+          codeWorktrees.remove(sessionId, force, (cwd) => codeSessions.release(cwd)),
       }),
       ...updateHandlers<ShellIpcEvent>({
         checkForUpdates: checkForUpdatesManually,

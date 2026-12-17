@@ -133,6 +133,8 @@ function setup() {
       respond: vi.fn(async () => true),
       attach: vi.fn(() => null),
       close: vi.fn(async () => {}),
+      worktree: vi.fn(async () => ({ folderName: "min-42-login", branch: "min-42-login", removable: true })),
+      removeWorktree: vi.fn(async () => ({ status: "removed" as const })),
     },
     window: {
       platform: "win32" as NodeJS.Platform,
@@ -590,6 +592,18 @@ describe("the code agent", () => {
     expect(deps.code.start.mock.calls[0]).not.toContainEqual(expect.objectContaining({ cwd: "/tmp" }));
     expect(deps.code.linkRepo).not.toHaveBeenCalled();
     expect(deps.code.interrupt).not.toHaveBeenCalled();
+  });
+
+  it("shows and removes a session's worktree by session id only", async () => {
+    const { deps, call } = setup();
+    expect(await call("minddy:code:worktree:get", page, SESSION)).toMatchObject({ folderName: "min-42-login" });
+    expect(await call("minddy:code:worktree:remove", page, { sessionId: SESSION, force: true }))
+      .toEqual({ status: "removed" });
+    expect(deps.code.removeWorktree).toHaveBeenCalledWith(SESSION, true);
+    expect(await call("minddy:code:worktree:remove", page, { sessionId: "/repo/.minddy/worktrees/x" }))
+      .toEqual({ status: "missing" });
+    expect(await call("minddy:code:worktree:get", page, "/repo")).toBeNull();
+    expect(deps.code.removeWorktree).toHaveBeenCalledOnce();
   });
 
   it("tells the page this installation's id", async () => {

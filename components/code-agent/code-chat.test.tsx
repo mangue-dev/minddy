@@ -22,7 +22,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock("@/lib/use-code-session", () => ({ useCodeSession: () => h.controller }));
 vi.mock("@/lib/auth-context", () => ({ useAuthOptional: () => ({ user: { id: "owner" } }) }));
-vi.mock("@/lib/code-agent/use-code-desktop", () => ({ useCodeRepo: () => ({ choose: vi.fn() }) }));
+vi.mock("@/lib/code-agent/use-code-desktop", () => ({ useCodeRepo: () => ({ choose: vi.fn() }), useCodeBridge: () => null }));
 vi.mock("next/link", () => ({ default: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a> }));
 vi.mock("@/components/user-avatar", () => ({ UserAvatar: () => null }));
 vi.mock("@/components/markdown", () => ({ Markdown: ({ children }: { children: ReactNode }) => <p>{children}</p> }));

@@ -3749,7 +3749,16 @@
     "toolWorkflowRunning": "Exécution du workflow {name}…",
     "toolWorkflowDone": "Workflow {name} exécuté",
     "toolWorkflowFailed": "Échec du workflow {name}",
-    "turnSettingsHint": "Modèle et raisonnement de ce tour"
+    "turnSettingsHint": "Modèle et raisonnement de ce tour",
+    "worktreeActions": "Actions du worktree",
+    "worktreeBusy": "Une conversation travaille dans ce worktree. Arrêtez-la d’abord.",
+    "worktreeFailed": "Impossible de préparer le worktree.",
+    "worktreeFork": "Cette pull request vient d’un fork, et sa branche n’est pas dans ce dépôt.",
+    "worktreeRemove": "Supprimer le worktree",
+    "worktreeRemoveDescription": "{count, plural, one {Sa modification non commitée sera perdue.} other {Ses # modifications non commitées seront perdues.}} La branche et ses commits restent. Cette action est irréversible.",
+    "worktreeRemoveFailed": "Impossible de supprimer le worktree.",
+    "worktreeRemoveTitle": "Supprimer le worktree « {folder} » ?",
+    "worktreeRemoved": "Worktree supprimé"
   },
   "Projects": {
     "newProject": "Nouveau projet",
