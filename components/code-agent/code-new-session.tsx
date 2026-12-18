@@ -31,6 +31,7 @@ import { useShellComposerSlot } from "@/components/assistant/shell-composer-slot
 import { useCodeComposerMemory, useKeptCodeDraft } from "./code-composer-memory";
 import { AddMachineWizard } from "./add-machine-wizard";
 import { useCodeMachineName } from "./code-machine";
+import { CodeNoMachine } from "./code-no-machine";
 import { CodePlacePicker } from "./code-place-picker";
 import { CodeModelPicker } from "./code-model-picker";
 import { CODE_AGENTS_SETTINGS_HREF, CodeRepoMissing, CodeStartProblem } from "./code-start-problem";
@@ -65,7 +66,8 @@ function declaredStatuses(device: CodeDevice): CodeCliStatus[] {
  * names the branch that worktree gets the first time. Once the CLI took the
  * message, `onStarted` hands the session to the chat. A CLI missing or signed
  * out, or a project without its repository folder here, says so and offers
- * the fix.
+ * the fix. With no computer of the account able to run it, the composer
+ * gives way to what is missing and a way to add one (MIN-1214).
  */
 export function CodeNewSession({
   projectId,
@@ -184,7 +186,29 @@ export function CodeNewSession({
   // The same "@" as Numo's composer: the CLI reads each mention's id (cli-message.ts).
   const mentions = useNumoMentionables(projectId);
 
-  if (!machine.chosenId && !bridge) return null;
+  // No computer can run it (MIN-1214): what is missing, and how to add one, in place of the composer.
+  if (!machine.chosenId && !bridge) {
+    return (
+      <div className={cn("flex h-full min-h-0 flex-col", className)}>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {typeof children === "function" ? children(false) : children}
+          {machine.loaded ? (
+            <CodeNoMachine
+              machines={machine.machines}
+              onAdd={() => setAdding(true)}
+              className={children ? undefined : "h-full justify-center"}
+            />
+          ) : null}
+        </div>
+        {machine.loaded ? null : (
+          <div className={cn(CODE_COLUMN, "flex shrink-0 flex-col gap-2 pb-4")}>
+            <RowsSkeleton rows={2} className="gap-3 py-2" />
+          </div>
+        )}
+        {adding ? <AddMachineWizard open onOpenChange={setAdding} /> : null}
+      </div>
+    );
+  }
 
   const blocked = !cli ? null
     : selected?.signedIn === false ? "signed_out" : repoLoaded && !repoReady ? "no_repo" : null;

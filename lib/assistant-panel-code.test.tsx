@@ -8,11 +8,8 @@ import { AssistantFab } from "@/components/assistant-fab";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AssistantPanelProvider, useAssistantPanel, type AssistantPanelContextValue } from "./assistant-panel-context";
 
-const h = vi.hoisted(() => ({ ai: false, loading: false, bridge: null as null | object, machine: false }));
-vi.mock("@/lib/code-agent/use-code-machines", () => ({
-  useCodeMachines: ({ enabled }: { enabled?: boolean }) => ({ devices: [], available: Boolean(enabled) && h.machine,
-    loaded: true, online: () => null }),
-}));
+const h = vi.hoisted(() => ({ ai: false, loading: false, bridge: null as null | object, projects: false }));
+vi.mock("@/lib/code-agent/use-code-projects", () => ({ useHasCodeProjects: () => h.projects }));
 vi.mock("@/lib/use-ai-availability", () => ({
   useAiAvailability: () => ({ loading: h.loading, runs: () => h.ai }),
 }));
@@ -43,7 +40,7 @@ const launcher = () => container.querySelector("button")?.getAttribute("aria-lab
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  Object.assign(h, { ai: false, loading: false, bridge: null, machine: false });
+  Object.assign(h, { ai: false, loading: false, bridge: null, projects: false });
   container = document.createElement("div");
   root = createRoot(container);
 });
@@ -53,7 +50,7 @@ afterEach(async () => {
 });
 
 describe("the assistant panel without AI for Numo", () => {
-  it("stays closed on the web, except on a conversation to read", async () => {
+  it("stays closed on the web without a project to code in, except on a conversation to read", async () => {
     await mount();
     expect(launcher()).toBeNull();
     await act(async () => panel.toggle());
@@ -67,8 +64,8 @@ describe("the assistant panel without AI for Numo", () => {
     expect(panel.isOpen).toBe(false);
   });
 
-  it("opens on Code on the web while a computer of the account can run an agent", async () => {
-    h.machine = true;
+  it("opens on Code on the web for a person with a project to code in, computer online or not (MIN-1214)", async () => {
+    h.projects = true;
     await mount();
     expect(launcher()).toBe("CodeAgent.tab");
     await act(async () => panel.toggle());

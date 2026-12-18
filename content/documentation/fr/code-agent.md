@@ -15,8 +15,8 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 3,
-  "sourceRevision": 3,
+  "revision": 4,
+  "sourceRevision": 4,
   "owner": "@mangue-dev",
   "updatedAt": "2026-12-18",
   "compatibility": {
@@ -33,6 +33,8 @@
     "evidence": [
       "components/code-agent/code-chat.tsx",
       "components/code-agent/code-new-session.tsx",
+      "components/code-agent/code-no-machine.tsx",
+      "lib/code-agent/use-code-machine-choice.ts",
       "components/code-agent/code-model-picker.tsx",
       "components/code-agent/code-approval-card.tsx",
       "components/code-agent/code-file-changes.tsx",
@@ -63,9 +65,9 @@
     ]
   },
   "review": {
-    "revision": 3,
-    "fact": "agent:claude-code (MIN-1213: #code-agent-other-devices says the agent's reply shows as it is written on the owner's other devices, and other members see each message once saved; checked against lib/code-agent/live-text.ts, lib/code-agent/use-code-live-text.ts, lib/use-code-session.ts and app/api/code-sessions/[id]/live/route.ts; covered by unit tests; not checked in the running app; no figure shows it); agent:claude-code (MIN-1212: #code-agent-runner added for the runner on another computer (pairing wizard, service at start or sign-in, clones in ~/minddy, repo add, Computers list, update and removal), the computer menu under the message field and per computer in Agent, conversations started from the web or phone, the other computers' usage and the clone and busy failures; checked against components/settings/account-code-machines-section.tsx, components/code-agent/add-machine-wizard.tsx, components/code-agent/code-place-picker.tsx, components/code-agent/code-folder-browser.tsx, components/code-agent/code-new-session.tsx, components/agent/build-actions.tsx, lib/code-agent/runner-scripts.ts, runner/src/ and messages/en.json; covered by unit tests and the runner bundle run unpaired on macOS; no walkthrough with a paired runner yet; no figure); agent:claude-code (MIN-1132: written from the code agent's components, settings and desktop runtime listed in compatibility.evidence and from docs/desktop-electron.md; quoted labels checked against messages/en.json; covered by tests and earlier walkthroughs with a simulated desktop bridge, no walkthrough with a real CLI for this article; no figure yet)",
-    "language": "agent:claude-code (fr MIN-1213 sentence translated from en revision 3, formal register; agent review, not human acceptance); agent:claude-code (fr MIN-1212 runner passages translated from en revision 2, labels taken from messages/fr.json, formal register; agent review, not human acceptance); agent:claude-code (fr translated from en revision 1, labels taken from messages/fr.json; agent review, not human acceptance)",
+    "revision": 4,
+    "fact": "agent:claude-code (MIN-1214: #start-code-conversation says the Code mode shows for anyone with a project to write to, what it shows in place of the message field with no computer connected, online or with a CLI ready, and the order in which the computer of a new conversation is chosen; checked against components/code-agent/code-no-machine.tsx, components/code-agent/code-new-session.tsx, lib/use-my-code-sessions.ts, lib/code-agent/use-code-machine-choice.ts and messages/en.json; covered by unit tests; no figure); agent:claude-code (MIN-1213: #code-agent-other-devices says the agent's reply shows as it is written on the owner's other devices, and other members see each message once saved; checked against lib/code-agent/live-text.ts, lib/code-agent/use-code-live-text.ts, lib/use-code-session.ts and app/api/code-sessions/[id]/live/route.ts; covered by unit tests; not checked in the running app; no figure shows it); agent:claude-code (MIN-1212: #code-agent-runner added for the runner on another computer (pairing wizard, service at start or sign-in, clones in ~/minddy, repo add, Computers list, update and removal), the computer menu under the message field and per computer in Agent, conversations started from the web or phone, the other computers' usage and the clone and busy failures; checked against components/settings/account-code-machines-section.tsx, components/code-agent/add-machine-wizard.tsx, components/code-agent/code-place-picker.tsx, components/code-agent/code-folder-browser.tsx, components/code-agent/code-new-session.tsx, components/agent/build-actions.tsx, lib/code-agent/runner-scripts.ts, runner/src/ and messages/en.json; covered by unit tests and the runner bundle run unpaired on macOS; no walkthrough with a paired runner yet; no figure); agent:claude-code (MIN-1132: written from the code agent's components, settings and desktop runtime listed in compatibility.evidence and from docs/desktop-electron.md; quoted labels checked against messages/en.json; covered by tests and earlier walkthroughs with a simulated desktop bridge, no walkthrough with a real CLI for this article; no figure yet)",
+    "language": "agent:claude-code (fr MIN-1214 paragraph translated from en revision 4, formal register, labels taken from messages/fr.json; agent review, not human acceptance); agent:claude-code (fr MIN-1213 sentence translated from en revision 3, formal register; agent review, not human acceptance); agent:claude-code (fr MIN-1212 runner passages translated from en revision 2, labels taken from messages/fr.json, formal register; agent review, not human acceptance); agent:claude-code (fr translated from en revision 1, labels taken from messages/fr.json; agent review, not human acceptance)",
     "date": "2026-12-18"
   },
   "related": [
@@ -117,6 +119,8 @@ Le runner clone le dépôt d’un projet la première fois qu’une conversation
 - **Depuis l’assistant** : ouvrez l’assistant, sélectionnez **Code**, puis écrivez un message. À gauche sous le champ de message, un bouton affiche l’icône du projet et l’ordinateur ; l’agent est à droite. Ce bouton ouvre l’**Ordinateur**, le **Projet** et le **Dossier** de son dépôt sur cet ordinateur. Les ordinateurs listés sont les vôtres, celui-ci en premier, puis **Ajouter un ordinateur** ; un ordinateur hors ligne ne peut pas être choisi ; les modèles et permissions proposés sont ceux de la CLI de l’ordinateur choisi. **Dossier** affiche le nom du dossier du dépôt sur cet ordinateur. Sur celui-ci et sur un ordinateur que vous avez ajouté, **Choisir un dossier** ouvre ses dossiers : ouvrez le dossier du dépôt, puis cliquez sur **Utiliser ce dossier**. Sur un autre ordinateur doté de l’application de bureau, choisissez le dossier sur cet ordinateur.
 
 Sous le champ de message, le bouton de l’agent ouvre ses réglages : **Modèle et raisonnement**, le **Harnais** (Claude Code, Codex ou OpenCode) et les **Autorisations**. **Demander avant** demande votre accord pour tout ce qui dépasse la lecture, **Auto** exécute les actions courantes et demande pour les actions risquées, et **Accès complet** exécute tout sans demander. Tant que vous n’en choisissez aucun, l’agent applique vos propres réglages. **Mode rapide** apparaît pour les modèles qui le proposent. Vous pouvez changer le modèle, le raisonnement et les autorisations en cours de conversation ; ils s’appliquent à partir du message suivant. Le harnais ne change plus une fois la conversation commencée. Vos choix sont repris pour la conversation suivante, sur cet ordinateur et sur ceux où vous vous connectez.
+
+Le mode **Code** est présent dès que vous avez un projet dans lequel vous pouvez écrire, même quand aucun de vos ordinateurs ne peut faire tourner l’agent. À la place du champ de message, il indique alors **Aucun ordinateur n’est connecté**, que vos ordinateurs ne sont pas en ligne, avec la dernière fois où chacun a été vu, ou qu’aucune CLI n’y est prête ; **Ajouter un ordinateur** ouvre les étapes ci-dessus. Le champ de message revient de lui-même dès qu’un de vos ordinateurs est en ligne. Une nouvelle conversation démarre sur l’ordinateur choisi en dernier pour le projet s’il est en ligne, sinon sur cet ordinateur dans l’app de bureau, sinon sur un ordinateur en ligne qui a le dépôt du projet.
 
 ### Où l’agent travaille {#code-agent-worktrees}
 

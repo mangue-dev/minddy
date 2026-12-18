@@ -12,7 +12,7 @@ import { ScratchpadTrigger } from "@/components/scratchpad/scratchpad-trigger";
 import { DraftsTray } from "@/components/drafts-tray";
 import { useAiAvailability } from "@/lib/use-ai-availability";
 import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
-import { useCodeMachines } from "@/lib/code-agent/use-code-machines";
+import { useHasCodeProjects } from "@/lib/code-agent/use-code-projects";
 import { useAssistantLauncherSignals } from "@/lib/use-assistant-launcher-signals";
 import { useChordPrefix, CHORD_PREFIX } from "@/lib/keyboard/keyboard-context";
 import { transitions } from "@/lib/motion";
@@ -41,9 +41,10 @@ export function AssistantFab() {
   const ai = useAiAvailability();
   const codeBridge = useCodeBridge();
   const numoAvailable = !ai.loading && ai.runs("llm");
-  // Or, anywhere, while a computer of the person can run an agent (MIN-1200).
-  const machines = useCodeMachines({ enabled: !ai.loading && !numoAvailable && codeBridge === null });
-  const codeOnly = !ai.loading && !numoAvailable && (codeBridge !== null || machines.available);
+  // Or, anywhere, for a person with a project to code in (MIN-1214): with no
+  // computer online, Code mode says how to add one.
+  const hasCodeProjects = useHasCodeProjects();
+  const codeOnly = !ai.loading && !numoAvailable && (codeBridge !== null || hasCodeProjects);
   // The beam is a "Numo is working, look over here" signal for a shell the
   // user is NOT looking at. Panel open, or a page showing the conversation
   // (Home) → the activity is already on screen; the border would only

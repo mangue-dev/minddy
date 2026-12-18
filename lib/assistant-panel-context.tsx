@@ -25,7 +25,7 @@ import { useAiAvailability } from "@/lib/use-ai-availability";
 import type { CodePendingMessage } from "@/lib/code-agent/pending-message";
 import type { CodeDraft } from "@/lib/code-agent/code-draft";
 import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
-import { useCodeMachines } from "@/lib/code-agent/use-code-machines";
+import { useHasCodeProjects } from "@/lib/code-agent/use-code-projects";
 
 export interface OpenAssistantOptions {
   /** Project context attached by this opening; never replaces the conversation. */
@@ -187,8 +187,9 @@ export function AssistantPanelProvider({ children }: { children: ReactNode }) {
   // open when the account's last key went away closes: its "no provider"
   // screen never shows. While the keys load nothing is refused. Code mode
   // runs on the person's own CLI (MIN-1132): the panel still opens on it in
-  // the desktop app, anywhere on a conversation to read, and anywhere while a
-  // computer of the person can run an agent (MIN-1200).
+  // the desktop app, anywhere on a conversation to read, and anywhere for a
+  // person with a project to code in, even with no computer online: the
+  // composer then says how to add one (MIN-1214).
   const ai = useAiAvailability();
   const numoBlocked = !ai.loading && !ai.runs("llm");
   const numoBlockedRef = useRef(numoBlocked);
@@ -196,8 +197,8 @@ export function AssistantPanelProvider({ children }: { children: ReactNode }) {
     numoBlockedRef.current = numoBlocked;
   }, [numoBlocked]);
   const codeBridge = useCodeBridge() !== null;
-  const machines = useCodeMachines({ enabled: numoBlocked && !codeBridge });
-  const hasCode = codeBridge || machines.available;
+  const hasCodeProjects = useHasCodeProjects();
+  const hasCode = codeBridge || hasCodeProjects;
   const hasCodeRef = useRef(hasCode);
   useEffect(() => {
     hasCodeRef.current = hasCode;

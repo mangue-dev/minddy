@@ -10,11 +10,6 @@ import { useMyCodeSessions, type MyCodeSessionsState } from "./use-my-code-sessi
 
 const h = vi.hoisted(() => ({
   bridge: null as null | object, list: vi.fn(), issueList: vi.fn(), start: vi.fn(), projects: [] as object[],
-  machine: false,
-}));
-vi.mock("./code-agent/use-code-machines", () => ({
-  useCodeMachines: ({ enabled }: { enabled?: boolean }) => ({ devices: [], available: Boolean(enabled) && h.machine,
-    loaded: true, online: () => null }),
 }));
 vi.mock("./code-sessions-api", () => ({
   fetchMyCodeSessions: h.list, fetchIssueCodeSessions: h.issueList, codeSessionQueryKey: (id: string) => ["code-session", id],
@@ -23,7 +18,9 @@ vi.mock("./code-agent/start-session", () => ({ startCodeSession: h.start }));
 vi.mock("./auth-context", () => ({ useAuthOptional: () => ({ user: { id: "me" } }) }));
 vi.mock("./code-agent/use-code-desktop", () => ({ useCodeBridge: () => h.bridge }));
 vi.mock("./desktop/bridge", () => ({ getDesktopBridge: () => (h.bridge ? { code: h.bridge } : null) }));
-vi.mock("./projects-context", () => ({ useProjects: () => ({ projects: h.projects }) }));
+vi.mock("./projects-context", () => ({
+  useProjects: () => ({ projects: h.projects }), useOptionalProjects: () => ({ projects: h.projects }),
+}));
 vi.mock("./use-project-capabilities", () => ({
   capabilitiesForProject: (project: { role: string }) => ({ canWrite: project.role === "owner" }),
 }));
@@ -43,7 +40,6 @@ async function mount() {
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   h.bridge = null;
-  h.machine = false;
   h.projects = [{ id: "p1", role: "owner" }, { id: "p2", role: "reader" }];
   h.list.mockReset().mockResolvedValue([]);
   h.issueList.mockReset().mockResolvedValue([]);
@@ -56,37 +52,31 @@ afterEach(async () => {
 });
 
 describe("useMyCodeSessions", () => {
-  it("shows on the web only with a conversation to read, listed or linked", async () => {
+  it("opens on the composer with no computer online, for a project to write to (MIN-1214)", async () => {
     await mount();
-    expect(current).toMatchObject({ visible: false, canStart: false, view: { kind: "new" } });
+    expect(current).toMatchObject({ visible: true, listed: true, canStart: true, view: { kind: "new" } });
+    expect(current.projects.map((project) => project.id)).toEqual(["p1"]);
+  });
+
+  it("keeps the composer with conversations to read, so it can say no computer is online", async () => {
+    h.list.mockResolvedValue([{ id: "s1" }, { id: "s0" }]);
+    await mount();
+    expect(current).toMatchObject({ visible: true, canStart: true, view: { kind: "new" } });
+  });
+
+  it("shows for someone who only reads their projects with a conversation to read, listed or linked", async () => {
+    h.projects = [{ id: "p2", role: "reader" }];
+    await mount();
+    expect(current).toMatchObject({ visible: false, listed: false, canStart: false });
     await act(async () => current.setView({ kind: "chat", sessionId: "8b1e04aa" }));
     expect(current).toMatchObject({ visible: true, listed: false });
   });
 
-  it("starts on the web while a computer of the account can run an agent (MIN-1212)", async () => {
-    h.machine = true;
-    await mount();
-    expect(current).toMatchObject({ visible: true, canStart: true, view: { kind: "new" } });
-  });
-
-  it("opens on the latest conversation on the web", async () => {
+  it("opens on the latest conversation for someone who only reads their projects", async () => {
+    h.projects = [{ id: "p2", role: "reader" }];
     h.list.mockResolvedValue([{ id: "s1" }, { id: "s0" }]);
     await mount();
     expect(current).toMatchObject({ visible: true, canStart: false, view: { kind: "chat", sessionId: "s1" } });
-  });
-
-  it("opens on the composer in the desktop app when nothing is listed", async () => {
-    h.bridge = {};
-    await mount();
-    expect(current).toMatchObject({ visible: true, canStart: true, view: { kind: "new" } });
-    expect(current.projects.map((project) => project.id)).toEqual(["p1"]);
-  });
-
-  it("starts nothing for someone who only reads their projects", async () => {
-    h.bridge = {};
-    h.projects = [{ id: "p2", role: "reader" }];
-    await mount();
-    expect(current).toMatchObject({ visible: true, canStart: false, view: { kind: "new" } });
   });
 });
 
@@ -113,8 +103,7 @@ describe("a conversation Build prepares (MIN-1206)", () => {
     });
   });
 
-  it("prepares it on the web too, for a computer of the account online (MIN-1212)", async () => {
-    h.machine = true;
+  it("prepares it on the web too (MIN-1212)", async () => {
     await mount();
     await run(issueCodeDraft({ issueId: "i1", projectId: "p1", branch: "min-42" }, "Implement MIN-42."));
     expect(current.view).toMatchObject({ kind: "new", draft: { draft: { issueId: "i1", message: "Implement MIN-42." } } });

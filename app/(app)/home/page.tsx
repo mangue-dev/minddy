@@ -183,12 +183,13 @@ function HomeConversation() {
   const { state: chat, isBusy } = useAssistantChatContext();
   // Already on a blank conversation: starting another would change nothing.
   const blankConversation = !chat.conversationId && chat.messages.length === 0 && !isBusy;
-  // Code mode (MIN-1132), in the desktop app: a code conversation starts and
-  // goes on here, in Home's own shell, as Numo's does.
+  // Code mode (MIN-1132): a code conversation starts and goes on here, in
+  // Home's own shell, as Numo's does. Its tab shows with no computer online
+  // too, and says how to add one (MIN-1214).
   const code = useMyCodeSessions({ open: true });
   const { setView: setCodeView } = code;
   const [codeChosen, setCodeChosen] = useState(false);
-  const codeActive = codeChosen && code.canStart;
+  const codeActive = codeChosen && code.visible;
   const blankCode = code.view.kind === "new" && !code.view.draft;
   const aiAvailability = useAiSurfaceAvailability("assistant");
   const aiUnavailable = !aiAvailability.loading && !aiAvailability.available;
@@ -229,7 +230,7 @@ function HomeConversation() {
       {/* Laid out as the panel's header: the history on the left, the
           tabs in the middle, "New conversation" on the right. */}
       <AppContentHeader contentClassName="gap-2">
-        {code.canStart ? (
+        {code.visible ? (
           <AssistantModeTabs codeActive={codeActive} onCodeActiveChange={setCodeChosen} className="absolute left-1/2 -translate-x-1/2" />
         ) : null}
         {/* Home's own conversations are in the history with the panel's

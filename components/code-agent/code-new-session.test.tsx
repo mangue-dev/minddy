@@ -16,6 +16,7 @@ const h = vi.hoisted(() => ({
   startOn: vi.fn<(deviceId: string, start: { cli: string; message: string }) => Promise<CodeSessionStartResult>>(),
   onStarted: vi.fn(),
   machine: null as unknown as Record<string, unknown>,
+  bridge: {} as object | null,
 }));
 
 vi.mock("@/lib/code-agent/start-session", () => ({
@@ -24,7 +25,7 @@ vi.mock("@/lib/code-agent/start-session", () => ({
 }));
 vi.mock("@/lib/code-agent/use-code-machine-choice", () => ({ useCodeMachineChoice: () => h.machine }));
 vi.mock("@/lib/code-agent/use-code-desktop", () => ({
-  useCodeClis: () => ({ bridge: {}, statuses: [{ cli: "claude", installed: true, version: "2.1.300", signedIn: true }] }),
+  useCodeClis: () => ({ bridge: h.bridge, statuses: [{ cli: "claude", installed: true, version: "2.1.300", signedIn: true }] }),
   useCodeRepo: () => ({ repo: { name: "website" }, loaded: true, choose: vi.fn(), link: null, forget: vi.fn() }),
   useCodeBridge: () => null,
   canBrowseFoldersHere: () => false,
@@ -41,6 +42,7 @@ vi.mock("@/components/project-orb", () => ({ ProjectOrb: () => null }));
 vi.mock("next/link", () => ({ default: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a> }));
 vi.mock("./code-model-picker", () => ({ CodeModelPicker: () => null, CODE_COMPOSER_PILL_CLASS: "" }));
 vi.mock("./code-place-picker", () => ({ CodePlacePicker: () => null }));
+vi.mock("./add-machine-wizard", () => ({ AddMachineWizard: () => <div data-testid="add-machine" /> }));
 vi.mock("@/components/ai-elements/conversation", () => ({
   Conversation: ({ children }: { children: ReactNode }) => <div role="log">{children}</div>,
   ConversationContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -134,6 +136,7 @@ const MAC_MINI = {
 beforeEach(() => {
   vi.clearAllMocks();
   h.machine = HERE;
+  h.bridge = {};
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   memory = createCodeComposerMemory();
   host = document.createElement("div");
@@ -241,5 +244,72 @@ describe("a new code conversation on another machine (MIN-1212)", () => {
     h.machine = { ...h.machine, device: { ...MAC_MINI, repoProjects: [], clones: true } };
     await render(true);
     expect(host.textContent).not.toContain(messages.CodeAgent.remoteRepoMissing);
+  });
+});
+
+describe("a new code conversation with no computer to run it (MIN-1214)", () => {
+  const HOURS_AGO = new Date(Date.now() - 3 * 3_600_000).toISOString();
+  const WINDOWS_PC = { ...MAC_MINI, id: "pc", platform: "win32", name: null, seenAt: HOURS_AGO };
+  const nowhere = (machines: object[]) => ({
+    machines, chosenId: null, device: null, local: false, localId: null, loaded: true, choose: () => {},
+  });
+  const composer = () => host.querySelector('textarea[aria-label="composer"]');
+  const addButton = () => [...host.querySelectorAll("button")]
+    .find((button) => button.textContent === messages.CodeMachines.addMachine);
+
+  beforeEach(() => {
+    h.bridge = null;
+  });
+
+  it("says no computer is connected, and opens the wizard to add one", async () => {
+    h.machine = nowhere([]);
+    await render(true);
+    expect(composer()).toBeNull();
+    expect(host.textContent).toContain(messages.CodeMachines.noneConnected);
+    expect(host.querySelector('[data-testid="add-machine"]')).toBeNull();
+    await act(async () => addButton()?.click());
+    expect(host.querySelector('[data-testid="add-machine"]')).not.toBeNull();
+  });
+
+  it("names the computer that is not online, and when it was last seen", async () => {
+    h.machine = nowhere([WINDOWS_PC]);
+    await render(true);
+    expect(composer()).toBeNull();
+    expect(host.textContent).toContain("Your computer isn't online");
+    expect(host.textContent).toContain(messages.CodeMachines.defaultNameWindows);
+    expect(host.textContent).toContain("Seen 3 hours ago");
+    expect(addButton()).toBeDefined();
+  });
+
+  it("says none of several computers is online", async () => {
+    h.machine = nowhere([{ ...MAC_MINI, seenAt: HOURS_AGO }, WINDOWS_PC]);
+    await render(true);
+    expect(host.textContent).toContain("None of your computers is online");
+    expect(host.textContent).toContain("Mac mini");
+  });
+
+  it("says no CLI is ready on a computer online without one", async () => {
+    h.machine = nowhere([{ ...MAC_MINI, clis: [] }]);
+    await render(true);
+    expect(host.textContent).toContain("No CLI is ready on your online computer");
+    expect(host.textContent).toContain(messages.CodeMachines.noCliReady);
+  });
+
+  it("gives way to the composer once a computer comes online", async () => {
+    h.machine = nowhere([WINDOWS_PC]);
+    await render(true);
+    expect(composer()).toBeNull();
+    const online = { ...WINDOWS_PC, seenAt: new Date().toISOString() };
+    h.machine = { ...nowhere([online]), chosenId: "pc", device: online };
+    await render(true);
+    expect(composer()).not.toBeNull();
+    expect(host.textContent).not.toContain("isn't online");
+  });
+
+  it("says nothing before the machines are read", async () => {
+    h.machine = { ...nowhere([]), loaded: false };
+    await render(true);
+    expect(host.textContent).not.toContain(messages.CodeMachines.noneConnected);
+    expect(composer()).toBeNull();
   });
 });

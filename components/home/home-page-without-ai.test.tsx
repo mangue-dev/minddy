@@ -64,10 +64,11 @@ vi.mock("@/lib/assistant-api", () => ({
   deleteConversation: async () => true,
   updateConversation: async () => true,
 }));
-// Outside the desktop app unless a test says otherwise: no Code mode to offer.
+// No project to code in unless a test says otherwise: no Code mode to offer.
 vi.mock("@/lib/use-my-code-sessions", () => ({
   useMyCodeSessions: () => ({
     canStart: state.canStartCode,
+    visible: state.canStartCode,
     listed: state.canStartCode,
     view: { kind: "new" },
     setView: () => undefined,
