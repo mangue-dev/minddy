@@ -13,10 +13,10 @@ function sourceFiles(directory: string): string[] {
     .map((path) => join(directory, path));
 }
 
-function parse(path: string): ts.SourceFile {
+function parse(path: string, text = readFileSync(join(ROOT, path), "utf8")): ts.SourceFile {
   return ts.createSourceFile(
     path,
-    readFileSync(join(ROOT, path), "utf8"),
+    text,
     ts.ScriptTarget.Latest,
     true,
     path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
@@ -34,7 +34,12 @@ function resolvesToMcpClient(path: string, specifier: string): boolean {
 
 /** Imports that evaluate lib/mcp-client.ts at runtime (type-only ones are erased). */
 function runtimeMcpClientImports(path: string): string[] {
-  const source = parse(path);
+  // Every specifier that resolves to lib/mcp-client names it, so a file whose
+  // text never says "mcp-client" cannot import it. Skipping those before the
+  // parse keeps this scan of the whole tree well under the test timeout.
+  const text = readFileSync(join(ROOT, path), "utf8");
+  if (!text.includes("mcp-client")) return [];
+  const source = parse(path, text);
   const found: string[] = [];
   const visit = (node: ts.Node) => {
     if (
