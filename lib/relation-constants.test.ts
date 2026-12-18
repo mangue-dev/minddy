@@ -39,6 +39,76 @@ describe("resolveRelationsByIssue", () => {
   });
 });
 
+describe("blocking relations with a closed blocked end (MIN-1204)", () => {
+  const edge: IssueRelation[] = [
+    { id: "blocks", source_id: "a", target_id: "b", type: "blocks" },
+  ];
+
+  it.each(["done", "canceled", "duplicate"] as const)(
+    "resolves the relation from both ends when the blocked issue is %s",
+    (status) => {
+      const statuses = new Map([
+        ["a", "in_progress"],
+        ["b", status],
+      ] as const);
+      expect(resolveRelations("a", edge, statuses)[0]).toMatchObject({
+        relation: "blocks",
+        resolved: true,
+      });
+      expect(resolveRelations("b", edge, statuses)[0]).toMatchObject({
+        relation: "blocked_by",
+        resolved: true,
+      });
+      const indexed = resolveRelationsByIssue(edge, statuses);
+      expect(indexed.get("a")).toEqual(resolveRelations("a", edge, statuses));
+      expect(indexed.get("b")).toEqual(resolveRelations("b", edge, statuses));
+    },
+  );
+
+  it("keeps the relation active while both ends are open", () => {
+    const statuses = new Map([
+      ["a", "todo"],
+      ["b", "in_review"],
+    ] as const);
+    expect(resolveRelations("a", edge, statuses)[0].resolved).toBe(false);
+    expect(resolveRelations("b", edge, statuses)[0].resolved).toBe(false);
+    expect(resolveRelationsByIssue(edge, statuses).get("b")?.[0].resolved).toBe(
+      false,
+    );
+  });
+
+  it.each(["done", "canceled"] as const)(
+    "resolves an issue's block on an objective that is %s",
+    (status) => {
+      const onObjective: IssueRelation[] = [
+        {
+          id: "issue-blocks-obj",
+          source_id: "a",
+          source_type: "issue",
+          target_id: "obj-1",
+          target_type: "objective",
+          type: "blocks",
+        },
+      ];
+      const statuses = new Map([["a", "todo"] as const]);
+      const objectiveStatuses = new Map([["obj-1", status] as const]);
+      expect(
+        resolveRelations("a", onObjective, statuses, objectiveStatuses)[0]
+          .resolved,
+      ).toBe(true);
+      expect(
+        resolveRelations("obj-1", onObjective, statuses, objectiveStatuses)[0]
+          .resolved,
+      ).toBe(true);
+      expect(
+        resolveRelationsByIssue(onObjective, statuses, objectiveStatuses).get(
+          "a",
+        )?.[0].resolved,
+      ).toBe(true);
+    },
+  );
+});
+
 describe("objective-ended relations (MIN-513)", () => {
   const objectiveBlocked: IssueRelation[] = [
     {

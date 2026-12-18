@@ -119,11 +119,11 @@ export interface RelationEndpoint {
  * other end's kind is surfaced in `otherType`.
  *
  * When `statusById` is supplied, a blocking relation is flagged `resolved` once
- * its blocker is closed — the blocker is `entityId` itself for `blocks`, and
- * the other end for `blocked_by`. An objective blocker counts as closed through
- * `objectiveStatusById` (done/canceled). Resolved relations sort last (after
- * the RELATION_PRIORITY order) so the compact card surfaces an active blockage
- * over a spent one.
+ * either end is closed: a closed blocker no longer holds anything up, and a
+ * closed blocked entity can no longer be held up (MIN-1204). An objective end
+ * counts as closed through `objectiveStatusById` (done/canceled). Resolved
+ * relations sort last (after the RELATION_PRIORITY order) so the compact card
+ * surfaces an active blockage over a spent one.
  */
 export function resolveRelations(
   entityId: string,
@@ -148,7 +148,7 @@ export function resolveRelations(
           relation: "blocks",
           otherId: r.target_id,
           otherType: endpointType(r.target_type),
-          resolved: selfClosed,
+          resolved: selfClosed || isClosedId(r.target_id),
         });
       else if (r.target_id === entityId)
         out.push({
@@ -156,7 +156,7 @@ export function resolveRelations(
           relation: "blocked_by",
           otherId: r.source_id,
           otherType: endpointType(r.source_type),
-          resolved: isClosedId(r.source_id),
+          resolved: selfClosed || isClosedId(r.source_id),
         });
     } else {
       if (r.source_id === entityId)
@@ -213,7 +213,7 @@ export function resolveRelationsByIssue(
     if (!sourceIsIssue && !targetIsIssue) continue;
 
     if (row.type === "blocks") {
-      const resolved = isClosedId(row.source_id);
+      const resolved = isClosedId(row.source_id) || isClosedId(row.target_id);
       if (sourceIsIssue) {
         append(row.source_id, {
           id: row.id,

@@ -514,7 +514,7 @@ Leia os dois identificadores e a direção exibida antes de confirmar. Por exemp
 
 ### Bloqueios resolvidos e herdados {#blocker-state}
 
-Os estados finais Concluído, Cancelado e Duplicado fazem um ticket deixar de bloquear trabalho. As relações conectam tickets ou objetivos do mesmo projeto; as duas pontas precisam estar acessíveis nele. Elas não conectam trabalho privado arbitrário entre projetos nem publicam nenhuma das pontas.
+Os estados finais Concluído, Cancelado e Duplicado fazem um ticket deixar de bloquear trabalho. Um ticket bloqueado que chega a um desses estados também deixa de esperar: suas relações de bloqueio aparecem como **Resolvido**. As relações conectam tickets ou objetivos do mesmo projeto; as duas pontas precisam estar acessíveis nele. Elas não conectam trabalho privado arbitrário entre projetos nem publicam nenhuma das pontas.
 
 Um ticket aberto pode herdar um bloqueio pelo seu objetivo aberto. Se A bloqueia o objetivo B, os tickets abertos vinculados a B mostram A como bloqueio herdado, mesmo sem uma relação direta de A ao ticket. A interface identifica o pré-requisito real e o objetivo que transmite o bloqueio. Examine essa relação do objetivo antes de tentar removê-la do ticket. Encerrar A, encerrar B ou retirar o ticket de B elimina o bloqueio herdado. Esse mecanismo segue a participação no objetivo, não a hierarquia entre ticket pai e subtickets.
 

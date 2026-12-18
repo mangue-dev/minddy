@@ -515,7 +515,7 @@ Read both issue identifiers and the displayed direction before confirming. For e
 
 ### Resolved and inherited blockers {#blocker-state}
 
-Terminal statuses done, canceled and duplicate stop an issue from blocking work. Relations connect issues or objectives in the same project; both endpoints must be accessible there. They do not link arbitrary private work across projects or publish either endpoint.
+Terminal statuses done, canceled and duplicate stop an issue from blocking work. A blocked issue that reaches one of these statuses is no longer held up either: its blocking relations show as **Resolved**. Relations connect issues or objectives in the same project; both endpoints must be accessible there. They do not link arbitrary private work across projects or publish either endpoint.
 
 An open issue can inherit a blocker through its open objective. If A blocks objective B, open issues attached to B show A as an inherited blocker, even without a direct A-to-issue relation. The display names the actual blocker and the objective responsible for inheritance. Inspect that objective relation before trying to unlink it from the issue. Closing A, closing B or moving the issue out of B removes that inherited blockage. This mechanism follows objective membership, not the parent/sub-issue hierarchy.
 

@@ -509,7 +509,7 @@ Lee los dos identificadores y la dirección mostrada antes de confirmar. Por eje
 
 ### Bloqueos resueltos y heredados {#blocker-state}
 
-Los estados finales Hecha, Cancelada y Duplicada hacen que una incidencia deje de bloquear trabajo. Las relaciones conectan incidencias u objetivos del mismo proyecto; ambos extremos deben ser accesibles allí. No enlazan trabajo privado arbitrario entre proyectos ni publican ninguno de los extremos.
+Los estados finales Hecha, Cancelada y Duplicada hacen que una incidencia deje de bloquear trabajo. Una incidencia bloqueada que llega a uno de estos estados tampoco espera ya nada: sus relaciones de bloqueo aparecen como **Resuelto**. Las relaciones conectan incidencias u objetivos del mismo proyecto; ambos extremos deben ser accesibles allí. No enlazan trabajo privado arbitrario entre proyectos ni publican ninguno de los extremos.
 
 Una incidencia abierta puede heredar un bloqueo a través de su objetivo abierto. Si A bloquea el objetivo B, las incidencias abiertas vinculadas a B muestran A como bloqueo heredado, aunque no exista una relación directa de A a la incidencia. La interfaz identifica el requisito real y el objetivo que transmite el bloqueo. Examina esa relación del objetivo antes de intentar retirarla de la incidencia. Cerrar A, cerrar B o sacar la incidencia de B elimina el bloqueo heredado. Este mecanismo depende de la pertenencia al objetivo, no de la jerarquía entre incidencias principales y subincidencias.
 

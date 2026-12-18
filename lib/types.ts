@@ -1257,10 +1257,11 @@ export interface ResolvedRelation {
   /** What the other end is (MIN-513) — `issue` when unknown (pre-migration
       producers don't send the kind columns). */
   otherType?: RelationEndpointType;
-  /** A blocking relation whose blocker is closed (done/canceled/duplicate) no
-      longer constrains: it's kept in the DB but surfaced as resolved rather than
-      as an active blockage. Always false for `related`, and false whenever the
-      resolver was called without issue statuses. */
+  /** A blocking relation with a closed end (done/canceled/duplicate) no longer
+      constrains, whether the blocker or the blocked end closed: it's kept in
+      the DB but surfaced as resolved rather than as an active blockage. Always
+      false for `related`, and false whenever the resolver was called without
+      issue statuses. */
   resolved: boolean;
 }
 
