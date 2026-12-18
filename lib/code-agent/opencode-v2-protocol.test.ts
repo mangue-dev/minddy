@@ -81,6 +81,21 @@ describe("loadOpenCodeV2Capabilities", () => {
     expect(server.sent.every((request) => request.path.endsWith(`?${LOCATION}`))).toBe(true);
   });
 
+  it("offers /compact, then the commands and skills the server lists (MIN-1205)", async () => {
+    const server = fakeServer({
+      "GET /api/model": { status: 200, body: { data: [{ id: "m", providerID: "p", name: "M" }] } },
+      "GET /api/command": { status: 200, body: { location: { directory: CWD }, data: [{ name: "say", description: "say a word" }] } },
+      // As OpenCode 2.6 lists its built-in skills.
+      "GET /api/skill": { status: 200, body: { location: { directory: CWD }, data: [
+        { id: "report", name: "Report", description: "Use when the user wants to report an opencode issue or bug.",
+          path: "/skills/report/SKILL.md", content: "" },
+      ] } },
+    });
+    const capabilities = await loadOpenCodeV2Capabilities(server.transport, CWD, { delayMs: 0 });
+    expect(capabilities.commands?.map((command) => command.name)).toEqual(["compact", "say", "report"]);
+    expect(server.sent.every((request) => request.path.endsWith(`?${LOCATION}`))).toBe(true);
+  });
+
   it("says why when the server refuses", async () => {
     const server = fakeServer({ "GET /api/model": { status: 503, body: { _tag: "Unavailable", message: "loading" } } });
     await expect(loadOpenCodeV2Capabilities(server.transport, CWD)).rejects.toThrow("OpenCode did not list its models: loading");
@@ -296,6 +311,34 @@ describe("OpenCodeV2Client", () => {
       body: { answer: { q0: "blue" } } });
     await client.respond("frm_1", { kind: "question", answers: [{ question: "Which color?", answer: " " }] });
     expect(routeOf(sent.at(-1)!)).toBe(`DELETE /api/session/${SESSION}/form/frm_1`);
+  });
+});
+
+describe("OpenCodeV2Client \"/\" commands (MIN-1205)", () => {
+  const LISTS = {
+    "GET /api/command": { status: 200, body: { data: [{ name: "say", description: "say a word" }] } },
+    "GET /api/skill": { status: 200, body: { data: [{ id: "report", name: "Report", path: "/s/SKILL.md", content: "" }] } },
+    [`POST /api/session/${SESSION}/compact`]: { status: 200, body: { data: { id: "msg_2", type: "compaction" } } },
+    [`POST /api/session/${SESSION}/command`]: { status: 204, body: null },
+  };
+  const lastPost = (sent: Sent[]) => sent.filter((request) => request.method === "POST").at(-1);
+
+  it("compacts, runs a listed command, hands a skill over with the message, and sends anything else", async () => {
+    const { client, sent, stream } = setup(LISTS);
+    await client.start(null);
+    const turn = async (text: string) => {
+      await client.send(text, { model: null, effort: null });
+      const posted = lastPost(sent);
+      stream("session.execution.succeeded", {});
+      return posted;
+    };
+    expect(await turn("/compact")).toEqual({ method: "POST", path: `/api/session/${SESSION}/compact`, body: {} });
+    expect(await turn("/say banana")).toEqual({ method: "POST", path: `/api/session/${SESSION}/command`,
+      body: { name: "say", text: "banana" } });
+    expect(await turn("/report the crash")).toEqual({ method: "POST", path: `/api/session/${SESSION}/prompt`,
+      body: { text: "/report the crash", skills: [{ id: "report" }] } });
+    expect(await turn("/unknown thing")).toEqual({ method: "POST", path: `/api/session/${SESSION}/prompt`,
+      body: { text: "/unknown thing" } });
   });
 });
 

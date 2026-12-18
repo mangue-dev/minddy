@@ -31,6 +31,7 @@ import { CodeModelPicker } from "./code-model-picker";
 import { CODE_AGENTS_SETTINGS_HREF, CodeRepoMissing, CodeStartProblem } from "./code-start-problem";
 import { MentionLinksProvider } from "@/components/mention-links";
 import { useNumoMentionables } from "@/lib/use-numo-mentionables";
+import { useComposerCommands } from "./use-composer-commands";
 
 export interface CodeStartProblemState {
   reason: CodeStartFailure;
@@ -149,6 +150,7 @@ export function CodeNewSession({
   const cli = pending?.cli ?? (statuses ? defaultCodeCli(statuses, preferences.cli) : null);
   const selected = installed.find((status) => status.cli === cli) ?? null;
   const capabilities = useCodeCapabilities(cli, projectId);
+  const commands = useComposerCommands(capabilities);
   // The model last used with this CLI here, while the CLI still offers it.
   const choice = pending?.choice ?? restoreCodeChoice(capabilities, cli ? preferences.models[cli] ?? null : null);
   // The kind of mode last picked on this computer, in this CLI's words.
@@ -234,6 +236,7 @@ export function CodeNewSession({
           {...attachProps}
           mentionables={mentions.mentionables}
           onMentionQuery={mentions.onMentionQuery}
+          commands={commands}
           disabled={starting}
           sendDisabled={blocked !== null}
           sendDisabledTooltip={blocked === "no_repo" ? t("repoMissing") : t("cliSignedOut", { cli: CODE_AGENT_CLI_LABELS[cli] })}

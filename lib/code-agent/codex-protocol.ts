@@ -1,8 +1,10 @@
 import { MCP_SERVER_NAME } from "@/lib/mcp-agents";
 import type { CodeAgentCapabilities } from "./capabilities";
 import {
-  CodexTranslator, codexCapabilities, codexPresetParams, isCodexPermissionPreset, MCP_ELICITATION, obj, str,
+  CodexTranslator, codexCapabilities, codexPresetParams, codexSkills, isCodexPermissionPreset, MCP_ELICITATION, obj, str,
+  type CodexSkill,
 } from "./codex-parser";
+import { codeCommandOf } from "./commands";
 import type { CodeAnswer } from "./desktop";
 import type { CodeEventInput } from "./events";
 import { CODE_INLINE_IMAGE_MIMES, type CodeCliFile } from "./images";
@@ -119,7 +121,33 @@ export class CodexClient {
       cursor = str(result.nextCursor);
       if (!cursor) break;
     }
-    return codexCapabilities(models);
+    return codexCapabilities(models, await this.skills());
+  }
+
+  /** The skills Codex finds for the folder; none when it does not answer. */
+  private async skills(): Promise<CodexSkill[]> {
+    return this.request("skills/list", { cwds: [this.options.cwd] }).then(codexSkills, () => []);
+  }
+
+  /**
+   * `/compact` and `/review` typed at the start of a message: Codex runs
+   * them through their own requests, each in a turn of its own. Returns
+   * false for any other text.
+   */
+  private async runCommand(threadId: string, text: string): Promise<boolean> {
+    const command = codeCommandOf(text);
+    if (command?.name !== "compact" && command?.name !== "review") return false;
+    try {
+      if (command.name === "compact") await this.request("thread/compact/start", { threadId });
+      else {
+        // Its words, when there are some, say what to review; otherwise the uncommitted changes.
+        const target = command.args ? { type: "custom", instructions: command.args } : { type: "uncommittedChanges" };
+        await this.request("review/start", { threadId, target });
+      }
+    } catch (error) {
+      if (!this.stopped) this.options.emit({ type: "error", message: messageOf(error) });
+    }
+    return true;
   }
 
   /**
@@ -158,8 +186,13 @@ export class CodexClient {
   async send(text: string, turn: { model: string | null; effort: string | null; permissionMode?: string | null },
     files: readonly CodeCliFile[] = []): Promise<void> {
     const threadId = this.translator.threadId;
+    if (threadId && !this.translator.activeTurnId && await this.runCommand(threadId, text)) return;
+    // `/name` of a skill hands Codex the skill itself, as its own `$name` does.
+    const command = codeCommandOf(text);
+    const skill = command ? (await this.skills()).find((candidate) => candidate.name === command.name) : undefined;
     // An image is read from its file; any other file by the path `text` lists.
     const input = [
+      ...(skill ? [{ type: "skill", name: skill.name, path: skill.path }] : []),
       { type: "text", text, text_elements: [] },
       ...files.filter((file) => CODE_INLINE_IMAGE_MIMES.has(file.mime)).map((file) => ({ type: "localImage", path: file.path })),
     ];

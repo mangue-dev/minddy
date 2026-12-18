@@ -61,6 +61,20 @@ const ofType = <T extends CodeEventInput["type"]>(events: CodeEventInput[], type
   events.filter((event): event is Extract<CodeEventInput, { type: T }> => event.type === type);
 
 describe("codex translator", () => {
+  it("runs a review in one turn, with its findings as the agent's text (MIN-1205)", () => {
+    const events = replay("review").events;
+    const turns = events.filter((event) => event.type === "turn_started" || event.type === "turn_finished")
+      .map((event) => `${event.type}:${"turnId" in event ? event.turnId : ""}`);
+    // The review turn starts under its own id and ends under the one review/start answered.
+    expect(turns).toEqual([
+      "turn_started:01a28675-bb7b-7503-8dfd-25f2c8fd2bc5", "turn_finished:01a28675-bb7b-7503-8dfd-25f2c8fd2bc5",
+      "turn_started:01a28675-c6ef-7971-9313-5012b0a7f05f", "turn_finished:01a28675-c6ef-7971-9313-5012b0a7f05f",
+    ]);
+    const texts = events.filter((event) => event.type === "text");
+    expect(texts.at(-1)).toMatchObject({ text: expect.stringContaining("one-based indexing") });
+    expect(events.some((event) => event.type === "user_message")).toBe(false);
+  });
+
   it("reports the session, the turn's settings, streamed text and its usage", () => {
     const { events } = replay("simple");
     expect(events[0]).toEqual({ type: "session", nativeSessionId: "01a28143-1ded-7370-9acf-7dfa9de29a4f",

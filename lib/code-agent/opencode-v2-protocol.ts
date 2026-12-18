@@ -1,5 +1,6 @@
 import { MCP_SERVER_NAME } from "@/lib/mcp-agents";
 import type { CodeAgentCapabilities } from "./capabilities";
+import { codeCommandOf } from "./commands";
 import type { CodeAnswer } from "./desktop";
 import type { CodeEventInput } from "./events";
 import { fileUrlOf, type CodeCliFile } from "./images";
@@ -62,12 +63,14 @@ export async function loadOpenCodeV2Capabilities(transport: OpenCodeTransport, c
     if (Array.isArray(listed) && listed.length > 0) break;
     if (attempt < MODEL_LIST_ATTEMPTS) await wait(options.delayMs ?? MODEL_LIST_DELAY_MS);
   }
-  const [providers, fallback] = await Promise.all([
+  const [providers, fallback, commands, skills] = await Promise.all([
     get("/api/provider").catch(() => null),
     get("/api/model/default").catch(() => null),
+    get("/api/command").catch(() => null),
+    get("/api/skill").catch(() => null),
   ]);
-  return opencodeV2Capabilities(providers && ok(providers) ? providers.body : null, models!.body,
-    fallback && ok(fallback) ? fallback.body : null);
+  const body = (response: OpenCodeResponse | null) => (response && ok(response) ? response.body : null);
+  return opencodeV2Capabilities(body(providers), models!.body, body(fallback), [body(commands), body(skills)]);
 }
 
 /** The person's answers as a form takes them: one value per field key, an option's value when one matches. */
@@ -223,6 +226,7 @@ export class OpenCodeV2Client {
     files: readonly CodeCliFile[] = []): Promise<void> {
     const sessionId = this.requireSession();
     const model = splitOpenCodeModel(turn.model);
+    const command = this.translator.turnActive ? null : await this.commandOf(text);
     if (!this.translator.turnActive) {
       await this.applyPermissionMode(sessionId, turn.permissionMode ?? null);
       this.emitAll(this.translator.startTurn(this.newId(), model ? turn.model : null, turn.effort));
@@ -234,13 +238,41 @@ export class OpenCodeV2Client {
         return;
       }
       // OpenCode reads each file from its URL: an image becomes part of the message, a text file its content.
-      const response = await this.call("POST", `/api/session/${sessionId}/prompt`, {
-        text, ...(files.length ? { files: files.map((file) => ({ uri: fileUrlOf(file.path), name: file.name })) } : {}),
-      });
+      const attached = files.length ? { files: files.map((file) => ({ uri: fileUrlOf(file.path), name: file.name })) } : {};
+      const response = command?.kind === "compact"
+        ? await this.call("POST", `/api/session/${sessionId}/compact`, {})
+        : command?.kind === "command"
+          ? await this.call("POST", `/api/session/${sessionId}/command`, { name: command.name, text: command.args, ...attached })
+          : await this.call("POST", `/api/session/${sessionId}/prompt`, {
+            text, ...attached, ...(command?.kind === "skill" ? { skills: [{ id: command.id }] } : {}),
+          });
       if (!ok(response)) this.emitAll(this.translator.failTurn(failure(response, "OpenCode did not take the message")));
     } catch (error) {
       this.emitAll(this.translator.failTurn(`OpenCode did not take the message: ${errorText(error)}`));
     }
+  }
+
+  /**
+   * What a "/" typed at the start of a message names: OpenCode's `/compact`,
+   * a command it lists (run as one) or a skill (handed over with the
+   * message). Null for any other text.
+   */
+  private async commandOf(text: string): Promise<
+    { kind: "compact" } | { kind: "command"; name: string; args: string } | { kind: "skill"; id: string } | null> {
+    const typed = codeCommandOf(text);
+    if (!typed) return null;
+    if (typed.name === "compact") return { kind: "compact" };
+    const [commands, skills] = await Promise.all([this.listed("/api/command"), this.listed("/api/skill")]);
+    if (commands.some((item) => item.name === typed.name)) return { kind: "command", ...typed };
+    const skill = skills.find((item) => item.name === typed.name || item.id === typed.name);
+    const id = skill ? asString(skill.id) : undefined;
+    return id ? { kind: "skill", id } : null;
+  }
+
+  private async listed(path: string): Promise<Record<string, unknown>[]> {
+    const response = await this.call("GET", opencodeV2Path(path, this.options.cwd)).catch(() => null);
+    const items = response && ok(response) ? asRecord(response.body).data : null;
+    return Array.isArray(items) ? items.map(asRecord) : [];
   }
 
   /**

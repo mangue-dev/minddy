@@ -305,4 +305,24 @@ describe("claudeCapabilities", () => {
     expect(capabilities).toMatchObject({ interrupt: true, resume: true, questions: true, approvals: true,
       subagents: true, workflows: false });
   });
+
+  it("offers the kept built-in commands and every command the person or a plugin added (MIN-1205)", () => {
+    // Entries as Claude Code 2.1 lists them in `initialize`.
+    const capabilities = claudeCapabilities({ models: [], commands: [
+      { name: "compact", description: "Free up context by summarizing the conversation so far",
+        argumentHint: "<optional custom summarization instructions>", builtin: true },
+      { name: "model", description: "Set the AI model for Claude Code", argumentHint: "<model>", builtin: true },
+      { name: "clear", description: "Start a new session with empty context", builtin: true },
+      { name: "security-review", description: "Complete a security review of the pending changes", builtin: true },
+      { name: "notion-issue", description: "Work on a Notion issue from its link" },
+      { name: "vercel:deploy", description: "Deploy the current project to Vercel", argumentHint: "[prod]" },
+    ] });
+    expect(capabilities.commands).toEqual([
+      { name: "compact", description: "Free up context by summarizing the conversation so far",
+        argumentHint: "<optional custom summarization instructions>" },
+      { name: "security-review", description: "Complete a security review of the pending changes" },
+      { name: "notion-issue", description: "Work on a Notion issue from its link" },
+      { name: "vercel:deploy", description: "Deploy the current project to Vercel", argumentHint: "[prod]" },
+    ]);
+  });
 });

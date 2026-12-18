@@ -23,6 +23,7 @@ const h = vi.hoisted(() => ({
   interrupt: vi.fn(async () => {}),
   changePermissionMode: vi.fn(async (_mode: string) => {}),
   changeModel: vi.fn(async (_model: string | null, _effort: string | null) => {}),
+  commands: undefined as unknown,
 }));
 
 vi.mock("@/lib/use-code-session", () => ({ useCodeSession: () => h.controller }));
@@ -54,17 +55,19 @@ vi.mock("@/components/assistant/ask-user-card", () => ({
 }));
 vi.mock("@/components/assistant/chat-input", () => ({
   ChatInput: forwardRef(function ChatInput(
-    { placeholder, onAbort, onSend, isStreaming, alternateSends }: {
+    { placeholder, onAbort, onSend, isStreaming, alternateSends, commands }: {
       placeholder: string; onAbort?: () => void; onSend: (text: string) => void; isStreaming?: boolean;
-      alternateSends?: { key: string; label: string; onSend: (text: string) => void }[];
+      alternateSends?: { key: string; label: string; onSend: (text: string) => void }[]; commands?: unknown;
     },
     _ref,
   ) {
+    h.commands = commands;
     return (
       <div data-composer>
         <textarea aria-label={placeholder} />
         {isStreaming && onAbort ? <button type="button" onClick={onAbort}>Stop</button> : null}
         <button type="button" onClick={() => onSend("Run the linter too")}>Send</button>
+        <button type="button" onClick={() => onSend("/compact")}>Send /compact</button>
         {isStreaming ? alternateSends?.map((option) => (
           <button key={option.key} type="button" onClick={() => option.onSend("Then run the linter")}>{option.label}</button>
         )) : null}
@@ -494,6 +497,22 @@ describe("CodeChat", () => {
     expect(host.querySelector("[role=alert]")?.textContent).toBe("Not logged in · Please run /login");
   });
 
+  it("offers the CLI's commands in the composer, its kept built-ins described in the reader's language (MIN-1205)", async () => {
+    h.controller = controller(events({ type: "user_message", text: "Go" }), { capabilities: { ...CAPABILITIES, commands: [
+      { name: "compact", description: "Free up context by summarizing the conversation so far" },
+      { name: "notion-issue", description: "Work on a Notion issue from its link" },
+    ] } });
+    await render();
+    expect(h.commands).toEqual([
+      { name: "compact", description: "Summarize the conversation to free up context" },
+      { name: "notion-issue", description: "Work on a Notion issue from its link" },
+    ]);
+
+    h.controller = controller(events({ type: "user_message", text: "Go" }));
+    await render();
+    expect(h.commands).toBeUndefined();
+  });
+
   describe("a message typed while the agent works", () => {
     const running = events(
       { type: "user_message", text: "Fix the failing test" },
@@ -527,6 +546,15 @@ describe("CodeChat", () => {
       expect(queuedCodeMessages("s1")).toHaveLength(0);
       expect(h.send).toHaveBeenNthCalledWith(1, "Then run the linter", [], { afterTurn: true });
       expect(h.send).toHaveBeenNthCalledWith(2, "Run the linter too", [], {});
+    });
+
+    it("waits for the end of the turn when it is one of the CLI's commands (MIN-1205)", async () => {
+      h.controller = controller(running, { busy: true, capabilities: { ...CAPABILITIES, steer: true,
+        commands: [{ name: "compact", description: "" }] } });
+      await render();
+      await act(async () => button("Send /compact").click());
+      expect(h.send).not.toHaveBeenCalled();
+      expect(queuedCodeMessages("s1").map((message) => message.text)).toEqual(["/compact"]);
     });
 
     it("waits for the end of the turn when asked, and can be taken back", async () => {

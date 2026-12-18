@@ -62,9 +62,10 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * CLI's context compaction (about 5 KB unminified for the four), tells each
  * CLI where it runs, and records each turn's changes as git trees to save
  * every changed file's diff with the conversation (about 8 KB unminified),
- * then reads each CLI's task list (about 4 KB unminified for the four).
+ * then reads each CLI's task list (about 4 KB unminified for the four), and
+ * lists and runs each CLI's "/" commands (about 9 KB unminified for the four).
  */
-const MAX_BUNDLE_BYTES = 532_000;
+const MAX_BUNDLE_BYTES = 545_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 

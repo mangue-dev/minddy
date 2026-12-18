@@ -1,4 +1,5 @@
 import type { CodeAgentCapabilities, CodeAgentModel, CodeAgentPermissionMode } from "./capabilities";
+import { CODE_KEPT_BUILTINS, codeCommand, codeCommandList, type CodeAgentCommand } from "./commands";
 import type { CodeEventInput, CodeTool } from "./events";
 import { imageDataUrl, imageNameOf, type CodeFoundImage } from "./images";
 import { CODE_TODO_TEXT_MAX, codeTodoList, codeTodoStatus } from "./todos";
@@ -722,5 +723,18 @@ export function claudeCapabilities(initialize: unknown): CodeAgentCapabilities {
     defaultPermissionMode: str(record(initialize)?.current_permission_mode) ?? null,
     defaultModel: models.some((model) => model.id === "default") ? "default" : null,
     interrupt: true, resume: true, questions: true, approvals: true, subagents: true, workflows: false, steer: true,
+    commands: claudeCommands(record(initialize)?.commands),
   };
+}
+
+/**
+ * The commands `initialize` lists, run as typed: the kept built-ins, and
+ * every command, skill or prompt the person or a plugin added.
+ */
+function claudeCommands(raw: unknown): CodeAgentCommand[] {
+  return codeCommandList((Array.isArray(raw) ? raw : []).map((item) => {
+    const command = record(item);
+    if (!command || (command.builtin === true && !CODE_KEPT_BUILTINS.has(String(command.name)))) return null;
+    return codeCommand(command.name, command.description, command.argumentHint);
+  }));
 }

@@ -150,6 +150,62 @@ describe("OpenCodeClient", () => {
     expect(client.turnActive).toBe(false);
   });
 
+  describe("\"/\" commands (MIN-1205)", () => {
+    const COMMANDS = { "GET /command": { status: 200, body: [{ name: "review", description: "review changes" }] } };
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    it("summarizes the session for /compact, with the turn's model or the configured one", async () => {
+      const { client, events, sent, stream } = setup({
+        ...COMMANDS, [`POST /session/${SESSION}/summarize`]: { status: 200, body: true },
+        "GET /config": { status: 200, body: { model: "opencode/big-pickle" } },
+      });
+      await client.start(null);
+      await client.send("/compact", { model: "openrouter/z-ai/glm-5.4", effort: null });
+      expect(sent.at(-1)).toMatchObject({ method: "POST", path: `/session/${SESSION}/summarize?${DIR}`,
+        body: { providerID: "openrouter", modelID: "z-ai/glm-5.4", auto: false } });
+      expect(events.at(-1)).toMatchObject({ type: "turn_started", turnId: "turn-1" });
+      stream({ type: "session.status", properties: { sessionID: SESSION, status: { type: "busy" } } });
+      stream({ type: "session.idle", properties: { sessionID: SESSION } });
+      expect(events.at(-1)).toMatchObject({ type: "turn_finished", turnId: "turn-1" });
+
+      await client.send("/compact", { model: null, effort: null });
+      expect(sent.at(-1)).toMatchObject({ path: `/session/${SESSION}/summarize?${DIR}`,
+        body: { providerID: "opencode", modelID: "big-pickle" } });
+    });
+
+    it("runs a command OpenCode lists, and sends any other \"/\" text as a message", async () => {
+      const { client, sent, stream } = setup({ ...COMMANDS, [`POST /session/${SESSION}/command`]: { status: 200, body: {} } });
+      await client.start(null);
+      await client.send("/review the last commit", { model: "opencode/big-pickle", effort: "high" });
+      expect(sent.at(-1)).toMatchObject({ method: "POST", path: `/session/${SESSION}/command?${DIR}`,
+        body: { command: "review", arguments: "the last commit", model: "opencode/big-pickle", variant: "high" } });
+      stream({ type: "session.status", properties: { sessionID: SESSION, status: { type: "busy" } } });
+      stream({ type: "session.idle", properties: { sessionID: SESSION } });
+      await client.send("/usr/bin is missing", { model: null, effort: null });
+      expect(sent.at(-1)).toMatchObject({ path: `/session/${SESSION}/prompt_async?${DIR}`,
+        body: { parts: [{ type: "text", text: "/usr/bin is missing" }] } });
+    });
+
+    it("ends the turn when OpenCode refuses the command, not when the call outlasts its timeout", async () => {
+      const refused = setup({ ...COMMANDS,
+        [`POST /session/${SESSION}/command`]: { status: 500, body: { data: { message: "Unexpected server error" } } } });
+      await refused.client.start(null);
+      await refused.client.send("/review", { model: null, effort: null });
+      await flush();
+      expect(refused.events.at(-1)).toMatchObject({ type: "turn_finished", reason: "error",
+        error: "OpenCode did not run the command: Unexpected server error" });
+
+      const slow = setup({ ...COMMANDS, [`POST /session/${SESSION}/command`]: () => {
+        throw Object.assign(new Error("The operation timed out."), { name: "TimeoutError" });
+      } });
+      await slow.client.start(null);
+      await slow.client.send("/review", { model: null, effort: null });
+      await flush();
+      expect(slow.events.at(-1)).toMatchObject({ type: "turn_started" });
+      expect(slow.client.turnActive).toBe(true);
+    });
+  });
+
   it("runs a turn from the event stream to its end, then starts the next one", async () => {
     const { client, events, stream } = setup();
     await client.start(null);
@@ -255,10 +311,19 @@ describe("loadOpenCodeCapabilities", () => {
     const { transport, sent } = fakeServer({
       "GET /config/providers": { status: 200, body: providers },
       "GET /config": { status: 200, body: { model: "opencode/big-pickle", mcp: { x: { headers: { Authorization: "secret" } } } } },
+      // As OpenCode 1.18 lists them: its own, then the person's commands and skills.
+      "GET /command": { status: 200, body: [
+        { name: "init", description: "guided AGENTS.md setup", source: "command", hints: ["$ARGUMENTS"] },
+        { name: "review", description: "review changes [commit|branch|pr], defaults to uncommitted", source: "command" },
+        { name: "say", description: "say a word\nsecond line", source: "command" },
+        { name: "pdf", description: "Use this skill whenever the user wants to do anything with PDF files.", source: "skill" },
+      ] },
     });
     const capabilities = await loadOpenCodeCapabilities(transport, CWD);
-    expect(sent.map((request) => request.path)).toEqual([`/config/providers?${DIR}`, `/config?${DIR}`]);
+    expect(sent.map((request) => request.path)).toEqual([`/config/providers?${DIR}`, `/config?${DIR}`, `/command?${DIR}`]);
     expect(capabilities.defaultModel).toBe("opencode/big-pickle");
+    expect(capabilities.commands?.map((command) => command.name)).toEqual(["compact", "init", "review", "say", "pdf"]);
+    expect(capabilities.commands?.find((command) => command.name === "say")?.description).toBe("say a word");
     expect(capabilities.models.length).toBeGreaterThan(30);
     expect(JSON.stringify(capabilities)).not.toContain("secret");
   });

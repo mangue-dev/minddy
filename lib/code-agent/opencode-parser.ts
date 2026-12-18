@@ -1,4 +1,5 @@
 import type { CodeAgentCapabilities, CodeAgentModel } from "./capabilities";
+import { codeCommand, codeCommandList, type CodeAgentCommand } from "./commands";
 import type { CodeEventInput, CodeTool } from "./events";
 import { asImageDataUrl, imageNameOf, type CodeFoundImage } from "./images";
 import { codeTodoList } from "./todos";
@@ -679,7 +680,23 @@ export function splitOpenCodeModel(model: string | null): { providerID: string; 
  * person's OpenCode declares. The response also holds provider API keys; only
  * ids, names and variant names are read from it.
  */
-export function opencodeCapabilities(providersBody: unknown, configModel?: string | null): CodeAgentCapabilities {
+/**
+ * The "/" commands: OpenCode's `/compact`, then what its lists hold (its
+ * `init` and `review`, the person's commands, skills and MCP prompts). A
+ * list is a bare array (OpenCode 1) or under `data` (OpenCode 2).
+ */
+export function opencodeCommands(...bodies: unknown[]): CodeAgentCommand[] {
+  const listed = bodies.flatMap((body) => {
+    const items = Array.isArray(body) ? body : asRecord(body).data;
+    return Array.isArray(items) ? items.map(asRecord) : [];
+  });
+  return codeCommandList([codeCommand("compact", ""),
+    // A skill of OpenCode 2 is typed by its id (`report`), its name being a label (`Report`).
+    ...listed.map((item) => codeCommand(asString(item.id) ?? item.name, item.description))]);
+}
+
+export function opencodeCapabilities(providersBody: unknown, configModel?: string | null,
+  commandsBody?: unknown): CodeAgentCapabilities {
   const body = asRecord(providersBody);
   const models: CodeAgentModel[] = [];
   for (const provider of Array.isArray(body.providers) ? body.providers.map(asRecord) : []) {
@@ -709,5 +726,6 @@ export function opencodeCapabilities(providersBody: unknown, configModel?: strin
     subagents: true,
     workflows: false,
     steer: true,
+    commands: opencodeCommands(commandsBody),
   };
 }

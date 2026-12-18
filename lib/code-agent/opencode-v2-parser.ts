@@ -1,7 +1,7 @@
 import type { CodeAgentCapabilities, CodeAgentModel, CodeAgentPermissionMode } from "./capabilities";
 import type { CodeEventInput, CodeTool } from "./events";
 import { asImageDataUrl, fileNameOf, imageNameOf, type CodeFoundImage } from "./images";
-import { asRecord, asString, contextWindowOf, openCodeTitle, stepContext } from "./opencode-parser";
+import { asRecord, asString, contextWindowOf, openCodeTitle, opencodeCommands, stepContext } from "./opencode-parser";
 import { codeTodoList } from "./todos";
 
 /**
@@ -799,7 +799,8 @@ export function opencodeV2PermissionModeOf(rules: unknown): OpenCodeV2Permission
   return null;
 }
 
-export function opencodeV2Capabilities(providersBody: unknown, modelsBody: unknown, defaultBody?: unknown): CodeAgentCapabilities {
+export function opencodeV2Capabilities(providersBody: unknown, modelsBody: unknown, defaultBody?: unknown,
+  commandBodies: readonly unknown[] = []): CodeAgentCapabilities {
   const labels = new Map<string, string>();
   for (const provider of listOf(providersBody)) {
     const id = asString(provider.id);
@@ -839,6 +840,7 @@ export function opencodeV2Capabilities(providersBody: unknown, modelsBody: unkno
     subagents: true,
     workflows: false,
     steer: true,
+    commands: opencodeCommands(...commandBodies),
   };
 }
 

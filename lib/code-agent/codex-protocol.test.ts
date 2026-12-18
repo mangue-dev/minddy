@@ -71,6 +71,49 @@ describe("codex protocol client", () => {
     ] });
   });
 
+  describe("\"/\" commands (MIN-1205)", () => {
+    // As `skills/list` answers for a folder.
+    const SKILLS = { data: [{ cwd: "/repo", errors: [], skills: [
+      { name: "pdf", description: "Work with PDF files", path: "/home/me/.codex/skills/pdf/SKILL.md", scope: "user", enabled: true },
+      { name: "off", description: "Turned off", path: "/home/me/.codex/skills/off/SKILL.md", scope: "user", enabled: false },
+    ] }] };
+
+    it("runs /compact and /review through their own requests, the review's words as its instructions", async () => {
+      const { client, sent } = await opened({ "thread/compact/start": {}, "review/start": { turn: { id: "turn-r" } } });
+      await client.send("/compact", { model: null, effort: null });
+      expect(sent("thread/compact/start")[0].params).toEqual({ threadId: "th-1" });
+      await client.send("/review", { model: null, effort: null });
+      await client.send("/review only the parser", { model: null, effort: null });
+      expect(sent("review/start").map((message) => message.params)).toEqual([
+        { threadId: "th-1", target: { type: "uncommittedChanges" } },
+        { threadId: "th-1", target: { type: "custom", instructions: "only the parser" } },
+      ]);
+      expect(sent("turn/start")).toHaveLength(0);
+    });
+
+    it("hands a skill over with the message, and sends any other \"/\" text as is", async () => {
+      const { client, sent, push } = await opened({ "skills/list": SKILLS });
+      await client.send("/pdf extract the tables", { model: null, effort: null });
+      expect(sent("skills/list")[0].params).toEqual({ cwds: ["/repo"] });
+      expect(sent("turn/start")[0].params).toMatchObject({ input: [
+        { type: "skill", name: "pdf", path: "/home/me/.codex/skills/pdf/SKILL.md" },
+        { type: "text", text: "/pdf extract the tables", text_elements: [] },
+      ] });
+      push({ method: "turn/completed", params: { threadId: "th-1", turn: { id: "turn-1", status: "completed" } } });
+      await client.send("/off now", { model: null, effort: null });
+      expect(sent("turn/start")[1].params).toMatchObject({ input: [{ type: "text", text: "/off now", text_elements: [] }] });
+    });
+
+    it("offers its own commands, then the enabled skills", async () => {
+      const { client } = await opened({ "model/list": { data: [] }, "skills/list": SKILLS });
+      expect((await client.capabilities()).commands).toEqual([
+        { name: "compact", description: "" },
+        { name: "review", description: "" },
+        { name: "pdf", description: "Work with PDF files" },
+      ]);
+    });
+  });
+
   it("starts each turn with the model and effort chosen for it", async () => {
     const { client, sent, events, push } = await opened();
     await client.send("Add subtract", { model: "gpt-5.6-luna", effort: "low" });

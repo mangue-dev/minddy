@@ -58,9 +58,10 @@ import {
 } from "@/components/mention-suggest";
 import {
   SlashMenu,
+  composerCommandOptions,
   filterSlashOptions,
   repositorySkillOptions,
-  type SlashSkillOption,
+  type SlashOption,
 } from "@/components/assistant/slash-menu";
 import { SkillChip } from "@/components/assistant/skill-chip";
 import { SkillPreviewDialog } from "@/components/assistant/skill-preview-dialog";
@@ -92,8 +93,10 @@ import { SemanticSearchingHint } from "@/components/semantic-searching-hint";
 import { revealCaretClearOfFade, useScrollFade } from "@/lib/use-scroll-fade";
 import { assistantDraftHtml } from "@/lib/assistant-composer-draft";
 import {
+  filterComposerCommands,
   findActiveComposerMenuQuery,
   type ActiveComposerMenuQuery,
+  type ComposerCommand,
 } from "@/lib/assistant-slash-options";
 import {
   useAttachmentUploads,
@@ -143,6 +146,8 @@ const MENTION_TYPES: ReadonlySet<string> = new Set(LINK_MENTION_TYPES);
 
 type ActiveSlashQuery = ActiveComposerMenuQuery & {
   node: Text;
+  /** Nothing comes before the "/": a CLI only reads a command there. */
+  atStart: boolean;
 };
 
 /** Reads a composer pill back into its option (exported for tests). */
@@ -444,6 +449,11 @@ export interface ChatInputProps {
    * shell).
    */
   skills?: RepositorySkillSummary[];
+  /**
+   * The CLI commands of a code conversation, offered by the "/" menu at the
+   * start of a message and written as is (`/compact `). Absent = none.
+   */
+  commands?: readonly ComposerCommand[];
   /** Loads the selected skill instructions only when its badge is opened. */
   loadSkill?: (
     skill: RepositorySkillSummary,
@@ -527,6 +537,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       onMentionQuery,
       onAddContext,
       skills,
+      commands,
       loadSkill,
       initialValue,
       draftHtml,
@@ -1072,7 +1083,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
     const [slashIndex, setSlashIndex] = useState(0);
 
     const readSlash = useCallback((): ActiveSlashQuery | null => {
-      if (skills === undefined) return null;
+      if (skills === undefined && commands === undefined) return null;
       const el = editorRef.current;
       const selection = window.getSelection();
       if (!el || !selection || !selection.isCollapsed) return null;
@@ -1082,8 +1093,11 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       const before = (node.textContent ?? "").slice(0, end);
       const trigger = findActiveComposerMenuQuery(before);
       if (!trigger) return null;
-      return { ...trigger, node: node as Text };
-    }, [skills]);
+      const lead = document.createRange();
+      lead.setStart(el, 0);
+      lead.setEnd(node, trigger.start);
+      return { ...trigger, node: node as Text, atStart: !lead.toString().trim() };
+    }, [skills, commands]);
 
     // Reread on typing only: Escape closes the menu, and it does not reopen
     // only at the next character typed — not at the slightest movement of the caret.
@@ -1104,11 +1118,16 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       () =>
         slashQuery === null
           ? []
-          : filterSlashOptions(
-              repositorySkillOptions(availableSkills),
-              slashQuery.query,
-            ),
-      [slashQuery, availableSkills],
+          : [
+              ...(slashQuery.atStart && commands
+                ? composerCommandOptions(filterComposerCommands(commands, slashQuery.query))
+                : []),
+              ...filterSlashOptions(
+                repositorySkillOptions(availableSkills),
+                slashQuery.query,
+              ),
+            ],
+      [slashQuery, availableSkills, commands],
     );
     const slashOpen = slashOptions.length > 0;
     // Escape in an open menu closes that menu, never the panel around the
@@ -1273,11 +1292,35 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
     useEffect(() => setSlashIndex(0), [slashQuery]);
 
     const insertSlashOption = useCallback(
-      (option: SlashSkillOption) => {
+      (option: SlashOption) => {
         const activeQuery = readSlash();
-        if (activeQuery) placeSkill(option.skill, activeQuery);
+        if (!activeQuery) return;
+        if (option.skill) {
+          placeSkill(option.skill, activeQuery);
+          return;
+        }
+        if (!option.command) return;
+        // Plain text: the CLI reads the command where it was typed.
+        const range = document.createRange();
+        range.setStart(activeQuery.node, activeQuery.start);
+        range.setEnd(activeQuery.node, activeQuery.end);
+        range.deleteContents();
+        const typed = document.createTextNode(`/${option.command} `);
+        range.insertNode(typed);
+        const selection = window.getSelection();
+        if (selection) {
+          const caret = document.createRange();
+          caret.setStart(typed, typed.length);
+          caret.collapse(true);
+          selection.removeAllRanges();
+          selection.addRange(caret);
+        }
+        editorRef.current?.focus();
+        setIsEmpty(false);
+        setSlashQuery(null);
+        publishDraft();
       },
-      [placeSkill, readSlash],
+      [placeSkill, readSlash, publishDraft],
     );
 
     const submitWith = useCallback((send: typeof onSend) => {

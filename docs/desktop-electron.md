@@ -366,6 +366,22 @@ of the result) and Codex (`modelContextWindow`), and from the model list's
 `limit.context` for OpenCode. A compaction that reports its size after
 lowers the reading; without a window, nothing is shown.
 
+Typing `/` at the start of a message opens the CLI's commands
+([commands.ts](../lib/code-agent/commands.ts)): the built-ins worth typing in
+minddy (`/compact`, `/init`, `/review` and Claude Code's `/code-review` and
+`/security-review`), then the person's own commands, skills and MCP prompts.
+The other built-ins are left out: minddy already shows the model, effort,
+permissions, context and task list, and `/clear`, `/resume` or `/rewind`
+would break the conversation. Each CLI lists and runs them its own way:
+Claude Code lists them in its `initialize` answer and reads them as typed;
+Codex runs `/compact` and `/review` through `thread/compact/start` and
+`review/start` and takes a skill as a `skill` input item; OpenCode 1 lists
+`/command`, summarizes for `/compact` and runs the rest through
+`/session/{id}/command`, whose answer comes when the turn ends (a timeout
+there is not a failure); OpenCode 2 lists `/api/command` and `/api/skill`
+and runs `/api/session/{id}/compact`, `/api/session/{id}/command` or a prompt
+with the skill attached. A command typed during a turn waits for its end.
+
 Every conversation opens in the assistant's Code mode. An issue's Code tab
 lists every member's conversations on that issue, over the composer that
 starts a new one; a click, a link or a start from that composer opens the

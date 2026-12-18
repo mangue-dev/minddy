@@ -22,6 +22,7 @@ import type { AssistantMessage } from "@/lib/assistant-types";
 import type { AttachmentInput } from "@/lib/types";
 import { CODE_AGENT_CLI_LABELS, codeModelLabel } from "@/lib/code-agent/capabilities";
 import type { CodeEvent, CodeImage } from "@/lib/code-agent/events";
+import { codeCommandOf } from "@/lib/code-agent/commands";
 import { codeContextUsage } from "@/lib/code-agent/context-usage";
 import { currentCodeTodos } from "@/lib/code-agent/todos";
 import { showCodeSession } from "@/lib/code-agent/code-activity";
@@ -50,6 +51,7 @@ import { CodeApprovalCard } from "./code-approval-card";
 import { CodeFileChanges } from "./code-file-changes";
 import { CODE_COLUMN, CodeComposerBar, CodeProjectChip, pendingUserMessage, useCodeAttachProps } from "./code-composer";
 import { CodeContextMeter } from "./code-context-meter";
+import { useComposerCommands } from "./use-composer-commands";
 import { CodeTodoList, showsCodeTodos } from "./code-todo-list";
 import { CodeErrorMessage, isCodeError } from "./code-messages";
 import { CodeModelPicker } from "./code-model-picker";
@@ -219,6 +221,7 @@ export function CodeChat({
   }, [events, sessionId, shownPending]);
   const summaries = useMemo(() => codeTurnSummaries(events), [events]);
   const todos = useMemo(() => currentCodeTodos(events), [events]);
+  const commands = useComposerCommands(capabilities);
   const sessionModel = session?.model ?? null;
   const context = useMemo(() => codeContextUsage(events, capabilities?.models, sessionModel),
     [events, capabilities?.models, sessionModel]);
@@ -278,6 +281,15 @@ export function CodeChat({
   const send = useCallback((text: string, attachments: readonly AttachmentInput[] = [],
     options: { afterTurn?: boolean } = {}) => {
     if (!text.trim()) return;
+    // A command runs as a turn of its own: typed during one, it waits for its end.
+    const command = codeCommandOf(text);
+    if (working && !options.afterTurn && command && capabilities?.commands?.some((known) => known.name === command.name)) {
+      if (!controller.remote) {
+        queueCodeMessage(sessionId, text, { attachments });
+        return;
+      }
+      options = { ...options, afterTurn: true };
+    }
     // The CLI cannot take a message mid-turn: the turn stops, and the message goes first once it has.
     // From another device, the computer that runs it does this with its own queue.
     if (working && capabilities?.steer !== true && !controller.remote) {
@@ -544,6 +556,7 @@ export function CodeChat({
                   {...attachProps}
                   mentionables={mentions.mentionables}
                   onMentionQuery={mentions.onMentionQuery}
+                  commands={commands}
                   onAbort={capabilities?.interrupt === false ? undefined : () => void controller.interrupt()}
                   isStreaming={working}
                   // Typed during a turn, a message goes into it, or waits for its end from the menu.

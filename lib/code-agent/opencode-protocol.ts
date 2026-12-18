@@ -1,4 +1,5 @@
 import type { CodeAgentCapabilities } from "./capabilities";
+import { codeCommandOf } from "./commands";
 import type { CodeAnswer } from "./desktop";
 import type { CodeEventInput } from "./events";
 import { fileUrlOf, type CodeCliFile } from "./images";
@@ -54,6 +55,11 @@ export function errorText(error: unknown): string {
   return error instanceof Error ? error.message.slice(0, 2_000) : String(error).slice(0, 2_000);
 }
 
+/** A call the transport gave up waiting for (`AbortSignal.timeout`). */
+function isTimeout(error: unknown): boolean {
+  return error instanceof Error && error.name === "TimeoutError";
+}
+
 /** The path of a call, scoped to the working folder. */
 export function opencodePath(path: string, cwd: string): string {
   return `${path}${path.includes("?") ? "&" : "?"}directory=${encodeURIComponent(cwd)}`;
@@ -61,14 +67,15 @@ export function opencodePath(path: string, cwd: string): string {
 
 /** Capabilities read from the server: its providers and the configured default model. */
 export async function loadOpenCodeCapabilities(transport: OpenCodeTransport, cwd: string): Promise<CodeAgentCapabilities> {
-  const [providers, config] = await Promise.all([
+  const [providers, config, commands] = await Promise.all([
     transport.request("GET", opencodePath("/config/providers", cwd)),
     transport.request("GET", opencodePath("/config", cwd)).catch(() => null),
+    transport.request("GET", opencodePath("/command", cwd)).catch(() => null),
   ]);
   if (!ok(providers)) throw new Error(failure(providers, "OpenCode did not list its models"));
   // The configuration can hold secrets (MCP headers): only `model` is read.
   const configModel = config && ok(config) ? asString(asRecord(config.body).model) : undefined;
-  return opencodeCapabilities(providers.body, configModel);
+  return opencodeCapabilities(providers.body, configModel, commands && ok(commands) ? commands.body : null);
 }
 
 /** The person's answers as OpenCode takes them: one list of option labels per question, in order. */
@@ -171,6 +178,7 @@ export class OpenCodeClient {
   async send(text: string, turn: { model: string | null; effort: string | null },
     files: readonly CodeCliFile[] = []): Promise<void> {
     const sessionId = this.requireSession();
+    if (!this.translator.turnActive && await this.runCommand(sessionId, text, turn, files)) return;
     // OpenCode reads each file from its URL: an image becomes part of the message, a text file its content.
     const body: Record<string, unknown> = { parts: [
       { type: "text", text },
@@ -193,6 +201,56 @@ export class OpenCodeClient {
       return;
     }
     if (!ok(response)) this.emitAll(this.translator.failTurn(failure(response, "OpenCode did not take the message")));
+  }
+
+  /**
+   * A "/" command typed at the start of a message: `/compact` summarizes the
+   * session, any command OpenCode lists runs as one. Both answer once the
+   * turn ends, so the turn's events say how it went. Returns false for any
+   * other text.
+   */
+  private async runCommand(sessionId: string, text: string, turn: { model: string | null; effort: string | null },
+    files: readonly CodeCliFile[]): Promise<boolean> {
+    const command = codeCommandOf(text);
+    if (!command) return false;
+    let call: { path: string; body: Record<string, unknown> };
+    if (command.name === "compact") {
+      // Summarizing takes a model: the turn's, else the one the configuration names.
+      const model = splitOpenCodeModel(turn.model) ?? splitOpenCodeModel(await this.configModel());
+      if (!model) {
+        this.options.emit({ type: "error", message: "OpenCode needs a model to compact: pick one, then try again" });
+        return true;
+      }
+      call = { path: `/session/${sessionId}/summarize`, body: { ...model, auto: false } };
+    } else {
+      const listed = await this.call("GET", "/command").catch(() => null);
+      const names = listed && ok(listed) && Array.isArray(listed.body) ? listed.body.map((item) => asRecord(item).name) : [];
+      if (!names.includes(command.name)) return false;
+      call = { path: `/session/${sessionId}/command`, body: {
+        command: command.name, arguments: command.args,
+        ...(splitOpenCodeModel(turn.model) ? { model: turn.model } : {}),
+        ...(turn.effort ? { variant: turn.effort } : {}),
+        ...(files.length ? { parts: files.map((file) => ({ type: "file", mime: file.mime || "application/octet-stream",
+          filename: file.name, url: fileUrlOf(file.path) })) } : {}),
+      } };
+    }
+    this.emitAll(this.translator.startTurn(this.newId(), splitOpenCodeModel(turn.model) ? turn.model : null, turn.effort));
+    // The call answers when the turn ends, often past the transport's
+    // timeout: a timeout says nothing, the stream's events end the turn.
+    void this.call("POST", call.path, call.body).then(
+      (response) => {
+        if (!ok(response)) this.emitAll(this.translator.failTurn(failure(response, "OpenCode did not run the command")));
+      },
+      (error) => {
+        if (!isTimeout(error)) this.emitAll(this.translator.failTurn(`OpenCode did not run the command: ${errorText(error)}`));
+      },
+    );
+    return true;
+  }
+
+  private async configModel(): Promise<string | null> {
+    const config = await this.call("GET", "/config").catch(() => null);
+    return config && ok(config) ? asString(asRecord(config.body).model) ?? null : null;
   }
 
   async interrupt(): Promise<void> {

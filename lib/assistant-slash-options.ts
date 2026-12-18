@@ -57,6 +57,37 @@ export function findActiveComposerMenuQuery(
   };
 }
 
+/**
+ * A command the "/" menu offers at the start of a message: a code agent's
+ * CLI command, written as is into the message.
+ */
+export interface ComposerCommand {
+  name: string;
+  /** Already in the reader's language when the host has a translation. */
+  description: string;
+  /** What the command takes after its name (`[instructions]`). */
+  argumentHint?: string;
+}
+
+/**
+ * The commands that match what was typed after the "/", best first: names
+ * that start with it, then names that contain it, then descriptions that do.
+ */
+export function filterComposerCommands<T extends ComposerCommand>(commands: readonly T[], query: string): T[] {
+  const typed = foldSearchText(query.trim());
+  if (!typed) return [...commands];
+  const starts: T[] = [];
+  const names: T[] = [];
+  const descriptions: T[] = [];
+  for (const command of commands) {
+    const name = foldSearchText(command.name);
+    if (name.startsWith(typed)) starts.push(command);
+    else if (name.includes(typed)) names.push(command);
+    else if (foldSearchText(command.description).includes(typed)) descriptions.push(command);
+  }
+  return [...starts, ...names, ...descriptions];
+}
+
 /** Match slash entries by visible copy and optional cross-locale aliases. */
 export function filterSlashOptions<T extends SlashSearchOption>(
   options: readonly T[],

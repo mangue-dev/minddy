@@ -6,6 +6,8 @@
  * Client-safe.
  */
 
+import type { CodeAgentCommand } from "./commands";
+
 /** The CLIs minddy can drive. The id is stored on each session. */
 export const CODE_AGENT_CLIS = ["claude", "codex", "opencode"] as const;
 export type CodeAgentCli = (typeof CODE_AGENT_CLIS)[number];
@@ -95,6 +97,12 @@ export interface CodeAgentCapabilities {
    * and sends the message once it ended.
    */
   steer?: boolean;
+  /**
+   * The "/" commands worth offering in the composer (commands.ts): the
+   * CLI's kept built-ins, then the person's own commands and skills.
+   * Absent (an older desktop app): no menu, a typed command still goes.
+   */
+  commands?: CodeAgentCommand[];
 }
 
 /** A model's label, or its raw id when the CLI no longer declares it. */

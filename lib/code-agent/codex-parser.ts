@@ -1,4 +1,5 @@
 import type { CodeAgentCapabilities, CodeAgentPermissionMode } from "./capabilities";
+import { codeCommand, codeCommandList } from "./commands";
 import type { CodeEventInput, CodeTool } from "./events";
 import { asImageDataUrl, imageDataUrl, imageNameOf, type CodeFoundImage } from "./images";
 import { codeTodoList } from "./todos";
@@ -283,7 +284,7 @@ export class CodexTranslator {
         return [];
       }
       case "turn/started": {
-        const turnId = str(obj(p.turn).id);
+        const turnId = rootTurnIdOf(obj(p.turn));
         if (!turnId) return [];
         if (parent) {
           this.child(parent).status = "inProgress";
@@ -296,7 +297,7 @@ export class CodexTranslator {
       }
       case "turn/completed": {
         const turn = obj(p.turn);
-        const turnId = str(turn.id);
+        const turnId = rootTurnIdOf(turn);
         if (!turnId) return [];
         if (parent) {
           this.child(parent).status = str(turn.status);
@@ -586,7 +587,34 @@ export class CodexTranslator {
 }
 
 /** The capabilities `model/list` declares; hidden models stay out of the list. */
-export function codexCapabilities(models: readonly unknown[]): CodeAgentCapabilities {
+/**
+ * The turn a person started. A review runs in a turn of its own that
+ * starts under another id and ends under the one `review/start` answered:
+ * `rootTurnId` names it in both.
+ */
+function rootTurnIdOf(turn: Json): string | undefined {
+  return str(turn.rootTurnId) ?? str(turn.id);
+}
+
+/** A skill Codex lists for the folder: the "/" menu offers it, and a turn takes it by name and path. */
+export interface CodexSkill { name: string; path: string; description: string }
+
+/** The enabled skills of a `skills/list` answer. */
+export function codexSkills(response: unknown): CodexSkill[] {
+  const skills: CodexSkill[] = [];
+  for (const entry of list(obj(response).data)) {
+    for (const skill of list(entry.skills)) {
+      const name = str(skill.name);
+      const path = str(skill.path);
+      if (name && path && skill.enabled !== false) {
+        skills.push({ name, path, description: str(skill.shortDescription) ?? str(skill.description) ?? "" });
+      }
+    }
+  }
+  return skills;
+}
+
+export function codexCapabilities(models: readonly unknown[], skills: readonly CodexSkill[] = []): CodeAgentCapabilities {
   const visible = models.map(obj).filter((model) => str(model.id) && model.hidden !== true);
   return {
     models: visible.map((model) => ({
@@ -609,5 +637,12 @@ export function codexCapabilities(models: readonly unknown[]): CodeAgentCapabili
     subagents: true,
     workflows: false,
     steer: true,
+    // Its own commands, run through their requests (codex-protocol.ts). The app
+    // server has no `/init`: that one is a prompt of the terminal client.
+    commands: codeCommandList([
+      codeCommand("compact", ""),
+      codeCommand("review", ""),
+      ...skills.map((skill) => codeCommand(skill.name, skill.description)),
+    ]),
   };
 }
