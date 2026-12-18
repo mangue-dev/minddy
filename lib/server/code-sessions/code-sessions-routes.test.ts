@@ -435,7 +435,7 @@ describe("code session routes", () => {
       await as(actor, () => sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", { status, heartbeat: true }), context(id)));
       return id;
     };
-    const onIssue = await start(OWNER, { origin: "issue", issueId: ISSUE }, "running");
+    const onIssue = await start(OWNER, { origin: "issue", issueId: ISSUE, turnKind: "plan" }, "running");
     const onPullRequest = await start(MEMBER, { origin: "pull_request", pullRequestId: PULL_REQUEST }, "waiting_input");
     await start(MEMBER, { origin: "issue", issueId: ISSUE }, "idle");
     await start(MEMBER, { origin: "free" }, "running");
@@ -448,10 +448,18 @@ describe("code session routes", () => {
     expect(body.agents).toHaveLength(2);
     expect(body.agents.find((agent) => agent.sessionId === onIssue)).toEqual({
       sessionId: onIssue, issueIds: [ISSUE], status: "running", cli: "claude", model: "opus", effort: "high",
-      owner: { id: OWNER, name: "Name 1", avatarSeed: "seed-1" },
+      turnKind: "plan", owner: { id: OWNER, name: "Name 1", avatarSeed: "seed-1" },
     });
+    // A conversation that never said what its turn does (MIN-1216).
     expect(body.agents.find((agent) => agent.sessionId === onPullRequest))
-      .toMatchObject({ issueIds: [OTHER_ISSUE], status: "waiting_input", owner: { id: MEMBER } });
+      .toMatchObject({ issueIds: [OTHER_ISSUE], status: "waiting_input", turnKind: null, owner: { id: MEMBER } });
+    // The owner's next message says what it asks; anything else is refused.
+    const mark = (turnKind: unknown) => as(OWNER, () =>
+      sessionRoute.PATCH(request(`/api/code-sessions/${onIssue}`, "PATCH", { turnKind }), context(onIssue)));
+    expect((await mark("review")).status).toBe(200);
+    expect((await mark("deploy")).status).toBe(400);
+    expect((await running(READER, PROJECT)).body.agents.find((agent) => agent.sessionId === onIssue))
+      .toMatchObject({ turnKind: "review" });
     expect((await running(STRANGER, PROJECT)).body.agents).toEqual([]);
     expect((await running(OWNER)).status).toBe(400);
 

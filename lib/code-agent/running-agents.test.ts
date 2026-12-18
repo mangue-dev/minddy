@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createRunningAgentStore, shownCodeStatus, type RunningCodeAgent } from "./running-agents";
 
 const agent = (sessionId: string, issueIds: string[], change: Partial<RunningCodeAgent> = {}): RunningCodeAgent => ({
-  sessionId, issueIds, status: "running", cli: "claude", model: "opus", effort: null,
+  sessionId, issueIds, status: "running", cli: "claude", model: "opus", effort: null, turnKind: null,
   owner: { id: "u1", name: "Camille", avatarSeed: null }, ...change,
 });
 

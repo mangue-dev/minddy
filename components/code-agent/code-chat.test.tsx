@@ -11,7 +11,7 @@ import type { CodeAgentCapabilities } from "@/lib/code-agent/capabilities";
 import type { CodeEvent } from "@/lib/code-agent/events";
 import { queuedCodeMessages, takeQueuedCodeMessage } from "@/lib/code-agent/message-queue";
 import type { CodePendingMessage } from "@/lib/code-agent/pending-message";
-import type { CodeSession } from "@/lib/code-agent/sessions";
+import type { CodeSession, CodeTurnKind } from "@/lib/code-agent/sessions";
 import { codeActivity } from "@/lib/code-agent/session-state";
 import type { CodeSessionController } from "@/lib/use-code-session";
 import { CodeChat } from "./code-chat";
@@ -20,6 +20,7 @@ const h = vi.hoisted(() => ({
   controller: null as unknown as CodeSessionController,
   respond: vi.fn(async () => true),
   send: vi.fn(async () => true),
+  markTurn: vi.fn(),
   interrupt: vi.fn(async () => {}),
   changePermissionMode: vi.fn(async (_mode: string) => {}),
   changeModel: vi.fn(async (_model: string | null, _effort: string | null) => {}),
@@ -100,7 +101,7 @@ const events = (...bodies: Body[]): CodeEvent[] =>
 const SESSION: CodeSession = {
   id: "s1", projectId: "p1", issueId: null, pullRequestId: null, pullRequestRef: null, origin: "free", cli: "claude", cliVersion: "2.1.300",
   nativeSessionId: "n1", deviceId: "d1", title: "Fix tests", branch: "min-42-tests", model: "opus", effort: "high",
-  fastMode: false, permissionMode: "default", status: "idle", heartbeatAt: null, createdAt: "2026-12-17T10:00:00.000Z",
+  fastMode: false, permissionMode: "default", turnKind: null, status: "idle", heartbeatAt: null, createdAt: "2026-12-17T10:00:00.000Z",
   updatedAt: "2026-12-17T10:00:00.000Z", owner: { id: "owner", name: "Camille", avatarSeed: null },
 };
 const CAPABILITIES: CodeAgentCapabilities = {
@@ -115,7 +116,7 @@ function controller(list: CodeEvent[], over: Partial<CodeSessionController> = {}
   return {
     session: SESSION, events: list, loading: false, error: null, readOnly: null, activity: codeActivity(list),
     busy: false, agentLive: false, remote: false, checking: false, capabilities: CAPABILITIES, startProblem: null, clearStartProblem: vi.fn(),
-    send: h.send, interrupt: h.interrupt, respond: h.respond, changeModel: h.changeModel, changeFast: h.changeFast,
+    send: h.send, markTurn: h.markTurn, interrupt: h.interrupt, respond: h.respond, changeModel: h.changeModel, changeFast: h.changeFast,
     changePermissionMode: h.changePermissionMode,
     ...over,
   };
@@ -124,12 +125,12 @@ function controller(list: CodeEvent[], over: Partial<CodeSessionController> = {}
 let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 
-async function render(pendingMessage?: CodePendingMessage) {
+async function render(pendingMessage?: CodePendingMessage, initialTurnKind?: CodeTurnKind) {
   await act(async () => root.render(
     <QueryClientProvider client={new QueryClient()}>
       <NextIntlClientProvider locale="en" timeZone="UTC" messages={messages} now={new Date("2026-12-17T10:01:00Z")}>
         <TooltipProvider>
-          <CodeChat sessionId="s1" pendingMessage={pendingMessage} />
+          <CodeChat sessionId="s1" pendingMessage={pendingMessage} initialTurnKind={initialTurnKind} />
         </TooltipProvider>
       </NextIntlClientProvider>
     </QueryClientProvider>,
@@ -466,6 +467,15 @@ describe("CodeChat", () => {
     await act(async () => finish(true));
     await render();
     expect(text().split("Run the linter too")).toHaveLength(2);
+  });
+
+  it("says what Build's message asks of the agent, then that the person's own messages are work (MIN-1216)", async () => {
+    h.controller = controller(changedFiles);
+    await render(undefined, "review");
+    await act(async () => button("Send").click());
+    expect(h.markTurn).toHaveBeenLastCalledWith("review");
+    await act(async () => button("Send").click());
+    expect(h.markTurn).toHaveBeenLastCalledWith("work");
   });
 
   it("opens a new conversation on the message it was started with", async () => {

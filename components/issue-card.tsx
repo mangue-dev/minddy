@@ -132,7 +132,7 @@ import {
 import { useIssueCardRichSlots } from "@/components/issue-card-rich-slots";
 import { useShare } from "@/lib/share-context";
 import type { RunningCodeAgent } from "@/lib/code-agent/running-agents";
-import { RunningAgentsBadge } from "@/components/code-agent/running-agents-badge";
+import { RunningAgentPill } from "@/components/code-agent/running-agent-pill";
 import { useRunningAgents } from "@/components/code-agent/running-agents-context";
 
 import {
@@ -551,7 +551,7 @@ export const IssueCardBody = memo(function IssueCardBody({
         commentFollowUp: commentFollowUp && (
           <CommentFollowUpPick followUp={commentFollowUp} onCopy={onCopyCommentsPrompt} />
         ),
-        agents: agents && agents.length > 0 ? <RunningAgentsBadge agents={agents} /> : null,
+        agents: agents && agents.length > 0 ? <RunningAgentPill agents={agents} /> : null,
         // An actionable PR takes the place of plan progress.
         activity: pr && isPrWorthShowing(pr) ? (
           <span className="flex items-center gap-0.5">

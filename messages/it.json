@@ -3725,6 +3725,9 @@
   "CodeAgent": {
     "agentWorking": "Agente di {name} in corso",
     "agentWaiting": "Agente di {name} in attesa di una risposta",
+    "turnPlan": "Pianifica",
+    "turnReview": "Verifica",
+    "turnWork": "Lavora",
     "build": "Agente",
     "listLoadFailed": "Impossibile caricare le conversazioni.",
     "statusFailed": "Non riuscita",

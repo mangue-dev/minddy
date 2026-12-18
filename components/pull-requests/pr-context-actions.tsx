@@ -27,6 +27,7 @@ import { toast } from "sonner";
 import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
 import { buildKindIcon, useBuildDestinationLabels, type BuildKind } from "@/components/agent/build-actions";
 import { pullRequestCodeDraft } from "@/lib/code-agent/code-draft";
+import { turnKindOf } from "@/lib/code-agent/turn-kind";
 import { chooseCodeMachine, useCodeAgentMachines } from "@/lib/code-agent/use-code-machine-choice";
 import { CodeMachineGlyph, useCodeMachineName } from "@/components/code-agent/code-machine";
 import { issueIdentifier } from "@/lib/issue-constants";
@@ -359,7 +360,9 @@ export function usePrContextActions({
                   // Custom at the agent: an empty composer takes the instructions.
                   if (codeTarget) {
                     if (agentAt.deviceId) chooseCodeMachine(codeTarget.projectId, agentAt.deviceId);
-                    openAssistant({ codeDraft: pullRequestCodeDraft(codeTarget, kind === "custom" ? "" : promptFor(kind)) });
+                    openAssistant({
+                      codeDraft: pullRequestCodeDraft(codeTarget, kind === "custom" ? "" : promptFor(kind), turnKindOf(kind)),
+                    });
                   }
                 } else if (kind === "custom") {
                   setCustom({ context, source, target: destination as AgentTarget | null, label: entry.label });

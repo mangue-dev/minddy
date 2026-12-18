@@ -46,6 +46,7 @@ function CodeSessionsView({ state, projectId }: { state: MyCodeSessionsState; pr
         sessionId={view.sessionId}
         pendingMessage={view.pending}
         initialMessage={view.draft?.message}
+        initialTurnKind={view.draft?.turnKind ?? null}
         className="min-h-0 flex-1"
       />
     );
@@ -64,6 +65,7 @@ function CodeSessionsView({ state, projectId }: { state: MyCodeSessionsState; pr
         branch={draft.branch}
         fromFork={draft.fromFork}
         initialMessage={draft.message || undefined}
+        initialTurnKind={draft.turnKind}
         initialProblem={problem}
         memoryKey={`new:${draft.key}`}
         onStarted={state.started}

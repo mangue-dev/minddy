@@ -1,5 +1,5 @@
 import type { CodePullRequestTarget } from "./pull-request-target";
-import type { CodeSessionOrigin } from "./sessions";
+import type { CodeSessionOrigin, CodeTurnKind } from "./sessions";
 
 /**
  * A conversation the Build button prepares in the assistant's Code mode
@@ -18,23 +18,28 @@ export interface CodeDraft {
   fromFork: boolean;
   /** What the composer opens with; empty leaves it to the person. */
   message: string;
+  /** What that message asks of the agent (MIN-1216), for the turn it starts; null for a message of the person's own. */
+  turnKind: CodeTurnKind | null;
 }
 
 /** On an issue, in the worktree its conversations share. */
 export function issueCodeDraft(
   { issueId, projectId, branch }: { issueId: string; projectId: string; branch: string },
   message: string,
+  turnKind: CodeTurnKind | null = null,
 ): CodeDraft {
   return {
     key: `issue:${issueId}`, projectId, origin: "issue", issueId, pullRequestId: null, branch, fromFork: false, message,
+    turnKind,
   };
 }
 
 /** On a pull request: on its head branch, in its issue's worktree when it has one. */
-export function pullRequestCodeDraft(target: CodePullRequestTarget, message: string): CodeDraft {
+export function pullRequestCodeDraft(target: CodePullRequestTarget, message: string,
+  turnKind: CodeTurnKind | null = null): CodeDraft {
   return {
     key: `pr:${target.id}`, projectId: target.projectId, origin: "pull_request", issueId: target.issue?.id ?? null,
-    pullRequestId: target.id, branch: target.branch, fromFork: target.fromFork, message,
+    pullRequestId: target.id, branch: target.branch, fromFork: target.fromFork, message, turnKind,
   };
 }
 
@@ -42,5 +47,6 @@ export function pullRequestCodeDraft(target: CodePullRequestTarget, message: str
 export function freeCodeDraft(projectId: string, message: string): CodeDraft {
   return {
     key: "free", projectId, origin: "free", issueId: null, pullRequestId: null, branch: null, fromFork: false, message,
+    turnKind: null,
   };
 }

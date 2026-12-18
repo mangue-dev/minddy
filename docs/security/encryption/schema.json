@@ -12470,6 +12470,11 @@
         "nullable": true,
         "generated": false
       },
+      "turn_kind": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
       "status": {
         "type": "text",
         "nullable": false,

@@ -4991,7 +4991,8 @@
         "model",
         "origin",
         "permission_mode",
-        "status"
+        "status",
+        "turn_kind"
       ],
       "routing_identity": [
         "device_id",

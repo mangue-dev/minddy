@@ -17,6 +17,7 @@ import {
 import { useBuildActions, type BuildKind } from "@/components/agent/build-actions";
 import { BuildButton } from "@/components/agent/build-button";
 import { pullRequestCodeDraft } from "@/lib/code-agent/code-draft";
+import { turnKindOf } from "@/lib/code-agent/turn-kind";
 import { useFormatter, useTranslations } from "next-intl";
 import { ExactTime } from "@/components/exact-time";
 import { Button } from "@/components/ui/button";
@@ -1325,9 +1326,9 @@ export function PrDetail({
   } : null, [codeProject, item.prId, identifier, pr?.url, item.pr_url, pr?.head, item.head_branch,
     pr?.headFromBaseRepository, linkedCodeIssue]);
   const prAgent = useMemo(() => codeTarget
-    ? (message: string, _kind?: unknown, deviceId?: string) => {
+    ? (message: string, kind?: BuildKind, deviceId?: string) => {
       if (deviceId) chooseCodeMachine(codeTarget.projectId, deviceId);
-      openAssistant({ codeDraft: pullRequestCodeDraft(codeTarget, message) });
+      openAssistant({ codeDraft: pullRequestCodeDraft(codeTarget, message, kind ? turnKindOf(kind) : null) });
     }
     : null, [codeTarget, openAssistant]);
 
