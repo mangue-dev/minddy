@@ -22,6 +22,7 @@ import type { AssistantMessage } from "@/lib/assistant-types";
 import type { AttachmentInput, Project } from "@/lib/types";
 import { CODE_AGENT_CLI_LABELS, codeModelLabel } from "@/lib/code-agent/capabilities";
 import type { CodeEvent, CodeImage } from "@/lib/code-agent/events";
+import type { CodeTurnKind } from "@/lib/code-agent/sessions";
 import { codeCommandOf } from "@/lib/code-agent/commands";
 import { codeContextUsage } from "@/lib/code-agent/context-usage";
 import { currentCodeTodos } from "@/lib/code-agent/todos";
@@ -180,12 +181,14 @@ function changedFiles(turns: readonly CodeTurnSummary[]): CodeFileChange[] {
  * was started with.
  */
 export function CodeChat({
-  sessionId, pendingMessage = null, initialMessage, headerStart, className,
+  sessionId, pendingMessage = null, initialMessage, initialTurnKind = null, headerStart, className,
 }: {
   sessionId: string;
   pendingMessage?: CodePendingMessage | null;
   /** What Build wrote in its composer for the person to send (MIN-1206). */
   initialMessage?: string;
+  /** What that message asks of the agent (MIN-1216); the person's own messages are work. */
+  initialTurnKind?: CodeTurnKind | null;
   /** What leads back to where the conversation was opened from. */
   headerStart?: ReactNode;
   className?: string;
@@ -289,9 +292,14 @@ export function CodeChat({
 
   const queued = useSyncExternalStore(subscribeCodeQueue, () => queuedCodeMessages(sessionId), () => NO_QUEUE);
 
+  // Build's message is the first one sent from this composer; what follows is the person's own.
+  const draftTurnKind = useRef(initialTurnKind);
   const send = useCallback((text: string, attachments: readonly AttachmentInput[] = [],
     options: { afterTurn?: boolean } = {}) => {
     if (!text.trim()) return;
+    // The card names what the latest message asks, held for the turn's end or not.
+    controller.markTurn(draftTurnKind.current ?? "work");
+    draftTurnKind.current = null;
     // A command runs as a turn of its own: typed during one, it waits for its end.
     const command = codeCommandOf(text);
     if (working && !options.afterTurn && command && capabilities?.commands?.some((known) => known.name === command.name)) {

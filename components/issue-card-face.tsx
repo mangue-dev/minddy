@@ -343,7 +343,8 @@ export interface IssueCardFaceSlots {
   parent?: ReactNode;
   relations?: ReactNode;
   commentFollowUp?: ReactNode;
-  /** The code agents at work on the issue, before its activity. */
+  /** The code agents at work on the issue (MIN-1216): while they show, they
+      take the place of the comment follow-up and the activity. */
   agents?: ReactNode;
   /** The pull request (with its readiness) or the plan's progress. */
   activity?: ReactNode;
@@ -413,6 +414,7 @@ export function IssueCardFace({
   const assignee = issue.assignee_id ? (memberMap.get(issue.assignee_id) ?? null) : null;
   const objective =
     issue.objective_id && objectiveMap ? (objectiveMap.get(issue.objective_id) ?? null) : null;
+  const agentAtWork = Boolean(slots?.agents);
 
   return (
     <div
@@ -493,10 +495,11 @@ export function IssueCardFace({
             ))}
         </span>
         <span className="flex shrink-0 items-center gap-1.5">
-          {commentFollowUp && (slots?.commentFollowUp ?? <IssueCardCommentFollowUp followUp={commentFollowUp} />)}
+          {!agentAtWork && commentFollowUp &&
+            (slots?.commentFollowUp ?? <IssueCardCommentFollowUp followUp={commentFollowUp} />)}
           {slots?.agents}
           {/* An actionable PR takes the place of plan progress. */}
-          {slots?.activity ??
+          {agentAtWork ? null : slots?.activity ??
             (pr && isPrWorthShowing(pr) ? (
               <span className="flex items-center gap-0.5">
                 <IssueCardPullRequest state={pr.state} number={pr.prNumber} />

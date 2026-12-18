@@ -9,7 +9,7 @@ import type { CodeStartFailure } from "./code-agent/desktop";
 import type { CodeDraft } from "./code-agent/code-draft";
 import { type CodePendingMessage, seedCodeSession } from "./code-agent/pending-message";
 import { workingCodeSession } from "./code-agent/quick-start";
-import type { CodeSession } from "./code-agent/sessions";
+import type { CodeSession, CodeTurnKind } from "./code-agent/sessions";
 import { codeProjects } from "./code-agent/use-code-projects";
 import { fetchIssueCodeSessions, fetchMyCodeSessions } from "./code-sessions-api";
 import { useProjects } from "./projects-context";
@@ -30,7 +30,8 @@ export type MyCodeView =
    * message it was just started with, `draft` the one Build wrote in its
    * composer.
    */
-  | { kind: "chat"; sessionId: string; pending?: CodePendingMessage; draft?: { message: string; seed: number } };
+  | { kind: "chat"; sessionId: string; pending?: CodePendingMessage;
+    draft?: { message: string; seed: number; turnKind: CodeTurnKind | null } };
 
 /**
  * The assistant's Code mode (MIN-1132): the viewer's own conversations on a
@@ -102,7 +103,8 @@ export function useMyCodeSessions({ open }: { open: boolean }) {
     if (draft.message) composerMemory.drafts.delete(`session:${working.id}`);
     // The person may have moved on, or started typing in another conversation.
     setView((current) => (current?.kind === "new" && current.draft?.seed === seed
-      ? { kind: "chat", sessionId: working.id, ...(draft.message ? { draft: { message: draft.message, seed } } : {}) }
+      ? { kind: "chat", sessionId: working.id,
+        ...(draft.message ? { draft: { message: draft.message, seed, turnKind: draft.turnKind } } : {}) }
       : current));
   }, [userId, composerMemory]);
 

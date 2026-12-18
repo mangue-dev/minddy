@@ -10,7 +10,7 @@ import { codeEventSchema, type CodeEvent } from "@/lib/code-agent/events";
 import { CODE_AGENT_FRESH_MS, type CodeWorkingStatus, type RunningCodeAgent } from "@/lib/code-agent/running-agents";
 import {
   CODE_EVENT_READ_LIMIT,
-  type CodeSession, type CodeSessionOrigin, type CodeSessionStatus, type CreateCodeSessionInput,
+  type CodeSession, type CodeSessionOrigin, type CodeSessionStatus, type CodeTurnKind, type CreateCodeSessionInput,
   type ListCodeSessionsQuery, type UpdateCodeSessionInput,
 } from "@/lib/code-agent/sessions";
 import type { CodeWorktreeWork, CodeWorktreeWorkQuery } from "@/lib/code-agent/worktree-cleanup";
@@ -38,7 +38,8 @@ import {
 
 const SESSION_COLUMNS =
   "id, user_id, project_id, issue_id, pull_request_id, origin, cli, cli_version, native_session_id, " +
-  "device_id, title, branch, model, effort, fast_mode, permission_mode, status, heartbeat_at, created_at, updated_at, archived_at";
+  "device_id, title, branch, model, effort, fast_mode, permission_mode, turn_kind, status, heartbeat_at, created_at, " +
+  "updated_at, archived_at";
 
 /** Sessions one list returns at most, newest first. */
 export const CODE_SESSION_LIST_LIMIT = 100;
@@ -60,6 +61,7 @@ export interface CodeSessionRow {
   effort: string | null;
   fast_mode: boolean;
   permission_mode: string | null;
+  turn_kind: CodeTurnKind | null;
   status: CodeSessionStatus;
   heartbeat_at: string | null;
   created_at: string;
@@ -114,6 +116,8 @@ async function toViews(rows: readonly CodeSessionRow[], actorId: string): Promis
       // A row read before the column existed has none: off.
       fastMode: row.fast_mode === true,
       permissionMode: row.permission_mode,
+      // A row read before the column existed has none.
+      turnKind: row.turn_kind ?? null,
       status: row.status,
       heartbeatAt: row.heartbeat_at,
       createdAt: row.created_at,
@@ -204,6 +208,7 @@ export async function createCodeSession(actorId: string,
     effort: input.effort ?? null,
     fast_mode: input.fastMode ?? false,
     permission_mode: input.permissionMode ?? null,
+    turn_kind: input.turnKind ?? null,
   }).select(SESSION_COLUMNS).single();
   if (error || !data) throw new Error("Unable to create the code session");
   return { ok: true, row: data as unknown as CodeSessionRow };
@@ -250,13 +255,13 @@ export async function listRunningCodeAgents(actorId: string,
   if (readable.length === 0) return [];
   const client = service();
   const { data, error } = await client.from("code_sessions")
-    .select("id, user_id, issue_id, pull_request_id, cli, model, effort, status")
+    .select("id, user_id, issue_id, pull_request_id, cli, model, effort, turn_kind, status")
     .is("archived_at", null).in("project_id", readable).in("status", WORKING_STATUSES)
     .gte("heartbeat_at", new Date(Date.now() - CODE_AGENT_FRESH_MS).toISOString())
     .order("created_at", { ascending: true }).limit(CODE_SESSION_LIST_LIMIT);
   if (error) throw new Error("Unable to list running code agents");
   const rows = (data ?? []) as unknown as Array<Pick<CodeSessionRow,
-    "id" | "user_id" | "issue_id" | "pull_request_id" | "cli" | "model" | "effort" | "status">>;
+    "id" | "user_id" | "issue_id" | "pull_request_id" | "cli" | "model" | "effort" | "turn_kind" | "status">>;
   if (rows.length === 0) return [];
 
   const linked = new Map<string, string[]>();
@@ -281,7 +286,7 @@ export async function listRunningCodeAgents(actorId: string,
     if (issueIds.length === 0 || !isCodeAgentCli(row.cli)) return [];
     return [{
       sessionId: row.id, issueIds, status: row.status as CodeWorkingStatus, cli: row.cli,
-      model: row.model, effort: row.effort, owner: owners.get(row.user_id)!,
+      model: row.model, effort: row.effort, turnKind: row.turn_kind ?? null, owner: owners.get(row.user_id)!,
     }];
   });
 }
@@ -518,6 +523,7 @@ export async function updateCodeSession(
   if (patch.effort !== undefined) changes.effort = patch.effort;
   if (patch.fastMode !== undefined) changes.fast_mode = patch.fastMode;
   if (patch.permissionMode !== undefined) changes.permission_mode = patch.permissionMode;
+  if (patch.turnKind !== undefined) changes.turn_kind = patch.turnKind;
   const content: Record<string, string | null> = {};
   if (patch.title !== undefined) content.title = patch.title;
   if (patch.branch !== undefined) content.branch = patch.branch;

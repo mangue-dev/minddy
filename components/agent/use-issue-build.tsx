@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useOptionalAssistantPanelActions } from "@/lib/assistant-panel-context";
 import { useAuth } from "@/lib/auth-context";
 import { issueCodeDraft } from "@/lib/code-agent/code-draft";
+import { turnKindOf } from "@/lib/code-agent/turn-kind";
 import { chooseCodeMachine, useCodeAgentMachines } from "@/lib/code-agent/use-code-machine-choice";
 import type { CommentFollowUp } from "@/lib/comment-follow-up";
 import { issueIdentifier } from "@/lib/issue-constants";
@@ -85,12 +86,14 @@ export function useIssueBuild({
   const branch = issue ? suggestedBranchName(issueIdentifier(projectKey, issue.number), issue.title) : "";
   const agent = useMemo(() => (
     machines.available && assistant && canWrite && issueId && projectId
-      ? (message: string, _kind: BuildKind, deviceId?: string) => {
+      ? (message: string, kind: BuildKind, deviceId?: string) => {
         if (deviceId) chooseCodeMachine(projectId, deviceId);
-        assistant.open({ codeDraft: issueCodeDraft({ issueId, projectId, branch }, message) });
+        assistant.open({
+          codeDraft: issueCodeDraft({ issueId, projectId, branch }, message, turnKindOf(kind, { hasPlan })),
+        });
       }
       : null
-  ), [machines.available, assistant, canWrite, issueId, projectId, branch]);
+  ), [machines.available, assistant, canWrite, issueId, projectId, branch, hasPlan]);
 
   return useBuildActions({
     prompt,

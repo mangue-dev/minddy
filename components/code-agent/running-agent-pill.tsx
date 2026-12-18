@@ -1,0 +1,95 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { McpAgentLogo } from "@/components/mcp-agent-logo";
+import { AppTooltip } from "@/components/ui/app-tooltip";
+import { MetaList } from "@/components/ui/meta-list";
+import { UserAvatar } from "@/components/user-avatar";
+import { useAuthOptional } from "@/lib/auth-context";
+import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
+import type { RunningCodeAgent } from "@/lib/code-agent/running-agents";
+import type { CodeTurnKind } from "@/lib/code-agent/sessions";
+import type { MessageKey } from "@/lib/i18n-keys";
+import { codeEffortLabel } from "@/lib/reasoning-labels";
+import { cn } from "@/lib/utils";
+
+const TURN_LABELS = {
+  plan: "turnPlan",
+  review: "turnReview",
+  work: "turnWork",
+} as const satisfies Record<CodeTurnKind, MessageKey<"CodeAgent">>;
+
+/**
+ * The code agent at work on an issue, on its board card (MIN-1216): who
+ * started it when that is someone else, its CLI's logo, and what its turn was
+ * asked to do, shimmering while it works. An agent that waits for an answer
+ * keeps its label, still. With several agents, the pill shows a working one
+ * first; the tooltip names them all, with the CLI, model and reasoning of each.
+ */
+export function RunningAgentPill({ agents }: { agents: readonly RunningCodeAgent[] }) {
+  const t = useTranslations("CodeAgent");
+  const tAgent = useTranslations("Agent");
+  const viewerId = useAuthOptional()?.user?.id ?? null;
+  const shown = agents.find((agent) => agent.status === "running") ?? agents[0];
+  if (!shown) return null;
+
+  const sentence = (agent: RunningCodeAgent) =>
+    t(agent.status === "waiting_input" ? "agentWaiting" : "agentWorking", { name: agent.owner.name });
+  const working = shown.status === "running";
+  // My own agent needs no portrait: its logo says enough.
+  const startedByOther = shown.owner.id !== viewerId;
+
+  return (
+    <AppTooltip
+      label={
+        <span className="flex flex-col gap-1.5">
+          {agents.map((agent) => (
+            <span key={agent.sessionId} className="flex flex-col">
+              <span>{sentence(agent)}</span>
+              <MetaList
+                className="text-muted-foreground"
+                items={[
+                  CODE_AGENT_CLI_LABELS[agent.cli],
+                  agent.model,
+                  agent.effort ? codeEffortLabel(agent.effort, tAgent) : null,
+                ]}
+              />
+            </span>
+          ))}
+        </span>
+      }
+    >
+      {/* 24px high, the line's height: 3px around the 18px circles keeps them
+          concentric with the pill's ends. */}
+      <span
+        role="img"
+        aria-label={agents.map(sentence).join(", ")}
+        className="flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-control pr-2.5 pl-[3px]"
+      >
+        <span className="flex items-center">
+          {startedByOther && (
+            <UserAvatar seed={shown.owner.avatarSeed} alt="" className="size-[18px]" />
+          )}
+          {/* Over the portrait's edge, cut out of it by a ring in the pill's color. */}
+          <span
+            className={cn(
+              "flex size-[18px] shrink-0 items-center justify-center rounded-full bg-background text-foreground",
+              startedByOther && "-ml-1 ring-2 ring-control",
+            )}
+          >
+            <McpAgentLogo agent={shown.cli === "claude" ? "claude-desktop" : shown.cli} size={12} />
+          </span>
+        </span>
+        {/* The shimmer moves the gradient only: the text never shifts. */}
+        <span
+          className={cn(
+            "whitespace-nowrap text-[0.6875rem] leading-none font-medium",
+            working ? "text-shimmer" : "text-muted-foreground",
+          )}
+        >
+          {t(TURN_LABELS[shown.turnKind ?? "work"])}
+        </span>
+      </span>
+    </AppTooltip>
+  );
+}

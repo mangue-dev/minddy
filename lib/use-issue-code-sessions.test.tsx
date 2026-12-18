@@ -27,7 +27,7 @@ vi.mock("./assistant-panel-context", () => ({ useOptionalAssistantPanelActions: 
 const session = (change: Partial<CodeSession> = {}): CodeSession => ({
   id: "8b1e04aa-0000-4000-8000-000000000001", projectId: "p1", issueId: "i1", pullRequestId: null, pullRequestRef: null, origin: "issue",
   cli: "claude", cliVersion: null, nativeSessionId: null, deviceId: "d1", title: null, branch: null, model: null,
-  effort: null, fastMode: false, permissionMode: null, status: "idle", heartbeatAt: null, createdAt: "2026-12-17T10:00:00Z",
+  effort: null, fastMode: false, permissionMode: null, turnKind: null, status: "idle", heartbeatAt: null, createdAt: "2026-12-17T10:00:00Z",
   updatedAt: new Date().toISOString(), owner: { id: "me", name: "Camille", avatarSeed: null }, ...change,
 });
 

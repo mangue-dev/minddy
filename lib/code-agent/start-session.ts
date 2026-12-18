@@ -8,7 +8,7 @@ import type { CodeAgentCli } from "./capabilities";
 import type { CodeStartFailure } from "./desktop";
 import type { CodeCommandFailure } from "./remote";
 import { codeSendAttachments } from "./send-files";
-import { CODE_TITLE_SOURCE_MAX_CHARS, type CodeSession, type CodeSessionOrigin } from "./sessions";
+import { CODE_TITLE_SOURCE_MAX_CHARS, type CodeSession, type CodeSessionOrigin, type CodeTurnKind } from "./sessions";
 import { codeWorkspaceRequest } from "./workspace-request";
 
 const TITLE_MAX = 200;
@@ -41,6 +41,8 @@ export interface CodeSessionStart {
   fastMode?: boolean;
   /** A mode the CLI declared; null starts in the person's own CLI settings. */
   permissionMode?: string | null;
+  /** What the first message asks of the agent (MIN-1216). */
+  turnKind?: CodeTurnKind | null;
   message: string;
   /** Files sent with the first message, already in the person's storage. */
   attachments?: readonly AttachmentInput[];
@@ -59,7 +61,7 @@ export type CodeSessionStartResult =
 export async function startCodeSession(bridge: DesktopCodeBridge,
   start: CodeSessionStart): Promise<CodeSessionStartResult> {
   const { projectId, origin, issueId = null, pullRequestId = null, cli, model, effort, fastMode = false,
-    permissionMode = null } = start;
+    permissionMode = null, turnKind = null } = start;
   const message = start.message.trim();
   let created: string | null = null;
   const fail = (reason: CodeStartFailure, detail?: string): CodeSessionStartResult => {
@@ -76,6 +78,7 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
       projectId, origin, issueId, pullRequestId, cli, deviceId,
       cliVersion: start.cliVersion, title: titleOf(message),
       firstMessage: message ? message.slice(0, CODE_TITLE_SOURCE_MAX_CHARS) : null, model, effort, fastMode, permissionMode,
+      turnKind,
     });
     created = session.id;
     const result = await bridge.start({
@@ -106,7 +109,7 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
 export async function startCodeSessionOn(deviceId: string,
   start: CodeSessionStart): Promise<CodeSessionStartResult> {
   const { projectId, origin, issueId = null, pullRequestId = null, cli, model, effort, fastMode = false,
-    permissionMode = null } = start;
+    permissionMode = null, turnKind = null } = start;
   const message = start.message.trim();
   let created: string | null = null;
   const fail = (reason: CodeStartFailure | CodeCommandFailure, detail?: string): CodeSessionStartResult => {
@@ -118,6 +121,7 @@ export async function startCodeSessionOn(deviceId: string,
       projectId, origin, issueId, pullRequestId, cli, deviceId,
       cliVersion: start.cliVersion, title: titleOf(message),
       firstMessage: message ? message.slice(0, CODE_TITLE_SOURCE_MAX_CHARS) : null, model, effort, fastMode, permissionMode,
+      turnKind,
     });
     created = session.id;
     const files = start.attachments ?? [];

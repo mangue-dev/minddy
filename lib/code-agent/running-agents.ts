@@ -1,5 +1,5 @@
 import type { CodeAgentCli } from "./capabilities";
-import type { CodeSession, CodeSessionOwner, CodeSessionStatus } from "./sessions";
+import type { CodeSession, CodeSessionOwner, CodeSessionStatus, CodeTurnKind } from "./sessions";
 
 /**
  * Which code agents are working (MIN-1132). The computer that runs a session
@@ -23,6 +23,8 @@ export interface RunningCodeAgent {
   cli: CodeAgentCli;
   model: string | null;
   effort: string | null;
+  /** What its current turn was asked to do; null reads as work. */
+  turnKind: CodeTurnKind | null;
   owner: CodeSessionOwner;
 }
 

@@ -13,6 +13,11 @@ import { TooltipProvider } from "./ui/tooltip";
 
 vi.mock("@/components/integration-indicator", () => ({ IntegrationIndicator: () => null }));
 vi.mock("@/components/remote-issue-indicator", () => ({ RemoteIssueIndicator: () => null }));
+const auth = vi.hoisted(() => ({ current: null as { user: { id: string } } | null }));
+vi.mock("@/lib/auth-context", async (original) => ({
+  ...await original<typeof import("@/lib/auth-context")>(),
+  useAuthOptional: () => auth.current,
+}));
 
 let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
@@ -118,6 +123,7 @@ const fixtures: Array<[string, IssueCardFaceProps]> = [
 ];
 
 beforeEach(() => {
+  auth.current = null;
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   host = document.createElement("div");
   document.body.appendChild(host);
@@ -145,26 +151,61 @@ describe("IssueCardFace", () => {
       .toBe(host.querySelector("[data-testid=face]")?.innerHTML);
   });
 
-  it("names the code agents at work on the issue beside its activity (MIN-1132)", async () => {
-    const agent = (sessionId: string, name: string, status: "running" | "waiting_input") => ({
-      sessionId, issueIds: ["issue"], status, cli: "claude" as const, model: "opus", effort: "high",
+  it("shows the code agent at work in a pill that takes the place of the plan, PR and comments (MIN-1216)", async () => {
+    const agent = (sessionId: string, name: string, status: "running" | "waiting_input",
+      turnKind: "plan" | "review" | "work" | null = null) => ({
+      sessionId, issueIds: ["issue"], status, cli: "claude" as const, model: "opus", effort: "high", turnKind,
       owner: { id: name, name, avatarSeed: name },
     });
     const show = (agents: ReturnType<typeof agent>[]) => act(() => root.render(
       <NextIntlClientProvider locale="en" messages={messages}>
         <TooltipProvider>
-          <IssueCardBody {...base} issue={{ ...issue(), plan: "- [x] One\n- [ ] Two" }} agents={agents} />
+          <IssueCardBody {...base} issue={{ ...issue(), plan: "- [x] One\n- [ ] Two" }} agents={agents}
+            pr={{ prId: "pr-1", prNumber: 34, state: "open" }}
+            commentFollowUp={{ count: 2 } as IssueCardFaceProps["commentFollowUp"]} />
         </TooltipProvider>
       </NextIntlClientProvider>,
     ));
-    const badge = () => host.querySelector("[role=img][aria-label*=agent]");
+    const pill = () => host.querySelector("[role=img][aria-label*=agent]");
+    // The logo's SVG carries its own title: the label is the pill's last text.
+    const label = () => pill()?.lastElementChild?.textContent;
 
-    await show([agent("s1", "Camille", "running"), agent("s2", "Noor", "waiting_input")]);
-    expect(badge()?.getAttribute("aria-label")).toBe("Camille's agent is working, Noor's agent is waiting for an answer");
-    expect(badge()?.querySelectorAll("img")).toHaveLength(2);
-    expect(host.textContent).toContain("1/2");
+    // A working agent shows before one waiting for an answer; the label names them all.
+    await show([agent("s2", "Noor", "waiting_input", "plan"), agent("s1", "Camille", "running", "review")]);
+    expect(pill()?.getAttribute("aria-label")).toBe("Noor's agent is waiting for an answer, Camille's agent is working");
+    expect(label()).toBe("Reviewing");
+    expect(pill()?.querySelector(".text-shimmer")).not.toBeNull();
+    // Someone else's agent: their portrait.
+    expect(pill()?.querySelectorAll("img")).toHaveLength(1);
+    expect(host.textContent).not.toContain("#34");
+    expect(host.textContent).not.toContain("1/2");
+    expect(host.querySelector("[aria-label*=comment]")).toBeNull();
+
+    // A session that never said what it does is working; waiting, its label stands still.
+    await show([agent("s2", "Noor", "waiting_input")]);
+    expect(label()).toBe("Working");
+    expect(pill()?.querySelector(".text-shimmer")).toBeNull();
+
     await show([]);
-    expect(badge()).toBeNull();
+    expect(pill()).toBeNull();
+    expect(host.textContent).toContain("#34");
+  });
+
+  it("leaves out the portrait on the viewer's own agent (MIN-1216)", async () => {
+    auth.current = { user: { id: "me" } };
+    await act(() => root.render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <TooltipProvider>
+          <IssueCardBody {...base} issue={issue()} agents={[{
+            sessionId: "s1", issueIds: ["issue-1"], status: "running", cli: "codex", model: null, effort: null,
+            turnKind: "plan", owner: { id: "me", name: "Camille", avatarSeed: "camille" },
+          }]} />
+        </TooltipProvider>
+      </NextIntlClientProvider>,
+    ));
+    const pill = host.querySelector("[role=img][aria-label*=agent]");
+    expect(pill?.lastElementChild?.textContent).toBe("Planning");
+    expect(pill?.querySelectorAll("img")).toHaveLength(0);
   });
 
   it("shows the title alone, even when the issue has a description (MIN-987)", async () => {

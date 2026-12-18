@@ -24,6 +24,15 @@ export type CodeSessionOrigin = (typeof CODE_SESSION_ORIGINS)[number];
 export const CODE_SESSION_STATUSES = ["idle", "running", "waiting_input", "error"] as const;
 export type CodeSessionStatus = (typeof CODE_SESSION_STATUSES)[number];
 
+/**
+ * What the current turn was asked to do (MIN-1216), as a board card says it:
+ * plan the issue, review a plan or an implementation, or work (implement,
+ * fix, or a prompt of the person's own). A session that never said reads as
+ * work.
+ */
+export const CODE_TURN_KINDS = ["plan", "review", "work"] as const;
+export type CodeTurnKind = (typeof CODE_TURN_KINDS)[number];
+
 export interface CodeSessionOwner {
   id: string;
   /** Display name, never the email. */
@@ -54,6 +63,8 @@ export interface CodeSession {
   /** Runs in the CLI's fast mode, where the model offers it. */
   fastMode: boolean;
   permissionMode: string | null;
+  /** What its current turn was asked to do; null when it never said. */
+  turnKind: CodeTurnKind | null;
   status: CodeSessionStatus;
   heartbeatAt: string | null;
   createdAt: string;
@@ -96,6 +107,7 @@ export const createCodeSessionSchema = z.object({
   effort: label(50).nullish(),
   fastMode: z.boolean().optional(),
   permissionMode: label(50).nullish(),
+  turnKind: z.enum(CODE_TURN_KINDS).nullish(),
 }).strict().superRefine((input, ctx) => {
   if (input.origin === "issue" && !input.issueId) {
     ctx.addIssue({ code: "custom", path: ["issueId"], message: "An issue session needs its issue" });
@@ -119,6 +131,8 @@ export const updateCodeSessionSchema = z.object({
   effort: label(50).nullish(),
   fastMode: z.boolean().optional(),
   permissionMode: label(50).nullish(),
+  /** Set by the device that sends a message, for the turn it starts. */
+  turnKind: z.enum(CODE_TURN_KINDS).optional(),
   /** Stamp `heartbeatAt` now; the device sends it while a turn runs. */
   heartbeat: z.literal(true).optional(),
 }).strict().refine((patch) => Object.keys(patch).length > 0, { message: "Nothing to update" });

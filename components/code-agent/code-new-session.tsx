@@ -18,7 +18,7 @@ import type { CodeCliStatus } from "@/lib/code-agent/desktop";
 import { canRunCodeProject, type CodeCommandFailure, type CodeDevice } from "@/lib/code-agent/remote";
 import type { CodeStartingMemory } from "@/lib/code-agent/composer-memory";
 import { codePendingMessage, seedCodeSession, type CodePendingMessage } from "@/lib/code-agent/pending-message";
-import type { CodeSession, CodeSessionOrigin } from "@/lib/code-agent/sessions";
+import type { CodeSession, CodeSessionOrigin, CodeTurnKind } from "@/lib/code-agent/sessions";
 import { codeMessageFiles } from "@/lib/code-agent/send-files";
 import { startCodeSession, startCodeSessionOn } from "@/lib/code-agent/start-session";
 import { useCodeCapabilities, useCodeClis, useCodePreferences, useCodeRepo } from "@/lib/code-agent/use-code-desktop";
@@ -79,6 +79,7 @@ export function CodeNewSession({
   branch = null,
   fromFork = false,
   initialMessage,
+  initialTurnKind = null,
   initialProblem = null,
   memoryKey = null,
   onStarted,
@@ -97,6 +98,8 @@ export function CodeNewSession({
   /** The pull request's head is in a fork. */
   fromFork?: boolean;
   initialMessage?: string;
+  /** What Build's message asks of the agent (MIN-1216); a message of the person's own is work. */
+  initialTurnKind?: CodeTurnKind | null;
   /** Why a start the entry point tried on its own did not work. */
   initialProblem?: CodeStartProblemState | null;
   /**
@@ -235,6 +238,7 @@ export function CodeNewSession({
       effort: chosen.effort,
       fastMode: chosen.fast,
       permissionMode,
+      turnKind: initialTurnKind ?? "work",
       message: sent.text,
       attachments: files,
     };

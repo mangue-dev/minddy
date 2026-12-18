@@ -61,7 +61,7 @@ const at = (seq: number) => new Date(Date.UTC(2026, 11, 17, 10, 0, seq)).toISOSt
 const SESSION: CodeSession = {
   id: "s1", projectId: "p1", issueId: null, pullRequestId: null, pullRequestRef: null, origin: "free", cli: "claude", cliVersion: null,
   nativeSessionId: "native-1", deviceId: "device-1", title: null, branch: null, model: "opus", effort: "high",
-  fastMode: false, permissionMode: null, status: "idle", heartbeatAt: null, createdAt: at(0), updatedAt: at(0),
+  fastMode: false, permissionMode: null, turnKind: null, status: "idle", heartbeatAt: null, createdAt: at(0), updatedAt: at(0),
   owner: { id: "owner", name: "Camille", avatarSeed: null },
 };
 const saved: CodeEvent[] = [

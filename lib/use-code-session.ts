@@ -12,7 +12,7 @@ import type { CodeEvent } from "./code-agent/events";
 import type { CodeCommandFailure, CodeCommandInput } from "./code-agent/remote";
 import { isCodeSessionFresh } from "./code-agent/running-agents";
 import { codeSessionRecorders, type CodeSessionRecorder } from "./code-agent/session-recorder";
-import type { CodeSession, CodeSessionDetail } from "./code-agent/sessions";
+import type { CodeSession, CodeSessionDetail, CodeTurnKind } from "./code-agent/sessions";
 import {
   codeActivity, lastCodeSeq, mergeCodeEvents, type CodeActivity,
 } from "./code-agent/session-state";
@@ -110,6 +110,8 @@ export interface CodeSessionController {
    * From another device, `afterTurn` makes it wait for the running turn to end.
    */
   send(text: string, attachments?: readonly AttachmentInput[], options?: { afterTurn?: boolean }): Promise<boolean>;
+  /** Says what the message being sent asks of the agent (MIN-1216). */
+  markTurn(turnKind: CodeTurnKind): void;
   interrupt(): Promise<void>;
   respond(requestId: string, answer: CodeAnswer): Promise<boolean>;
   changeModel(model: string | null, effort: string | null): Promise<void>;
@@ -314,7 +316,8 @@ export function useCodeSession(sessionId: string): CodeSessionController {
   }, [recorder, bridge, sessionId, remote, command]);
 
   /** From another device: saved on the session, which every device shows and the next turn runs with. */
-  const patchRemote = useCallback(async (change: Partial<Pick<CodeSession, "model" | "effort" | "fastMode" | "permissionMode">>) => {
+  const patchRemote = useCallback(async (change: Partial<Pick<CodeSession, "model" | "effort" | "fastMode" | "permissionMode">>
+    & { turnKind?: CodeTurnKind }) => {
     const key = codeSessionQueryKey(sessionId);
     client.setQueryData<CodeSessionDetail>(key, (held) => (held ? { ...held, session: { ...held.session, ...change } } : held));
     try {
@@ -368,6 +371,18 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     await recorder.patch({ permissionMode: mode });
   }, [recorder, capabilities, remote, patchRemote]);
 
+  /**
+   * Says what the message being sent asks of the agent (MIN-1216), for the
+   * board cards of its issue. Saved only when it changes; a session that
+   * never said reads as work.
+   */
+  const markTurn = useCallback((turnKind: CodeTurnKind) => {
+    const current = (recorder?.state().session ?? session)?.turnKind ?? "work";
+    if (current === turnKind || readOnly) return;
+    if (remote || !recorder) void patchRemote({ turnKind });
+    else void recorder.patch({ turnKind });
+  }, [recorder, session, readOnly, remote, patchRemote]);
+
   const clearStartProblem = useCallback(() => setStartProblem(null), []);
 
   return {
@@ -385,6 +400,7 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     startProblem,
     clearStartProblem,
     send,
+    markTurn,
     interrupt,
     respond,
     changeModel,
