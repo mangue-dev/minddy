@@ -130,10 +130,10 @@
       "caption": "Start enrollment here, then verify the authenticator and store recovery codes privately.",
       "revision": 32,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        227
+        948,
+        225
       ],
       "theme": "light",
       "padding": 24,
@@ -160,14 +160,14 @@
       "id": "profile-and-preferences-preferences-workflow",
       "kind": "screenshot",
       "src": "/documentation/en/profile-and-preferences-preferences-workflow.webp",
-      "alt": "Language selector, light, dark and system theme controls, the light and dark mode palette selectors and the transparency switch.",
+      "alt": "Language selector, the Light, Dark and System theme cards, the light and dark mode palette selectors and the transparency switch.",
       "caption": "Account appearance preferences are separate from the public website language.",
       "revision": 32,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        491
+        948,
+        627
       ],
       "theme": "light",
       "padding": 24,
@@ -181,10 +181,10 @@
       "caption": "Read the preview and export wanted data before opening the deletion confirmation.",
       "revision": 32,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        251
+        948,
+        249
       ],
       "theme": "light",
       "padding": 24,
@@ -285,7 +285,7 @@ Choose the message-send shortcut in Keyboard. This preference governs comments, 
 
 **Tutorials** holds **Feature tutorials**. A tutorial opens the first time you meet a feature such as Smart Fill, Smart Assign, an issue's plan, the link between issues and branches, inviting your team from **Share** or mentioning someone in a comment: a short animation, what the feature does and, where there is something to do, a button that does it. Each tutorial opens once per account, whatever the device. Select **Show again** to have each one open once more.
 
-![Language selector, light, dark and system theme controls, the light and dark mode palette selectors and the transparency switch.](/documentation/en/profile-and-preferences-preferences-workflow.webp)
+![Language selector, the Light, Dark and System theme cards, the light and dark mode palette selectors and the transparency switch.](/documentation/en/profile-and-preferences-preferences-workflow.webp)
 
 ## Control analytics and delete an account carefully {#privacy-and-account-deletion}
 

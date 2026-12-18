@@ -91,10 +91,10 @@
       "caption": "Wähle deinen Client, um seine zwei Verbindungsschritte zu öffnen.",
       "revision": 27,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        252
+        948,
+        302
       ],
       "theme": "light",
       "padding": 24,

@@ -260,10 +260,14 @@ html[data-native-mobile] .app-shell .app-content-header > div {
    `data-comment-shade`, because `data-comment-surface` also wraps whole panels
    for Shift+C (lib/comment-focus.ts): styling that one shaded every card and
    comment field inside a panel a step darker than the Numo composer. */
-[data-comment-shade] {
+[data-comment-shade],
+[data-slot="settings-group"] {
   --muted-foreground: var(--floating-muted-foreground);
 }
-[data-comment-shade] > * {
+/* A settings group (MIN-1210) sits on the same gray: its fields, selects,
+   switches and segmented controls take the same next shade down. */
+[data-comment-shade] > *,
+[data-slot="settings-group"] > * {
   --control: var(--floating-control);
   --control-hover: var(--floating-control-hover);
   --accent: var(--floating-control);

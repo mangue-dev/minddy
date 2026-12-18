@@ -516,7 +516,8 @@ html.dark[data-theme-dark="high-contrast-dark"] {
   box-shadow: 0 0 0 1px var(--border);
 }
 
-/* Floating surfaces, dialogs and sheets: their edge, not their shadow. */
+/* Floating surfaces, dialogs, sheets and settings groups: their edge, not
+   their shadow or a fill alone. */
 :is(
   html:not(.dark)[data-theme-light="high-contrast-light"],
   html.dark[data-theme-dark="high-contrast-dark"]
@@ -530,6 +531,7 @@ html.dark[data-theme-dark="high-contrast-dark"] {
   [data-slot="dialog-content"],
   [data-slot="sheet-content"],
   [data-slot="side-panel-content"],
+  [data-slot="settings-group"],
   [data-floating-surface],
   [role="menu"],
   .desktop-palette-surface

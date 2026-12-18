@@ -130,10 +130,10 @@
       "caption": "Inizia qui, poi verifica l’autenticatore e conserva privatamente i codici di recupero.",
       "revision": 33,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        227
+        948,
+        225
       ],
       "theme": "light",
       "padding": 24,
@@ -160,14 +160,14 @@
       "id": "profile-and-preferences-preferences-workflow",
       "kind": "screenshot",
       "src": "/documentation/it/profile-and-preferences-preferences-workflow.webp",
-      "alt": "Selettore della lingua, controlli del tema chiaro, scuro e di sistema, selettori di palette delle modalità chiara e scura e interruttore della trasparenza.",
+      "alt": "Selettore della lingua, schede del tema Chiaro, Scuro e Sistema, selettori di palette delle modalità chiara e scura e interruttore della trasparenza.",
       "caption": "La lingua dell’account e quella del sito pubblico si impostano separatamente.",
       "revision": 33,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        491
+        948,
+        627
       ],
       "theme": "light",
       "padding": 24,
@@ -181,10 +181,10 @@
       "caption": "Leggi l’anteprima ed esporta i dati da conservare prima di aprire la conferma.",
       "revision": 33,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        251
+        948,
+        249
       ],
       "theme": "light",
       "padding": 24,
@@ -287,7 +287,7 @@ Scegli la scorciatoia di invio nella sezione tastiera. Si applica a commenti, a 
 
 **Tutorial** contiene **Tutorial delle funzionalità**. Un tutorial si apre la prima volta che incontri una funzionalità come Smart Fill, Smart Assign, il piano di un ticket, il collegamento tra ticket e branch, l'invito del tuo team da **Condividi** o la menzione di qualcuno in un commento: una breve animazione, che cosa fa la funzionalità e, quando c'è qualcosa da fare, un pulsante che lo fa. Ogni tutorial si apre una volta per account, su qualsiasi dispositivo. Seleziona **Mostra di nuovo** perché ognuno si apra ancora una volta.
 
-![Selettore della lingua, controlli del tema chiaro, scuro e di sistema, selettori di palette delle modalità chiara e scura e interruttore della trasparenza.](/documentation/it/profile-and-preferences-preferences-workflow.webp)
+![Selettore della lingua, schede del tema Chiaro, Scuro e Sistema, selettori di palette delle modalità chiara e scura e interruttore della trasparenza.](/documentation/it/profile-and-preferences-preferences-workflow.webp)
 
 ## Gestire analisi e cancellazione dell’account {#privacy-and-account-deletion}
 

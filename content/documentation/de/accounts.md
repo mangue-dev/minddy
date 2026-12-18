@@ -130,10 +130,10 @@
       "caption": "Beginne hier, bestätige anschließend den Authenticator und bewahre die Wiederherstellungscodes sicher auf.",
       "revision": 33,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        227
+        948,
+        225
       ],
       "theme": "light",
       "padding": 24,
@@ -160,14 +160,14 @@
       "id": "profile-and-preferences-preferences-workflow",
       "kind": "screenshot",
       "src": "/documentation/de/profile-and-preferences-preferences-workflow.webp",
-      "alt": "Sprachauswahl, Schalter für helles, dunkles und Systemdesign, Palettenauswahl für hellen und dunklen Modus und Transparenzschalter.",
+      "alt": "Sprachauswahl, die Design-Karten Hell, Dunkel und System, Palettenauswahl für hellen und dunklen Modus und Transparenzschalter.",
       "caption": "Die Kontosprache und die Sprache der öffentlichen Website werden getrennt eingestellt.",
       "revision": 33,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        491
+        948,
+        627
       ],
       "theme": "light",
       "padding": 24,
@@ -181,10 +181,10 @@
       "caption": "Lies die Vorschau und exportiere gewünschte Daten, bevor du die Löschbestätigung öffnest.",
       "revision": 33,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        251
+        948,
+        249
       ],
       "theme": "light",
       "padding": 24,
@@ -287,7 +287,7 @@ Wähle das Sendetastenkürzel unter Tastatur. Es gilt für Kommentare, Numo und 
 
 **Tutorials** enthält **Funktions-Tutorials**. Ein Tutorial öffnet sich, wenn du einer Funktion wie Smart Fill, Smart Assign, dem Plan eines Tickets, der Verbindung zwischen Tickets und Branches, dem Einladen deines Teams über **Teilen** oder dem Erwähnen einer Person in einem Kommentar zum ersten Mal begegnest: eine kurze Animation, was die Funktion tut, und, wenn es etwas zu tun gibt, ein Button, der es erledigt. Jedes Tutorial öffnet sich einmal pro Konto, unabhängig vom Gerät. Wähle **Erneut anzeigen**, damit sich jedes noch einmal öffnet.
 
-![Sprachauswahl, Schalter für helles, dunkles und Systemdesign, Palettenauswahl für hellen und dunklen Modus und Transparenzschalter.](/documentation/de/profile-and-preferences-preferences-workflow.webp)
+![Sprachauswahl, die Design-Karten Hell, Dunkel und System, Palettenauswahl für hellen und dunklen Modus und Transparenzschalter.](/documentation/de/profile-and-preferences-preferences-workflow.webp)
 
 ## Analyse steuern und Konto sorgfältig löschen {#privacy-and-account-deletion}
 

@@ -130,10 +130,10 @@
       "caption": "Comece aqui, depois verifique o autenticador e guarde os códigos de recuperação em local protegido.",
       "revision": 34,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        227
+        948,
+        225
       ],
       "theme": "light",
       "padding": 24,
@@ -160,14 +160,14 @@
       "id": "profile-and-preferences-preferences-workflow",
       "kind": "screenshot",
       "src": "/documentation/pt-BR/profile-and-preferences-preferences-workflow.webp",
-      "alt": "Seletor de idioma, controles de tema claro, escuro e do sistema, seletores de paleta dos modos claro e escuro e o interruptor de transparência.",
+      "alt": "Seletor de idioma, cartões de tema Claro, Escuro e Sistema, seletores de paleta dos modos claro e escuro e o interruptor de transparência.",
       "caption": "O idioma da conta e o do site público são configurados separadamente.",
       "revision": 34,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        491
+        948,
+        627
       ],
       "theme": "light",
       "padding": 24,
@@ -181,10 +181,10 @@
       "caption": "Leia a prévia e exporte os dados que deseja manter antes de abrir a confirmação.",
       "revision": 34,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        251
+        948,
+        249
       ],
       "theme": "light",
       "padding": 24,
@@ -287,7 +287,7 @@ Escolha o atalho de envio na seção de teclado. Ele vale para comentários, par
 
 **Tutoriais** contém **Tutoriais dos recursos**. Um tutorial abre na primeira vez que você encontra um recurso como o Smart Fill, o Smart Assign, o plano de um ticket, o vínculo entre tickets e branches, convidar a sua equipe pelo botão **Compartilhar** ou mencionar alguém em um comentário: uma animação curta, o que o recurso faz e, quando há algo a fazer, um botão que faz isso. Cada tutorial abre uma vez por conta, em qualquer dispositivo. Selecione **Mostrar de novo** para que cada um abra mais uma vez.
 
-![Seletor de idioma, controles de tema claro, escuro e do sistema, seletores de paleta dos modos claro e escuro e o interruptor de transparência.](/documentation/pt-BR/profile-and-preferences-preferences-workflow.webp)
+![Seletor de idioma, cartões de tema Claro, Escuro e Sistema, seletores de paleta dos modos claro e escuro e o interruptor de transparência.](/documentation/pt-BR/profile-and-preferences-preferences-workflow.webp)
 
 ## Controlar análises e excluir a conta {#privacy-and-account-deletion}
 

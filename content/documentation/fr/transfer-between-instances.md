@@ -56,10 +56,10 @@
       "caption": "Choisissez le JSON intact exporté depuis le compte source ; vérifiez le résultat avant de fermer.",
       "revision": 9,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        148
+        948,
+        146
       ],
       "theme": "light",
       "padding": 24,
@@ -73,10 +73,10 @@
       "caption": "Commande d’export du compte. L’export exclut les clés et les jetons ; la capture montre le bouton avant téléchargement.",
       "revision": 9,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        148
+        948,
+        146
       ],
       "theme": "light",
       "padding": 24,

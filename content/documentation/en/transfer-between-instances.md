@@ -56,10 +56,10 @@
       "caption": "Choose the intact JSON export from the source account; review the import result before closing.",
       "revision": 9,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        148
+        948,
+        146
       ],
       "theme": "light",
       "padding": 24,
@@ -73,10 +73,10 @@
       "caption": "Account export control. The export excludes keys and tokens; this capture shows the control before a download.",
       "revision": 9,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        148
+        948,
+        146
       ],
       "theme": "light",
       "padding": 24,

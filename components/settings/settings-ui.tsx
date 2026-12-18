@@ -79,7 +79,7 @@ export function SettingsGroup({
   const destructive = tone === "destructive";
   // `Children.toArray` throws away the `false` / `null`: without that, a body made of
   // rows all conditional (`{enabled && <Row/>}`) remains “truthy” and
-  // the card draws an empty border under its header.
+  // the card draws an empty gray sliver under its header.
   const hasBody = Children.toArray(children).length > 0;
   // Linear-style layout: the section name lives ABOVE the card, together with
   // the ⓘ hint and the master action; the card carries only the options.
@@ -100,19 +100,27 @@ export function SettingsGroup({
         <div className="flex shrink-0 items-center gap-2.5">{action}</div>
       )}
     </header>
-    {/* An empty group draws NOTHING below the title line: a card with a
-        border and zero content would render as a stray 1px gray line
-        (e.g. the public board section while it is off). */}
+    {/* An empty group draws NOTHING below the title line: a gray card with
+        zero content would render as a stray sliver (e.g. the public board
+        section while it is off). */}
     {(hasBody || footer) && (
       <section
         id={anchor ? settingsSectionAnchor(anchor) : id}
+        // The comment composer's gray, without an outer edge (MIN-1210): the
+        // fill alone sets the group apart from the page. The slot shifts the
+        // fields, selects and switches inside one shade down
+        // (app/globals.css), so they stay visible on the gray, and gives the
+        // group an edge again under a high-contrast palette.
+        data-slot="settings-group"
         className={cn(
-          "rounded-xl border bg-card text-card-foreground",
+          "rounded-xl text-card-foreground",
           /* `scroll-mt`: the shell unrolls the card CENTERING it, but a card
  higher than the window is aligned at the top — under the sticky header
  without this margin. */
           (anchor || id) && "scroll-mt-20",
-          destructive ? "border-destructive/30" : "border-border",
+          // A danger zone is tinted rather than outlined, as the composer
+          // tints itself when a comment goes public.
+          destructive ? "bg-destructive/[0.06]" : "bg-control",
         )}
       >
         {hasBody && (
@@ -129,7 +137,7 @@ export function SettingsGroup({
           <div
             className={cn(
               "flex items-center justify-end gap-2 border-t px-4 py-3",
-              destructive ? "border-destructive/30" : "border-border",
+              destructive ? "border-destructive/20" : "border-border",
             )}
           >
             {footer}

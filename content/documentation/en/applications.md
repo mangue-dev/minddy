@@ -205,10 +205,10 @@
       "caption": "This browser blocks notifications. Restore site permission before trying to register this device.",
       "revision": 29,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        196
+        948,
+        195
       ],
       "theme": "light",
       "padding": 24,

@@ -130,10 +130,10 @@
       "caption": "Commencez ici, puis vérifiez l’authentificateur et conservez les codes de récupération à l’abri.",
       "revision": 34,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        227
+        948,
+        225
       ],
       "theme": "light",
       "padding": 24,
@@ -160,14 +160,14 @@
       "id": "profile-and-preferences-preferences-workflow",
       "kind": "screenshot",
       "src": "/documentation/fr/profile-and-preferences-preferences-workflow.webp",
-      "alt": "Sélecteur de langue, commandes des thèmes clair, sombre et système, sélecteurs de palette des modes clair et sombre et interrupteur de transparence.",
+      "alt": "Sélecteur de langue, cartes de thème Clair, Sombre et Système, sélecteurs de palette des modes clair et sombre et interrupteur de transparence.",
       "caption": "La langue du compte et celle du site public se règlent séparément.",
       "revision": 34,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        491
+        948,
+        627
       ],
       "theme": "light",
       "padding": 24,
@@ -181,10 +181,10 @@
       "caption": "Lisez l’aperçu et exportez les données à conserver avant d’ouvrir la confirmation de suppression.",
       "revision": 34,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        251
+        948,
+        249
       ],
       "theme": "light",
       "padding": 24,
@@ -287,7 +287,7 @@ Choisissez le raccourci d’envoi dans les réglages clavier. Il s’applique au
 
 **Tutoriels** contient **Tutoriels des fonctionnalités**. Un tutoriel s'ouvre la première fois que vous rencontrez une fonctionnalité comme Smart Fill, Smart Assign, le plan d'un ticket, le lien entre tickets et branches, l'invitation de votre équipe depuis **Partager** ou la mention d'une personne dans un commentaire : une courte animation, ce que fait la fonctionnalité et, quand il y a quelque chose à faire, un bouton qui le fait. Chaque tutoriel s'ouvre une fois par compte, quel que soit l'appareil. Sélectionnez **Réafficher** pour que chacun s'ouvre une fois de plus.
 
-![Sélecteur de langue, commandes des thèmes clair, sombre et système, sélecteurs de palette des modes clair et sombre et interrupteur de transparence.](/documentation/fr/profile-and-preferences-preferences-workflow.webp)
+![Sélecteur de langue, cartes de thème Clair, Sombre et Système, sélecteurs de palette des modes clair et sombre et interrupteur de transparence.](/documentation/fr/profile-and-preferences-preferences-workflow.webp)
 
 ## Gérer la confidentialité et supprimer son compte {#privacy-and-account-deletion}
 
