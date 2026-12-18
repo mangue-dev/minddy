@@ -112,7 +112,8 @@ describe("runner repositories (MIN-1212)", () => {
 
   beforeEach(() => {
     // The links keep the real path: /var is /private/var on macOS.
-    dir = realpathSync(mkdtempSync(path.join(os.tmpdir(), "minddy-runner-repos-")));
+    // The long name: Windows may hand out the temp folder by its 8.3 name (RUNNER~1), which git never answers.
+    dir = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), "minddy-runner-repos-")));
     origin = path.join(dir, "origin");
     mkdirSync(origin);
     git(origin, "init", "-q", "-b", "main");

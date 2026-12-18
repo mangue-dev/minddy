@@ -69,7 +69,8 @@ describe("runner loop (MIN-1212)", () => {
 describe("runner requests from another device (MIN-1212)", () => {
   let root: string;
   beforeEach(() => {
-    root = realpathSync(mkdtempSync(path.join(tmpdir(), "minddy-runner-requests-")));
+    // The long name: Windows may hand out the temp folder by its 8.3 name (RUNNER~1), which git never answers.
+    root = realpathSync.native(mkdtempSync(path.join(tmpdir(), "minddy-runner-requests-")));
     mkdirSync(path.join(root, "config"));
     mkdirSync(path.join(root, "Projets", "autokap", "src"), { recursive: true });
     mkdirSync(path.join(root, "Projets", "notes"));
