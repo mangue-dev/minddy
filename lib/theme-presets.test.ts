@@ -429,6 +429,94 @@ describe("minddy's own tokens (MIN-1102)", () => {
   });
 });
 
+describe("the light neutrals form one gray ramp (MIN-1211)", () => {
+  const t = MINDDY_TOKENS.light;
+  const rgba = (hex: string): Rgba =>
+    [16, 8, 0].map((shift) => ((Number.parseInt(hex.slice(1), 16) >> shift) & 255) / 255).concat(1) as Rgba;
+  const lightness = (token: string) => rgbToOklab(rgba(t[token]))[0];
+
+  const NEUTRALS = [
+    "--background", "--card", "--surface-raised", "--control", "--sidebar", "--muted", "--accent",
+    "--surface-sunken", "--secondary", "--sidebar-accent", "--control-hover", "--input", "--sidebar-border",
+  ];
+
+  it("keeps every light gray at one temperature", () => {
+    for (const token of NEUTRALS) {
+      const { chroma, hue } = chromaHue(rgba(t[token]));
+      // 8-bit rounding alone leaves up to ~0.003 of chroma; a tinted gray
+      // (the former lavender steps) measured 0.008 to 0.020.
+      expect(chroma, `${token} chroma`).toBeLessThan(0.006);
+      if (chroma > 0.002) expect(Math.abs(hue - 264), `${token} hue`).toBeLessThan(20);
+    }
+    // Text on a neutral button reads as ink, not navy.
+    expect(chromaHue(rgba(t["--secondary-foreground"])).chroma).toBeLessThan(0.006);
+  });
+
+  it("orders the steps from the page down to the lines", () => {
+    const steps = [
+      ["--background"],
+      ["--control"],
+      ["--sidebar"],
+      ["--muted", "--accent", "--surface-sunken"],
+      ["--sidebar-accent", "--control-hover", "--secondary"],
+      ["--input", "--sidebar-border"],
+    ];
+    for (let i = 1; i < steps.length; i++) {
+      for (const lighter of steps[i - 1]) {
+        for (const darker of steps[i]) {
+          expect(lightness(lighter), `${lighter} above ${darker}`).toBeGreaterThan(lightness(darker));
+        }
+      }
+    }
+    // A hovered row stays visibly short of a selected one.
+    expect(lightness("--muted") - lightness("--sidebar-accent")).toBeGreaterThanOrEqual(0.01);
+  });
+});
+
+describe("the dark neutrals rise in even steps (MIN-1211)", () => {
+  const t = MINDDY_TOKENS.dark;
+  const rgba = (hex: string): Rgba =>
+    [16, 8, 0].map((shift) => ((Number.parseInt(hex.slice(1), 16) >> shift) & 255) / 255).concat(1) as Rgba;
+  const lightness = (token: string) => rgbToOklab(rgba(t[token]))[0];
+
+  it("orders the steps from the chrome up to a hovered field", () => {
+    const steps = [
+      ["--sidebar"],
+      ["--background", "--card"],
+      ["--muted", "--accent"],
+      ["--control"],
+      ["--sidebar-accent", "--secondary"],
+      ["--control-hover"],
+    ];
+    for (let i = 1; i < steps.length; i++) {
+      for (const lower of steps[i - 1]) {
+        for (const higher of steps[i]) {
+          expect(lightness(higher), `${higher} above ${lower}`).toBeGreaterThan(lightness(lower));
+        }
+      }
+    }
+    // The content pane reads as a surface of its own, not through its edge alone.
+    expect(lightness("--background") - lightness("--sidebar")).toBeGreaterThanOrEqual(0.025);
+    // A hovered row stays visibly short of a selected one.
+    expect(lightness("--sidebar-accent") - lightness("--muted")).toBeGreaterThanOrEqual(0.04);
+  });
+});
+
+describe("secondary text holds 4.5:1 on hovered surfaces (MIN-1211)", () => {
+  it.each(["light", "dark"] as const)("%s", (mode) => {
+    const t = MINDDY_TOKENS[mode];
+    // Inside a menu, a settings group or a comment, the control scale moves one
+    // shade down and the muted text is lifted toward the text color (globals.css).
+    const floatingControl = t["--control-hover"];
+    const floatingHover = mix(t["--control-hover"], t["--foreground"], 0.95);
+    const floatingMuted = mix(t["--muted-foreground"], t["--foreground"], 0.85);
+    expect(contrast(t["--muted-foreground"], t["--control-hover"]), "muted text on a hovered field").toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t["--text-tertiary"], t["--control"]), "tertiary text on a field").toBeGreaterThanOrEqual(4.5);
+    expect(contrast(floatingMuted, floatingControl), "muted text on a row in a menu").toBeGreaterThanOrEqual(4.5);
+    expect(contrast(floatingMuted, floatingHover), "muted text on a hovered row in a menu").toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe("the chosen accent leaves no lavender behind (MIN-1102)", () => {
   /** Tokens tinted from the accent: they must carry the preset's hue. */
   const ACCENT_DERIVED = ["--brand", "--surface-brand", "--surface-brand-hover", "--surface-info",

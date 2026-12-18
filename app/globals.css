@@ -232,7 +232,9 @@ html[data-native-mobile] .app-shell .app-content-header > div {
    the palette sets `--control` and `--control-hover`. */
 :root {
   --floating-control: var(--control-hover);
-  --floating-control-hover: color-mix(in oklab, var(--control-hover) 90%, var(--foreground));
+  /* A gentle step, like the others of the ramp: 10% of the text color made
+     a hovered row inside a menu jump twice as far (MIN-1211). */
+  --floating-control-hover: color-mix(in oklab, var(--control-hover) 95%, var(--foreground));
   /* Secondary text keeps its contrast on the gray (lib/theme-presets.test.ts). */
   --floating-muted-foreground: color-mix(in oklab, var(--muted-foreground) 85%, var(--foreground));
 }
@@ -251,6 +253,27 @@ html[data-native-mobile] .app-shell .app-content-header > div {
   --accent: var(--floating-control);
   --muted: var(--floating-control);
   --muted-foreground: var(--floating-muted-foreground);
+}
+
+/* Dark mode: a floating surface carries its own edge and a shadow that
+   reads on near black (MIN-1211). Its fill is the gray of the cards and
+   fields it opens over, and the page's cool shadows vanish on a dark page,
+   so a menu over the board merged into the cards under it. A sixth of the
+   text color draws the edge (a tenth left it lost on a card); the
+   high-contrast palette keeps its own, heavier one through `ring-border`. */
+html.dark:not([data-theme-dark="high-contrast-dark"]) :is(
+  [data-slot="popover-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"],
+  [data-slot="select-content"],
+  [data-slot="hover-card-content"],
+  [data-floating-surface],
+  [role="menu"]
+) {
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--foreground) 16%, transparent),
+    0 16px 40px -12px oklch(0.08 0.01 266 / 0.7),
+    0 4px 12px -6px oklch(0.08 0.01 266 / 0.5);
 }
 
 /* A posted comment sits on the comment field's `--control` gray, the surface
@@ -694,11 +717,13 @@ button[data-variant="ghost"]:is(:active, [data-pressed]):not(:disabled) {
    white with the content surface; floating surfaces (menus, popovers, selects,
    hover cards, tooltips) take the Numo composer's gray, `--control`. */
 :root {
+  /* One gray family, hue 264 at chroma 0.003: the light neutral ramp and its
+     order are described in app/tokens.css (MIN-1211). */
   --background: oklch(1 0 0);              /* content area — white */
   --sidebar: oklch(0.967 0.003 264);       /* chrome — light gray */
   --card: oklch(1 0 0);
   --popover: var(--control);
-  --sidebar-border: oklch(0.912 0.008 264);
+  --sidebar-border: oklch(0.912 0.003 264);
   --app-tab-background: color-mix(in oklab, var(--sidebar-accent) 55%, transparent);
   --app-tab-active-background: var(--background);
 
@@ -708,14 +733,24 @@ button[data-variant="ghost"]:is(:active, [data-pressed]):not(:disabled) {
      controls carry no border anymore, the fill must stay whisper-light to
      keep contrast with white: barely grayer than the sidebar, hover one
      clear step below. */
-  --control: oklch(0.972 0.005 264);
-  --control-hover: oklch(0.938 0.008 264);
+  --control: oklch(0.972 0.003 264);
+  --control-hover: oklch(0.938 0.003 264);
 }
-/* Keep content slightly lighter than both sidebar levels, including floating
-   navigation. The shared surface scale below also covers cards and popovers. */
+/* The dark neutral ramp (MIN-1211). In dark mode depth reads as light: the
+   higher a surface sits, the lighter it is. From the bottom up:
+     0.135  chrome: sidebar, tab strip (in the app shell)
+     0.168  page and cards (#0f0f0f)
+     0.215  hover on a row (`muted`, `accent`)
+     0.262  control fill: fields, cards on the board, composer, menus
+     0.280  selection (`sidebar-accent`, `secondary`)
+     0.298  control hover, the shade inside a gray surface
+   The chrome sits one clear step below the page, so the content pane reads
+   as a surface of its own rather than through its 1px edge alone, and a
+   hover stays short of a selection. lib/theme-presets.test.ts holds the
+   order. */
 .dark[data-app-shell] {
   --background: #0f0f0f;
-  --sidebar: oklch(0.165 0.004 264);
+  --sidebar: oklch(0.135 0.004 264);
 }
 .dark {
   --background: oklch(0.165 0.004 264);
@@ -724,12 +759,10 @@ button[data-variant="ghost"]:is(:active, [data-pressed]):not(:disabled) {
   --popover: var(--control);
   --sidebar-border: oklch(0.27 0.006 264);
 
-  /* Darken the neutral scale together, preserving the lightness differences
-     that distinguish surfaces, selected items, and hover states. */
-  --muted: oklch(0.236 0.005 264);
-  --sidebar-accent: oklch(0.236 0.005 264);
-  --secondary: oklch(0.249 0.005 264);
-  --accent: oklch(0.257 0.005 264);
+  --muted: oklch(0.215 0.005 264);
+  --sidebar-accent: oklch(0.280 0.005 264);
+  --secondary: oklch(0.280 0.005 264);
+  --accent: oklch(0.215 0.005 264);
   /* Unfocused tabs sink toward the chrome surface so the active one stands
      out clearly in dark mode (55% left them almost tied with the selection). */
   --app-tab-background: color-mix(in oklab, var(--sidebar-accent) 30%, transparent);
