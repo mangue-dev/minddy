@@ -986,12 +986,9 @@ almost none, and that’s what makes the project reasonable.
 > | **The pull request becomes a gesture** | Decision D2bis-B, taken on 2026-08-15 upon seeing the first real local tour: **the tour commits nothing and pushes nothing**, its deliverable is the working tree. It pushed a branch at the end of each round — by sha, from a disposable index, therefore not found in the user's `git branch`. Opening a pull request remains possible and remains `create_pr`; it’s just not the end of a round anymore. |
 > | **Containment no longer exists** | §4.4 below, and the audit §2 the figure: out of thirty commands targeting a non-repository file, **twenty only publish a `bash`** permission, which `command-guard` — which only targets git — lets pass. Opencode approvals are an accident proof, not a boundary. An “agent wants out of file” card plugged into `external_directory` alone would teach a false guarantee. |
 >
-> Two paragraphs in this section predate the final product decisions and no longer
-> describe the product: **§4.3** assumes a dedicated worktree, while the current
-> repository is now the default and the worktree is optional; **§4.5** assumes a
-> mid-conversation cloud fallback, while the environment is now selected before
-> the first turn and remains fixed. The paragraphs remain only as design history;
-> the decisions in this note are authoritative.
+> Sections §4.1 to §4.4 describe a run model that MIN-721 removed and remain
+> only as design history. **§4.5** describes what replaced it: the code agent,
+> which drives the person's own CLI from the main process (MIN-1132).
 
 ### 4.1 Lock 1 — prove which run you are on
 
@@ -1104,91 +1101,66 @@ under a *seatbelt* macOS profile (`sandbox-exec`) restricting writing to
 worktree. This is what Chrome and serious code brokers do; the API is
 formally depreciated but very much alive.
 
-### 4.5 Retirement of desktop-local execution
+### 4.5 The code agent's runtime and its security surface (MIN-1132)
 
-MIN-519 retired this execution path and moved Numo workers to the server
-sandbox. MIN-721 then removed Numo's code work altogether: the server sandbox,
-the self-hosted runner, the `POST /api/desktop/local-turn` compatibility
-tombstone, the desktop run log and the read-only local run diff reader are
-gone. MIN-938 removed the last bridge members of that path, the local folder
-attachment and its skill reader. Existing run folders on users' machines are not deleted, but nothing in
-the app reads them any more. Code is now written by the user's own coding
-agent, connected to minddy through MCP.
+The local execution this section once described is gone. MIN-519 moved Numo's
+code work to a server sandbox and MIN-721 removed it altogether, with the
+desktop run log, the local run diff reader and the
+`POST /api/desktop/local-turn` tombstone; MIN-938 removed the last bridge
+members of that path. Run folders left on people's machines are not deleted,
+and nothing reads them. Its launcher, harness bundle and cloud fallback have no
+successor: what runs on the computer now is the person's own coding agent.
 
-The remainder of this section documents the retired design for historical
-context only. None of its launch behavior remains active.
+**What runs.** The code agent drives the CLI the person installed and signed in
+to (Claude Code, Codex or OpenCode) from the main process, as a terminal would.
+minddy ships no model and no harness, and adds no dependency to do it: Claude
+Code speaks `stream-json` with its control protocol on standard input and
+output, Codex its `app-server` JSON-RPC over stdio, and OpenCode `opencode
+serve` on 127.0.0.1 with a random password, over `fetch` and server-sent
+events. The pure parts (the `CodeEvent` format, the parsers, the capabilities,
+the worktree rules) live in `lib/code-agent/` and are bundled into the shell;
+the code that starts processes lives in `desktop/src/code-agent/`
+([session-manager.ts](../desktop/src/code-agent/session-manager.ts),
+[process.ts](../desktop/src/code-agent/process.ts), one adapter per CLI). The
+live stream reaches the page through the `minddy:code:event` channel, never
+through the database; the page saves finished events through
+`/api/code-sessions` and the `code_sessions` row is what the realtime bridge
+broadcasts. §2 describes the channels, worktrees, remote driving and
+permission modes in detail.
 
-> **The launcher has existed since MIN-293, and its form is not as described above
-> bottom.** This paragraph remains for its reasoning; what was built holds
-> in one invariant and three surfaces.
->
-> **The invariant: the server owns everything relating to RUN, the machine
-> has everything related to the DISK.** The server does not know any path to
-> this computer — a home path means nothing elsewhere, and put it aside
-> base would publish it, falsely, to all members of the project. The machine does not
-> produces no run field. The contract that connects them is a `VmJob` **amputated
-> its `layout`**, that is to say the only field that talks about disk
-> ([lib/desktop/local-turn.ts](../lib/desktop/local-turn.ts)).
->
-> **And a rule that results from this, simpler than any arbitration: the
-> machine only speaks to the origin which gave it its work.** The manifesto of
-> harness, its bytes, assignment and control plane all come from
-> the active origin, or none. This is what prevents a preview deployment from
-> playing a trick with the production harness — the typical contract
-> would diverge silently — and that’s also what makes development work
-> against `localhost`.
->
-> | Area | What she does |
-> | --- | --- |
-> | `GET /api/desktop/harness` | the manifest: footprint, size, protocol version, opencode version. Requested **each** round, two hundred bytes. |
-> | `GET /api/desktop/harness/bundle` | the bytes, when the fingerprint has changed. One file per fingerprint under `userData/harness/`. |
-> | `POST /api/desktop/local-turn` | the clone pull (MIN-371): select from its attached projects, admit, claim, prepare, set up the lease, return the assignment. The old call by identifier remains compatible. |
->
-> Since MIN-371, the clone calls this surface in the background with its session
-> and the only identifiers of its attached projects. He rereads the list each time
-> passage, does not pass any path and plays the assignment with the launcher already in
-> place. The renderer is no longer in the loop: a phone can send the
-> next message, the run returns to the queue and the clone requests it.
->
-> Three differences with what follows, and each comes from a decision made
-> since: **the cloud fallback does not exist during the conversation** (D1:
-> the environment is chosen before the first round); **presence is not a
-> heartbeat** but a sweater with lease, a machine which no longer demands no longer being
-> there (§5); and **the drain never takes a local run** — otherwise the user
-> asks for his machine, gets the cloud, and nothing tells him.
+**What changes for the shell's trust model.** Until MIN-1132 a page of the
+selected server could not start a program. Now a page with the `app` policy can
+start the person's CLI in a folder the person picked in a native dialog, and
+that CLI can read and write the folder and run commands with the person's
+rights. The boundary that holds it:
 
-The launcher is the only truly new piece.
+| What the page cannot do | What holds it |
+| --- | --- |
+| Name a file, a folder or a program | No `minddy:code:*` argument is a path. The repository folder comes from `dialog.showOpenDialog` in the main process, which checks `git rev-parse --show-toplevel`; the page learns its name only. Worktree removals name `<projectId>/<folder name>` ids that the parser checks. |
+| Choose the executable or its arguments | The main process finds the CLI on the login shell's PATH or in its installer's folder and builds every argument. The page sends a session id, a CLI name from a fixed list, a model, a reasoning level and a permission mode that the CLI itself declared, and bounded text. |
+| Run git with its own arguments | Branch names pass the IPC parser and `git check-ref-format`; git runs without a shell. Once the worktree exists, minddy only reads it (status, the changes of a turn) and removes it when its work is over, never with uncommitted changes. |
+| Reach another person's computer | A session's CLI runs only on the installation that started it (`device_id`). Another device sends commands through the server, accepted from the session's owner only and only while that installation is online; each command is claimed once and one nobody took within a minute is dropped. |
+| Read the CLI's credentials | Sign-in happens in the system terminal, through the CLI's own command. Claude Code's `get_settings` answer is reduced to its `applied` field and OpenCode's `key` and `options` are removed in the main process, because both carry the person's secrets. |
+| Hand minddy's token to a command | The MCP token stays in the main process's memory and reaches the CLI in the message that configures it, never as an argument, an environment variable or a file that the agent's commands could read. |
 
-- The desktop app **announces its presence** (one heartbeat per user, on the
-  real-time bridge already in place), saying what projects it has locally.
-- On launch, [launch.ts](../lib/server/agent/launch.ts) looks at a preference
-  of project (“execute on my machine”) **and** a living presence. If both
-  are there, it does not create a sandbox: it leaves the run waiting and broadcasts it
-  on his topic.
-- The app takes it, writes `job.json`, and launches the bundle.
-- **No presence within a few seconds → fallback to the cloud**, and the wire
-  says it. A run that remains pending because a Mac is asleep is a run
-  lost; a run that switches to the cloud by saying it is a run.
+What the shell does not provide is confinement. A CLI in full access mode runs
+any command, inside or outside its worktree, exactly as it would in a terminal;
+in the other modes, its own approval prompts are the only gate, and they appear
+as cards in the conversation. The interface says which mode a session runs in,
+and the CLI reports it on every turn.
 
-Two details that seem small:
-
-**The bundle is downloaded per turn, it is not embedded in the app.** The contract
-between the harness and the control plane is typed and it moves
-([protocol.ts](../lib/server/agent/vm/protocol.ts)): an app installed two years ago
-month should not play tricks with a two-month harness. Like the function
-writes it in the VM, the app retrieves it from the deployment — this is what keeps the
-thin shell (§1) and the contract checked by the compiler.
-
-**Electron embeds Node**, so nothing to install on the user side for that
-(`utilityProcess.fork`, or a fork with `ELECTRON_RUN_AS_NODE`). Minddy embarks
-also the npm CLI — absent from Electron — and exposes backed `node`/`npm` shims
-in the signed runtime. The harness uses them to boot or repair its OpenCode
-pinned, and the agent can then install the repository dependencies even without
-System Node string. The `PATH` of the user shell remains priority when it
-is already configured. The Electron Node corresponds to the `node24` target of the bundle.
-OpenCode version is a shared constant
-([opencode-version.ts](../lib/server/agent/vm/opencode-version.ts)), written for
-have exactly this kind of second drive.
+**Windows.** npm installs each CLI as a `.cmd` shim, which Node refuses to start
+without a shell. The PATH lookup tries `PATHEXT`'s extensions, then a `.ps1`
+script, and looks in npm's global folder and Claude Code's native one after
+PATH. A shim npm or pnpm wrote is read, and the script it names starts under
+Node (the shim's own `node.exe` first), so each argument reaches it unchanged;
+any other batch file goes through `cmd.exe /d /s /c` with its arguments escaped
+twice, and a lone `.ps1` through `powershell.exe -File`
+([windows-command.ts](../lib/desktop/windows-command.ts)). Stopping a CLI ends
+its process tree with `taskkill /t /f`. Worktree paths compare without case,
+since git lists them with forward slashes. Sign-in opens a console with
+`start` and `cmd.exe /k` on the executable found. These paths are covered by
+tests only: a real session on Windows and Linux remains to be run.
 
 ---
 

@@ -770,6 +770,34 @@
     "section": "forge-issue-sync"
   },
   {
+    "workflow": "N12",
+    "article": "code-agent",
+    "outcome": "Run a coding agent CLI from the desktop app on an issue, a pull request or a project",
+    "audiences": [
+      "member"
+    ],
+    "type": "guide",
+    "source": "`components/code-agent/code-chat.tsx`; `components/agent/use-issue-build.tsx`; `components/settings/account-desktop-section.tsx`; `desktop/src/code-agent/`",
+    "gaps": "Desktop captures of the Code mode, the agent picker and an approval card",
+    "illustration": "Code mode conversation with tool lines and changed files",
+    "requiresFigures": false,
+    "section": "start-code-conversation"
+  },
+  {
+    "workflow": "N13",
+    "article": "code-agent",
+    "outcome": "Read or continue a code conversation from another device or as another member",
+    "audiences": [
+      "member"
+    ],
+    "type": "guide",
+    "source": "`lib/code-agent/remote.ts`; `components/code-agent/running-agents-badge.tsx`; `components/code-agent/issue-code-sessions.tsx`",
+    "gaps": "Capture of the issue Code tab read by another member",
+    "illustration": "Issue Code tab with a working agent's avatar",
+    "requiresFigures": false,
+    "section": "code-agent-other-devices"
+  },
+  {
     "workflow": "A01",
     "article": "accounts",
     "outcome": "Configure avatar language theme and send preferences",

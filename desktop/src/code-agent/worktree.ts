@@ -73,7 +73,16 @@ function real(target: string): string {
   }
 }
 
-const samePath = (a: string, b: string) => real(a) === real(b);
+/**
+ * A folder's identity for comparisons. Windows paths ignore case, and git
+ * lists them with forward slashes (`C:/repo/.minddy/worktrees/min-42`).
+ */
+function folderKey(target: string): string {
+  const resolved = real(target);
+  return process.platform === "win32" ? resolved.toLowerCase() : resolved;
+}
+
+const samePath = (a: string, b: string) => folderKey(a) === folderKey(b);
 
 function failure(reason: CodeStartFailure, output?: string): CodeWorkspace {
   const message = output?.trim().slice(0, 2_000);
@@ -227,12 +236,12 @@ export class CodeWorktrees {
       await git(["worktree", "prune"], repo);
       const listing = await git(["worktree", "list", "--porcelain"], repo);
       if (!listing.ok) continue;
-      const root = real(path.join(repo, CODE_WORKTREES_DIR));
+      const root = folderKey(path.join(repo, CODE_WORKTREES_DIR));
       const records = Object.entries(store.projectWorktrees(projectId));
       for (const entry of parseWorktreeList(listing.stdout)) {
         const folder = real(entry.path);
-        if (entry.prunable || path.dirname(folder) !== root || seen.has(folder)) continue;
-        seen.add(folder);
+        if (entry.prunable || folderKey(path.dirname(folder)) !== root || seen.has(folderKey(folder))) continue;
+        seen.add(folderKey(folder));
         const known = records.find(([, record]) => samePath(record.path, entry.path));
         result.push({
           id: `${projectId}/${path.basename(folder)}`,

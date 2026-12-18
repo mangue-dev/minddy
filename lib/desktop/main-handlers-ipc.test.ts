@@ -608,6 +608,31 @@ describe("the code agent", () => {
     expect(deps.code.removeWorktrees).toHaveBeenCalledOnce();
   });
 
+  it("drives a session by its id only, and drops a malformed message, answer or attach", async () => {
+    const { deps, call } = setup();
+    expect(await call("minddy:code:send", page, { sessionId: SESSION, text: "Run the tests" })).toBe(true);
+    expect(deps.code.send).toHaveBeenCalledWith(expect.objectContaining({ sessionId: SESSION, text: "Run the tests" }));
+    expect(await call("minddy:code:send", page, { sessionId: SESSION, text: "   " })).toBe(false);
+    expect(await call("minddy:code:send", page, { sessionId: "../x", text: "Go" })).toBe(false);
+    expect(deps.code.send).toHaveBeenCalledOnce();
+
+    const answer = { kind: "approval", decision: "allow" };
+    expect(await call("minddy:code:respond", page, { sessionId: SESSION, requestId: "r1", answer })).toBe(true);
+    expect(await call("minddy:code:respond", page, { sessionId: SESSION, requestId: "r1",
+      answer: { kind: "approval", decision: "always" } })).toBe(false);
+    expect(deps.code.respond).toHaveBeenCalledOnce();
+
+    expect(await call("minddy:code:attach", page, { sessionId: SESSION, afterSeq: 12 })).toBeNull();
+    expect(deps.code.attach).toHaveBeenCalledWith(SESSION, 12);
+    expect(await call("minddy:code:attach", page, { sessionId: SESSION, afterSeq: 1.5 })).toBeNull();
+    expect(deps.code.attach).toHaveBeenCalledOnce();
+
+    await call("minddy:code:close", page, "not-a-session");
+    expect(deps.code.close).not.toHaveBeenCalled();
+    await call("minddy:code:close", page, SESSION);
+    expect(deps.code.close).toHaveBeenCalledWith(SESSION);
+  });
+
   it("lists the running sessions for a page that has just loaded", async () => {
     const { call } = setup();
     expect(await call("minddy:code:live", page)).toEqual([SESSION]);

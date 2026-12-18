@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { loginCommandLine, macTerminalScript, parseCliSignedIn, parseCliVersion, terminalLaunch } from "./cli-detection";
+import {
+  loginCommandLine,
+  macTerminalScript,
+  parseCliSignedIn,
+  parseCliVersion,
+  terminalLaunch,
+  windowsInstallFolders,
+  windowsLoginCommandLine,
+} from "./cli-detection";
 
 const result = (ok: boolean, stdout: string, stderr = "") => ({ ok, stdout, output: stdout + stderr });
 
@@ -44,12 +52,28 @@ describe("code agent CLI detection", () => {
     expect(loginCommandLine("codex", null)).toBe("codex login");
   });
 
+  it("signs in on Windows through the executable it found, escaped for the console that starts it", () => {
+    expect(windowsLoginCommandLine("codex", "C:\\Users\\Ada\\AppData\\Roaming\\npm\\codex.cmd"))
+      .toBe('"C:\\Users\\Ada\\AppData\\Roaming\\npm\\codex.cmd" login');
+    expect(windowsLoginCommandLine("claude", "D:\\R&D\\claude.exe")).toBe('"D:\\R^&D\\claude.exe" auth login');
+    expect(windowsLoginCommandLine("opencode", null)).toBe("opencode auth login");
+  });
+
+  it("looks in npm's global folder on Windows, and Claude Code's native one", () => {
+    expect(windowsInstallFolders("claude", "C:\\Users\\Ada", "C:\\Users\\Ada\\AppData\\Roaming\\"))
+      .toEqual(["C:\\Users\\Ada\\AppData\\Roaming\\npm", "C:\\Users\\Ada\\.local\\bin"]);
+    expect(windowsInstallFolders("codex", "C:\\Users\\Ada", undefined)).toEqual([]);
+  });
+
   it("opens a terminal that runs the sign-in and stays open, or says it cannot", () => {
     expect(terminalLaunch("darwin", "codex login", "/tmp/a/codex-login.command"))
       .toEqual({ command: "open", args: ["-a", "Terminal", "/tmp/a/codex-login.command"] });
     expect(terminalLaunch("darwin", "codex login", null)).toBeNull();
-    expect(terminalLaunch("win32", "claude auth login", null))
-      .toEqual({ command: "cmd.exe", args: ["/c", "start", '""', "cmd.exe", "/k", "claude", "auth", "login"] });
+    expect(terminalLaunch("win32", '"C:\\Users\\Ada\\AppData\\Roaming\\npm\\claude.cmd" auth login', null)).toEqual({
+      command: "cmd.exe",
+      args: ["/d", "/c", "start", '""', "cmd.exe", "/k", '""C:\\Users\\Ada\\AppData\\Roaming\\npm\\claude.cmd" auth login"'],
+      windowsVerbatimArguments: true,
+    });
     expect(terminalLaunch("linux", "opencode auth login", null)?.args.slice(0, 3)).toEqual(["-e", "sh", "-c"]);
     expect(terminalLaunch("freebsd", "codex login", null)).toBeNull();
     expect(macTerminalScript("codex login")).toMatch(/^#!\/bin\/zsh -l\ncodex login\n/);

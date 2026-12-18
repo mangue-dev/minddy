@@ -14,6 +14,7 @@
 
 import { DOCKER_VERSION_PROBE, evaluateDocker, type DockerProbe, type DockerStatus } from "./local-docker";
 import { MANAGED_SUPABASE_CLI_VERSION, type ToolchainAction } from "./local-toolchain";
+import { windowsLaunch, windowsPathExtensions, type WindowsLaunchFiles, type WindowsLaunchSpec } from "./windows-command";
 
 /** The tools of the local instance, in the order the window lists them. */
 export const LOCAL_PREREQUISITES = ["supabase", "docker"] as const;
@@ -236,39 +237,52 @@ export function loginShellPathProbe(
 }
 
 /**
- * How a tool is started. Every tool the app runs is an executable (`docker`,
- * `supabase`, `powershell`, `tar`), so no platform goes through a shell:
- * Node quotes each argument for the program itself, and an argument may hold
- * quotes, `%`, `!` or newlines (the server's health command, the scheduler's
- * script). On Windows the executable is looked up on PATH here, never in the
- * working folder, where `CreateProcess` would look first.
+ * How a tool is started. No platform goes through a shell: Node quotes each
+ * argument for the program itself, and an argument may hold quotes, `%`, `!`
+ * or newlines (the server's health command, the scheduler's script). On
+ * Windows the executable is looked up on PATH here, never in the working
+ * folder, where `CreateProcess` would look first; with `files`, an npm `.cmd`
+ * shim or a `.ps1` script starts through what it names (`windowsLaunch`).
  */
 export function installerCommand(
   platform: NodeJS.Platform,
   argv: readonly string[],
   resolveExecutable: (name: string) => string | null = () => null,
-): { command: string; args: string[] } {
-  const command = platform === "win32" ? resolveExecutable(argv[0]) ?? argv[0] : argv[0];
-  return { command, args: argv.slice(1) };
+  files?: WindowsLaunchFiles,
+): WindowsLaunchSpec {
+  if (platform !== "win32") return { command: argv[0], args: argv.slice(1) };
+  const command = resolveExecutable(argv[0]) ?? argv[0];
+  // A `.cmd` shim or a `.ps1` script needs its host: see `windowsLaunch`.
+  return files ? windowsLaunch(command, argv.slice(1), files) : { command, args: argv.slice(1) };
 }
 
 /**
- * The first `<name>.exe` (or `name` itself when it has an extension) in the
- * PATH folders, or null. Relative PATH entries are skipped: they would
- * resolve against the working folder.
+ * The first `name` + a `PATHEXT` extension (`.exe`, then `.cmd` for an npm
+ * shim, in `PATHEXT`'s order) in the PATH folders, else the first
+ * `name.ps1`, or null. `name` itself when it already has an extension or a
+ * folder. Relative PATH entries are skipped: they would resolve against the
+ * working folder.
  */
 export function findWindowsExecutable(
   name: string,
   pathValue: string | undefined,
   isFile: (candidate: string) => boolean,
+  pathext?: string,
 ): string | null {
   if (/[\\/]/.test(name)) return name;
-  const file = /\.[a-z0-9]+$/i.test(name) ? name : `${name}.exe`;
-  for (const folder of (pathValue ?? "").split(";")) {
-    const directory = folder.trim().replace(/^"(.*)"$/, "$1");
-    if (!/^(?:[a-z]:[\\/]|\\\\)/i.test(directory)) continue;
-    const candidate = `${directory.replace(/[\\/]+$/, "")}\\${file}`;
-    if (isFile(candidate)) return candidate;
+  const folders = (pathValue ?? "")
+    .split(";")
+    .map((folder) => folder.trim().replace(/^"(.*)"$/, "$1"))
+    .filter((directory) => /^(?:[a-z]:[\\/]|\\\\)/i.test(directory))
+    .map((directory) => directory.replace(/[\\/]+$/, ""));
+  const files = /\.[a-z0-9]+$/i.test(name) ? [[name]] : [windowsPathExtensions(pathext).map((extension) => `${name}${extension}`), [`${name}.ps1`]];
+  for (const names of files) {
+    for (const directory of folders) {
+      for (const file of names) {
+        const candidate = `${directory}\\${file}`;
+        if (isFile(candidate)) return candidate;
+      }
+    }
   }
   return null;
 }

@@ -4,7 +4,13 @@ import os from "node:os";
 import path from "node:path";
 
 import type { CodeAgentCli } from "@/lib/code-agent/capabilities";
-import { CODE_AGENT_LOGIN_COMMANDS, loginCommandLine, macTerminalScript, terminalLaunch } from "@/lib/code-agent/cli-detection";
+import {
+  CODE_AGENT_LOGIN_COMMANDS,
+  loginCommandLine,
+  macTerminalScript,
+  terminalLaunch,
+  windowsLoginCommandLine,
+} from "@/lib/code-agent/cli-detection";
 import type { CodeLoginResult } from "@/lib/code-agent/desktop";
 import { findCodeCli } from "./detect";
 
@@ -16,7 +22,8 @@ import { findCodeCli } from "./detect";
 export async function openCodeCliLogin(cli: CodeAgentCli): Promise<CodeLoginResult> {
   const command = CODE_AGENT_LOGIN_COMMANDS[cli];
   // The terminal's shell may not have the CLI's folder on its PATH.
-  const run = process.platform === "win32" ? command : loginCommandLine(cli, await findCodeCli(cli));
+  const executable = await findCodeCli(cli);
+  const run = process.platform === "win32" ? windowsLoginCommandLine(cli, executable) : loginCommandLine(cli, executable);
   let script: string | null = null;
   if (process.platform === "darwin") {
     script = path.join(mkdtempSync(path.join(os.tmpdir(), "minddy-login-")), `${cli}-login.command`);
@@ -25,7 +32,12 @@ export async function openCodeCliLogin(cli: CodeAgentCli): Promise<CodeLoginResu
   const launch = terminalLaunch(process.platform, run, script);
   if (!launch) return { opened: false, command };
   const opened = await new Promise<boolean>((resolve) => {
-    const child = spawn(launch.command, launch.args, { stdio: "ignore", detached: true, windowsHide: false });
+    const child = spawn(launch.command, launch.args, {
+      stdio: "ignore",
+      detached: true,
+      windowsHide: false,
+      windowsVerbatimArguments: launch.windowsVerbatimArguments,
+    });
     child.once("error", () => resolve(false));
     child.once("spawn", () => {
       child.unref();

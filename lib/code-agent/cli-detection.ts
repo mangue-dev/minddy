@@ -36,6 +36,19 @@ export const CODE_AGENT_INSTALL_FOLDERS: Readonly<Record<CodeAgentCli, readonly 
   opencode: [".opencode/bin", ".local/bin"],
 };
 
+/**
+ * Where a Windows install puts each CLI, looked at after PATH: npm's global
+ * folder (`%APPDATA%\\npm`) and Claude Code's native installer
+ * (`%USERPROFILE%\\.local\\bin`). PATH may miss them when the CLI was
+ * installed after the app started.
+ */
+export function windowsInstallFolders(cli: CodeAgentCli, home: string, appData: string | undefined): string[] {
+  const join = (base: string, folder: string) => `${base.replace(/[\\/]+$/, "")}\\${folder}`;
+  const folders = appData ? [join(appData, "npm")] : [];
+  if (cli === "claude") folders.push(join(home, ".local\\bin"));
+  return folders;
+}
+
 /** The command that tells whether the CLI is signed in, after the executable. */
 export const CODE_AGENT_STATUS_ARGS: Readonly<Record<CodeAgentCli, readonly string[]>> = {
   claude: ["auth", "status"],
@@ -93,11 +106,6 @@ export function parseCliSignedIn(cli: CodeAgentCli, result: CliCommandOutput): b
   }
 }
 
-/** Double-quoted for `cmd.exe`, which reads `%` and `"` itself. */
-function cmdQuote(value: string): string {
-  return /^[A-Za-z0-9_./:\\-]+$/.test(value) ? value : `"${value.replaceAll('"', '""')}"`;
-}
-
 /**
  * How to open a terminal that runs a sign-in command and stays open. macOS
  * opens a `.command` file the shell writes first (`script`); Windows starts a
@@ -105,12 +113,14 @@ function cmdQuote(value: string): string {
  * `null` when the platform has no known way, and the page shows the command.
  */
 export function terminalLaunch(platform: NodeJS.Platform, command: string,
-  script: string | null): { command: string; args: string[] } | null {
+  script: string | null): { command: string; args: string[]; windowsVerbatimArguments?: true } | null {
   switch (platform) {
     case "darwin":
       return script ? { command: "open", args: ["-a", "Terminal", script] } : null;
     case "win32":
-      return { command: "cmd.exe", args: ["/c", "start", '""', "cmd.exe", "/k", ...command.split(" ").map(cmdQuote)] };
+      // One command line, kept as it is: `start` gives the console its own
+      // window, and `/k` keeps it open once the sign-in ends.
+      return { command: "cmd.exe", args: ["/d", "/c", "start", '""', "cmd.exe", "/k", `"${command}"`], windowsVerbatimArguments: true };
     case "linux":
       return { command: "x-terminal-emulator", args: ["-e", "sh", "-c", `${command}; exec "\${SHELL:-sh}"`] };
     default:
@@ -118,7 +128,18 @@ export function terminalLaunch(platform: NodeJS.Platform, command: string,
   }
 }
 
-/** The `.command` file macOS opens in Terminal: a login shell, so the CLI is on PATH. */
+/**
+ * The sign-in command a Windows console runs, from the executable minddy
+ * found (its PATH may miss the CLI's folder). The executable is quoted for
+ * the console that runs it; the characters `cmd.exe` reads outside quotes are
+ * escaped for the one that starts it, which sees the path unquoted.
+ */
+export function windowsLoginCommandLine(cli: CodeAgentCli, executable: string | null): string {
+  const command = CODE_AGENT_LOGIN_COMMANDS[cli];
+  if (!executable) return command;
+  return [`"${executable.replace(/([&|<>^])/g, "^$1")}"`, ...command.split(" ").slice(1)].join(" ");
+}
+
 /**
  * The sign-in command a terminal runs: from the executable minddy found,
  * since the terminal's shell may not have the CLI's folder on its PATH.
@@ -129,6 +150,7 @@ export function loginCommandLine(cli: CodeAgentCli, executable: string | null): 
   return [posixQuote(executable), ...command.split(" ").slice(1)].join(" ");
 }
 
+/** The `.command` file macOS opens in Terminal: a login shell, so the CLI is on PATH. */
 export function macTerminalScript(command: string): string {
   return `#!/bin/zsh -l\n${command}\nrm -f "$0"\n`;
 }

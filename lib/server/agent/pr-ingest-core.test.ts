@@ -28,6 +28,11 @@ describe("issueRefFromPr", () => {
     expect(issueRefFromPr({ projectKeys: KEYS, branch: "fix/min-42-crash" })).toBe("MIN-42");
   });
 
+  it("reads the branch of a code agent's worktree", () => {
+    expect(issueRefFromPr({ projectKeys: KEYS, branch: "worktree-min-42-login" })).toBe("MIN-42");
+    expect(issueRefFromPr({ projectKeys: KEYS, branch: "min-42-login" })).toBe("MIN-42");
+  });
+
   it("reads the title", () => {
     expect(
       issueRefFromPr({ projectKeys: KEYS, title: "MIN-42 — rassembler les PR" }),

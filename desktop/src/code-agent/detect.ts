@@ -7,6 +7,7 @@ import {
   CODE_AGENT_EXECUTABLES,
   CODE_AGENT_INSTALL_FOLDERS,
   CODE_AGENT_STATUS_ARGS,
+  windowsInstallFolders,
   parseCliSignedIn,
   parseCliVersion,
 } from "@/lib/code-agent/cli-detection";
@@ -38,9 +39,14 @@ function isExecutableFile(candidate: string): boolean {
 /** The CLI's executable on the login PATH, else in its installer's folder, or null. */
 export async function findCodeCli(cli: CodeAgentCli): Promise<string | null> {
   const env = await toolEnvironment();
-  const pathValue = env[Object.keys(env).find((name) => name.toUpperCase() === "PATH") ?? "PATH"];
+  const value = (key: string) => env[Object.keys(env).find((name) => name.toUpperCase() === key) ?? key];
+  const pathValue = value("PATH");
   const name = CODE_AGENT_EXECUTABLES[cli];
-  if (process.platform === "win32") return findWindowsExecutable(name, pathValue, isExecutableFile);
+  if (process.platform === "win32") {
+    // An npm install leaves `<name>.cmd` and `<name>.ps1`; the native installers a `.exe`.
+    const folders = windowsInstallFolders(cli, os.homedir(), value("APPDATA"));
+    return findWindowsExecutable(name, [pathValue, ...folders].filter(Boolean).join(";"), isExecutableFile, value("PATHEXT"));
+  }
   for (const folder of (pathValue ?? "").split(path.delimiter)) {
     if (!path.isAbsolute(folder)) continue;
     const candidate = path.join(folder, name);

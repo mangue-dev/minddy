@@ -1,10 +1,8 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
-import { statSync } from "node:fs";
 
 import { LineSplitter } from "@/lib/code-agent/line-splitter";
-import { findWindowsExecutable, installerCommand } from "@/lib/desktop/local-installer";
 import { localRuntimeStopSpec } from "@/lib/desktop/local-runtime-platform";
-import { toolEnvironment } from "../local-toolchain";
+import { toolCommand, toolEnvironment } from "../local-toolchain";
 
 /**
  * A long-running CLI process for the code agent (MIN-1132): stdio in pipes,
@@ -64,22 +62,14 @@ export async function startCodeProcess(options: CodeProcessOptions): Promise<Cod
     if (!options.removeEnv?.(name)) env[name] = value;
   }
   Object.assign(env, options.env);
-  const pathKey = Object.keys(env).find((name) => name.toUpperCase() === "PATH") ?? "PATH";
-  const spec = installerCommand(process.platform, options.argv, (name) =>
-    findWindowsExecutable(name, env[pathKey], (candidate) => {
-      try {
-        return statSync(candidate).isFile();
-      } catch {
-        return false;
-      }
-    }),
-  );
+  const spec = toolCommand(options.argv, env);
 
   const child = spawn(spec.command, spec.args, {
     cwd: options.cwd,
     env,
     stdio: ["pipe", "pipe", "pipe"],
     windowsHide: true,
+    windowsVerbatimArguments: spec.windowsVerbatimArguments,
     detached: process.platform !== "win32",
   });
 

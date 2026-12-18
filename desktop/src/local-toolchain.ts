@@ -19,6 +19,7 @@ import {
   type ProbeOutput,
 } from "@/lib/desktop/local-installer";
 import { localRuntimeStopSpec, posixQuote } from "@/lib/desktop/local-runtime-platform";
+import type { WindowsLaunchSpec } from "@/lib/desktop/windows-command";
 import {
   DOCKER_START_TIMEOUT_MS,
   DOCKER_VERSION_PROBE,
@@ -101,6 +102,37 @@ export interface RunResult extends ProbeOutput {
   output: string;
 }
 
+function isFile(candidate: string): boolean {
+  try {
+    return statSync(candidate).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The program and arguments that start `argv` with `env`'s PATH. On Windows
+ * an npm `.cmd` shim starts the script it names, since Node will not start a
+ * batch file without a shell (`windowsLaunch`).
+ */
+export function toolCommand(argv: readonly string[], env: NodeJS.ProcessEnv): WindowsLaunchSpec {
+  const value = (name: string) => env[Object.keys(env).find((key) => key.toUpperCase() === name) ?? name];
+  const resolve = (name: string) => findWindowsExecutable(name, value("PATH"), isFile, value("PATHEXT"));
+  return installerCommand(process.platform, argv, resolve, {
+    isFile,
+    readFile(file) {
+      try {
+        // A shim is a few hundred bytes; anything large is not one.
+        return statSync(file).size <= 64_000 ? readFileSync(file, "utf8") : null;
+      } catch {
+        return null;
+      }
+    },
+    findNode: () => resolve("node"),
+    comspec: value("COMSPEC"),
+  });
+}
+
 /** Runs one tool, without a shell, and collects its output tail. */
 export async function runTool(
   argv: readonly string[],
@@ -116,16 +148,7 @@ export async function runTool(
   // A cancel that landed between two steps starts nothing.
   if (options.signal?.aborted) return { ok: false, stdout: "", output: "" };
   const env = { ...(await toolEnvironment()), ...options.env };
-  const pathKey = Object.keys(env).find((name) => name.toUpperCase() === "PATH") ?? "PATH";
-  const spec = installerCommand(process.platform, argv, (name) =>
-    findWindowsExecutable(name, env[pathKey], (candidate) => {
-      try {
-        return statSync(candidate).isFile();
-      } catch {
-        return false;
-      }
-    }),
-  );
+  const spec = toolCommand(argv, env);
   return new Promise((resolve) => {
     let stdout = "";
     let output = "";
@@ -142,6 +165,7 @@ export async function runTool(
       env,
       stdio: ["ignore", "pipe", "pipe"],
       windowsHide: true,
+      windowsVerbatimArguments: spec.windowsVerbatimArguments,
       // Its own process group on POSIX, so a cancel stops what it started too
       // (`supabase start`, `next build` under the launcher), not just itself.
       detached: process.platform !== "win32",
