@@ -53,7 +53,7 @@ type HistoryRow = {
   title: string | null;
   archived_at: string | null;
   created_at: string;
-  updated_at: string;
+  last_activity_at: string;
 };
 
 type MessageRow = {
@@ -188,7 +188,7 @@ export function rankConversations(
     if (matched.size > 0) scored.push({ row, title, distinct: matched.size, hits, excerpts });
   }
   return scored.sort((a, b) => b.distinct - a.distinct || b.hits - a.hits
-    || b.row.updated_at.localeCompare(a.row.updated_at));
+    || b.row.last_activity_at.localeCompare(a.row.last_activity_at));
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -215,14 +215,14 @@ async function listHistory(service: SupabaseClient, userId: string, options: {
   limit: number;
 }): Promise<HistoryRow[]> {
   let query = service.from("numo_user_conversation_history")
-    .select("legacy_id, user_id, project_id, title, archived_at, created_at, updated_at")
+    .select("legacy_id, user_id, project_id, title, archived_at, created_at, last_activity_at")
     .eq("user_id", userId);
   if (options.excludeConversationId) query = query.neq("legacy_id", options.excludeConversationId);
   // A conversation counts in a period when it was active during it: started
   // before its end and still going after its start.
-  if (options.after) query = query.gte("updated_at", `${options.after}T00:00:00Z`);
+  if (options.after) query = query.gte("last_activity_at", `${options.after}T00:00:00Z`);
   if (options.before) query = query.lt("created_at", nextDay(options.before));
-  const { data, error } = await query.order("updated_at", { ascending: false })
+  const { data, error } = await query.order("last_activity_at", { ascending: false })
     .order("legacy_id", { ascending: true }).limit(options.limit);
   if (error) throw new Error("Unable to read the Numo conversation history");
   return (data ?? []) as HistoryRow[];
@@ -298,7 +298,7 @@ function summary(row: HistoryRow, title: string | null): ConversationSummary {
     project_id: row.project_id,
     archived: row.archived_at !== null,
     started_at: row.created_at,
-    last_active_at: row.updated_at,
+    last_active_at: row.last_activity_at,
   };
 }
 
@@ -367,7 +367,7 @@ export async function readNumoConversation(service: SupabaseClient, userId: stri
   next_offset: number | null;
 }> {
   const { data, error } = await service.from("numo_user_conversation_history")
-    .select("legacy_id, user_id, project_id, title, archived_at, created_at, updated_at")
+    .select("legacy_id, user_id, project_id, title, archived_at, created_at, last_activity_at")
     .eq("user_id", userId).eq("legacy_id", input.conversationId).maybeSingle();
   if (error) throw new Error("Unable to read the Numo conversation history");
   if (!data) {

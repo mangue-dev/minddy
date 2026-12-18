@@ -51,13 +51,14 @@ beforeEach(() => { vi.clearAllMocks(); });
 describe("Numo conversation adapter", () => {
   it("returns a bounded, deterministically ordered history page", async () => {
     const rows = Array.from({ length: 501 }, (_, n) => ({ id: String(n), user_id: userId,
-      legacy_id: String(n), title: null, error_message: null, updated_at: "2026-09-01" }));
+      legacy_id: String(n), title: null, error_message: null, last_activity_at: "2026-09-01" }));
     const db = database({ numo_user_conversation_history: rows });
     expect(await listNumoConversations(db.client)).toEqual({ conversations: rows.slice(0, 50), hasMore: true });
     expect(db.from).toHaveBeenCalledWith("numo_user_conversation_history");
     expect(db.calls.filter((c) => c.method === "range").map((c) => c.args)).toEqual([[0, 50]]);
     expect(db.calls.filter((c) => c.method === "order").slice(0, 2).map((c) => c.args)).toEqual([
-      ["updated_at", { ascending: false }], ["id", { ascending: true }],
+      // Background writes move `updated_at` on old rows (MIN-1202).
+      ["last_activity_at", { ascending: false }], ["id", { ascending: true }],
     ]);
   });
 
