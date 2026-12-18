@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { MAX_PAGE_FILE_BYTES } from "@/lib/page-files";
+
 /**
  * MIN-280 — the sending route is thin, and that's precisely what makes it
  * fragile: all it does is REFUSE. Four refusals, three of which never see the normal use and two would open a door —
@@ -106,7 +108,7 @@ describe("POST /api/projects/[id]/pages/[pageId]/files", () => {
 
   it("refuse un fichier trop lourd sans lire ses octets", async () => {
     const heavy = new File(
-      [new Uint8Array(11 * 1024 * 1024)],
+      [new Uint8Array(MAX_PAGE_FILE_BYTES + 1)],
       "énorme.png",
       { type: "image/png" }
     );
