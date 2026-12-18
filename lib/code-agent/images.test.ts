@@ -43,4 +43,3 @@ describe("code agent images", () => {
     )).toEqual(["/c/c.jpg", "/Users/me/out/inbox.png", "/tmp/a b.webp"]);
   });
 });
-

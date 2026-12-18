@@ -67,4 +67,3 @@ describe("CitedMarkdownImg", () => {
     expect((document.querySelector("button[aria-label='Next file']") as HTMLButtonElement).disabled).toBe(true);
   });
 });
-
