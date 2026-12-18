@@ -509,7 +509,7 @@ Lies beide Kennungen und die angezeigte Richtung vor der Bestätigung. Beispiels
 
 ### Aufgelöste und geerbte Blockaden {#blocker-state}
 
-Die Abschlusszustände Erledigt, Abgebrochen und Duplikat beenden die blockierende Wirkung eines Tickets. Beziehungen verbinden Tickets oder Ziele innerhalb desselben Projekts; beide Endpunkte müssen dort zugänglich sein. Sie verknüpfen keine beliebigen privaten Arbeiten über Projektgrenzen hinweg und veröffentlichen keinen der Endpunkte.
+Die Abschlusszustände Erledigt, Abgebrochen und Duplikat beenden die blockierende Wirkung eines Tickets. Erreicht ein blockiertes Ticket einen dieser Zustände, wartet es ebenfalls auf nichts mehr: Seine Blockadebeziehungen erscheinen als **Gelöst**. Beziehungen verbinden Tickets oder Ziele innerhalb desselben Projekts; beide Endpunkte müssen dort zugänglich sein. Sie verknüpfen keine beliebigen privaten Arbeiten über Projektgrenzen hinweg und veröffentlichen keinen der Endpunkte.
 
 Ein offenes Ticket kann über sein offenes Ziel eine Blockade erben. Wenn A das Ziel B blockiert, zeigen offene Tickets in B den Eintrag A als geerbte Blockade, auch ohne direkte Beziehung von A zum Ticket. Die Anzeige nennt die tatsächliche Voraussetzung und das Ziel, über das die Blockade vererbt wird. Prüfe diese Zielbeziehung, bevor du versuchst, sie am Ticket zu entfernen. Wird A oder B geschlossen oder das Ticket aus B entfernt, entfällt die geerbte Blockade. Dieser Mechanismus folgt der Zielzuordnung und nicht der Hierarchie zwischen über- und untergeordneten Tickets.
 

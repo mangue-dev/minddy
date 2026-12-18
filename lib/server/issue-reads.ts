@@ -432,8 +432,8 @@ export type ResolvedEntityRelation =
  * Every relation touching `entityId` — an issue OR an objective (MIN-513) —
  * resolved to that entity's perspective and hydrated with the other end: an
  * issue end carries identifier/title/status, an objective end carries
- * name/status/lead. Trashed ends are dropped (they no longer constrain) and
- * blocking edges are marked resolved once their blocker is closed.
+ * name/status/lead. Trashed ends are dropped (they no longer constrain); the
+ * other end's status tells the reader whether a blocking edge still holds.
  */
 export async function resolveEntityRelations(
   db: SupabaseClient,

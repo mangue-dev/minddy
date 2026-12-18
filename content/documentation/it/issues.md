@@ -513,7 +513,7 @@ Leggi entrambi gli identificativi e la direzione visualizzata prima di confermar
 
 ### Blocchi risolti ed ereditati {#blocker-state}
 
-Gli stati finali Fatto, Annullata e Duplicato fanno smettere a un ticket di bloccare il lavoro. Le relazioni collegano ticket od obiettivi dello stesso progetto; entrambi gli estremi devono essere accessibili al suo interno. Non collegano lavoro privato arbitrario tra progetti e non pubblicano nessuno dei due estremi.
+Gli stati finali Fatto, Annullata e Duplicato fanno smettere a un ticket di bloccare il lavoro. Un ticket bloccato che raggiunge uno di questi stati non resta più in attesa: le sue relazioni di blocco appaiono tra i **Risolti**. Le relazioni collegano ticket od obiettivi dello stesso progetto; entrambi gli estremi devono essere accessibili al suo interno. Non collegano lavoro privato arbitrario tra progetti e non pubblicano nessuno dei due estremi.
 
 Un ticket aperto può ereditare un blocco attraverso il proprio obiettivo aperto. Se A blocca l’obiettivo B, i ticket aperti collegati a B mostrano A come blocco ereditato, anche senza una relazione diretta da A al ticket. La visualizzazione indica il prerequisito effettivo e l’obiettivo che trasmette il blocco. Esamina quella relazione dell’obiettivo prima di provare a rimuoverla dal ticket. Chiudere A, chiudere B o rimuovere il ticket da B elimina il blocco ereditato. Questo meccanismo segue l’appartenenza all’obiettivo, non la gerarchia tra ticket padre e sottoticket.
 
