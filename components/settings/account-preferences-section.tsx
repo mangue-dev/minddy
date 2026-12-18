@@ -26,6 +26,7 @@ import {DictationVocabularySection} from "@/components/settings/dictation-vocabu
 import {useAccountTheme} from "@/lib/use-account-theme";
 import {useDesktopWindowMaterial} from "@/lib/desktop/use-window-material";
 import {ThemePresetPicker} from "@/components/settings/theme-preset-picker";
+import {ThemeModePicker, isThemeModeValue} from "@/components/settings/theme-mode-picker";
 import type {ThemeMode, ThemePresetId} from "@/lib/theme-presets";
 import {weekdayLabel} from "@/lib/routine-schedule";
 import {
@@ -46,10 +47,6 @@ const LANGUAGE_LABELS: Record<Locale, string> = {
   it: "Italiano",
   es: "Español",
 };
-
-/** `""` = “we don’t know yet”: the theme only exists on the client side, and
-    no segment must light up before editing (see `mounted`). */
-type ThemeValue = "light" | "dark" | "system" | "";
 
 /** Account → Preferences: how minddy looks and how the keyboard sends.
     What issues do moved to the Issues and Smart Fill tabs (MIN-737); each
@@ -130,12 +127,6 @@ export function AccountPreferencesSection() {
     { value: "enter", label: ta("sendShortcutEnter") },
   ];
 
-  const themeOptions: SegmentedControlOption<ThemeValue>[] = [
-    { value: "light", label: tNav("themeLight") },
-    { value: "dark", label: tNav("themeDark") },
-    { value: "system", label: tNav("themeSystem") },
-  ];
-
   return (
     <>
       <SettingsGroup
@@ -203,17 +194,25 @@ export function AccountPreferencesSection() {
           }
         />
 
+        {/* Three cards that preview each mode in the account's own palettes
+            (MIN-1210), so the row gives the cards the full width. */}
         <SettingsRow
           anchor={SETTINGS_SECTIONS.accountTheme}
           label={ta("themeTitle")}
           hint={ta("themeSyncHint")}
+          orientation="vertical"
           control={
-            <SegmentedControl
-              options={themeOptions}
-              value={mounted ? ((theme ?? "") as ThemeValue) : ""}
-              onChange={(v) => v && setTheme(v)}
+            <ThemeModePicker
+              value={mounted && isThemeModeValue(theme) ? theme : ""}
+              onChange={setTheme}
+              appearance={appearance}
+              labels={{
+                light: tNav("themeLight"),
+                dark: tNav("themeDark"),
+                system: tNav("themeSystem"),
+              }}
               ariaLabel={ta("themeTitle")}
-              className="w-60"
+              className="max-w-lg"
             />
           }
         />

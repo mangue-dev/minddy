@@ -261,10 +261,10 @@
       "caption": "As conexões de Numo são pessoais; as rotinas usam as do proprietário do projeto.",
       "revision": 53,
       "reviewed": true,
-      "capturedAt": "2026-11-17",
+      "capturedAt": "2026-12-18",
       "viewport": [
         948,
-        1106
+        1104
       ],
       "theme": "light",
       "padding": 24,

@@ -130,10 +130,10 @@
       "caption": "Empieza aquí, verifica después el autenticador y guarda los códigos de recuperación de forma privada.",
       "revision": 33,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        227
+        948,
+        225
       ],
       "theme": "light",
       "padding": 24,
@@ -160,14 +160,14 @@
       "id": "profile-and-preferences-preferences-workflow",
       "kind": "screenshot",
       "src": "/documentation/es/profile-and-preferences-preferences-workflow.webp",
-      "alt": "Selector de idioma, controles de tema claro, oscuro y del sistema, selectores de paleta de los modos claro y oscuro e interruptor de transparencia.",
+      "alt": "Selector de idioma, tarjetas de tema Claro, Oscuro y Sistema, selectores de paleta de los modos claro y oscuro e interruptor de transparencia.",
       "caption": "El idioma de la cuenta se configura por separado del idioma del sitio público.",
       "revision": 33,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        491
+        948,
+        627
       ],
       "theme": "light",
       "padding": 24,
@@ -181,10 +181,10 @@
       "caption": "Lee la vista previa y exporta los datos que quieras conservar antes de abrir la confirmación.",
       "revision": 33,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        251
+        948,
+        249
       ],
       "theme": "light",
       "padding": 24,
@@ -287,7 +287,7 @@ Elige el atajo de envío en los ajustes de teclado. Se aplica a comentarios, a N
 
 **Tutoriales** contiene **Tutoriales de las funciones**. Un tutorial se abre la primera vez que te encuentras con una función como Smart Fill, Smart Assign, el plan de una incidencia, el vínculo entre incidencias y ramas, invitar a tu equipo desde **Compartir** o mencionar a alguien en un comentario: una animación corta, lo que hace la función y, cuando hay algo que hacer, un botón que lo hace. Cada tutorial se abre una vez por cuenta, sea cual sea el dispositivo. Selecciona **Mostrar de nuevo** para que cada uno se abra una vez más.
 
-![Selector de idioma, controles de tema claro, oscuro y del sistema, selectores de paleta de los modos claro y oscuro e interruptor de transparencia.](/documentation/es/profile-and-preferences-preferences-workflow.webp)
+![Selector de idioma, tarjetas de tema Claro, Oscuro y Sistema, selectores de paleta de los modos claro y oscuro e interruptor de transparencia.](/documentation/es/profile-and-preferences-preferences-workflow.webp)
 
 ## Controlar analítica y eliminar una cuenta {#privacy-and-account-deletion}
 

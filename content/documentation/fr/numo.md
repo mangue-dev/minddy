@@ -260,10 +260,10 @@
       "caption": "Les connexions de Numo sont personnelles ; les routines utilisent celles du propriétaire du projet.",
       "revision": 53,
       "reviewed": true,
-      "capturedAt": "2026-11-17",
+      "capturedAt": "2026-12-18",
       "viewport": [
         948,
-        1106
+        1104
       ],
       "theme": "light",
       "padding": 24,

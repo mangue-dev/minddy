@@ -205,10 +205,10 @@
       "caption": "Ce navigateur bloque les notifications. Rétablissez l’autorisation du site avant d’inscrire cet appareil.",
       "revision": 29,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        196
+        948,
+        195
       ],
       "theme": "light",
       "padding": 24,

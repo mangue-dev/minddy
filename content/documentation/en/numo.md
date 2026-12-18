@@ -260,10 +260,10 @@
       "caption": "Numo connections are personal; project routines use the project owner’s connections.",
       "revision": 53,
       "reviewed": true,
-      "capturedAt": "2026-11-17",
+      "capturedAt": "2026-12-18",
       "viewport": [
         948,
-        1106
+        1104
       ],
       "theme": "light",
       "padding": 24,

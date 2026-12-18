@@ -56,10 +56,10 @@
       "caption": "Scegli il JSON integro esportato dall’account di origine; controlla il risultato prima di chiudere.",
       "revision": 10,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        148
+        948,
+        146
       ],
       "theme": "light",
       "padding": 24,
@@ -73,10 +73,10 @@
       "caption": "Controllo di esportazione dell’account. Il file esclude chiavi e token; la cattura mostra il pulsante prima del download.",
       "revision": 10,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        148
+        948,
+        146
       ],
       "theme": "light",
       "padding": 24,

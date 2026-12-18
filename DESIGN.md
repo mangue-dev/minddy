@@ -84,6 +84,11 @@ classes from spreading and the lavender out of the code.
   switches and the highlighted row stay visible. Tooltips use the same gray
   with a `border-border` edge and no arrow; never paint one with
   `bg-foreground` / `text-background`.
+- **Settings groups share it too.** A `SettingsGroup` card is the composer's
+  `--control` gray with no outer border, the same surface as a comment field.
+  Its fields, selects and switches take the next shade down
+  (`[data-slot="settings-group"]` in `app/globals.css`), and a high-contrast
+  palette gives it an edge back. A danger zone is tinted, not outlined.
 
 ## Type, shape and spacing
 

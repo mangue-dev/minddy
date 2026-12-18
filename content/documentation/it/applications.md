@@ -205,10 +205,10 @@
       "caption": "Questo browser blocca le notifiche. Ripristina il permesso del sito prima di registrare il dispositivo.",
       "revision": 30,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-18",
       "viewport": [
-        816,
-        196
+        948,
+        195
       ],
       "theme": "light",
       "padding": 24,
