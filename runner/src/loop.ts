@@ -1,0 +1,358 @@
+import { existsSync } from "node:fs";
+import { homedir } from "node:os";
+
+import { CodeFolderNotFoundError, listCodeFolder } from "@/lib/code-agent/engine/folders";
+import { codeRepoPath, linkCodeRepo } from "@/lib/code-agent/engine/repo-store";
+import { stopAllCodeProcesses } from "@/lib/code-agent/engine/process";
+import { endsCodeTurn, queueCodeMessage, takeQueuedCodeMessage } from "@/lib/code-agent/message-queue";
+import {
+  CODE_DEVICE_HEARTBEAT_MS, readCodeRepoFolders, type CodeCommandResult, type CodeHeartbeat, type CodeMachineCommand,
+  type CodeMachinePlatform, type CodeMachineRequest, type CodeMachineRequestAnswer,
+} from "@/lib/code-agent/remote";
+import { runCodeCommand } from "@/lib/code-agent/remote-commands";
+import { compareVersions } from "@/lib/code-agent/runner-version";
+import { CodeSessionRecorders } from "@/lib/code-agent/session-recorder";
+import { codeActivity } from "@/lib/code-agent/session-state";
+import { removeFinishedCodeWorktrees } from "@/lib/code-agent/worktree-cleanup";
+import { RunnerOutdatedError, RunnerRevokedError, type RunnerApi } from "./api";
+import type { RunnerMachine } from "./engine";
+import type { RunnerLog } from "./log";
+import { ensureRepository, type RepositoryDeps } from "./repos";
+
+/**
+ * The runner at work (MIN-1212), what the desktop app's session keeper does
+ * in its window: says the machine is online every minute with what it can
+ * do, takes the commands the owner's other devices send it (a long poll),
+ * runs them with the shared code, answers their requests (its folders, a
+ * repository to link), records every session it runs, sends the
+ * queued messages as turns end, settles what a past run left open and
+ * removes the worktrees whose work is over.
+ */
+
+/** How long one claim waits on the instance for a command. */
+const CLAIM_WAIT_S = 25;
+/** After a claim that failed. */
+const CLAIM_RETRY_MS = 5_000;
+/** Its conversations are only ever watched from another device: their replies are saved soon. */
+const RUNNER_PERSIST_INTERVAL_MS = 1_500;
+/** A runner too old for its instance asks again this rarely, after an update maybe. */
+const OUTDATED_RETRY_MS = 10 * 60_000;
+const CAPABILITIES_EVERY_MS = 30 * 60_000;
+const USAGE_EVERY_MS = 10 * 60_000;
+const CLEANUP_FIRST_MS = 2 * 60_000;
+const CLEANUP_EVERY_MS = 6 * 60 * 60_000;
+const SETTLE_RETRY_MS = 60_000;
+/** A waiting update looks this often whether the machine is idle. */
+const UPDATE_IDLE_CHECK_MS = 30_000;
+/** A newer version is mentioned in the log at most this often. */
+const NEWER_NOTICE_MS = 24 * 60 * 60_000;
+
+export interface RunnerLoopDeps {
+  api: RunnerApi;
+  machine: RunnerMachine;
+  version: string;
+  platform: CodeMachinePlatform;
+  log: RunnerLog;
+  repositories: Omit<RepositoryDeps, "repository">;
+  /** Installs the latest runner; true when the new version is in place. */
+  update(): Promise<{ ok: boolean; message?: string }>;
+  /** Called once the runner must end: removed from minddy, or updated. */
+  exit(code: number): void;
+  sleep?(ms: number): Promise<void>;
+  /** Where browsing the machine's folders starts; the account's home folder by default. */
+  home?: string;
+}
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+export class RunnerLoop {
+  readonly recorders: CodeSessionRecorders;
+  private stopped = false;
+  private readonly timers = new Set<ReturnType<typeof setTimeout>>();
+  private readonly cleanups: (() => void)[] = [];
+  private queue: Promise<void> = Promise.resolve();
+  private sentCapabilities: string | null = null;
+  private capabilitiesAt = 0;
+  private capabilitiesClis = "";
+  private usageAt = 0;
+  private newerNoticeAt = 0;
+  /** The update command waiting for the machine to be idle. */
+  private pendingUpdate: string | null = null;
+
+  constructor(private readonly deps: RunnerLoopDeps) {
+    const { api, machine } = deps;
+    this.recorders = new CodeSessionRecorders({
+      bridge: machine.bridge,
+      append: (sessionId, events) => api.appendEvents(sessionId, events),
+      update: (sessionId, change) => api.updateSession(sessionId, change),
+      persistIntervalMs: RUNNER_PERSIST_INTERVAL_MS,
+    });
+  }
+
+  private sleep(ms: number): Promise<void> {
+    return (this.deps.sleep ?? wait)(ms);
+  }
+
+  private later(ms: number, run: () => void): void {
+    const timer = setTimeout(() => {
+      this.timers.delete(timer);
+      if (!this.stopped) run();
+    }, ms);
+    this.timers.add(timer);
+  }
+
+  start(): void {
+    const { bridge } = this.deps.machine;
+    // A session the runner did not start here (none, unless it restarted mid-turn) is adopted.
+    this.cleanups.push(this.recorders.onUnknown((sessionId) => void this.adopt(sessionId)));
+    // A queued message leaves when the turn before it ends.
+    this.cleanups.push(this.recorders.onEvents((session, events) => {
+      if (endsCodeTurn(events) !== "sent") return;
+      const next = takeQueuedCodeMessage(session.id);
+      if (!next) return;
+      const requeue = () => queueCodeMessage(session.id, next.text, { first: true, attachments: next.attachments });
+      void this.deps.api.files(next.attachments ?? [])
+        .then((attachments) => bridge.send({
+          sessionId: session.id, text: next.text, model: session.model, effort: session.effort,
+          ...(attachments.length ? { attachments } : {}),
+        }))
+        .then((accepted) => {
+          if (!accepted) requeue();
+        }, requeue);
+    }));
+    void this.beat();
+    void this.claimLoop();
+    void this.settle();
+    this.later(CLEANUP_FIRST_MS, () => void this.cleanUp());
+  }
+
+  /** Stops taking work, saves what the sessions hold, stops the CLIs and says the machine left. */
+  async stop(): Promise<void> {
+    if (this.stopped) return;
+    this.stopped = true;
+    for (const timer of this.timers) clearTimeout(timer);
+    this.timers.clear();
+    for (const cleanup of this.cleanups.splice(0)) cleanup();
+    await Promise.race([this.recorders.flushAll(), wait(5_000)]);
+    await Promise.race([this.deps.machine.sessions.closeAll(), wait(3_000)]);
+    await Promise.race([stopAllCodeProcesses(), wait(7_000)]);
+    await this.deps.api.leave();
+  }
+
+  private async adopt(sessionId: string): Promise<void> {
+    if (this.recorders.has(sessionId)) return;
+    try {
+      await this.recorders.adopt(await this.deps.api.session(sessionId));
+    } catch {
+      // Its next event tries again.
+    }
+  }
+
+  private async heartbeat(): Promise<CodeHeartbeat> {
+    const { bridge } = this.deps.machine;
+    const statuses = await bridge.clis({ refresh: true });
+    const clis = statuses.filter((status) => status.installed && status.signedIn !== false).map((status) => status.cli);
+    const repoProjects = await bridge.repoProjects?.().catch(() => []) ?? [];
+    const heartbeat: CodeHeartbeat = {
+      clis, platform: this.deps.platform, version: this.deps.version, clones: true,
+      repoProjects, repoFolders: await readCodeRepoFolders((projectId) => bridge.repo(projectId), repoProjects),
+    };
+    if (Date.now() - this.usageAt >= USAGE_EVERY_MS) {
+      this.usageAt = Date.now();
+      const usage: NonNullable<CodeHeartbeat["usage"]> = {};
+      for (const cli of clis) {
+        const read = await bridge.usage?.(cli).catch(() => null);
+        if (read) usage[cli] = read;
+      }
+      heartbeat.usage = usage;
+    }
+    if (Date.now() - this.capabilitiesAt >= CAPABILITIES_EVERY_MS || clis.join(",") !== this.capabilitiesClis) {
+      this.capabilitiesAt = Date.now();
+      this.capabilitiesClis = clis.join(",");
+      const capabilities: NonNullable<CodeHeartbeat["capabilities"]> = {};
+      for (const cli of clis) {
+        const declared = await bridge.capabilities(cli, null).catch(() => null);
+        if (declared) capabilities[cli] = declared;
+      }
+      const serialized = JSON.stringify(capabilities);
+      if (serialized !== this.sentCapabilities) {
+        heartbeat.capabilities = capabilities;
+        this.sentCapabilities = serialized;
+      }
+    }
+    return heartbeat;
+  }
+
+  private async beat(): Promise<void> {
+    await this.report();
+    if (!this.stopped) this.later(CODE_DEVICE_HEARTBEAT_MS, () => void this.beat());
+  }
+
+  /** One heartbeat: also sent at once when a project's repository was just linked. */
+  private async report(): Promise<void> {
+    try {
+      const { latest } = await this.deps.api.heartbeat(await this.heartbeat());
+      if (latest && compareVersions(this.deps.version, latest) < 0 && Date.now() - this.newerNoticeAt >= NEWER_NOTICE_MS) {
+        this.newerNoticeAt = Date.now();
+        this.deps.log(`minddy-runner ${latest} is available (this is ${this.deps.version}). Update it from minddy, or run: minddy-runner update`);
+      }
+    } catch (error) {
+      // Sent again whole with the next heartbeat.
+      this.sentCapabilities = null;
+      this.fatal(error);
+    }
+  }
+
+  /** Ends the runner when its token was refused; true when it did. */
+  private fatal(error: unknown): boolean {
+    if (!(error instanceof RunnerRevokedError)) return false;
+    this.deps.log("This machine was removed from minddy, or its token was revoked. Pair it again: minddy-runner pair <code>");
+    void this.stop().finally(() => this.deps.exit(2));
+    return true;
+  }
+
+  private async claimLoop(): Promise<void> {
+    while (!this.stopped) {
+      let commands: CodeMachineCommand[];
+      let requests: CodeMachineRequest[];
+      try {
+        ({ commands, requests } = await this.deps.api.claim(CLAIM_WAIT_S));
+      } catch (error) {
+        if (this.stopped || this.fatal(error)) return;
+        if (error instanceof RunnerOutdatedError) {
+          this.deps.log(`This minddy no longer takes runner ${this.deps.version}${error.minimum ? ` (minimum ${error.minimum})` : ""}. Run: minddy-runner update`);
+          await this.sleep(OUTDATED_RETRY_MS);
+        } else {
+          await this.sleep(CLAIM_RETRY_MS);
+        }
+        continue;
+      }
+      for (const command of commands) this.enqueue(command);
+      // Apart from the commands: a listing does not wait for a clone to end.
+      for (const request of requests) {
+        void this.answer(request).then((answer) => this.deps.api.answer(request.id, answer)).catch(() => {});
+      }
+    }
+  }
+
+  /**
+   * Answers a request of the owner (MIN-1212): the subfolders of a folder, or
+   * a folder linked to a project as its repository, as `repo add` does. The
+   * log names neither: they are the owner's own folders.
+   */
+  async answer(request: CodeMachineRequest): Promise<CodeMachineRequestAnswer> {
+    try {
+      if (request.kind === "browse") {
+        return { status: "done", listing: await listCodeFolder(request.path, { home: this.deps.home ?? homedir() }) };
+      }
+      if (!existsSync(request.path)) return { status: "failed", reason: "not_found" };
+      const linked = await linkCodeRepo(this.deps.repositories.config, request.projectId, request.path);
+      if (linked.status !== "chosen") return { status: "failed", reason: "not_git" };
+      this.deps.log(`Linked a folder to project ${request.projectId}.`);
+      // The other devices see the project ready here without waiting for the next heartbeat.
+      void this.report();
+      return { status: "done", folderName: linked.folderName };
+    } catch (error) {
+      return { status: "failed", reason: error instanceof CodeFolderNotFoundError ? "not_found" : "failed" };
+    }
+  }
+
+  /** Commands run one after another, in the order they were sent. */
+  private enqueue(command: CodeMachineCommand): void {
+    this.queue = this.queue.then(async () => {
+      if (this.stopped) return;
+      const result = await this.run(command);
+      if (result === null) return;
+      this.deps.log(`${command.kind} ${command.id}: ${result.status === "done" ? "done" : `failed (${result.reason ?? "failed"})`}`);
+      await this.deps.api.finish(command.id, result).catch(() => {});
+    });
+  }
+
+  /** Runs one command; null when its report comes later (an update waiting for the machine to be idle). */
+  async run(command: CodeMachineCommand): Promise<CodeCommandResult | null> {
+    if (command.kind === "update") {
+      this.pendingUpdate = command.id;
+      this.later(0, () => void this.updateWhenIdle());
+      return null;
+    }
+    // An update waits for the running conversations to end: none starts meanwhile.
+    if (command.kind === "start" && this.pendingUpdate) return { status: "failed", reason: "busy" };
+    const { api, machine } = this.deps;
+    try {
+      if (command.kind === "start" || command.kind === "send") {
+        const { session } = await api.session(command.sessionId);
+        if (!codeRepoPath(this.deps.repositories.config, session.projectId)) {
+          this.deps.log(`Cloning the repository of project ${session.projectId}…`);
+          const repository = await ensureRepository(session.projectId, {
+            ...this.deps.repositories, repository: (projectId) => api.repository(projectId),
+          });
+          if (!repository.ok) {
+            return { status: "failed", reason: repository.reason, ...(repository.message ? { message: repository.message } : {}) };
+          }
+        }
+      }
+      return await runCodeCommand(command, {
+        bridge: machine.bridge, recorders: this.recorders, read: (id) => api.session(id), readFiles: (files) => api.files(files),
+      });
+    } catch {
+      return { status: "failed", reason: "failed" };
+    }
+  }
+
+  private async updateWhenIdle(): Promise<void> {
+    const commandId = this.pendingUpdate;
+    if (!commandId || this.stopped) return;
+    if (this.working()) {
+      this.later(UPDATE_IDLE_CHECK_MS, () => void this.updateWhenIdle());
+      return;
+    }
+    this.deps.log("Updating minddy-runner…");
+    const outcome = await this.deps.update();
+    this.pendingUpdate = null;
+    await this.deps.api.finish(commandId, outcome.ok
+      ? { status: "done" }
+      : { status: "failed", reason: "failed", ...(outcome.message ? { message: outcome.message } : {}) }).catch(() => {});
+    if (!outcome.ok) {
+      this.deps.log(`The update failed${outcome.message ? `: ${outcome.message}` : "."}`);
+      return;
+    }
+    this.deps.log("Updated. Restarting.");
+    await this.stop();
+    // The service starts the new version again.
+    this.deps.exit(0);
+  }
+
+  /**
+   * A turn runs on one of the machine's sessions. A CLI waiting between turns
+   * does not count: it resumes its session after the restart.
+   */
+  working(): boolean {
+    return this.deps.machine.sessions.live().some((sessionId) => {
+      const recorder = this.recorders.peek(sessionId);
+      return recorder ? codeActivity(recorder.state().events).turnActive : true;
+    });
+  }
+
+  private async settle(): Promise<void> {
+    let settled = true;
+    try {
+      for (const session of await this.deps.api.workingSessions()) {
+        if (this.stopped) return;
+        settled = await this.recorders.settle(await this.deps.api.session(session.id)) && settled;
+      }
+    } catch {
+      settled = false;
+    }
+    if (!settled) this.later(SETTLE_RETRY_MS, () => void this.settle());
+  }
+
+  private async cleanUp(): Promise<void> {
+    try {
+      const removed = await removeFinishedCodeWorktrees(this.deps.machine.bridge, (worktrees) => this.deps.api.worktreeWork(worktrees));
+      if (removed > 0) this.deps.log(`Removed ${removed} finished worktree${removed === 1 ? "" : "s"}.`);
+    } catch {
+      // The next round tries again.
+    }
+    this.later(CLEANUP_EVERY_MS, () => void this.cleanUp());
+  }
+}

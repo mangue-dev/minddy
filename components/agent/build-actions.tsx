@@ -13,6 +13,8 @@ import { McpAgentLogo } from "@/components/mcp-agent-logo";
 import type { IssueBriefAction } from "@/lib/issue-prompt";
 import { AGENT_TARGETS, type AgentTarget } from "@/lib/prompt-delivery";
 import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
+import { useCodeAgentMachines } from "@/lib/code-agent/use-code-machine-choice";
+import { CodeMachineGlyph, useCodeMachineName } from "@/components/code-agent/code-machine";
 import { useStableCallback } from "@/lib/use-stable-callback";
 
 // Opened from a menu only: its form and dictation stay out of the page's first load.
@@ -28,7 +30,11 @@ export type BuildKind = IssueBriefAction | "fix" | "review";
 export type SelectionBuildKind = Exclude<IssueBriefAction, "comments">;
 
 /** Where a prompt goes: minddy's own code agent, a connected app, or the clipboard. */
-export type BuildDestination = { kind: "agent" } | { kind: "app"; target: AgentTarget } | { kind: "copy" };
+export type BuildDestination =
+  /** `deviceId`: the machine it runs on, when the menu offered several (MIN-1212). */
+  | { kind: "agent"; deviceId?: string }
+  | { kind: "app"; target: AgentTarget }
+  | { kind: "copy" };
 
 export interface BuildOptions {
   /**
@@ -51,9 +57,10 @@ export interface BuildOptions {
   customInAgent?: boolean;
   /**
    * Prepares minddy's code agent with the prompt, in the assistant's Code
-   * mode; null where it cannot run (the web, a phone, a reader).
+   * mode, on the machine picked (`deviceId`) when the menu offered one; null
+   * where it cannot run (no machine of the person's online, a reader).
    */
-  agent: ((prompt: string, kind: BuildKind) => void) | null;
+  agent: ((prompt: string, kind: BuildKind, deviceId?: string) => void) | null;
   /** The Agent button's label where minddy's code agent can run; "Agent" by default. */
   agentLabel?: string;
   /** After a prompt left minddy, whatever the destination. */
@@ -104,7 +111,9 @@ const KIND_ICONS: Record<BuildKind, typeof TaskDone01Icon> = {
 const DESTINATION_KEYWORDS = ["prompt", "agent", "build", "copy", "copier", "open", "ouvrir", "lancer", "launch"];
 
 function destinationId(destination: BuildDestination): string {
-  return destination.kind === "app" ? `app-${destination.target}` : destination.kind;
+  if (destination.kind === "app") return `app-${destination.target}`;
+  if (destination.kind === "agent" && destination.deviceId) return `agent-${destination.deviceId}`;
+  return destination.kind;
 }
 
 /**
@@ -113,6 +122,9 @@ function destinationId(destination: BuildDestination): string {
  * button and the menus read the same destinations, in the same order:
  * the agent, then each connected app, then the clipboard, which is always
  * there. The first is what the button does.
+ *
+ * The agent runs on any machine of the person's online (MIN-1212): one entry
+ * names the machine, and several machines online make one entry each.
  */
 export function useBuildActions(options: BuildOptions) {
   const t = useTranslations("PromptDelivery");
@@ -125,12 +137,22 @@ export function useBuildActions(options: BuildOptions) {
   const { prompt, kinds, primaryKind = "implement", hasPlan = false, customInAgent = false, agent, agentLabel,
     onDelivered, copiedMessage, movedCount } = options;
   const [custom, setCustom] = useState<BuildDestination | null>(null);
+  const tMachines = useTranslations("CodeMachines");
+  const machineName = useCodeMachineName();
+  const { machines, localId } = useCodeAgentMachines({ enabled: agent !== null });
 
   const entries = useMemo<BuildEntry[]>(() => [
-    ...(agent ? [{
+    ...(!agent ? [] : machines.length === 0 ? [{
       id: "agent", destination: { kind: "agent" } as const, label: t("launchAgent"),
       icon: <HugeiconsIcon icon={CodeSimpleIcon} className="size-4" />,
-    }] : []),
+    }] : machines.map((machine) => {
+      const name = machine.id === localId ? tMachines("thisComputer", { name: machineName(machine) }) : machineName(machine);
+      return {
+        id: `agent-${machine.id}`, destination: { kind: "agent", deviceId: machine.id } as const,
+        label: t("launchAgentOn", { machine: name }),
+        icon: <CodeMachineGlyph device={machine} />,
+      };
+    })),
     ...delivery.targets.map((target) => ({
       id: `app-${target}`, destination: { kind: "app", target } as const,
       label: t("openIn", { agent: AGENT_TARGETS[target].label }),
@@ -140,7 +162,7 @@ export function useBuildActions(options: BuildOptions) {
       id: "copy", destination: { kind: "copy" } as const, label: tIssue("copyAsPrompt"),
       icon: <HugeiconsIcon icon={Copy01Icon} className="size-4" />,
     },
-  ], [agent, delivery.targets, t, tIssue]);
+  ], [agent, machines, localId, machineName, tMachines, delivery.targets, t, tIssue]);
 
   const kindEntries = useMemo<BuildKindEntry[] | null>(() => kinds ? kinds.map((kind) => ({
     kind,
@@ -161,8 +183,9 @@ export function useBuildActions(options: BuildOptions) {
     const toAgent = destination.kind === "agent";
     const text = await prompt(kind, { short: toAgent || delivery.short, ...(request !== undefined ? { request } : {}) });
     if (!text) return;
-    if (toAgent) {
-      agent?.(text, kind);
+    if (destination.kind === "agent") {
+      if (destination.deviceId) agent?.(text, kind, destination.deviceId);
+      else agent?.(text, kind);
     } else {
       try {
         const outcome = await delivery.deliver(text, destination.kind === "app" ? destination.target : null);
@@ -177,8 +200,10 @@ export function useBuildActions(options: BuildOptions) {
 
   /** Runs `kind` at `destination`; custom asks for the instructions first, unless the agent's composer takes them. */
   const run = useCallback((destination: BuildDestination, kind: BuildKind = primaryKind) => {
-    if (kind === "custom" && customInAgent && destination.kind === "agent") agent?.("", kind);
-    else if (kind === "custom") setCustom(destination);
+    if (kind === "custom" && customInAgent && destination.kind === "agent") {
+      if (destination.deviceId) agent?.("", kind, destination.deviceId);
+      else agent?.("", kind);
+    } else if (kind === "custom") setCustom(destination);
     else void deliver(destination, kind);
   }, [deliver, primaryKind, customInAgent, agent]);
 

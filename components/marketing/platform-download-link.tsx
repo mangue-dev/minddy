@@ -6,7 +6,7 @@ import { Download01Icon } from "@hugeicons/core-free-icons";
 import { useTranslations } from "next-intl";
 import { resolveInstallPlatform, type InstallPlatform } from "@/lib/desktop/install-prompt";
 import { cn } from "@/lib/utils";
-import { PlatformLogo } from "./download-platform-cards";
+import { PlatformLogo } from "@/components/platform-logo";
 import { TrackedCta } from "./tracked-cta";
 
 type NavigatorWithUserAgentData = Navigator & { userAgentData?: { platform?: string } };

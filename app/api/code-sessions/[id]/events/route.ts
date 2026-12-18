@@ -1,13 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { CODE_EVENT_BATCH_MAX_CHARS, codeEventBatchSchema } from "@/lib/code-agent/events";
-import { getAuthedUser } from "@/lib/server/api-auth";
 import { appendCodeEvents, authorizeCodeSession } from "@/lib/server/code-sessions/repository";
+import { actsOnDevice, getCodeActor } from "@/lib/server/code-sessions/runner-auth";
 
 /**
  * Persists a batch of finished events of a code agent session (MIN-1132). The
- * owner's desktop sends them at the end of a turn and every few seconds
- * during one. A `seq` already stored is ignored, so a retried batch is safe.
+ * machine that runs it (the owner's desktop app, or a runner for the sessions
+ * of its own machine, MIN-1212) sends them at the end of a turn and every few
+ * seconds during one. A `seq` already stored is ignored, so a retried batch is safe.
  */
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -15,8 +16,9 @@ type RouteContext = { params: Promise<{ id: string }> };
 export const runtime = "nodejs";
 
 export async function POST(request: NextRequest, { params }: RouteContext) {
-  const auth = await getAuthedUser(request);
-  if (!auth.ok) return auth.response;
+  const result = await getCodeActor(request);
+  if (!result.ok) return result.response;
+  const { actor } = result;
   const { id } = await params;
 
   const text = await request.text().catch(() => "");
@@ -30,10 +32,11 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   const parsed = codeEventBatchSchema.safeParse(body?.events);
   if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
 
-  const access = await authorizeCodeSession(auth.user.id, id, "write");
+  const access = await authorizeCodeSession(actor.userId, id, "write");
   if (!access.ok) {
     return NextResponse.json({ error: access.status === 404 ? "not_found" : "forbidden" }, { status: access.status });
   }
+  if (!actsOnDevice(actor, access.row.device_id)) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const added = await appendCodeEvents(access.row, parsed.data);
   return NextResponse.json({ added });
 }

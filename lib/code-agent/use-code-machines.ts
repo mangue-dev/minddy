@@ -14,8 +14,10 @@ const PRECISE_RECHECK_MS = 30_000;
 const LOOSE_RECHECK_MS = 5 * 60_000;
 
 export interface CodeMachines {
-  /** The account's desktop installations online now. */
+  /** The account's machines online now: desktop installations and runners. */
   devices: CodeDevice[];
+  /** Every machine of the account, online or not (MIN-1212), the online ones first. */
+  all: CodeDevice[];
   /** A computer of the account can run a code agent now: its app is open with a CLI ready. */
   available: boolean;
   loaded: boolean;
@@ -23,10 +25,18 @@ export interface CodeMachines {
   online(deviceId: string | null | undefined): CodeDevice | null;
 }
 
+/** Online machines first, then by name, so a list reads the same on every device. */
+export function sortCodeMachines(devices: CodeDevice[], now: number): CodeDevice[] {
+  return [...devices].sort((a, b) =>
+    Number(isCodeDeviceOnline(b, now)) - Number(isCodeDeviceOnline(a, now))
+    || (a.name ?? "").localeCompare(b.name ?? "")
+    || a.id.localeCompare(b.id));
+}
+
 /**
  * The machines of the signed-in account that can run a code agent (MIN-1200),
  * on any device: the web, the phone and the desktop app alike. They come from
- * the heartbeat of each desktop installation, and are refetched when one comes
+ * the heartbeat of each desktop installation and runner (MIN-1212), and are refetched when one comes
  * online or leaves (the user's realtime topic).
  *
  * A machine that crashes says nothing. A conversation driven from here
@@ -56,9 +66,11 @@ export function useCodeMachines({ enabled = true, precise = false }: { enabled?:
   // Loose: online as of the last read.
   const at = precise ? now : query.dataUpdatedAt;
   return useMemo(() => {
-    const devices = (data ?? []).filter((device) => isCodeDeviceOnline(device, at));
+    const all = sortCodeMachines(data ?? [], at);
+    const devices = all.filter((device) => isCodeDeviceOnline(device, at));
     return {
       devices,
+      all,
       available: devices.some((device) => isCodeMachineAvailable(device, at)),
       loaded: !active || query.isFetched,
       online: (deviceId) => (deviceId ? devices.find((device) => device.id === deviceId) ?? null : null),

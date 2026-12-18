@@ -90,6 +90,10 @@ const PUBLIC_ROUTES = new Set([
   // MCP Integration Guide for Code Wizards (MIN-88).
   "/llms.txt",
   "/llms-full.txt",
+  // The runner's install scripts (MIN-1212), fetched by curl or PowerShell
+  // with no session: the pairing code on their command line is the proof.
+  "/runner/install.sh",
+  "/runner/install.ps1",
 ]);
 
 /**

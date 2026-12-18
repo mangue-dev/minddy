@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { COMPARISONS } from "@/lib/comparisons";
 import { localizedHref } from "@/lib/locale-href";
 import type { Locale } from "@/i18n/config";
-import { PlatformLogo } from "./download-platform-cards";
+import { PlatformLogo } from "@/components/platform-logo";
 import { PLATFORM_NAMES, useInstallPlatform } from "./platform-download-link";
 
 export type ProductEntryKey =

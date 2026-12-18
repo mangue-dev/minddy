@@ -3,7 +3,7 @@ import type { Locale } from "@/i18n/config";
 import { localizedHref } from "@/lib/locale-href";
 import { cn } from "@/lib/utils";
 import { CARD_TONES, SOFT_TONES } from "./card-tones";
-import { PlatformLogo } from "./download-platform-cards";
+import { PlatformLogo } from "@/components/platform-logo";
 import { Reveal, RevealGroup, RevealHeading } from "./reveal";
 
 /**

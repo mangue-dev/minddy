@@ -15,7 +15,8 @@ type Row = Record<string, unknown>;
 function createDatabase() {
   const tables: Record<string, Row[]> = {
     code_sessions: [], code_session_events: [], pull_request_issues: [], pull_requests: [], issues: [],
-    project_git_links: [], code_devices: [], code_session_commands: [],
+    project_git_links: [], code_devices: [], code_session_commands: [], code_runner_credentials: [],
+    code_machine_requests: [],
   };
   const defaults: Record<string, () => Row> = {
     code_sessions: () => ({ status: "idle", heartbeat_at: null, archived_at: null, native_session_id: null,
@@ -23,6 +24,8 @@ function createDatabase() {
     code_session_events: () => ({ created_at: new Date().toISOString() }),
     code_devices: () => ({ capabilities: {}, created_at: new Date().toISOString() }),
     code_session_commands: () => ({ status: "pending", reason: null, taken_at: null, finished_at: null,
+      created_at: new Date().toISOString() }),
+    code_machine_requests: () => ({ status: "pending", reason: null, result: null, taken_at: null, finished_at: null,
       created_at: new Date().toISOString() }),
   };
 
@@ -117,7 +120,12 @@ const roles: Record<string, Record<string, "owner" | "member" | "reader">> = {
   [OTHER_PROJECT]: { [OWNER]: "owner" },
 };
 
-const state = vi.hoisted(() => ({ db: null as unknown as ReturnType<typeof createDatabase>, actor: "" }));
+const state = vi.hoisted(() => ({
+  db: null as unknown as ReturnType<typeof createDatabase>,
+  actor: "",
+  /** The runner whose machine token signs the request, if any. */
+  runner: null as string | null,
+}));
 
 const key = Buffer.alloc(32, 7);
 const store = new EncryptedStore({
@@ -130,6 +138,16 @@ vi.mock("@/lib/server/encryption/registry", () => ({ getEncryptedStore: () => st
 vi.mock("@/lib/server/api-auth", () => ({
   getAuthedUser: async () => ({ ok: true, user: { id: state.actor }, supabase: state.db.client }),
 }));
+vi.mock("@/lib/server/code-sessions/runner-auth", async (original) => {
+  const runner = () => state.runner
+    ? { ok: true as const, actor: { kind: "runner" as const, userId: state.actor, deviceId: state.runner } }
+    : null;
+  return {
+    ...(await original<typeof import("@/lib/server/code-sessions/runner-auth")>()),
+    getRunnerActor: async () => runner(),
+    getCodeActor: async () => runner() ?? { ok: true as const, actor: { kind: "person" as const, userId: state.actor } },
+  };
+});
 vi.mock("@/lib/server/issue-store", () => ({ issueStore: (client: { from: (table: string) => unknown }) => client.from("issues") }));
 vi.mock("@/lib/server/project-access", () => ({
   getProjectAccess: async (userId: string, projectId: string) => {
@@ -166,9 +184,12 @@ const sessionRoute = await import("@/app/api/code-sessions/[id]/route");
 const eventsRoute = await import("@/app/api/code-sessions/[id]/events/route");
 const devicesRoute = await import("@/app/api/code-devices/route");
 const deviceRoute = await import("@/app/api/code-devices/[id]/route");
+const leaveRoute = await import("@/app/api/code-devices/[id]/leave/route");
 const inboxRoute = await import("@/app/api/code-devices/[id]/commands/route");
 const commandsRoute = await import("@/app/api/code-sessions/[id]/commands/route");
 const commandRoute = await import("@/app/api/code-commands/[id]/route");
+const machineRequestsRoute = await import("@/app/api/code-devices/[id]/requests/route");
+const machineRequestRoute = await import("@/app/api/code-machine-requests/[id]/route");
 const { followPullRequests } = await import("@/lib/server/code-sessions/repository");
 
 function request(path: string, method = "GET", body?: unknown) {
@@ -197,6 +218,7 @@ const event = (seq: number, body: Record<string, unknown>) => ({ seq, at: "2026-
 
 beforeEach(() => {
   state.db = createDatabase();
+  state.runner = null;
   state.db.tables.issues.push(
     { id: ISSUE, project_id: PROJECT, deleted_at: null },
     { id: OTHER_ISSUE, project_id: OTHER_PROJECT, deleted_at: null },
@@ -547,16 +569,24 @@ describe("driving a session from another device (MIN-1200)", () => {
     await heartbeat(OWNER, DEVICE, { clis: ["claude"] });
     expect(state.db.tables.code_devices.find((row) => row.user_id === OWNER)?.capabilities).toEqual({ claude: CAPABILITIES });
 
-    state.db.tables.code_devices.find((row) => row.user_id === OWNER)!.seen_at = new Date(Date.now() - 10 * 60_000).toISOString();
-    const silent = await as<{ devices: unknown[] }>(OWNER, () => devicesRoute.GET(request("/api/code-devices")));
-    expect(silent.body.devices).toEqual([]);
+    // A silent computer stays listed (MIN-1212), last seen when it last spoke.
+    const seen = new Date(Date.now() - 10 * 60_000).toISOString();
+    state.db.tables.code_devices.find((row) => row.user_id === OWNER)!.seen_at = seen;
+    const silent = await as<{ devices: Array<{ id: string; seenAt: string }> }>(OWNER, () =>
+      devicesRoute.GET(request("/api/code-devices")));
+    expect(silent.body.devices).toEqual([expect.objectContaining({ id: DEVICE, seenAt: seen })]);
   });
 
-  it("goes offline at once when the app closes", async () => {
+  it("goes offline at once when the app closes, and away once removed", async () => {
     await runningSession();
+    await as(OWNER, () => leaveRoute.POST(request(`/api/code-devices/${DEVICE}/leave`, "POST"), context(DEVICE)));
+    const listed = await as<{ devices: Array<{ id: string; offlineAt: string | null }> }>(OWNER, () =>
+      devicesRoute.GET(request("/api/code-devices")));
+    expect(listed.body.devices).toEqual([expect.objectContaining({ id: DEVICE, offlineAt: expect.any(String) })]);
+
     await as(OWNER, () => deviceRoute.DELETE(request(`/api/code-devices/${DEVICE}`, "DELETE"), context(DEVICE)));
-    const listed = await as<{ devices: unknown[] }>(OWNER, () => devicesRoute.GET(request("/api/code-devices")));
-    expect(listed.body.devices).toEqual([]);
+    const removed = await as<{ devices: unknown[] }>(OWNER, () => devicesRoute.GET(request("/api/code-devices")));
+    expect(removed.body.devices).toEqual([]);
   });
 
   it("keeps a computer online when one CLI declares something it cannot read", async () => {
@@ -605,7 +635,7 @@ describe("driving a session from another device (MIN-1200)", () => {
     expect((await send(READER, id, { kind: "interrupt" })).status).toBe(403);
     expect((await send(STRANGER, id, { kind: "interrupt" })).status).toBe(404);
 
-    await as(OWNER, () => deviceRoute.DELETE(request(`/api/code-devices/${DEVICE}`, "DELETE"), context(DEVICE)));
+    await as(OWNER, () => leaveRoute.POST(request(`/api/code-devices/${DEVICE}/leave`, "POST"), context(DEVICE)));
     const offline = await send(OWNER, id, { kind: "interrupt" });
     expect(offline.status).toBe(409);
     expect(offline.body).toEqual({ error: "device_offline" });
@@ -633,5 +663,103 @@ describe("driving a session from another device (MIN-1200)", () => {
     expect(read.body.command).toMatchObject({ status: "failed", reason: "device_offline" });
     expect((await as(MEMBER, () => commandRoute.GET(request(`/api/code-commands/${sent.body.command.id}`),
       context(sent.body.command.id)))).status).toBe(404);
+  });
+});
+
+describe("choosing a runner's folder from another device (MIN-1212)", () => {
+  const RUNNER = "eeeeeeee-0000-4000-8000-000000000003";
+  const DESKTOP = "eeeeeeee-0000-4000-8000-000000000004";
+  const OTHER_DEVICE_OF_READER = "eeeeeeee-0000-4000-8000-000000000005";
+  const machine = (id: string, userId: string, kind: "runner" | "desktop", seenAt = new Date().toISOString()) => ({
+    id, user_id: userId, kind, platform: "linux", name: null, icon: null, version: "0.1.0", clis: ["claude"],
+    capabilities: {}, usage: {}, repo_projects: [], clones: kind === "runner", seen_at: seenAt, offline_at: null,
+  });
+  const ask = (actor: string, device: string, body: unknown) => {
+    state.runner = null;
+    return as<{ request?: { id: string }; error?: string }>(actor, () =>
+      machineRequestsRoute.POST(request(`/api/code-devices/${device}/requests`, "POST", body), context(device)));
+  };
+  const read = (actor: string, id: string) => {
+    state.runner = null;
+    return as<{ request: Record<string, unknown> }>(actor, () =>
+      machineRequestRoute.GET(request(`/api/code-machine-requests/${id}`), context(id)));
+  };
+  const take = (actor: string, device: string) => {
+    state.runner = device;
+    return as<{ commands: unknown[]; requests: Array<Record<string, unknown>> }>(actor, () =>
+      inboxRoute.POST(request(`/api/code-devices/${device}/commands`, "POST"), context(device)));
+  };
+  const answer = (actor: string, device: string, id: string, body: unknown) => {
+    state.runner = device;
+    return as(actor, () => machineRequestRoute.PATCH(request(`/api/code-machine-requests/${id}`, "PATCH", body), context(id)));
+  };
+  const listing = {
+    path: "/home/camille/projects", parent: "/home/camille", repo: false, truncated: false,
+    folders: [{ name: "website-secret", path: "/home/camille/projects/website-secret", repo: true }],
+    places: [{ kind: "home", label: "camille", path: "/home/camille" }],
+  };
+
+  it("relays a folder listing sealed, to the runner once, and back to its sender once", async () => {
+    state.db.tables.code_devices.push(machine(RUNNER, OWNER, "runner"));
+    const asked = await ask(OWNER, RUNNER, { kind: "browse", path: "/home/camille/projects" });
+    expect(asked.status).toBe(201);
+    const id = asked.body.request!.id;
+    expect(JSON.stringify(state.db.tables.code_machine_requests)).not.toContain("camille");
+    expect((await read(OWNER, id)).body.request).toEqual({ id, status: "pending" });
+
+    const taken = await take(OWNER, RUNNER);
+    expect(taken.body.requests).toEqual([
+      expect.objectContaining({ id, kind: "browse", path: "/home/camille/projects" }),
+    ]);
+    expect((await take(OWNER, RUNNER)).body.requests).toEqual([]);
+
+    expect((await answer(OWNER, RUNNER, id, { status: "done", listing })).status).toBe(200);
+    expect(JSON.stringify(state.db.tables.code_machine_requests)).not.toContain("website-secret");
+    expect((await read(OWNER, id)).body.request).toEqual({ id, status: "done", listing });
+    // Read once: the listing is gone.
+    expect((await read(OWNER, id)).status).toBe(404);
+    expect(state.db.tables.code_machine_requests).toEqual([]);
+  });
+
+  it("asks only the caller's own runners, online, and a project they can write to", async () => {
+    state.db.tables.code_devices.push(
+      machine(RUNNER, OWNER, "runner"),
+      machine(DESKTOP, OWNER, "desktop"),
+      machine(OTHER_DEVICE_OF_READER, READER, "runner"),
+    );
+    expect(await ask(OWNER, DESKTOP, { kind: "browse", path: null })).toMatchObject({ status: 409, body: { error: "unsupported" } });
+    expect((await ask(STRANGER, RUNNER, { kind: "browse", path: null })).status).toBe(404);
+    expect(await ask(READER, OTHER_DEVICE_OF_READER, { kind: "link_repo", projectId: PROJECT, path: "/srv/website" }))
+      .toMatchObject({ status: 403, body: { error: "read_only" } });
+    expect((await ask(OWNER, RUNNER, { kind: "link_repo", projectId: PROJECT, path: "/srv/website" })).status).toBe(201);
+
+    state.db.tables.code_devices[0].seen_at = new Date(Date.now() - 10 * 60_000).toISOString();
+    expect(await ask(OWNER, RUNNER, { kind: "browse", path: null })).toMatchObject({ status: 409, body: { error: "device_offline" } });
+    expect((await ask(OWNER, RUNNER, { kind: "browse", path: "/srv/\u0000" })).status).toBe(400);
+  });
+
+  it("lets only the runner that took a request answer it, and never a desktop app's inbox", async () => {
+    state.db.tables.code_devices.push(machine(RUNNER, OWNER, "runner"), machine(DESKTOP, OWNER, "desktop"));
+    const id = (await ask(OWNER, RUNNER, { kind: "browse", path: null })).body.request!.id;
+
+    // A person's claim, as the desktop app makes it, takes commands only.
+    state.runner = null;
+    const person = await as<Record<string, unknown>>(OWNER, () =>
+      inboxRoute.POST(request(`/api/code-devices/${RUNNER}/commands`, "POST"), context(RUNNER)));
+    expect(person.body).toEqual({ commands: [] });
+
+    expect((await answer(OWNER, RUNNER, id, { status: "done", listing })).status).toBe(404);
+    await take(OWNER, RUNNER);
+    expect((await answer(OWNER, DESKTOP, id, { status: "done", listing })).status).toBe(404);
+    expect((await answer(OWNER, RUNNER, id, { status: "failed", reason: "not_git" })).status).toBe(200);
+    expect((await read(OWNER, id)).body.request).toEqual({ id, status: "failed", reason: "not_git" });
+  });
+
+  it("tells its sender a runner that never took the request is offline", async () => {
+    state.db.tables.code_devices.push(machine(RUNNER, OWNER, "runner"));
+    const id = (await ask(OWNER, RUNNER, { kind: "browse", path: null })).body.request!.id;
+    state.db.tables.code_machine_requests[0].created_at = new Date(Date.now() - 5 * 60_000).toISOString();
+    expect((await take(OWNER, RUNNER)).body.requests).toEqual([]);
+    expect((await read(OWNER, id)).body.request).toEqual({ id, status: "failed", reason: "device_offline" });
   });
 });

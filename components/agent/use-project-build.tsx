@@ -3,14 +3,14 @@
 import { useMemo } from "react";
 import { useOptionalAssistantPanelActions } from "@/lib/assistant-panel-context";
 import { freeCodeDraft } from "@/lib/code-agent/code-draft";
-import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
+import { chooseCodeMachine, useCodeAgentMachines } from "@/lib/code-agent/use-code-machine-choice";
 import { useBuildActions, type BuildDestination } from "./build-actions";
 
 /**
  * The Build actions of a prompt about a project's code rather than one of
  * its records (MIN-1206): the feedback board's and an integration's setup.
  * minddy's code agent opens a conversation on the project, with the prompt
- * written in its composer.
+ * written in its composer, on the computer picked in the menu.
  */
 export function useProjectBuild({ projectId, prompt, copiedMessage, onDelivered }: {
   projectId: string;
@@ -19,13 +19,16 @@ export function useProjectBuild({ projectId, prompt, copiedMessage, onDelivered 
   copiedMessage: string;
   onDelivered?: (destination: BuildDestination) => void;
 }) {
-  const bridge = useCodeBridge();
+  const machines = useCodeAgentMachines();
   const assistant = useOptionalAssistantPanelActions();
   const agent = useMemo(() => (
-    bridge && assistant
-      ? (message: string) => assistant.open({ codeDraft: freeCodeDraft(projectId, message) })
+    machines.available && assistant
+      ? (message: string, _kind: unknown, deviceId?: string) => {
+        if (deviceId) chooseCodeMachine(projectId, deviceId);
+        assistant.open({ codeDraft: freeCodeDraft(projectId, message) });
+      }
       : null
-  ), [bridge, assistant, projectId]);
+  ), [machines.available, assistant, projectId]);
   return useBuildActions({
     prompt: () => prompt,
     agent,

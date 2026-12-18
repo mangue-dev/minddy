@@ -777,7 +777,7 @@
       "member"
     ],
     "type": "guide",
-    "source": "`components/code-agent/code-chat.tsx`; `components/agent/use-issue-build.tsx`; `components/settings/account-desktop-section.tsx`; `desktop/src/code-agent/`",
+    "source": "`components/code-agent/code-chat.tsx`; `components/agent/use-issue-build.tsx`; `components/settings/account-desktop-section.tsx`; `lib/code-agent/engine/`",
     "gaps": "Desktop captures of the Code mode, the agent picker and an approval card",
     "illustration": "Code mode conversation with tool lines and changed files",
     "requiresFigures": false,

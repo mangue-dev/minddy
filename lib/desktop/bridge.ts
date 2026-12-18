@@ -31,6 +31,7 @@ import type {
   CodeAttachResult,
   CodeCliStatus,
   CodeEventMessage,
+  CodeFolderAnswer,
   CodeLoginResult,
   CodeRepoChoice,
   CodeRepoState,
@@ -58,7 +59,13 @@ export interface DesktopCodeBridge {
   usage?(cli: CodeAgentCli): Promise<CodeCliUsage | null>;
   login(cli: CodeAgentCli): Promise<CodeLoginResult | null>;
   repo(projectId: string): Promise<CodeRepoState | null>;
+  /** The projects with a repository folder linked here (MIN-1212). Absent in shells that predate it. */
+  repoProjects?(): Promise<string[]>;
   chooseRepo(projectId: string): Promise<CodeRepoChoice>;
+  /** A folder's subfolders, for minddy's folder browser (MIN-1212). Absent in shells that predate it. */
+  listFolders?(path: string | null): Promise<CodeFolderAnswer>;
+  /** Links the repository of a folder opened in the folder browser. Absent in shells that predate it. */
+  linkRepo?(projectId: string, path: string): Promise<CodeRepoChoice>;
   forgetRepo(projectId: string): Promise<void>;
   start(input: CodeStartInput): Promise<CodeStartResult>;
   send(input: CodeSendInput): Promise<boolean>;

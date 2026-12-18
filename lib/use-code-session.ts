@@ -221,7 +221,11 @@ export function useCodeSession(sessionId: string): CodeSessionController {
   const followerLive = Boolean(session && (session.status === "running" || session.status === "waiting_input") &&
     isCodeSessionFresh(session, now));
   const agentLive = live ? runAlive : followerLive;
-  const busy = live ? (activity.turnActive && runAlive) || sending : activity.turnActive && followerLive;
+  // From another device the turn shows from the send until the CLI answers:
+  // the command on its way, then the echoed message whose turn is not saved yet.
+  const followerBusy = (activity.turnActive && followerLive) || (remote && sending) ||
+    (activity.awaitingTurn && session !== null && isCodeSessionFresh(session, now));
+  const busy = live ? (activity.turnActive && runAlive) || sending : followerBusy;
 
   const read = useCallback(() => client.fetchQuery(codeSessionQuery(client, sessionId)), [client, sessionId]);
 

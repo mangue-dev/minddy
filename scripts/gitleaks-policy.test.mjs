@@ -102,3 +102,25 @@ test("reserved example values pass everywhere; near misses and other exceptions 
   }
   for (const [path, count] of expected) assert.equal(counts.get(path) ?? 0, count, path);
 });
+
+test("a runner machine token is a secret wherever it appears", (context) => {
+  const probe = spawnSync("gitleaks", ["version"], { encoding: "utf8" });
+  if (probe.error?.code === "ENOENT") {
+    context.skip("Gitleaks is unavailable; CI runs the pinned history scanner separately.");
+    return;
+  }
+  assert.match(read(".gitleaks.toml"), /id\s*=\s*"minddy-runner-token"/);
+  const directory = mkdtempSync(join(tmpdir(), "minddy-runner-token-policy-"));
+  // Assembled so this file itself carries no token.
+  const token = ["mdr", "_", "Q7".repeat(21), "x"].join("");
+  writeFileSync(join(directory, "credentials.json"), `{"token":"${token}"}\n`);
+  writeFileSync(join(directory, "short.txt"), `${["mdr", "_", "short"].join("")}\n`);
+  const report = join(directory, "redacted-report.json");
+  const result = spawnSync("gitleaks", [
+    "dir", directory, "--config", new URL(".gitleaks.toml", root).pathname,
+    "--no-banner", "--redact=100", "--report-format", "json", "--report-path", report,
+  ], { encoding: "utf8" });
+  assert.equal(result.status, 1);
+  const findings = JSON.parse(readFileSync(report, "utf8"));
+  assert.deepEqual(findings.map((finding) => [finding.RuleID, finding.File.endsWith("credentials.json")]), [["minddy-runner-token", true]]);
+});

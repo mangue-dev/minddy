@@ -13,13 +13,21 @@ import { CodeNewSession } from "./code-new-session";
 
 const h = vi.hoisted(() => ({
   start: vi.fn<() => Promise<CodeSessionStartResult>>(),
+  startOn: vi.fn<(deviceId: string, start: { cli: string; message: string }) => Promise<CodeSessionStartResult>>(),
   onStarted: vi.fn(),
+  machine: null as unknown as Record<string, unknown>,
 }));
 
-vi.mock("@/lib/code-agent/start-session", () => ({ startCodeSession: () => h.start() }));
+vi.mock("@/lib/code-agent/start-session", () => ({
+  startCodeSession: () => h.start(),
+  startCodeSessionOn: (deviceId: string, start: { cli: string; message: string }) => h.startOn(deviceId, start),
+}));
+vi.mock("@/lib/code-agent/use-code-machine-choice", () => ({ useCodeMachineChoice: () => h.machine }));
 vi.mock("@/lib/code-agent/use-code-desktop", () => ({
   useCodeClis: () => ({ bridge: {}, statuses: [{ cli: "claude", installed: true, version: "2.1.300", signedIn: true }] }),
-  useCodeRepo: () => ({ repo: { name: "website" }, loaded: true, choose: vi.fn(), forget: vi.fn() }),
+  useCodeRepo: () => ({ repo: { name: "website" }, loaded: true, choose: vi.fn(), link: null, forget: vi.fn() }),
+  useCodeBridge: () => null,
+  canBrowseFoldersHere: () => false,
   useCodePreferences: () => ({ cli: "claude", models: {}, permission: null }),
   useCodeCapabilities: () => null,
 }));
@@ -32,6 +40,7 @@ vi.mock("@/lib/projects-context", () => ({
 vi.mock("@/components/project-orb", () => ({ ProjectOrb: () => null }));
 vi.mock("next/link", () => ({ default: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a> }));
 vi.mock("./code-model-picker", () => ({ CodeModelPicker: () => null, CODE_COMPOSER_PILL_CLASS: "" }));
+vi.mock("./code-place-picker", () => ({ CodePlacePicker: () => null }));
 vi.mock("@/components/ai-elements/conversation", () => ({
   Conversation: ({ children }: { children: ReactNode }) => <div role="log">{children}</div>,
   ConversationContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -112,8 +121,19 @@ async function send() {
   await act(async () => button?.click());
 }
 
+/** This computer, the desktop app, chosen for the conversation. */
+const HERE = { machines: [], chosenId: "here", device: null, local: true, localId: "here", loaded: true, choose: () => {} };
+
+/** A Mac mini online with Claude Code ready and the project's repository, chosen from a phone. */
+const MAC_MINI = {
+  id: "mini", kind: "runner", platform: "darwin", name: "Mac mini", icon: null, version: "0.50.0",
+  clis: ["claude"], capabilities: {}, usage: {}, repoProjects: ["p1"], clones: false,
+  seenAt: new Date().toISOString(), offlineAt: null,
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
+  h.machine = HERE;
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   memory = createCodeComposerMemory();
   host = document.createElement("div");
@@ -186,5 +206,40 @@ describe("a new code conversation hidden by a switch to Chat (MIN-1132)", () => 
     expect(host.querySelector("[data-sent]")).toBeNull();
     expect(field().disabled).toBe(false);
     expect(host.textContent).toContain("spawn claude ENOENT");
+  });
+});
+
+describe("a new code conversation on another machine (MIN-1212)", () => {
+  beforeEach(() => {
+    h.machine = { machines: [MAC_MINI], chosenId: "mini", device: MAC_MINI, local: false, localId: null, loaded: true, choose: () => {} };
+  });
+
+  it("starts on the chosen machine with the CLI it declared", async () => {
+    h.startOn.mockReturnValue(new Promise(() => {}));
+    await render(true);
+    await type("Add a dark theme");
+    await send();
+    expect(h.start).not.toHaveBeenCalled();
+    expect(h.startOn).toHaveBeenCalledWith("mini", expect.objectContaining({ cli: "claude", message: "Add a dark theme" }));
+  });
+
+  it("says the repository is missing on a desktop app elsewhere, and offers no folder to choose here", async () => {
+    h.machine = { ...h.machine, device: { ...MAC_MINI, kind: "desktop", repoProjects: [] } };
+    await render(true);
+    expect(host.textContent).toContain(messages.CodeAgent.remoteRepoMissing);
+    expect(host.textContent).not.toContain(messages.Settings.codeRepoChoose);
+  });
+
+  it("offers to browse a runner's folders when the repository is missing there", async () => {
+    h.machine = { ...h.machine, device: { ...MAC_MINI, repoProjects: [] } };
+    await render(true);
+    expect(host.textContent).toContain(messages.CodeAgent.remoteRepoMissing);
+    expect(host.textContent).toContain(messages.Settings.codeRepoChoose);
+  });
+
+  it("lets a machine that clones repositories start without one", async () => {
+    h.machine = { ...h.machine, device: { ...MAC_MINI, repoProjects: [], clones: true } };
+    await render(true);
+    expect(host.textContent).not.toContain(messages.CodeAgent.remoteRepoMissing);
   });
 });

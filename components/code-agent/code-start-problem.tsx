@@ -3,36 +3,17 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
 import { Folder01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { EmptyScene } from "@/components/empty-scene";
 import { CODE_AGENT_CLI_LABELS, type CodeAgentCli } from "@/lib/code-agent/capabilities";
 import type { CodeCommandFailure } from "@/lib/code-agent/remote";
-import { useCodeRepo } from "@/lib/code-agent/use-code-desktop";
+import { CodeFolderBrowser, useHereRepoFolderChooser } from "./code-folder-browser";
 import { SETTINGS_SECTION_PARAM, SETTINGS_SECTIONS } from "@/lib/settings-sections";
 
 /** Account → Preferences, on the code agents card. */
 export const CODE_AGENTS_SETTINGS_HREF =
   `/settings?${new URLSearchParams({ tab: "preferences", [SETTINGS_SECTION_PARAM]: SETTINGS_SECTIONS.accountCodeAgents })}`;
-
-/** Picks the project's repository folder; true once one is chosen. */
-function useRepoFolderPicker(projectId: string, onFixed?: () => void) {
-  const tSettings = useTranslations("Settings");
-  const { choose } = useCodeRepo(projectId);
-  const [choosing, setChoosing] = useState(false);
-  const pick = async () => {
-    setChoosing(true);
-    try {
-      const choice = await choose();
-      if (choice?.status === "not_git") toast.error(tSettings("codeRepoNotGit"));
-      else if (choice?.status === "chosen") onFixed?.();
-    } finally {
-      setChoosing(false);
-    }
-  };
-  return { choosing, pick };
-}
 
 /**
  * A project without its repository folder on this computer (MIN-1132): the
@@ -46,12 +27,13 @@ export function CodeRepoMissing({ projectId, onFixed, className }: {
 }) {
   const t = useTranslations("CodeAgent");
   const tSettings = useTranslations("Settings");
-  const { choosing, pick } = useRepoFolderPicker(projectId, onFixed);
+  const chooser = useHereRepoFolderChooser(projectId, onFixed);
   return (
     <EmptyScene size="compact" icon={Folder01Icon} title={t("repoMissingTitle")} className={className}>
-      <Button type="button" size="sm" disabled={choosing} onClick={() => void pick()}>
+      <Button type="button" size="sm" disabled={chooser.choosing} onClick={chooser.choose}>
         {tSettings("codeRepoChoose")}
       </Button>
+      {chooser.browser}
     </EmptyScene>
   );
 }
@@ -62,8 +44,8 @@ export function CodeRepoMissing({ projectId, onFixed, className }: {
  * without a repository folder on this computer offers to choose one (a new
  * conversation shows `CodeRepoMissing` instead). A CLI or git error is shown
  * in its own words. From another device (`remote`, MIN-1200), the fix is on
- * the computer that runs the session: the text says so and offers nothing to
- * click here.
+ * the computer that runs the session: the text says so, and only a runner's
+ * repository folder can be chosen from here (MIN-1212), by browsing its folders.
  */
 export function CodeStartProblem({
   reason,
@@ -71,6 +53,7 @@ export function CodeStartProblem({
   cli,
   projectId,
   remote = false,
+  runner = null,
   onFixed,
 }: {
   reason: CodeCommandFailure | "signed_out";
@@ -79,12 +62,15 @@ export function CodeStartProblem({
   projectId: string;
   /** Driven from another device: what failed is on the computer that runs the session. */
   remote?: boolean;
+  /** The runner that runs the session elsewhere, whose folders can be browsed from here. */
+  runner?: { deviceId: string; machineName: string } | null;
   /** The folder was chosen: the next message can start the CLI. */
   onFixed?: () => void;
 }) {
   const t = useTranslations("CodeAgent");
   const tSettings = useTranslations("Settings");
-  const { choosing, pick } = useRepoFolderPicker(projectId, onFixed);
+  const chooser = useHereRepoFolderChooser(projectId, onFixed);
+  const [browsing, setBrowsing] = useState(false);
   const name = CODE_AGENT_CLI_LABELS[cli];
 
   const text = {
@@ -98,10 +84,16 @@ export function CodeStartProblem({
     failed: t("startFailed", { cli: name }),
     worktree_failed: t("worktreeFailed"),
     fork: t("worktreeFork"),
+    clone_failed: t("cloneFailed"),
+    busy: t("machineBusy"),
   }[reason];
 
-  const action = remote ? null : reason === "no_repo" ? (
-    <Button type="button" variant="outline" size="sm" disabled={choosing} onClick={() => void pick()}>
+  const action = remote ? (reason === "no_repo" && runner ? (
+    <Button type="button" variant="outline" size="sm" onClick={() => setBrowsing(true)}>
+      {tSettings("codeRepoChoose")}
+    </Button>
+  ) : null) : reason === "no_repo" ? (
+    <Button type="button" variant="outline" size="sm" disabled={chooser.choosing} onClick={chooser.choose}>
       {tSettings("codeRepoChoose")}
     </Button>
   ) : reason === "cli_missing" || reason === "signed_out" ? (
@@ -116,11 +108,22 @@ export function CodeStartProblem({
         <span>{text}</span>
         {action}
       </div>
-      {message && (reason === "failed" || reason === "worktree_failed") ? (
+      {message && (reason === "failed" || reason === "worktree_failed" || reason === "clone_failed") ? (
         <pre className="content-selectable max-h-40 overflow-auto font-mono text-xs whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">
           {message}
         </pre>
       ) : null}
+      {browsing && runner ? (
+        <CodeFolderBrowser
+          open
+          onOpenChange={setBrowsing}
+          deviceId={runner.deviceId}
+          machineName={runner.machineName}
+          projectId={projectId}
+          onLinked={() => onFixed?.()}
+        />
+      ) : null}
+      {chooser.browser}
     </div>
   );
 }

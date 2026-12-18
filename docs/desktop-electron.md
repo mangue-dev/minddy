@@ -220,10 +220,14 @@ machine is available, on the server's terms
 CLI ready. Every device reads the account's machines
 (`GET /api/code-devices`, refetched when one comes online or leaves) to decide
 what to show: on the web and the phone, the issue's Code tab and the
-assistant's Code mode appear while a machine is available, with a line that
-says to start the conversation in the desktop app; with none, they show only
-the conversations there are to read. Starting a conversation remotely is not
-offered.
+assistant's Code mode appear while a machine is available; with none, they
+show only the conversations there are to read. Since MIN-1212 a conversation
+starts on any available machine, picked under the composer and remembered per
+project ([start-session.ts](../lib/code-agent/start-session.ts)): the device
+creates the session for that machine, then sends it a `start` command that
+carries the first message, and the empty session goes away when the machine
+refuses it or never takes it. A machine is either an installation of the
+desktop app or a runner (§4.6).
 
 On a device that is not the one running it, the owner's conversation keeps its
 composer while that installation is online. A message, a stop or an answer to a
@@ -242,8 +246,9 @@ for the end of the turn when asked, or stops the turn and sends it first. It
 reports `done` or `failed` with a reason (`PATCH /api/code-commands/<id>`),
 which the sending device polls and shows. A change of model, reasoning or
 permission mode is saved on the session and applies from the next message on
-every device. Commands are deleted after a day, and installations silent for
-30 days by the retention job.
+every device. Commands are deleted after a day, and desktop installations
+silent for 30 days by the retention job; a runner stays listed until its owner
+removes it.
 
 On an open pull request, "Start an agent" opens the assistant's composer on
 its worktree, filled with a first message that asks the CLI to read the pull
@@ -461,7 +466,7 @@ path, over `minddy:code:send`
 and size). The main process writes them under
 `<userData>/code-attachments/<sessionId>/`, outside every repository, and
 prunes folders older than seven days at startup
-([files.ts](../desktop/src/code-agent/files.ts)). The CLI's message lists
+([files.ts](../lib/code-agent/engine/files.ts)). The CLI's message lists
 their paths; images also go in each CLI's own form: `image` content blocks on
 Claude Code's standard input (which also gets `--add-dir` for that folder),
 `localImage` inputs to Codex, `file` parts or `files` to OpenCode 1 and 2.
@@ -1119,9 +1124,9 @@ output, Codex its `app-server` JSON-RPC over stdio, and OpenCode `opencode
 serve` on 127.0.0.1 with a random password, over `fetch` and server-sent
 events. The pure parts (the `CodeEvent` format, the parsers, the capabilities,
 the worktree rules) live in `lib/code-agent/` and are bundled into the shell;
-the code that starts processes lives in `desktop/src/code-agent/`
-([session-manager.ts](../desktop/src/code-agent/session-manager.ts),
-[process.ts](../desktop/src/code-agent/process.ts), one adapter per CLI). The
+the code that starts processes lives in `lib/code-agent/engine/`
+([session-manager.ts](../lib/code-agent/engine/session-manager.ts),
+[process.ts](../lib/code-agent/engine/process.ts), one adapter per CLI). The
 live stream reaches the page through the `minddy:code:event` channel, never
 through the database; the page saves finished events through
 `/api/code-sessions` and the `code_sessions` row is what the realtime bridge
@@ -1130,13 +1135,13 @@ permission modes in detail.
 
 **What changes for the shell's trust model.** Until MIN-1132 a page of the
 selected server could not start a program. Now a page with the `app` policy can
-start the person's CLI in a folder the person picked in a native dialog, and
+start the person's CLI in a folder the person picked in minddy's folder browser, and
 that CLI can read and write the folder and run commands with the person's
 rights. The boundary that holds it:
 
 | What the page cannot do | What holds it |
 | --- | --- |
-| Name a file, a folder or a program | No `minddy:code:*` argument is a path. The repository folder comes from `dialog.showOpenDialog` in the main process, which checks `git rev-parse --show-toplevel`; the page learns its name only. Worktree removals name `<projectId>/<folder name>` ids that the parser checks. |
+| Name a program, or a folder for the agent | The page names folders only to minddy's folder browser (MIN-1212): `minddy:code:folders:list` lists a folder's subfolders (names, and whether each is a git repository) and `minddy:code:repo:link` links a folder's repository to a project. The main process checks `git rev-parse --show-toplevel` and records the top of the repository; a start or a send never carries a path, and the agent runs only in a linked repository's worktree. An app without these channels uses `dialog.showOpenDialog` (`minddy:code:repo:choose`). Worktree removals name `<projectId>/<folder name>` ids that the parser checks. |
 | Choose the executable or its arguments | The main process finds the CLI on the login shell's PATH or in its installer's folder and builds every argument. The page sends a session id, a CLI name from a fixed list, a model, a reasoning level and a permission mode that the CLI itself declared, and bounded text. |
 | Run git with its own arguments | Branch names pass the IPC parser and `git check-ref-format`; git runs without a shell. Once the worktree exists, minddy only reads it (status, the changes of a turn) and removes it when its work is over, never with uncommitted changes. |
 | Reach another person's computer | A session's CLI runs only on the installation that started it (`device_id`). Another device sends commands through the server, accepted from the session's owner only and only while that installation is online; each command is claimed once and one nobody took within a minute is dropped. |
@@ -1163,6 +1168,95 @@ since git lists them with forward slashes. Sign-in opens a console with
 tests only: a real session on Windows and Linux remains to be run.
 
 ---
+
+### 4.6 The runner on another machine (MIN-1212)
+
+The runner is the same engine without a window, for a machine its owner keeps
+for it (a Mac mini, a Linux server, a Windows PC). It is the `minddy-runner`
+npm package, built from `runner/` by `scripts/build-runner.mjs` into one ES
+module with no dependency to install, at the app's version. It drives the CLIs
+with `lib/code-agent/engine/` and runs the shared session code the desktop
+keeper runs (`remote-commands.ts`, `session-recorder.ts`,
+`worktree-cleanup.ts`); `runner/src/engine.ts` answers the desktop bridge in
+process, so nothing on the runner reimplements a session.
+
+**Pairing.** Account settings → Code → Computers creates a `code_devices` row
+of kind `runner` and a pairing code (`POST /api/code-runners/pairings`):
+eight characters, stored as a hash, valid once for 15 minutes. The install
+script the instance serves (`/runner/install.sh`, `/runner/install.ps1`, from
+[runner-scripts.ts](../lib/code-agent/runner-scripts.ts)) installs Node 24
+when missing, checked against nodejs.org's SHA-256 list (the shell script
+only: Microsoft Defender blocks a PowerShell script that downloads and unpacks
+a program, as `VirTool:PowerShell/MaleficAms`, so the Windows one asks for
+Node.js to be installed first), installs the runner
+at the instance's version into a prefix of its own, then runs
+`minddy-runner pair`, which trades the code for a machine token
+(`POST /api/code-runners/pair`, rate limited per address). The token (`mdr_`
+and 43 base64url characters) is stored as a hash on the server and in
+`credentials.json` on the machine, readable by the account only (mode 600, or
+an ACL granting the account's SID and SYSTEM through `icacls`).
+
+**What the token reaches.** `runner-auth.ts` accepts it on the runner's own
+routes only: its heartbeat, claims and reports of commands, the sessions it
+runs (events, state, the working ones to settle), the work of its worktrees,
+minddy's MCP token for its CLIs, its owner's chat files for a message, where a
+project's repository is cloned from, and the answers to its owner's folder
+requests. Every request carries
+`x-minddy-runner-version`; below `RUNNER_MINIMUM_VERSION` the instance
+answers 426 and the runner stops taking commands until it is updated. Removing
+the machine revokes the token at once. The runner sends its token to the
+origin it paired with only, never follows a redirect, and never logs
+conversation content.
+
+**Work.** A long poll (`POST /api/code-devices/<id>/commands?wait=25`) brings
+commands at once. A `start` or `send` for a project without a repository on
+the machine clones it first, into `~/minddy/<project short code>`, over HTTPS
+through the machine's credential helper and then over SSH in batch mode; git
+never prompts. `minddy-runner repo add <folder>` links a clone already there
+to the projects of the owner that link its remote.
+
+**Folder requests.** A runner usually has nobody at its screen, so its owner
+chooses a project's folder on it from another device: the composer's computer
+and project popover and the start banner open `code-folder-browser.tsx`. Each
+step is a request in `code_machine_requests`
+([machine-requests.ts](../lib/server/code-sessions/machine-requests.ts)):
+`browse` lists the subfolders of a folder (names only, the git repositories
+marked, at most 1,000, from
+[engine/folders.ts](../lib/code-agent/engine/folders.ts)) and `link_repo`
+links a folder's repository top to a project, as `repo add` does. The sender
+posts it to `/api/code-devices/<id>/requests` (its own runner, online, and for
+`link_repo` a project it can write to); the runner takes it in the same long
+poll as its commands, answers once with `PATCH /api/code-machine-requests/<id>`,
+and the sender reads the answer, which deletes the request. The folder asked
+for and the answer are sealed under the owner's user key; an unanswered request
+reads as offline after a minute, and retention deletes what is left after a
+day. On the computer that runs the desktop app, the same browser lists folders
+through `minddy:code:folders:list` and `minddy:code:repo:link` (§4.5) rather
+than through the server. The desktop app takes no requests from other devices:
+its folder is chosen on that computer. The heartbeat of both carries the name
+of each linked repository folder (`repoFolders`, never a path), sealed in
+`code_devices.repo_folders`, so the popover shows it from any device.
+
+An `update` command waits
+until no turn runs, installs the instance's version with npm and exits for the
+service to start it again.
+
+**Service.** A systemd user unit with lingering on Linux (`loginctl` turns it
+on, asking for an administrator in a terminal where polkit wants one), a
+LaunchAgent on macOS (it starts at login: a Mac kept for it logs in
+automatically, or, with FileVault on, once its disk is unlocked at startup; a
+LaunchDaemon would start before any login but could not read Claude Code's
+sign-in, kept in the login keychain), and on
+Windows a scheduled task at startup under the installing account, without its
+password stored (the S4U logon type), which runs Node itself so that ending the
+task stops the runner. Creating that task takes administrator rights: the
+installer asks Windows once (UAC), and when that is refused it falls back to a
+hidden task at logon. The runner runs as the account that installed it, the one
+signed in to the CLIs, with the same lack of confinement as the desktop app
+(§4.5). Only one runner runs per account: the first holds a named pipe on
+Windows or a socket file elsewhere
+([single-instance.ts](../runner/src/single-instance.ts)), and another one,
+from the service or by hand, waits a few seconds for it to end, then stops.
 
 ## 5. Distribute on macOS
 

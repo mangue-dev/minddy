@@ -1,9 +1,12 @@
-import { createCodeSessionApi, deleteCodeSessionApi } from "@/lib/code-sessions-api";
+import {
+  CodeDeviceOfflineError, createCodeSessionApi, deleteCodeSessionApi, sendCodeCommandApi, waitForCodeCommandApi,
+} from "@/lib/code-sessions-api";
 import type { DesktopCodeBridge } from "@/lib/desktop/bridge";
 import type { AttachmentInput } from "@/lib/types";
 import { writeCodeCliPreference, writeCodeModelPreference } from "./cli-preference";
 import type { CodeAgentCli } from "./capabilities";
 import type { CodeStartFailure } from "./desktop";
+import type { CodeCommandFailure } from "./remote";
 import { codeSendAttachments } from "./send-files";
 import { CODE_TITLE_SOURCE_MAX_CHARS, type CodeSession, type CodeSessionOrigin } from "./sessions";
 import { codeWorkspaceRequest } from "./workspace-request";
@@ -45,7 +48,7 @@ export interface CodeSessionStart {
 
 export type CodeSessionStartResult =
   | { ok: true; sessionId: string; session: CodeSession }
-  | { ok: false; reason: CodeStartFailure; message?: string };
+  | { ok: false; reason: CodeStartFailure | CodeCommandFailure; message?: string };
 
 /**
  * Starts a code agent conversation on this computer (MIN-1132): creates the
@@ -88,6 +91,52 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
     writeCodeModelPreference(cli, { model, effort, fast: fastMode });
     return { ok: true, sessionId: session.id, session };
   } catch (error) {
+    return fail("failed", error instanceof Error ? error.message : String(error));
+  }
+}
+
+/**
+ * Starts a code agent conversation on another machine of the account
+ * (MIN-1212), from any device: creates the session for that machine, then
+ * asks it, by a `start` command, to start its CLI in the worktree and hand it
+ * the first message. Waits until the machine reports; a machine that took the
+ * command but is still starting its CLI after the wait counts as started.
+ * When the machine refused or never took it, the empty conversation goes away.
+ */
+export async function startCodeSessionOn(deviceId: string,
+  start: CodeSessionStart): Promise<CodeSessionStartResult> {
+  const { projectId, origin, issueId = null, pullRequestId = null, cli, model, effort, fastMode = false,
+    permissionMode = null } = start;
+  const message = start.message.trim();
+  let created: string | null = null;
+  const fail = (reason: CodeStartFailure | CodeCommandFailure, detail?: string): CodeSessionStartResult => {
+    if (created) void deleteCodeSessionApi(created).catch(() => {});
+    return { ok: false, reason, ...(detail ? { message: detail } : {}) };
+  };
+  try {
+    const session = await createCodeSessionApi({
+      projectId, origin, issueId, pullRequestId, cli, deviceId,
+      cliVersion: start.cliVersion, title: titleOf(message),
+      firstMessage: message ? message.slice(0, CODE_TITLE_SOURCE_MAX_CHARS) : null, model, effort, fastMode, permissionMode,
+    });
+    created = session.id;
+    const files = start.attachments ?? [];
+    const sent = await sendCodeCommandApi(session.id, {
+      kind: "start", text: message, model, effort, fastMode, permissionMode,
+      branch: start.branch ?? null, fromFork: start.fromFork === true,
+      ...(files.length ? {
+        attachments: files.map(({ storage_path, file_name, mime_type, size_bytes }) => ({
+          storage_path, file_name, mime_type, size_bytes,
+        })),
+      } : {}),
+    });
+    const outcome = await waitForCodeCommandApi(sent.id);
+    if (outcome.status === "failed") return fail(outcome.reason ?? "failed");
+    writeCodeCliPreference(cli);
+    writeCodeModelPreference(cli, { model, effort, fast: fastMode });
+    return { ok: true, sessionId: session.id, session };
+  } catch (error) {
+    if (error instanceof CodeDeviceOfflineError) return fail("device_offline");
     return fail("failed", error instanceof Error ? error.message : String(error));
   }
 }

@@ -46,6 +46,7 @@ import {
   isCodeEventMessage,
   parseCodeAttachInput,
   parseCodeCli,
+  parseCodeFolderPath,
   parseCodeRespondInput,
   parseCodeSendInput,
   parseCodeStartInput,
@@ -56,6 +57,7 @@ import {
   type CodeAttachResult,
   type CodeCliStatus,
   type CodeEventMessage,
+  type CodeFolderAnswer,
   type CodeLoginResult,
   type CodeRepoChoice,
   type CodeRepoState,
@@ -123,9 +125,18 @@ interface InvokeChannels {
   "minddy:code:usage": { args: [cli: CodeAgentCli]; result: CodeCliUsage | null };
   "minddy:code:login": { args: [cli: CodeAgentCli]; result: CodeLoginResult | null };
   "minddy:code:repo:get": { args: [projectId: string]; result: CodeRepoState | null };
+  /** The projects with a repository folder linked on this computer: ids, never a path (MIN-1212). */
+  "minddy:code:repo:projects": { args: []; result: string[] };
   /** Opens the native folder dialog; the page only learns the folder's name. */
   "minddy:code:repo:choose": { args: [projectId: string]; result: CodeRepoChoice };
   "minddy:code:repo:forget": { args: [projectId: string]; result: void };
+  /**
+   * The subfolders of a folder on this computer, for minddy's folder browser
+   * (MIN-1212): names only, git repositories marked. Null opens the home folder.
+   */
+  "minddy:code:folders:list": { args: [path: string | null]; result: CodeFolderAnswer };
+  /** Links the repository holding a folder opened in the folder browser; the page learns its name. */
+  "minddy:code:repo:link": { args: [projectId: string, path: string]; result: CodeRepoChoice };
   "minddy:code:start": { args: [input: CodeStartInput]; result: CodeStartResult };
   "minddy:code:send": { args: [input: CodeSendInput]; result: boolean };
   "minddy:code:interrupt": { args: [sessionId: string]; result: boolean };
@@ -305,8 +316,18 @@ export const DESKTOP_IPC: Contract = {
   "minddy:code:usage": invoke("app", null, one(parseCodeCli)),
   "minddy:code:login": invoke("app", null, one(parseCodeCli)),
   "minddy:code:repo:get": invoke("app", null, one(parseCodeUuid)),
+  "minddy:code:repo:projects": invoke("app", [], noArgs),
   "minddy:code:repo:choose": invoke("app", { status: "cancelled" }, one(parseCodeUuid)),
   "minddy:code:repo:forget": invoke("app", undefined, one(parseCodeUuid)),
+  "minddy:code:folders:list": invoke("app", { status: "failed", reason: "failed" }, ([path]) => {
+    const parsed = parseCodeFolderPath(path);
+    return parsed === undefined ? null : [parsed];
+  }),
+  "minddy:code:repo:link": invoke("app", { status: "cancelled" }, ([projectId, path]) => {
+    const parsedProject = parseCodeUuid(projectId);
+    const parsedPath = parseCodeFolderPath(path);
+    return parsedProject && parsedPath ? [parsedProject, parsedPath] : null;
+  }),
   "minddy:code:start": invoke("app", CODE_START_REFUSED, one(parseCodeStartInput)),
   "minddy:code:send": invoke("app", false, one(parseCodeSendInput)),
   "minddy:code:interrupt": invoke("app", false, one(parseCodeUuid)),

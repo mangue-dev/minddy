@@ -59,7 +59,7 @@ import {
 import { PrTimelineReview, PrTimelineRow } from "@/components/pull-requests/pr-timeline";
 import { PrStateControl } from "@/components/pull-requests/pr-state-badge";
 import { prStateTransitionActions, type EditablePrState } from "@/lib/pr-state-transition";
-import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
+import { chooseCodeMachine, useCodeAgentMachines } from "@/lib/code-agent/use-code-machine-choice";
 import { issueIdentifier } from "@/lib/issue-constants";
 import { useProjectCapabilities } from "@/lib/use-project-capabilities";
 import { usePrStateChange } from "./use-pr-state-change";
@@ -618,8 +618,8 @@ export function PrDetail({
   const tCommon = useTranslations("Common");
   const { open: openAssistant } = useAssistantPanelActions();
   const tCode = useTranslations("CodeAgent");
-  const codeBridge = useCodeBridge();
   const canWriteProject = useProjectCapabilities(item.project?.id).canWrite;
+  const codeMachines = useCodeAgentMachines({ enabled: canWriteProject });
   const format = useFormatter();
 
   const {
@@ -1306,10 +1306,10 @@ export function PrDetail({
     !!effectiveReadiness?.blockers.some(
       (blocker) => blocker.kind === "conflicts" || blocker.kind === "branch",
     );
-  // A conversation with the person's own CLI on this pull request, in the
-  // desktop app (MIN-1132). It opens in the assistant, where it stays listed,
+  // A conversation with the person's own CLI on this pull request, on any
+  // computer of theirs online (MIN-1132, MIN-1212). It opens in the assistant, where it stays listed,
   // with what Build wrote in its composer (MIN-1206).
-  const codeProject = codeBridge && canWriteProject && !isTerminal ? item.project : null;
+  const codeProject = codeMachines.available && canWriteProject && !isTerminal ? item.project : null;
   const linkedCodeIssue = codeProject
     ? linkedIssues(item).find((issue) => issue.project_id === codeProject.id) ?? null : null;
   const codeTarget = useMemo(() => codeProject ? {
@@ -1325,7 +1325,10 @@ export function PrDetail({
   } : null, [codeProject, item.prId, identifier, pr?.url, item.pr_url, pr?.head, item.head_branch,
     pr?.headFromBaseRepository, linkedCodeIssue]);
   const prAgent = useMemo(() => codeTarget
-    ? (message: string) => openAssistant({ codeDraft: pullRequestCodeDraft(codeTarget, message) })
+    ? (message: string, _kind?: unknown, deviceId?: string) => {
+      if (deviceId) chooseCodeMachine(codeTarget.projectId, deviceId);
+      openAssistant({ codeDraft: pullRequestCodeDraft(codeTarget, message) });
+    }
     : null, [codeTarget, openAssistant]);
 
   // The issue the agent reads the pull request through, with minddy's MCP.

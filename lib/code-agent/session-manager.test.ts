@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { CodeSessionManager, type CodeSessionManagerDeps } from "../../desktop/src/code-agent/session-manager";
-import type { CodeAdapterStartOptions, CodeAgentAdapter } from "../../desktop/src/code-agent/adapter";
+import { CodeSessionManager, type CodeSessionManagerDeps } from "./engine/session-manager";
+import type { CodeAdapterStartOptions, CodeAgentAdapter } from "./engine/adapter";
 import type { CodeAgentCapabilities } from "./capabilities";
 import type { CodeEventMessage } from "./desktop";
 import type { GitFileStat } from "./git-changes";

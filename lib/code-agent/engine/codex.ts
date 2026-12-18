@@ -1,4 +1,4 @@
-import { app } from "electron";
+import os from "node:os";
 
 import type { CodeAgentCapabilities } from "@/lib/code-agent/capabilities";
 import { CodexClient } from "@/lib/code-agent/codex-protocol";
@@ -6,6 +6,7 @@ import { codexUsageOf } from "@/lib/code-agent/usage";
 import type { CodeEventInput } from "@/lib/code-agent/events";
 import type { CodeAgentAdapter } from "./adapter";
 import { findCodeCli } from "./detect";
+import { codeEngineHost } from "./host";
 import { startCodeProcess, type CodeProcess } from "./process";
 
 /**
@@ -31,7 +32,7 @@ async function launch(cwd: string, emit: (event: CodeEventInput) => void): Promi
   const client = new CodexClient({
     cwd,
     emit,
-    clientVersion: app.getVersion(),
+    clientVersion: codeEngineHost().version(),
     write: (line) => child?.writeLine(line),
   });
   child = await startCodeProcess({
@@ -63,7 +64,7 @@ async function readCapabilities(cwd: string): Promise<CodeAgentCapabilities> {
 }
 
 async function readUsage() {
-  const { client, stop } = await launch(app.getPath("home"), () => {});
+  const { client, stop } = await launch(os.homedir(), () => {});
   try {
     await client.initialize();
     return codexUsageOf(await client.rateLimits());

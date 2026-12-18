@@ -12,7 +12,7 @@ import {
   BillingLimits,
   UsageSection,
 } from "@/components/billing/usage-section";
-import { CodeCliUsageSection } from "@/components/billing/code-cli-usage";
+import { CodeCliUsageSection, CodeMachinesUsageSection } from "@/components/billing/code-cli-usage";
 import { PlanSection } from "@/components/billing/plan-section";
 import { StorageSection } from "@/components/billing/storage-section";
 import { UsageHistorySection } from "@/components/billing/usage-history-section";
@@ -108,6 +108,7 @@ export default function BillingPage() {
             </section>
 
             <CodeCliUsageSection />
+            <CodeMachinesUsageSection />
 
             <section>
               <UsageHistorySection />

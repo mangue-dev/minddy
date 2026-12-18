@@ -14,19 +14,24 @@ import {
   defaultCodeCli, writeCodeCliPreference, writeCodeModelPreference, writeCodePermissionPreference,
 } from "@/lib/code-agent/cli-preference";
 import { codeDefaultEffort, codeModelOf, restoreCodeChoice } from "@/lib/code-agent/model-options";
-import type { CodeStartFailure } from "@/lib/code-agent/desktop";
+import type { CodeCliStatus } from "@/lib/code-agent/desktop";
+import { canRunCodeProject, type CodeCommandFailure, type CodeDevice } from "@/lib/code-agent/remote";
 import type { CodeStartingMemory } from "@/lib/code-agent/composer-memory";
 import { codePendingMessage, seedCodeSession, type CodePendingMessage } from "@/lib/code-agent/pending-message";
 import type { CodeSession, CodeSessionOrigin } from "@/lib/code-agent/sessions";
 import { codeMessageFiles } from "@/lib/code-agent/send-files";
-import { startCodeSession } from "@/lib/code-agent/start-session";
+import { startCodeSession, startCodeSessionOn } from "@/lib/code-agent/start-session";
 import { useCodeCapabilities, useCodeClis, useCodePreferences, useCodeRepo } from "@/lib/code-agent/use-code-desktop";
+import { useCodeMachineChoice } from "@/lib/code-agent/use-code-machine-choice";
 import { useProjects } from "@/lib/projects-context";
 import type { Project, ResourceInput } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { CODE_COLUMN, CodeComposerBar, CodePendingThread, CodeProjectChip, useCodeAttachProps } from "./code-composer";
+import { CODE_COLUMN, CodeComposerBar, CodePendingThread, useCodeAttachProps } from "./code-composer";
 import { useShellComposerSlot } from "@/components/assistant/shell-composer-slot";
 import { useCodeComposerMemory, useKeptCodeDraft } from "./code-composer-memory";
+import { AddMachineWizard } from "./add-machine-wizard";
+import { useCodeMachineName } from "./code-machine";
+import { CodePlacePicker } from "./code-place-picker";
 import { CodeModelPicker } from "./code-model-picker";
 import { CODE_AGENTS_SETTINGS_HREF, CodeRepoMissing, CodeStartProblem } from "./code-start-problem";
 import { MentionLinksProvider } from "@/components/mention-links";
@@ -34,13 +39,21 @@ import { useNumoMentionables } from "@/lib/use-numo-mentionables";
 import { useComposerCommands } from "./use-composer-commands";
 
 export interface CodeStartProblemState {
-  reason: CodeStartFailure;
+  reason: CodeCommandFailure;
   message?: string;
 }
 
+/** What a machine elsewhere declared of its CLIs: only those ready are listed. */
+function declaredStatuses(device: CodeDevice): CodeCliStatus[] {
+  return device.clis.map((cli) => ({ cli, installed: true, version: null, signedIn: true }));
+}
+
 /**
- * Starts a code agent conversation (MIN-1132), in the desktop app only. It
- * lays out like the chat it becomes: `children` above (the conversations
+ * Starts a code agent conversation (MIN-1132) on a machine of the account,
+ * from any device (MIN-1212): this computer when it is the desktop app, or
+ * another machine online, picked under the composer, which starts it by a
+ * command. The model and options offered are those the chosen machine's CLI
+ * declares. It lays out like the chat it becomes: `children` above (the conversations
  * already there, or nothing), the composer at the bottom with the project on
  * the left and the agent on the right (the CLI last picked on this computer,
  * with the model and reasoning last used with it, or its default model at
@@ -101,8 +114,17 @@ export function CodeNewSession({
   const attachProps = useCodeAttachProps();
   const client = useQueryClient();
   const { projects: allProjects } = useProjects();
-  const { bridge, statuses } = useCodeClis();
-  const { repo, loaded: repoLoaded } = useCodeRepo(projectId);
+  const machine = useCodeMachineChoice(projectId);
+  const [adding, setAdding] = useState(false);
+  const { bridge, statuses: localStatuses } = useCodeClis();
+  const local = machine.local;
+  // Elsewhere, the machine's last report says what it has.
+  const remoteDevice = local ? null : machine.device;
+  const machineName = useCodeMachineName();
+  const statuses = local ? localStatuses : remoteDevice ? declaredStatuses(remoteDevice) : null;
+  const { repo, loaded: localRepoLoaded } = useCodeRepo(projectId);
+  const repoLoaded = local ? localRepoLoaded : true;
+  const repoReady = local ? repo !== null : remoteDevice !== null && canRunCodeProject(remoteDevice, projectId);
   const preferences = useCodePreferences();
   const [problem, setProblem] = useState<CodeStartProblemState | null>(initialProblem);
   // A failed start says nothing about the project picked after it.
@@ -149,7 +171,8 @@ export function CodeNewSession({
   // a conversation being started keeps the ones it was sent with.
   const cli = pending?.cli ?? (statuses ? defaultCodeCli(statuses, preferences.cli) : null);
   const selected = installed.find((status) => status.cli === cli) ?? null;
-  const capabilities = useCodeCapabilities(cli, projectId);
+  const ownCapabilities = useCodeCapabilities(local ? cli : null, projectId);
+  const capabilities = local ? ownCapabilities : cli ? remoteDevice?.capabilities[cli] ?? null : null;
   const commands = useComposerCommands(capabilities);
   // The model last used with this CLI here, while the CLI still offers it.
   const choice = pending?.choice ?? restoreCodeChoice(capabilities, cli ? preferences.models[cli] ?? null : null);
@@ -161,15 +184,15 @@ export function CodeNewSession({
   // The same "@" as Numo's composer: the CLI reads each mention's id (cli-message.ts).
   const mentions = useNumoMentionables(projectId);
 
-  if (!bridge) return null;
+  if (!machine.chosenId && !bridge) return null;
 
   const blocked = !cli ? null
-    : selected?.signedIn === false ? "signed_out" : repoLoaded && !repo ? "no_repo" : null;
-  const shownProblem: { reason: CodeStartFailure | "signed_out"; message?: string } | null =
+    : selected?.signedIn === false ? "signed_out" : repoLoaded && !repoReady ? "no_repo" : null;
+  const shownProblem: { reason: CodeCommandFailure | "signed_out"; message?: string } | null =
     blocked ? { reason: blocked } : problem;
   const starting = pending !== null;
-  // Without its folder, the project says so in the app's empty state, above what the view lists.
-  const repoMissing = !starting && shownProblem?.reason === "no_repo";
+  // Without its folder here, the project says so in the app's empty state, above what the view lists.
+  const repoMissing = local && !starting && shownProblem?.reason === "no_repo";
 
   const start = async (text: string, resources: ResourceInput[] = []) => {
     if (!cli || !text.trim() || starting) return;
@@ -181,7 +204,7 @@ export function CodeNewSession({
     };
     setPending({ ...sent, cli, choice: chosen, permissionMode });
     setProblem(null);
-    const result = await startCodeSession(bridge, {
+    const request = {
       projectId, origin, issueId, pullRequestId, branch, fromFork, cli,
       cliVersion: selected?.version ?? null,
       model: chosen.model,
@@ -190,7 +213,10 @@ export function CodeNewSession({
       permissionMode,
       message: sent.text,
       attachments: files,
-    });
+    };
+    const result = local && bridge ? await startCodeSession(bridge, request)
+      : machine.chosenId ? await startCodeSessionOn(machine.chosenId, request)
+      : { ok: false as const, reason: "device_offline" as const };
     if (result.ok) {
       setPending(null);
       seedCodeSession(client, result.session);
@@ -230,6 +256,10 @@ export function CodeNewSession({
             message={shownProblem.message}
             cli={cli}
             projectId={projectId}
+            remote={!local}
+            runner={remoteDevice?.kind === "runner"
+              ? { deviceId: remoteDevice.id, machineName: machineName(remoteDevice) }
+              : null}
             onFixed={() => setProblem(null)}
           />
         ) : null}
@@ -245,15 +275,26 @@ export function CodeNewSession({
           commands={commands}
           disabled={starting}
           sendDisabled={blocked !== null}
-          sendDisabledTooltip={blocked === "no_repo" ? t("repoMissing") : t("cliSignedOut", { cli: CODE_AGENT_CLI_LABELS[cli] })}
+          sendDisabledTooltip={blocked === "no_repo" ? (local ? t("repoMissing") : t("remoteRepoMissing"))
+            : t("cliSignedOut", { cli: CODE_AGENT_CLI_LABELS[cli] })}
           beam={starting}
         />
         <CodeComposerBar
           project={(
-            <CodeProjectChip
+            <CodePlacePicker
               project={project}
-              projects={starting ? undefined : projects}
-              onChange={starting ? undefined : onProjectChange}
+              projects={projects}
+              onProjectChange={onProjectChange}
+              machines={machine.machines}
+              chosenId={machine.chosenId}
+              localId={machine.localId}
+              local={local}
+              onMachineChange={(deviceId) => {
+                machine.choose(deviceId);
+                setProblem(null);
+              }}
+              onAddMachine={() => setAdding(true)}
+              disabled={starting}
             />
           )}
           agent={(
@@ -303,6 +344,7 @@ export function CodeNewSession({
         <div data-keyboard-dock className={cn(CODE_COLUMN, "flex shrink-0 flex-col gap-2 pb-4")}>
           {dock}
         </div>
+        {adding ? <AddMachineWizard open onOpenChange={setAdding} /> : null}
       </div>
     </MentionLinksProvider>
   );

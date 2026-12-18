@@ -63,10 +63,10 @@ describe("useMyCodeSessions", () => {
     expect(current).toMatchObject({ visible: true, listed: false });
   });
 
-  it("shows on the web while a computer of the account can run an agent, with nothing to start here", async () => {
+  it("starts on the web while a computer of the account can run an agent (MIN-1212)", async () => {
     h.machine = true;
     await mount();
-    expect(current).toMatchObject({ visible: true, canStart: false, machineAvailable: true });
+    expect(current).toMatchObject({ visible: true, canStart: true, view: { kind: "new" } });
   });
 
   it("opens on the latest conversation on the web", async () => {
@@ -113,10 +113,11 @@ describe("a conversation Build prepares (MIN-1206)", () => {
     });
   });
 
-  it("does nothing outside the desktop app", async () => {
+  it("prepares it on the web too, for a computer of the account online (MIN-1212)", async () => {
+    h.machine = true;
     await mount();
     await run(issueCodeDraft({ issueId: "i1", projectId: "p1", branch: "min-42" }, "Implement MIN-42."));
-    expect(current.view).toEqual({ kind: "new" });
+    expect(current.view).toMatchObject({ kind: "new", draft: { draft: { issueId: "i1", message: "Implement MIN-42." } } });
   });
 
   it("shows this account's agent already at work on it, the message in its composer", async () => {

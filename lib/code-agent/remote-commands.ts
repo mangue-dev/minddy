@@ -1,5 +1,5 @@
 import type { DesktopCodeBridge } from "@/lib/desktop/bridge";
-import { sendToCodeSession } from "./drive-session";
+import { sendToCodeSession, type CodeFileReader } from "./drive-session";
 import { queueCodeMessage } from "./message-queue";
 import type { CodeCommand, CodeCommandResult } from "./remote";
 import { codeActivity } from "./session-state";
@@ -12,6 +12,8 @@ import type { CodeSessionDetail } from "./sessions";
  * that it is addressed to this installation; this side drives the CLI as the
  * chat would, with the same queue and the same turn rules:
  *
+ * - a start (MIN-1212) starts the CLI of a conversation another device
+ *   created for this machine, in its worktree, and sends its first message;
  * - a message while no turn runs starts the CLI if needed and is sent;
  * - during a turn, it goes into the turn when the CLI takes that, waits for
  *   the end of the turn when asked to, and otherwise stops the turn and goes
@@ -25,6 +27,8 @@ export interface CodeCommandDeps {
   recorders: Pick<CodeSessionRecorders, "hold">;
   /** The session as the server holds it now. */
   read(sessionId: string): Promise<CodeSessionDetail>;
+  /** Reads a message's files; the page's own reader when omitted. */
+  readFiles?: CodeFileReader;
 }
 
 export async function runCodeCommand(command: CodeCommand, deps: CodeCommandDeps): Promise<CodeCommandResult> {
@@ -56,6 +60,15 @@ export async function runCodeCommand(command: CodeCommand, deps: CodeCommandDeps
     recorder.preview(choices);
     const attachments = command.attachments ?? [];
 
+    if (command.kind === "start") {
+      // A conversation another device created for this machine; a repeated start goes in as a message.
+      const outcome = await sendToCodeSession(deps.bridge, recorder, () => deps.read(session.id), {
+        text: command.text, attachments, choices,
+        workspace: { branch: command.branch ?? null, fromFork: command.fromFork === true },
+      }, deps.readFiles);
+      return outcome.ok ? { status: "done" } : { status: "failed", reason: outcome.reason };
+    }
+
     if (running && codeActivity(events).turnActive) {
       const capabilities = await deps.bridge.capabilities(session.cli, session.projectId).catch(() => null);
       if (command.afterTurn) {
@@ -71,7 +84,7 @@ export async function runCodeCommand(command: CodeCommand, deps: CodeCommandDeps
 
     const outcome = await sendToCodeSession(deps.bridge, recorder, () => deps.read(session.id), {
       text: command.text, attachments, choices,
-    });
+    }, deps.readFiles);
     return outcome.ok ? { status: "done" } : { status: "failed", reason: outcome.reason };
   } catch {
     return { status: "failed", reason: "failed" };

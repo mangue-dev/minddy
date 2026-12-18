@@ -9,12 +9,14 @@ import { endsCodeTurn, queueCodeMessage, takeQueuedCodeMessage } from "@/lib/cod
 import { codeSendAttachments } from "@/lib/code-agent/send-files";
 import { cleanUpCodeWorktrees, codeWorktreesQueryKey } from "@/lib/code-agent/use-code-worktrees";
 import { CodeSessionNotifier, type CodeNoticeText } from "@/lib/code-agent/session-notifications";
-import { CODE_DEVICE_HEARTBEAT_MS, type CodeCommand, type CodeHeartbeat } from "@/lib/code-agent/remote";
+import {
+  CODE_DEVICE_HEARTBEAT_MS, CODE_MACHINE_PLATFORMS, readCodeRepoFolders, type CodeHeartbeat, type CodeMachineCommand,
+} from "@/lib/code-agent/remote";
 import { runCodeCommand } from "@/lib/code-agent/remote-commands";
 import {
-  claimCodeCommandsApi, fetchWorkingCodeSessions, finishCodeCommandApi, forgetCodeDeviceApi, sendCodeHeartbeatApi,
+  claimCodeCommandsApi, fetchWorkingCodeSessions, finishCodeCommandApi, leaveCodeDeviceApi, sendCodeHeartbeatApi,
 } from "@/lib/code-sessions-api";
-import { getDesktopBridge, type DesktopCodeBridge } from "@/lib/desktop/bridge";
+import { desktopBridgePlatform, getDesktopBridge, type DesktopCodeBridge } from "@/lib/desktop/bridge";
 import { CODE_COMMANDS_KEY } from "@/lib/query-keys";
 import { codeRecordersFor, codeSessionQuery } from "@/lib/use-code-session";
 
@@ -29,12 +31,28 @@ const CLEANUP_EVERY_MS = 6 * 60 * 60_000;
 const CAPABILITIES_EVERY_MS = 30 * 60_000;
 /** The commands are claimed on each broadcast, and this often in case one was missed. */
 const COMMANDS_POLL_MS = 30_000;
+/** How much of each CLI's plan is used is read again this often, and sent with the heartbeat. */
+const USAGE_EVERY_MS = 10 * 60_000;
+
+/** What the shell says about itself: its platform and version, for the account's list of machines. */
+function shellIdentity(): Pick<CodeHeartbeat, "platform" | "version"> {
+  const desktop = getDesktopBridge();
+  if (!desktop) return {};
+  const platform = desktopBridgePlatform(desktop, navigator.platform);
+  const version = /^\d+\.\d+\.\d+/.test(desktop.version) ? desktop.version : undefined;
+  return {
+    ...(platform && (CODE_MACHINE_PLATFORMS as readonly string[]).includes(platform)
+      ? { platform: platform as NonNullable<CodeHeartbeat["platform"]> } : {}),
+    ...(version ? { version } : {}),
+  };
+}
 
 /**
  * Says that this computer is online while the app is open (MIN-1200): its
  * ready CLIs, and what they declare when that changed, so the account's other
- * devices can drive its conversations and show their model picker. Says it
- * left when the page goes away.
+ * devices can drive its conversations and show their model picker; its
+ * platform, version, plan usage and the projects whose folder is linked
+ * (MIN-1212). Says it left when the page goes away: it stays listed, offline.
  */
 function useCodeDevicePresence(bridge: DesktopCodeBridge, deviceId: string | null) {
   useEffect(() => {
@@ -43,11 +61,26 @@ function useCodeDevicePresence(bridge: DesktopCodeBridge, deviceId: string | nul
     let sentCapabilities: string | null = null;
     let readAt = 0;
     let readClis = "";
+    let usageAt = 0;
     const beat = async () => {
       try {
         const statuses = await bridge.clis();
         const clis = statuses.filter((status) => status.installed && status.signedIn !== false).map((status) => status.cli);
-        const heartbeat: CodeHeartbeat = { clis };
+        const heartbeat: CodeHeartbeat = { clis, ...shellIdentity(), clones: false };
+        const repoProjects = await bridge.repoProjects?.().catch(() => null);
+        if (repoProjects) {
+          heartbeat.repoProjects = repoProjects;
+          heartbeat.repoFolders = await readCodeRepoFolders((projectId) => bridge.repo(projectId), repoProjects);
+        }
+        if (bridge.usage && Date.now() - usageAt >= USAGE_EVERY_MS) {
+          usageAt = Date.now();
+          const usage: NonNullable<CodeHeartbeat["usage"]> = {};
+          for (const cli of clis) {
+            const read = await bridge.usage(cli).catch(() => null);
+            if (read) usage[cli] = read;
+          }
+          heartbeat.usage = usage;
+        }
         if (Date.now() - readAt >= CAPABILITIES_EVERY_MS || clis.join(",") !== readClis) {
           readAt = Date.now();
           readClis = clis.join(",");
@@ -73,7 +106,7 @@ function useCodeDevicePresence(bridge: DesktopCodeBridge, deviceId: string | nul
     };
     void beat();
     const timer = setInterval(() => void beat(), CODE_DEVICE_HEARTBEAT_MS);
-    const leave = () => forgetCodeDeviceApi(deviceId);
+    const leave = () => leaveCodeDeviceApi(deviceId);
     window.addEventListener("pagehide", leave);
     return () => {
       stopped = true;
@@ -126,14 +159,17 @@ export default function CodeSessionKeeper({ bridge, userId }: { bridge: DesktopC
   const commandQueue = useRef<Promise<void>>(Promise.resolve());
   const seenCommands = useRef(new Set<string>());
   useEffect(() => {
-    const claimed: CodeCommand[] = (inbox.data ?? []).filter((command) => !seenCommands.current.has(command.id));
+    const claimed: CodeMachineCommand[] = (inbox.data ?? []).filter((command) => !seenCommands.current.has(command.id));
     if (claimed.length === 0) return;
     for (const command of claimed) seenCommands.current.add(command.id);
     const recorders = codeRecordersFor(bridge);
     const read = (sessionId: string) => client.fetchQuery(codeSessionQuery(client, sessionId));
     commandQueue.current = commandQueue.current.then(async () => {
       for (const command of claimed) {
-        const result = await runCodeCommand(command, { bridge, recorders, read });
+        // The desktop app updates through its own updater, never on a command.
+        const result = command.kind === "update"
+          ? { status: "failed" as const, reason: "unsupported" as const }
+          : await runCodeCommand(command, { bridge, recorders, read });
         await finishCodeCommandApi(command.id, result).catch(() => {});
       }
     });

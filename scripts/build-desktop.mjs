@@ -66,8 +66,11 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * lists and runs each CLI's "/" commands (about 9 KB unminified for the four),
  * turns on the fast mode of the models that offer it, and reads how much of
  * the person's plan Claude Code and Codex have used (about 5 KB unminified).
+ * Raised again for MIN-1212: the shell lists a folder's subfolders for
+ * minddy's folder browser and links the repository chosen there, with the
+ * validators of both channels (about 5 KB unminified).
  */
-const MAX_BUNDLE_BYTES = 552_000;
+const MAX_BUNDLE_BYTES = 558_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 

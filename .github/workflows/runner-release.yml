@@ -1,0 +1,62 @@
+name: Runner npm release
+
+# Publishes `minddy-runner` (MIN-1212) to npm at the version of a public
+# release, from its tag, with npm provenance. npm authenticates this workflow
+# as the package's trusted publisher (OIDC): no npm token is stored.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Released version (without v prefix); its tag v<version> must exist"
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: runner-npm-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish minddy-runner ${{ inputs.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: public-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Validate the version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: '[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Invalid version."; exit 1; }'
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/v${{ inputs.version }}
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10.28.0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          check-latest: true
+          registry-url: https://registry.npmjs.org
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the runner
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          test "$(node -p 'require("./runner/package.json").version')" = "$VERSION"
+          node scripts/build-runner.mjs
+          node runner/dist/minddy-runner.mjs --version | grep -qx "$VERSION"
+
+      - name: Publish to npm with provenance
+        working-directory: runner
+        run: npm publish --provenance --access public

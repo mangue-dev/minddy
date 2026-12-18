@@ -67,6 +67,21 @@ describe("codeActivity", () => {
       { type: "user_message", text: "Again" }).map((event) => ({ ...event, seq: 10 }))]))).toBe("idle");
   });
 
+  it("waits for the turn of a message the CLI took, until it starts or fails (MIN-1212)", () => {
+    const [sent, started, finished] = session(
+      { type: "user_message", text: "Open Steam" },
+      { type: "turn_started", turnId: "t1" },
+      { type: "turn_finished", turnId: "t1", reason: "done" },
+    );
+    expect(codeActivity([sent])).toMatchObject({ awaitingTurn: true, turnActive: false });
+    expect(codeActivity([sent, started])).toMatchObject({ awaitingTurn: false, turnActive: true });
+    expect(codeActivity([sent, started, finished]).awaitingTurn).toBe(false);
+    // A message sent during a turn waits on nothing of its own.
+    expect(codeActivity([started, { ...sent, seq: 5 }]).awaitingTurn).toBe(false);
+    expect(codeActivity([sent, ...session({ type: "error", code: "spawn_failed", message: "No CLI" })
+      .map((event) => ({ ...event, seq: 1 }))]).awaitingTurn).toBe(false);
+  });
+
   it("ignores a sub-agent's turns and a failed resume", () => {
     const activity = codeActivity(session(
       { type: "error", code: "resume_failed", message: "No conversation found" },

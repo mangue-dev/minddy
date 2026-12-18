@@ -13,7 +13,7 @@ import {
 } from "@/lib/code-agent/cli-detection";
 import type { CodeCliStatus } from "@/lib/code-agent/desktop";
 import { findWindowsExecutable } from "@/lib/desktop/local-installer";
-import { runTool, toolEnvironment } from "../local-toolchain";
+import { runTool, toolEnvironment } from "./tools";
 
 /**
  * Which code agent CLIs this computer has (MIN-1132): the executable on the

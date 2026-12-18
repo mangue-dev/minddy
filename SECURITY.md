@@ -27,6 +27,19 @@ authorizing project or account operations. Important properties include:
 The UI password rules are defined in `lib/password-policy.ts`. The Supabase
 project remains the enforcement authority and must not use weaker settings.
 
+A code agent runner (a machine that runs the owner's coding agents without the
+desktop app) authenticates with a machine token, not a user session. Its owner
+pairs it with a single-use code that expires after 15 minutes; pairing attempts
+are rate limited per address. The server stores the code and the token as
+hashes only. The token is accepted on the runner's own routes only, for its
+owner's sessions on that machine, and removing the machine from Account
+settings revokes it at once. On the machine, the token file is readable by the
+owner's account only. From another device, the owner can list the folder names
+of their own runner and link one to a project they can write to; the runner
+never lists files, and the paths and listings are sealed under the owner's key
+and deleted once read. [docs/desktop-electron.md](docs/desktop-electron.md#46-the-runner-on-another-machine-min-1212)
+describes the routes it reaches and the runner's own limits.
+
 ## Authorization and tenant isolation
 
 Most server writes use a service-role client after explicit authorization in

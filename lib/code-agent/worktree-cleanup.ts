@@ -1,4 +1,4 @@
-import type { CodeWorktreeSummary } from "./desktop";
+import type { CodeWorktreeRemoval, CodeWorktreeRemoveInput, CodeWorktreeSummary } from "./desktop";
 
 /**
  * When minddy removes a worktree by itself (MIN-1132). Removing one keeps its
@@ -52,4 +52,42 @@ export function cleanupReason(worktree: CodeWorktreeSummary, work: CodeWorktreeW
   }
   if (work?.verdict !== "active" && !Number.isNaN(usedAt) && now - usedAt >= CODE_WORKTREE_IDLE_MS) return "idle";
   return null;
+}
+
+/** Asks the server where the work of these worktrees stands (the page and the runner each ask their own way). */
+export type CodeWorktreeWorkFetcher = (worktrees: readonly CodeWorktreeWorkQuery[]) => Promise<Record<string, CodeWorktreeWork>>;
+
+/** What the server knows of each worktree; nothing when it cannot be reached. */
+export async function codeWorktreeWorkOf(worktrees: readonly CodeWorktreeSummary[],
+  fetchWork: CodeWorktreeWorkFetcher): Promise<Record<string, CodeWorktreeWork>> {
+  try {
+    return await fetchWork(worktrees.slice(0, CODE_WORKTREE_WORK_MAX).map((worktree) => ({
+      id: worktree.id,
+      projectId: worktree.projectId,
+      issueId: worktree.issueId,
+      sessionIds: worktree.sessionIds.slice(-50),
+    })));
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Removes every worktree whose work is over; answers how many went. The
+ * desktop app's keeper and the runner (MIN-1212) run it every few hours.
+ */
+export async function removeFinishedCodeWorktrees(machine: {
+  worktrees(options?: { size?: boolean }): Promise<CodeWorktreeSummary[]>;
+  removeWorktrees(input: CodeWorktreeRemoveInput): Promise<CodeWorktreeRemoval[]>;
+}, fetchWork: CodeWorktreeWorkFetcher, now = Date.now()): Promise<number> {
+  const worktrees = await machine.worktrees({ size: false });
+  const candidates = worktrees.filter((worktree) => worktree.changes === 0 && !worktree.inUse);
+  if (candidates.length === 0) return 0;
+  const work = await codeWorktreeWorkOf(candidates, fetchWork);
+  const ids = candidates.filter((worktree) => cleanupReason(worktree, work[worktree.id], now) !== null)
+    .map((worktree) => worktree.id);
+  if (ids.length === 0) return 0;
+  // The machine checks again that each one is clean and unused before it goes.
+  const results = await machine.removeWorktrees({ ids, force: false, unusedOnly: true });
+  return results.filter((result) => result.status === "removed").length;
 }

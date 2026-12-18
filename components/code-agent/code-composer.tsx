@@ -1,24 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { ThinkingStep } from "@/components/agent/reasoning-block";
 import { Conversation, ConversationContent } from "@/components/ai-elements/conversation";
 import { ChatMessage } from "@/components/assistant/chat-message";
 import { WorkAccordion } from "@/components/assistant/work-accordion";
 import { WorkEvents } from "@/components/assistant/work-events";
 import { ProjectOrb } from "@/components/project-orb";
-import { SearchSelect } from "@/components/search-select";
-import { Button } from "@/components/ui/button";
 import type { AssistantMessage } from "@/lib/assistant-types";
 import { MAX_ATTACHMENT_UPLOAD_MB } from "@/lib/attachment-upload-limits";
 import { CODE_ATTACHMENTS_MAX } from "@/lib/code-agent/images";
 import type { CodePendingMessage } from "@/lib/code-agent/pending-message";
-import { isProjectSwitchShortcut } from "@/lib/keyboard/project-switch-shortcut";
 import { projectOrbSeed } from "@/lib/project-orb-colors";
-import { isVisibleOverlay } from "@/lib/visible-overlays";
 import type { Project } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { CODE_COMPOSER_PILL_CLASS } from "./code-model-picker";
@@ -87,88 +81,15 @@ export function CodeComposerBar({ project, agent }: { project: ReactNode; agent:
 }
 
 /**
- * The project a code conversation works in. A choice is offered only before
- * the conversation starts and among several projects; after that it says
- * where the agent works.
+ * The project a conversation works in, by name: what someone who does not own
+ * the conversation's computer sees under its composer.
  */
-export function CodeProjectChip({ project, projects, onChange }: {
-  project: Project | null | undefined;
-  /** The projects a new conversation can start in; omitted once it started. */
-  projects?: readonly Project[];
-  onChange?: (projectId: string) => void;
-}) {
+export function CodeProjectChip({ project }: { project: Project | null | undefined }) {
   if (!project) return null;
-  const orb = (shown: Project) =>
-    <ProjectOrb seed={projectOrbSeed(shown)} iconUrl={shown.icon_url} className="size-4 shrink-0" />;
-
-  if (!onChange || !projects || projects.length < 2) {
-    return (
-      <span className={cn(CODE_COMPOSER_PILL_CLASS, "inline-flex items-center hover:bg-transparent")}>
-        {orb(project)}
-        <span className="min-w-0 truncate">{project.name}</span>
-      </span>
-    );
-  }
-  return <ProjectPicker project={project} projects={projects} onChange={onChange} orb={orb} />;
-}
-
-/**
- * The project of a new conversation, which ⌘⇧P opens while it shows, as in
- * the creation dialogs (`lib/keyboard/project-switch-shortcut.ts`). Another
- * dialog above the assistant keeps the shortcut.
- */
-function ProjectPicker({ project, projects, onChange, orb }: {
-  project: Project;
-  projects: readonly Project[];
-  onChange: (projectId: string) => void;
-  orb: (shown: Project) => ReactNode;
-}) {
-  const t = useTranslations("CodeAgent");
-  const tCreation = useTranslations("Creation");
-  const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const button = trigger.current;
-      if (event.defaultPrevented || !isProjectSwitchShortcut(event) || !button || !isVisibleOverlay(button)) return;
-      const dialogs = document.querySelectorAll('[role="dialog"][data-state="open"]');
-      if ([...dialogs].some((dialog) => !dialog.contains(button) && isVisibleOverlay(dialog))) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      setOpen((wasOpen) => !wasOpen);
-    };
-    document.addEventListener("keydown", onKey, true);
-    return () => document.removeEventListener("keydown", onKey, true);
-  }, []);
-
   return (
-    <SearchSelect
-      open={open}
-      onOpenChange={setOpen}
-      value={project.id}
-      onChange={(next) => {
-        if (next) onChange(next);
-      }}
-      options={projects.map((option) => ({
-        value: option.id, label: option.name, keywords: [option.key], icon: orb(option),
-      }))}
-      searchPlaceholder={tCreation("searchProject")}
-      emptyText={tCreation("noProject")}
-      align="start"
-      trigger={
-        <Button
-          ref={trigger}
-          type="button"
-          variant="ghost"
-          aria-label={t("projectPickerAria", { project: project.name })}
-          className={CODE_COMPOSER_PILL_CLASS}
-        >
-          {orb(project)}
-          <span className="min-w-0 truncate">{project.name}</span>
-          <HugeiconsIcon icon={ArrowDown01Icon} className="size-3.5 shrink-0 text-muted-foreground" />
-        </Button>
-      }
-    />
+    <span className={cn(CODE_COMPOSER_PILL_CLASS, "inline-flex items-center hover:bg-transparent")}>
+      <ProjectOrb seed={projectOrbSeed(project)} iconUrl={project.icon_url} className="size-4 shrink-0" />
+      <span className="min-w-0 truncate">{project.name}</span>
+    </span>
   );
 }

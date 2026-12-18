@@ -1,20 +1,23 @@
 import type { CodeAgentCapabilities, CodeAgentCli } from "@/lib/code-agent/capabilities";
 import type {
-  CodeCliStatus, CodeLoginResult, CodeRepoChoice, CodeRepoState, CodeWorktreeRemoval, CodeWorktreeRemoveInput,
+  CodeCliStatus, CodeFolderAnswer, CodeLoginResult, CodeRepoChoice, CodeRepoState, CodeWorktreeRemoval, CodeWorktreeRemoveInput,
   CodeWorktreeSummary,
 } from "@/lib/code-agent/desktop";
 import type { CodeCliUsage } from "@/lib/code-agent/usage";
 import type { DesktopIpcHandlers } from "@/lib/desktop/ipc-main";
-import type { CodeSessionManager } from "./code-agent/session-manager";
+import type { CodeSessionManager } from "@/lib/code-agent/engine/session-manager";
 
 interface CodeDependencies {
   detect: (refresh: boolean) => Promise<CodeCliStatus[]>;
   deviceId: () => string;
   login: (cli: CodeAgentCli) => Promise<CodeLoginResult>;
   repoState: (projectId: string) => CodeRepoState | null;
+  repoProjects: () => string[];
   /** Shows the native folder dialog; resolves to the picked folder or null. */
   pickFolder: () => Promise<string | null>;
   linkRepo: (projectId: string, picked: string | null) => Promise<CodeRepoChoice>;
+  /** A folder's subfolders, names only; null is the home folder. */
+  listFolders: (path: string | null) => Promise<CodeFolderAnswer>;
   forgetRepo: (projectId: string) => void;
   sessions: Pick<CodeSessionManager,
     "capabilities" | "usage" | "start" | "send" | "interrupt" | "respond" | "live" | "attach" | "close">;
@@ -29,8 +32,11 @@ type CodeChannel =
   | "minddy:code:usage"
   | "minddy:code:login"
   | "minddy:code:repo:get"
+  | "minddy:code:repo:projects"
   | "minddy:code:repo:choose"
   | "minddy:code:repo:forget"
+  | "minddy:code:folders:list"
+  | "minddy:code:repo:link"
   | "minddy:code:start"
   | "minddy:code:send"
   | "minddy:code:interrupt"
@@ -42,9 +48,11 @@ type CodeChannel =
   | "minddy:code:worktrees:remove";
 
 /**
- * The code agent's channels (MIN-1132), for pages of the selected server. A
- * path never crosses them: the repository is picked in a native dialog, and
- * the binary, its arguments and the folder it runs in are decided here.
+ * The code agent's channels (MIN-1132), for pages of the selected server. The
+ * binary, its arguments and the folder it runs in are decided here. The only
+ * paths that cross them are folders of minddy's folder browser (MIN-1212):
+ * listed by their subfolders' names, never their files, and linked only as
+ * the top of the git repository holding them.
  */
 export function codeHandlers<E>(deps: CodeDependencies): Pick<DesktopIpcHandlers<E>, CodeChannel> {
   return {
@@ -72,8 +80,23 @@ export function codeHandlers<E>(deps: CodeDependencies): Pick<DesktopIpcHandlers
     },
     "minddy:code:login": (_event, cli) => deps.login(cli),
     "minddy:code:repo:get": (_event, projectId) => deps.repoState(projectId),
+    "minddy:code:repo:projects": () => {
+      try {
+        return deps.repoProjects();
+      } catch {
+        return [];
+      }
+    },
     "minddy:code:repo:choose": async (_event, projectId) => deps.linkRepo(projectId, await deps.pickFolder()),
     "minddy:code:repo:forget": (_event, projectId) => deps.forgetRepo(projectId),
+    "minddy:code:folders:list": async (_event, path): Promise<CodeFolderAnswer> => {
+      try {
+        return await deps.listFolders(path);
+      } catch {
+        return { status: "failed", reason: "failed" };
+      }
+    },
+    "minddy:code:repo:link": (_event, projectId, path) => deps.linkRepo(projectId, path),
     "minddy:code:start": (_event, input) => deps.sessions.start(input),
     "minddy:code:send": (_event, input) => deps.sessions.send(input),
     "minddy:code:interrupt": (_event, sessionId) => deps.sessions.interrupt(sessionId),

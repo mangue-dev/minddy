@@ -20,12 +20,20 @@ import { codeActivity, codeSessionPatch, codeSessionStatusOf, interruptedCodeTur
 /** Heartbeat while a turn runs; boards treat a session silent for 5 minutes as stopped. */
 export const CODE_HEARTBEAT_MS = 60_000;
 
-const SAVES_AT_ONCE = new Set<CodeEvent["type"]>(["turn_finished", "question", "approval", "session"]);
+// A turn's start too, so that another device shows the message and the work at once.
+const SAVES_AT_ONCE = new Set<CodeEvent["type"]>([
+  "user_message", "turn_started", "turn_finished", "question", "approval", "session",
+]);
 
 export interface CodeRecorderDeps {
   bridge: Pick<DesktopCodeBridge, "attach" | "onEvent">;
   append(sessionId: string, events: CodeEvent[]): Promise<unknown>;
   update(sessionId: string, change: UpdateCodeSessionInput): Promise<CodeSession>;
+  /**
+   * How often a running turn's events are saved. A runner, only ever watched
+   * from another device, saves more often than a desktop app.
+   */
+  persistIntervalMs?: number;
 }
 
 /** What the chat draws; a new object each time something changed. */
@@ -61,6 +69,7 @@ export class CodeSessionRecorder {
     this.saver = new CodeEventPersister({
       persistedSeq: lastCodeSeq(detail.events),
       append: (batch) => deps.append(detail.session.id, batch),
+      ...(deps.persistIntervalMs ? { intervalMs: deps.persistIntervalMs } : {}),
     });
   }
 
@@ -301,6 +310,11 @@ export class CodeSessionRecorders {
 
   flush(): void {
     for (const { recorder } of this.open.values()) void recorder.flush();
+  }
+
+  /** Saves what every recorder holds, for a runner that stops (MIN-1212). */
+  async flushAll(): Promise<void> {
+    await Promise.all([...this.open.values()].map(({ recorder }) => recorder.flush().catch(() => {})));
   }
 
   private create(detail: CodeSessionDetail): CodeSessionRecorder {

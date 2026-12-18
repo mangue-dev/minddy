@@ -367,7 +367,7 @@ mutating the collection prevents iteration from skipping entries.
 A successful type check does not prove lifecycle or runtime behavior. Add a
 focused regression for a behavior change and read a neighboring test before
 inventing a new fixture or mocking approach. Avoid tests that merely duplicate
-the implementation. Vitest discovers tests in `lib`, `components`, and `tools`,
+the implementation. Vitest discovers tests in `lib`, `components`, `tools` and `runner`,
 using Node by default; DOM suites opt into jsdom per file. Prefer observable
 outcomes and distinct boundary cases over exact CSS, logo, or source formatting
 assertions. Structural checks remain useful for security and cross-file contracts

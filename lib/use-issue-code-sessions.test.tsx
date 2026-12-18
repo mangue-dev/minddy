@@ -80,13 +80,13 @@ describe("useIssueCodeSessions", () => {
     expect(current).toMatchObject({ visible: true, canStart: false });
   });
 
-  it("shows the tab on the web while a computer of the account can run an agent, to say where to start", async () => {
+  it("starts from the web while a computer of the account can run an agent (MIN-1212)", async () => {
     h.bridge = null;
     h.machine = true;
     await mount();
-    expect(current).toMatchObject({ visible: true, canStart: false, machineAvailable: true });
+    expect(current).toMatchObject({ visible: true, canStart: true });
     await mount({ canWrite: false });
-    expect(current).toMatchObject({ visible: false, machineAvailable: false });
+    expect(current).toMatchObject({ visible: false, canStart: false });
   });
 
   it("offers nothing to start to a project reader", async () => {

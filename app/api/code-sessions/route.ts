@@ -3,6 +3,7 @@ import { getLocale } from "next-intl/server";
 
 import { createCodeSessionSchema, listCodeSessionsSchema } from "@/lib/code-agent/sessions";
 import { getAuthedUser } from "@/lib/server/api-auth";
+import { actsOnDevice, forbiddenForRunner, getCodeActor } from "@/lib/server/code-sessions/runner-auth";
 import { afterOrNow } from "@/lib/server/after-safe";
 import { codeSessionView, createCodeSession, listCodeSessions } from "@/lib/server/code-sessions/repository";
 import { titleCodeSession, writesOwnCodeTitle } from "@/lib/server/code-sessions/title";
@@ -11,23 +12,27 @@ import { titleCodeSession, writesOwnCodeTitle } from "@/lib/server/code-sessions
  * Code agent sessions (MIN-1132). GET lists an issue's sessions, with those of
  * its linked pull requests (`?issueId=`), the caller's own pull request and free
  * sessions (`?mine=1`), or the caller's own sessions stored as working on a
- * computer (`?workingOn=<device id>`). POST creates a session for the caller;
+ * computer (`?workingOn=<device id>`), which is all a runner may list, for its
+ * own machine (MIN-1212). POST creates a session for the caller;
  * its title is then written from its first message, after the response.
  */
 
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
-  const auth = await getAuthedUser(request);
-  if (!auth.ok) return auth.response;
+  const result = await getCodeActor(request);
+  if (!result.ok) return result.response;
+  const { actor } = result;
 
   const params = request.nextUrl.searchParams;
+  const workingOn = params.get("workingOn");
+  if (actor.kind === "runner" && (!workingOn || !actsOnDevice(actor, workingOn))) return forbiddenForRunner();
   const parsed = listCodeSessionsSchema.safeParse(params.get("mine") === "1" ? { mine: true }
     : params.has("workingOn") ? { workingOn: params.get("workingOn") }
     : { issueId: params.get("issueId") ?? undefined });
   if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
 
-  const sessions = await listCodeSessions(auth.user.id, parsed.data);
+  const sessions = await listCodeSessions(actor.userId, parsed.data);
   return NextResponse.json({ sessions });
 }
 

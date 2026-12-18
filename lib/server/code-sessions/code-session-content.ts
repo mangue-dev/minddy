@@ -21,13 +21,16 @@ export const CODE_SESSION_CONTENT_FIELDS = ["title", "branch", "native_session_i
 export type CodeSessionContentField = (typeof CODE_SESSION_CONTENT_FIELDS)[number];
 
 type CodeSessionTable = "code_sessions" | "code_session_events" | "code_session_commands";
+type CodeMachineTable = "code_devices" | "code_runner_pairings" | "code_machine_requests";
+type Scope = { kind: "project" | "user"; id: string };
 
 const PREFIX = "mdyw1";
 const ENCODED = /^mdyw1:([1-9][0-9]*):([A-Za-z0-9_-]+)$/;
 
-function binding(table: CodeSessionTable, column: string, rowId: string, projectId: string) {
-  if (!rowId || !projectId) throw new Error("Code session identity is required");
-  return { scope: { kind: "project" as const, id: projectId }, table, column, rowId };
+function binding(table: CodeSessionTable | CodeMachineTable, column: string, rowId: string, scope: Scope | string) {
+  const resolved: Scope = typeof scope === "string" ? { kind: "project", id: scope } : scope;
+  if (!rowId || !resolved.id) throw new Error("Code session identity is required");
+  return { scope: resolved, table, column, rowId };
 }
 
 export function isEncryptedCodeSessionContent(value: unknown): value is string {
@@ -39,7 +42,7 @@ export function shouldSealCodeSessionContent(): boolean {
   return isContentEncryptionEnabled() || !!process.env.MINDDY_DATA_ROOT_KEY;
 }
 
-async function seal(table: CodeSessionTable, column: string, rowId: string, projectId: string,
+async function seal(table: CodeSessionTable | CodeMachineTable, column: string, rowId: string, projectId: Scope | string,
   value: string): Promise<string> {
   if (!value || isEncryptedCodeSessionContent(value)) throw new Error("Invalid code session content");
   const store = getEncryptedStore();
@@ -47,7 +50,7 @@ async function seal(table: CodeSessionTable, column: string, rowId: string, proj
   return `${PREFIX}:${store.versionOf(cipher)}:${Buffer.from(cipher).toString("base64url")}`;
 }
 
-async function open(table: CodeSessionTable, column: string, rowId: string, projectId: string,
+async function open(table: CodeSessionTable | CodeMachineTable, column: string, rowId: string, projectId: Scope | string,
   value: string | null, actorId: string | null): Promise<string | null> {
   if (!isEncryptedCodeSessionContent(value)) return value;
   const match = ENCODED.exec(value);
@@ -123,5 +126,60 @@ export async function encodeCodeCommandPayload(commandId: string, projectId: str
 export async function decodeCodeCommandPayload(commandId: string, projectId: string, stored: string,
   actorId: string | null): Promise<unknown> {
   const json = await open("code_session_commands", "payload", commandId, projectId, stored, actorId);
+  return JSON.parse(json ?? "null");
+}
+
+/**
+ * A machine's name (MIN-1212): what the person called it, sealed under their
+ * user key, since only its owner ever sees it. `rowId` is the machine's id on
+ * `code_devices`, the pairing's id on `code_runner_pairings`.
+ */
+export async function encodeCodeMachineName(table: CodeMachineTable, rowId: string, userId: string,
+  name: string | null, sealed = shouldSealCodeSessionContent()): Promise<string | null> {
+  if (!name || !sealed) return name;
+  return seal(table, "name", rowId, { kind: "user", id: userId }, name);
+}
+
+export async function decodeCodeMachineName(table: CodeMachineTable, rowId: string, userId: string,
+  stored: string | null, actorId: string | null): Promise<string | null> {
+  return open(table, "name", rowId, { kind: "user", id: userId }, stored, actorId);
+}
+
+/**
+ * The names of a machine's repository folders (MIN-1212), by project id:
+ * sealed under its owner's user key, like the machine's name.
+ */
+export async function encodeCodeRepoFolders(deviceId: string, userId: string, folders: Record<string, string>,
+  sealed = shouldSealCodeSessionContent()): Promise<string> {
+  const json = JSON.stringify(folders);
+  return sealed ? seal("code_devices", "repo_folders", deviceId, { kind: "user", id: userId }, json) : json;
+}
+
+export async function decodeCodeRepoFolders(deviceId: string, userId: string, stored: string | null,
+  actorId: string | null): Promise<Record<string, string>> {
+  if (!stored) return {};
+  const json = await open("code_devices", "repo_folders", deviceId, { kind: "user", id: userId }, stored, actorId);
+  const parsed: unknown = JSON.parse(json ?? "null");
+  const folders: Record<string, string> = {};
+  if (parsed && typeof parsed === "object") {
+    for (const [projectId, name] of Object.entries(parsed)) if (typeof name === "string") folders[projectId] = name;
+  }
+  return folders;
+}
+
+/**
+ * What a request to a runner asks and what the runner answers (MIN-1212): a
+ * folder of the machine and its subfolders. Sealed under the owner's user
+ * key, the only one who asks or reads them.
+ */
+export async function encodeCodeMachineRequestValue(column: "payload" | "result", requestId: string, userId: string,
+  value: unknown, sealed = shouldSealCodeSessionContent()): Promise<string> {
+  const json = JSON.stringify(value);
+  return sealed ? seal("code_machine_requests", column, requestId, { kind: "user", id: userId }, json) : json;
+}
+
+export async function decodeCodeMachineRequestValue(column: "payload" | "result", requestId: string, userId: string,
+  stored: string, actorId: string | null): Promise<unknown> {
+  const json = await open("code_machine_requests", column, requestId, { kind: "user", id: userId }, stored, actorId);
   return JSON.parse(json ?? "null");
 }

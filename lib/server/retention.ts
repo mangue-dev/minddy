@@ -159,6 +159,11 @@ export const RETENTION_DAYS = {
    * expired within a minute, kept a day so their sender can read the outcome.
    */
   codeSessionCommands: 1,
+  /**
+   * Folder requests to a runner (MIN-1212): read and deleted by their sender
+   * within a minute, kept a day when the sender left before the answer.
+   */
+  codeMachineRequests: 1,
   /** Desktop installations silent this long: the app was removed, or the account left that computer. */
   silentCodeDevices: 30,
 } as const;
@@ -376,9 +381,22 @@ async function purgeCodeSessionCommands(service: Service, now: Date) {
   );
 }
 
+async function purgeCodeMachineRequests(service: Service, now: Date) {
+  return counted(
+    await service.from("code_machine_requests").delete({ count: "exact" })
+      .lt("created_at", cutoff(RETENTION_DAYS.codeMachineRequests, now))
+  );
+}
+
+/**
+ * A desktop installation silent for a month is forgotten. A runner stays
+ * listed until its owner removes it (MIN-1212): it holds a machine token, and
+ * removing it is what revokes the token.
+ */
 async function purgeSilentCodeDevices(service: Service, now: Date) {
   return counted(
     await service.from("code_devices").delete({ count: "exact" })
+      .eq("kind", "desktop")
       .lt("seen_at", cutoff(RETENTION_DAYS.silentCodeDevices, now))
   );
 }
@@ -510,6 +528,7 @@ export async function runRetentionSweep(now: Date = new Date()): Promise<Retenti
     await step("trash", () => purgeTrash(service, now)),
     await step("archived_code_sessions", () => purgeArchivedCodeSessions(service, now)),
     await step("code_session_commands", () => purgeCodeSessionCommands(service, now)),
+    await step("code_machine_requests", () => purgeCodeMachineRequests(service, now)),
     await step("silent_code_devices", () => purgeSilentCodeDevices(service, now)),
     await step("numo_journal_entries", () => purgeJournalEntries(service, {
       closedBefore: cutoff(RETENTION_DAYS.closedJournalEntries, now),

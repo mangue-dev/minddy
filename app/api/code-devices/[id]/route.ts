@@ -1,14 +1,22 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
-import { CODE_HEARTBEAT_MAX_CHARS, codeHeartbeatSchema } from "@/lib/code-agent/remote-schemas";
+import { latestRunnerVersion } from "@/lib/code-agent/runner-version";
+import { CODE_HEARTBEAT_MAX_CHARS, codeHeartbeatSchema, codeMachinePatchSchema } from "@/lib/code-agent/remote-schemas";
 import { getAuthedUser } from "@/lib/server/api-auth";
-import { forgetCodeDevice, heartbeatCodeDevice } from "@/lib/server/code-sessions/remote";
+import { heartbeatCodeDevice, removeCodeDevice, updateCodeDevice } from "@/lib/server/code-sessions/remote";
+import { actsOnDevice, forbiddenForRunner, getCodeActor } from "@/lib/server/code-sessions/runner-auth";
 
 /**
- * One desktop installation of the caller (MIN-1200), by its device id. PUT is
- * its heartbeat while the app is open: the CLIs it has ready and, when they
- * changed, what they declare. DELETE says the app closed.
+ * One machine of the caller (MIN-1200, MIN-1212), by its device id.
+ *
+ * - PUT is its heartbeat while it runs: the CLIs it has ready and, when they
+ *   changed, what they declare, its version, usage and ready repositories.
+ *   A desktop app sends it with the window's session, a runner with its
+ *   machine token, for its own machine only.
+ * - PATCH renames it or changes its icon (its owner, from a page).
+ * - DELETE removes it and revokes a runner's tokens: its owner from a page,
+ *   or the runner itself when it signs out.
  */
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -18,10 +26,11 @@ export const runtime = "nodejs";
 const deviceId = z.uuid();
 
 export async function PUT(request: NextRequest, { params }: RouteContext) {
-  const auth = await getAuthedUser(request);
-  if (!auth.ok) return auth.response;
+  const result = await getCodeActor(request);
+  if (!result.ok) return result.response;
   const id = deviceId.safeParse((await params).id);
   if (!id.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
+  if (!actsOnDevice(result.actor, id.data)) return forbiddenForRunner();
 
   const text = await request.text().catch(() => "");
   if (text.length > CODE_HEARTBEAT_MAX_CHARS) return NextResponse.json({ error: "too_large" }, { status: 413 });
@@ -34,16 +43,35 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   const parsed = codeHeartbeatSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
 
-  await heartbeatCodeDevice(auth.user.id, id.data.toLowerCase(), parsed.data);
-  return NextResponse.json({ ok: true });
+  await heartbeatCodeDevice(result.actor.userId, id.data.toLowerCase(), parsed.data,
+    result.actor.kind === "runner" ? "runner" : "desktop");
+  // The runner learns from it whether a newer version is out.
+  return NextResponse.json({ ok: true, latest: latestRunnerVersion() });
 }
 
-export async function DELETE(request: NextRequest, { params }: RouteContext) {
+export async function PATCH(request: NextRequest, { params }: RouteContext) {
   const auth = await getAuthedUser(request);
   if (!auth.ok) return auth.response;
   const id = deviceId.safeParse((await params).id);
   if (!id.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
 
-  await forgetCodeDevice(auth.user.id, id.data.toLowerCase());
+  const parsed = codeMachinePatchSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
+
+  const device = await updateCodeDevice(auth.user.id, id.data.toLowerCase(), parsed.data);
+  if (!device) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  return NextResponse.json({ device });
+}
+
+export async function DELETE(request: NextRequest, { params }: RouteContext) {
+  const result = await getCodeActor(request);
+  if (!result.ok) return result.response;
+  const id = deviceId.safeParse((await params).id);
+  if (!id.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
+  if (!actsOnDevice(result.actor, id.data)) return forbiddenForRunner();
+
+  if (!(await removeCodeDevice(result.actor.userId, id.data.toLowerCase()))) {
+    return NextResponse.json({ error: "not_found" }, { status: 404 });
+  }
   return NextResponse.json({ ok: true });
 }

@@ -202,6 +202,13 @@ jobs:
       - name: Desktop bundle
         run: node scripts/build-desktop.mjs
 
+      # The runner bundles the same engine for machines without the desktop
+      # app (MIN-1212): its build resolves every import and keeps its size in check.
+      - name: Runner bundle
+        run: |
+          node scripts/build-runner.mjs
+          node runner/dist/minddy-runner.mjs --version
+
       # The pages bundled in the mobile app resolve their imports the same way.
       # `cap sync` then regenerates the committed Swift package manifest: a
       # difference means a plugin was added without committing the result.

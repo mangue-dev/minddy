@@ -71,6 +71,8 @@ export interface CodeActivity {
   openApprovals: CodeOpenApproval[];
   /** The last turn ended in an error, or the CLI reported one outside a turn. */
   failed: boolean;
+  /** The last message sent has no turn yet: the CLI took it and is about to answer. */
+  awaitingTurn: boolean;
 }
 
 /**
@@ -80,6 +82,7 @@ export interface CodeActivity {
 export function codeActivity(events: readonly CodeEvent[]): CodeActivity {
   let turnActive = false;
   let failed = false;
+  let awaitingTurn = false;
   const questions = new Map<string, CodeOpenQuestion>();
   const approvals = new Map<string, CodeOpenApproval>();
 
@@ -87,23 +90,29 @@ export function codeActivity(events: readonly CodeEvent[]): CodeActivity {
     switch (event.type) {
       case "user_message":
         failed = false;
+        if (!event.parent && !turnActive) awaitingTurn = true;
         break;
       case "turn_started":
         if (!event.parent) {
           turnActive = true;
           failed = false;
+          awaitingTurn = false;
         }
         break;
       case "turn_finished":
         if (event.parent) break;
         turnActive = false;
+        awaitingTurn = false;
         failed = event.reason === "error";
         questions.clear();
         approvals.clear();
         break;
       case "error":
         // The conversation goes on: in a new session, or without minddy's tools.
-        if (event.code !== "resume_failed" && event.code !== "mcp_unavailable" && !turnActive) failed = true;
+        if (event.code !== "resume_failed" && event.code !== "mcp_unavailable" && !turnActive) {
+          failed = true;
+          awaitingTurn = false;
+        }
         break;
       case "question":
         questions.set(event.requestId, { requestId: event.requestId, questions: event.questions });
@@ -127,6 +136,7 @@ export function codeActivity(events: readonly CodeEvent[]): CodeActivity {
     openQuestion: [...questions.values()].at(-1) ?? null,
     openApprovals: [...approvals.values()],
     failed,
+    awaitingTurn,
   };
 }
 

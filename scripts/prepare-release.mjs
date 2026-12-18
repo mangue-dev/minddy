@@ -16,8 +16,9 @@ if (execFileSync("git", ["tag", "--list", `v${version}`], { cwd: root, encoding:
   throw new Error(`tag v${version} already exists`);
 }
 
-// The desktop and iOS apps carry the web's version (MIN-907).
-const manifests = ["package.json", "package-lock.json", "desktop/package.json", "desktop/package-lock.json", "mobile/package.json", "mobile/package-lock.json", "server.json"];
+// The desktop and iOS apps carry the web's version (MIN-907), and so does the
+// runner (MIN-1212): an instance offers its own version to its runners.
+const manifests = ["package.json", "package-lock.json", "desktop/package.json", "desktop/package-lock.json", "mobile/package.json", "mobile/package-lock.json", "runner/package.json", "server.json"];
 const updates = await Promise.all(manifests.map(async (relative) => {
   const file = path.join(root, relative);
   const json = JSON.parse(await readFile(file, "utf8"));

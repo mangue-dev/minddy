@@ -108,20 +108,21 @@ import { registerServerChoiceScheme, serveServerChoicePage, serverChoiceHandlers
 import { navigationHandlers } from "./navigation-handlers";
 import { localHandlers } from "./local-handlers";
 import { codeHandlers } from "./code-handlers";
-import { CodeSessionManager } from "./code-agent/session-manager";
-import { detectCodeClis } from "./code-agent/detect";
-import { openCodeCliLogin } from "./code-agent/login";
+import { CodeSessionManager } from "@/lib/code-agent/engine/session-manager";
+import { detectCodeClis } from "@/lib/code-agent/engine/detect";
+import { openCodeCliLogin } from "@/lib/code-agent/engine/login";
 import {
   codeDeviceId, codeRepoPath, codeRepoProjects, codeRepoState, codeWorktreeStore, forgetCodeRepo, linkCodeRepo,
-} from "./code-agent/repo-store";
-import { CodeWorktrees } from "./code-agent/worktree";
-import { CodeMcpAccess } from "./code-agent/mcp-session";
-import { hasLiveCodeProcesses, stopAllCodeProcesses } from "./code-agent/process";
-import { currentBranch, runGit, snapshotTree, treeDiff, uncommittedFiles } from "./code-agent/git-state";
-import { claudeAdapter } from "./code-agent/claude";
-import { codexAdapter } from "./code-agent/codex";
-import { opencodeAdapter } from "./code-agent/opencode";
-import { codeFilesStore } from "./code-agent/files";
+} from "@/lib/code-agent/engine/repo-store";
+import { CodeWorktrees } from "@/lib/code-agent/engine/worktree";
+import { CodeFolderNotFoundError, listCodeFolder } from "@/lib/code-agent/engine/folders";
+import { CodeMcpAccess } from "@/lib/code-agent/engine/mcp-session";
+import { hasLiveCodeProcesses, stopAllCodeProcesses } from "@/lib/code-agent/engine/process";
+import { currentBranch, runGit, snapshotTree, treeDiff, uncommittedFiles } from "@/lib/code-agent/engine/git-state";
+import { claudeAdapter } from "@/lib/code-agent/engine/claude";
+import { codexAdapter } from "@/lib/code-agent/engine/codex";
+import { opencodeAdapter } from "@/lib/code-agent/engine/opencode";
+import { codeFilesStore } from "@/lib/code-agent/engine/files";
 import { codeImagePreview } from "./code-agent/image-preview";
 import { updateHandlers } from "./update-handlers";
 import { notificationHandlers, pushHandlers } from "./notification-handlers";
@@ -1315,6 +1316,8 @@ function registerIpc(): void {
         deviceId: () => codeDeviceId(app.getPath("userData")),
         login: openCodeCliLogin,
         repoState: (projectId) => codeRepoState(app.getPath("userData"), projectId),
+        repoProjects: () => codeRepoProjects(app.getPath("userData")).filter((projectId) =>
+          codeRepoPath(app.getPath("userData"), projectId) !== null),
         pickFolder: async () => {
           const window = mainWindowOrNull();
           const options = { properties: ["openDirectory" as const] };
@@ -1322,6 +1325,13 @@ function registerIpc(): void {
           return selection.canceled ? null : selection.filePaths[0] ?? null;
         },
         linkRepo: (projectId, picked) => linkCodeRepo(app.getPath("userData"), projectId, picked),
+        listFolders: async (path) => {
+          try {
+            return { status: "done", listing: await listCodeFolder(path, { home: os.homedir() }) };
+          } catch (error) {
+            return { status: "failed", reason: error instanceof CodeFolderNotFoundError ? "not_found" : "failed" };
+          }
+        },
         forgetRepo: (projectId) => forgetCodeRepo(app.getPath("userData"), projectId),
         sessions: codeSessions,
         worktrees: (size) => codeWorktrees.list({ size, inUse: (cwd) => codeSessions.inUse(cwd) }),

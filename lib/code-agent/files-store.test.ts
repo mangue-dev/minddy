@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { codeFilesStore, safeCodeFileName } from "../../desktop/src/code-agent/files";
+import { codeFilesStore, safeCodeFileName } from "./engine/files";
 
 const SESSION = "aaaaaaaa-0000-4000-8000-000000000001";
 const roots: string[] = [];

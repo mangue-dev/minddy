@@ -27,7 +27,8 @@ import { toast } from "sonner";
 import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
 import { buildKindIcon, useBuildDestinationLabels, type BuildKind } from "@/components/agent/build-actions";
 import { pullRequestCodeDraft } from "@/lib/code-agent/code-draft";
-import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
+import { chooseCodeMachine, useCodeAgentMachines } from "@/lib/code-agent/use-code-machine-choice";
+import { CodeMachineGlyph, useCodeMachineName } from "@/components/code-agent/code-machine";
 import { issueIdentifier } from "@/lib/issue-constants";
 import { projectCapabilities } from "@/lib/project-roles";
 import { ProjectRolesContext } from "@/lib/projects-context-store";
@@ -128,7 +129,10 @@ export function usePrContextActions({
   const tIssue = useTranslations("IssueUI");
   const tCommon = useTranslations("Common");
   const { open: openAssistant, openIntent } = useAssistantPanelActions();
-  const codeBridge = useCodeBridge();
+  // Any computer of the person's online runs the agent (MIN-1212).
+  const codeMachines = useCodeAgentMachines();
+  const machineName = useCodeMachineName();
+  const tMachines = useTranslations("CodeMachines");
   const projectRoles = useContext(ProjectRolesContext);
   const numoAvailable = useNumoAvailable();
   // The row whose menu is open, and when it opened: only reads answered
@@ -292,7 +296,7 @@ export function usePrContextActions({
         // code agent on the branch, a connected app or the clipboard, offers
         // the fix while something fails, a review, and custom instructions.
         const project = pr.project;
-        const canCode = !!codeBridge && !!project
+        const canCode = codeMachines.available && !!project
           && projectCapabilities(projectRoles?.get(project.id)?.role ?? "member").canWrite;
         const linked = project ? linkedIssues(pr).find((issue) => issue.project_id === project.id) : undefined;
         const readIssue = linked ?? linkedIssues(pr)[0];
@@ -319,14 +323,27 @@ export function usePrContextActions({
             () => toast.error(kind === "fix" ? t("unresolvedPromptCopyFailed") : tCommon("copyFailed")),
           );
         };
-        const destinations: (AgentTarget | null | "agent")[] = [
-          ...(codeTarget ? ["agent" as const] : []), ...promptDelivery.targets, null,
+        // The agent once per computer online, or once when none is listed yet.
+        const agents: { deviceId?: string }[] = !codeTarget ? []
+          : codeMachines.machines.length === 0 ? [{}] : codeMachines.machines.map((machine) => ({ deviceId: machine.id }));
+        const destinations: (AgentTarget | null | { deviceId?: string })[] = [
+          ...agents, ...promptDelivery.targets, null,
         ];
         destinations.forEach((destination, index) => {
-          const id = destination === "agent" ? "agent" : destination ?? "copy";
-          const entry = destination === "agent"
-            ? { label: tDelivery("launchAgent"), icon: icon(CodeSimpleIcon) }
-            : destinationLabel(destination);
+          const agentAt = destination !== null && typeof destination === "object" ? destination : null;
+          const machine = agentAt?.deviceId
+            ? codeMachines.machines.find((candidate) => candidate.id === agentAt.deviceId) ?? null : null;
+          const id = agentAt ? (agentAt.deviceId ? `agent-${agentAt.deviceId}` : "agent")
+            : (destination as AgentTarget | null) ?? "copy";
+          const entry = !agentAt ? destinationLabel(destination as AgentTarget | null)
+            : machine ? {
+              label: tDelivery("launchAgentOn", {
+                machine: machine.id === codeMachines.localId
+                  ? tMachines("thisComputer", { name: machineName(machine) }) : machineName(machine),
+              }),
+              icon: <CodeMachineGlyph device={machine} />,
+            }
+              : { label: tDelivery("launchAgent"), icon: icon(CodeSimpleIcon) };
           actions.push({
             id: `pr-build-${id}`,
             ...entry,
@@ -336,17 +353,18 @@ export function usePrContextActions({
               label: kindLabel(kind),
               icon: buildKindIcon(kind),
               disabled: kind === "fix" && !ready,
-              transfersFocus: destination === "agent" || kind === "custom",
+              transfersFocus: agentAt !== null || kind === "custom",
               onSelect: () => {
-                if (destination === "agent") {
+                if (agentAt) {
                   // Custom at the agent: an empty composer takes the instructions.
                   if (codeTarget) {
+                    if (agentAt.deviceId) chooseCodeMachine(codeTarget.projectId, agentAt.deviceId);
                     openAssistant({ codeDraft: pullRequestCodeDraft(codeTarget, kind === "custom" ? "" : promptFor(kind)) });
                   }
                 } else if (kind === "custom") {
-                  setCustom({ context, source, target: destination, label: entry.label });
+                  setCustom({ context, source, target: destination as AgentTarget | null, label: entry.label });
                 } else {
-                  deliverTo(kind, destination);
+                  deliverTo(kind, destination as AgentTarget | null);
                 }
               },
             })),
@@ -381,7 +399,7 @@ export function usePrContextActions({
       return actions;
     },
     [acting, menu, onMerge, openIntent, openAssistant, numoAvailable, pullRequests, settled, promptDelivery,
-      announcePrompt, destinationLabel, codeBridge, projectRoles, t, tDelivery, tIssue, tCommon],
+      announcePrompt, destinationLabel, codeMachines, machineName, tMachines, projectRoles, t, tDelivery, tIssue, tCommon],
   );
 
   const customDialog = custom ? (

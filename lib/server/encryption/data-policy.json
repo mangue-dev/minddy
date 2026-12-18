@@ -5039,18 +5039,31 @@
       "kind": "user",
       "column": "user_id"
     },
-    "encrypted": [],
+    "encrypted": [
+      "name",
+      "repo_folders"
+    ],
     "clear": {
+      "bounded_metadata": [
+        "icon",
+        "kind",
+        "platform",
+        "version"
+      ],
       "operational_configuration": [
         "capabilities",
-        "clis"
+        "clis",
+        "clones",
+        "usage"
       ],
       "routing_identity": [
         "id",
+        "repo_projects",
         "user_id"
       ],
       "timestamp": [
         "created_at",
+        "offline_at",
         "seen_at"
       ]
     }
@@ -5076,6 +5089,84 @@
         "device_id",
         "id",
         "session_id",
+        "user_id"
+      ],
+      "timestamp": [
+        "created_at",
+        "finished_at",
+        "taken_at"
+      ]
+    }
+  },
+  "code_runner_pairings": {
+    "scope": {
+      "kind": "user",
+      "column": "user_id"
+    },
+    "encrypted": [
+      "name"
+    ],
+    "clear": {
+      "bounded_metadata": [
+        "icon"
+      ],
+      "one_way_authentication": [
+        "code_hash"
+      ],
+      "routing_identity": [
+        "device_id",
+        "id",
+        "user_id"
+      ],
+      "timestamp": [
+        "consumed_at",
+        "created_at",
+        "expires_at"
+      ]
+    }
+  },
+  "code_runner_credentials": {
+    "scope": {
+      "kind": "user",
+      "column": "user_id"
+    },
+    "encrypted": [],
+    "clear": {
+      "one_way_authentication": [
+        "token_hash"
+      ],
+      "routing_identity": [
+        "device_id",
+        "id",
+        "user_id"
+      ],
+      "timestamp": [
+        "created_at",
+        "last_used_at",
+        "revoked_at"
+      ]
+    }
+  },
+  "code_machine_requests": {
+    "scope": {
+      "kind": "user",
+      "column": "user_id"
+    },
+    "encrypted": [
+      "payload",
+      "result"
+    ],
+    "clear": {
+      "bounded_metadata": [
+        "reason",
+        "status"
+      ],
+      "operational_configuration": [
+        "kind"
+      ],
+      "routing_identity": [
+        "device_id",
+        "id",
         "user_id"
       ],
       "timestamp": [

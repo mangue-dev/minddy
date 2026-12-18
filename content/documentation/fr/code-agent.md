@@ -15,8 +15,8 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 1,
-  "sourceRevision": 1,
+  "revision": 2,
+  "sourceRevision": 2,
   "owner": "@mangue-dev",
   "updatedAt": "2026-12-18",
   "compatibility": {
@@ -47,14 +47,24 @@
       "lib/settings-sections.ts",
       "lib/code-agent/worktree-cleanup.ts",
       "lib/code-agent/remote.ts",
-      "desktop/src/code-agent/worktree.ts",
+      "lib/code-agent/engine/worktree.ts",
+      "components/settings/account-code-machines-section.tsx",
+      "components/code-agent/add-machine-wizard.tsx",
+      "components/code-agent/code-place-picker.tsx",
+      "components/code-agent/code-folder-browser.tsx",
+      "lib/code-agent/engine/folders.ts",
+      "lib/code-agent/runner-install.ts",
+      "lib/code-agent/runner-scripts.ts",
+      "runner/src/main.ts",
+      "runner/src/repos.ts",
+      "runner/src/service.ts",
       "docs/desktop-electron.md"
     ]
   },
   "review": {
-    "revision": 1,
-    "fact": "agent:claude-code (MIN-1132: written from the code agent's components, settings and desktop runtime listed in compatibility.evidence and from docs/desktop-electron.md; quoted labels checked against messages/en.json; covered by tests and earlier walkthroughs with a simulated desktop bridge, no walkthrough with a real CLI for this article; no figure yet)",
-    "language": "agent:claude-code (fr translated from en revision 1, labels taken from messages/fr.json; agent review, not human acceptance)",
+    "revision": 2,
+    "fact": "agent:claude-code (MIN-1212: #code-agent-runner added for the runner on another computer (pairing wizard, service at start or sign-in, clones in ~/minddy, repo add, Computers list, update and removal), the computer menu under the message field and per computer in Agent, conversations started from the web or phone, the other computers' usage and the clone and busy failures; checked against components/settings/account-code-machines-section.tsx, components/code-agent/add-machine-wizard.tsx, components/code-agent/code-place-picker.tsx, components/code-agent/code-folder-browser.tsx, components/code-agent/code-new-session.tsx, components/agent/build-actions.tsx, lib/code-agent/runner-scripts.ts, runner/src/ and messages/en.json; covered by unit tests and the runner bundle run unpaired on macOS; no walkthrough with a paired runner yet; no figure); agent:claude-code (MIN-1132: written from the code agent's components, settings and desktop runtime listed in compatibility.evidence and from docs/desktop-electron.md; quoted labels checked against messages/en.json; covered by tests and earlier walkthroughs with a simulated desktop bridge, no walkthrough with a real CLI for this article; no figure yet)",
+    "language": "agent:claude-code (fr MIN-1212 runner passages translated from en revision 2, labels taken from messages/fr.json, formal register; agent review, not human acceptance); agent:claude-code (fr translated from en revision 1, labels taken from messages/fr.json; agent review, not human acceptance)",
     "date": "2026-12-18"
   },
   "related": [
@@ -65,29 +75,45 @@
   "aliases": [],
   "tags": [
     "Lancer un agent de code depuis l’application de bureau",
-    "Suivre ou poursuivre une conversation de code"
+    "Suivre ou poursuivre une conversation de code",
+    "Faire tourner l’agent sur un autre ordinateur"
   ],
   "figures": [],
   "requiredFigures": []
 }
 ---
 
-L’application de bureau minddy peut lancer l’agent de code installé sur votre ordinateur, Claude Code, Codex ou OpenCode, et afficher son travail sous forme de conversation. L’agent s’exécute comme dans un terminal, avec votre propre compte, vos réglages et votre abonnement ; minddy affiche ce qu’il fait, lui transmet vos messages et vos réponses, et garde la conversation avec le ticket ou la pull request qu’elle concerne. Pour confier plutôt le travail à un agent hors de minddy, consultez [Travail de code et pull requests](/docs/code-work#external-coding-agents).
+L’application de bureau minddy peut lancer l’agent de code installé sur votre ordinateur, Claude Code, Codex ou OpenCode, et afficher son travail sous forme de conversation. L’agent s’exécute comme dans un terminal, avec votre propre compte, vos réglages et votre abonnement ; minddy affiche ce qu’il fait, lui transmet vos messages et vos réponses, et garde la conversation avec le ticket ou la pull request qu’elle concerne. L’agent peut aussi tourner sur un autre ordinateur que vous lui réservez, comme un Mac mini, un serveur ou un PC, sans l’application de bureau : consultez [Faire tourner l’agent sur un autre ordinateur](#code-agent-runner). Pour confier plutôt le travail à un agent hors de minddy, consultez [Travail de code et pull requests](/docs/code-work#external-coding-agents).
 
 ## Configurer l’agent sur votre ordinateur {#code-agent-setup}
 
 Il vous faut l’application de bureau minddy et au moins l’un de Claude Code, Codex ou OpenCode installé sur le même ordinateur.
 
 1. Ouvrez **Paramètres du compte → Code**. Sous **Agents de code**, chaque CLI indique sa version et si vous y êtes connecté. Cliquez sur **Se connecter** à côté d’un CLI qui ne l’est pas : sa propre connexion s’ouvre dans un terminal. Terminez-la, puis cliquez sur **Vérifier à nouveau**. minddy ne voit jamais vos identifiants. Pour OpenCode, **Ajouter un fournisseur** ouvre le terminal pour ajouter un fournisseur de modèles ; ses modèles apparaissent ensuite dans le sélecteur de modèle.
-2. Ouvrez **Paramètres du projet → Général** dans le projet. Sous **Cet ordinateur**, cliquez sur **Choisir un dossier** à côté de **Dossier du dépôt** et choisissez le dossier où le dépôt du projet est cloné. Ce dossier doit se trouver dans un dépôt git. Son emplacement reste sur cet ordinateur et n’est jamais envoyé à minddy ; chaque membre choisit le sien. **Oublier** retire ce lien.
+2. Ouvrez **Paramètres du projet → Général** dans le projet. Sous **Cet ordinateur**, cliquez sur **Choisir un dossier** à côté de **Dossier du dépôt** et ouvrez le dossier où le dépôt du projet est cloné, puis cliquez sur **Utiliser ce dossier**. Ce dossier doit se trouver dans un dépôt git. Son emplacement reste sur cet ordinateur et n’est jamais envoyé à minddy ; chaque membre choisit le sien. **Oublier** retire ce lien.
 
 Chaque conversation reçoit les outils MCP de minddy sans aucune configuration, pour que l’agent puisse lire et mettre à jour le ticket. Ils apparaissent dans **Paramètres du compte → MCP → Applications connectées**, un par ordinateur et par CLI, où vous pouvez les révoquer. Si l’agent ne parvient pas à joindre minddy, la conversation l’indique et l’agent travaille sans ces outils.
 
+## Faire tourner l’agent sur un autre ordinateur {#code-agent-runner}
+
+Le runner minddy fait tourner l’agent sur un ordinateur sans l’application de bureau, sous macOS, Linux ou Windows. Il s’exécute comme un service de votre compte utilisateur sur cet ordinateur, avec les CLI connectées là-bas, et démarre avec l’ordinateur. Il lui faut git, et Node.js 24 ou plus récent, que sa commande d’installation télécharge sous macOS et Linux s’il manque. Sous Windows, installez d’abord Node.js.
+
+1. Ouvrez **Paramètres du compte → Code → Ordinateurs** et cliquez sur **Ajouter un ordinateur**.
+2. Donnez un nom et une icône à l’ordinateur.
+3. Choisissez son **Système**, copiez la commande et exécutez-la dans un terminal sur cet ordinateur, ou par SSH. Sous Windows, exécutez-la dans PowerShell, sans droits d’administrateur. Avec **Méthode d’installation** sur **Prompt pour un agent**, vous collez plutôt un prompt dans un agent de code qui tourne déjà là-bas. La commande contient un code d’appairage, valable une fois pendant 15 minutes ; **Régénérer**, à côté de sa limite de validité, en crée un autre.
+4. La fenêtre passe à la suite dès que l’ordinateur se signale. Connectez-vous à au moins une CLI sur cet ordinateur avec la commande affichée ; la liste se met à jour d’elle-même.
+
+Sous Linux et Windows, le runner démarre avec l’ordinateur, avant toute ouverture de session. Sous Windows, l’installation demande une fois l’autorisation d’un administrateur ; sans elle, le runner démarre à l’ouverture de session de votre compte, et `minddy-runner service install` lancé dans un PowerShell ouvert en administrateur le fait démarrer avec Windows. Sur un Mac, il démarre à l’ouverture de session de votre compte : sur un Mac qui lui est réservé, activez l’ouverture de session automatique. Avec FileVault, l’ouverture de session automatique n’est pas disponible : le Mac demande le mot de passe du disque au démarrage, puis ouvre la session de votre compte et lance le runner.
+
+Le runner clone le dépôt d’un projet la première fois qu’une conversation en a besoin, dans le dossier `minddy` de votre dossier personnel, avec l’accès au dépôt de cet ordinateur : une clé SSH, la CLI GitHub ou GitLab, ou un gestionnaire d’identifiants. Pour utiliser un clone déjà présent sur cet ordinateur, exécutez-y `minddy-runner repo add` suivi de son dossier. Vous pouvez aussi choisir le dossier depuis n’importe lequel de vos appareils : voir [Démarrer une conversation](#start-code-conversation). minddy affiche les noms des dossiers de cet ordinateur, jamais ses fichiers.
+
+**Ordinateurs** liste les applications de bureau auxquelles vous vous êtes connecté et les ordinateurs que vous avez ajoutés, avec un point vert sur ceux qui sont en ligne. **Mise à jour disponible** s’affiche quand le runner d’un ordinateur est plus ancien que minddy : **Mettre à jour** installe la nouvelle version dès qu’aucune conversation n’y tourne. Le menu d’un ordinateur permet de le renommer, de changer son icône ou de le retirer. Retirer un ordinateur que vous avez ajouté met fin tout de suite à son accès à votre compte ; ses conversations restent lisibles.
+
 ## Démarrer une conversation {#start-code-conversation}
 
-- **Sur un ticket** : cliquez sur **Agent** en haut à droite du panneau du ticket, choisissez **Lancer l'agent**, puis le type de travail. L’assistant s’ouvre dans son mode **Code**, le prompt écrit dans le champ de message : relisez-le, puis envoyez-le. Si votre agent travaille déjà sur ce ticket, c’est sa conversation qui s’ouvre.
+- **Sur un ticket** : cliquez sur **Agent** en haut à droite du panneau du ticket, choisissez **Lancer l'agent sur** l’un de vos ordinateurs en ligne, puis le type de travail. L’assistant s’ouvre dans son mode **Code**, le prompt écrit dans le champ de message : relisez-le, puis envoyez-le. Si votre agent travaille déjà sur ce ticket, c’est sa conversation qui s’ouvre.
 - **Sur une pull request** : cliquez sur **Lancer un agent** en haut d’une pull request ouverte. Le premier message demande à l’agent de lire la pull request et d’en rendre compte avant de modifier quoi que ce soit. Une pull request issue d’un fork ne peut pas être récupérée localement et affiche un message.
-- **Depuis l’assistant** : ouvrez l’assistant, sélectionnez **Code**, puis écrivez un message. Le projet s’affiche à gauche sous le champ de message, l’agent à droite.
+- **Depuis l’assistant** : ouvrez l’assistant, sélectionnez **Code**, puis écrivez un message. À gauche sous le champ de message, un bouton affiche l’icône du projet et l’ordinateur ; l’agent est à droite. Ce bouton ouvre l’**Ordinateur**, le **Projet** et le **Dossier** de son dépôt sur cet ordinateur. Les ordinateurs listés sont les vôtres, celui-ci en premier, puis **Ajouter un ordinateur** ; un ordinateur hors ligne ne peut pas être choisi ; les modèles et permissions proposés sont ceux de la CLI de l’ordinateur choisi. **Dossier** affiche le nom du dossier du dépôt sur cet ordinateur. Sur celui-ci et sur un ordinateur que vous avez ajouté, **Choisir un dossier** ouvre ses dossiers : ouvrez le dossier du dépôt, puis cliquez sur **Utiliser ce dossier**. Sur un autre ordinateur doté de l’application de bureau, choisissez le dossier sur cet ordinateur.
 
 Sous le champ de message, le bouton de l’agent ouvre ses réglages : **Modèle et raisonnement**, le **Harnais** (Claude Code, Codex ou OpenCode) et les **Autorisations**. **Demander avant** demande votre accord pour tout ce qui dépasse la lecture, **Auto** exécute les actions courantes et demande pour les actions risquées, et **Accès complet** exécute tout sans demander. Tant que vous n’en choisissez aucun, l’agent applique vos propres réglages. **Mode rapide** apparaît pour les modèles qui le proposent. Vous pouvez changer le modèle, le raisonnement et les autorisations en cours de conversation ; ils s’appliquent à partir du message suivant. Le harnais ne change plus une fois la conversation commencée. Vos choix sont repris pour la conversation suivante, sur cet ordinateur et sur ceux où vous vous connectez.
 
@@ -115,18 +141,22 @@ Quand vous êtes prêt, demandez à l’agent de créer un commit, de pousser et
 
 Chaque membre du projet peut lire une conversation en direct, avec la personne qui l’a lancée et l’agent, le modèle et les autorisations qu’elle utilise. Les conversations d’un ticket, et celles de ses pull requests, se trouvent dans l’onglet **Code** du panneau du ticket. Sur un board, une carte affiche l’avatar de chaque membre dont l’agent travaille dessus, et son infobulle indique si cet agent travaille ou attend une réponse. Seule la personne qui a lancé une conversation peut y écrire ; les autres voient une ligne qui le précise.
 
-Une conversation s’exécute sur l’ordinateur qui l’a lancée. Tant que l’application de bureau est ouverte sur cet ordinateur, vous pouvez la poursuivre depuis le web ou votre téléphone : envoyer des messages, arrêter un tour et répondre aux demandes. Quand cet ordinateur est hors ligne, la conversation est en lecture seule ailleurs. Une nouvelle conversation ne se lance que dans l’application de bureau.
+Une conversation s’exécute sur l’ordinateur choisi à son lancement. Tant que cet ordinateur est en ligne, avec l’application de bureau ouverte ou le runner en marche, vous pouvez la poursuivre depuis le web ou votre téléphone : envoyer des messages, arrêter un tour et répondre aux demandes. Quand cet ordinateur est hors ligne, la conversation est en lecture seule ailleurs. Depuis le web ou votre téléphone, vous pouvez aussi lancer une conversation sur n’importe lequel de vos ordinateurs en ligne.
 
 ## Nettoyer les worktrees {#code-agent-worktree-cleanup}
 
 minddy supprime de lui-même un worktree une fois ses pull requests fusionnées ou fermées, son ticket fermé, ou après 30 jours sans utilisation. Il garde tout worktree qui contient des modifications non commitées ou dans lequel un agent travaille, et la branche reste toujours. **Paramètres du compte → Code → Worktrees** les liste avec l’espace qu’ils occupent sur le disque : **Nettoyer maintenant** lance le nettoyage tout de suite, et le bouton de suppression en retire un après confirmation. Le message suivant dans sa conversation recrée le worktree.
 
-**Usage & facturation** affiche, sous **Agents de code**, l’usage de l’offre que déclare chaque agent connecté, quand vous cliquez sur **Afficher l’usage des agents de code**. Le travail de l’agent est décompté de sa propre offre, pas du quota d’IA de minddy.
+**Usage & facturation** affiche, sous **Agents de code**, l’usage de l’offre que déclare chaque agent connecté, quand vous cliquez sur **Afficher l’usage des agents de code**, et sous **Agents de code sur vos autres ordinateurs**, ce que chacun de vos autres ordinateurs a déclaré en dernier. Le travail de l’agent est décompté de sa propre offre, pas du quota d’IA de minddy.
 
 ## Quand l’agent ne démarre pas {#code-agent-troubleshooting}
 
 - L’agent n’est pas installé ou vous n’y êtes pas connecté sur cet ordinateur : ouvrez **Paramètres du compte → Code**, installez-le ou connectez-vous, puis cliquez sur **Vérifier à nouveau**.
 - **Aucun dossier de dépôt pour ce projet sur cet ordinateur** : choisissez le dossier dans **Paramètres du projet → Général → Cet ordinateur**.
+- **Choisissez le dossier du dépôt de ce projet sur l’ordinateur qui fait tourner cette conversation.** : sur un ordinateur que vous avez ajouté, cliquez sur **Choisir un dossier** et ouvrez-y le dossier du dépôt. Sur un ordinateur doté de l’application de bureau, choisissez le dossier sur place.
 - **Impossible de préparer le worktree.** : le message de git suit. Vérifiez le dossier du dépôt, puis renvoyez le message.
 - La session précédente n’a pas pu être reprise : l’ancienne session de l’agent n’existe plus, la conversation continue donc dans une nouvelle, sans le contexte précédent.
 - L’agent ne propose plus le modèle de la conversation : choisissez-en un autre.
+- **L’ordinateur n’a pas pu cloner le dépôt de ce projet. Vérifiez son accès au dépôt.** : sur cet ordinateur, vérifiez que git peut cloner le dépôt avec sa clé SSH ou ses identifiants, ou exécutez `minddy-runner repo add` avec un clone existant.
+- **L’ordinateur est occupé. Réessayez dans un instant.** : le runner attend de se mettre à jour et ne lance aucune nouvelle conversation avant.
+- Un ordinateur que vous avez ajouté reste hors ligne : sur cet ordinateur, `minddy-runner status` affiche son appairage, les CLI qu’il trouve et si son service est installé.

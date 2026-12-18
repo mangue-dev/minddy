@@ -13,7 +13,6 @@ import type { CodeSession } from "./code-agent/sessions";
 import { useCodeBridge } from "./code-agent/use-code-desktop";
 import { useCodeMachines } from "./code-agent/use-code-machines";
 import { fetchIssueCodeSessions, fetchMyCodeSessions } from "./code-sessions-api";
-import { getDesktopBridge } from "./desktop/bridge";
 import { useProjects } from "./projects-context";
 import { MY_CODE_SESSIONS_KEY } from "./query-keys";
 import { capabilitiesForProject } from "./use-project-capabilities";
@@ -41,10 +40,10 @@ export type MyCodeView =
  * issue stay in that issue. A link also opens another member's conversation
  * here, without listing it.
  *
- * Starting one needs the desktop app and a project the viewer can write to.
- * Elsewhere the mode shows when there is something to read or a computer of
- * the viewer can run an agent (MIN-1200), and opens on the latest
- * conversation. The list itself lives in the header's conversations popover.
+ * Starting one needs a machine that can run it, this computer's app or any
+ * machine of the viewer's online (MIN-1212), and a project the viewer can
+ * write to. Otherwise the mode shows when there is something to read, and
+ * opens on the latest conversation. The list itself lives in the header's conversations popover.
  */
 export function useMyCodeSessions({ open }: { open: boolean }) {
   const bridge = useCodeBridge();
@@ -67,10 +66,11 @@ export function useMyCodeSessions({ open }: { open: boolean }) {
     () => allProjects.filter((project) => capabilitiesForProject(project, userId).canWrite),
     [allProjects, userId],
   );
-  const canStart = bridge !== null && projects.length > 0;
-  const machines = useCodeMachines({ enabled: open && bridge === null });
+  const machines = useCodeMachines({ enabled: open });
+  // This computer's app, or any machine of the account online with a CLI (MIN-1212).
+  const canStart = (bridge !== null || machines.available) && projects.length > 0;
 
-  const listed = bridge !== null || (sessions?.length ?? 0) > 0 || machines.available;
+  const listed = bridge !== null || machines.available || (sessions?.length ?? 0) > 0;
 
   // The mode opens on the composer, or on the latest conversation for someone who only reads.
   const latest = sessions?.[0]?.id;
@@ -91,8 +91,6 @@ export function useMyCodeSessions({ open }: { open: boolean }) {
    */
   const seeds = useRef(0);
   const openDraft = useCallback(async (draft: CodeDraft) => {
-    // Read here: the click that mounts the panel comes before `bridge` is set.
-    if (!getDesktopBridge()?.code) return;
     const seed = ++seeds.current;
     // Asked again from the record: its message, not what was left in the composer.
     composerMemory.drafts.delete(`new:${draft.key}`);
@@ -121,8 +119,6 @@ export function useMyCodeSessions({ open }: { open: boolean }) {
     projects,
     allProjects,
     canStart,
-    /** Outside the desktop app: a computer of the viewer can run an agent, so conversations can be driven from here. */
-    machineAvailable: bridge === null && machines.available,
     /** There is a list to go to; false for someone who only reads a linked conversation. */
     listed,
     visible: listed || chosen?.kind === "chat",

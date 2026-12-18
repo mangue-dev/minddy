@@ -96,3 +96,4 @@ opencode.json
 
 # Named local instances (pnpm self-host:local -- --instance <name>, MIN-858)
 /.minddy/
+/runner/dist

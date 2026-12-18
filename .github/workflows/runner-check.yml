@@ -1,0 +1,74 @@
+name: Runner on three systems
+
+# The runner (MIN-1212) runs on macOS, Linux and Windows, where paths, file
+# permissions and service tools differ. Its tests and its bundle run on each.
+on:
+  pull_request:
+    paths:
+      - runner/**
+      - lib/code-agent/**
+      - lib/desktop/bridge.ts
+      - app/runner/**
+      - scripts/build-runner.mjs
+      - .github/workflows/runner-check.yml
+  push:
+    branches: [main]
+    paths:
+      - runner/**
+      - lib/code-agent/**
+      - lib/desktop/bridge.ts
+      - app/runner/**
+      - scripts/build-runner.mjs
+      - .github/workflows/runner-check.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runner-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  runner:
+    name: Runner (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10.28.0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          check-latest: true
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Runner tests
+        run: pnpm exec vitest run runner lib/code-agent/runner-scripts.test.ts
+
+      # The bundle starts, finds its settings folder and the CLIs, unpaired.
+      - name: Runner bundle
+        run: |
+          node scripts/build-runner.mjs
+          node runner/dist/minddy-runner.mjs status
+
+      - name: Install script parses in Windows PowerShell
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          node --input-type=module -e "import { runnerInstallPowerShell } from './lib/code-agent/runner-scripts.ts'; process.stdout.write(runnerInstallPowerShell({ origin: 'https://minddy.example.com', version: '0.0.0' }))" > install.ps1
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path install.ps1), [ref]$null, [ref]$errors)
+          if ($errors) { $errors | ForEach-Object { Write-Error "$($_.Extent.StartLineNumber): $($_.Message)" }; exit 1 }

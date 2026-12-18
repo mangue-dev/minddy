@@ -43,6 +43,11 @@ vi.mock("./agent-api", async () => ({
   fetchAllPullRequestsApi: h.fetchList,
 }));
 vi.mock("./supabase", () => ({ getSupabase: () => ({}) }));
+// The computers that run code agents are read with react-query, which these tests do not mount (MIN-1212).
+vi.mock("@/lib/code-agent/use-code-machine-choice", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/code-agent/use-code-machine-choice")>()),
+  useCodeAgentMachines: () => ({ available: false, machines: [], localId: null }),
+}));
 vi.mock("./use-pull-request-queries", async () => {
   const actual = await vi.importActual<typeof import("./use-pull-request-queries")>("./use-pull-request-queries");
   return {
