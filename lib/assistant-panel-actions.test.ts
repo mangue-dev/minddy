@@ -12,9 +12,7 @@ import {
 } from "./assistant-panel-context";
 
 // With AI, as these suites assume (MIN-851).
-vi.mock("@/lib/code-agent/use-code-machines", () => ({
-  useCodeMachines: () => ({ devices: [], available: false, loaded: true, online: () => null }),
-}));
+vi.mock("@/lib/code-agent/use-code-projects", () => ({ useHasCodeProjects: () => false }));
 vi.mock("@/lib/use-ai-availability", async () =>
   (await import("@/test/ai-available-mock")).aiAvailableModule);
 vi.mock("next/navigation", () => ({ usePathname: () => "/all" }));

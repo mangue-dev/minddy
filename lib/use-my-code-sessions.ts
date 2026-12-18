@@ -10,12 +10,10 @@ import type { CodeDraft } from "./code-agent/code-draft";
 import { type CodePendingMessage, seedCodeSession } from "./code-agent/pending-message";
 import { workingCodeSession } from "./code-agent/quick-start";
 import type { CodeSession } from "./code-agent/sessions";
-import { useCodeBridge } from "./code-agent/use-code-desktop";
-import { useCodeMachines } from "./code-agent/use-code-machines";
+import { codeProjects } from "./code-agent/use-code-projects";
 import { fetchIssueCodeSessions, fetchMyCodeSessions } from "./code-sessions-api";
 import { useProjects } from "./projects-context";
 import { MY_CODE_SESSIONS_KEY } from "./query-keys";
-import { capabilitiesForProject } from "./use-project-capabilities";
 
 /** What the assistant's Code mode shows. */
 export type MyCodeView =
@@ -40,13 +38,13 @@ export type MyCodeView =
  * issue stay in that issue. A link also opens another member's conversation
  * here, without listing it.
  *
- * Starting one needs a machine that can run it, this computer's app or any
- * machine of the viewer's online (MIN-1212), and a project the viewer can
- * write to. Otherwise the mode shows when there is something to read, and
- * opens on the latest conversation. The list itself lives in the header's conversations popover.
+ * The mode shows for anyone with a project they can write to, whether or not
+ * a computer can run the agent now (MIN-1214): its composer then says that
+ * none is connected or online, and offers to add one. Without such a
+ * project, it shows when there is something to read, and opens on the
+ * latest conversation. The list itself lives in the header's conversations popover.
  */
 export function useMyCodeSessions({ open }: { open: boolean }) {
-  const bridge = useCodeBridge();
   const userId = useAuthOptional()?.user?.id ?? null;
   const client = useQueryClient();
   const { projects: allProjects } = useProjects();
@@ -62,15 +60,11 @@ export function useMyCodeSessions({ open }: { open: boolean }) {
     enabled: open && userId !== null,
   });
   const sessions = query.data;
-  const projects = useMemo(
-    () => allProjects.filter((project) => capabilitiesForProject(project, userId).canWrite),
-    [allProjects, userId],
-  );
-  const machines = useCodeMachines({ enabled: open });
-  // This computer's app, or any machine of the account online with a CLI (MIN-1212).
-  const canStart = (bridge !== null || machines.available) && projects.length > 0;
+  const projects = useMemo(() => codeProjects(allProjects, userId), [allProjects, userId]);
+  // The composer itself says when no computer can run the agent (MIN-1214).
+  const canStart = projects.length > 0;
 
-  const listed = bridge !== null || machines.available || (sessions?.length ?? 0) > 0;
+  const listed = canStart || (sessions?.length ?? 0) > 0;
 
   // The mode opens on the composer, or on the latest conversation for someone who only reads.
   const latest = sessions?.[0]?.id;
@@ -118,6 +112,7 @@ export function useMyCodeSessions({ open }: { open: boolean }) {
     /** The projects a conversation can start in. */
     projects,
     allProjects,
+    /** A new conversation can be written: there is a project to write to. */
     canStart,
     /** There is a list to go to; false for someone who only reads a linked conversation. */
     listed,
