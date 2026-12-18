@@ -37,7 +37,7 @@ describe("startCodeSession", () => {
     expect(result).toMatchObject({ ok: true, sessionId: "s1" });
     expect(api.create).toHaveBeenCalledWith(expect.objectContaining({ permissionMode: "acceptEdits" }));
     expect(desktop.send).toHaveBeenCalledWith({ sessionId: "s1", text: "Fix it", model: null, effort: null,
-      permissionMode: "acceptEdits" });
+      permissionMode: "acceptEdits", fast: false });
   });
 
   it("leaves the person's own CLI settings when no mode was picked", async () => {

@@ -14,6 +14,7 @@ import {
 import {
   CODE_APPROVAL_TOOL, CODE_SUBAGENT_TOOL, CODE_WORKFLOW_TOOL, isCodeCompactionCall,
 } from "@/lib/code-agent/to-assistant-messages";
+import { MetaList } from "@/components/ui/meta-list";
 import type { ToolCallItem } from "@/lib/tool-call-view";
 import { CodeImageStrip } from "./code-image-strip";
 import { CodeSubagent } from "./code-subagent";
@@ -56,7 +57,7 @@ function CompactionDetails({ facts }: { facts: CodeCompactionFacts }) {
   if (facts.tokensBefore !== null && facts.tokensAfter !== null) {
     parts.push(t("compactionTokens", { before: facts.tokensBefore, after: facts.tokensAfter }));
   }
-  return <span className="text-sm text-muted-foreground">{parts.join(" · ")}</span>;
+  return <MetaList items={parts} className="text-sm text-muted-foreground" />;
 }
 
 /** A finished compaction's facts, when it has any to unfold. */

@@ -127,6 +127,7 @@ function setup() {
       linkRepo: vi.fn(async () => ({ status: "chosen" as const, folderName: "minddy" })),
       forgetRepo: vi.fn(),
       capabilities: vi.fn(async () => null),
+      usage: vi.fn(async () => null),
       start: vi.fn(async () => ({ ok: false as const, reason: "unsupported" as const })),
       send: vi.fn(async () => true),
       interrupt: vi.fn(async () => true),

@@ -132,6 +132,7 @@ export function useCodeCliUsage({ live }: { live: boolean }): {
   return {
     available: reported.map((usage) => usage.cli),
     usages: preferences.shown ? reported.filter((usage) => !preferences.hidden.includes(usage.cli)) : [],
-    loading: preferences.shown && results.some((result) => result.isLoading),
+    // `isPending`, not `isLoading`: the latter is false while a persisted cache rehydrates.
+    loading: preferences.shown && readable !== null && results.some((result) => result.isPending),
   };
 }
