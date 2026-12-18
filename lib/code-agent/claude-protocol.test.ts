@@ -258,3 +258,26 @@ describe("ClaudeProtocol", () => {
     await expect(protocol.interrupt()).rejects.toThrow("Claude Code stopped.");
   });
 });
+
+describe("fast mode", () => {
+  it("starts in fast mode through a flag setting, and switches it before a turn that changes it", async () => {
+    expect(claudeArgs({ fast: true }).slice(-2)).toEqual(["--settings", JSON.stringify({ fastMode: true })]);
+    expect(claudeArgs({ fast: false })).not.toContain("--settings");
+
+    const cli = fakeCli({ initialize: INITIALIZE, get_settings: settings("claude-opus-5-5", null) });
+    await cli.protocol.initialize({ model: null, effort: null }, true);
+    await cli.protocol.send("one", { model: null, effort: null, fast: true });
+    await cli.protocol.send("two", { model: null, effort: null });
+    expect(cli.requests().map((request) => request.subtype)).toEqual(["initialize", "get_settings"]);
+
+    await cli.protocol.send("three", { model: null, effort: null, fast: false });
+    expect(cli.requests().slice(2)).toEqual([{ subtype: "apply_flag_settings", settings: { fastMode: false } }]);
+    expect(cli.written.at(-1)?.message.content).toBe("three");
+  });
+
+  it("reads the plan's usage with get_usage", async () => {
+    const cli = fakeCli({ get_usage: { rate_limits_available: true } });
+    await expect(cli.protocol.usage()).resolves.toEqual({ rate_limits_available: true });
+    expect(cli.requests()).toEqual([{ subtype: "get_usage" }]);
+  });
+});

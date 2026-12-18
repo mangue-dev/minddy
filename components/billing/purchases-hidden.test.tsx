@@ -41,7 +41,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mocks.replace, push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
+vi.mock("@tanstack/react-query", () => ({ useQueries: () => [], useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
 vi.mock("@/lib/use-billing-query", () => ({
   billingStatusQueryKey: ["billing", "status"],
   billingUsageQueryKey: ["billing", "usage"],

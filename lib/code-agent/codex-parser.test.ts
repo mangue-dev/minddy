@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { CodexTranslator, codexCapabilities } from "./codex-parser";
+import { CodexTranslator, codexCapabilities, codexFastTier } from "./codex-parser";
 import { codeEventSchema, type CodeEvent, type CodeEventInput } from "./events";
 import { currentCodeTodos } from "./todos";
 
@@ -270,5 +270,16 @@ describe("codex capabilities", () => {
     expect(capabilities.defaultModel).toBe("gpt-6-luna");
     expect(capabilities).toMatchObject({ interrupt: true, resume: true, approvals: true, subagents: true,
       questions: false, workflows: false });
+  });
+});
+
+describe("codexFastTier", () => {
+  it("finds the tier Codex names Fast, else its priority tier, and gives none to a model without tiers", () => {
+    expect(codexFastTier({ serviceTiers: [{ id: "flex", name: "Flex" }, { id: "priority", name: "Fast" }] })).toBe("priority");
+    expect(codexFastTier({ serviceTiers: [{ id: "priority", name: "Priority" }] })).toBe("priority");
+    expect(codexFastTier({ serviceTiers: [] })).toBeNull();
+    expect(codexFastTier({})).toBeNull();
+    expect(codexCapabilities([{ id: "gpt-6", model: "gpt-6", displayName: "GPT-6", isDefault: true,
+      serviceTiers: [{ id: "priority", name: "Fast" }] }]).models[0].fast).toBe(true);
   });
 });

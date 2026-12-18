@@ -704,8 +704,16 @@ export const CLAUDE_PERMISSION_MODES: CodeAgentPermissionMode[] = [
   { id: "acceptEdits", kind: "auto" },
 ];
 
+/**
+ * Fast mode the person can turn on: off with no reason, or off only because
+ * an SDK client must ask for it (`--settings {"fastMode":true}`). Any other
+ * reason (an organization's policy, a provider without it) leaves it off.
+ */
+const CLAUDE_FAST_OPT_IN_REASONS: ReadonlySet<unknown> = new Set([undefined, null, "sdk_opt_in_required"]);
+
 export function claudeCapabilities(initialize: unknown): CodeAgentCapabilities {
   const raw = record(initialize)?.models;
+  const fastAvailable = CLAUDE_FAST_OPT_IN_REASONS.has(record(initialize)?.fast_mode_disabled_reason);
   const models: CodeAgentModel[] = [];
   for (const item of Array.isArray(raw) ? raw : []) {
     const model = record(item);
@@ -715,7 +723,8 @@ export function claudeCapabilities(initialize: unknown): CodeAgentCapabilities {
       ? model.supportedEffortLevels.filter((level): level is string => typeof level === "string") : [];
     const resolvedId = str(model.resolvedModel);
     models.push({ id, label: str(model.displayName) || id, efforts,
-      ...(resolvedId && resolvedId !== id ? { resolvedId } : {}) });
+      ...(resolvedId && resolvedId !== id ? { resolvedId } : {}),
+      ...(fastAvailable && model.supportsFastMode === true ? { fast: true } : {}) });
   }
   return {
     models,

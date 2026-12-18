@@ -1,6 +1,9 @@
+import { homedir } from "node:os";
+
 import type { CodeAgentCapabilities } from "@/lib/code-agent/capabilities";
 import { ClaudeStreamParser } from "@/lib/code-agent/claude-parser";
 import { CLAUDE_ENV, ClaudeProtocol, claudeArgs } from "@/lib/code-agent/claude-protocol";
+import { claudeUsageOf, type CodeCliUsage } from "@/lib/code-agent/usage";
 import type { CodeAdapterEvent, CodeAgentAdapter } from "./adapter";
 import { findCodeCli } from "./detect";
 import { startCodeProcess, type CodeProcess } from "./process";
@@ -68,6 +71,20 @@ async function readCapabilities(cwd: string): Promise<CodeAgentCapabilities> {
   }
 }
 
+/** Without a session to ask, a short-lived CLI reads it: no message is sent, so nothing is used. */
+async function readUsage(): Promise<CodeCliUsage | null> {
+  const session = await launch(homedir(), claudeArgs({}), () => {});
+  void session.process.exited.then(() => session.protocol.close());
+  try {
+    await session.protocol.initialize();
+    return claudeUsageOf(await session.protocol.usage());
+  } catch (error) {
+    throw failure(session, error);
+  } finally {
+    await session.process.stop();
+  }
+}
+
 export const claudeAdapter: CodeAgentAdapter = {
   cli: "claude",
 
@@ -82,10 +99,12 @@ export const claudeAdapter: CodeAgentAdapter = {
     return value;
   },
 
+  usage: readUsage,
+
   async start(options) {
     const session = await launch(options.cwd,
-      claudeArgs({ resumeId: options.resumeId, model: options.model, effort: options.effort, filesDir: options.filesDir,
-        instructions: options.instructions }),
+      claudeArgs({ resumeId: options.resumeId, model: options.model, effort: options.effort, fast: options.fast,
+        filesDir: options.filesDir, instructions: options.instructions }),
       options.emit);
     let started = false;
     let closing = false;
@@ -98,7 +117,7 @@ export const claudeAdapter: CodeAgentAdapter = {
       options.ended();
     });
     try {
-      await session.protocol.initialize({ model: options.model, effort: options.effort });
+      await session.protocol.initialize({ model: options.model, effort: options.effort }, options.fast === true);
       if (options.mcp) await session.protocol.connectMinddy(options.mcp);
     } catch (error) {
       await session.process.stop();

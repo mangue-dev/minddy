@@ -27,7 +27,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => mocks.search,
 }));
 vi.mock("sonner", () => ({ toast: mocks.toast }));
-vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQueries: mocks.invalidateQueries }) }));
+vi.mock("@tanstack/react-query", () => ({ useQueries: () => [], useQueryClient: () => ({ invalidateQueries: mocks.invalidateQueries }) }));
 vi.mock("@/lib/use-billing-query", () => ({
   billingStatusQueryKey: ["billing", "status"],
   billingUsageQueryKey: ["billing", "usage"],

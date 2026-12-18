@@ -330,4 +330,29 @@ describe("codex protocol client", () => {
     stopped.client.closed(true);
     expect(stopped.events.at(-1)).toEqual({ type: "turn_finished", turnId: "turn-1", reason: "interrupted" });
   });
+
+  it("asks for the fast tier with the turn that turns fast mode on or off, and only then", async () => {
+    const models = { data: [{ id: "gpt-6", model: "gpt-6", isDefault: true, serviceTiers: [{ id: "priority", name: "Fast" }] },
+      { id: "gpt-6-mini", model: "gpt-6-mini", serviceTiers: [] }] };
+    const { client, sent, push } = await opened({ "model/list": models });
+    const turn = async (text: string, options: Parameters<CodexClient["send"]>[1]) => {
+      await client.send(text, options);
+      push({ method: "turn/completed", params: { threadId: "th-1", turn: { id: "turn-1", status: "completed" } } });
+    };
+    client.startFast(true);
+    await turn("one", { model: null, effort: null });
+    await turn("two", { model: null, effort: null });
+    await turn("three", { model: null, effort: null, fast: false });
+    // A model without a fast tier runs at the normal one.
+    await turn("four", { model: "gpt-6-mini", effort: null, fast: true });
+    expect(sent("turn/start").map((message) => (message.params as Json).serviceTier))
+      .toEqual(["priority", undefined, null, undefined]);
+    expect(sent("model/list")).toHaveLength(1);
+  });
+
+  it("reads the account's rate limits", async () => {
+    const { client, sent } = await opened({ "account/rateLimits/read": { rateLimits: { primary: { usedPercent: 7 } } } });
+    await expect(client.rateLimits()).resolves.toEqual({ rateLimits: { primary: { usedPercent: 7 } } });
+    expect(sent("account/rateLimits/read")).toHaveLength(1);
+  });
 });

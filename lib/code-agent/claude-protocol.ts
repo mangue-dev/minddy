@@ -25,6 +25,8 @@ type Json = Record<string, unknown>;
  */
 export function claudeArgs(options: {
   resumeId?: string | null; model?: string | null; effort?: string | null;
+  /** Starts in fast mode, which an SDK client must ask for in its settings. */
+  fast?: boolean;
   /** The folder of the files the person sends, readable without asking. */
   filesDir?: string | null;
   /** Added to the end of Claude Code's system prompt (agent-context.ts). */
@@ -37,6 +39,7 @@ export function claudeArgs(options: {
     ...(options.resumeId ? ["--resume", options.resumeId] : []),
     ...(options.model ? ["--model", options.model] : []),
     ...(options.effort ? ["--effort", options.effort] : []),
+    ...(options.fast ? ["--settings", JSON.stringify({ fastMode: true })] : []),
     ...(options.filesDir ? ["--add-dir", options.filesDir] : []),
     ...(options.instructions ? ["--append-system-prompt", options.instructions] : []),
   ];
@@ -85,6 +88,8 @@ export class ClaudeProtocol {
   private readonly permissions = new Map<string, PermissionRequest>();
   /** The model and effort last asked for; null is the CLI's default. */
   private requested: ClaudeTurnSettings = { model: null, effort: null };
+  /** Fast mode as last asked: at start (`claudeArgs`), then on a turn. */
+  private fast = false;
 
   constructor(private readonly options: ClaudeProtocolOptions) {}
 
@@ -112,16 +117,22 @@ export class ClaudeProtocol {
   }
 
   /** `initialize`, then the settings the CLI applied. Returns its capabilities. */
-  async initialize(requested: ClaudeTurnSettings = { model: null, effort: null }): Promise<{
+  async initialize(requested: ClaudeTurnSettings = { model: null, effort: null }, fast = false): Promise<{
     capabilities: CodeAgentCapabilities; version: string | null;
   }> {
     this.requested = requested;
+    this.fast = fast;
     const init = await this.request({ subtype: "initialize" });
     const version = label(init.claude_code_version);
     this.options.parser.setCliVersion(version);
     this.options.parser.setPermissionMode(label(init.current_permission_mode));
     await this.readSettings();
     return { capabilities: claudeCapabilities(init), version };
+  }
+
+  /** How much of the person's plan is used (`get_usage`): what Claude Code's own `/usage` shows. */
+  usage(): Promise<Json> {
+    return this.request({ subtype: "get_usage" });
   }
 
   /**
@@ -144,9 +155,14 @@ export class ClaudeProtocol {
    * A user turn, after switching model and effort when they differ from the
    * last turn's, and the permission mode when it differs from the CLI's.
    */
-  async send(text: string, settings: ClaudeTurnSettings & { permissionMode?: string | null },
+  async send(text: string, settings: ClaudeTurnSettings & { permissionMode?: string | null; fast?: boolean },
     files: readonly CodeCliFile[] = []): Promise<void> {
     if (settings.permissionMode) await this.applyPermissionMode(settings.permissionMode);
+    if (settings.fast !== undefined && settings.fast !== this.fast) {
+      this.fast = settings.fast;
+      // Session settings, as `--settings` gives them: the person's own file is left alone.
+      await this.request({ subtype: "apply_flag_settings", settings: { fastMode: settings.fast } }).catch(() => null);
+    }
     const modelChanged = settings.model !== this.requested.model;
     const effortChanged = settings.effort !== this.requested.effort;
     if (modelChanged || effortChanged) {

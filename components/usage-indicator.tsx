@@ -27,6 +27,7 @@ import {
   UsageBudgetSummary,
   UsageSegmentBreakdown,
 } from "@/components/billing/usage-budget";
+import { CodeCliUsagePopoverList } from "@/components/billing/code-cli-usage";
 
 const PLAN_LABEL_KEYS: Record<
   BillingPlanId,
@@ -130,6 +131,7 @@ export function UsageIndicator({
       >
         <MobileSheetScrollArea>
           <UsageBreakdownBody compact touch={mobile} />
+          <CodeCliUsagePopoverList open={open} />
         </MobileSheetScrollArea>
         <UsageFooter onNavigate={() => handleOpenChange(false)} />
       </ResponsivePopoverContent>

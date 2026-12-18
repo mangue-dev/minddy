@@ -17,6 +17,10 @@ describe("code agent IPC inputs", () => {
     });
     expect(parseCodeStartInput({ sessionId: SESSION, projectId: PROJECT, cli: "codex", nextSeq: 3 }))
       .toMatchObject({ model: null, effort: null, resumeId: null });
+    expect(parseCodeStartInput({ sessionId: SESSION, projectId: PROJECT, cli: "claude", nextSeq: 0, fast: true }))
+      .toMatchObject({ fast: true });
+    expect(parseCodeStartInput({ sessionId: SESSION, projectId: PROJECT, cli: "claude", nextSeq: 0, fast: "yes" }))
+      .not.toHaveProperty("fast");
     expect(parseCodeStartInput({ sessionId: SESSION, projectId: PROJECT, cli: "cursor", nextSeq: 0 })).toBeNull();
     expect(parseCodeStartInput({ sessionId: "../etc", projectId: PROJECT, cli: "claude", nextSeq: 0 })).toBeNull();
     expect(parseCodeStartInput({ sessionId: SESSION, projectId: PROJECT, cli: "claude", nextSeq: -1 })).toBeNull();

@@ -614,6 +614,17 @@ export function codexSkills(response: unknown): CodexSkill[] {
   return skills;
 }
 
+/**
+ * The service tier a model lists as "Fast" (`priority` in Codex 0.178), sent
+ * as `serviceTier` on `turn/start`; null when the model has none.
+ */
+export function codexFastTier(model: unknown): string | null {
+  const tiers = list(obj(model).serviceTiers);
+  const fast = tiers.find((tier) => str(tier.name)?.toLowerCase() === "fast") ??
+    tiers.find((tier) => str(tier.id) === "priority");
+  return str(fast?.id) ?? null;
+}
+
 export function codexCapabilities(models: readonly unknown[], skills: readonly CodexSkill[] = []): CodeAgentCapabilities {
   const visible = models.map(obj).filter((model) => str(model.id) && model.hidden !== true);
   return {
@@ -623,6 +634,7 @@ export function codexCapabilities(models: readonly unknown[], skills: readonly C
       efforts: list(model.supportedReasoningEfforts).map((option) => str(option.reasoningEffort))
         .filter((effort): effort is string => !!effort),
       defaultEffort: str(model.defaultReasoningEffort) ?? null,
+      ...(codexFastTier(model) ? { fast: true } : {}),
     })),
     defaultModel: str(visible.find((model) => model.isDefault === true)?.id) ?? null,
     permissionModes: [

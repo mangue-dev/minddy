@@ -10,7 +10,7 @@ const at = "2026-12-17T14:59:58Z";
 const session: CodeSession = {
   id: "8b1e04aa-0000-4000-8000-000000000001", projectId: "3f2a9c81-0000-4000-8000-000000000001", issueId: null,
   pullRequestId: null, pullRequestRef: null, origin: "free", cli: "claude", cliVersion: null, nativeSessionId: null, deviceId: "d1",
-  title: "Tidy the parser", branch: null, model: null, effort: null, permissionMode: null, status: "running",
+  title: "Tidy the parser", branch: null, model: null, effort: null, fastMode: false, permissionMode: null, status: "running",
   heartbeatAt: null, createdAt: at, updatedAt: at, owner: { id: "me", name: "Camille", avatarSeed: null },
 };
 const finished = (seq: number, reason: "done" | "interrupted" | "error" = "done", extra = {}): CodeEvent =>

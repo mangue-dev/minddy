@@ -1,7 +1,7 @@
 import { MCP_SERVER_NAME } from "@/lib/mcp-agents";
 import type { CodeAgentCapabilities } from "./capabilities";
 import {
-  CodexTranslator, codexCapabilities, codexPresetParams, codexSkills, isCodexPermissionPreset, MCP_ELICITATION, obj, str,
+  CodexTranslator, codexCapabilities, codexFastTier, codexPresetParams, codexSkills, isCodexPermissionPreset, MCP_ELICITATION, obj, str,
   type CodexSkill,
 } from "./codex-parser";
 import { codeCommandOf } from "./commands";
@@ -58,6 +58,10 @@ export class CodexClient {
   }>();
   private readonly requests = new Map<string, PendingRequest>();
   private signedIn = false;
+  private listed: Promise<unknown[]> | null = null;
+  /** Fast mode as last asked, and whether the thread's turns run in the "Fast" tier. */
+  private fast = false;
+  private fastApplied = false;
   private stopped = false;
   /** minddy's own MCP server was added to the thread, so its failure is worth saying, once. */
   private givesMinddy = false;
@@ -112,16 +116,44 @@ export class CodexClient {
     this.notify("initialized");
   }
 
+  /** The account's rate limits, as Codex's own `/status` shows them. */
+  rateLimits(): Promise<unknown> {
+    return this.request("account/rateLimits/read", {});
+  }
+
   async capabilities(): Promise<CodeAgentCapabilities> {
-    const models: unknown[] = [];
-    let cursor: string | undefined;
-    for (let page = 0; page < 10; page++) {
-      const result = await this.request("model/list", { includeHidden: false, ...(cursor ? { cursor } : {}) });
-      if (Array.isArray(result.data)) models.push(...result.data);
-      cursor = str(result.nextCursor);
-      if (!cursor) break;
-    }
-    return codexCapabilities(models, await this.skills());
+    return codexCapabilities(await this.models(), await this.skills());
+  }
+
+  /** The models Codex lists, read once per process. */
+  private models(): Promise<unknown[]> {
+    this.listed ??= (async () => {
+      const models: unknown[] = [];
+      let cursor: string | undefined;
+      for (let page = 0; page < 10; page++) {
+        const result = await this.request("model/list", { includeHidden: false, ...(cursor ? { cursor } : {}) });
+        if (Array.isArray(result.data)) models.push(...result.data);
+        cursor = str(result.nextCursor);
+        if (!cursor) break;
+      }
+      return models;
+    })();
+    this.listed.catch(() => {
+      this.listed = null;
+    });
+    return this.listed;
+  }
+
+  /** The "Fast" service tier of the model a turn runs on (its own, else Codex's default); null without one. */
+  private async fastTier(model: string | null): Promise<string | null> {
+    const models = (await this.models().catch(() => [])).map(obj);
+    const used = models.find((candidate) => model ? str(candidate.id) === model : candidate.isDefault === true);
+    return used ? codexFastTier(used) : null;
+  }
+
+  /** The fast mode a session starts in; it goes with its first turn. */
+  startFast(fast: boolean): void {
+    this.fast = fast;
   }
 
   /** The skills Codex finds for the folder; none when it does not answer. */
@@ -183,7 +215,7 @@ export class CodexClient {
    * which keeps its model. A signed-out CLI gets an error instead: its turn
    * would fail after a minute of retries.
    */
-  async send(text: string, turn: { model: string | null; effort: string | null; permissionMode?: string | null },
+  async send(text: string, turn: { model: string | null; effort: string | null; permissionMode?: string | null; fast?: boolean },
     files: readonly CodeCliFile[] = []): Promise<void> {
     const threadId = this.translator.threadId;
     if (threadId && !this.translator.activeTurnId && await this.runCommand(threadId, text)) return;
@@ -217,6 +249,10 @@ export class CodexClient {
       // A preset is sent only to change the thread's: one the person's own settings already make stays theirs.
       const preset = isCodexPermissionPreset(turn.permissionMode) && turn.permissionMode !== this.translator.permissionMode
         ? turn.permissionMode : null;
+      // The tier holds for the turns after it: it is sent only to change. Off, it goes back to Codex's usual one.
+      this.fast = turn.fast ?? this.fast;
+      const tier = this.fast ? await this.fastTier(turn.model) : null;
+      const fast = tier !== null;
       // `turn/started` may come before the answer: it reports what was asked.
       this.translator.turnRequested(turn.model, turn.effort, preset);
       const result = await this.request("turn/start", {
@@ -224,8 +260,10 @@ export class CodexClient {
         input,
         ...(turn.model ? { model: turn.model } : {}),
         ...(turn.effort ? { effort: turn.effort } : {}),
+        ...(fast !== this.fastApplied ? { serviceTier: tier } : {}),
         ...(preset ? codexPresetParams(preset) : {}),
       });
+      this.fastApplied = fast;
       this.translator.turnAccepted(str(obj(result.turn).id));
     } catch (error) {
       if (!this.stopped) this.options.emit({ type: "error", message: messageOf(error) });

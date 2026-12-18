@@ -583,6 +583,8 @@ export function CodeChat({
                   effort={session.effort}
                   permissionMode={session.permissionMode}
                   onChange={(model, effort) => void controller.changeModel(model, effort)}
+                  fast={session.fastMode}
+                  onFastChange={(next) => void controller.changeFast(next)}
                   onPermissionModeChange={(mode) => void controller.changePermissionMode(mode)}
                   // Everyone can read the agent's settings; its owner changes them between turns.
                   readOnly={readOnly !== null || working}

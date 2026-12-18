@@ -51,6 +51,8 @@ export interface CodeSession {
   /** The current choices; each turn records the ones it really used. */
   model: string | null;
   effort: string | null;
+  /** Runs in the CLI's fast mode, where the model offers it. */
+  fastMode: boolean;
   permissionMode: string | null;
   status: CodeSessionStatus;
   heartbeatAt: string | null;
@@ -92,6 +94,7 @@ export const createCodeSessionSchema = z.object({
   branch: label(500).nullish(),
   model: label(200).nullish(),
   effort: label(50).nullish(),
+  fastMode: z.boolean().optional(),
   permissionMode: label(50).nullish(),
 }).strict().superRefine((input, ctx) => {
   if (input.origin === "issue" && !input.issueId) {
@@ -114,6 +117,7 @@ export const updateCodeSessionSchema = z.object({
   branch: label(500).nullish(),
   model: label(200).nullish(),
   effort: label(50).nullish(),
+  fastMode: z.boolean().optional(),
   permissionMode: label(50).nullish(),
   /** Stamp `heartbeatAt` now; the device sends it while a turn runs. */
   heartbeat: z.literal(true).optional(),

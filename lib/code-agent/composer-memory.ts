@@ -30,7 +30,7 @@ export interface CodeComposerMemory {
 /** A start in flight, with what the composer had fixed for it. */
 export interface CodeStartingMemory extends CodePendingMessage {
   cli: CodeAgentCli;
-  choice: { model: string | null; effort: string | null };
+  choice: { model: string | null; effort: string | null; fast?: boolean };
   permissionMode: string | null;
 }
 

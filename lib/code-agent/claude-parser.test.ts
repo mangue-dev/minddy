@@ -326,3 +326,20 @@ describe("claudeCapabilities", () => {
     ]);
   });
 });
+
+describe("claudeCapabilities fast mode", () => {
+  const init = (reason: string | undefined) => ({
+    models: [{ value: "opus", displayName: "Opus", supportsFastMode: true }, { value: "haiku", displayName: "Haiku" }],
+    ...(reason === undefined ? {} : { fast_mode_disabled_reason: reason }),
+  });
+
+  it("offers fast mode on the models that support it, while the account can turn it on", () => {
+    for (const reason of [undefined, "sdk_opt_in_required"]) {
+      const models = claudeCapabilities(init(reason)).models;
+      expect(models.find((model) => model.id === "opus")?.fast).toBe(true);
+      expect(models.find((model) => model.id === "haiku")?.fast).toBeUndefined();
+    }
+    // An account without it (its plan, an organization's policy) gets no toggle.
+    expect(claudeCapabilities(init("org_disabled")).models.some((model) => model.fast)).toBe(false);
+  });
+});

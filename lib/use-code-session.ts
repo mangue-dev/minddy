@@ -108,6 +108,8 @@ export interface CodeSessionController {
   interrupt(): Promise<void>;
   respond(requestId: string, answer: CodeAnswer): Promise<boolean>;
   changeModel(model: string | null, effort: string | null): Promise<void>;
+  /** Saves fast mode for the session; the next turn runs in it where the model offers it. */
+  changeFast(fast: boolean): Promise<void>;
   /** Saves a permission mode the CLI declared; the next turn runs in it. */
   changePermissionMode(mode: string): Promise<void>;
 }
@@ -249,7 +251,8 @@ export function useCodeSession(sessionId: string): CodeSessionController {
       setSending(true);
       setStartProblem(null);
       const accepted = await command({
-        kind: "send", text, model: session.model, effort: session.effort, permissionMode: session.permissionMode,
+        kind: "send", text, model: session.model, effort: session.effort, fastMode: session.fastMode,
+        permissionMode: session.permissionMode,
         ...(files.length ? {
           attachments: files.map(({ storage_path, file_name, mime_type, size_bytes }) => ({
             storage_path, file_name, mime_type, size_bytes,
@@ -295,7 +298,7 @@ export function useCodeSession(sessionId: string): CodeSessionController {
   }, [recorder, bridge, sessionId, remote, command]);
 
   /** From another device: saved on the session, which every device shows and the next turn runs with. */
-  const patchRemote = useCallback(async (change: Partial<Pick<CodeSession, "model" | "effort" | "permissionMode">>) => {
+  const patchRemote = useCallback(async (change: Partial<Pick<CodeSession, "model" | "effort" | "fastMode" | "permissionMode">>) => {
     const key = codeSessionQueryKey(sessionId);
     client.setQueryData<CodeSessionDetail>(key, (held) => (held ? { ...held, session: { ...held.session, ...change } } : held));
     try {
@@ -309,7 +312,7 @@ export function useCodeSession(sessionId: string): CodeSessionController {
   const changeModel = useCallback(async (model: string | null, effort: string | null) => {
     if (remote && session) {
       setStartProblem((problem) => (problem?.reason === "invalid_model" ? null : problem));
-      writeCodeModelPreference(session.cli, { model, effort });
+      writeCodeModelPreference(session.cli, { model, effort, fast: session.fastMode });
       await patchRemote({ model, effort });
       return;
     }
@@ -317,8 +320,22 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     recorder.preview({ model, effort });
     setStartProblem((problem) => (problem?.reason === "invalid_model" ? null : problem));
     // The next conversation with this CLI starts on it.
-    writeCodeModelPreference(recorder.state().session.cli, { model, effort });
+    writeCodeModelPreference(recorder.state().session.cli, { model, effort, fast: recorder.state().session.fastMode });
     await recorder.patch({ model, effort });
+  }, [recorder, remote, session, patchRemote]);
+
+  const changeFast = useCallback(async (fast: boolean) => {
+    if (remote && session) {
+      writeCodeModelPreference(session.cli, { model: session.model, effort: session.effort, fast });
+      await patchRemote({ fastMode: fast });
+      return;
+    }
+    if (!recorder) return;
+    const current = recorder.state().session;
+    recorder.preview({ fastMode: fast });
+    // The next conversation with this CLI starts in it.
+    writeCodeModelPreference(current.cli, { model: current.model, effort: current.effort, fast });
+    await recorder.patch({ fastMode: fast });
   }, [recorder, remote, session, patchRemote]);
 
   const changePermissionMode = useCallback(async (mode: string) => {
@@ -355,6 +372,7 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     interrupt,
     respond,
     changeModel,
+    changeFast,
     changePermissionMode,
   };
 }

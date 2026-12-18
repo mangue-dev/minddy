@@ -42,6 +42,7 @@ import type {
   CodeWorktreeRemoveInput,
   CodeWorktreeSummary,
 } from "@/lib/code-agent/desktop";
+import type { CodeCliUsage } from "@/lib/code-agent/usage";
 
 /**
  * The code agent (MIN-1132): the CLIs on this computer, the repository folder
@@ -53,6 +54,8 @@ export interface DesktopCodeBridge {
   /** This installation's id: a session is continued only on the device it runs on. */
   deviceId(): Promise<string | null>;
   capabilities(cli: CodeAgentCli, projectId: string | null): Promise<CodeAgentCapabilities | null>;
+  /** Absent in shells that predate it. */
+  usage?(cli: CodeAgentCli): Promise<CodeCliUsage | null>;
   login(cli: CodeAgentCli): Promise<CodeLoginResult | null>;
   repo(projectId: string): Promise<CodeRepoState | null>;
   chooseRepo(projectId: string): Promise<CodeRepoChoice>;

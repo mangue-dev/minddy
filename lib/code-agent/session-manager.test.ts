@@ -469,4 +469,32 @@ describe("code session manager", () => {
     ] });
     expect(preview).not.toHaveBeenCalledWith({ path: "/shots/other.png" });
   });
+
+  it("keeps only the fast mode of a model that offers it", async () => {
+    const fastCapabilities = { ...CAPABILITIES, models: [{ id: "opus", label: "Opus", efforts: [], fast: true },
+      { id: "haiku", label: "Haiku", efforts: [] }] };
+    const h = setup();
+    vi.mocked(h.adapter.capabilities).mockResolvedValue(fastCapabilities);
+    await h.start({ model: "opus", fast: true });
+    expect(h.options().fast).toBe(true);
+    await h.manager.send({ sessionId: SESSION, text: "go", model: "haiku", effort: null, fast: true, permissionMode: null,
+      attachments: [] });
+    expect((h.run.send.mock.calls.at(-1) as unknown[] | undefined)?.[1]).toMatchObject({ model: "haiku", fast: false });
+  });
+
+  it("reads a plan's usage once for a while, and again once a turn has used some", async () => {
+    const usage = vi.fn(async () => ({ cli: "claude" as const, windows: [] }));
+    const h = setup();
+    h.adapter.usage = usage;
+    await h.manager.usage("claude");
+    await h.manager.usage("claude");
+    expect(usage).toHaveBeenCalledTimes(1);
+    expect(await setup().manager.usage("codex")).toBeNull();
+
+    await h.start();
+    h.options().emit({ type: "turn_started", turnId: "t1" });
+    h.options().emit({ type: "turn_finished", turnId: "t1", reason: "done" });
+    await h.manager.usage("claude");
+    expect(usage).toHaveBeenCalledTimes(2);
+  });
 });

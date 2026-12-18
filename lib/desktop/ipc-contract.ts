@@ -41,6 +41,7 @@ import { normalizeDesktopServerOrigin } from "./server-origin";
 import type { DesktopUpdateStatus } from "./update-status";
 import { isDesktopWindowMaterialState, type DesktopWindowMaterialState } from "./window-material";
 import { isAgentAppLink } from "./agent-app-links";
+import type { CodeCliUsage } from "@/lib/code-agent/usage";
 import {
   isCodeEventMessage,
   parseCodeAttachInput,
@@ -118,6 +119,8 @@ interface InvokeChannels {
   "minddy:code:device": { args: []; result: string | null };
   /** What a CLI declares, read in the project's repository when one is linked. */
   "minddy:code:capabilities": { args: [cli: CodeAgentCli, projectId: string | null]; result: CodeAgentCapabilities | null };
+  /** How much of the person's plan a CLI has used, as the CLI reports it. */
+  "minddy:code:usage": { args: [cli: CodeAgentCli]; result: CodeCliUsage | null };
   "minddy:code:login": { args: [cli: CodeAgentCli]; result: CodeLoginResult | null };
   "minddy:code:repo:get": { args: [projectId: string]; result: CodeRepoState | null };
   /** Opens the native folder dialog; the page only learns the folder's name. */
@@ -299,6 +302,7 @@ export const DESKTOP_IPC: Contract = {
     const parsedProject = projectId === null || projectId === undefined ? null : parseCodeUuid(projectId);
     return parsedCli && (parsedProject || projectId == null) ? [parsedCli, parsedProject] : null;
   }),
+  "minddy:code:usage": invoke("app", null, one(parseCodeCli)),
   "minddy:code:login": invoke("app", null, one(parseCodeCli)),
   "minddy:code:repo:get": invoke("app", null, one(parseCodeUuid)),
   "minddy:code:repo:choose": invoke("app", { status: "cancelled" }, one(parseCodeUuid)),

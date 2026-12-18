@@ -63,9 +63,11 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * CLI where it runs, and records each turn's changes as git trees to save
  * every changed file's diff with the conversation (about 8 KB unminified),
  * then reads each CLI's task list (about 4 KB unminified for the four), and
- * lists and runs each CLI's "/" commands (about 9 KB unminified for the four).
+ * lists and runs each CLI's "/" commands (about 9 KB unminified for the four),
+ * turns on the fast mode of the models that offer it, and reads how much of
+ * the person's plan Claude Code and Codex have used (about 5 KB unminified).
  */
-const MAX_BUNDLE_BYTES = 545_000;
+const MAX_BUNDLE_BYTES = 552_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 

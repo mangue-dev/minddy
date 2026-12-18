@@ -3,6 +3,7 @@ import type { CodeAnswer } from "@/lib/code-agent/desktop";
 import type { CodeEventInput } from "@/lib/code-agent/events";
 import type { CodeCliFile } from "@/lib/code-agent/images";
 import type { CodeMcpServer } from "@/lib/code-agent/mcp-server";
+import type { CodeCliUsage } from "@/lib/code-agent/usage";
 
 /**
  * The interface every CLI adapter implements (MIN-1132). An adapter starts
@@ -17,6 +18,11 @@ export type CodeAdapterEvent = CodeEventInput;
 export interface CodeModelOptions {
   model: string | null;
   effort: string | null;
+  /**
+   * The CLI's fast mode, only for a model that offers it. Absent on a turn:
+   * the session keeps the mode it runs in.
+   */
+  fast?: boolean;
 }
 
 export interface CodeTurnOptions extends CodeModelOptions {
@@ -62,5 +68,10 @@ export interface CodeAgentAdapter {
   readonly cli: CodeAgentCli;
   /** What the CLI can do and its models, read from the CLI itself. */
   capabilities(cwd: string): Promise<CodeAgentCapabilities>;
+  /**
+   * How much of the person's plan the CLI has used; null when it has no
+   * plan with limits (an API key). A CLI that reports none leaves it out.
+   */
+  usage?(): Promise<CodeCliUsage | null>;
   start(options: CodeAdapterStartOptions): Promise<CodeAgentRun>;
 }

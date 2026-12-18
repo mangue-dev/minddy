@@ -153,6 +153,8 @@ export function CodeNewSession({
   const commands = useComposerCommands(capabilities);
   // The model last used with this CLI here, while the CLI still offers it.
   const choice = pending?.choice ?? restoreCodeChoice(capabilities, cli ? preferences.models[cli] ?? null : null);
+  // Fast mode as last chosen with this CLI here; it applies where the model offers it.
+  const fast = pending ? pending.choice.fast === true : cli ? preferences.models[cli]?.fast === true : false;
   // The kind of mode last picked on this computer, in this CLI's words.
   const permissionMode = pending ? pending.permissionMode
     : preferences.permission ? codePermissionModeForKind(capabilities, preferences.permission)?.id ?? null : null;
@@ -174,13 +176,17 @@ export function CodeNewSession({
     const files = codeMessageFiles(resources);
     const sent = codePendingMessage(text, new Date(), files);
     // Nothing chosen: the standard level, rather than the CLI's own default.
-    const chosen = { model: choice.model, effort: choice.effort ?? codeDefaultEffort(codeModelOf(capabilities, choice.model)) };
+    const chosen = {
+      model: choice.model, effort: choice.effort ?? codeDefaultEffort(codeModelOf(capabilities, choice.model)), fast,
+    };
     setPending({ ...sent, cli, choice: chosen, permissionMode });
     setProblem(null);
     const result = await startCodeSession(bridge, {
       projectId, origin, issueId, pullRequestId, branch, fromFork, cli,
       cliVersion: selected?.version ?? null,
-      ...chosen,
+      model: chosen.model,
+      effort: chosen.effort,
+      fastMode: chosen.fast,
       permissionMode,
       message: sent.text,
       attachments: files,
@@ -261,7 +267,10 @@ export function CodeNewSession({
               capabilities={capabilities}
               model={choice.model}
               effort={choice.effort}
-              onChange={(model, effort) => writeCodeModelPreference(cli, { model, effort })}
+              onChange={(model, effort) => writeCodeModelPreference(cli, { model, effort, fast })}
+              fast={fast}
+              onFastChange={starting ? undefined : (next) =>
+                writeCodeModelPreference(cli, { model: choice.model, effort: choice.effort, fast: next })}
               // Until one is picked, the mode the CLI starts in.
               permissionMode={permissionMode ?? capabilities?.defaultPermissionMode ?? null}
               onPermissionModeChange={starting ? undefined : (mode) => {

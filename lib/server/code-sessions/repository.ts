@@ -38,7 +38,7 @@ import {
 
 const SESSION_COLUMNS =
   "id, user_id, project_id, issue_id, pull_request_id, origin, cli, cli_version, native_session_id, " +
-  "device_id, title, branch, model, effort, permission_mode, status, heartbeat_at, created_at, updated_at, archived_at";
+  "device_id, title, branch, model, effort, fast_mode, permission_mode, status, heartbeat_at, created_at, updated_at, archived_at";
 
 /** Sessions one list returns at most, newest first. */
 export const CODE_SESSION_LIST_LIMIT = 100;
@@ -58,6 +58,7 @@ export interface CodeSessionRow {
   branch: string | null;
   model: string | null;
   effort: string | null;
+  fast_mode: boolean;
   permission_mode: string | null;
   status: CodeSessionStatus;
   heartbeat_at: string | null;
@@ -110,6 +111,8 @@ async function toViews(rows: readonly CodeSessionRow[], actorId: string): Promis
       branch: row.branch,
       model: row.model,
       effort: row.effort,
+      // A row read before the column existed has none: off.
+      fastMode: row.fast_mode === true,
       permissionMode: row.permission_mode,
       status: row.status,
       heartbeatAt: row.heartbeat_at,
@@ -199,6 +202,7 @@ export async function createCodeSession(actorId: string,
     branch: content.branch,
     model: input.model ?? null,
     effort: input.effort ?? null,
+    fast_mode: input.fastMode ?? false,
     permission_mode: input.permissionMode ?? null,
   }).select(SESSION_COLUMNS).single();
   if (error || !data) throw new Error("Unable to create the code session");
@@ -512,6 +516,7 @@ export async function updateCodeSession(
   if (patch.cliVersion !== undefined) changes.cli_version = patch.cliVersion;
   if (patch.model !== undefined) changes.model = patch.model;
   if (patch.effort !== undefined) changes.effort = patch.effort;
+  if (patch.fastMode !== undefined) changes.fast_mode = patch.fastMode;
   if (patch.permissionMode !== undefined) changes.permission_mode = patch.permissionMode;
   const content: Record<string, string | null> = {};
   if (patch.title !== undefined) content.title = patch.title;

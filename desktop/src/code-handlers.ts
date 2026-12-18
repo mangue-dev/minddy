@@ -3,6 +3,7 @@ import type {
   CodeCliStatus, CodeLoginResult, CodeRepoChoice, CodeRepoState, CodeWorktreeRemoval, CodeWorktreeRemoveInput,
   CodeWorktreeSummary,
 } from "@/lib/code-agent/desktop";
+import type { CodeCliUsage } from "@/lib/code-agent/usage";
 import type { DesktopIpcHandlers } from "@/lib/desktop/ipc-main";
 import type { CodeSessionManager } from "./code-agent/session-manager";
 
@@ -16,7 +17,7 @@ interface CodeDependencies {
   linkRepo: (projectId: string, picked: string | null) => Promise<CodeRepoChoice>;
   forgetRepo: (projectId: string) => void;
   sessions: Pick<CodeSessionManager,
-    "capabilities" | "start" | "send" | "interrupt" | "respond" | "live" | "attach" | "close">;
+    "capabilities" | "usage" | "start" | "send" | "interrupt" | "respond" | "live" | "attach" | "close">;
   worktrees: (size: boolean) => Promise<CodeWorktreeSummary[]>;
   removeWorktrees: (input: CodeWorktreeRemoveInput) => Promise<CodeWorktreeRemoval[]>;
 }
@@ -25,6 +26,7 @@ type CodeChannel =
   | "minddy:code:clis"
   | "minddy:code:device"
   | "minddy:code:capabilities"
+  | "minddy:code:usage"
   | "minddy:code:login"
   | "minddy:code:repo:get"
   | "minddy:code:repo:choose"
@@ -57,6 +59,13 @@ export function codeHandlers<E>(deps: CodeDependencies): Pick<DesktopIpcHandlers
     "minddy:code:capabilities": async (_event, cli, projectId): Promise<CodeAgentCapabilities | null> => {
       try {
         return await deps.sessions.capabilities(cli, projectId);
+      } catch {
+        return null;
+      }
+    },
+    "minddy:code:usage": async (_event, cli): Promise<CodeCliUsage | null> => {
+      try {
+        return await deps.sessions.usage(cli);
       } catch {
         return null;
       }

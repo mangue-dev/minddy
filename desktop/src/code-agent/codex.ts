@@ -2,6 +2,7 @@ import { app } from "electron";
 
 import type { CodeAgentCapabilities } from "@/lib/code-agent/capabilities";
 import { CodexClient } from "@/lib/code-agent/codex-protocol";
+import { codexUsageOf } from "@/lib/code-agent/usage";
 import type { CodeEventInput } from "@/lib/code-agent/events";
 import type { CodeAgentAdapter } from "./adapter";
 import { findCodeCli } from "./detect";
@@ -61,6 +62,16 @@ async function readCapabilities(cwd: string): Promise<CodeAgentCapabilities> {
   }
 }
 
+async function readUsage() {
+  const { client, stop } = await launch(app.getPath("home"), () => {});
+  try {
+    await client.initialize();
+    return codexUsageOf(await client.rateLimits());
+  } finally {
+    await stop();
+  }
+}
+
 export const codexAdapter: CodeAgentAdapter = {
   cli: "codex",
 
@@ -77,6 +88,8 @@ export const codexAdapter: CodeAgentAdapter = {
     return cachedCapabilities.value;
   },
 
+  usage: readUsage,
+
   async start(options) {
     const { client, server, stop } = await launch(options.cwd, options.emit);
     let started = false;
@@ -86,6 +99,7 @@ export const codexAdapter: CodeAgentAdapter = {
     });
     try {
       await client.initialize();
+      client.startFast(options.fast === true);
       await client.open(options.resumeId, options.model, options.mcp, options.instructions);
     } catch (error) {
       await stop();

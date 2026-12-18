@@ -48,9 +48,10 @@ describe("CodeFileChanges (MIN-1205)", () => {
       { path: "notes.md", change: "modified" },
     ]);
     expect(diffs()).toEqual([]);
-    // No button shows every diff at once: each file opens on its own.
-    expect([...host.querySelectorAll("button")].map((node) => node.textContent)).toHaveLength(3);
+    // The fold, then one toggle per file git read: no button shows every diff at once.
+    expect([...host.querySelectorAll("button")].map((node) => node.textContent)).toHaveLength(4);
     expect(toggle("notes.md")).toBeUndefined();
+    expect(host.textContent).toContain("notes.md");
 
     await act(async () => toggle("b.ts")!.click());
     expect(toggle("b.ts")!.getAttribute("aria-expanded")).toBe("true");
@@ -61,17 +62,18 @@ describe("CodeFileChanges (MIN-1205)", () => {
     expect(diffs()).toEqual(["binary"]);
   });
 
-  it("unfolds a single file's diff from the card's header", async () => {
+  it("says how many files in one line that folds the list, with no total of lines", async () => {
     await render([{ path: "lib/a.ts", change: "modified", additions: 3, deletions: 1, patches: ["patch-a"] }]);
-    const header = toggle("Edited a.ts")!;
-    expect(header.getAttribute("aria-expanded")).toBe("false");
-    await act(async () => header.click());
-    expect(diffs()).toEqual(["patch-a"]);
+    const fold = toggle("1 file edited")!;
+    expect(fold.textContent).toBe("1 file edited");
+    expect(fold.getAttribute("aria-expanded")).toBe("true");
+    await act(async () => fold.click());
+    expect(host.textContent).not.toContain("a.ts");
   });
 
-  it("keeps a single file the CLI alone reported as a plain header", async () => {
-    await render([{ path: "lib/a.ts", change: "modified", additions: 3, deletions: 1 }]);
-    expect(host.querySelector("button")).toBeNull();
-    expect(host.textContent).toContain("Edited a.ts");
+  it("starts folded past five files", async () => {
+    await render(Array.from({ length: 6 }, (_, index) => ({ path: `src/f${index}.ts`, change: "added" as const })));
+    expect(toggle("6 files created")!.getAttribute("aria-expanded")).toBe("false");
+    expect(host.textContent).not.toContain("f0.ts");
   });
 });

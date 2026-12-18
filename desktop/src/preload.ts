@@ -87,6 +87,7 @@ const bridge: DesktopBridge = {
     clis: (options) => ipc.invoke("minddy:code:clis", options?.refresh === true),
     deviceId: () => ipc.invoke("minddy:code:device"),
     capabilities: (cli, projectId) => ipc.invoke("minddy:code:capabilities", cli, projectId),
+    usage: (cli) => ipc.invoke("minddy:code:usage", cli),
     login: (cli) => ipc.invoke("minddy:code:login", cli),
     repo: (projectId) => ipc.invoke("minddy:code:repo:get", projectId),
     chooseRepo: (projectId) => ipc.invoke("minddy:code:repo:choose", projectId),

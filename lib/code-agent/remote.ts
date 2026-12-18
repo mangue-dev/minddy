@@ -60,6 +60,7 @@ const capabilitiesSchema = z.object({
     efforts: z.array(text(50)).max(20),
     defaultEffort: text(50).nullish(),
     provider: z.object({ id: text(200), label: text(200) }).optional(),
+    fast: z.boolean().optional(),
   })).max(2_000),
   permissionModes: z.array(z.object({ id: text(50), kind: z.enum(CODE_PERMISSION_KINDS) })).max(20).optional(),
   defaultPermissionMode: text(50).nullish(),
@@ -112,6 +113,8 @@ export const codeCommandInputSchema = z.discriminatedUnion("kind", [
     attachments: z.array(attachmentSchema).max(CODE_ATTACHMENTS_MAX).optional(),
     model: text(200).nullable(),
     effort: text(50).nullable(),
+    /** Absent from an older page: the session's own stays. */
+    fastMode: z.boolean().optional(),
     permissionMode: text(50).nullable(),
     /** Waits for the running turn to end, rather than going into it or stopping it. */
     afterTurn: z.boolean().optional(),

@@ -167,16 +167,24 @@ function SelectLabel({
   )
 }
 
+/**
+ * `warning` marks an option that lifts a safeguard (a code agent's full
+ * access): it stays orange when highlighted, rather than taking the accent.
+ */
 function SelectItem({
   className,
   children,
+  variant,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Item>) {
+}: React.ComponentProps<typeof SelectPrimitive.Item> & {
+  variant?: "warning"
+}) {
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
+      data-variant={variant}
       className={cn(
-        `relative flex min-h-8 max-[1199px]:min-h-10 ${COARSE_ROW} w-full cursor-default items-center gap-1.5 rounded-sm app-mobile:rounded-[18px] py-1.5 pr-8 pl-2 text-sm outline-hidden select-none data-highlighted:bg-accent active:bg-accent data-pressed:bg-accent data-highlighted:text-accent-foreground not-data-[variant=destructive]:data-highlighted:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2`,
+        `relative flex min-h-8 max-[1199px]:min-h-10 ${COARSE_ROW} w-full cursor-default items-center gap-1.5 rounded-sm app-mobile:rounded-[18px] py-1.5 pr-8 pl-2 text-sm outline-hidden select-none data-highlighted:bg-accent active:bg-accent data-pressed:bg-accent data-highlighted:text-accent-foreground not-data-variant:data-highlighted:**:text-accent-foreground data-[variant=warning]:data-highlighted:bg-surface-warning data-[variant=warning]:active:bg-surface-warning data-[variant=warning]:data-highlighted:text-warning-strong data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2`,
         className
       )}
       {...props}

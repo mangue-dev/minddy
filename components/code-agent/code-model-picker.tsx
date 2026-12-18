@@ -4,13 +4,14 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  ArrowDown01Icon, BubbleChatIcon, CheckIcon, Shield01Icon, SquareUnlock02Icon,
+  ArrowDown01Icon, BubbleChatIcon, CheckIcon, FlashIcon, Shield01Icon, SquareUnlock02Icon,
 } from "@hugeicons/core-free-icons";
 import { McpAgentLogo } from "@/components/mcp-agent-logo";
 import { ProviderLogo } from "@/components/model-logo";
 import { Button } from "@/components/ui/button";
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from "@/components/ui/responsive-popover";
+import { Switch } from "@/components/ui/switch";
 import {
   Select, SelectButton, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -47,7 +48,8 @@ const PERMISSION_KINDS: Record<CodePermissionKind, {
  * nothing is chosen, and choosing it keeps following the CLI's default. A
  * model that declares a provider (OpenCode) shows its logo and is grouped
  * under it. The permission mode is one of three kinds (MIN-1198); a CLI that
- * declares none shows the mode it reports as text.
+ * declares none shows the mode it reports as text. A model the CLI runs in
+ * a fast mode adds its switch; the choice stays for the next model that has it.
  */
 export function CodeModelPicker({
   cli,
@@ -57,6 +59,8 @@ export function CodeModelPicker({
   model,
   effort,
   onChange,
+  fast = false,
+  onFastChange,
   permissionMode = null,
   onPermissionModeChange,
   disabled,
@@ -70,6 +74,10 @@ export function CodeModelPicker({
   model: string | null;
   effort: string | null;
   onChange: (model: string | null, effort: string | null) => void;
+  /** Fast mode as chosen; it applies only to a model that offers it. */
+  fast?: boolean;
+  /** Omitted where fast mode cannot be chosen. */
+  onFastChange?: (fast: boolean) => void;
   /** The session's mode, as chosen or as the CLI last reported it. */
   permissionMode?: string | null;
   /** Omitted where the mode cannot be chosen. */
@@ -85,6 +93,8 @@ export function CodeModelPicker({
   const efforts = current?.efforts ?? [];
   const shownEffort = effort ?? codeDefaultEffort(current);
   const modelText = current?.label ?? model ?? t("modelDefault");
+  const offersFast = current?.fast === true;
+  const fastOn = offersFast && fast;
   const cliOptions = clis && clis.length > 0 ? clis : [cli];
   // Whatever the CLI's own modes, the person sees and picks one of three kinds.
   const kinds = CODE_PERMISSION_KINDS.filter((kind) => codePermissionModeForKind(capabilities, kind));
@@ -110,14 +120,18 @@ export function CodeModelPicker({
           variant="ghost"
           role="combobox"
           aria-expanded={open}
-          aria-label={reasoning
-            ? t("modelPickerAriaWithEffort", { model: modelText, effort: reasoning })
-            : t("modelPickerAria", { model: modelText })}
+          aria-label={[
+            reasoning
+              ? t("modelPickerAriaWithEffort", { model: modelText, effort: reasoning })
+              : t("modelPickerAria", { model: modelText }),
+            ...(fastOn ? [t("fastModeLabel")] : []),
+          ].join(", ")}
           disabled={disabled}
           className={CODE_COMPOSER_PILL_CLASS}
         >
           <McpAgentLogo agent={cli} size={14} />
           <span className="min-w-0 truncate">{modelText}</span>
+          {fastOn ? <HugeiconsIcon icon={FlashIcon} aria-hidden className="size-3.5 shrink-0 text-muted-foreground" /> : null}
           {reasoning ? <span className="shrink-0 text-muted-foreground">{reasoning}</span> : null}
           <HugeiconsIcon icon={ArrowDown01Icon} className="size-3.5 shrink-0 text-muted-foreground" />
         </Button>
@@ -161,6 +175,21 @@ export function CodeModelPicker({
               </Select>
             </CodePickerRow>
           ) : null}
+          {offersFast && onFastChange ? (
+            <label className="flex min-h-9 items-center justify-between gap-3 pl-1 text-sm">
+              <span className="flex min-w-0 flex-col">
+                <span className="text-muted-foreground">{t("fastModeLabel")}</span>
+                <span className="text-xs text-muted-foreground/80">{t("fastModeHint")}</span>
+              </span>
+              <Switch
+                checked={fast}
+                onCheckedChange={onFastChange}
+                disabled={readOnly}
+                aria-label={t("fastModeLabel")}
+                className="mr-1"
+              />
+            </label>
+          ) : null}
         </div>
         <div className="mt-3 flex flex-col gap-1 border-t border-border pt-3">
           <CodePickerRow label={t("cliPickerLabel")}>
@@ -192,7 +221,8 @@ export function CodeModelPicker({
                 }}
               >
                 <SelectTrigger size="sm" aria-label={t("permissionModeLabel")}
-                  className={cn(PICKER_SELECT_CLASS, currentKind === "full_access" && "text-warning-strong")}>
+                  // The chevron too: the whole pill says the agent runs without asking.
+                  className={cn(PICKER_SELECT_CLASS, currentKind === "full_access" && "text-warning-strong [&>svg]:text-warning-strong")}>
                   {/* The kind alone: its description belongs to the list. */}
                   <SelectValue placeholder={t("permissionModeCliDefault")}>
                     {currentKind ? <PermissionKindLabel kind={currentKind} label={t(PERMISSION_KINDS[currentKind].label)} /> : null}
@@ -200,7 +230,8 @@ export function CodeModelPicker({
                 </SelectTrigger>
                 <SelectContent align="end" className="max-w-80">
                   {kinds.map((kind) => (
-                    <SelectItem key={kind} value={kind} className="items-start py-2">
+                    <SelectItem key={kind} value={kind} className="items-start py-2"
+                      variant={kind === "full_access" ? "warning" : undefined}>
                       <HugeiconsIcon icon={PERMISSION_KINDS[kind].icon}
                         className={cn("mt-0.5", kind === "full_access" && "text-warning-strong")} />
                       <span className="flex min-w-0 flex-col items-start gap-0.5">

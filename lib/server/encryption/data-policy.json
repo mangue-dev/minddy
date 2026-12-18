@@ -4987,6 +4987,7 @@
         "cli",
         "cli_version",
         "effort",
+        "fast_mode",
         "model",
         "origin",
         "permission_mode",

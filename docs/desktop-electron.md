@@ -356,6 +356,31 @@ OpenCode 1 sends the whole list on `todo.updated`; OpenCode 2 sends it in its
 `OPENCODE_CONFIG_CONTENT`, which OpenCode 1 ignores). These tools show no
 line in the thread, and a sub-agent's list is left out.
 
+A model that offers a fast mode gets a **Fast mode** switch under its
+reasoning level. Claude Code declares it per model (`supportsFastMode` in
+`initialize`, while `fast_mode_disabled_reason` says the account may opt in):
+a session starts with `--settings '{"fastMode":true}'` and a turn that
+changes it sends `apply_flag_settings`, flag settings of the session that
+leave the person's own settings file alone. Codex lists each model's
+`serviceTiers`; the tier named Fast goes in `serviceTier` of the `turn/start`
+that turns the mode on or off, and Codex keeps it for the turns after.
+OpenCode has none. The choice is saved on the conversation (`fast_mode`),
+like the effort, and as the CLI's default for new conversations; the main
+process keeps it only for a model that declares it (`codeFastFor`).
+
+Usage & billing and the sidebar's usage popover show, in the desktop app,
+how much of their plan the signed-in CLIs have used
+([code-cli-usage.tsx](../components/billing/code-cli-usage.tsx),
+[usage.ts](../lib/code-agent/usage.ts)). The main process starts a CLI
+without sending it a message and asks: Claude Code's `get_usage` control
+request, Codex's `account/rateLimits/read`. A read is reused for 20 seconds
+and dropped when a turn of that CLI ends; the page reads again every minute
+while a view is open and after each `turn_finished`. Percentages and reset
+times only: the money fields both CLIs return stay in the main process. An
+account without a plan (an API key) shows nothing, and OpenCode has no plan
+to read. Whether the section shows, and which agents it hides, is a
+preference of the computer (`minddy-code-cli-usage` in `localStorage`).
+
 How full the agent's context is shows next to its model, as a ring and a
 share ([context-usage.ts](../lib/code-agent/context-usage.ts)). Each
 `turn_finished` carries what the turn's last top-level model call read and

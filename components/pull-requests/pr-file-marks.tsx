@@ -6,6 +6,7 @@ import { FileAddIcon as FilePlus, FileEditIcon as FilePen, FileRemoveIcon as Fil
 import { cn } from "@/lib/utils";
 import { FILE_STATUS_LABELS, type FileStatus } from "@/lib/pr-file-tree";
 import { AppTooltip } from "@/components/ui/app-tooltip";
+import { TruncatedText } from "@/components/ui/truncated-text";
 
 /**
  * The four marks of a file in a diff: what happened to it, its
@@ -79,14 +80,14 @@ export function FilePathLabel({
   const slash = path.lastIndexOf("/");
   const dir = slash === -1 ? "" : path.slice(0, slash + 1);
   const name = slash === -1 ? path : path.slice(slash + 1);
+  // The full path only when the line cuts it: a path that fits says it already.
   return (
-    <AppTooltip label={previousPath ? `${previousPath} → ${path}` : path}>
-      <span className={cn("min-w-0 flex-1 truncate font-mono text-xs", className)}>
+    <TruncatedText text={previousPath ? `${previousPath} → ${path}` : path}
+      className={cn("min-w-0 flex-1 truncate font-mono text-xs", className)}>
       {previousPath ? <span className="text-muted-foreground">{previousPath} → </span> : null}
       <span className="text-muted-foreground">{dir}</span>
       <span className="font-medium">{name}</span>
-      </span>
-    </AppTooltip>
+    </TruncatedText>
   );
 }
 

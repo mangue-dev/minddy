@@ -36,6 +36,7 @@ export async function ensureCodeSessionRunning(bridge: Bridge, recorder: CodeSes
     cli: session.cli,
     model: session.model,
     effort: session.effort,
+    fast: session.fastMode,
     resumeId: session.nativeSessionId,
     nextSeq: recorder.nextSeq,
     // The desktop reopens the worktree the session started in.
@@ -48,7 +49,7 @@ export async function ensureCodeSessionRunning(bridge: Bridge, recorder: CodeSes
 }
 
 /** Choices a message runs with when they differ from the session's stored ones. */
-export type CodeSendChoices = Partial<Pick<CodeSession, "model" | "effort" | "permissionMode">>;
+export type CodeSendChoices = Partial<Pick<CodeSession, "model" | "effort" | "fastMode" | "permissionMode">>;
 
 /**
  * Sends a message, starting the CLI first when it does not run. The files are
@@ -63,9 +64,9 @@ export async function sendToCodeSession(bridge: Bridge, recorder: CodeSessionRec
   const started = await ensureCodeSessionRunning(bridge, recorder, read);
   if (!started.ok) return started;
   const attachments = await codeSendAttachments(message.attachments ?? []);
-  const { model, effort, permissionMode } = { ...recorder.state().session, ...message.choices };
+  const { model, effort, fastMode, permissionMode } = { ...recorder.state().session, ...message.choices };
   const accepted = await bridge.send({
-    sessionId: recorder.state().session.id, text: message.text, model, effort, permissionMode,
+    sessionId: recorder.state().session.id, text: message.text, model, effort, fast: fastMode, permissionMode,
     ...(attachments.length ? { attachments } : {}),
   });
   return accepted ? { ok: true } : { ok: false, reason: "failed" };

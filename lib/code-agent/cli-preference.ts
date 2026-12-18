@@ -32,6 +32,8 @@ export const CODE_PREFERENCES_META_KEY = "code_agent_preferences";
 export interface CodeModelChoice {
   model: string | null;
   effort: string | null;
+  /** Fast mode, kept only when on: a choice saved before it existed reads off. */
+  fast?: boolean;
 }
 
 export interface CodePreferences {
@@ -52,7 +54,7 @@ function modelsOf(parsed: unknown): CodePreferences["models"] {
   for (const [cli, value] of Object.entries(parsed)) {
     if (!isCodeAgentCli(cli) || !value || typeof value !== "object") continue;
     const entry = value as Record<string, unknown>;
-    out[cli] = { model: label(entry.model), effort: label(entry.effort) };
+    out[cli] = { model: label(entry.model), effort: label(entry.effort), ...(entry.fast === true ? { fast: true } : {}) };
   }
   return out;
 }
@@ -87,7 +89,8 @@ export function sameCodePreferences(a: CodePreferences | null, b: CodePreference
   for (const cli of clis) {
     const left = a.models[cli];
     const right = b.models[cli];
-    if (left?.model !== right?.model || left?.effort !== right?.effort) return false;
+    if (left?.model !== right?.model || left?.effort !== right?.effort ||
+      (left?.fast === true) !== (right?.fast === true)) return false;
   }
   return true;
 }
@@ -161,10 +164,11 @@ export function writeCodeCliPreference(cli: CodeAgentCli): void {
 }
 
 export function writeCodeModelPreference(cli: CodeAgentCli, choice: CodeModelChoice): void {
-  const next = { model: label(choice.model), effort: label(choice.effort) };
+  const next = { model: label(choice.model), effort: label(choice.effort), ...(choice.fast === true ? { fast: true } : {}) };
   const current = readCodePreferences().models;
   const previous = current[cli];
-  if (previous && previous.model === next.model && previous.effort === next.effort) return;
+  if (previous && previous.model === next.model && previous.effort === next.effort &&
+    (previous.fast === true) === (choice.fast === true)) return;
   writeRaw(CODE_MODEL_PREFERENCE_KEY, JSON.stringify({ ...current, [cli]: next }));
   changed();
 }

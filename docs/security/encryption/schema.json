@@ -12460,6 +12460,11 @@
         "nullable": true,
         "generated": false
       },
+      "fast_mode": {
+        "type": "boolean",
+        "nullable": false,
+        "generated": false
+      },
       "permission_mode": {
         "type": "text",
         "nullable": true,

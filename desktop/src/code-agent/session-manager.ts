@@ -2,7 +2,7 @@ import { realpathSync } from "node:fs";
 import path from "node:path";
 
 import {
-  CODE_AGENT_CLI_LABELS, codePermissionModeOf, isDeclaredCodeModel, type CodeAgentCapabilities, type CodeAgentCli,
+  CODE_AGENT_CLI_LABELS, codeFastFor, codePermissionModeOf, isDeclaredCodeModel, type CodeAgentCapabilities, type CodeAgentCli,
 } from "@/lib/code-agent/capabilities";
 import type {
   CodeAttachResult, CodeEventMessage, CodeRespondInput, CodeSendAttachment, CodeSendInput, CodeStartFailure,
@@ -11,6 +11,7 @@ import type {
 import { codeAgentContext } from "@/lib/code-agent/agent-context";
 import { codeCliText } from "@/lib/code-agent/cli-message";
 import type { CodeEvent, CodeImage } from "@/lib/code-agent/events";
+import type { CodeCliUsage } from "@/lib/code-agent/usage";
 import {
   CODE_IMAGES_MAX, codeFilesText, fileNameOf, imageMimeOfPath, imageReferences, localImagePath, namedImagePaths, type CodeCliFile, type CodeFoundImage,
 } from "@/lib/code-agent/images";
@@ -128,8 +129,12 @@ interface LiveSession {
   shared: boolean;
 }
 
+/** A plan's usage read less than this long ago is answered again as is: each read starts a CLI. */
+const USAGE_TTL_MS = 20_000;
+
 export class CodeSessionManager {
   private readonly sessions = new Map<string, LiveSession>();
+  private readonly usageReads = new Map<CodeAgentCli, { at: number; value: Promise<CodeCliUsage | null> }>();
   private readonly starting = new Map<string, { result: Promise<CodeStartResult>; cancelled: boolean }>();
 
   constructor(private readonly deps: CodeSessionManagerDeps) {}
@@ -140,6 +145,21 @@ export class CodeSessionManager {
     if (!adapter || !(await this.deps.installed(cli))) return null;
     const cwd = projectId ? this.deps.repository(projectId) : null;
     return adapter.capabilities(cwd ?? process.cwd());
+  }
+
+  /** How much of the person's plan a CLI on this computer has used; null when it cannot say. */
+  async usage(cli: CodeAgentCli): Promise<CodeCliUsage | null> {
+    const adapter = this.deps.adapters[cli];
+    if (!adapter?.usage || !(await this.deps.installed(cli))) return null;
+    const read = this.usageReads.get(cli);
+    if (read && Date.now() - read.at < USAGE_TTL_MS) return read.value;
+    const entry = { at: Date.now(), value: adapter.usage() };
+    this.usageReads.set(cli, entry);
+    // A failed read is not kept: the next one asks again.
+    entry.value.catch(() => {
+      if (this.usageReads.get(cli) === entry) this.usageReads.delete(cli);
+    });
+    return entry.value;
   }
 
   start(input: CodeStartInput): Promise<CodeStartResult> {
@@ -201,6 +221,7 @@ export class CodeSessionManager {
         cwd,
         model: input.model,
         effort: input.effort,
+        fast: codeFastFor(capabilities, input.model, input.fast),
         resumeId: input.resumeId,
         filesDir,
         mcp,
@@ -256,7 +277,8 @@ export class CodeSessionManager {
     // Only a mode the CLI declared is switched to; one it merely reported (Codex's own policy) stays as it is.
     const permissionMode = codePermissionModeOf(session.capabilities, input.permissionMode)?.id ?? null;
     await session.run.send(codeCliText(input.text) + codeFilesText(files),
-      { model: input.model, effort: input.effort, permissionMode }, files);
+      { model: input.model, effort: input.effort, permissionMode,
+        ...(input.fast === undefined ? {} : { fast: codeFastFor(session.capabilities, input.model, input.fast) }) }, files);
     return true;
   }
 
@@ -472,6 +494,8 @@ export class CodeSessionManager {
     }
     if (event.type === "turn_finished" && !event.parent) {
       session.turnId = null;
+      // The turn used some of the plan: the next read asks the CLI again.
+      this.usageReads.delete(session.cli);
       void this.readGitState(sessionId, session);
       this.finishTurnDiff(sessionId, session, event.turnId);
     }

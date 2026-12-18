@@ -34,6 +34,8 @@ export interface CodeSessionStart {
   cliVersion: string | null;
   model: string | null;
   effort: string | null;
+  /** Fast mode as chosen; it applies only where the model offers it. */
+  fastMode?: boolean;
   /** A mode the CLI declared; null starts in the person's own CLI settings. */
   permissionMode?: string | null;
   message: string;
@@ -53,7 +55,8 @@ export type CodeSessionStartResult =
  */
 export async function startCodeSession(bridge: DesktopCodeBridge,
   start: CodeSessionStart): Promise<CodeSessionStartResult> {
-  const { projectId, origin, issueId = null, pullRequestId = null, cli, model, effort, permissionMode = null } = start;
+  const { projectId, origin, issueId = null, pullRequestId = null, cli, model, effort, fastMode = false,
+    permissionMode = null } = start;
   const message = start.message.trim();
   let created: string | null = null;
   const fail = (reason: CodeStartFailure, detail?: string): CodeSessionStartResult => {
@@ -69,20 +72,20 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
     const session = await createCodeSessionApi({
       projectId, origin, issueId, pullRequestId, cli, deviceId,
       cliVersion: start.cliVersion, title: titleOf(message),
-      firstMessage: message ? message.slice(0, CODE_TITLE_SOURCE_MAX_CHARS) : null, model, effort, permissionMode,
+      firstMessage: message ? message.slice(0, CODE_TITLE_SOURCE_MAX_CHARS) : null, model, effort, fastMode, permissionMode,
     });
     created = session.id;
     const result = await bridge.start({
-      sessionId: session.id, projectId, cli, model, effort, resumeId: null, nextSeq: 0,
+      sessionId: session.id, projectId, cli, model, effort, fast: fastMode, resumeId: null, nextSeq: 0,
       workspace: codeWorkspaceRequest(session, { branch: start.branch, fromFork: start.fromFork }),
     });
     if (!result.ok) return fail(result.reason, result.message);
     const attachments = await codeSendAttachments(start.attachments ?? []);
     if (!(await bridge.send({
-      sessionId: session.id, text: message, model, effort, permissionMode, ...(attachments.length ? { attachments } : {}),
+      sessionId: session.id, text: message, model, effort, fast: fastMode, permissionMode, ...(attachments.length ? { attachments } : {}),
     }))) return fail("failed");
     writeCodeCliPreference(cli);
-    writeCodeModelPreference(cli, { model, effort });
+    writeCodeModelPreference(cli, { model, effort, fast: fastMode });
     return { ok: true, sessionId: session.id, session };
   } catch (error) {
     return fail("failed", error instanceof Error ? error.message : String(error));

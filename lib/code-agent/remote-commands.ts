@@ -49,7 +49,10 @@ export async function runCodeCommand(command: CodeCommand, deps: CodeCommandDeps
     }
 
     // The choices made on the other device are already saved on the session; the recorder shows them at once.
-    const choices = { model: command.model, effort: command.effort, permissionMode: command.permissionMode };
+    const choices = {
+      model: command.model, effort: command.effort, permissionMode: command.permissionMode,
+      ...(command.fastMode === undefined ? {} : { fastMode: command.fastMode }),
+    };
     recorder.preview(choices);
     const attachments = command.attachments ?? [];
 

@@ -66,6 +66,8 @@ export interface CodeStartInput {
   cli: CodeAgentCli;
   model: string | null;
   effort: string | null;
+  /** Runs in the CLI's fast mode; absent from an older page, which leaves it off. */
+  fast?: boolean;
   /** The CLI's own session to continue, from the saved conversation. */
   resumeId: string | null;
   /** The `seq` the next event takes: one past the last persisted event. */
@@ -103,6 +105,8 @@ export interface CodeSendInput {
   attachments?: CodeSendAttachment[];
   model: string | null;
   effort: string | null;
+  /** Runs in the CLI's fast mode; absent from an older page, which leaves it as it is. */
+  fast?: boolean;
   /** The session's chosen permission mode; absent from an older page, which leaves it as it is. */
   permissionMode?: string | null;
 }
@@ -262,7 +266,8 @@ export function parseCodeStartInput(value: unknown): CodeStartInput | null {
     typeof nextSeq !== "number" || !Number.isSafeInteger(nextSeq) || nextSeq < 0) {
     return null;
   }
-  return { sessionId, projectId, cli, model, effort, resumeId, nextSeq, workspace };
+  return { sessionId, projectId, cli, model, effort, ...(input.fast === true ? { fast: true } : {}),
+    resumeId, nextSeq, workspace };
 }
 
 function parseSendAttachment(value: unknown): CodeSendAttachment | null {
@@ -302,6 +307,7 @@ export function parseCodeSendInput(value: unknown): CodeSendInput | null {
   }
   return {
     sessionId, text, model, effort, permissionMode,
+    ...(typeof input.fast === "boolean" ? { fast: input.fast } : {}),
     ...(attachments.length ? { attachments: attachments as CodeSendAttachment[] } : {}),
   };
 }

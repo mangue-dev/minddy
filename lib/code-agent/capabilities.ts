@@ -39,6 +39,11 @@ export interface CodeAgentModel {
   contextWindow?: number;
   /** Set when the CLI serves several providers (OpenCode), to group the list. */
   provider?: { id: string; label: string };
+  /**
+   * The model also runs in the CLI's fast mode (Claude Code's fast mode,
+   * Codex's "Fast" service tier): quicker answers, more usage.
+   */
+  fast?: boolean;
 }
 
 /**
@@ -129,6 +134,18 @@ export function codePermissionModeForKind(capabilities: Pick<CodeAgentCapabiliti
 /** Whether the person can change the mode of a session of this CLI. */
 export function canChangeCodePermissionMode(capabilities: Pick<CodeAgentCapabilities, "permissionModes"> | null | undefined): boolean {
   return (capabilities?.permissionModes?.length ?? 0) > 0;
+}
+
+/**
+ * Whether a turn runs in the CLI's fast mode: asked for, and offered by the
+ * model in use (the chosen one, else the CLI's default). A model without it
+ * leaves the choice kept for the next one.
+ */
+export function codeFastFor(capabilities: Pick<CodeAgentCapabilities, "models" | "defaultModel"> | null | undefined,
+  modelId: string | null, fast: boolean | null | undefined): boolean {
+  if (fast !== true || !capabilities) return false;
+  const id = modelId ?? capabilities.defaultModel;
+  return capabilities.models.some((model) => (model.id === id || model.resolvedId === id) && model.fast === true);
 }
 
 /** Whether a model and thinking level are among what the CLI declared. */

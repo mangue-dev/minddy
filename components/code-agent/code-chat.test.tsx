@@ -23,6 +23,7 @@ const h = vi.hoisted(() => ({
   interrupt: vi.fn(async () => {}),
   changePermissionMode: vi.fn(async (_mode: string) => {}),
   changeModel: vi.fn(async (_model: string | null, _effort: string | null) => {}),
+  changeFast: vi.fn(async (_fast: boolean) => {}),
   commands: undefined as unknown,
 }));
 
@@ -96,7 +97,7 @@ const events = (...bodies: Body[]): CodeEvent[] =>
 const SESSION: CodeSession = {
   id: "s1", projectId: "p1", issueId: null, pullRequestId: null, pullRequestRef: null, origin: "free", cli: "claude", cliVersion: "2.1.300",
   nativeSessionId: "n1", deviceId: "d1", title: "Fix tests", branch: "min-42-tests", model: "opus", effort: "high",
-  permissionMode: "default", status: "idle", heartbeatAt: null, createdAt: "2026-12-17T10:00:00.000Z",
+  fastMode: false, permissionMode: "default", status: "idle", heartbeatAt: null, createdAt: "2026-12-17T10:00:00.000Z",
   updatedAt: "2026-12-17T10:00:00.000Z", owner: { id: "owner", name: "Camille", avatarSeed: null },
 };
 const CAPABILITIES: CodeAgentCapabilities = {
@@ -111,7 +112,7 @@ function controller(list: CodeEvent[], over: Partial<CodeSessionController> = {}
   return {
     session: SESSION, events: list, loading: false, error: null, readOnly: null, activity: codeActivity(list),
     busy: false, agentLive: false, remote: false, checking: false, capabilities: CAPABILITIES, startProblem: null, clearStartProblem: vi.fn(),
-    send: h.send, interrupt: h.interrupt, respond: h.respond, changeModel: h.changeModel,
+    send: h.send, interrupt: h.interrupt, respond: h.respond, changeModel: h.changeModel, changeFast: h.changeFast,
     changePermissionMode: h.changePermissionMode,
     ...over,
   };
@@ -228,7 +229,7 @@ describe("CodeChat", () => {
     await render();
     expect(text()).toContain("Fixed the test.");
     expect(text()).toContain("Opus");
-    expect(text()).toContain("Edited a.ts");
+    expect(text()).toContain("1 file edited");
     await act(async () => button("Worked for").click());
     await act(async () => button("1 update").click());
     expect(text()).toContain("npm test failed");
@@ -248,8 +249,8 @@ describe("CodeChat", () => {
       { type: "file_diff", turnId: "t2", path: "lib/a.ts", change: "modified", additions: 2, deletions: 1, patch: "patch-2" },
     ));
     await render();
-    expect(text()).toContain("Created a.ts");
-    await act(async () => button("Created a.ts").click());
+    expect(text()).toContain("1 file created");
+    await act(async () => button("a.ts").click());
     expect([...host.querySelectorAll("[data-testid=diff]")].map((node) => node.textContent)).toEqual(["patch-1|patch-2"]);
   });
 

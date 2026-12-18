@@ -55,7 +55,7 @@ const at = (seq: number) => new Date(Date.UTC(2026, 11, 17, 10, 0, seq)).toISOSt
 const SESSION: CodeSession = {
   id: "s1", projectId: "p1", issueId: null, pullRequestId: null, pullRequestRef: null, origin: "free", cli: "claude", cliVersion: null,
   nativeSessionId: "native-1", deviceId: "device-1", title: null, branch: null, model: "opus", effort: "high",
-  permissionMode: null, status: "idle", heartbeatAt: null, createdAt: at(0), updatedAt: at(0),
+  fastMode: false, permissionMode: null, status: "idle", heartbeatAt: null, createdAt: at(0), updatedAt: at(0),
   owner: { id: "owner", name: "Camille", avatarSeed: null },
 };
 const saved: CodeEvent[] = [
@@ -154,10 +154,10 @@ describe("useCodeSession", () => {
     });
     expect(h.bridge?.start).toHaveBeenCalledWith({
       sessionId: "s1", projectId: "p1", cli: "claude", model: "opus", effort: "high", resumeId: "native-1", nextSeq: 3,
-      workspace: { kind: "free", issueId: null, branch: "minddy-s1" },
+      workspace: { kind: "free", issueId: null, branch: "minddy-s1" }, fast: false,
     });
     expect(h.bridge?.send).toHaveBeenCalledWith({ sessionId: "s1", text: "Continue", model: "opus", effort: "high",
-      permissionMode: null });
+      permissionMode: null, fast: false });
   });
 
   it("saves a permission mode on the session, and sends the next message with it", async () => {
@@ -238,7 +238,7 @@ describe("useCodeSession", () => {
         expect(await current.send("Continue", [], { afterTurn: true })).toBe(true);
       });
       expect(h.command).toHaveBeenCalledWith("s1", { kind: "send", text: "Continue", model: "opus", effort: "high",
-        permissionMode: null, afterTurn: true });
+        permissionMode: null, fastMode: false, afterTurn: true });
       expect(h.wait).toHaveBeenCalledWith("c1");
       await act(async () => {
         await current.interrupt();
