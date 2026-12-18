@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import { useQuery } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -25,7 +26,6 @@ import {
 import { toast } from "sonner";
 import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
 import { buildKindIcon, useBuildDestinationLabels, type BuildKind } from "@/components/agent/build-actions";
-import { CustomPromptDialog } from "@/components/agent/custom-prompt-dialog";
 import { pullRequestCodeDraft } from "@/lib/code-agent/code-draft";
 import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
 import { issueIdentifier } from "@/lib/issue-constants";
@@ -56,6 +56,12 @@ import { usePrStateChange } from "./use-pr-state-change";
 import { unresolvedReviewThreads, type PullRequestFeedbackContext } from "@/lib/pr-unresolved-conversations";
 import { pullRequestQueryOptions } from "@/lib/pull-request-query";
 import { prMenuCanMerge, prMenuNeedsFix, prMenuStateTargets } from "@/lib/pr-context-menu";
+
+// Opened from a menu only: its form and dictation stay out of the page's first load.
+const CustomPromptDialog = dynamic(
+  () => import("@/components/agent/custom-prompt-dialog").then((module) => module.CustomPromptDialog),
+  { ssr: false },
+);
 
 type PrState = PullRequestListItem["pr_state"];
 

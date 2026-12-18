@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { CODE_MESSAGE_MAX_CHARS } from "@/lib/code-agent/desktop";
-import { codeCommandInputSchema } from "@/lib/code-agent/remote";
+import { codeCommandInputSchema } from "@/lib/code-agent/remote-schemas";
 import { getAuthedUser } from "@/lib/server/api-auth";
 import { createCodeCommand } from "@/lib/server/code-sessions/remote";
 import { authorizeCodeSession } from "@/lib/server/code-sessions/repository";

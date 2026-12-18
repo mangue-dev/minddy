@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
-import { CODE_HEARTBEAT_MAX_CHARS, codeHeartbeatSchema } from "@/lib/code-agent/remote";
+import { CODE_HEARTBEAT_MAX_CHARS, codeHeartbeatSchema } from "@/lib/code-agent/remote-schemas";
 import { getAuthedUser } from "@/lib/server/api-auth";
 import { forgetCodeDevice, heartbeatCodeDevice } from "@/lib/server/code-sessions/remote";
 

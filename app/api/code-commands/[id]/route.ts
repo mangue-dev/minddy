@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
-import { codeCommandResultSchema } from "@/lib/code-agent/remote";
+import { codeCommandResultSchema } from "@/lib/code-agent/remote-schemas";
 import { getAuthedUser } from "@/lib/server/api-auth";
 import { finishCodeCommand, readCodeCommand } from "@/lib/server/code-sessions/remote";
 

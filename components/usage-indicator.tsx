@@ -6,6 +6,7 @@ import {
   LoaderCircleIcon,
 } from "@hugeicons/core-free-icons";
 import { useCallback, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "@/components/app-link";
 import { useTranslations } from "next-intl";
 import { AppTooltip } from "@/components/ui/app-tooltip";
@@ -27,7 +28,13 @@ import {
   UsageBudgetSummary,
   UsageSegmentBreakdown,
 } from "@/components/billing/usage-budget";
-import { CodeCliUsagePopoverList } from "@/components/billing/code-cli-usage";
+
+// The coding agents' plans only show in the desktop app, once the popover is
+// open: their logos and bars stay out of every page's first load.
+const CodeCliUsagePopoverList = dynamic(
+  () => import("@/components/billing/code-cli-usage").then((module) => module.CodeCliUsagePopoverList),
+  { ssr: false },
+);
 
 const PLAN_LABEL_KEYS: Record<
   BillingPlanId,

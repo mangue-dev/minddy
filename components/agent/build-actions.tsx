@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -13,7 +14,12 @@ import type { IssueBriefAction } from "@/lib/issue-prompt";
 import { AGENT_TARGETS, type AgentTarget } from "@/lib/prompt-delivery";
 import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
 import { useStableCallback } from "@/lib/use-stable-callback";
-import { CustomPromptDialog } from "./custom-prompt-dialog";
+
+// Opened from a menu only: its form and dictation stay out of the page's first load.
+const CustomPromptDialog = dynamic(
+  () => import("./custom-prompt-dialog").then((module) => module.CustomPromptDialog),
+  { ssr: false },
+);
 
 /** What a prompt asks of the agent: an issue's brief, or fixing or reviewing a pull request. */
 export type BuildKind = IssueBriefAction | "fix" | "review";

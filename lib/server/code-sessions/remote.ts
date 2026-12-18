@@ -3,8 +3,9 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 
 import { isCodeAgentCli, type CodeAgentCli } from "@/lib/code-agent/capabilities";
+import { codeCommandInputSchema } from "@/lib/code-agent/remote-schemas";
 import {
-  CODE_COMMAND_TTL_MS, CODE_DEVICE_FRESH_MS, codeCommandInputSchema, isCodeCommandFailure,
+  CODE_COMMAND_TTL_MS, CODE_DEVICE_FRESH_MS, isCodeCommandFailure,
   type CodeCommand, type CodeCommandInput, type CodeCommandResult, type CodeCommandState, type CodeCommandStatus,
   type CodeDevice, type CodeHeartbeat,
 } from "@/lib/code-agent/remote";
