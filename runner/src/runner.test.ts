@@ -140,7 +140,8 @@ describe("runner repositories (MIN-1212)", () => {
     const outcome = await ensureRepository(PROJECT, deps({ https: path.join(dir, "missing"), ssh: origin }));
     const folder = path.join(dir, "clones", shortCode(PROJECT));
     expect(outcome).toEqual({ ok: true, folder });
-    expect(readFileSync(path.join(folder, "README.md"), "utf8")).toBe("hello\n");
+    // Git for Windows checks text out with CRLF line endings (core.autocrlf).
+    expect(readFileSync(path.join(folder, "README.md"), "utf8")).toMatch(/^hello\r?\n$/);
     expect(codeRepoPath(path.join(dir, "config"), PROJECT)).toBe(folder);
     // Linked: no second clone.
     expect(await ensureRepository(PROJECT, deps(null))).toEqual({ ok: true, folder });
