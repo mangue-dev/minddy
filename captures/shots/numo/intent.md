@@ -45,9 +45,9 @@ the board disappears from the image, and the wire folded — six messages includ
 closed work — floats in the bottom two-thirds of white. The capture does not
 showed more of an assistant in an application, but a chat page.
 
-Compact, the panel keeps FIXED metrics (450 × 600, anchored at the bottom
-RIGHT). It is therefore no longer him that we regulate, **it is the window**: see
-« Cadrage ».
+Compact, the panel keeps a FIXED width (450 px, on the right of the content
+pane, whose full height it has taken since MIN-1199). It is therefore no longer
+the panel that we regulate, **it is the window**: see « Framing ».
 
 The summary is designated by its **duration**: the only part of the wording which comes
 timestamps and not a translation, therefore the only one that is valid in both
@@ -88,12 +88,12 @@ photograph without writing in base.
 
 Landing frame: **4/3**. Window **1200 × 900**, instead of 1447 × 1085
 of other locations 4/3. `carnet` derogates in the same way, and for a
-related reason: when the subject has fixed metrics, it is the window which
+related reason: when the subject has a fixed width, it is the window which
 decides how much of the image it occupies.
 
 - at 1447, the panel weighs 31% of the width: the board, denser and more
 colorful, go ahead. Now the section talks about the assistant;
-- at 1200, it weighs 37% over 67% of the height. The board remains readable
+- at 1200, it weighs 37% of the width. The board remains readable
 behind, without taking the look.
 
 **1200 is a floor, not a setting.** `--breakpoint-desktop` is 1200 px:

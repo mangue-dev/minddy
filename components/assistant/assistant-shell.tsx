@@ -5,7 +5,7 @@ import { useMobileLayout } from "@/lib/use-mobile-layout";
 import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from "@/components/ui/responsive-popover";
 import { useMenuScrollFade } from "@/components/ui/menu-scroll-fade";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, Cancel01Icon, Clock01Icon, CollapseIcon, ExpandIcon } from "@hugeicons/core-free-icons";
+import { Add01Icon, ChevronsLeftRightIcon, ChevronsRightLeftIcon, Cancel01Icon, Clock01Icon } from "@hugeicons/core-free-icons";
 import { usePathname } from "next/navigation";
 import {
   useCallback,
@@ -947,7 +947,9 @@ export const AssistantShell = forwardRef<
         </ResponsivePopoverContent>
       </ResponsivePopover>
 
-      {/* Compact ⇄ expanded toggle — desktop only (mobile is full-bleed). */}
+      {/* Compact ⇄ expanded toggle — desktop only (mobile is full-bleed).
+          Both modes take the pane's full height, so the icon points sideways:
+          expanding only widens the panel (MIN-1199). */}
       {onToggleDisplayMode && (
         <Tooltip>
           <TooltipTrigger asChild>
@@ -961,11 +963,10 @@ export const AssistantShell = forwardRef<
               onMouseDown={(event) => event.preventDefault()}
               onClick={onToggleDisplayMode}
             >
-              {isExpanded ? (
-                <HugeiconsIcon icon={CollapseIcon} className="h-4 w-4" />
-              ) : (
-                <HugeiconsIcon icon={ExpandIcon} className="h-4 w-4" />
-              )}
+              <HugeiconsIcon
+                icon={isExpanded ? ChevronsRightLeftIcon : ChevronsLeftRightIcon}
+                className="h-4 w-4"
+              />
             </Button>
           </TooltipTrigger>
           <TooltipContent side="bottom" sideOffset={6}>

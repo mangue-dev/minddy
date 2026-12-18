@@ -28,11 +28,12 @@ const AURORA = auroraProjectId(CAPTURE.baseUrl);
  * 4/3, but in 1200 × 900 and not in the common window of 1447 × 1085 —
  * `carnet` deviates in the same way, and for a similar reason.
  *
- * The compact panel has FIXED metrics (450 × 600, anchored at the bottom right):
- * it is therefore the window which decides the part of the image it occupies. In 1447 he
- * weighs 31% of the width and the board passes in front of it; at 1200 it weighs
- * 37% by 67% of the height, and the image says what it should say — a
- * assistant placed ON the tracker, both readable.
+ * The compact panel has a FIXED width (450 px, on the right of the content
+ * pane, whose full height it takes since MIN-1199): it is therefore the window
+ * which decides the part of the image it occupies. In 1447 it weighs 31% of
+ * the width and the board passes in front of it; at 1200 it weighs 37%, and
+ * the image says what it should say — an assistant placed ON the tracker,
+ * both readable.
  *
  * **1200 is a floor, not a setting.** `--breakpoint-desktop` is worth
  * 1200 px: below, the shell switches to mobile layout — bar

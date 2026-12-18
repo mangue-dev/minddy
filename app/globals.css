@@ -1115,9 +1115,10 @@ html[data-input-modality="keyboard"] :is(.sidebar-nav-panel, [role="tablist"]) :
 /* ─── Numo (assistant) ──────────────────────────────────────────────── */
 
 /* Numo compact ⇄ expanded morph. The panel keeps right/bottom anchoring
-   (top/left auto) in BOTH modes, so toggling between the compact widget size
-   and the expanded modal size interpolates these properties from px to px:
-   the surface grows AND slides toward center in one fluid motion. Declared in
+   (top/left auto) in BOTH modes, so toggling between the compact column and
+   the expanded modal interpolates these properties from px to px. Both modes
+   take the content pane's full height (MIN-1199): the surface only widens
+   toward the rail, or narrows back to the right. Declared in
    @layer utilities so it overrides SheetContent's base `transition` utility
    (which doesn't include width/height/inset). The open/close keyframes
    (animate-in/out on transform+opacity) are independent and unaffected. */
