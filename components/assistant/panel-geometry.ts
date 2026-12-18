@@ -1,36 +1,32 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Shared geometry of Numo's floating panel: compact widget style
- * anchored at the corner, or a centered expanded modal. The
- * `.assistant-panel-morph` transition in globals.css interpolates the position,
- * size and corner radius.
+ * Shared geometry of Numo's floating panel on desktop: a compact column on the
+ * right of the content pane, or the whole pane once expanded. Both modes take
+ * the pane's full height, so toggling only changes the width: the
+ * `.assistant-panel-morph` transition in globals.css interpolates it.
  * Reused by Numo chat (AssistantPanel) AND the conversational modal of
  * the code agent (AgentChatModal, MIN-46) to guarantee an identical shell.
  */
 
 export type PanelDisplayMode = "compact" | "expanded";
 
-// Compact: glued to the app content pane's bottom-right corner (the pane
-// floats 12px from the right edge and 36px from the bottom — see the
-// `.app-shell` pane rules in globals.css), with its bottom-right radius
-// matching the pane's own `--app-pane-radius` so the two curves coincide.
-// The other corners stay very rounded: concentric with the composer inside,
-// 32px = the surface's 16px (rounded-2xl) + the 16px gutter (assistant shell
-// padding), so the input's corners keep an equal, true offset from the panel.
+// Compact: a column on the right of the app content pane, the height of the
+// pane (MIN-1199), as the floating side panels are (an issue, a page peek):
+// below the 44px tab strip, 12px from the right edge and 36px from the bottom
+// (see the `.app-shell` pane rules in globals.css). Every corner takes the
+// pane's own `--app-pane-radius`, so the right-hand curves coincide with the
+// pane's and the radius stays the same when the panel expands.
 const COMPACT_DESKTOP =
   "app-desktop:!inset-auto app-desktop:!top-auto app-desktop:!left-auto app-desktop:!right-3 app-desktop:!bottom-9 " +
-  // `assistant-panel-anchor` re-docks right/bottom to shell corner centered on
-  // ultrawide (see globals.css); the extension does not carry it and remains centered
-  // on the viewport.
-  "assistant-panel-anchor " +
   "app-desktop:!w-[min(450px,calc(100vw-24px))] app-desktop:!max-w-none " +
-  "app-desktop:!h-[min(600px,calc(100dvh-96px))] " +
-  "app-desktop:rounded-[32px] app-desktop:rounded-br-(--app-pane-radius) app-desktop:border app-desktop:border-l app-desktop:origin-bottom-right";
+  "app-desktop:!h-[calc(100dvh-80px)] " +
+  "app-desktop:rounded-(--app-pane-radius) app-desktop:border app-desktop:border-l app-desktop:origin-right";
 
-// Expanded: centered, LARGE format — a pane-mirror modal (`dialog-pane-mirror`,
+// Expanded: the whole content pane — a pane-mirror modal (`dialog-pane-mirror`,
 // see globals.css): the exact box, radius and border of the app content pane.
-// The morph uses explicit dimensions to interpolate into the pane geometry.
+// It keeps the compact panel's right/bottom anchors and height, so the morph
+// only widens it toward the rail.
 const EXPANDED_DESKTOP =
   "dialog-pane-mirror assistant-panel-expanded app-desktop:origin-center";
 
