@@ -226,7 +226,7 @@ export const THEME_PRESETS: Record<ThemePresetId, ThemePresetInfo> = {
     group: "accent",
     label: { name: "minddy" },
     highContrast: false,
-    swatch: { background: "#0f0f0f", sidebar: "#0d0e10", foreground: "#fafafa", primary: "#b6a5f0" },
+    swatch: { background: "#0f0f0f", sidebar: "#07080a", foreground: "#fafafa", primary: "#b6a5f0" },
     // app/tokens.css's dark `--background`, in hexadecimal.
     chromeColor: "#070809",
   },
@@ -235,7 +235,7 @@ export const THEME_PRESETS: Record<ThemePresetId, ThemePresetInfo> = {
     group: "accent",
     label: { key: "themePresetPaper" },
     highContrast: false,
-    swatch: { background: "#0f0f0f", sidebar: "#0d0e10", foreground: "#fafafa", primary: "#f4f5f8" },
+    swatch: { background: "#0f0f0f", sidebar: "#07080a", foreground: "#fafafa", primary: "#f4f5f8" },
     chromeColor: "#070809",
   },
   "blue-dark": {
@@ -243,7 +243,7 @@ export const THEME_PRESETS: Record<ThemePresetId, ThemePresetInfo> = {
     group: "accent",
     label: { key: "themePresetBlue" },
     highContrast: false,
-    swatch: { background: "#0f0f0f", sidebar: "#0d0e10", foreground: "#fafafa", primary: "#60a5fa" },
+    swatch: { background: "#0f0f0f", sidebar: "#07080a", foreground: "#fafafa", primary: "#60a5fa" },
     chromeColor: "#070809",
   },
   "green-dark": {
@@ -251,7 +251,7 @@ export const THEME_PRESETS: Record<ThemePresetId, ThemePresetInfo> = {
     group: "accent",
     label: { key: "themePresetGreen" },
     highContrast: false,
-    swatch: { background: "#0f0f0f", sidebar: "#0d0e10", foreground: "#fafafa", primary: "#4ade80" },
+    swatch: { background: "#0f0f0f", sidebar: "#07080a", foreground: "#fafafa", primary: "#4ade80" },
     chromeColor: "#070809",
   },
   "orange-dark": {
@@ -259,7 +259,7 @@ export const THEME_PRESETS: Record<ThemePresetId, ThemePresetInfo> = {
     group: "accent",
     label: { key: "themePresetOrange" },
     highContrast: false,
-    swatch: { background: "#0f0f0f", sidebar: "#0d0e10", foreground: "#fafafa", primary: "#fb923c" },
+    swatch: { background: "#0f0f0f", sidebar: "#07080a", foreground: "#fafafa", primary: "#fb923c" },
     chromeColor: "#070809",
   },
   "rose-dark": {
@@ -267,7 +267,7 @@ export const THEME_PRESETS: Record<ThemePresetId, ThemePresetInfo> = {
     group: "accent",
     label: { key: "themePresetRose" },
     highContrast: false,
-    swatch: { background: "#0f0f0f", sidebar: "#0d0e10", foreground: "#fafafa", primary: "#fb7185" },
+    swatch: { background: "#0f0f0f", sidebar: "#07080a", foreground: "#fafafa", primary: "#fb7185" },
     chromeColor: "#070809",
   },
   "solarized-dark": {

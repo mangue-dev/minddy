@@ -72,6 +72,15 @@ classes from spreading and the lavender out of the code.
   text, borders and primary.
   Status, priority, destructive, project and mention colors never change with
   the palette, so never encode meaning in a token a palette recolors.
+- **Grays are one ordered family.** Every neutral of a mode shares one hue
+  and chroma, so no gray reads as a second color. Light mode goes from white
+  down: page and cards, control fill, chrome, hover and neutral chips
+  (`muted`), selection and control hover, fixed lines. Dark mode rises from
+  the chrome, one clear step below the page, through hover, control fill and
+  selection up to control hover. A hover always stays short of a selection.
+  `app/tokens.css` and `app/globals.css` list the steps and
+  `lib/theme-presets.test.ts` holds them, with 4.5:1 for secondary text on
+  hovered fields and menu rows.
 - **High contrast** adds borders to controls, edges to floating surfaces and a
   forced focus ring. Check a new surface in it.
 - **Transparency.** Menus, popovers and `[data-floating-surface]` elements are
@@ -81,7 +90,9 @@ classes from spreading and the lavender out of the code.
 - **Floating surfaces share the composer's gray.** `--popover` is the Numo
   composer's `--control` fill in every palette. Inside a floating surface the
   control scale moves one shade down (`--floating-control`), so fields,
-  switches and the highlighted row stay visible. Tooltips use the same gray
+  switches and the highlighted row stay visible. In dark mode a floating
+  surface also draws its own edge and a near-black shadow, since its gray
+  matches the cards it opens over. Tooltips use the same gray
   with a `border-border` edge and no arrow; never paint one with
   `bg-foreground` / `text-background`.
 - **Settings groups share it too.** A `SettingsGroup` card is the composer's

@@ -325,6 +325,8 @@
   --spacing-dialog-h: min(90vh, calc(var(--spacing-app-max-h) * 0.9));
 
   --radius: 1rem;
+  /* The page before the app shell's own (app/globals.css, white): the
+     status bar's `theme-color` mirrors it (lib/theme-presets.ts). */
   --background: oklch(0.975 0.006 266);
   --foreground: oklch(0.145 0 0);
   --card: oklch(0.995 0.002 266);
@@ -337,11 +339,24 @@
   --primary: #7059c4;
   --primary-foreground: #ffffff;
 
-  --secondary: oklch(0.920 0.020 268);
-  --secondary-foreground: oklch(0.256 0.102 268);
-  --muted: oklch(0.935 0.008 268);
-  --muted-foreground: oklch(0.500 0.010 266);
-  --accent: oklch(0.945 0.010 268);
+  /* ── Light neutral ramp (MIN-1211) ──
+     Every light-mode gray is one family: hue 264 at chroma 0.003, a faint
+     cool cast shared with the chrome (app/globals.css, "Shell surfaces").
+     A gray that drifted toward lavender read as a second color next to
+     white. The steps, lightest first:
+       1.000  page, cards, raised surfaces
+       0.972  control fill: fields, cards on the board, composer, menus
+       0.967  chrome: sidebar, tab strip
+       0.950  hover on a row, neutral chips, sunken areas
+       0.938  selection, control hover, the shade inside a gray surface
+       0.912  lines drawn as a fixed gray (input edge, sidebar border)
+     Hover always stays lighter than selection, so pointing at a row never
+     reads as having picked it. */
+  --secondary: oklch(0.938 0.003 264);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.950 0.003 264);
+  --muted-foreground: oklch(0.500 0.006 264);
+  --accent: oklch(0.950 0.003 264);
   --accent-foreground: oklch(0.205 0 0);
   /* 5.4:1 on white, 4.7:1 on its own 10% surface (an error under a field). */
   --destructive: oklch(0.55 0.22 27);
@@ -349,7 +364,7 @@
      an edge reads the same on the page, a card or a menu: the weight of the
      menus' separators, carried to every border (scratchpad, 2026-10-30). */
   --border: color-mix(in oklab, var(--foreground) 6%, transparent);
-  --input: oklch(0.910 0.012 268);
+  --input: oklch(0.912 0.003 264);
   --ring: #7059c4;
   /* Scrollbar thumb, read by `scrollbar-quiet`. Repeat that utility's rules on
      `*` in your app's CSS to make it the scrollbar of every surface. */
@@ -360,21 +375,21 @@
   --chart-3: oklch(0.65 0.15 266);
   --chart-4: oklch(0.498 0.282 266);
   --chart-5: oklch(0.45 0.12 266);
-  --sidebar: oklch(0.975 0.006 266);
+  --sidebar: oklch(0.967 0.003 264);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: #7059c4;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: oklch(0.940 0.012 268);
+  --sidebar-accent: oklch(0.938 0.003 264);
   --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.900 0.012 268);
+  --sidebar-border: oklch(0.912 0.003 264);
   --sidebar-ring: #7059c4;
 
   /* Semantic tokens */
   /* Shared control fill — inputs, selects, outline buttons and neutral chips use
      the same opaque gray. It stays visible on both background and card without
      relying on a border. */
-  --control: oklch(0.935 0.008 268);
-  --control-hover: oklch(0.900 0.010 268);
+  --control: oklch(0.972 0.003 264);
+  --control-hover: oklch(0.938 0.003 264);
   --primary-hover: var(--primary);
   --foreground-hover: var(--foreground);
   --destructive-button: var(--destructive);
@@ -388,9 +403,9 @@
   --destructive-border-hover: oklch(0.750 0.100 27);
   --tabs-hover: var(--control-hover);
   --slider-thumb: oklch(1 0 0);
-  --surface-raised: oklch(0.995 0.002 266);
-  --surface-sunken: oklch(0.940 0.008 268);
-  --surface-glass: oklch(0.965 0.006 268 / 60%);
+  --surface-raised: oklch(1 0 0);
+  --surface-sunken: oklch(0.950 0.003 264);
+  --surface-glass: oklch(0.967 0.003 264 / 60%);
   /* Tints of the accent over the page: lavender by default, the account's
      accent otherwise (MIN-1102). */
   --surface-brand: color-mix(in oklab, var(--brand) 10%, var(--background));
@@ -410,7 +425,7 @@
   --warning: oklch(0.78 0.14 75);
   --warning-foreground: oklch(0.25 0 0);
   --warning-strong: oklch(0.53 0.17 52);
-  --text-tertiary: oklch(0.500 0.010 266);
+  --text-tertiary: oklch(0.500 0.006 264);
 
   /* Brand — the accent in force: lavender by default, the account's accent
      under a palette (MIN-1102). Kept as an alias of `--primary`; new code
@@ -459,8 +474,9 @@
   --secondary: oklch(0.220 0.003 250);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.200 0.003 250);
-  /* 5:1 on a dark field (--control), where placeholders and labels sit. */
-  --muted-foreground: oklch(0.660 0.003 250);
+  /* 4.5:1 on a hovered field (--control-hover) and, lifted 15% toward the
+     text color, on a hovered row inside a menu (MIN-1211). */
+  --muted-foreground: oklch(0.700 0.003 250);
   --accent: oklch(0.230 0.003 250);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
@@ -498,7 +514,7 @@
   --destructive-border-hover: oklch(0.420 0.100 22.216);
   --tabs-hover: var(--control-hover);
   --slider-thumb: oklch(0.985 0 0);
-  --surface-raised: oklch(0.170 0.003 250);
+  --surface-raised: oklch(0.200 0.004 264);
   --surface-sunken: oklch(0.090 0.003 250);
   --surface-glass: oklch(0.170 0.003 250 / 60%);
   --surface-brand: color-mix(in oklab, var(--brand) 20%, var(--background));
@@ -517,8 +533,8 @@
   --warning: oklch(0.82 0.14 75);
   --warning-foreground: oklch(0.95 0 0);
   --warning-strong: oklch(0.82 0.14 75);
-  /* 5.3:1 on the page (#0f0f0f). */
-  --text-tertiary: oklch(0.620 0.003 264);
+  /* 4.5:1 on a field (--control), 6:1 on the page (#0f0f0f). */
+  --text-tertiary: oklch(0.665 0.003 264);
 
   /* Brand dark: the accent in force, as in light mode. */
   --brand: var(--primary);
