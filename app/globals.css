@@ -172,10 +172,6 @@ html[data-native-mobile] .app-shell .app-content-header > div {
   }
 }
 
-html[data-desktop-app] .sidebar-nav-hotzone {
-  -webkit-app-region: no-drag;
-}
-
 /* Without the primary sidebar, a narrow macOS window still needs one native
    titlebar-height clearance so the traffic lights do not cover page content.
    Other platforms and every desktop-width layout reserve no header space. */
@@ -792,44 +788,48 @@ button[data-variant="ghost"]:is(:active, [data-pressed]):not(:disabled) {
        box, so the line can't be repainted or anti-aliased away by the
        scrolling content. box-shadow/outline variants sat under the pane's
        painted children and visibly cropped in places. */
-    background: var(--background);
     border: 1px solid var(--border);
   }
 
-  /* Hidden navigation keeps the same gutter on both sides. The margin and
-     the pane's width travel on the SAME shared chassis curve as the
-     sidebar's own width and slide, so the whole shell resizes live as one
-     block instead of snapping when the surface lands. The transition rides
-     the lifecycle attribute synced onto the shell main and <body> by
-     SidebarNavOverlay: a `:has()` anchored that high would attach
-     descendant-watching invalidation sets to it and broaden every unrelated
-     style change into a full-document recalculation. */
-  .app-shell > div.flex.min-h-0.min-w-0.flex-1.flex-col {
-    transition: margin-left 280ms cubic-bezier(0.32, 0.72, 0, 1);
+  /* The pane paints no surface of its own: <main> and the secondary sidebar
+     each paint theirs, so the 1px between them (the sidebar's transparent
+     border) shows the window behind, its color or its material, as a cut
+     through the pane (MIN-1207). */
+  .app-shell main {
+    background: var(--background);
   }
-  .app-shell[data-sidebar-hidden="true"] > div.flex.min-h-0.min-w-0.flex-1.flex-col {
-    margin-left: 12px;
+
+  /* The secondary sidebar lives inside the pane (MIN-1207): it paints on
+     the pane's surface, so its rows, fades and the pages' teleported bars
+     read as part of the content rather than of the gray chrome. The pane
+     itself starts at the rail, whose width is its left gutter. */
+  .app-pane-sidebar {
+    --sidebar: var(--background);
   }
-  /* While the sidebar docks or undocks, the pane travels OVER the panel,
-     which stays in place beneath it (SidebarNavOverlay). Positioned only for
-     that time, so its descendants keep their usual containing block. */
-  .app-shell[data-sidebar-covering="true"] > div.flex.min-h-0.min-w-0.flex-1.flex-col {
-    position: relative;
-    z-index: 1;
+
+  /* The rail's selected button wears the selected tab's own color, in every
+     theme and with or without the window material: the sidebar accent it
+     would otherwise take is a faint step from the gray chrome, while the
+     tab's color is set apart from it on purpose. The chrome shows one
+     selection. */
+  [data-app-rail] .sidebar-row-active {
+    background-color: var(--app-tab-active-background);
   }
 
   /* Pane-mirroring modals (scratchpad notebook, project-creation wizard,
      what's-new, skill preview, reading full-screen, Numo/agent shells in
      expanded mode): modals that VISUALLY REPLACE the content pane — the exact
-     same box (below the tab strip, over the sidebar width, clear of the
-     right/bottom window bands), same radius and border. Everything under
+     same box (below the tab strip, from the rail's edge, clear of the
+     right/bottom window bands), same radius and border. The pane holds the
+     secondary sidebar (MIN-1207), so they cover it too and fill the whole
+     white area. Everything under
      !important: the pane mirror must not lose a single rule to the dialog
      primitives' centering/size classes — and to the `!`-prefixed utilities on
      them. */
   .scratchpad-shell-dialog,
   .dialog-pane-mirror {
     position: fixed !important;
-    inset: 44px 12px 36px 320px !important;
+    inset: 44px 12px 36px 56px !important;
     /* The dialog primitive is centered with the INDIVIDUAL properties
        (`-translate-x/y-1/2` in Tailwind v4 = `translate`), and its open/close
        animation runs on scale — neither is reached by `transform: none`. */
@@ -846,12 +846,6 @@ button[data-variant="ghost"]:is(:active, [data-pressed]):not(:disabled) {
     border: 1px solid var(--border) !important;
     background: var(--background) !important;
     box-shadow: none !important;
-    transition: left 220ms cubic-bezier(0.32, 0.72, 0, 1);
-  }
-
-  body[data-sidebar-hidden="true"] .scratchpad-shell-dialog,
-  body[data-sidebar-hidden="true"] .dialog-pane-mirror {
-    left: 12px !important;
   }
 
   /* Over a first-run page (MIN-964) there is no content pane to mirror: the
@@ -882,10 +876,7 @@ button[data-variant="ghost"]:is(:active, [data-pressed]):not(:disabled) {
     right: 12px;
   }
   &[data-app-shell]:not([data-first-run-open]) [data-slot="side-panel-content"][data-side="left"] {
-    left: 320px;
-  }
-  &[data-app-shell]:not([data-first-run-open]) body[data-sidebar-hidden="true"] [data-slot="side-panel-content"][data-side="left"] {
-    left: 12px;
+    left: 56px;
   }
 }
 
@@ -1144,18 +1135,13 @@ html[data-input-modality="keyboard"] :is(.sidebar-nav-panel, [role="tablist"]) :
       left: auto !important;
       right: 12px !important;
       bottom: 36px !important;
-      width: calc(100vw - 332px) !important;
+      width: calc(100vw - 68px) !important;
       height: calc(100dvh - 80px) !important;
       transition: width 280ms cubic-bezier(0.16, 1, 0.3, 1),
         height 280ms cubic-bezier(0.16, 1, 0.3, 1),
         right 280ms cubic-bezier(0.16, 1, 0.3, 1),
         bottom 280ms cubic-bezier(0.16, 1, 0.3, 1),
         border-radius 280ms cubic-bezier(0.16, 1, 0.3, 1) !important;
-    }
-
-    body[data-sidebar-hidden="true"] [data-slot="sheet-content"].assistant-panel-expanded {
-      left: auto !important;
-      width: calc(100vw - 24px) !important;
     }
   }
 
@@ -3281,21 +3267,19 @@ html[data-desktop-platform="darwin"] .app-content-header {
   -webkit-app-region: drag;
 }
 
-/* A recalled navigation panel overlaps content headers. Chromium's native
-   draggable-region hit testing can otherwise keep the covered header active,
-   making the sidebar rows under that band visible but unclickable. */
+/* The recalled secondary sidebar (MIN-1207) slides over content headers.
+   Chromium's draggable-region hit testing could otherwise keep the covered
+   header active, leaving the panel's rows under that band visible but
+   unclickable. */
 html[data-desktop-app] .sidebar-nav-panel {
   -webkit-app-region: no-drag;
 }
 
-/* The no-drag above is not enough, though: regions are collected in layout
-   order and the content header sits AFTER this panel in the DOM (the sidebar
-   renders before the pane's children), so a `no-drag` only digs `drag` rects
-   met earlier. Over the overlap the header's `drag` rect wins, and with the
-   sidebar hidden the header spans the whole window — the panel's top strip
-   (search, filter, new) stays visible but inert on macOS. While the floating
-   panel is actually shown, the header therefore gives up its window handle;
-   the app top bar and the rest of the chrome keep dragging the window. */
+/* The no-drag above is not enough: regions are collected in layout order and
+   the content header comes AFTER the panel in the DOM, so over the overlap
+   its `drag` rect wins and the panel's top band stays inert on macOS. While
+   the recalled panel is shown, the header gives up its window handle; the
+   app top bar keeps dragging the window. */
 html[data-desktop-platform="darwin"] body[data-sidebar-floating="true"]
   .app-content-header {
   -webkit-app-region: no-drag;
@@ -3700,7 +3684,7 @@ html[data-integrated-caption-controls] {
    In the desktop app on macOS and Windows 11, the window is transparent and
    the system paints a blurred view of the desktop behind it
    (`lib/desktop/window-material.ts`). The chrome around the content pane
-   (tab strip, sidebar, the right and bottom bands, the Windows caption area)
+   (tab strip, rail, the right and bottom bands, the Windows caption area)
    lets it through; the floating content pane keeps its opaque background.
 
    `--sidebar` becomes transparent inside the workspace only, so every
@@ -3708,7 +3692,7 @@ html[data-integrated-caption-controls] {
    A single veil on <body> — painted on the canvas — keeps the chrome's tint
    and its text contrast on a very light or very dark wallpaper; the native
    material follows the page theme (`nativeTheme.themeSource`), so the veil
-   never fights it. A navigation panel floating over the pane stays opaque.
+   never fights it. The secondary sidebar, inside the pane, stays opaque.
 
    The desktop layout and the app shell only: auth pages, public pages and
    the narrow mobile shell keep their opaque full-bleed surface. High-contrast
@@ -3746,9 +3730,10 @@ html[data-integrated-caption-controls] {
          dark outline that plain chrome never shows. */
       --app-tab-background: color-mix(in oklab, var(--foreground) 7%, transparent);
     }
-    /* The selected sidebar row wears the selected tab's own color, in both
-       themes, so the chrome shows one selection. */
-    & .app-workspace .sidebar-row-active {
+    /* Selected rows outside the pane take the selected tab's color, like
+       the rail's buttons (above); the secondary sidebar sits on the opaque
+       pane (MIN-1207) and keeps its plain colors. */
+    & .app-workspace .sidebar-row-active:not(.app-pane-sidebar *) {
       background-color: var(--app-tab-active-background);
     }
     /* One hover for every control of the transparent chrome (tabs, the new
@@ -3764,7 +3749,7 @@ html[data-integrated-caption-controls] {
          hover through an important utility (`hover:!bg-sidebar-accent`),
          which a layered rule wins over any unlayered one: the token itself
          takes the hover color in the chrome. */
-      & :is(.app-top-bar, aside[data-sidebar-navigation]) {
+      & :is(.app-top-bar, [data-app-rail]) {
         --sidebar-accent: var(--desktop-chrome-hover);
       }
       /* Pointer hovers only: a touch screen keeps no hover state. */
@@ -3773,22 +3758,19 @@ html[data-integrated-caption-controls] {
           background-color: var(--desktop-chrome-hover);
           filter: none;
         }
-        & :is(.app-top-bar, aside[data-sidebar-navigation]) :is(button, a, [role="button"]):not(.app-tab *):not([data-sidebar-row] *):not(:is(button, a, [role="button"]) *):not(.sidebar-row-active):not([data-variant="default"]):not(:disabled):hover {
+        & :is(.app-top-bar, [data-app-rail]) :is(button, a, [role="button"]):not(.app-tab *):not([data-sidebar-row] *):not(:is(button, a, [role="button"]) *):not(.sidebar-row-active):not([data-variant="default"]):not(:disabled):hover {
           background-color: var(--desktop-chrome-hover) !important;
         }
         /* A row of several controls (a page with its chevron and actions, a
            project group header, a Numo conversation) hovers as one line, not
            its link alone (SIDEBAR_COMPOSITE_ROW_HOVER_CLASS). */
-        & [data-sidebar-row]:not(.sidebar-row-active):hover {
+        & [data-sidebar-row]:not(.sidebar-row-active):not(.app-pane-sidebar *):hover {
           background-color: var(--desktop-chrome-hover);
         }
       }
-      & [data-sidebar-row]:not(.sidebar-row-active):focus-within {
+      & [data-sidebar-row]:not(.sidebar-row-active):not(.app-pane-sidebar *):focus-within {
         background-color: var(--desktop-chrome-hover);
       }
-    }
-    & .sidebar-nav-panel[data-floating="true"] {
-      background: var(--desktop-sidebar-solid);
     }
     /* Menus opened from the chrome sit over the transparent window: their
        backdrop blur has no page behind it to frost, so the desktop showed

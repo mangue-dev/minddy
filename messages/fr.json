@@ -2581,7 +2581,8 @@
     "hideProjectConfirmDescription": "Il disparaît de votre barre latérale et de votre accueil. Vous seul êtes concerné : les autres membres le voient toujours, et ses routines et notifications continuent. Vous pourrez le réafficher depuis Paramètres du compte → Projets masqués.",
     "showProject": "Réafficher le projet",
     "skipToContent": "Aller au contenu",
-    "mainNavigation": "Navigation principale"
+    "mainNavigation": "Navigation principale",
+    "railNavigation": "Sections"
   },
   "CommandPaletteActions": {
     "linkCopied": "Lien copié",

@@ -2581,7 +2581,8 @@
     "hideProjectConfirmDescription": "Desaparece de tu barra lateral y de tu inicio. Solo te afecta a ti: los demás miembros lo siguen viendo, y sus rutinas y notificaciones siguen funcionando. Puedes volver a mostrarlo desde Ajustes de la cuenta → Proyectos ocultos.",
     "showProject": "Mostrar proyecto",
     "skipToContent": "Ir al contenido",
-    "mainNavigation": "Navegación principal"
+    "mainNavigation": "Navegación principal",
+    "railNavigation": "Secciones"
   },
   "CommandPaletteActions": {
     "linkCopied": "Enlace copiado",

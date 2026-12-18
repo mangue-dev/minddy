@@ -2581,7 +2581,8 @@
     "hideProjectConfirmDescription": "Das Projekt verschwindet aus deiner Seitenleiste und deiner Startseite. Nur du bist betroffen: Andere Mitglieder sehen es weiterhin, und seine Routinen und Benachrichtigungen laufen weiter. Du kannst es unter Kontoeinstellungen → Ausgeblendete Projekte wieder einblenden.",
     "showProject": "Projekt einblenden",
     "skipToContent": "Zum Inhalt springen",
-    "mainNavigation": "Hauptnavigation"
+    "mainNavigation": "Hauptnavigation",
+    "railNavigation": "Bereiche"
   },
   "CommandPaletteActions": {
     "linkCopied": "Link kopiert",

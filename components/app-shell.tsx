@@ -67,7 +67,10 @@ export function useMainFocusOnNavigation(location: string) {
 }
 
 export interface AppShellProps {
-  /** A <Sidebar/>. Automatically hidden below the `desktop` breakpoint. */
+  /** The primary rail, outside the content pane. Desktop only. */
+  rail?: React.ReactNode;
+  /** The secondary sidebar, inside the content pane at its left edge.
+   * Desktop only. */
   sidebar?: React.ReactNode;
   /** A <Header/>. */
   header?: React.ReactNode;
@@ -78,11 +81,13 @@ export interface AppShellProps {
 }
 
 /**
- * The assembled application layout: fixed-height row of [nav | (header +
- * scrollable main)], with an optional mobile bottom nav. Responsive behaviour:
- * the sidebar is desktop-only (>=1200px), the mobile nav takes over below it.
+ * The assembled application layout: fixed-height row of [rail | pane], where
+ * the pane stacks the header over [secondary sidebar | scrollable main]
+ * (MIN-1207), with an optional mobile bottom nav. Responsive behaviour: the
+ * rail and the sidebar are desktop-only, the mobile nav takes over below.
  */
 export function AppShell({
+  rail,
   sidebar,
   header,
   mobileNav,
@@ -144,21 +149,26 @@ export function AppShell({
         className,
       )}
     >
-      {sidebar ? (
-        <div className="hidden h-full shrink-0 desktop:flex">{sidebar}</div>
+      {rail ? (
+        <div className="hidden h-full shrink-0 desktop:flex">{rail}</div>
       ) : null}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {header}
-        <main
-          id={MAIN_CONTENT_ID}
-          // Focusable by script only, for the skip link.
-          tabIndex={-1}
-          // No reserve for the mobile pill: content scrolls under it, and each
-          // page's scrolling column ends with its room (app/globals.css).
-          className="scrollbar-pane-inset min-h-0 flex-1 overflow-y-auto outline-none"
-        >
-          {children}
-        </main>
+        <div className="flex min-h-0 min-w-0 flex-1">
+          {sidebar ? (
+            <div className="hidden h-full shrink-0 desktop:flex">{sidebar}</div>
+          ) : null}
+          <main
+            id={MAIN_CONTENT_ID}
+            // Focusable by script only, for the skip link.
+            tabIndex={-1}
+            // No reserve for the mobile pill: content scrolls under it, and each
+            // page's scrolling column ends with its room (app/globals.css).
+            className="scrollbar-pane-inset min-h-0 min-w-0 flex-1 overflow-y-auto outline-none"
+          >
+            {children}
+          </main>
+        </div>
       </div>
       {mobileNav}
     </div>

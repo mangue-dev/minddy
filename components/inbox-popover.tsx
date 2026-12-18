@@ -78,7 +78,8 @@ export const InboxPopover = memo(function InboxPopover({ open, onOpenChange: set
         id="inbox-popover"
         mobileTitle={t("title")}
         aria-label={t("title")}
-        side="bottom"
+        // Out of the rail's Inbox button, beside it, its top on the button's.
+        side="right"
         align="start"
         sideOffset={8}
         collisionPadding={collisionPadding}

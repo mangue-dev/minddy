@@ -6,16 +6,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SidebarVisibilityButton } from "@/components/sidebar-visibility-button";
-import { SidebarNavOverlay } from "@/components/sidebar-nav-overlay";
+import { SecondarySidebarDock } from "@/components/secondary-sidebar-dock";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SidebarVisibilityProvider, useSidebarVisibility } from "./sidebar-visibility-context";
 import en from "@/messages/en.json";
 
-const viewport = vi.hoisted(() => ({ compact: false, reducedMotion: false }));
-vi.mock("framer-motion", async (importOriginal) => ({
-  ...await importOriginal<typeof import("framer-motion")>(),
-  useReducedMotion: () => viewport.reducedMotion,
-}));
+const viewport = vi.hoisted(() => ({ compact: false }));
 vi.mock("@/lib/use-mobile-layout", () => ({ useMobileLayout: () => false }));
 vi.mock("@/lib/use-media-query", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -32,12 +28,16 @@ vi.mock("@/lib/use-window-buttons", () => ({
   useWideLayout: () => true,
 }));
 
-function Navigation({ collapsed = false }: { collapsed?: boolean }) {
+/** The toggle, the dock holding one navigation row, and the rail. */
+function Navigation() {
   const { hidden } = useSidebarVisibility();
-  const button = createElement(SidebarVisibilityButton, { collapsed });
-  return createElement(SidebarNavOverlay, {
-    width: 256, dockedWidth: collapsed ? 56 : 256, hidden, children: button,
-  });
+  return createElement("div", null,
+    createElement(SidebarVisibilityButton),
+    createElement(SecondarySidebarDock, {
+      hidden, children: createElement("a", { href: "/all" }, "My issues"),
+    }),
+    createElement("nav", { "data-app-rail": "" }, createElement("span", null, "Home")),
+  );
 }
 
 let container: HTMLDivElement;
@@ -52,7 +52,6 @@ beforeEach(() => {
     addEventListener: vi.fn(), removeEventListener: vi.fn(),
   });
   viewport.compact = false;
-  viewport.reducedMotion = false;
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -64,10 +63,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function render(collapsed = false) {
+function render() {
   const children: ReactNode = createElement(TooltipProvider, null,
     createElement(SidebarVisibilityProvider, {
-      children: createElement(Navigation, { collapsed }),
+      children: createElement(Navigation),
     }),
   );
   act(() => root.render(createElement(NextIntlClientProvider, {
@@ -134,24 +133,22 @@ describe("sidebar visibility", () => {
     await act(async () => { hydratedRoot!.unmount(); });
   });
 
-  it("hides navigation, recalls it from the edge, and restores it with one click", () => {
+  it("folds the secondary sidebar out of reach and brings it back with the same toggle", () => {
     render();
-    expect(button().textContent).toBe("Hide sidebar");
-    expect(isHidden()).toBe(false);
+    expect(button().getAttribute("aria-label")).toBe("Hide sidebar");
+    expect(button().getAttribute("aria-expanded")).toBe("true");
+    expect(panel()?.dataset.open).toBe("true");
+    expect(panel()?.hasAttribute("inert")).toBe(false);
     act(() => button().click());
     expect(button().getAttribute("aria-label")).toBe("Show sidebar");
+    expect(button().getAttribute("aria-expanded")).toBe("false");
     expect(panel()?.dataset.open).toBe("false");
-    act(() => container.querySelector(".sidebar-nav-hotzone")!.dispatchEvent(
-      new MouseEvent("pointerover", { bubbles: true }),
-    ));
-    expect(panel()?.dataset.open).toBe("true");
-    // The floating panel overlaps the content header, whose macOS drag region
-    // must retire for exactly the time the panel is shown.
-    expect(document.body.getAttribute("data-sidebar-floating")).toBe("true");
+    // Folded, its rows leave the focus order and the accessibility tree.
+    expect(panel()?.hasAttribute("inert")).toBe(true);
+    expect(panel()?.getAttribute("aria-hidden")).toBe("true");
     act(() => button().click());
     expect(isHidden()).toBe(false);
-    expect(document.body.hasAttribute("data-sidebar-floating")).toBe(false);
-    expect(button().getAttribute("aria-label")).toBe("Hide sidebar");
+    expect(panel()?.hasAttribute("inert")).toBe(false);
   });
 
   it("forces the sidebar hidden and disables the toggle below 1200 px", () => {
@@ -196,63 +193,58 @@ describe("sidebar visibility", () => {
     expect(isHidden()).toBe(false);
   });
 
-  it("recalls hidden navigation for keyboard focus and releases it on focus exit", () => {
-    render();
-    const control = button();
-    act(() => control.click());
-    act(() => control.blur());
-    const matches = control.matches.bind(control);
-    vi.spyOn(control, "matches").mockImplementation(selector =>
-      selector === ":focus-visible" || matches(selector),
-    );
-    act(() => control.focus());
-    expect(panel()?.dataset.open).toBe("true");
-    act(() => control.blur());
-    expect(panel()?.dataset.open).toBe("false");
-  });
-
-  it("preserves navigation DOM and focus across hide/show instead of remounting", () => {
+  it("keeps the navigation mounted across hide and show instead of remounting it", () => {
     render();
     const navigationPanel = panel();
-    const control = button();
-    act(() => control.focus());
-    act(() => control.click());
+    const row = container.querySelector("a");
+    act(() => button().click());
     expect(panel()).toBe(navigationPanel);
-    expect(button()).toBe(control);
-    expect(document.activeElement).toBe(control);
-    act(() => control.click());
+    expect(container.querySelector("a")).toBe(row);
+    act(() => button().click());
     expect(panel()).toBe(navigationPanel);
-    expect(button()).toBe(control);
-    expect(document.activeElement).toBe(control);
+    expect(container.querySelector("a")).toBe(row);
   });
 
-  it("commits content space once while preserving the mounted sliding surface", () => {
+  it("gives the sidebar's width to the content while the panel keeps its own", () => {
     render();
     const reserve = container.querySelector<HTMLElement>("[data-sidebar-hidden]")!;
-    const navigationPanel = panel();
-    expect(reserve.style.width).toBe("256px");
+    expect(reserve.style.width).toBe("320px");
     act(() => button().click());
     expect(reserve.style.width).toBe("0px");
-    expect(panel()).toBe(navigationPanel);
-    expect(panel()?.style.width).toBe("256px");
+    // The rows do not reflow while the reserve travels.
+    expect(panel()?.style.width).toBe("320px");
     act(() => button().click());
-    expect(reserve.style.width).toBe("256px");
+    expect(reserve.style.width).toBe("320px");
   });
 
-  it("finishes hide and show without a slide when reduced motion is enabled", async () => {
-    viewport.reducedMotion = true;
+  it("recalls the hidden sidebar over the content while the pointer is on the rail", () => {
     render();
     act(() => button().click());
-    await vi.waitFor(() => expect(panel()?.style.transform).toContain("-256px"));
-    act(() => button().click());
-    await vi.waitFor(() => expect(panel()?.style.transform).toBe("none"));
+    const reserve = container.querySelector<HTMLElement>("[data-sidebar-hidden]")!;
+    expect(panel()?.dataset.open).toBe("false");
+    expect(panel()?.hasAttribute("inert")).toBe(true);
+
+    const rail = container.querySelector("[data-app-rail] span")!;
+    act(() => { rail.dispatchEvent(new MouseEvent("pointerover", { bubbles: true })); });
+    expect(panel()?.dataset.open).toBe("true");
+    expect(panel()?.dataset.floating).toBe("true");
+    expect(panel()?.hasAttribute("inert")).toBe(false);
+    expect(document.body.getAttribute("data-sidebar-floating")).toBe("true");
+    // Recalled, not docked: the content keeps the full width.
+    expect(reserve.style.width).toBe("0px");
+
+    // Off both the rail and the panel, it leaves again.
+    act(() => { document.body.dispatchEvent(new MouseEvent("pointermove", { bubbles: true, clientX: 900, clientY: 400 })); });
+    expect(panel()?.dataset.open).toBe("false");
+    expect(panel()?.hasAttribute("inert")).toBe(true);
+    expect(document.body.hasAttribute("data-sidebar-floating")).toBe(false);
   });
 
-  it("keeps the rail control named and usable without its visible label", () => {
-    render(true);
-    expect(button().getAttribute("aria-label")).toBe("Hide sidebar");
-    expect(button().textContent).toBe("");
-    act(() => button().click());
-    expect(button().getAttribute("aria-label")).toBe("Show sidebar");
+  it("does not float a docked sidebar when the pointer reaches the rail", () => {
+    render();
+    const rail = container.querySelector("[data-app-rail] span")!;
+    act(() => { rail.dispatchEvent(new MouseEvent("pointerover", { bubbles: true })); });
+    expect(panel()?.dataset.open).toBe("true");
+    expect(panel()?.dataset.floating).toBe("false");
   });
 });

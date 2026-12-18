@@ -1,0 +1,259 @@
+"use client";
+
+import { memo, useId, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { AnimatePresence, motion } from "framer-motion";
+import { GitPullRequestIcon, Home01Icon, Search01Icon } from "@hugeicons/core-free-icons";
+
+import Link from "@/components/app-link";
+import { AppRailFooter, BACK_BADGE_ALERT_CLASS, type AppNavItem, type SidebarBackBadge } from "@/components/app-sidebar";
+import { AppIcon } from "@/components/icon";
+import { countLabel } from "@/components/nav-badge";
+import { Kbd, KbdSequence } from "@/components/ui/kbd";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { CHORD_PREFIX, useChordPrefix } from "@/lib/keyboard/keyboard-context";
+import { useModKey } from "@/lib/keyboard/use-mod-shortcut";
+import { transitions } from "@/lib/motion";
+import { useDisplayedPathname } from "@/lib/pending-navigation";
+import { useSecondarySidebar } from "@/lib/secondary-sidebar-context";
+import {
+  RAIL_BUTTON_CLASS,
+  SIDEBAR_ROW_SELECTED_CLASS,
+  SIDEBAR_TOOLTIP_DELAY_MS,
+} from "@/lib/sidebar-control-styles";
+import { cn } from "@/lib/utils";
+
+/** The section a route belongs to, for the rail's selected button. */
+export function railSectionForPath(pathname: string): "home" | "code-review" | null {
+  if (pathname.startsWith("/pull-requests")) return "code-review";
+  // Account settings, billing and the admin dashboard belong to the account
+  // menu at the rail's foot, not to a section.
+  if (/^\/(settings|billing|admin)(?:\/|$)/.test(pathname)) return null;
+  return "home";
+}
+
+/**
+ * A badge on a rail button: the inbox's red pill as given, or a neutral
+ * count (amber for an alert, a dot when the alert has no count) in the same
+ * geometry as the back rows' chevron badge.
+ */
+function RailBadge({ badge }: { badge: SidebarBackBadge }) {
+  if (badge.count <= 0 && !badge.alert) return null;
+  return (
+    <span
+      role="img"
+      aria-label={badge.label}
+      data-rail-badge=""
+      className={cn(
+        "absolute flex items-center justify-center rounded-full font-semibold leading-none tabular-nums ring-2 ring-sidebar",
+        badge.alert ? BACK_BADGE_ALERT_CLASS : "bg-muted-foreground text-background",
+        // From the glyph's upper right corner (an 18 px glyph centered in
+        // the 36 px button), as the inbox's pill.
+        badge.count > 0
+          ? "top-0.5 left-[19px] h-4 min-w-4 px-1 text-[0.625rem]"
+          : "top-1.5 left-[22px] size-2.5",
+      )}
+    >
+      {badge.count > 0 ? countLabel(badge.count) : null}
+    </span>
+  );
+}
+
+function RailButton({
+  icon,
+  label,
+  href,
+  onClick,
+  onWarm,
+  active = false,
+  disabled = false,
+  tooltip,
+  shortcut,
+  chordKey,
+  badge,
+  popup,
+}: {
+  icon: AppNavItem["icon"];
+  label: string;
+  href?: string;
+  onClick?: () => void;
+  onWarm?: () => void;
+  active?: boolean;
+  disabled?: boolean;
+  /** What the hover says when it differs from the name (a plan lock). */
+  tooltip?: string;
+  shortcut?: ReactNode;
+  /** The second key of the button's G chord, shown on it while G is armed. */
+  chordKey?: string;
+  badge?: ReactNode;
+  /** The button opens a dialog (the inbox). */
+  popup?: boolean;
+}) {
+  const className = cn(
+    RAIL_BUTTON_CLASS,
+    active && cn(SIDEBAR_ROW_SELECTED_CLASS, "text-sidebar-foreground"),
+    disabled && "cursor-not-allowed opacity-50 hover:bg-transparent",
+  );
+  // While a G chord is armed, the button shows its second key in the
+  // badge's corner, as the sidebar rows and Numo's button do.
+  const hint = useChordPrefix() === CHORD_PREFIX && chordKey && !disabled ? chordKey : null;
+  const content = (
+    <>
+      {icon ? <AppIcon icon={icon} className="size-[18px]" aria-hidden /> : null}
+      {hint ? null : badge}
+      <AnimatePresence>
+        {hint ? (
+          <motion.span
+            key="rail-chord-hint"
+            aria-hidden
+            initial={{ opacity: 0, scale: 0.6 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.6 }}
+            transition={transitions.snappy}
+            className="absolute -top-1 -right-1 flex"
+          >
+            <Kbd size="sm" className="ring-1 ring-border">
+              {hint}
+            </Kbd>
+          </motion.span>
+        ) : null}
+      </AnimatePresence>
+    </>
+  );
+  const control = href && !disabled ? (
+    <Link
+      href={href}
+      aria-label={label}
+      aria-current={active ? "page" : undefined}
+      className={className}
+      onClick={onClick}
+      onPointerEnter={onWarm}
+      onFocus={onWarm}
+    >
+      {content}
+    </Link>
+  ) : (
+    <button
+      type="button"
+      aria-label={label}
+      aria-disabled={disabled || undefined}
+      aria-haspopup={popup ? "dialog" : undefined}
+      data-inbox-trigger={popup || undefined}
+      className={className}
+      onClick={disabled ? undefined : onClick}
+      onPointerEnter={onWarm}
+      onFocus={onWarm}
+    >
+      {content}
+    </button>
+  );
+  return (
+    <Tooltip delayDuration={SIDEBAR_TOOLTIP_DELAY_MS} disableHoverableContent>
+      <TooltipTrigger asChild>{control}</TooltipTrigger>
+      <TooltipContent side="right" className="flex items-center gap-2">
+        <span>{tooltip ?? label}</span>
+        {disabled ? null : shortcut}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+/**
+ * The primary rail (MIN-1207): the app's sections and global controls, in
+ * the gray chrome left of the content pane. Always shown on the desktop
+ * layout and never folded; the toggle above it, in the top bar's first cell,
+ * folds the secondary sidebar instead.
+ *
+ * Home and Code review open their section; the inbox opens its popover and
+ * Search the command palette. Help, the AI budget ring and the account menu
+ * sit at its foot.
+ */
+export const AppRail = memo(function AppRail({
+  inbox,
+  codeReview,
+  homeBadge,
+  onSearch,
+  onSearchWarm,
+  onLayerOpenChange,
+}: {
+  inbox: AppNavItem;
+  /** The Code review entry: its route, plan lock and open count. */
+  codeReview: { disabled: boolean; tooltip?: string; badge?: SidebarBackBadge };
+  /** What waits at Home: the to-sort total, amber while Smart Assign is incomplete. */
+  homeBadge?: SidebarBackBadge;
+  onSearch: () => void;
+  onSearchWarm?: () => void;
+  onLayerOpenChange?: (open: boolean) => void;
+}) {
+  const t = useTranslations("Nav");
+  const tk = useTranslations("Keyboard");
+  const modKey = useModKey();
+  const pathname = useDisplayedPathname();
+  const { resetBack } = useSecondarySidebar();
+  const portalOwner = useId();
+  const section = railSectionForPath(pathname);
+  const chord = (key: string) => (
+    <KbdSequence keys={[[CHORD_PREFIX.toUpperCase()], [key]]} separator={tk("then")} size="sm" />
+  );
+
+  return (
+    <nav
+      aria-label={t("railNavigation")}
+      data-app-rail=""
+      className="flex h-full w-14 flex-col items-center bg-sidebar pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] text-sidebar-foreground"
+    >
+      <ul className="flex flex-col items-center gap-1.5">
+        <li>
+          <RailButton
+            icon={Home01Icon}
+            label={t("home")}
+            href="/home"
+            active={section === "home"}
+            // A browse up the sidebar's levels ends with the section's own row.
+            onClick={() => resetBack("/home")}
+            shortcut={chord("H")}
+            chordKey="H"
+            badge={homeBadge ? <RailBadge badge={homeBadge} /> : undefined}
+          />
+        </li>
+        <li>
+          <RailButton
+            icon={inbox.icon}
+            label={inbox.label}
+            onClick={inbox.onClick}
+            popup
+            shortcut={inbox.shortcut ? chord(inbox.shortcut) : null}
+            chordKey={inbox.shortcut}
+            badge={inbox.badge ? <span className="absolute top-0.5 left-[19px] flex rounded-full ring-2 ring-sidebar">{inbox.badge}</span> : undefined}
+          />
+        </li>
+        <li>
+          <RailButton
+            icon={GitPullRequestIcon}
+            label={t("pullRequests")}
+            href="/pull-requests"
+            active={section === "code-review"}
+            disabled={codeReview.disabled}
+            tooltip={codeReview.tooltip}
+            onClick={() => resetBack("/pull-requests")}
+            shortcut={chord("R")}
+            chordKey="R"
+            badge={codeReview.badge ? <RailBadge badge={codeReview.badge} /> : undefined}
+          />
+        </li>
+        <li>
+          <RailButton
+            icon={Search01Icon}
+            label={t("searchPlaceholder")}
+            onClick={onSearch}
+            onWarm={onSearchWarm}
+            shortcut={<KbdSequence keys={[[modKey, "K"]]} size="sm" />}
+          />
+        </li>
+      </ul>
+      <div className="mt-auto pt-2">
+        <AppRailFooter portalOwner={portalOwner} onMenuOpenChange={onLayerOpenChange} />
+      </div>
+    </nav>
+  );
+});

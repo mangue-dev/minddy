@@ -2581,7 +2581,8 @@
     "hideProjectConfirmDescription": "It leaves your sidebar and home. Only you are affected: other members still see it, and its routines and notifications keep running. You can show it again from Account settings → Hidden projects.",
     "showProject": "Show project",
     "skipToContent": "Skip to content",
-    "mainNavigation": "Main navigation"
+    "mainNavigation": "Main navigation",
+    "railNavigation": "Sections"
   },
   "CommandPaletteActions": {
     "linkCopied": "Link copied",

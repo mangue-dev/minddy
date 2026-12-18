@@ -31,7 +31,6 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
@@ -247,9 +246,10 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
   const REGULAR_MIN_W = 140;
   const REGULAR_MAX_W = 200;
   const TAB_GAP = 4;
-  // The trailing button (⋯ or +) sits right after the last tab, never pushed
-  // to the right edge: the rail is content-sized, capped so this button (and
-  // the error buttons, when present) keep their room.
+  // The trailing "+" sits right after the last tab, never pushed to the right
+  // edge: the rail is content-sized, capped so this button (and the error
+  // buttons, when present) keep their room. Overflowing tabs add the "more
+  // tabs" button before it, which the fit reserves only then.
   const BUTTON_W = 28;
   const buttonReserve = BUTTON_W + TAB_GAP
     + ((loadError || error) ? BUTTON_W + TAB_GAP : 0)
@@ -275,11 +275,12 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
         ? Math.min(REGULAR_MAX_W, Math.floor((railBudget - pinnedTotal - (described.length - 1) * TAB_GAP) / regular))
         : REGULAR_MAX_W;
     } else {
+      const overflowBudget = Math.max(railBudget - BUTTON_W - TAB_GAP, 0);
       let used = 0;
       let count = 0;
       for (const d of described) {
         const cost = minOf(d) + (count ? TAB_GAP : 0);
-        if (used + cost > railBudget) break;
+        if (used + cost > overflowBudget) break;
         used += cost;
         count++;
       }
@@ -293,7 +294,7 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
       const pinnedTotal = visible.reduce((sum, d) => sum + (d.tab.pinned ? pinnedWidth(d.view.composite) : 0), 0);
       regularWidth = regular
         ? Math.min(REGULAR_MAX_W, Math.max(REGULAR_MIN_W,
-            Math.floor((railBudget - pinnedTotal - (visible.length - 1) * TAB_GAP) / regular)))
+            Math.floor((overflowBudget - pinnedTotal - (visible.length - 1) * TAB_GAP) / regular)))
         : REGULAR_MIN_W;
     }
   }
@@ -305,7 +306,9 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
     <div ref={strip} className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden pr-2">
       <div role="tablist" aria-label={t("label")} aria-busy={loading || busy}
         className="flex min-w-0 items-center gap-1 overflow-hidden py-1"
-        style={available > 0 ? { maxWidth: Math.max(available - buttonReserve, 0) } : undefined}
+        style={available > 0
+          ? { maxWidth: Math.max(available - buttonReserve - (hidden.length > 0 ? BUTTON_W + TAB_GAP : 0), 0) }
+          : undefined}
         onKeyDown={(event) => {
           const controls = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
           const index = controls.indexOf(document.activeElement as HTMLButtonElement);
@@ -356,6 +359,8 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
         </DndContext>
         {loading && tabs.length === 0 && <AppTabSkeleton label={t("loading")} />}
       </div>
+      {/* Tabs that do not fit stay one menu away, before the "+" that ends
+          the strip (MIN-1207). */}
       {hidden.length > 0 ? (
         <DropdownMenu>
           <AppTooltip label={t("moreTabs")}>
@@ -367,12 +372,6 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
             </DropdownMenuTrigger>
           </AppTooltip>
           <DropdownMenuContent align="end" className="max-h-80 overflow-y-auto">
-            <DropdownMenuItem disabled={busy || loading || loadError} onPointerEnter={onNewTabWarm} onFocus={onNewTabWarm}
-              onSelect={() => onNewTab()}>
-              <HugeiconsIcon icon={Add01Icon} />
-              {t("newTab")}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
             {hidden.map(({ tab, view }) => {
               // A hidden tab closes from its row, as a linked issue unlinks
               // from its row: a trailing cross, or Delete with the row
@@ -411,8 +410,8 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
             })}
           </DropdownMenuContent>
         </DropdownMenu>
-      ) : (
-        <Tooltip><TooltipTrigger asChild><button type="button" aria-label={t("newTab")} disabled={busy || loading || loadError}
+      ) : null}
+      <Tooltip><TooltipTrigger asChild><button type="button" aria-label={t("newTab")} disabled={busy || loading || loadError}
           onClick={onNewTab} onMouseEnter={onNewTabWarm} onFocus={onNewTabWarm}
           className="flex size-7 shrink-0 items-center justify-center rounded-md text-sidebar-foreground/65 outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:bg-sidebar-accent focus-visible:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40">
           <HugeiconsIcon icon={Add01Icon} className="size-4" aria-hidden />
@@ -420,7 +419,6 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
           <span>{t("newTab")}</span>
           <KbdSequence keys={[[modKey, "T"]]} size="sm" />
         </TooltipContent></Tooltip>
-      )}
       {(loadError || error) && <Tooltip><TooltipTrigger asChild><button type="button" aria-label={t("retry")}
         onClick={() => { reload(); void session.retry(); }} className="flex size-7 shrink-0 items-center justify-center text-destructive">
         <HugeiconsIcon icon={AlertCircleIcon} className="size-4" aria-hidden /><span role="alert" className="sr-only">{t(errorKey)}</span>
