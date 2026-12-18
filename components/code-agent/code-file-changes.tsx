@@ -38,7 +38,7 @@ function hasDiff(change: CodeFileChange): boolean {
 }
 
 /** A row is a pill inside the block, as a menu's items are. */
-const ROW = "flex w-full min-w-0 items-center gap-2 rounded-full px-3 py-1.5";
+const ROW = "flex min-h-9 w-full min-w-0 items-center gap-2 rounded-full px-3 py-2";
 const TOGGLE = "text-left outline-hidden transition-colors hover:bg-control-hover focus-visible:bg-control-hover";
 
 /** One file: its kind, its path and its lines; its diff opens in a popover when git read it. */
