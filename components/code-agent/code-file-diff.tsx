@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { parsePatchFiles } from "@pierre/diffs";
 import type { FileDiff as FileDiffInstance, PostRenderPhase } from "@pierre/diffs";
 import { FileDiff } from "@pierre/diffs/react";
+import { PrDiffRuntimePreparation, PrDiffWorkers, preparedDiffLanguages } from "@/components/pull-requests/pr-diff-workers";
 import { useEffectiveColorScheme } from "@/components/pull-requests/use-effective-color-scheme";
 import { DIFF_LINE_DIFF_TYPE, DIFF_THEMES, DIFF_UNSAFE_CSS } from "@/lib/diff-theme";
 import { pullRequestDiffCacheKey } from "@/lib/pr-diff-cache";
@@ -12,11 +13,14 @@ import { useMobileLayout } from "@/lib/use-mobile-layout";
 
 /**
  * One file's diff in a code conversation (MIN-1205): the patches git read of
- * the turns that changed it, drawn as the pull request view draws a file,
- * without its header (the file's row is the header) or its unfolding, since
- * no file is loaded around the patch.
+ * the turns that changed it, drawn by @pierre/diffs as the pull request view
+ * draws a file: the same worker pool and grammar, themes, word marking and
+ * limits. Without its header (the popover's is the file card's) or its
+ * unfolding, since no file is loaded around the patch.
  */
-export function CodeFileDiff({ patches, omitted }: {
+export function CodeFileDiff({ path, patches, omitted }: {
+  /** The file's path: it picks the grammar the workers prepare. */
+  path: string;
   patches: readonly string[];
   omitted?: "binary" | "too_large";
 }) {
@@ -43,9 +47,12 @@ export function CodeFileDiff({ patches, omitted }: {
     disableFileHeader: true,
     hunkSeparators: "simple" as const,
     lineDiffType: DIFF_LINE_DIFF_TYPE,
+    tokenizeMaxLineLength: 1_000,
+    maxLineDiffLength: 2_000,
     unsafeCSS: DIFF_UNSAFE_CSS,
     onPostRender,
   }), [scheme, isMobile, onPostRender]);
+  const languages = useMemo(() => preparedDiffLanguages([path]), [path]);
 
   if (omitted && patches.length === 0) {
     return (
@@ -59,8 +66,13 @@ export function CodeFileDiff({ patches, omitted }: {
     return <pre className="overflow-x-auto px-3 py-2 font-mono text-xs text-muted-foreground">{patches.join("\n")}</pre>;
   }
   return (
-    <div className="flex flex-col divide-y divide-border">
-      {files.map((file) => <FileDiff key={file.cacheKey} fileDiff={file} options={options} />)}
-    </div>
+    <>
+      <PrDiffRuntimePreparation languages={languages} />
+      <PrDiffWorkers>
+        <div className="flex flex-col divide-y divide-border">
+          {files.map((file) => <FileDiff key={file.cacheKey} fileDiff={file} options={options} />)}
+        </div>
+      </PrDiffWorkers>
+    </>
   );
 }

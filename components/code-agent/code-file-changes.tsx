@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { CodeFileDiff } from "@/components/code-agent/code-file-diff";
 import { AppIcon } from "@/components/icon";
-import { DiffCounters, FilePathLabel } from "@/components/pull-requests/pr-file-marks";
+import { DiffCounters, DiffStatBar, FilePathLabel, FileStatusIcon } from "@/components/pull-requests/pr-file-marks";
 import { ResourceTypeIcon } from "@/components/resource-type-icon";
 import { MobileSheetScrollArea } from "@/components/ui/mobile-sheet";
 import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from "@/components/ui/responsive-popover";
@@ -62,15 +62,19 @@ function FileRow({ change }: { change: CodeFileChange }) {
         </ResponsivePopoverTrigger>
         <ResponsivePopoverContent align="start" sideOffset={6} mobileTitle={change.path}
           className="w-[min(44rem,calc(100vw-2rem))] gap-0 overflow-hidden p-0">
+          {/* The pull request's file card: what happened to the file, its path, its lines. */}
           {mobile ? null : (
-            <div className="flex min-w-0 items-center gap-2 border-b border-border px-3 py-2">
-              <ResourceTypeIcon mime="" name={change.path} fallback="file" className="size-4" />
+            <div className="flex min-w-0 items-center gap-2 border-b border-border bg-card px-3 py-2.5">
+              <FileStatusIcon status={change.change === "deleted" ? "removed" : change.change} />
               <FilePathLabel path={change.path} />
               <Counters change={change} />
+              {change.additions !== undefined || change.deletions !== undefined
+                ? <DiffStatBar additions={change.additions ?? 0} deletions={change.deletions ?? 0} />
+                : null}
             </div>
           )}
-          <MobileSheetScrollArea className="max-h-[min(32rem,70vh)] overflow-auto">
-            <CodeFileDiff patches={change.patches ?? []} omitted={change.omitted} />
+          <MobileSheetScrollArea className="max-h-[min(32rem,70vh)] overflow-auto bg-card">
+            <CodeFileDiff path={change.path} patches={change.patches ?? []} omitted={change.omitted} />
           </MobileSheetScrollArea>
         </ResponsivePopoverContent>
       </ResponsivePopover>
