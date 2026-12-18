@@ -78,4 +78,8 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:3000/api/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
 
-CMD ["node", "server.js"]
+# Cookies are scoped to a host, not a port: an instance served on localhost
+# receives the Supabase sessions of every other server that ran there (another
+# instance, a development server). A few of them pass Node's 16 KiB header
+# limit, and every page then answers 431 with an empty body.
+CMD ["node", "--max-http-header-size=65536", "server.js"]
