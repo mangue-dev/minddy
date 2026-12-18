@@ -2,7 +2,7 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Activity01Icon, AiAutoRotateIcon, AiBrain01Icon, BotIcon, CalendarClockIcon, FileImportIcon, GiftIcon, ArrowRight01Icon, Book01Icon, Book02Icon, BookOpen01Icon, Cancel01Icon, DashboardSpeedIcon, Delete02Icon, FileAddIcon as FilePlus2, FileEditIcon as FilePen, FileSearchIcon, FileStackIcon as FileStack, FilterIcon, GitCommitIcon, GitMergeIcon, GitPullRequestIcon, GlobeIcon, Image01Icon, InboxIcon, LayoutGridIcon, Link02Icon, ListIcon, MailRemove01Icon, Message01Icon, MessageCircleQuestionMarkIcon as MessageCircleQuestion, MessageMultiple01Icon, Notebook01Icon, NotebookIcon, Plug01Icon, Search01Icon, Settings02Icon, SlidersHorizontalIcon, SparklesIcon, Tag01Icon, TagsIcon, Target01Icon, TaskDone01Icon, CheckIcon, Undo02Icon, UserAdd01Icon, UserGroupIcon, UserIcon, UserMinus01Icon, UserSettings01Icon } from "@hugeicons/core-free-icons";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,13 @@ import { useGroupedActions } from "./grouped-actions-context";
 import type { MessageKey } from "@/lib/i18n-keys";
 import { isNumoReadTool, type NumoToolName } from "@/lib/server/assistant/tool-policy";
 import type { SeedProposal } from "@/lib/seed/types";
-import { WAITS_FOR_USER_TOOL_NAMES, type ToolCallItem } from "@/lib/tool-call-view";
+import {
+  WAITS_FOR_USER_TOOL_NAMES,
+  type ToolCallFamily,
+  type ToolCallItem,
+  type ToolCallLabelResolver,
+} from "@/lib/tool-call-view";
+import { useToolCallPresenter, type ToolCallPresenter } from "./tool-call-presenter";
 import { ROUTINE_ICON } from "@/components/feature-icons";
 import { issueHref, objectiveHref, pagePath, projectHref, pullRequestHref, recordRef, routineHref, withQuery } from "@/lib/app-urls";
 import { McpServiceLogo } from "@/components/mcp-service-logo";
@@ -755,7 +761,14 @@ export function toolRunningLabel(name: string, t: TranslateFn): string {
   return metaLabel(meta, {}, undefined, true, "running", t);
 }
 
-export function toolCallLabel(item: ToolCallItem, t: TranslateFn): string {
+/**
+ * A call's line. A resolver, when the thread injects one, labels the tools
+ * it knows before the Numo table does: a CLI tool may share a Numo tool's
+ * name without its arguments.
+ */
+export function toolCallLabel(item: ToolCallItem, t: TranslateFn, resolver?: ToolCallLabelResolver | null): string {
+  const resolved = resolver?.label(item);
+  if (resolved) return resolved;
   const meta = TOOL_META[item.name];
   if (!meta) return getDefaultLabel(item.status, t);
   const success = item.success ?? true;
@@ -775,6 +788,11 @@ function labelReadsResult(meta: ToolMeta): boolean {
 
 export function toolCallIcon(name: string): AppIcon {
   return TOOL_META[name]?.icon ?? DEFAULT_ICON;
+}
+
+/** A call's icon, the thread's presenter first. */
+export function toolCallItemIcon(item: ToolCallItem, presenter?: ToolCallPresenter | null): AppIcon {
+  return presenter?.icon?.(item) ?? toolCallIcon(item.name);
 }
 
 /** The MCP tools whose arguments name one connection. */
@@ -804,9 +822,10 @@ function McpToolCallFigure({ connectionId }: { connectionId: string }) {
 
 /** The figure of a tool line and of the heading of its group. */
 function ToolCallFigure({ item }: { item: ToolCallItem }) {
+  const presenter = useToolCallPresenter();
   const connectionId = toolCallMcpConnectionId(item);
   if (connectionId) return <McpToolCallFigure connectionId={connectionId} />;
-  return <AppIcon icon={toolCallIcon(item.name)} className={TOOL_ICON_CLASS} />;
+  return <AppIcon icon={toolCallItemIcon(item, presenter)} className={TOOL_ICON_CLASS} />;
 }
 
 const toolSet = (...names: NumoToolName[]): ReadonlySet<string> => new Set(names);
@@ -883,7 +902,7 @@ export function toolCallTarget(item: ToolCallItem): string | null {
 // are coarse on purpose: the summary fits on one line, and the detail is one
 // click away.
 
-type ActionKind = "search" | "lookup" | "update" | "other";
+type ActionKind = ToolCallFamily;
 
 /** The order of families in the summary; failures come last. */
 const ACTION_ORDER: readonly ActionKind[] = ["search", "lookup", "update", "other"];
@@ -905,7 +924,10 @@ const ACTION_KIND: Record<string, ActionKind> = {
   search_tools: "other",
 };
 
-function actionKind(name: string): ActionKind {
+function actionKind(item: ToolCallItem, resolver?: ToolCallLabelResolver | null): ActionKind {
+  const resolved = resolver?.family?.(item);
+  if (resolved) return resolved;
+  const { name } = item;
   const known = ACTION_KIND[name];
   if (known) return known;
   // A question or a seed proposal writes nothing: it waits for the user.
@@ -927,17 +949,17 @@ export function runningToolCall(items: readonly ToolCallItem[]): ToolCallItem | 
  * is done. The heading never turns red; the summary counts the failures and
  * the failed lines show red once the group opens.
  */
-export function toolGroupLabel(items: ToolCallItem[], t: TranslateFn): string {
+export function toolGroupLabel(items: ToolCallItem[], t: TranslateFn, resolver?: ToolCallLabelResolver | null): string {
   const running = runningToolCall(items);
-  return running ? toolCallLabel(running, t) : summarizeToolCalls(items, t);
+  return running ? toolCallLabel(running, t, resolver) : summarizeToolCalls(items, t, resolver);
 }
 
 /** "4 lookups, 2 updates, 1 failure". */
-export function summarizeToolCalls(items: ToolCallItem[], t: TranslateFn): string {
+export function summarizeToolCalls(items: ToolCallItem[], t: TranslateFn, resolver?: ToolCallLabelResolver | null): string {
   const counts = new Map<ActionKind, number>();
   let failed = 0;
   for (const item of items) {
-    const kind = actionKind(item.name);
+    const kind = actionKind(item, resolver);
     counts.set(kind, (counts.get(kind) ?? 0) + 1);
     if (item.success === false) failed++;
   }
@@ -1025,7 +1047,67 @@ export const TOOL_LINE_CLASS = "flex items-center gap-2 py-0.5 text-sm leading-r
 export const TOOL_ICON_CLASS = "size-4 shrink-0";
 
 function ToolCallRow({ item, t }: { item: ToolCallItem; t: TranslateFn }) {
-  const label = toolCallLabel(item, t);
+  const presenter = useToolCallPresenter();
+  const drawn = presenter?.render?.(item);
+  if (drawn) return <>{drawn}</>;
+  const details = presenter?.details?.(item);
+  if (details) return <ToolCallDetailsRow item={item} t={t} presenter={presenter}>{details}</ToolCallDetailsRow>;
+  return <ToolCallLine item={item} t={t} presenter={presenter} />;
+}
+
+/** A line that unfolds what the presenter adds under it, such as a command's output. */
+function ToolCallDetailsRow({
+  item,
+  t,
+  presenter,
+  children,
+}: {
+  item: ToolCallItem;
+  t: TranslateFn;
+  presenter: ToolCallPresenter | null;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const isError = item.status === "complete" && item.success === false;
+  const trailing = presenter?.trailing?.(item);
+  return (
+    <div className="flex min-w-0 flex-col">
+      <div className="flex min-w-0 items-center gap-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          className={cn(
+            TOOL_LINE_CLASS,
+            "group h-auto w-fit min-w-0 max-w-full justify-start bg-transparent px-0 text-left font-normal hover:bg-transparent hover:text-foreground",
+            isError ? "text-destructive" : "text-muted-foreground",
+          )}
+        >
+          <ToolCallFigure item={item} />
+          <span className={cn("min-w-0 truncate", item.status === "running" && "text-shimmer")}>
+            {toolCallLabel(item, t, presenter)}
+          </span>
+          <HugeiconsIcon icon={ArrowRight01Icon} className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-90")} />
+        </Button>
+        {trailing}
+      </div>
+      {open ? <div className="ml-6 min-w-0 py-1">{children}</div> : null}
+    </div>
+  );
+}
+
+function ToolCallLine({
+  item,
+  t,
+  presenter,
+}: {
+  item: ToolCallItem;
+  t: TranslateFn;
+  presenter: ToolCallPresenter | null;
+}) {
+  const label = toolCallLabel(item, t, presenter);
   const isError = item.status === "complete" && item.success === false;
   const href = toolCallTarget(item);
 
@@ -1057,6 +1139,7 @@ function ToolCallRow({ item, t }: { item: ToolCallItem; t: TranslateFn }) {
         </span>
       )}
       {isError ? <HugeiconsIcon icon={Cancel01Icon} className={TOOL_ICON_CLASS} /> : null}
+      {presenter?.trailing?.(item)}
     </div>
   );
 }
@@ -1071,6 +1154,7 @@ export function ToolCallList({
 }: ToolCallListProps) {
   const t = useTranslations("ToolCall");
   const grouped = useGroupedActions();
+  const presenter = useToolCallPresenter();
   const [expanded, setExpanded] = useState(false);
 
   if (items.length === 0) return null;
@@ -1106,29 +1190,32 @@ export function ToolCallList({
     if (rowItems.length === 1) return <ToolCallRow item={rowItems[0]} t={t} />;
 
     const running = runningToolCall(rowItems);
-    const label = toolGroupLabel(rowItems, t);
+    const label = toolGroupLabel(rowItems, t, presenter);
 
     return (
       <div className="flex flex-col">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => setExpanded((o) => !o)}
-          className={cn(
-            TOOL_LINE_CLASS,
-            "group h-auto w-fit max-w-full justify-start bg-transparent px-0 text-left font-normal text-muted-foreground hover:bg-transparent hover:text-foreground",
-          )}
-        >
-          <ToolCallFigure item={running ?? rowItems[rowItems.length - 1]} />
-          <span className={cn("min-w-0 truncate", running && "text-shimmer")}>
-            {label}
-          </span>
-          <HugeiconsIcon icon={ArrowRight01Icon} className={cn(
-                              "size-3.5 shrink-0 transition-transform",
-                              expanded && "rotate-90",
-                            )} />
-        </Button>
+        <div className="flex min-w-0 items-center gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setExpanded((o) => !o)}
+            className={cn(
+              TOOL_LINE_CLASS,
+              "group h-auto w-fit max-w-full justify-start bg-transparent px-0 text-left font-normal text-muted-foreground hover:bg-transparent hover:text-foreground",
+            )}
+          >
+            <ToolCallFigure item={running ?? rowItems[rowItems.length - 1]} />
+            <span className={cn("min-w-0 truncate", running && "text-shimmer")}>
+              {label}
+            </span>
+            <HugeiconsIcon icon={ArrowRight01Icon} className={cn(
+                                "size-3.5 shrink-0 transition-transform",
+                                expanded && "rotate-90",
+                              )} />
+          </Button>
+          {presenter?.groupTrailing?.(rowItems)}
+        </div>
         {expanded && (
           <div className="ml-6 flex flex-col">
             {rowItems.map((item) => (

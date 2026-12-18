@@ -1,24 +1,45 @@
 "use client";
 
-// The skill menu of the Numo composer — the twin of the mention suggestions.
-// “/” opens the repository skills of the active project.
+// The "/" menu of the composer — the twin of the mention suggestions. It
+// offers the repository skills of the active project in Numo, and the CLI's
+// commands in a code conversation.
 
-import type { CSSProperties } from "react";
+import { useCallback, useEffect, useRef, type CSSProperties } from "react";
 import { AppIcon } from "@/components/icon";
-import { LayersIcon as Layers } from "@hugeicons/core-free-icons";
+import { CommandLineIcon, LayersIcon as Layers } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
 import { MENU_ROW_CLASS, MENU_SCROLL_CLASS, MENU_SURFACE_CLASS } from "@/components/ui/menu-surface";
 import type { RepositorySkillSummary } from "@/lib/repository-skills";
+import type { ComposerCommand } from "@/lib/assistant-slash-options";
 import { useMenuScrollFade } from "@/components/ui/menu-scroll-fade";
 
 export { filterSlashOptions } from "@/lib/assistant-slash-options";
 
-export interface SlashSkillOption {
+export interface SlashOption {
   id: string;
   label: string;
   description: string;
   icon: AppIcon;
-  skill: RepositorySkillSummary;
+  /** A repository skill, placed as a pill. */
+  skill?: RepositorySkillSummary;
+  /** A CLI command, written as `/name ` at the start of the message. */
+  command?: string;
+  /** What the command takes after its name. */
+  hint?: string;
+}
+
+export type SlashSkillOption = SlashOption & { skill: RepositorySkillSummary };
+
+/** The CLI commands of a code agent, as rows of the "/" menu. */
+export function composerCommandOptions(commands: readonly ComposerCommand[]): SlashOption[] {
+  return commands.map((command) => ({
+    id: `command:${command.name}`,
+    label: `/${command.name}`,
+    description: command.description,
+    icon: CommandLineIcon,
+    command: command.name,
+    ...(command.argumentHint ? { hint: command.argumentHint } : {}),
+  }));
 }
 
 export function repositorySkillOptions(
@@ -42,20 +63,36 @@ export function SlashMenu({
   className,
   style,
 }: {
-  options: SlashSkillOption[];
+  options: SlashOption[];
   activeIndex: number;
-  onPick: (option: SlashSkillOption) => void;
+  onPick: (option: SlashOption) => void;
   onHover: (index: number) => void;
   className?: string;
   style?: CSSProperties;
 }) {
   // Rows hidden past an edge fade out there, under a chevron.
   const fade = useMenuScrollFade<HTMLDivElement>();
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const { ref: fadeRef } = fade;
+  const ref = useCallback((element: HTMLDivElement | null) => {
+    listRef.current = element;
+    fadeRef(element);
+  }, [fadeRef]);
+  // The arrows walk the rows: the active one stays in view, as in the mention list.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    if (activeIndex === 0) {
+      list.scrollTop = 0;
+      return;
+    }
+    list.querySelector<HTMLElement>("[data-active]")?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex, options]);
   if (options.length === 0) return null;
 
   return (
     <div
-      ref={fade.ref}
+      ref={ref}
       onScroll={fade.onScroll}
       style={style}
       data-floating-surface
@@ -71,6 +108,7 @@ export function SlashMenu({
         <button
           key={option.id}
           type="button"
+          data-active={index === activeIndex ? "" : undefined}
           // mousedown, not click: the composer must not lose focus (the
           // blur would close the list before the click arrives).
           onMouseDown={(e) => {
@@ -85,20 +123,26 @@ export function SlashMenu({
           }}
           className={cn(
             MENU_ROW_CLASS,
-            index === activeIndex && "bg-emerald-500/10",
+            index === activeIndex && (option.skill ? "bg-emerald-500/10" : "bg-accent"),
           )}
         >
           <AppIcon
             icon={option.icon}
-            className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+            className={cn("size-4 shrink-0",
+              option.skill ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")}
           />
           <span className="min-w-0">
-            <span className="block truncate font-medium text-emerald-700 dark:text-emerald-400">
-              {option.label}
+            <span className="block truncate">
+              <span className={cn("font-medium", option.skill && "text-emerald-700 dark:text-emerald-400")}>
+                {option.label}
+              </span>
+              {option.hint ? <span className="ml-1.5 text-xs text-muted-foreground">{option.hint}</span> : null}
             </span>
-            <span className="block truncate text-xs text-muted-foreground">
-              {option.description}
-            </span>
+            {option.description ? (
+              <span className="block truncate text-xs text-muted-foreground">
+                {option.description}
+              </span>
+            ) : null}
           </span>
         </button>
       ))}

@@ -12387,5 +12387,302 @@
       "singleton"
     ],
     "foreignKeys": []
+  },
+  "code_sessions": {
+    "columns": {
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "user_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "project_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "issue_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
+      },
+      "pull_request_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
+      },
+      "origin": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "cli": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "cli_version": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
+      "native_session_id": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
+      "device_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "title": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
+      "branch": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
+      "model": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
+      "effort": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
+      "fast_mode": {
+        "type": "boolean",
+        "nullable": false,
+        "generated": false
+      },
+      "permission_mode": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
+      "status": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "heartbeat_at": {
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "generated": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      },
+      "updated_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      },
+      "archived_at": {
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "generated": false
+      }
+    },
+    "primaryKey": [
+      "id"
+    ],
+    "foreignKeys": [
+      {
+        "table": "issues",
+        "column": "issue_id",
+        "targetColumn": "id"
+      },
+      {
+        "table": "projects",
+        "column": "project_id",
+        "targetColumn": "id"
+      },
+      {
+        "table": "pull_requests",
+        "column": "pull_request_id",
+        "targetColumn": "id"
+      },
+      {
+        "table": "users",
+        "column": "user_id",
+        "targetColumn": "id"
+      }
+    ]
+  },
+  "code_session_events": {
+    "columns": {
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "session_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "seq": {
+        "type": "integer",
+        "nullable": false,
+        "generated": false
+      },
+      "kind": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "payload": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      }
+    },
+    "primaryKey": [
+      "id"
+    ],
+    "foreignKeys": [
+      {
+        "table": "code_sessions",
+        "column": "session_id",
+        "targetColumn": "id"
+      }
+    ]
+  },
+  "code_devices": {
+    "columns": {
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "user_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "clis": {
+        "type": "text[]",
+        "nullable": false,
+        "generated": false
+      },
+      "capabilities": {
+        "type": "jsonb",
+        "nullable": false,
+        "generated": false
+      },
+      "seen_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      }
+    },
+    "primaryKey": [
+      "user_id",
+      "id"
+    ],
+    "foreignKeys": [
+      {
+        "table": "users",
+        "column": "user_id",
+        "targetColumn": "id"
+      }
+    ]
+  },
+  "code_session_commands": {
+    "columns": {
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "session_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "user_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "device_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "kind": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "payload": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "status": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "reason": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      },
+      "taken_at": {
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "generated": false
+      },
+      "finished_at": {
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "generated": false
+      }
+    },
+    "primaryKey": [
+      "id"
+    ],
+    "foreignKeys": [
+      {
+        "table": "code_sessions",
+        "column": "session_id",
+        "targetColumn": "id"
+      },
+      {
+        "table": "users",
+        "column": "user_id",
+        "targetColumn": "id"
+      }
+    ]
   }
 }

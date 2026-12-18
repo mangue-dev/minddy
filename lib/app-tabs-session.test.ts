@@ -344,6 +344,19 @@ describe("application tab sessions", () => {
     expect(navigate).not.toHaveBeenCalled();
     expect(session.getActiveHref()).toBe("/all?view=a"); session.dispose();
   });
+  it.each([
+    ["/all?view=a", "/all?issue=min-42&session=8b1e04aa", "/all?view=a&issue=min-42&session=8b1e04aa"],
+    ["/all", "/all?issue=min-42", null],
+  ])("opens the issue a link names on the board a tab remembers as %s", async (remembered, link, navigated) => {
+    const board = { ...createHomeTab("owner"), href: remembered };
+    const { session, navigate } = setup([board]);
+    await session.initialize(link, { id: board.id, href: remembered });
+    if (navigated) expect(navigate).toHaveBeenCalledExactlyOnceWith(navigated);
+    else expect(navigate).not.toHaveBeenCalled();
+    expect(session.getSnapshot().activeId).toBe(board.id);
+    expect(session.getActiveHref()).toBe(remembered);
+    session.dispose();
+  });
   it("prioritizes an explicit deep link over window restoration", async () => {
     const { session, rows, navigate } = setup();
     await session.initialize("/routines?routine=a", { id: rows()[1].id, href: "/all" });

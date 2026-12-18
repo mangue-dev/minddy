@@ -107,6 +107,22 @@ import { installEditContextMenu } from "./edit-context-menu";
 import { registerServerChoiceScheme, serveServerChoicePage, serverChoiceHandlers } from "./server-choice";
 import { navigationHandlers } from "./navigation-handlers";
 import { localHandlers } from "./local-handlers";
+import { codeHandlers } from "./code-handlers";
+import { CodeSessionManager } from "./code-agent/session-manager";
+import { detectCodeClis } from "./code-agent/detect";
+import { openCodeCliLogin } from "./code-agent/login";
+import {
+  codeDeviceId, codeRepoPath, codeRepoProjects, codeRepoState, codeWorktreeStore, forgetCodeRepo, linkCodeRepo,
+} from "./code-agent/repo-store";
+import { CodeWorktrees } from "./code-agent/worktree";
+import { CodeMcpAccess } from "./code-agent/mcp-session";
+import { hasLiveCodeProcesses, stopAllCodeProcesses } from "./code-agent/process";
+import { currentBranch, runGit, snapshotTree, treeDiff, uncommittedFiles } from "./code-agent/git-state";
+import { claudeAdapter } from "./code-agent/claude";
+import { codexAdapter } from "./code-agent/codex";
+import { opencodeAdapter } from "./code-agent/opencode";
+import { codeFilesStore } from "./code-agent/files";
+import { codeImagePreview } from "./code-agent/image-preview";
 import { updateHandlers } from "./update-handlers";
 import { notificationHandlers, pushHandlers } from "./notification-handlers";
 import { windowHandlers } from "./window-handlers";
@@ -595,7 +611,11 @@ function applyServerOrigin(
   if (next !== LOCAL_SELF_HOST_ORIGIN) void stopLocalRuntime();
   customServerOrigin = next;
   const nextOrigin = next ?? DESKTOP_ORIGIN;
-  if (nextOrigin !== origin) localNotifications.clear();
+  if (nextOrigin !== origin) {
+    localNotifications.clear();
+    // The conversations belong to the server they were started from.
+    void codeSessions.closeAll();
+  }
   origin = nextOrigin;
   trace("server", { origin, custom: next !== null });
   applyAboutPanel();
@@ -1182,6 +1202,82 @@ function createWindow(
 
 type ShellIpcEvent = IpcMainEvent | IpcMainInvokeEvent;
 
+/** Waits for `work`, failed or not, but no longer than `ms`. */
+async function within(work: Promise<unknown>, ms: number): Promise<void> {
+  await Promise.race([work.catch(() => {}), new Promise((resolve) => setTimeout(resolve, ms))]);
+}
+
+/**
+ * What quitting waits for: the code agents, then the local instance, which
+ * the hidden page still needs to save how their conversations ended.
+ */
+async function stopBeforeQuit(): Promise<void> {
+  if (hasLiveCodeProcesses()) {
+    await within(codeSessions.closeAll(), 3_000);
+    await within(stopAllCodeProcesses(), 7_000);
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+  }
+  await within(stopLocalRuntime(), 60_000);
+}
+
+/**
+ * The code agent sessions this app runs (MIN-1132), one adapter per CLI,
+ * each in the worktree minddy prepared for it.
+ */
+const codeWorktrees = new CodeWorktrees({
+  repository: (projectId) => codeRepoPath(app.getPath("userData"), projectId),
+  projects: () => codeRepoProjects(app.getPath("userData")),
+  git: runGit,
+  store: {
+    worktree: (...args) => codeWorktreeStore(app.getPath("userData")).worktree(...args),
+    setWorktree: (...args) => codeWorktreeStore(app.getPath("userData")).setWorktree(...args),
+    sessionWorktree: (...args) => codeWorktreeStore(app.getPath("userData")).sessionWorktree(...args),
+    setSessionWorktree: (...args) => codeWorktreeStore(app.getPath("userData")).setSessionWorktree(...args),
+    projectWorktrees: (...args) => codeWorktreeStore(app.getPath("userData")).projectWorktrees(...args),
+    sessionsOf: (...args) => codeWorktreeStore(app.getPath("userData")).sessionsOf(...args),
+  },
+});
+/** The server each session was started from: another server's page never reads its events. */
+const codeSessionOrigins = new Map<string, string>();
+const codeMcpAccess = new CodeMcpAccess({
+  deviceId: () => codeDeviceId(app.getPath("userData")),
+  post: async (url, body) => {
+    const contents = mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null;
+    if (!contents) throw new Error("No window");
+    const response = await contents.session.fetch(url, {
+      method: "POST",
+      credentials: "include",
+      redirect: "error",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(20_000),
+    });
+    return { status: response.status, body: await response.json().catch(() => null) };
+  },
+});
+/** The files people send to the code agents of this app, kept a week (MIN-1203). */
+const codeFiles = codeFilesStore(() => path.join(app.getPath("userData"), "code-attachments"));
+
+const codeSessions = new CodeSessionManager({
+  adapters: { claude: claudeAdapter, codex: codexAdapter, opencode: opencodeAdapter },
+  repository: (projectId) => codeRepoPath(app.getPath("userData"), projectId),
+  workspace: async (input) => {
+    codeSessionOrigins.set(input.sessionId, origin);
+    const workspace = await codeWorktrees.ensure(input);
+    return "cwd" in workspace ? workspace.cwd : workspace;
+  },
+  installed: async (cli) => (await detectCodeClis()).some((status) => status.cli === cli && status.installed),
+  mcp: (input) => codeMcpAccess.server(codeSessionOrigins.get(input.sessionId) ?? origin, input.cli),
+  git: { branch: currentBranch, uncommitted: uncommittedFiles, snapshot: snapshotTree, diff: treeDiff },
+  files: codeFiles,
+  preview: codeImagePreview,
+  deliver: (message) => {
+    if (codeSessionOrigins.get(message.sessionId) !== origin) return;
+    const contents = mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null;
+    if (contents && !contents.isDestroyed()) sendDesktopEvent(contents, "minddy:code:event", message);
+  },
+});
+
 /**
  * Every channel of the bridge (lib/desktop/ipc-contract.ts), each answered by
  * one handler module. The contract's sender policy and parser run before
@@ -1213,6 +1309,26 @@ function registerIpc(): void {
         startRuntime: startLocalRuntime,
         reloadWindow: () => mainWindow?.webContents.reload(),
         openLog: openLocalLogs,
+      }),
+      ...codeHandlers<ShellIpcEvent>({
+        detect: detectCodeClis,
+        deviceId: () => codeDeviceId(app.getPath("userData")),
+        login: openCodeCliLogin,
+        repoState: (projectId) => codeRepoState(app.getPath("userData"), projectId),
+        pickFolder: async () => {
+          const window = mainWindowOrNull();
+          const options = { properties: ["openDirectory" as const] };
+          const selection = window ? await dialog.showOpenDialog(window, options) : await dialog.showOpenDialog(options);
+          return selection.canceled ? null : selection.filePaths[0] ?? null;
+        },
+        linkRepo: (projectId, picked) => linkCodeRepo(app.getPath("userData"), projectId, picked),
+        forgetRepo: (projectId) => forgetCodeRepo(app.getPath("userData"), projectId),
+        sessions: codeSessions,
+        worktrees: (size) => codeWorktrees.list({ size, inUse: (cwd) => codeSessions.inUse(cwd) }),
+        removeWorktrees: (input) => codeWorktrees.removeMany(input, {
+          release: (cwd) => codeSessions.release(cwd),
+          inUse: (cwd) => codeSessions.inUse(cwd),
+        }),
       }),
       ...updateHandlers<ShellIpcEvent>({
         checkForUpdates: checkForUpdatesManually,
@@ -1516,6 +1632,8 @@ if (!app.requestSingleInstanceLock()) {
     hardenSession();
     serveServerChoicePage();
     registerIpc();
+    // The files sent to code agents a week ago or more (MIN-1203).
+    void codeFiles.prune();
     const localSelected = customServerOrigin === LOCAL_SELF_HOST_ORIGIN;
     const localRoot = localSelected ? readLocalRuntimeRoot() : null;
     // Windows and Linux: start with the frame this origin's last document
@@ -1587,18 +1705,20 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   /**
-   * Close the shell and stop the local server it started. The instance the
-   * app manages stops its containers first (MIN-1147), within a minute;
-   * Docker itself keeps running for whatever else it serves.
+   * Close the shell, the code agents and the local server it started. A CLI
+   * left running would keep working in the repository after the app is gone,
+   * so the app waits for them, then for the instance it manages to stop its
+   * containers (MIN-1147), within a minute; Docker itself keeps running for
+   * whatever else it serves.
    */
   let stoppedForQuit = false;
   app.on("before-quit", (event) => {
     quitting = true;
     cancelLocalInstall();
-    if (!stoppedForQuit && localRuntimeNeedsStop()) {
+    if (!stoppedForQuit && (hasLiveCodeProcesses() || localRuntimeNeedsStop())) {
       event.preventDefault();
       mainWindow?.hide();
-      void Promise.race([stopLocalRuntime(), new Promise((resolve) => setTimeout(resolve, 60_000))]).finally(() => {
+      void stopBeforeQuit().finally(() => {
         stoppedForQuit = true;
         app.quit();
       });

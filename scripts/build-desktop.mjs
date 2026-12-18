@@ -44,8 +44,30 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * no longer offers before signing its account in (about 3 KB unminified).
  * Raised again for MIN-1179: the recovery dialogs speak the window's language,
  * so the shell carries their six translations (about 5 KB unminified).
+ * Raised again for MIN-1132: the shell finds the code agent CLIs, links a
+ * repository folder per project and runs their sessions (about 20 KB
+ * unminified), and drives Claude Code, Codex and OpenCode through their own
+ * protocols, one adapter each (about 96 KB unminified for the three), then
+ * makes and removes each session's git worktree (about 14 KB unminified),
+ * stops the CLIs cleanly when the app quits or changes server and gives each
+ * session minddy's MCP server (about 13 KB unminified for the two). OpenCode 2
+ * replaced its server API, so OpenCode has a second client and translator for
+ * the v2 API next to the first (about 30 KB unminified). A message's
+ * mentions reach the CLI named, through the mention link parser (about 8 KB
+ * unminified). Switching a session's permission mode adds each CLI's modes
+ * and the calls that apply them (about 6 KB unminified). Raised again for
+ * MIN-1203: the shell saves the files sent to a CLI, hands them over in each
+ * CLI's own form and makes the previews of the images the agent reads (about
+ * 19 KB unminified). Raised again for MIN-1205: each adapter recognizes its
+ * CLI's context compaction (about 5 KB unminified for the four), tells each
+ * CLI where it runs, and records each turn's changes as git trees to save
+ * every changed file's diff with the conversation (about 8 KB unminified),
+ * then reads each CLI's task list (about 4 KB unminified for the four), and
+ * lists and runs each CLI's "/" commands (about 9 KB unminified for the four),
+ * turns on the fast mode of the models that offer it, and reads how much of
+ * the person's plan Claude Code and Codex have used (about 5 KB unminified).
  */
-const MAX_BUNDLE_BYTES = 290_000;
+const MAX_BUNDLE_BYTES = 552_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 

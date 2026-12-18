@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  CODE_MESSAGE_MAX_CHARS, isCodeBranchName, parseCodeAttachInput, parseCodeRespondInput, parseCodeSendInput,
+  parseCodeStartInput, parseCodeWorktreeRemoveInput,
+} from "./desktop";
+
+const SESSION = "aaaaaaaa-0000-4000-8000-000000000001";
+const PROJECT = "bbbbbbbb-0000-4000-8000-000000000001";
+
+describe("code agent IPC inputs", () => {
+  it("accepts a start with optional model, effort and resume id, and nothing else", () => {
+    expect(parseCodeStartInput({ sessionId: SESSION, projectId: PROJECT, cli: "codex", model: "gpt-6-luna",
+      effort: "low", resumeId: null, nextSeq: 0 })).toEqual({
+      sessionId: SESSION, projectId: PROJECT, cli: "codex", model: "gpt-6-luna", effort: "low", resumeId: null, nextSeq: 0,
+      workspace: null,
+    });
+    expect(parseCodeStartInput({ sessionId: SESSION, projectId: PROJECT, cli: "codex", nextSeq: 3 }))
+      .toMatchObject({ model: null, effort: null, resumeId: null });
+    expect(parseCodeStartInput({ sessionId: SESSION, projectId: PROJECT, cli: "claude", nextSeq: 0, fast: true }))
+      .toMatchObject({ fast: true });
+    expect(parseCodeStartInput({ sessionId: SESSION, projectId: PROJECT, cli: "claude", nextSeq: 0, fast: "yes" }))
+      .not.toHaveProperty("fast");
+    expect(parseCodeStartInput({ sessionId: SESSION, projectId: PROJECT, cli: "cursor", nextSeq: 0 })).toBeNull();
+    expect(parseCodeStartInput({ sessionId: "../etc", projectId: PROJECT, cli: "claude", nextSeq: 0 })).toBeNull();
+    expect(parseCodeStartInput({ sessionId: SESSION, projectId: PROJECT, cli: "claude", nextSeq: -1 })).toBeNull();
+    expect(parseCodeStartInput({ sessionId: SESSION, projectId: PROJECT, cli: "claude", nextSeq: 0,
+      model: "x".repeat(201) })).toBeNull();
+  });
+
+  it("takes a worktree request by issue, branch and kind, never a path", () => {
+    const start = (workspace: unknown) =>
+      parseCodeStartInput({ sessionId: SESSION, projectId: PROJECT, cli: "claude", nextSeq: 0, workspace })?.workspace;
+    expect(start({ kind: "issue", issueId: PROJECT, branch: "min-42-login" }))
+      .toEqual({ kind: "issue", issueId: PROJECT, branch: "min-42-login" });
+    expect(start({ kind: "pull_request", branch: "feature/x", fromFork: true }))
+      .toEqual({ kind: "pull_request", issueId: null, branch: "feature/x", fromFork: true });
+    expect(start({ kind: "issue", issueId: PROJECT, branch: "feature/x", pullRequestHead: true, path: "/etc" }))
+      .toEqual({ kind: "issue", issueId: PROJECT, branch: "feature/x", pullRequestHead: true });
+    expect(start({ kind: "issue", branch: "min-42" })).toBeUndefined();
+    expect(start({ kind: "free", branch: "../../etc" })).toBeUndefined();
+    expect(start({ kind: "worktree", branch: "main" })).toBeUndefined();
+    const worktree = `${PROJECT}/min-42-login`;
+    expect(parseCodeWorktreeRemoveInput({ ids: [worktree, worktree], force: "yes" }))
+      .toEqual({ ids: [worktree], force: false, unusedOnly: false });
+    for (const id of ["/tmp", `${PROJECT}/..`, `${PROJECT}/a/b`, `${PROJECT}/`, "min-42-login"]) {
+      expect(parseCodeWorktreeRemoveInput({ ids: [id], force: true })).toBeNull();
+    }
+  });
+
+  it("knows a branch name from a path or an option", () => {
+    for (const name of ["main", "min-42-login", "feature/new-ui", "release-1.2", "minddy-3f2a9c81",
+      "dependabot/npm_and_yarn/@types/node-24", "fix/c++#12", "été"]) {
+      expect(isCodeBranchName(name), name).toBe(true);
+    }
+    for (const name of ["", "-x", "/abs", "a..b", "a//b", "a/.b", "x.lock", "a@{1}", "end/", "end.", "sp ace", "a\\b", "@", "$(id)", "a;b", "a\nb"]) {
+      expect(isCodeBranchName(name), name).toBe(false);
+    }
+  });
+
+  it("bounds a message and refuses an empty one", () => {
+    expect(parseCodeSendInput({ sessionId: SESSION, text: "Fix the build" })).toMatchObject({ text: "Fix the build" });
+    expect(parseCodeSendInput({ sessionId: SESSION, text: "   " })).toBeNull();
+    expect(parseCodeSendInput({ sessionId: SESSION, text: "Go", permissionMode: "acceptEdits" }))
+      .toMatchObject({ permissionMode: "acceptEdits" });
+    expect(parseCodeSendInput({ sessionId: SESSION, text: "Go", permissionMode: "x".repeat(51) })).toBeNull();
+    expect(parseCodeSendInput({ sessionId: SESSION, text: "Go", permissionMode: 3 })).toBeNull();
+    expect(parseCodeSendInput({ sessionId: SESSION, text: "x".repeat(CODE_MESSAGE_MAX_CHARS + 1) })).toBeNull();
+  });
+
+  it("accepts up to five files from the person's chat storage, with or without text (MIN-1203)", () => {
+    const file = (overrides: Record<string, unknown> = {}) => ({
+      storage_path: "chat/cccccccc-0000-4000-8000-000000000001/a1", file_name: "shot.png",
+      mime_type: "IMAGE/PNG", data: new Uint8Array([1]), ...overrides,
+    });
+    const send = (attachments: unknown[], text = "") => parseCodeSendInput({ sessionId: SESSION, text, attachments });
+    expect(send([file()])?.attachments).toEqual([{ ...file(), mime_type: "image/png" }]);
+    expect(send([])).toBeNull();
+    expect(send(Array.from({ length: 6 }, () => file()), "Look")).toBeNull();
+    expect(send([file({ storage_path: "issues/cccccccc-0000-4000-8000-000000000001/a1" })])).toBeNull();
+    expect(send([file({ storage_path: "chat/cccccccc-0000-4000-8000-000000000001/../a1" })])).toBeNull();
+    expect(send([file({ data: "AAAA" })])).toBeNull();
+    expect(send([file({ data: new Uint8Array(20 * 1024 * 1024 + 1) })])).toBeNull();
+  });
+
+  it("accepts an approval decision or question answers, nothing else", () => {
+    expect(parseCodeRespondInput({ sessionId: SESSION, requestId: "r1", answer: { kind: "approval", decision: "deny" } }))
+      .toEqual({ sessionId: SESSION, requestId: "r1", answer: { kind: "approval", decision: "deny" } });
+    expect(parseCodeRespondInput({ sessionId: SESSION, requestId: "r1",
+      answer: { kind: "question", answers: [{ question: "Name?", answer: "minus" }] } })).not.toBeNull();
+    expect(parseCodeRespondInput({ sessionId: SESSION, requestId: "r1", answer: { kind: "approval", decision: "always" } }))
+      .toBeNull();
+    expect(parseCodeRespondInput({ sessionId: SESSION, answer: { kind: "approval", decision: "allow" } })).toBeNull();
+  });
+
+  it("attaches from a seq, -1 meaning from the start", () => {
+    expect(parseCodeAttachInput({ sessionId: SESSION, afterSeq: -1 })).toEqual({ sessionId: SESSION, afterSeq: -1 });
+    expect(parseCodeAttachInput({ sessionId: SESSION, afterSeq: 1.5 })).toBeNull();
+  });
+});

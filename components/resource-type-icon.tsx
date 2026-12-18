@@ -2,15 +2,29 @@ import { cn } from "@/lib/utils";
 import { AppIcon } from "@/components/icon";
 import { ArchiveIcon as FileArchive, AudioLinesIcon as FileAudio, BracesIcon as Braces, FileCodeIcon as FileCode2, FileTextIcon as FileText, FileTypeIcon as FileType2, FileVideoIcon as FileVideo, ImageIcon, PaperclipIcon as Paperclip, PresentationIcon as Presentation, SheetIcon as FileSpreadsheet } from "@hugeicons/core-free-icons";
 
-/** Colored file-kind icon shared by attachment pills and page file blocks. */
+/** Source files, by extension: the code icon. */
+const CODE_EXTENSIONS = new Set([
+  "astro", "bash", "c", "cc", "cjs", "clj", "cpp", "cs", "css", "cts", "dart", "ex", "exs", "go", "gql", "graphql",
+  "h", "hpp", "hs", "html", "java", "js", "jsx", "kt", "kts", "less", "lua", "mjs", "mts", "php", "prisma", "py",
+  "rb", "rs", "sass", "scala", "scss", "sh", "sql", "svelte", "swift", "toml", "ts", "tsx", "vue", "xml", "yaml",
+  "yml", "zsh",
+]);
+
+/**
+ * Colored file-kind icon shared by attachment pills, page file blocks and
+ * the files a code agent changed. An unknown kind shows a paperclip for an
+ * attachment, a plain file for a repository's file.
+ */
 export function ResourceTypeIcon({
   mime,
   name,
   className,
+  fallback = "attachment",
 }: {
   mime: string;
   name: string;
   className?: string;
+  fallback?: "attachment" | "file";
 }) {
   const extension = name.split(".").pop()?.toLowerCase() ?? "";
   const type = (() => {
@@ -57,12 +71,7 @@ export function ResourceTypeIcon({
     if (extension === "json") {
       return { Icon: Braces, color: "text-amber-500 dark:text-amber-400" };
     }
-    if (
-      mime.includes("javascript") ||
-      ["css", "go", "html", "js", "jsx", "py", "rs", "sql", "ts", "tsx", "vue"].includes(
-        extension,
-      )
-    ) {
+    if (mime.includes("javascript") || CODE_EXTENSIONS.has(extension)) {
       return { Icon: FileCode2, color: "text-sky-600 dark:text-sky-400" };
     }
     if (
@@ -80,7 +89,7 @@ export function ResourceTypeIcon({
     if (mime.startsWith("text/") || ["log", "md", "txt"].includes(extension)) {
       return { Icon: FileText, color: "text-sky-600 dark:text-sky-400" };
     }
-    return { Icon: Paperclip, color: "text-muted-foreground" };
+    return { Icon: fallback === "file" ? FileText : Paperclip, color: "text-muted-foreground" };
   })();
 
   return (

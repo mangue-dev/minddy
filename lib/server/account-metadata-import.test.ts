@@ -103,9 +103,9 @@ describe("imported metadata, behavior frozen before MIN-1124", () => {
 
 describe("imported settings beyond the first allow list (MIN-1124)", () => {
   const settings = {
-    numo_background: true, dictation_cleanup: false, haptics: false, prompt_send_to_agent: true,
+    numo_background: true, dictation_cleanup: false, haptics: false,
     smart_fill_relations: false, smart_fill_objectives: true, smart_fill_objective_name: false,
-    issue_indexing: false, week_start: "saturday", prompt_send_agent: "claude",
+    issue_indexing: false, week_start: "saturday",
     dictation_vocabulary: [{ term: "Minddy", heardAs: "mindy" }],
   };
 
@@ -115,7 +115,7 @@ describe("imported settings beyond the first allow list (MIN-1124)", () => {
 
   it("validates the new keys", () => {
     expect(selectImportedAccountMetadata({
-      week_start: "tuesday", prompt_send_agent: "unknown-agent", haptics: "yes", dictation_vocabulary: "x",
+      week_start: "tuesday", haptics: "yes", dictation_vocabulary: "x",
     })).toEqual({});
   });
 

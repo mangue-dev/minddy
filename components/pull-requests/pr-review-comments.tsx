@@ -5,17 +5,12 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon, ArrowRight01Icon, ArrowTurnDownIcon, CheckIcon, SmilePlusIcon } from "@hugeicons/core-free-icons";
 import { useCallback, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { PromptActionIcon, usePromptActionLabel } from "@/components/prompt-action";
+import { useBuildActions } from "@/components/agent/build-actions";
+import { BuildButton } from "@/components/agent/build-button";
 import { useTranslations } from "next-intl";
 import { ExactTime } from "@/components/exact-time";
 import { useTimeAgo } from "@/lib/use-live-now";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
@@ -37,6 +32,7 @@ import {
   usePrEndpoint,
   usePrReplyingUser,
   usePrReviewThreadActions,
+  type PrReviewThreadActions,
 } from "@/lib/pr-endpoint-context";
 import {
   displayLineOf,
@@ -598,7 +594,6 @@ export function ReviewThreadCard({
   variant?: "card" | "plain";
 }) {
   const t = useTranslations("PullRequests");
-  const promptLabel = usePromptActionLabel();
   const replyingUser = usePrReplyingUser();
   const threadActions = usePrReviewThreadActions();
   const state = thread.resolution;
@@ -657,42 +652,18 @@ export function ReviewThreadCard({
               </span>
             </Button>
           )}
+          {threadActions && !resolved ? <ThreadFixButton thread={thread} actions={threadActions} /> : null}
           {resolution && state ? (
-            <div className="flex items-center">
-              <Button
-                data-testid="resolve-conversation"
-                variant="outline"
-                size="sm"
-                className={cn(threadActions && "rounded-r-none")}
-                disabled={pending}
-                onClick={() => void resolution.toggle(thread)}
-              >
-                {pending ? <Spinner /> : null}
-                {resolved ? t("unresolveThread") : t("resolveThread")}
-              </Button>
-              {threadActions ? (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      data-testid="review-thread-actions"
-                      variant="outline"
-                      size="sm"
-                      className="-ml-px rounded-l-none px-2"
-                      aria-label={t("conversationActions")}
-                      tooltip={t("conversationActions")}
-                    >
-                      <HugeiconsIcon icon={ArrowDown01Icon} className="size-3.5" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onSelect={() => threadActions.copyPrompt(thread)}>
-                      <PromptActionIcon />
-                      {promptLabel(t("copyPromptShort"))}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              ) : null}
-            </div>
+            <Button
+              data-testid="resolve-conversation"
+              variant="outline"
+              size="sm"
+              disabled={pending}
+              onClick={() => void resolution.toggle(thread)}
+            >
+              {pending ? <Spinner /> : null}
+              {resolved ? t("unresolveThread") : t("resolveThread")}
+            </Button>
           ) : null}
         </div>
       )}
@@ -826,4 +797,15 @@ export function StaleThreads({
       ) : null}
     </div>
   );
+}
+
+/** A review conversation's Build (MIN-1206): its fix prompt, to the agent, an app or the clipboard. */
+function ThreadFixButton({ thread, actions }: { thread: PrReviewThread; actions: PrReviewThreadActions }) {
+  const t = useTranslations("PullRequests");
+  const build = useBuildActions({
+    prompt: () => actions.prompt(thread),
+    agent: actions.agent,
+    copiedMessage: () => t("unresolvedPromptCopied"),
+  });
+  return <BuildButton actions={build} label={t("fixConversation")} />;
 }

@@ -14,6 +14,7 @@
 
 import { createContext, useContext, useMemo, useRef, type ReactNode } from "react";
 import type { MultiIssueAction } from "@/lib/issue-prompt";
+import type { AgentTarget } from "@/lib/prompt-delivery";
 import type { DisplayRelation } from "@/lib/relation-constants";
 import type { Issue } from "@/lib/types";
 
@@ -23,7 +24,7 @@ export interface IssueSelection {
   /** A ticket's resolved relations, to skip pairs that are already linked. */
   getRelations: (issueId: string) => DisplayRelation[] | undefined;
   /** Copies one combined prompt of the selection (MIN-833). */
-  copyPrompt: (action: MultiIssueAction, request?: string) => void;
+  copyPrompt: (action: MultiIssueAction, request?: string, target?: AgentTarget | null) => void;
   /** Copies the selection's identifiers, comma-separated, smallest first. */
   copyIdentifiers: () => void;
   /** Asks to move the selection to the trash, through the selection pill's
@@ -35,7 +36,7 @@ export interface IssueSelection {
 
 /** The board's copy gestures on its selection (lib/use-bulk-selection-actions.ts). */
 export interface IssueSelectionCopyActions {
-  copyPrompt: (action: MultiIssueAction, request?: string) => Promise<void>;
+  copyPrompt: (action: MultiIssueAction, request?: string, target?: AgentTarget | null) => Promise<void>;
   copyIdentifiers: () => Promise<void>;
 }
 
@@ -72,7 +73,7 @@ export function IssueSelectionProvider({
     () => ({
       getSelectedIssues: () => selectionRef.current,
       getRelations: (issueId) => relationsRef.current.get(issueId),
-      copyPrompt: (action, request) => void copyRef.current.copyPrompt(action, request),
+      copyPrompt: (action, request, target) => void copyRef.current.copyPrompt(action, request, target),
       copyIdentifiers: () => void copyRef.current.copyIdentifiers(),
       getRequestDelete: () => deleteRef.current,
       registerRequestDelete: (request) => {

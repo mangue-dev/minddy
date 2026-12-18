@@ -22,6 +22,10 @@ import type { ResourceInput } from "@/lib/types";
 import { projectIdFromPath } from "@/lib/project-id-from-path";
 import { trackEvent } from "@/lib/analytics";
 import { useAiAvailability } from "@/lib/use-ai-availability";
+import type { CodePendingMessage } from "@/lib/code-agent/pending-message";
+import type { CodeDraft } from "@/lib/code-agent/code-draft";
+import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
+import { useCodeMachines } from "@/lib/code-agent/use-code-machines";
 
 export interface OpenAssistantOptions {
   /** Project context attached by this opening; never replaces the conversation. */
@@ -32,6 +36,21 @@ export interface OpenAssistantOptions {
    * gestures, which have no page to push any more.
    */
   conversationId?: string | null;
+  /**
+   * Open in Code mode on a code agent conversation (MIN-1132), by id or short
+   * code: the entry of links and notifications. With `codeDraft`, the
+   * only openings that work for an account without AI, which Code mode does
+   * not use.
+   */
+  codeSessionId?: string;
+  /** The message `codeSessionId` was just started with, shown until the CLI echoes it. */
+  codePending?: CodePendingMessage;
+  /**
+   * Prepare a code agent conversation on a record, in the desktop app: the
+   * Build button's agent (MIN-1206). The composer opens with its message,
+   * and nothing is sent.
+   */
+  codeDraft?: CodeDraft;
   /** Auto-send a one-shot message right after opening. */
   prompt?: string;
   /**
@@ -166,14 +185,25 @@ export function AssistantPanelProvider({ children }: { children: ReactNode }) {
   const [isOpenState, setIsOpen] = useState(false);
   // Without AI for Numo (MIN-851) no entry opens the panel, and a panel left
   // open when the account's last key went away closes: its "no provider"
-  // screen never shows. While the keys load nothing is refused.
+  // screen never shows. While the keys load nothing is refused. Code mode
+  // runs on the person's own CLI (MIN-1132): the panel still opens on it in
+  // the desktop app, anywhere on a conversation to read, and anywhere while a
+  // computer of the person can run an agent (MIN-1200).
   const ai = useAiAvailability();
   const numoBlocked = !ai.loading && !ai.runs("llm");
   const numoBlockedRef = useRef(numoBlocked);
   useEffect(() => {
     numoBlockedRef.current = numoBlocked;
   }, [numoBlocked]);
-  const isOpen = isOpenState && !numoBlocked;
+  const codeBridge = useCodeBridge() !== null;
+  const machines = useCodeMachines({ enabled: numoBlocked && !codeBridge });
+  const hasCode = codeBridge || machines.available;
+  const hasCodeRef = useRef(hasCode);
+  useEffect(() => {
+    hasCodeRef.current = hasCode;
+  }, [hasCode]);
+  const [readingCode, setReadingCode] = useState(false);
+  const isOpen = isOpenState && (!numoBlocked || hasCode || readingCode);
   const [pendingOptions, setPendingOptions] =
     useState<OpenAssistantOptions | null>(null);
   const [activePageContext, setActivePageContext] =
@@ -228,15 +258,17 @@ export function AssistantPanelProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const open = useCallback((opts?: OpenAssistantOptions) => {
-    if (numoBlockedRef.current) return;
+    const opensCode = !!(opts?.codeSessionId || opts?.codeDraft);
+    if (numoBlockedRef.current && !opensCode) return;
     // `prompt` = ouverture programmatique (home, action de ticket) ; sans lui
     // it's a direct click on the panel.
     trackEvent("assistant_opened", {
-      source: opts?.prompt ? "home" : opts?.pageContext ? "issue" : "fab",
+      source: opts?.codeDraft ? `code_${opts.codeDraft.origin}` : opts?.codeSessionId ? "code_session" : opts?.prompt ? "home" : opts?.pageContext ? "issue" : "fab",
       has_page_context: !!opts?.pageContext,
       autosend: !!opts?.prompt,
     });
     setPendingOptions(opts ?? null);
+    setReadingCode(opensCode);
     setActivePageContext(opts?.pageContext ?? (opts?.projectId ? { projectId: opts.projectId } : null));
     setIsOpen(true);
   }, []);
@@ -265,7 +297,7 @@ export function AssistantPanelProvider({ children }: { children: ReactNode }) {
 
   const toggle = useCallback(() => {
     setIsOpen((prev) => {
-      if (!prev && numoBlockedRef.current) return prev;
+      if (!prev && numoBlockedRef.current && !hasCodeRef.current) return prev;
       if (prev) {
         trackEvent("assistant_closed", {});
         setActivePageContext(null);

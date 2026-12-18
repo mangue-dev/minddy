@@ -1,0 +1,67 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+
+import { useAuthOptional } from "@/lib/auth-context";
+import { fetchCodeDevices } from "@/lib/code-sessions-api";
+import { CODE_DEVICES_KEY } from "@/lib/query-keys";
+import { isCodeDeviceOnline, isCodeMachineAvailable, type CodeDevice } from "./remote";
+
+/** How often a conversation driven from here re-checks that the computer running it has not gone silent. */
+const PRECISE_RECHECK_MS = 30_000;
+/** How often the views that only decide what to show read the machines again. */
+const LOOSE_RECHECK_MS = 5 * 60_000;
+
+export interface CodeMachines {
+  /** The account's desktop installations online now. */
+  devices: CodeDevice[];
+  /** A computer of the account can run a code agent now: its app is open with a CLI ready. */
+  available: boolean;
+  loaded: boolean;
+  /** The installation, when it is online now. */
+  online(deviceId: string | null | undefined): CodeDevice | null;
+}
+
+/**
+ * The machines of the signed-in account that can run a code agent (MIN-1200),
+ * on any device: the web, the phone and the desktop app alike. They come from
+ * the heartbeat of each desktop installation, and are refetched when one comes
+ * online or leaves (the user's realtime topic).
+ *
+ * A machine that crashes says nothing. A conversation driven from here
+ * (`precise`) reads them again every half minute and drops a machine silent
+ * for `CODE_DEVICE_FRESH_MS`; the views that only decide what to show trust
+ * the last read for a few minutes.
+ */
+export function useCodeMachines({ enabled = true, precise = false }: { enabled?: boolean; precise?: boolean } = {}): CodeMachines {
+  const userId = useAuthOptional()?.user?.id ?? null;
+  const active = enabled && userId !== null;
+  const recheck = precise ? PRECISE_RECHECK_MS : LOOSE_RECHECK_MS;
+  const query = useQuery({
+    queryKey: CODE_DEVICES_KEY,
+    queryFn: fetchCodeDevices,
+    enabled: active,
+    staleTime: recheck,
+    refetchInterval: active ? recheck : false,
+  });
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active || !precise) return;
+    const timer = setInterval(() => setNow(Date.now()), PRECISE_RECHECK_MS);
+    return () => clearInterval(timer);
+  }, [active, precise]);
+
+  const data = query.data;
+  // Loose: online as of the last read.
+  const at = precise ? now : query.dataUpdatedAt;
+  return useMemo(() => {
+    const devices = (data ?? []).filter((device) => isCodeDeviceOnline(device, at));
+    return {
+      devices,
+      available: devices.some((device) => isCodeMachineAvailable(device, at)),
+      loaded: !active || query.isFetched,
+      online: (deviceId) => (deviceId ? devices.find((device) => device.id === deviceId) ?? null : null),
+    };
+  }, [data, at, active, query.isFetched]);
+}

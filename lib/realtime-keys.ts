@@ -2,6 +2,9 @@ import type { QueryClient, QueryKey } from "@tanstack/react-query";
 
 import {
   ALL_STATS_KEY,
+  CODE_COMMANDS_KEY,
+  CODE_DEVICES_KEY,
+  CODE_SESSION_LISTS_KEY,
   GLOBAL_BOARD_KEY,
   GLOBAL_VIEWS_KEY,
   HOME_BRIEF_KEY,
@@ -21,6 +24,7 @@ import {
 import { issueWrites, objectiveWrites } from "./optimistic/issue-writes";
 import { isAcceptedPageEcho } from "./optimistic-page-writes";
 import { isOwnRelationEcho } from "./optimistic/relation-writes";
+import { CODE_AGENT_FRESH_MS } from "./code-agent/running-agents";
 import { hasLivePageSession } from "./page-collaboration-signals";
 
 /**
@@ -241,6 +245,13 @@ export function keysForUserEvent(change: BroadcastChange): Invalidation[] {
       return [active(["billing", "usage"])];
     case "billing_accounts": // sync Stripe / override admin → plan effectif
       return [active(["billing", "status"]), active(["billing", "usage"])];
+    // A computer of mine came online, left, or its CLIs changed (MIN-1200):
+    // whether code conversations can be driven from here.
+    case "code_devices":
+      return [active(CODE_DEVICES_KEY)];
+    // Another device of mine sent a command to a session this computer runs.
+    case "code_session_commands":
+      return [active(CODE_COMMANDS_KEY)];
     default:
       return [];
   }
@@ -320,6 +331,24 @@ export function ownEchoCheck(
   invalidation: Invalidation
 ): ((client: QueryClient) => boolean) | undefined {
   return ownPageEchoCheck(change, invalidation) ?? ownRelationEchoCheck(change, invalidation);
+}
+
+const CODE_SESSION_LIST_COLUMNS = ["status", "model", "effort", "issue_id", "pull_request_id", "archived_at"];
+
+/**
+ * Whether a session's change shows outside its own conversation. Its owner
+ * saves new events every few seconds while the agent works, which moves only
+ * `updated_at`. An agent heard from again after a silence counts: the boards
+ * had dropped it.
+ */
+function codeSessionListsMoved({ operation, record, old_record: before }: BroadcastChange): boolean {
+  if (operation !== "UPDATE" || !record || !before) return true;
+  // Its title is encrypted: the record only says it changed (MIN-1197).
+  if (record.title_changed === true) return true;
+  if (CODE_SESSION_LIST_COLUMNS.some((column) => (record[column] ?? null) !== (before[column] ?? null))) return true;
+  const time = (value: unknown) => Date.parse(String(value ?? "")) || 0;
+  return record.heartbeat_at !== before.heartbeat_at &&
+    time(record.heartbeat_at) - time(before.heartbeat_at) >= CODE_AGENT_FRESH_MS;
 }
 
 export function keysForProjectEvent(
@@ -573,6 +602,17 @@ export function keysForProjectEvent(
     // list that feeds both the sidebar and the open routine detail.
     case "agent_routines":
       return [active(["routines"]), active(["app-tab-metadata"])];
+    // A code agent session (MIN-1132): its row moves when its owner saves
+    // events or changes its status. The broadcast carries no content; an open
+    // conversation reads the events after the last one it holds. The boards'
+    // working agents and the issue's list follow what they show.
+    case "code_sessions": {
+      const sessionId = routingRecord(change)?.id;
+      return [
+        ...(typeof sessionId === "string" ? [active(["code-session", sessionId])] : []),
+        ...(codeSessionListsMoved(change) ? [active(CODE_SESSION_LISTS_KEY)] : []),
+      ];
+    }
     // Pull requests (MIN-161). The trigger only broadcasts the VISIBLE columns
     // (state, title, url, head, ticket, merge — see migration): a scan
     // which restamps `synced_at` on an entire repository remains silent.
@@ -639,6 +679,8 @@ export const USER_SCOPE_KEYS: QueryKey[] = [
   TRIAGE_COUNTS_KEY,
   HOME_BRIEF_KEY,
   ["billing"],
+  CODE_DEVICES_KEY,
+  CODE_COMMANDS_KEY,
   ISSUE_PRS_KEY,
   ALL_PULL_REQUESTS_KEY,
   OPEN_PULL_REQUEST_COUNT_KEY,
@@ -666,6 +708,9 @@ export const projectScopeKeys = (projectId: string): QueryKey[] => [
   ["feedback-events", projectId],
   ["issue-pull-request"],
   ["issue-code-work"],
+  // An open code agent conversation reads on from the last event it holds.
+  ["code-session"],
+  CODE_SESSION_LISTS_KEY,
   ISSUE_PRS_KEY,
   // Routines can be edited while this tab is asleep. Their project broadcast
   // is ephemeral, so the persisted list needs the same resume catch-up.

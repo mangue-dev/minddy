@@ -12,6 +12,9 @@ import type { Issue } from "./types";
 
 const chord = vi.hoisted(() => ({ current: null as string | null }));
 // With AI, as these suites assume (MIN-851).
+vi.mock("@/lib/code-agent/use-code-machines", () => ({
+  useCodeMachines: () => ({ devices: [], available: false, loaded: true, online: () => null }),
+}));
 vi.mock("@/lib/use-ai-availability", async () =>
   (await import("@/test/ai-available-mock")).aiAvailableModule);
 

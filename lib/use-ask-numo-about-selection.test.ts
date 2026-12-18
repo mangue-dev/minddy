@@ -13,6 +13,9 @@ import {
 import { useAskNumoAboutSelection } from "./use-ask-numo-about-selection";
 
 const runtime = vi.hoisted(() => ({ managed: true }));
+vi.mock("@/lib/code-agent/use-code-machines", () => ({
+  useCodeMachines: () => ({ devices: [], available: false, loaded: true, online: () => null }),
+}));
 vi.mock("next/navigation", () => ({ usePathname: () => "/projects/p1/pages/page-1" }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/runtime-config-provider", () => ({

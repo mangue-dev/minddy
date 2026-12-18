@@ -6,6 +6,7 @@ import { updateHandlers } from "../../desktop/src/update-handlers";
 import { notificationHandlers, pushHandlers, type NativeBanner } from "../../desktop/src/notification-handlers";
 import { windowHandlers } from "../../desktop/src/window-handlers";
 import { serverChoiceHandlers } from "../../desktop/src/server-choice";
+import { codeHandlers } from "../../desktop/src/code-handlers";
 import { buildAgentDeepLink } from "@/lib/prompt-delivery";
 import { createDesktopAuthLinkDelivery } from "./auth-link-delivery";
 import { DESKTOP_IPC, type DesktopIpcChannel } from "./ipc-contract";
@@ -117,6 +118,26 @@ function setup() {
       unregisterWns: vi.fn(async () => {}),
       openExternal: vi.fn(),
     },
+    code: {
+      detect: vi.fn(async () => [{ cli: "claude" as const, installed: true, version: "2.1.300", signedIn: true }]),
+      deviceId: vi.fn(() => "cccccccc-0000-4000-8000-000000000001"),
+      login: vi.fn(async () => ({ opened: true, command: "claude auth login" })),
+      repoState: vi.fn(() => ({ folderName: "minddy" })),
+      pickFolder: vi.fn(async (): Promise<string | null> => "/work/minddy/src"),
+      linkRepo: vi.fn(async () => ({ status: "chosen" as const, folderName: "minddy" })),
+      forgetRepo: vi.fn(),
+      capabilities: vi.fn(async () => null),
+      usage: vi.fn(async () => null),
+      start: vi.fn(async () => ({ ok: false as const, reason: "unsupported" as const })),
+      send: vi.fn(async () => true),
+      interrupt: vi.fn(async () => true),
+      respond: vi.fn(async () => true),
+      live: vi.fn(() => ["aaaaaaaa-0000-4000-8000-000000000001"]),
+      attach: vi.fn(() => null),
+      close: vi.fn(async () => {}),
+      worktrees: vi.fn(async () => []),
+      removeWorktrees: vi.fn(async (input: { ids: string[] }) => input.ids.map((id) => ({ id, status: "removed" as const }))),
+    },
     window: {
       platform: "win32" as NodeJS.Platform,
       mainWindow: () => (shell.mainWindow ? window : null),
@@ -152,6 +173,7 @@ function setup() {
     notification: notificationHandlers<FakeEvent>(deps.notification),
     push: pushHandlers<FakeEvent>(deps.push),
     window: windowHandlers<FakeEvent>(deps.window),
+    code: codeHandlers<FakeEvent>({ ...deps.code, sessions: deps.code }),
   };
 
   const listeners = new Map<string, (event: FakeEvent, ...args: unknown[]) => unknown>();
@@ -545,5 +567,86 @@ describe("the window", () => {
     call("minddy:storage:flush");
     expect(deps.window.focus).toHaveBeenCalledTimes(1);
     expect(contents.session.flushStorageData).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the code agent", () => {
+  const SESSION = "aaaaaaaa-0000-4000-8000-000000000001";
+  const PROJECT = "bbbbbbbb-0000-4000-8000-000000000001";
+
+  it("links the folder picked in the native dialog and tells the page only its name", async () => {
+    const { deps, call } = setup();
+    expect(await call("minddy:code:repo:choose", page, PROJECT)).toEqual({ status: "chosen", folderName: "minddy" });
+    expect(deps.code.linkRepo).toHaveBeenCalledWith(PROJECT, "/work/minddy/src");
+    expect(await call("minddy:code:repo:get", page, PROJECT)).toEqual({ folderName: "minddy" });
+  });
+
+  it("refuses a page's path, CLI or session id it does not know", async () => {
+    const { deps, call } = setup();
+    expect(await call("minddy:code:repo:choose", page, "/etc")).toEqual({ status: "cancelled" });
+    expect(await call("minddy:code:login", page, "bash")).toBeNull();
+    expect(await call("minddy:code:start", page, { sessionId: SESSION, projectId: PROJECT, cli: "claude",
+      nextSeq: 0, cwd: "/tmp" })).toEqual({ ok: false, reason: "unsupported" });
+    expect(await call("minddy:code:start", page, { sessionId: "x", projectId: PROJECT, cli: "claude", nextSeq: 0 }))
+      .toEqual({ ok: false, reason: "failed" });
+    expect(await call("minddy:code:interrupt", page, "x")).toBe(false);
+    expect(deps.code.start).toHaveBeenCalledOnce();
+    expect(deps.code.start.mock.calls[0]).not.toContainEqual(expect.objectContaining({ cwd: "/tmp" }));
+    expect(deps.code.linkRepo).not.toHaveBeenCalled();
+    expect(deps.code.interrupt).not.toHaveBeenCalled();
+  });
+
+  it("lists the worktrees and removes them by id only, never by path", async () => {
+    const { deps, call } = setup();
+    const id = `${SESSION}/min-42-login`;
+    expect(await call("minddy:code:worktrees:list", page, { size: "yes" })).toEqual([]);
+    expect(deps.code.worktrees).toHaveBeenCalledWith(false);
+    expect(await call("minddy:code:worktrees:remove", page, { ids: [id], force: true }))
+      .toEqual([{ id, status: "removed" }]);
+    expect(deps.code.removeWorktrees).toHaveBeenCalledWith({ ids: [id], force: true, unusedOnly: false });
+    expect(await call("minddy:code:worktrees:remove", page, { ids: ["/repo/.minddy/worktrees/x"] })).toEqual([]);
+    expect(deps.code.removeWorktrees).toHaveBeenCalledOnce();
+  });
+
+  it("drives a session by its id only, and drops a malformed message, answer or attach", async () => {
+    const { deps, call } = setup();
+    expect(await call("minddy:code:send", page, { sessionId: SESSION, text: "Run the tests" })).toBe(true);
+    expect(deps.code.send).toHaveBeenCalledWith(expect.objectContaining({ sessionId: SESSION, text: "Run the tests" }));
+    expect(await call("minddy:code:send", page, { sessionId: SESSION, text: "   " })).toBe(false);
+    expect(await call("minddy:code:send", page, { sessionId: "../x", text: "Go" })).toBe(false);
+    expect(deps.code.send).toHaveBeenCalledOnce();
+
+    const answer = { kind: "approval", decision: "allow" };
+    expect(await call("minddy:code:respond", page, { sessionId: SESSION, requestId: "r1", answer })).toBe(true);
+    expect(await call("minddy:code:respond", page, { sessionId: SESSION, requestId: "r1",
+      answer: { kind: "approval", decision: "always" } })).toBe(false);
+    expect(deps.code.respond).toHaveBeenCalledOnce();
+
+    expect(await call("minddy:code:attach", page, { sessionId: SESSION, afterSeq: 12 })).toBeNull();
+    expect(deps.code.attach).toHaveBeenCalledWith(SESSION, 12);
+    expect(await call("minddy:code:attach", page, { sessionId: SESSION, afterSeq: 1.5 })).toBeNull();
+    expect(deps.code.attach).toHaveBeenCalledOnce();
+
+    await call("minddy:code:close", page, "not-a-session");
+    expect(deps.code.close).not.toHaveBeenCalled();
+    await call("minddy:code:close", page, SESSION);
+    expect(deps.code.close).toHaveBeenCalledWith(SESSION);
+  });
+
+  it("lists the running sessions for a page that has just loaded", async () => {
+    const { call } = setup();
+    expect(await call("minddy:code:live", page)).toEqual([SESSION]);
+  });
+
+  it("tells the page this installation's id", async () => {
+    const { call } = setup();
+    expect(await call("minddy:code:device", page)).toBe("cccccccc-0000-4000-8000-000000000001");
+  });
+
+  it("checks the CLIs again only when asked", async () => {
+    const { deps, call } = setup();
+    await call("minddy:code:clis", page);
+    await call("minddy:code:clis", page, true);
+    expect(deps.code.detect.mock.calls).toEqual([[false], [true]]);
   });
 });

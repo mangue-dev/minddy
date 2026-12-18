@@ -3,11 +3,10 @@
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Cancel01Icon, Delete02Icon, MoreHorizontalIcon, CheckIcon, AlertCircleIcon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, Copy01Icon, Delete02Icon, MoreHorizontalIcon, CheckIcon, AlertCircleIcon } from "@hugeicons/core-free-icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { JSONContent } from "@tiptap/core";
 import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
-import { PromptActionIcon, usePromptActionLabel } from "@/components/prompt-action";
 import { useFormatter, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -158,7 +157,6 @@ function ScratchpadBody() {
   const startOnCopy = resolvePromptCopyAutoStart(user?.user_metadata);
   const promptDelivery = usePromptDelivery();
   const announcePrompt = usePromptAnnouncement();
-  const promptLabel = usePromptActionLabel();
   const liveMarkdown = () => (markdownRef.current?.() ?? content).trim();
 
   const copyAll = async () => {
@@ -250,8 +248,8 @@ function ScratchpadBody() {
             </Tooltip>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={() => void copyAll()}>
-                <PromptActionIcon />
-                {promptLabel(t("copyAll"))}
+                <HugeiconsIcon icon={Copy01Icon} className="size-4" />
+                {t("copyAll")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onSelect={requestRemoveSettled}>
@@ -303,7 +301,7 @@ function ScratchpadBody() {
               onCopySection={copySection}
               startOnCopy={startOnCopy}
               placeholder={t("placeholder")}
-              copySectionLabel={promptLabel(t("copySection"))}
+              copySectionLabel={t("copySection")}
               markdownRef={markdownRef}
               applyExternalRef={applyRef}
               removeSettledRef={removeSettledRef}

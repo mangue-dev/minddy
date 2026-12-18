@@ -21,6 +21,7 @@ vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("@/lib/use-app-router", () => ({ useAppRouter: () => ({ push: () => {} }) }));
 vi.mock("@/lib/undo/undo-context", () => ({ useUndoHistory: () => ({ linked: (run: () => void) => run() }) }));
 vi.mock("@/components/drag-cursor", () => ({ DragCursor: () => null }));
+vi.mock("@/components/code-agent/running-agents-context", () => ({ RunningAgentsProvider: ({ children }: { children: ReactNode }) => children }));
 vi.mock("@/components/issue-pr-context", () => ({
   IssuePrProvider: (props: { projectId?: string | null; projectIds?: readonly string[]; children: ReactNode }) => {
     state.pr = { projectId: props.projectId, projectIds: props.projectIds };

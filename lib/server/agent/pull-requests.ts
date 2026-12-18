@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 
 import { getServiceClient } from "@/lib/supabase-service";
 import { decodeProjectName } from "@/lib/server/project-content";
-import { isRepoProviderId, type RepoProviderId } from "@/lib/repo-providers";
+import { isRepoProviderId, prIdentifier, type RepoProviderId } from "@/lib/repo-providers";
 import { forgeFor } from "./forge";
 import { issueRefFromPr, parseIssueRef } from "./pr-ingest-core";
 import { broadcastPrChangedByNumber } from "./pr-live";
@@ -257,6 +257,19 @@ export async function findPullRequestsWithProjects(
   })));
 }
 
+/** Pull requests by id as their forge writes them, `#12` or `!12`. Only clear columns are read. */
+export async function readPullRequestReferences(
+  ids: readonly string[],
+  service: SupabaseClient = getServiceClient(),
+): Promise<Map<string, string>> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return new Map();
+  const { data, error } = await service.from("pull_requests").select("id, provider, number").in("id", unique);
+  if (error) throw new Error("Unable to read pull request references");
+  const rows = (data ?? []) as Array<{ id: string; provider: string; number: number }>;
+  return new Map(rows.map((row) => [row.id, prIdentifier(rowProvider(row), row.number)]));
+}
+
 /**
  * Pull requests whose id a URL short code prefixes (lib/app-urls.ts). Read in
  * service key: the caller keeps only those its user may see.
@@ -320,6 +333,45 @@ export async function findPullRequestsByHeadSha(opts: {
     .eq("head_sha", opts.headSha);
   return Promise.all(((data ?? []) as unknown as PullRequestRow[])
     .map((row) => decodeStoredPr(row)));
+}
+
+const LIVE_STATES: readonly PullRequestState[] = ["draft", "open"];
+
+/** A live pull request's head branch, null when it names no branch of its own (a fork's `main` on `main`). */
+export function liveHeadBranch(
+  row: Pick<PullRequestRow, "state" | "head_branch" | "base_branch">,
+): string | null {
+  return LIVE_STATES.includes(row.state) && row.head_branch !== row.base_branch ? row.head_branch : null;
+}
+
+/** The live pull request whose head is this branch, the most recently updated one. */
+export async function findPullRequestByHeadBranch(
+  repo: RepoRef,
+  branch: string,
+): Promise<string | null> {
+  const service = getServiceClient();
+  const { data, error } = await service.from("pull_requests")
+    .select("id, state, head_branch, base_branch, updated_at")
+    .eq("provider", repo.provider)
+    .eq("repo_full_name", await repositoryStorageName(repo.provider, repo.repoFullName, false, service))
+    .in("state", LIVE_STATES)
+    .order("updated_at", { ascending: false });
+  if (error) throw new Error("Unable to read live pull requests");
+  // Branch names are sealed per row: the match is made in memory.
+  for (const row of (data ?? []) as Array<Pick<PullRequestRow, "id" | "state" | "head_branch" | "base_branch">>) {
+    if (liveHeadBranch(await decodePullRequestContentRow(row)) === branch) return row.id;
+  }
+  return null;
+}
+
+/** Those of these pull requests that are still open or in draft. */
+export async function livePullRequestIds(ids: readonly string[]): Promise<Set<string>> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return new Set();
+  const { data, error } = await getServiceClient().from("pull_requests")
+    .select("id").in("id", unique).in("state", LIVE_STATES);
+  if (error) throw new Error("Unable to read pull request states");
+  return new Set(((data ?? []) as Array<{ id: string }>).map((row) => row.id));
 }
 
 export interface RepoRef {
@@ -844,6 +896,13 @@ export async function syncRepoPullRequests(opts: {
   if (reconciled.length > 0) {
     const { reconcilePullRequestCommits } = await import("@/lib/server/git/commit-ingest");
     for (const { row, shas } of reconciled) await reconcilePullRequestCommits(row, shas);
+  }
+
+  // A conversation whose agent opened one of them follows it (MIN-1132).
+  const written = applied.flatMap(({ outcome }) => (outcome?.applied && outcome.row ? [outcome.row] : []));
+  if (written.length > 0) {
+    const { followPullRequests } = await import("@/lib/server/code-sessions/repository");
+    await followPullRequests(opts, written);
   }
 
   // Live catch-up (MIN-595): the sweep just repaired rows a lost webhook (or a

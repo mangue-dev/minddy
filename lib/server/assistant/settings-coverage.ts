@@ -48,9 +48,10 @@ export const ACCOUNT_METADATA_COVERAGE: Readonly<Record<string, AccountKeyCovera
   theme_transparency: { read: "theme_transparency", sample: false },
   send_shortcut: { read: "send_shortcut", sample: "enter" },
   week_start: { read: "week_start", sample: "saturday" },
-  // Preferences → Coding agent (MIN-951)
-  prompt_send_to_agent: { read: "prompt_send_to_agent", sample: true },
-  prompt_send_agent: { read: "prompt_send_agent", sample: "codex" },
+  // Code → Coding agent (MIN-951)
+  code_agent_preferences: {
+    humanOnly: "The code agent's last CLI, model and permission picks, kept in step with the desktop app's own copy.",
+  },
   // Preferences → Voice dictation (MIN-773)
   dictation_cleanup: { read: "dictation_cleanup", sample: false },
   dictation_vocabulary: {
@@ -136,6 +137,10 @@ export const ACCOUNT_TAB_COVERAGE: Readonly<Record<string, TabCoverage>> = {
     humanOnly: "The desktop app's window material, server and updates are device settings.",
   },
   "hidden-projects": { tools: ["update_account_settings"] },
+  code: {
+    tools: ["update_account_settings"],
+    humanOnly: "The coding CLIs, their sign-in and the worktrees live on the person's computer, in the desktop app.",
+  },
   issues: { tools: ["update_account_settings"] },
   "smart-fill": { tools: ["update_account_settings"] },
   cycles: { tools: ["update_account_settings"] },

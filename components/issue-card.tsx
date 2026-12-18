@@ -24,7 +24,9 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useIssueMenuActionsWithNavigation, type IssueMenuSelection } from "@/components/use-issue-menu-actions";
 import { useProjectCapabilities } from "@/lib/use-project-capabilities";
-import { useAgentMenuActions } from "@/components/agent/use-agent-menu-actions";
+import { useBuildDestinationLabels } from "@/components/agent/build-actions";
+import { useIssueBuild } from "@/components/agent/use-issue-build";
+import type { AgentTarget } from "@/lib/prompt-delivery";
 import { CustomPromptDialog } from "@/components/agent/custom-prompt-dialog";
 import {
   issueIdentifier,
@@ -95,8 +97,7 @@ import {
   useIssueFieldShortcuts,
   type ShortcutField,
 } from "@/components/issue-field-shortcuts";
-import { issuePromptFor, type IssuePromptInput } from "@/lib/issue-prompt";
-import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
+import type { IssuePromptInput } from "@/lib/issue-prompt";
 import {
   loadOneIssuePromptContext,
   prefetchIssuePromptContext,
@@ -105,15 +106,10 @@ import { useAskNumoTarget } from "@/lib/ask-numo-context";
 import type { CommentFollowUp } from "@/lib/comment-follow-up";
 import { useCommentFollowUp } from "@/lib/use-comment-follow-ups";
 import { useStableCallback } from "@/lib/use-stable-callback";
-import { useAuth } from "@/lib/auth-context";
 import { useQueryClient } from "@tanstack/react-query";
 import { DropOverlay, useFileDrop } from "@/components/resources";
 import { useAttachmentUploads } from "@/lib/use-attachment-uploads";
 import { addIssueResourcesApi } from "@/lib/use-issue-resources";
-import {
-  resolvePromptCopyAutoStart,
-  shouldAutoStartOnPromptCopy,
-} from "@/lib/prompt-copy-auto-start";
 import { parseDueDate } from "@/lib/due-date";
 import type { RecurrenceChange } from "@/lib/recurrence";
 import { TRASH_RETENTION_DAYS } from "@/lib/trash-retention";
@@ -135,6 +131,9 @@ import {
 } from "@/components/issue-card-face";
 import { useIssueCardRichSlots } from "@/components/issue-card-rich-slots";
 import { useShare } from "@/lib/share-context";
+import type { RunningCodeAgent } from "@/lib/code-agent/running-agents";
+import { RunningAgentsBadge } from "@/components/code-agent/running-agents-badge";
+import { useRunningAgents } from "@/components/code-agent/running-agents-context";
 
 import {
   Tooltip,
@@ -403,6 +402,7 @@ export const IssueCardBody = memo(function IssueCardBody({
   menuOpen,
   pr,
   prReadiness,
+  agents,
   onOpenPr,
   onOpenObjective,
   onEditObjective,
@@ -449,6 +449,9 @@ export const IssueCardBody = memo(function IssueCardBody({
   /** Merge readiness of a live PR, shown next to its number like the Code
       review rows; absent on surfaces without the board's PR provider. */
   prReadiness?: IssuePrReadiness | null;
+  /** The code agents at work on the issue (MIN-1132), every member's; absent
+      on surfaces that do not read them. */
+  agents?: readonly RunningCodeAgent[];
   /** Opens the pull request review (clicking the “PR available” chip). */
   onOpenPr?: () => void;
   /** Comments written since the ticket's MCP agent last commented (MIN-801);
@@ -548,6 +551,7 @@ export const IssueCardBody = memo(function IssueCardBody({
         commentFollowUp: commentFollowUp && (
           <CommentFollowUpPick followUp={commentFollowUp} onCopy={onCopyCommentsPrompt} />
         ),
+        agents: agents && agents.length > 0 ? <RunningAgentsBadge agents={agents} /> : null,
         // An actionable PR takes the place of plan progress.
         activity: pr && isPrWorthShowing(pr) ? (
           <span className="flex items-center gap-0.5">
@@ -685,15 +689,12 @@ const IssueCardContent = memo(function IssueCardContent({
   const buildIssueMenuActions = useIssueMenuActionsWithNavigation(onNavigate);
   // Project readers (MIN-693): the card opens and navigates, nothing mutates.
   const { canWrite } = useProjectCapabilities(issue.project_id);
-  const tPlan = useTranslations("Plan");
   const tCommon = useTranslations("Common");
-  const { user } = useAuth();
-  const promptDelivery = usePromptDelivery();
-  const announcePrompt = usePromptAnnouncement();
   const queryClient = useQueryClient();
   // One issue-scoped subscription drives the pull request chip.
   const pr = useIssuePr(issue.id);
   const prReadiness = useIssuePrReadiness(issue.id);
+  const agents = useRunningAgents(issue.id);
   // One project-scoped request flags the tickets whose MCP agent has new
   // comments to answer (MIN-801); each card selects its own entry.
   // A share guest has no agent follow-ups to read (MIN-1060).
@@ -794,10 +795,12 @@ const IssueCardContent = memo(function IssueCardContent({
   const [relationTypeAt, setRelationTypeAt] = useState<{ x: number; y: number } | null>(null);
   // Confirmation before trash (the “Move to trash” entry).
   const [confirmDelete, setConfirmDelete] = useState(false);
-  // “Custom”: the free-form prompt dialog that copies the external prompt.
+  // “Custom” on a selection (MIN-833): the request dialog, and where its
+  // prompt goes (an app, or null for the clipboard). The card's own custom
+  // prompt is Build's dialog.
   const [customPromptOpen, setCustomPromptOpen] = useState(false);
-  // Whether the dialog's request covers the card or its selection (MIN-833).
-  const [customPromptScope, setCustomPromptScope] = useState<"issue" | "selection">("issue");
+  const [customPromptTarget, setCustomPromptTarget] = useState<AgentTarget | null>(null);
+  const destinationLabel = useBuildDestinationLabels();
   // A plan already exists → the “plan” entries (⋯ menu, copied prompt, agent)
   // switch from “generate” to “verify”.
   const issueHasPlan = hasPlanTasks(issue.plan);
@@ -893,95 +896,30 @@ const IssueCardContent = memo(function IssueCardContent({
 
   // The fields every prompt of this ticket is built from. A short prompt only
   // names the ticket, so it skips the forge read.
-  const promptInput = async (promptIssue: Issue = issue): Promise<IssuePromptInput> => ({
+  const promptInput = async (promptIssue: Issue, short: boolean): Promise<IssuePromptInput> => ({
     issue: promptIssue,
     projectId,
     projectKey,
     resourceCount: issue.resource_count,
     ...promptContext(),
-    ...(promptDelivery.short ? {} : await loadOneIssuePromptContext(issue.id)),
+    ...(short ? {} : await loadOneIssuePromptContext(issue.id)),
   });
 
-  const copyPrompt = async () => {
-    // MIN-20: copy the prompt starts the ticket (option enabled by default,
-    // can be deactivated in Account → Preferences). We only advance the statutes
-    // pre-work, and the toast only signals the trip if it has taken place.
-    const autoStart =
-      resolvePromptCopyAutoStart(user?.user_metadata) &&
-      shouldAutoStartOnPromptCopy(issue.status);
-    // The copied XML must reflect the REAL state after movement: if we pass the
-    // “In progress” ticket, the prompt already describes it `in_progress`, not the old one.
-    const promptIssue = autoStart
-      ? { ...issue, status: "in_progress" as const }
-      : issue;
-    const outcome = await promptDelivery.deliver(
-      issuePromptFor(await promptInput(promptIssue), "implement", promptDelivery),
-    );
-    if (autoStart) onUpdateIssue(issue.id, { status: "in_progress" });
-    announcePrompt(outcome, t(autoStart ? "promptCopiedMoved" : "promptCopied"), autoStart ? 1 : 0);
-  };
-
-  // “Generate a plan” / “Check the plan” on the prompt side: the instruction
-  // framing, for an external agent — the plan prompt switches alone to the
-  // rereading when the plan exists. No automatic start: schedule
-  // is not starting.
-  const copyPlanPrompt = async () => {
-    const outcome = await promptDelivery.deliver(
-      issuePromptFor(await promptInput(), "plan", promptDelivery),
-    );
-    announcePrompt(outcome, tPlan(issueHasPlan ? "reviewPromptCopied" : "planPromptCopied"));
-  };
-
-  // “Check implementation” prompt side copied. No start
-  // automatic: we reread work already done, we don’t start it — and a
-  // Ticket remaining upstream must not advance because a check is requested.
-  const copyVerifyPrompt = async () => {
-    const outcome = await promptDelivery.deliver(
-      issuePromptFor(await promptInput(), "verify", promptDelivery),
-    );
-    announcePrompt(outcome, t("verifyPromptCopied"));
-  };
-
-  // “Custom”: the instruction entered in the dialog replaces the instruction
-  // ready made — the context of the ticket remains provided by minddy (block
-  // <issue> of the copied prompt, or the MCP for a short one). No automatic
-  // start: we do not know if this instruction is work.
-  const runCustomPrompt = async (instructions: string) => {
-    const outcome = await promptDelivery.deliver(
-      issuePromptFor(await promptInput(), "custom", { ...promptDelivery, request: instructions }),
-    );
-    announcePrompt(outcome, t("promptCopied"));
-  };
-
-  // “Copy prompt for new comments” (MIN-801): from the card's indicator or
-  // its menu, without opening the ticket. No automatic start.
-  const copyCommentsPrompt = async () => {
-    if (!commentFollowUp) return;
-    const outcome = await promptDelivery.deliver(
-      issuePromptFor(await promptInput(), "comments", { ...promptDelivery, followUp: commentFollowUp }),
-    );
-    announcePrompt(outcome, t("commentsPromptCopied"));
-  };
-  const copyCommentsPromptStable = useStableCallback(() => void copyCommentsPrompt());
-
-  // ⚠ STABLE envelopes, not the handlers themselves (MIN-316).
-  //
-  // `useAgentMenuActions` has its parameters as dependencies of its `useMemo`.
-  // The handlers above are made in the component body: passed as is, the memo
-  // never held and remade the action objects and JSX icons per card per render
-  // — for a CLOSED menu. `useStableCallback` freezes their identity without
-  // freezing what they do.
-  const agentActions = useAgentMenuActions({
+  // Build (MIN-1206): the card's menu offers the issue's destinations, each
+  // with its kinds; the comments indicator hands their prompt to the first.
+  // Stable envelopes: the hook memoizes on them, and a board renders one
+  // card per issue (MIN-316).
+  const build = useIssueBuild({
+    issue,
+    input: useStableCallback(promptInput),
+    projectKey,
     hasPlan: issueHasPlan,
-    onCopyPrompt: useStableCallback(() => void copyPrompt()),
-    onCopyPlanPrompt: useStableCallback(() => void copyPlanPrompt()),
-    onCopyVerifyPrompt: useStableCallback(() => void copyVerifyPrompt()),
-    onCopyCustomPrompt: useStableCallback(() => {
-      setCustomPromptScope("issue");
-      setCustomPromptOpen(true);
-    }),
-    onCopyCommentsPrompt: commentFollowUp ? copyCommentsPromptStable : undefined,
+    followUp: commentFollowUp,
+    canWrite,
+    onStart: useStableCallback(() => onUpdateIssue(issue.id, { status: "in_progress" })),
   });
+  const agentActions = build.menuActions;
+  const copyCommentsPromptStable = useStableCallback(() => build.run(build.primary.destination, "comments"));
 
   // Keyboard shortcuts on hover: S/P/E/A/L/D/O open the picker on cursor
   // (on a selected card, also with the pointer elsewhere: the selection owns them),
@@ -991,9 +929,9 @@ const IssueCardContent = memo(function IssueCardContent({
   // The “Custom” dialog suspends them: it covers the card, and a key
   // hit in there should not open a picker on the ticket below.
   const { containerProps, menuState, openField, closeMenu } =
-    useIssueFieldShortcuts(!dragging && !customPromptOpen && canWrite, {
+    useIssueFieldShortcuts(!dragging && !customPromptOpen && !build.dialogOpen && canWrite, {
       " ": openIssue,
-      "shift+p": () => void copyPrompt(),
+      "shift+p": () => build.run({ kind: "copy" }, "implement"),
       "shift+c": () => {
         requestCommentFocus(commentTarget("issue", issue.id));
         openIssue();
@@ -1005,7 +943,7 @@ const IssueCardContent = memo(function IssueCardContent({
   const { ref: shortcutsRef, ...hoverProps } = containerProps;
   const editObjectiveStable = useStableCallback((at: { x: number; y: number }) => openField("objective", at));
   const shortcutMenuTargets = menuState ? targetsFor(menuState.field) : [issue];
-  const menuOpen = !!(menuPosition || relationTypeAt || relationType || linkPrOpen || confirmDelete || customPromptOpen || menuState);
+  const menuOpen = !!(menuPosition || relationTypeAt || relationType || linkPrOpen || confirmDelete || customPromptOpen || build.dialogOpen || menuState);
   const interactionOpen = menuOpen || uploads.pending.length > 0;
   useLayoutEffect(() => {
     onInteractionChange?.(issue.id, interactionOpen);
@@ -1052,9 +990,9 @@ const IssueCardContent = memo(function IssueCardContent({
     return {
       count: issues.length,
       planned: issues.filter((selectedIssue) => hasPlanTasks(selectedIssue.plan)).length,
-      onCopyPrompt: (action) => selection.copyPrompt(action),
-      onCustomPrompt: () => {
-        setCustomPromptScope("selection");
+      onCopyPrompt: (action, target) => selection.copyPrompt(action, undefined, target),
+      onCustomPrompt: (target) => {
+        setCustomPromptTarget(target);
         setCustomPromptOpen(true);
       },
       onCopyIdentifiers: selection.copyIdentifiers,
@@ -1210,6 +1148,7 @@ const IssueCardContent = memo(function IssueCardContent({
             onOpenPlan={openPlan}
             pr={pr}
             prReadiness={prReadiness}
+            agents={agents}
             onOpenPr={openPr}
             commentFollowUp={commentFollowUp}
             onCopyCommentsPrompt={copyCommentsPromptStable}
@@ -1279,11 +1218,10 @@ const IssueCardContent = memo(function IssueCardContent({
       <CustomPromptDialog
         open={customPromptOpen}
         onOpenChange={setCustomPromptOpen}
-        onSubmit={(instructions) => {
-          if (customPromptScope === "selection") selection.copyPrompt("custom", instructions);
-          else void runCustomPrompt(instructions);
-        }}
+        submitLabel={destinationLabel(customPromptTarget).label}
+        onSubmit={(instructions) => selection.copyPrompt("custom", instructions, customPromptTarget)}
       />
+      {build.dialog}
       {/* Portalized too, therefore rendered in the React tree of the map: the
           wrapper stops events which, without it, would go back to the
           click (open the ticket) and the drag sensor. */}

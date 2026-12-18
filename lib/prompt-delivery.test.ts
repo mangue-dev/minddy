@@ -2,53 +2,28 @@ import { describe, expect, it } from "vitest";
 import {
   buildAgentDeepLink,
   connectedAgentTargets,
-  PROMPT_SEND_AGENT_META_KEY,
-  PROMPT_SEND_META_KEY,
   resolvePromptDelivery,
 } from "@/lib/prompt-delivery";
 
-const sending = (agent?: string) => ({
-  [PROMPT_SEND_META_KEY]: true,
-  ...(agent ? { [PROMPT_SEND_AGENT_META_KEY]: agent } : {}),
-});
-
 describe("resolvePromptDelivery", () => {
   it("keeps long, copied prompts for an account without an MCP connection", () => {
-    expect(resolvePromptDelivery({ meta: sending("cursor"), agents: [], mobile: false }))
-      .toEqual({ short: false, target: null });
+    expect(resolvePromptDelivery({ agents: [], mobile: false }))
+      .toEqual({ short: false, targets: [] });
   });
 
   it("shortens prompts as soon as any agent is connected, known or not", () => {
-    expect(resolvePromptDelivery({ meta: {}, agents: [null], mobile: false }))
-      .toEqual({ short: true, target: null });
+    expect(resolvePromptDelivery({ agents: [null], mobile: false }))
+      .toEqual({ short: true, targets: [] });
   });
 
-  it("opens prompts in the chosen app once the account asked for it", () => {
-    expect(resolvePromptDelivery({ meta: sending("codex"), agents: ["claude", "codex"], mobile: false }))
-      .toEqual({ short: true, target: "codex" });
+  it("offers every connected app that can open a prompt (MIN-1206)", () => {
+    expect(resolvePromptDelivery({ agents: ["codex", "claude-desktop", "gemini"], mobile: false }))
+      .toEqual({ short: true, targets: ["claude", "codex"] });
   });
 
-  it("falls back to a connected app when the chosen one was revoked or never set", () => {
-    expect(resolvePromptDelivery({ meta: sending("codex"), agents: ["cursor"], mobile: false }).target)
-      .toBe("cursor");
-    expect(resolvePromptDelivery({ meta: sending(), agents: ["gemini", "claude-desktop"], mobile: false }).target)
-      .toBe("claude");
-  });
-
-  it("copies when no connected agent has an app to open", () => {
-    expect(resolvePromptDelivery({ meta: sending(), agents: ["gemini", "opencode"], mobile: false }))
-      .toEqual({ short: true, target: null });
-  });
-
-  it("copies on mobile, where the apps do not exist, and still shortens", () => {
-    expect(resolvePromptDelivery({ meta: sending("claude"), agents: ["claude"], mobile: true }))
-      .toEqual({ short: true, target: null });
-  });
-
-  it("ignores a preference that is not exactly on", () => {
-    expect(resolvePromptDelivery({
-      meta: { [PROMPT_SEND_META_KEY]: "true" }, agents: ["claude"], mobile: false,
-    }).target).toBeNull();
+  it("offers no app on mobile, where the apps do not exist, and still shortens", () => {
+    expect(resolvePromptDelivery({ agents: ["claude"], mobile: true }))
+      .toEqual({ short: true, targets: [] });
   });
 });
 

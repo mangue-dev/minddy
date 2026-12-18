@@ -4,6 +4,7 @@ import { MobileSheetContent } from "@/components/ui/mobile-sheet";
 
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { Sheet, SheetTitle } from "@/components/ui/sheet";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
@@ -18,6 +19,8 @@ import {
   type PanelDisplayMode,
 } from "@/components/assistant/panel-geometry";
 import { useAssistantPanel } from "@/lib/assistant-panel-context";
+import { useAiAvailability } from "@/lib/use-ai-availability";
+import { useMyCodeSessions } from "@/lib/use-my-code-sessions";
 import { useAssistantChatContext } from "@/lib/assistant-chat-context";
 import { updateConversation } from "@/lib/assistant-api";
 import { useProjects } from "@/lib/projects-context";
@@ -25,8 +28,18 @@ import { useHomeBriefQuery } from "@/lib/use-home-brief-query";
 import { NumoIntro } from "@/components/assistant/numo-intro";
 import { HomeNumoBrief } from "@/components/home/home-numo-brief";
 import { useFirstRunOpen } from "@/lib/first-run-open";
+import { RowsSkeleton } from "@/components/loading-skeletons";
 
 type DisplayMode = PanelDisplayMode;
+
+// Its chat reads the code agent's event format: loaded when Code mode shows.
+const CodeSessionsPane = dynamic(() => import("@/components/code-agent/code-sessions-pane"), {
+  loading: () => <RowsSkeleton rows={3} leading="avatar-sm" secondLine className="gap-3 px-4" />,
+});
+const CodeSessionList = dynamic(
+  () => import("@/components/code-agent/code-sessions-pane").then((module) => module.CodeSessionList),
+  { loading: () => <RowsSkeleton rows={3} leading="avatar-sm" secondLine className="gap-3 p-2" /> },
+);
 
 /**
  * Global panel hosting the AssistantShell. Opened from anywhere via
@@ -43,6 +56,7 @@ export function AssistantPanel() {
     activePageContext,
     ambientContext,
     clearPendingOptions,
+    routeProjectId,
   } = useAssistantPanel();
   // An explicit context from open() (e.g. a specific issue) wins; otherwise
   // fall back to the ambient context of the page the user is on.
@@ -75,6 +89,26 @@ export function AssistantPanel() {
   useLayoutEffect(() => {
     if (pendingOptions?.focusComposer === false) skipComposerFocus.current = true;
   }, [pendingOptions]);
+  // Code mode (MIN-1132) keeps its conversation and the panel its mode until
+  // an opening asks for another. Without AI for Numo, Code is all there is.
+  const code = useMyCodeSessions({ open: isOpen });
+  const { setView: setCodeView, openDraft } = code;
+  const [codeChosen, setCodeChosen] = useState(false);
+  const ai = useAiAvailability();
+  const numoAvailable = ai.loading || ai.runs("llm");
+  const codeActive = !numoAvailable || (codeChosen && code.visible);
+  useLayoutEffect(() => {
+    if (!pendingOptions) return;
+    const { codeSessionId, codePending, codeDraft } = pendingOptions;
+    setCodeChosen(!!(codeSessionId || codeDraft));
+    if (codeDraft) void openDraft(codeDraft);
+    else if (codeSessionId) {
+      setCodeView({ kind: "chat", sessionId: codeSessionId, ...(codePending ? { pending: codePending } : {}) });
+    }
+    else return;
+    if (pendingOptions.displayMode) setDisplayMode(pendingOptions.displayMode);
+    clearPendingOptions();
+  }, [pendingOptions, setCodeView, openDraft, clearPendingOptions]);
   // Tracks whether AssistantShell is actually mounted and its imperative
   // handle is attached. Radix Sheet defers content mount via animation, so
   // a naive setTimeout would race against an unattached ref.
@@ -116,7 +150,7 @@ export function AssistantPanel() {
   // AssistantShell has mounted and its imperative handle is attached.
   // Re-running on `shellReady` flips ensures we don't fire against a null ref.
   useEffect(() => {
-    if (!isOpen || !pendingOptions || !shellReady) return;
+    if (!isOpen || !pendingOptions || pendingOptions.codeSessionId || pendingOptions.codeDraft || !shellReady) return;
     if (isBusy || restoring) return;
     const handle = shellRef.current;
     if (!handle) return;
@@ -191,7 +225,7 @@ export function AssistantPanel() {
         // opened to write to Numo.
         onOpenAutoFocus={mobile ? (event) => {
           event.preventDefault();
-          if (skipComposerFocus.current) {
+          if (codeActive || skipComposerFocus.current) {
             skipComposerFocus.current = false;
             return;
           }
@@ -248,7 +282,8 @@ export function AssistantPanel() {
             projectId={scopeProjectId}
             mobileSubtitle={activeProject?.name}
             compact
-            visible={isOpen && (!requestedConversationId || requestedConversationId === state.conversationId)}
+            visible={isOpen && !codeActive && (!requestedConversationId || requestedConversationId === state.conversationId)}
+            onScreen={isOpen}
             displayMode={displayMode}
             onToggleDisplayMode={mobile || firstRunOpen ? undefined : toggleDisplayMode}
             onClose={close}
@@ -259,6 +294,18 @@ export function AssistantPanel() {
             keptIntro={brief ? <HomeNumoBrief brief={brief} /> : null}
             openingBriefId={brief?.id ?? null}
             citedByNumo={brief?.content ?? null}
+            code={codeActive || code.visible ? {
+              active: codeActive,
+              onActiveChange: numoAvailable ? setCodeChosen : null,
+              history: code.listed
+                ? (list) => <CodeSessionList state={code} onOpen={list.close} query={list.query}
+                    onVisibleCountChange={list.onVisibleCountChange} />
+                : null,
+              onNew: code.canStart && (code.view.kind !== "new" || code.view.draft) ? () => setCodeView({ kind: "new" }) : null,
+              pane: codeActive
+                ? <CodeSessionsPane state={code} projectId={activePageContext?.projectId ?? routeProjectId} />
+                : null,
+            } : null}
           />
         </div>
       </MobileSheetContent>

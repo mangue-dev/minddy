@@ -35,6 +35,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { MAX_CHAT_ATTACHMENTS, MAX_INLINE_MESSAGE_CHARS, pastedTextStamp } from "@/lib/numo-message-limits";
 import { dateMentionOptions, datesFirst } from "@/lib/mention-date";
 import { Button } from "@/components/ui/button";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { SplitButton } from "@/components/ui/split-button";
 import {
   CommandGroup,
   CommandItem,
@@ -56,9 +58,10 @@ import {
 } from "@/components/mention-suggest";
 import {
   SlashMenu,
+  composerCommandOptions,
   filterSlashOptions,
   repositorySkillOptions,
-  type SlashSkillOption,
+  type SlashOption,
 } from "@/components/assistant/slash-menu";
 import { SkillChip } from "@/components/assistant/skill-chip";
 import { SkillPreviewDialog } from "@/components/assistant/skill-preview-dialog";
@@ -90,8 +93,10 @@ import { SemanticSearchingHint } from "@/components/semantic-searching-hint";
 import { revealCaretClearOfFade, useScrollFade } from "@/lib/use-scroll-fade";
 import { assistantDraftHtml } from "@/lib/assistant-composer-draft";
 import {
+  filterComposerCommands,
   findActiveComposerMenuQuery,
   type ActiveComposerMenuQuery,
+  type ComposerCommand,
 } from "@/lib/assistant-slash-options";
 import {
   useAttachmentUploads,
@@ -141,6 +146,8 @@ const MENTION_TYPES: ReadonlySet<string> = new Set(LINK_MENTION_TYPES);
 
 type ActiveSlashQuery = ActiveComposerMenuQuery & {
   node: Text;
+  /** Nothing comes before the "/": a CLI only reads a command there. */
+  atStart: boolean;
 };
 
 /** Reads a composer pill back into its option (exported for tests). */
@@ -302,13 +309,27 @@ function createSkillNode(skill: RepositorySkillSummary): HTMLSpanElement {
 }
 
 /**
- * Detached copy of the last published draft, keyed by its serialization. A
+ * Detached copies of the published drafts, keyed by their serialization. A
  * surface remount restores the composer from these nodes rather than parsing
  * the HTML string again, so the composer has no `innerHTML` sink (Trusted
- * Types). The draft lives in memory only (assistant-composer-context), and
- * this editor is its only producer, so the snapshot always matches it.
+ * Types). The drafts live in memory only (assistant-composer-context, and
+ * the code agent's composers, MIN-1132), and this editor is their only
+ * producer, so a snapshot always matches its draft. Each composer keeps one
+ * copy, its latest, so Numo's draft and a code conversation's survive each
+ * other; the oldest go past {@link DRAFT_SNAPSHOTS_KEPT}.
  */
-let draftSnapshot: { html: string; nodes: DocumentFragment } | null = null;
+const draftSnapshots = new Map<string, DocumentFragment>();
+const DRAFT_SNAPSHOTS_KEPT = 24;
+
+function keepDraftSnapshot(previous: string | undefined, html: string, nodes: DocumentFragment) {
+  if (previous !== undefined) draftSnapshots.delete(previous);
+  draftSnapshots.delete(html);
+  draftSnapshots.set(html, nodes);
+  for (const oldest of draftSnapshots.keys()) {
+    if (draftSnapshots.size <= DRAFT_SNAPSHOTS_KEPT) break;
+    draftSnapshots.delete(oldest);
+  }
+}
 
 /** The editor's tokens without their portal-rendered visual children. */
 function snapshotDraftNodes(editor: HTMLElement): DocumentFragment {
@@ -390,6 +411,13 @@ export interface ChatInputProps {
    */
   hideAttach?: boolean;
   /**
+   * What the file picker offers: Numo's readable types by default, `null` for
+   * any file (a coding agent reads a file from its path, whatever its type).
+   */
+  attachAccept?: string | null;
+  /** A line under "Add files" that states the host's limits. */
+  attachHint?: string;
+  /**
    * Context row placed at the top of the composer, above the text. A render
    * function receives the current uploads so the host can merge every context
    * item into one adaptive row.
@@ -421,6 +449,11 @@ export interface ChatInputProps {
    * shell).
    */
   skills?: RepositorySkillSummary[];
+  /**
+   * The CLI commands of a code conversation, offered by the "/" menu at the
+   * start of a message and written as is (`/compact `). Absent = none.
+   */
+  commands?: readonly ComposerCommand[];
   /** Loads the selected skill instructions only when its badge is opened. */
   loadSkill?: (
     skill: RepositorySkillSummary,
@@ -453,6 +486,14 @@ export interface ChatInputProps {
    * priority). Default: off (Numo cat keeps Stop as long as it generates).
    */
   sendWhileStreaming?: boolean;
+  /**
+   * Other ways to send a message typed during a response in progress
+   * (`sendWhileStreaming`): the send button splits, and its menu lists them.
+   * The code agent offers "send once it has finished" here.
+   */
+  alternateSends?: ReadonlyArray<{ key: string; label: string; onSend: (text: string, attachments: ResourceInput[]) => void }>;
+  /** What the send button does during a response in progress, as its tooltip says; "Send" by default. */
+  streamingSendLabel?: string;
   /**
    * ONLY blocks sending (free entry, inert entry): the button becomes
    * an inactive chip carrying `sendDisabledTooltip`, which explains what to do
@@ -488,12 +529,15 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       placeholder,
       className,
       hideAttach = false,
+      attachAccept = ACCEPT,
+      attachHint,
       contextSlot,
       contextPlacement = "inside",
       mentionables,
       onMentionQuery,
       onAddContext,
       skills,
+      commands,
       loadSkill,
       initialValue,
       draftHtml,
@@ -503,6 +547,8 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       attachmentUploads,
       beam,
       sendWhileStreaming,
+      alternateSends,
+      streamingSendLabel,
       sendDisabled,
       sendDisabledTooltip,
       autoFocus = true,
@@ -542,9 +588,10 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
     const publishedDraftRef = useRef<string | undefined>(undefined);
     const publishDraft = useCallback(() => {
       const html = editorRef.current ? assistantDraftHtml(editorRef.current) : "";
-      draftSnapshot = editorRef.current
-        ? { html, nodes: snapshotDraftNodes(editorRef.current) }
-        : null;
+      // Only a kept draft needs its nodes back on a remount.
+      if (onDraftHtmlChange && editorRef.current) {
+        keepDraftSnapshot(publishedDraftRef.current, html, snapshotDraftNodes(editorRef.current));
+      }
       publishedDraftRef.current = html;
       onDraftHtmlChange?.(html);
     }, [onDraftHtmlChange]);
@@ -675,6 +722,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
         setMentionSlots([]);
         setSkillSlots([]);
         setSlashQuery(null);
+        if (publishedDraftRef.current) draftSnapshots.delete(publishedDraftRef.current);
         publishedDraftRef.current = "";
         onDraftHtmlChange?.("");
       }
@@ -1035,7 +1083,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
     const [slashIndex, setSlashIndex] = useState(0);
 
     const readSlash = useCallback((): ActiveSlashQuery | null => {
-      if (skills === undefined) return null;
+      if (skills === undefined && commands === undefined) return null;
       const el = editorRef.current;
       const selection = window.getSelection();
       if (!el || !selection || !selection.isCollapsed) return null;
@@ -1045,8 +1093,11 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       const before = (node.textContent ?? "").slice(0, end);
       const trigger = findActiveComposerMenuQuery(before);
       if (!trigger) return null;
-      return { ...trigger, node: node as Text };
-    }, [skills]);
+      const lead = document.createRange();
+      lead.setStart(el, 0);
+      lead.setEnd(node, trigger.start);
+      return { ...trigger, node: node as Text, atStart: !lead.toString().trim() };
+    }, [skills, commands]);
 
     // Reread on typing only: Escape closes the menu, and it does not reopen
     // only at the next character typed — not at the slightest movement of the caret.
@@ -1067,11 +1118,16 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       () =>
         slashQuery === null
           ? []
-          : filterSlashOptions(
-              repositorySkillOptions(availableSkills),
-              slashQuery.query,
-            ),
-      [slashQuery, availableSkills],
+          : [
+              ...(slashQuery.atStart && commands
+                ? composerCommandOptions(filterComposerCommands(commands, slashQuery.query))
+                : []),
+              ...filterSlashOptions(
+                repositorySkillOptions(availableSkills),
+                slashQuery.query,
+              ),
+            ],
+      [slashQuery, availableSkills, commands],
     );
     const slashOpen = slashOptions.length > 0;
     // Escape in an open menu closes that menu, never the panel around the
@@ -1236,20 +1292,44 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
     useEffect(() => setSlashIndex(0), [slashQuery]);
 
     const insertSlashOption = useCallback(
-      (option: SlashSkillOption) => {
+      (option: SlashOption) => {
         const activeQuery = readSlash();
-        if (activeQuery) placeSkill(option.skill, activeQuery);
+        if (!activeQuery) return;
+        if (option.skill) {
+          placeSkill(option.skill, activeQuery);
+          return;
+        }
+        if (!option.command) return;
+        // Plain text: the CLI reads the command where it was typed.
+        const range = document.createRange();
+        range.setStart(activeQuery.node, activeQuery.start);
+        range.setEnd(activeQuery.node, activeQuery.end);
+        range.deleteContents();
+        const typed = document.createTextNode(`/${option.command} `);
+        range.insertNode(typed);
+        const selection = window.getSelection();
+        if (selection) {
+          const caret = document.createRange();
+          caret.setStart(typed, typed.length);
+          caret.collapse(true);
+          selection.removeAllRanges();
+          selection.addRange(caret);
+        }
+        editorRef.current?.focus();
+        setIsEmpty(false);
+        setSlashQuery(null);
+        publishDraft();
       },
-      [placeSkill, readSlash],
+      [placeSkill, readSlash, publishDraft],
     );
 
-    const handleSubmit = useCallback(() => {
+    const submitWith = useCallback((send: typeof onSend) => {
       const value = serializeContent();
       if (!value || disabled || sendDisabled || uploads.uploading) return;
       // Read before the editor empties, which drops its focus.
       const editor = editorRef.current;
       const hadFocus = !!editor && editor.contains(document.activeElement);
-      const accepted = onSend(
+      const accepted = send(
         value,
         uploads.inputs,
         // Mentions travel in the text as typed links (MIN-872).
@@ -1275,13 +1355,13 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       setMentionQuery(null);
     }, [
       serializeContent,
-      onSend,
       disabled,
       sendDisabled,
       clearEditor,
       uploads,
       collectSkills,
     ]);
+    const handleSubmit = useCallback(() => submitWith(onSend), [submitWith, onSend]);
 
     const handleKeyDown = useCallback(
       (e: React.KeyboardEvent) => {
@@ -1627,10 +1707,11 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       const el = editorRef.current;
       if (draftHtml === undefined || !el || el.innerHTML === draftHtml) return;
       if (publishedDraftRef.current === draftHtml) return;
+      const snapshot = draftSnapshots.get(draftHtml);
       if (draftHtml === "") {
         el.replaceChildren();
-      } else if (draftSnapshot?.html === draftHtml) {
-        el.replaceChildren(draftSnapshot.nodes.cloneNode(true));
+      } else if (snapshot) {
+        el.replaceChildren(snapshot.cloneNode(true));
       } else if (!/[<&]/.test(draftHtml)) {
         // Plain text parses to itself: no markup, no entity.
         el.textContent = draftHtml;
@@ -1933,7 +2014,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                     ref={fileInputRef}
                     type="file"
                     multiple
-                    accept={ACCEPT}
+                    accept={attachAccept ?? undefined}
                     className="hidden"
                     onChange={(e) => {
                       if (e.target.files?.length) uploads.addFiles(e.target.files);
@@ -1990,8 +2071,17 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                               }}
                               className="gap-2"
                             >
-                              <HugeiconsIcon icon={AttachmentIcon} className="size-4 text-muted-foreground" />
-                              {tAttach("addFiles")}
+                              <HugeiconsIcon icon={AttachmentIcon} className="size-4 shrink-0 text-muted-foreground" />
+                              {attachHint ? (
+                                <span className="min-w-0">
+                                  <span className="block truncate">{tAttach("addFiles")}</span>
+                                  <span className="block truncate text-xs text-muted-foreground">
+                                    {attachHint}
+                                  </span>
+                                </span>
+                              ) : (
+                                tAttach("addFiles")
+                              )}
                               <CommandShortcut className="inline-flex items-center gap-0.5 tracking-normal">
                                 <Kbd size="sm">{modKey}</Kbd>
                                 <Kbd size="sm">
@@ -2100,7 +2190,12 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                           </Button>
                         </span>
                       </TooltipTrigger>
-                      <TooltipContent side="top">{tAttach("addFiles")}</TooltipContent>
+                      <TooltipContent side="top">
+                        {tAttach("addFiles")}
+                        {attachHint && (
+                          <span className="block opacity-70">{attachHint}</span>
+                        )}
+                      </TooltipContent>
                     </Tooltip>
                   )}
                 </>
@@ -2161,6 +2256,33 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                         <TooltipContent side="top">{sendDisabledTooltip}</TooltipContent>
                       </Tooltip>
                     ) : (
+                      isStreaming && alternateSends?.length ? (
+                        <SplitButton
+                          size="icon-sm"
+                          onClick={handleSubmit}
+                          disabled={(disabled ?? false) || uploads.uploading}
+                          aria-label={streamingSendLabel ?? t("send")}
+                          actionTooltip={
+                            <span className="inline-flex items-center gap-1.5">
+                              {streamingSendLabel ?? t("send")}
+                              <SendShortcutKeys />
+                            </span>
+                          }
+                          menuLabel={t("sendOptions")}
+                          actionClassName="h-8 w-8"
+                          triggerClassName="h-8 w-6"
+                          menu={alternateSends.map((option) => (
+                            <DropdownMenuItem
+                              key={option.key}
+                              onSelect={() => submitWith((text, attachments) => option.onSend(text, attachments))}
+                            >
+                              {option.label}
+                            </DropdownMenuItem>
+                          ))}
+                        >
+                          <HugeiconsIcon icon={ArrowUp01Icon} className="h-3.5 w-3.5" />
+                        </SplitButton>
+                      ) : (
                       <SendButtonWithCost
                         cost={null}
                         isLoading={false}
@@ -2177,6 +2299,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                           </span>
                         }
                       />
+                      )
                     ))}
                 </>
               )}

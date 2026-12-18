@@ -42,6 +42,8 @@ function walk(value: unknown, depth: number, found: { changed: boolean }) {
       rememberProjectKey(record.id, record.key);
     }
   }
+  // The pull request list names its rows' ids `prId` (PullRequestListItem).
+  if (typeof record.prId === "string" && isUuid(record.prId) && remember(record.prId)) found.changed = true;
   for (const key in record) {
     const child = record[key];
     if (child !== null && typeof child === "object") walk(child, depth + 1, found);

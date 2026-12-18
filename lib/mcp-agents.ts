@@ -10,6 +10,12 @@ import type { MessageKey } from "@/lib/i18n-keys";
 
 export const MCP_SERVER_NAME = "minddy";
 
+/**
+ * OAuth clients minddy registers itself for the CLIs its desktop app runs
+ * (MIN-1132). Their access lives in the app's sessions only.
+ */
+export const CODE_AGENT_CLIENT_PREFIX = "mdyc_code_";
+
 export type McpAgentId =
   | "claude"
   | "claude-desktop"

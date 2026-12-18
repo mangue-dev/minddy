@@ -1,0 +1,39 @@
+import type { CodeAgentCli } from "./capabilities";
+import type { CodeStartFailure } from "./desktop";
+import type { CodePendingMessage } from "./pending-message";
+
+/**
+ * What a surface's code composers keep while its Code mode is hidden
+ * (MIN-1132): switching the assistant to Chat unmounts them, and coming back
+ * must find each one as it was left. Each composer has a key: `new:free`,
+ * `new:pr:<id>` or `session:<id>`.
+ *
+ * - `drafts`: the unsent text of each composer, as the composer publishes it.
+ * - `starting`: the first message of a conversation whose CLI is still
+ *   starting. The start goes on while the composer is hidden, and the
+ *   composer shows it again on return rather than an empty field. A start
+ *   that fails meanwhile leaves its message in the draft and its reason in
+ *   `failures`.
+ *
+ * It lives in memory with the surface's other state, like Numo's draft: a
+ * reload starts over.
+ */
+export interface CodeComposerMemory {
+  drafts: Map<string, string>;
+  starting: Map<string, CodeStartingMemory>;
+  /** Why a start ended while its composer was hidden, for the composer to say on return. */
+  failures: Map<string, { reason: CodeStartFailure; message?: string }>;
+  /** Called when a start in flight ends: a composer mounted since then shows the outcome. */
+  listeners: Set<() => void>;
+}
+
+/** A start in flight, with what the composer had fixed for it. */
+export interface CodeStartingMemory extends CodePendingMessage {
+  cli: CodeAgentCli;
+  choice: { model: string | null; effort: string | null; fast?: boolean };
+  permissionMode: string | null;
+}
+
+export function createCodeComposerMemory(): CodeComposerMemory {
+  return { drafts: new Map(), starting: new Map(), failures: new Map(), listeners: new Set() };
+}

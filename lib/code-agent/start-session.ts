@@ -1,0 +1,93 @@
+import { createCodeSessionApi, deleteCodeSessionApi } from "@/lib/code-sessions-api";
+import type { DesktopCodeBridge } from "@/lib/desktop/bridge";
+import type { AttachmentInput } from "@/lib/types";
+import { writeCodeCliPreference, writeCodeModelPreference } from "./cli-preference";
+import type { CodeAgentCli } from "./capabilities";
+import type { CodeStartFailure } from "./desktop";
+import { codeSendAttachments } from "./send-files";
+import { CODE_TITLE_SOURCE_MAX_CHARS, type CodeSession, type CodeSessionOrigin } from "./sessions";
+import { codeWorkspaceRequest } from "./workspace-request";
+
+const TITLE_MAX = 200;
+
+/**
+ * A conversation's title until a better one comes: the first line of its first
+ * message. The server writes a short one from the message (MIN-1197), and
+ * OpenCode publishes its own.
+ */
+function titleOf(text: string): string | null {
+  const line = text.trim().split("\n")[0]?.trim() ?? "";
+  if (!line) return null;
+  return line.length > TITLE_MAX ? `${line.slice(0, TITLE_MAX - 1)}…` : line;
+}
+
+export interface CodeSessionStart {
+  projectId: string;
+  origin: CodeSessionOrigin;
+  issueId?: string | null;
+  pullRequestId?: string | null;
+  /** The issue's suggested branch, or the pull request's head: the branch its worktree gets the first time. */
+  branch?: string | null;
+  /** The pull request's head is in a fork. */
+  fromFork?: boolean;
+  cli: CodeAgentCli;
+  cliVersion: string | null;
+  model: string | null;
+  effort: string | null;
+  /** Fast mode as chosen; it applies only where the model offers it. */
+  fastMode?: boolean;
+  /** A mode the CLI declared; null starts in the person's own CLI settings. */
+  permissionMode?: string | null;
+  message: string;
+  /** Files sent with the first message, already in the person's storage. */
+  attachments?: readonly AttachmentInput[];
+}
+
+export type CodeSessionStartResult =
+  | { ok: true; sessionId: string; session: CodeSession }
+  | { ok: false; reason: CodeStartFailure; message?: string };
+
+/**
+ * Starts a code agent conversation on this computer (MIN-1132): creates the
+ * session, starts its CLI in its worktree and hands it the first message.
+ * When the message never reached the CLI, the empty conversation goes away
+ * with no trace.
+ */
+export async function startCodeSession(bridge: DesktopCodeBridge,
+  start: CodeSessionStart): Promise<CodeSessionStartResult> {
+  const { projectId, origin, issueId = null, pullRequestId = null, cli, model, effort, fastMode = false,
+    permissionMode = null } = start;
+  const message = start.message.trim();
+  let created: string | null = null;
+  const fail = (reason: CodeStartFailure, detail?: string): CodeSessionStartResult => {
+    if (created) {
+      void bridge.close(created).catch(() => {});
+      void deleteCodeSessionApi(created).catch(() => {});
+    }
+    return { ok: false, reason, ...(detail ? { message: detail } : {}) };
+  };
+  try {
+    const deviceId = await bridge.deviceId();
+    if (!deviceId) return fail("unsupported");
+    const session = await createCodeSessionApi({
+      projectId, origin, issueId, pullRequestId, cli, deviceId,
+      cliVersion: start.cliVersion, title: titleOf(message),
+      firstMessage: message ? message.slice(0, CODE_TITLE_SOURCE_MAX_CHARS) : null, model, effort, fastMode, permissionMode,
+    });
+    created = session.id;
+    const result = await bridge.start({
+      sessionId: session.id, projectId, cli, model, effort, fast: fastMode, resumeId: null, nextSeq: 0,
+      workspace: codeWorkspaceRequest(session, { branch: start.branch, fromFork: start.fromFork }),
+    });
+    if (!result.ok) return fail(result.reason, result.message);
+    const attachments = await codeSendAttachments(start.attachments ?? []);
+    if (!(await bridge.send({
+      sessionId: session.id, text: message, model, effort, fast: fastMode, permissionMode, ...(attachments.length ? { attachments } : {}),
+    }))) return fail("failed");
+    writeCodeCliPreference(cli);
+    writeCodeModelPreference(cli, { model, effort, fast: fastMode });
+    return { ok: true, sessionId: session.id, session };
+  } catch (error) {
+    return fail("failed", error instanceof Error ? error.message : String(error));
+  }
+}

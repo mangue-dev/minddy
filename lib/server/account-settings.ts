@@ -89,14 +89,6 @@ import {
   type VocabularyEntry,
 } from "@/lib/dictation-vocabulary";
 import {
-  AGENT_TARGET_IDS,
-  PROMPT_SEND_AGENT_META_KEY,
-  PROMPT_SEND_META_KEY,
-  resolvePromptSend,
-  resolvePromptSendAgent,
-  type AgentTarget,
-} from "@/lib/prompt-delivery";
-import {
   HiddenProjectsError,
   listHiddenProjectIds,
   setProjectHidden,
@@ -148,10 +140,6 @@ export interface AccountSettings {
   haptics: boolean;
   /** Dictation vocabulary (MIN-773): spellings and replacements. */
   dictation_vocabulary: VocabularyEntry[];
-  /** Coding agent (MIN-951): prompts open in the agent's app instead of being copied. */
-  prompt_send_to_agent: boolean;
-  /** The app prompts open in; null = the first connected one. */
-  prompt_send_agent: AgentTarget | null;
   /** First day of the week (MIN-881); `auto` follows the interface language. */
   week_start: WeekStartPreference;
   smart_fill: boolean;
@@ -223,8 +211,6 @@ function toSettings(
     dictation_cleanup: resolveDictationCleanup(meta),
     dictation_vocabulary: resolveDictationVocabulary(meta),
     haptics: resolveHaptics(meta),
-    prompt_send_to_agent: resolvePromptSend(meta),
-    prompt_send_agent: resolvePromptSendAgent(meta),
     week_start: resolveWeekStartPreference(meta),
     smart_fill: resolveSmartFill(meta),
     smart_fill_created: resolveSmartFillScope(meta, "created"),
@@ -340,8 +326,6 @@ export const CHANGEABLE_ACCOUNT_SETTINGS: readonly string[] = [
   DICTATION_CLEANUP_META_KEY,
   DICTATION_VOCABULARY_META_KEY,
   HAPTICS_META_KEY,
-  PROMPT_SEND_META_KEY,
-  PROMPT_SEND_AGENT_META_KEY,
   // Without it, a call carrying ONLY the preset came out here as “nothing to
   // change” — even though the block that wrote it had just placed it.
   ANALYTICS_CONSENT_META_KEY,
@@ -468,20 +452,6 @@ export async function updateAccountSettings({
   }
   const copyError = copySwitches(input, next, [PROMPT_COPY_AUTO_START_META_KEY]);
   if (copyError) return { ok: false, error: copyError };
-  if (PROMPT_SEND_AGENT_META_KEY in input) {
-    const agent = input[PROMPT_SEND_AGENT_META_KEY];
-    // `null` clears the choice: prompts open in the first connected app.
-    if (agent === null) {
-      delete next[PROMPT_SEND_AGENT_META_KEY];
-    } else if (!AGENT_TARGET_IDS.includes(agent as AgentTarget)) {
-      return {
-        ok: false,
-        error: `${PROMPT_SEND_AGENT_META_KEY} must be one of: ${AGENT_TARGET_IDS.join(", ")}, or null.`,
-      };
-    } else {
-      next[PROMPT_SEND_AGENT_META_KEY] = agent;
-    }
-  }
   if (DICTATION_VOCABULARY_META_KEY in input) {
     const raw = input[DICTATION_VOCABULARY_META_KEY];
     if (!Array.isArray(raw) || raw.length > MAX_VOCABULARY_ENTRIES) {
@@ -508,7 +478,6 @@ export async function updateAccountSettings({
     SMART_FILL_META_KEY,
     DICTATION_CLEANUP_META_KEY,
     HAPTICS_META_KEY,
-    PROMPT_SEND_META_KEY,
     SMART_FILL_OBJECTIVES_META_KEY,
     SMART_FILL_OBJECTIVE_NAME_META_KEY,
     SMART_FILL_CREATED_META_KEY,

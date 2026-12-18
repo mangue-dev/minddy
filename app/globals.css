@@ -1189,6 +1189,55 @@ html[data-input-modality="keyboard"] :is(.sidebar-nav-panel, [role="tablist"]) :
   overflow: visible;
 }
 
+/* Chat ⇄ Code switch of the assistant (MIN-1132): one movement, run as a
+   view transition by lib/assistant-mode-transition.ts where the browser has
+   them. The composer goes from where one mode holds it to where the other
+   does (Home's composer sits under the greeting, Code's at the bottom), the
+   code agent's options under it fade in or out, and the rest crossfades.
+   The names exist only during the switch, inside the switching assistant:
+   two elements with one name would cancel the transition. */
+[data-assistant-mode-switching] [data-keyboard-dock] .chat-input-surface {
+  view-transition-name: assistant-composer;
+}
+[data-assistant-mode-switching] [data-code-composer-bar] {
+  view-transition-name: assistant-composer-options;
+}
+::view-transition-group(assistant-composer),
+::view-transition-group(assistant-composer-options) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* The two composers differ in size, with or without a draft in them: each
+   snapshot keeps its own scale, pinned to the box's top left corner, and the
+   moving box reveals or crops it. Scaled to fill the box (`cover`), a
+   snapshot whose shape differs from the box's zooms in on its way. */
+::view-transition-old(assistant-composer),
+::view-transition-new(assistant-composer) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
+}
+::view-transition-new(assistant-composer-options):only-child {
+  animation: assistant-options-in 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+::view-transition-old(assistant-composer-options):only-child {
+  animation: assistant-options-out 160ms ease-in both;
+}
+@keyframes assistant-options-in {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+    filter: blur(4px);
+  }
+}
+@keyframes assistant-options-out {
+  to {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+
 /* Streamdown Shiki fallback — !important overrides its generated inline styles. */
 .dark .shiki,
 .dark .shiki span {

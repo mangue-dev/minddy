@@ -8,9 +8,10 @@ import { responseLanguageInstruction } from "@/lib/locale-language";
 
 /**
  * Numo's titler: a two- to six-word label — never more — based on
- * what the user has written. Two sidebars use it, for the same default —
+ * what the user has written. Each list that uses it had the same default —
  * display the truncated input text instead of a title:
  * • a chat conversation (`conversations.title`, first message);
+ * • a code agent conversation (`code_sessions.title`, first message);
  * • a routine occurrence, from the routine's instructions.
  *
  * A SMALL model is enough, and it can be changed without redeployment through the
@@ -103,7 +104,7 @@ export function cleanTitle(raw: string): string | null {
 }
 
 /** What the title names — not the same thing as what gets summarized. */
-export type ShortTitleKind = "conversation" | "note";
+export type ShortTitleKind = "conversation" | "code" | "note";
 
 /**
  * Allocation of the call to the ledger. `null` means a maintenance pass (historical
@@ -111,7 +112,7 @@ export type ShortTitleKind = "conversation" | "note";
  * than optional, so a user call can never escape the counter by being omitted.
  */
 export interface ShortTitleUsage {
-  /** Usage segment: `numo_chat` for chat and `agent_code` for an agent session. */
+  /** Usage segment: `numo_chat` for chat, `code_title` for a code agent conversation. */
   feature: AiFeature;
   /** Who pays: the person who wrote the text. */
   userId: string;
@@ -142,6 +143,8 @@ export interface ShortTitleInput {
 const SUBJECT: Record<ShortTitleKind, string> = {
   conversation:
     "the first message a user sent to Numo, the in-app assistant. Call set_title with a title for that conversation",
+  code:
+    "the first message a user sent to a coding agent that works in their repository. Call set_title with a title for that conversation",
   note:
     "what a user just handed to Numo's coding agent as its mission: the title of the issue it works on, the instruction the user wrote, or both one after the other. Call set_title with a title for that conversation — what makes it different from the other conversations on the same issue is what was ASKED",
 };

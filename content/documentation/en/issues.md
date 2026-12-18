@@ -25,10 +25,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 58,
-  "sourceRevision": 58,
+  "revision": 59,
+  "sourceRevision": 59,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-11",
+  "updatedAt": "2026-12-17",
   "compatibility": {
     "version": "0.50.0 (MIN-1096 release review)",
     "editions": [
@@ -42,6 +42,7 @@
     ],
     "evidence": [
       "lib/prompt-delivery.ts",
+      "components/agent/build-actions.tsx",
       "content/knowledge/core-tracker.md",
       "components/create-issue-dialog.tsx",
       "components/issue-compact-fields.tsx",
@@ -148,10 +149,10 @@
     ]
   },
   "review": {
-    "revision": 58,
-    "fact": "agent:claude-code (MIN-1099: Previous file and Next file in the file reader, and the Left and Right arrow keys, moving through the previewable resources in their order without wrap-around, checked against components/image-viewer.tsx, components/file-viewer.tsx, components/resources.tsx, lib/preview-collection.ts and messages/en.json; no screenshot recaptured, the existing figure shows a single file; agent review, not human acceptance); agent:claude-code (MIN-1088: recurrence every N days, weeks, months or years through Custom, the settings list replacing a custom step with a preset, the next due date one step later with the series' own day kept, and the new typed date or rhythm field, checked against lib/recurrence.ts, lib/recurrence-query.ts, lib/server/recurrence.ts, lib/server/update-issue.ts, components/date-time-picker.tsx, components/typed-date-field.tsx, components/settings/project-recurrences-section.tsx and messages/en.json; every quoted example run through the parser; figure recurring-issues-steps (issue-date-recurrence.png) recaptured with the typed field on a local candidate against the preview database, its alt text updated); agent:claude-code (MIN-1030: images pasted or dropped into issue, objective and page comments land in the text and open in the viewer, a feedback thread keeps them as attachments; checked against components/editor/comment-editor.tsx, components/issue-timeline.tsx and components/markdown.tsx; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (selection shortcuts without hover: the sentence on picker keys reaching the first selected card on screen, checked against components/issue-field-shortcuts.tsx and components/issue-field-shortcuts-selection.test.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (en MIN-1099 reader navigation sentence written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1088 recurrence step and typed date passages, self-written in English with catalog UI labels and examples checked against the parser; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1030 sentences written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (en sentence written from the code; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-11"
+    "revision": 59,
+    "fact": "agent:claude-code (MIN-1206 Agent button: the Build button renamed Agent and turned into a menu with no direct action, the issue panel actions menu without its destinations, and the destinations of the pull request right-click menu, written from components/agent/build-button.tsx, components/issue-side-panel.tsx and components/pull-requests/pr-context-actions.tsx); agent:claude-code (MIN-1206: the Build button and its destinations in #copy-issue-prompt and the selection menu sentence, checked against components/agent/build-actions.tsx, components/agent/use-issue-build.tsx, components/use-issue-menu-actions.tsx and messages/en.json; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1099: Previous file and Next file in the file reader, and the Left and Right arrow keys, moving through the previewable resources in their order without wrap-around, checked against components/image-viewer.tsx, components/file-viewer.tsx, components/resources.tsx, lib/preview-collection.ts and messages/en.json; no screenshot recaptured, the existing figure shows a single file; agent review, not human acceptance); agent:claude-code (MIN-1088: recurrence every N days, weeks, months or years through Custom, the settings list replacing a custom step with a preset, the next due date one step later with the series' own day kept, and the new typed date or rhythm field, checked against lib/recurrence.ts, lib/recurrence-query.ts, lib/server/recurrence.ts, lib/server/update-issue.ts, components/date-time-picker.tsx, components/typed-date-field.tsx, components/settings/project-recurrences-section.tsx and messages/en.json; every quoted example run through the parser; figure recurring-issues-steps (issue-date-recurrence.png) recaptured with the typed field on a local candidate against the preview database, its alt text updated); agent:claude-code (MIN-1030: images pasted or dropped into issue, objective and page comments land in the text and open in the viewer, a feedback thread keeps them as attachments; checked against components/editor/comment-editor.tsx, components/issue-timeline.tsx and components/markdown.tsx; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (selection shortcuts without hover: the sentence on picker keys reaching the first selected card on screen, checked against components/issue-field-shortcuts.tsx and components/issue-field-shortcuts-selection.test.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (en Agent button sentences self-written in English; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1206 sentences written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1099 reader navigation sentence written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1088 recurrence step and typed date passages, self-written in English with catalog UI labels and examples checked against the parser; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1030 sentences written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (en sentence written from the code; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-17"
   },
   "related": [
     "feedback",
@@ -196,7 +197,7 @@
       "src": "/documentation/en/new-issue.webp",
       "alt": "Unsent issue draft in the Aurora project with a localized title and description, manually available properties and the Create AUR-21 button.",
       "caption": "Describe the expected result, then choose the useful properties before creating the issue.",
-      "revision": 58,
+      "revision": 59,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -212,7 +213,7 @@
       "src": "/documentation/en/triage-incoming.webp",
       "alt": "Incoming demonstration issue AUR-19 with its report, properties and duplicate, Decline and Accept controls.",
       "caption": "Read the incoming report before accepting it, declining it or linking a duplicate.",
-      "revision": 58,
+      "revision": 59,
       "reviewed": true,
       "capturedAt": "2026-12-07",
       "viewport": [
@@ -229,7 +230,7 @@
       "src": "/documentation/en/issue-statuses.webp",
       "alt": "Eight issue statuses in the picker, with backlog currently selected.",
       "caption": "The check marks the current status. Choose the status that reflects the work’s actual state.",
-      "revision": 58,
+      "revision": 59,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -246,7 +247,7 @@
       "src": "/documentation/en/work-resources.webp",
       "alt": "Add-link dialog with an example contact URL.",
       "caption": "Review the destination before adding a resource. This example link has not been submitted.",
-      "revision": 58,
+      "revision": 59,
       "reviewed": true,
       "capturedAt": "2026-12-15",
       "viewport": [
@@ -263,7 +264,7 @@
       "src": "/documentation/en/work-dependencies.webp",
       "alt": "The command palette lists the issues that can block this one, with the relation's question in its search field.",
       "caption": "Choose the relation direction before selecting its endpoint. The picker is shown without submitting a relation.",
-      "revision": 58,
+      "revision": 59,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -280,7 +281,7 @@
       "src": "/documentation/en/work-sub-issues.webp",
       "alt": "Sub-issues section of a demonstration parent issue, with the Create a sub-issue button and its options chevron.",
       "caption": "Create a sub-issue opens the creation dialog with this issue as parent; a child keeps its own status and discussion.",
-      "revision": 58,
+      "revision": 59,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -297,7 +298,7 @@
       "src": "/documentation/en/work-implementation-plan.webp",
       "alt": "Demonstration plan showing two of six work tasks complete.",
       "caption": "The saved demonstration plan separates completed, active and pending steps. Its progress does not prove the fictional code task was executed.",
-      "revision": 58,
+      "revision": 59,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -314,7 +315,7 @@
       "src": "/documentation/en/issue-date-recurrence.webp",
       "alt": "Due-date picker in recurring mode, with the field to type a date above a weekly Sunday preview and optional time.",
       "caption": "Recurring mode previews the weekly cadence. Confirm the first due date before creating the issue.",
-      "revision": 58,
+      "revision": 59,
       "reviewed": true,
       "capturedAt": "2026-12-08",
       "viewport": [
@@ -331,7 +332,7 @@
       "src": "/documentation/en/import-issues-preview-workflow.webp",
       "alt": "CSV preview with two localized demonstration rows and detected column mappings.",
       "caption": "CSV preview with two localized demonstration rows and detected column mappings. No import was submitted; optional AI planning was blocked for the capture.",
-      "revision": 58,
+      "revision": 59,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -348,7 +349,7 @@
       "src": "/documentation/en/file-preview.webp",
       "alt": "Full-window CSV reader with sample project tasks, a large Close button and a File actions menu offering Download, Rename and Remove.",
       "caption": "The shared file reader keeps Close below the preview. The File actions menu offers Download and, when permitted, Rename and Remove.",
-      "revision": 58,
+      "revision": 59,
       "reviewed": true,
       "capturedAt": "2026-10-19",
       "viewport": [
@@ -552,7 +553,7 @@ Do not delete a child merely to reorganize the hierarchy. Check existing parent 
 
 ## Maintain an implementation plan {#implementation-plans}
 
-Open the issue's Plan tab. Its description should already state the problem and expected result. Add the implementation steps manually, or [copy the **Generate a plan** prompt](#copy-issue-prompt) for your own coding agent, which explores the repository itself. Numo cannot read the repository: it can sharpen the description and, when you ask, write a basic plan, but any file path or function it names is a guess. A path or function in a plan is evidence only when the repository was actually read.
+Open the issue's Plan tab. Its description should already state the problem and expected result. Add the implementation steps manually, or [hand the **Generate a plan** prompt](#copy-issue-prompt) to your own coding agent, which explores the repository itself. Numo cannot read the repository: it can sharpen the description and, when you ask, write a basic plan, but any file path or function it names is a guess. A path or function in a plan is evidence only when the repository was actually read.
 
 The plan is edited in place, like the description: click in it and type, without an edit mode or a save button. An empty plan shows a placeholder. Several members, Numo and connected agents can edit the same plan at once, each with a named caret, and a task an agent checks appears in your editor while you write elsewhere. Type `- [ ]` followed by a space at the start of a line, or choose **Task list** in the `/` menu, to add a task. Click a task's box to complete it, or open its menu for the other states.
 
@@ -566,13 +567,13 @@ The plan uses Markdown task lines: `- [ ]` for pending, `- [~]` for in progress,
 
 Extend or patch the existing plan instead of replacing it with a new unchecked copy. Retain completed steps and explanations of changed scope. Changes made by other members and agents appear in the plan as they are made. A tool that replaces the whole plan still replaces the passages it rewrote, so ask agents to edit only the part they change.
 
-To have the plan implemented, copy the issue's prompt for your own coding agent, as described below. A checked task does not itself prove the code passes tests. Read the result, changes and checks before marking the issue done.
+To have the plan implemented, hand the issue's prompt to your own coding agent, as described below. A checked task does not itself prove the code passes tests. Read the result, changes and checks before marking the issue done.
 
-### Copy a prompt for another coding agent {#copy-issue-prompt}
+### Hand an issue to your coding agent {#copy-issue-prompt}
 
-To hand an issue to a coding agent outside minddy, such as Claude Code, Codex or Cursor, open the issue's actions menu, choose **Copy as prompt**, then **Generate a plan** (or **Review the plan** when one exists), **Implement the issue**, **Verify the implementation** or **Custom…**. With several issues selected, **Copy the combined prompt** puts them in one prompt. Copying runs no AI model and uses no AI allowance: minddy assembles what it already stores, and the agent explores the repository itself. If **Start the issue or task when I copy its prompt** is enabled in account preferences, copying also starts an issue that has not started yet. See [Code work and pull requests](/docs/code-work) for the complete workflow and pull request review.
+To hand an issue to your own coding agent, such as Claude Code, Codex or Cursor, use the **Agent** button at the top right of the issue panel. It opens a menu of the destinations, which the right-click menu of the issue's card lists too: **Launch the agent** in the minddy desktop app, **Open in** each agent app connected to minddy MCP, and **Copy as prompt**. Each offers **Generate a plan** (or **Review the plan** when one exists), **Implement the issue**, **Verify the implementation** and **Custom…**. With several issues selected, the right-click menu offers **Open in** each connected app and **Copy as prompt**, which put them in one prompt. Handing over a prompt runs no AI model and uses no AI allowance: minddy assembles what it already stores, and the agent explores the repository itself. If **Start the issue or task when I copy its prompt** is enabled in account preferences, handing over the implementation prompt also starts an issue that has not started yet. See [Code work and pull requests](/docs/code-work) for the complete workflow and pull request review.
 
-When an agent is connected to minddy MCP on your account, the prompt only names the issue and the agent reads the rest through MCP; see [Short prompts and sending to your agent's app](/docs/code-work#short-prompts-and-sending). The rest of this section describes the full prompt, copied when no agent is connected.
+When an agent is connected to minddy MCP on your account, the prompt only names the issue and the agent reads the rest through MCP; see [Short prompts and opening in your agent's app](/docs/code-work#short-prompts-and-sending). The rest of this section describes the full prompt, copied when no agent is connected.
 
 The prompt carries the issue's fields, categories, relations, the number of attached resources and the plan's progress, but not the plan text, which the agent reads through the minddy MCP server or asks you for. It also lists the project's linked repository and every pull request linked to the issue, with its state and branches when known. The agent continues an open pull request on its branch and treats merged or closed ones as history. Without an open pull request, the prompt suggests a branch name made of the issue identifier and a short title, such as `min-42-keyboard-navigation`. This is only a suggestion: the agent checks existing branches and follows the repository's naming convention first. Keeping the identifier in the branch name, the pull request title or a `Fixes MIN-42` line lets minddy attach the pull request to the issue when the repository is linked.
 
@@ -603,7 +604,7 @@ A Numo routine is a different object: it schedules a conversation and can use th
 
 On a board, hold Shift and click each issue card to toggle its selection. With a mouse, you can also drag a selection rectangle from empty board space; Shift, Command or Ctrl makes that gesture additive. Near an edge the board scrolls, and the cards the rectangle passed over stay selected after they scroll out of view. The rectangle gesture is not a touch-screen selection mode. Check the selected count and visible identifiers before opening the bulk actions. Selection is a working set for the action, not a saved view and not a permission grant. Open them with **Actions** on the selection bar, or press Command+K on macOS or Ctrl+K on Windows/Linux while issues are selected.
 
-Choose Actions in the floating selection bar to open the command palette. Choose status, priority, effort or assignee, set the value and confirm the inline form. The objective action appears only for a selection in one project with available objectives. Other actions, such as adding to or removing from a cycle, linking two issues or sending the selection to Numo, appear when the current board supports them. With a mouse, you can also point at a selected card and press S, P, E, A, L, D, O or R: the picker that opens applies to the whole selection, and for assignee, objective, categories and relations to the selected issues of that card's project. When the pointer is not on a card, the same keys open the picker at the first selected card on screen. Right-click a selected card to act on the whole selection: **Copy the combined prompt** offers **Generate the plans** (**Review the plans** when every selected issue has one, **Generate or review the plans** when only some do), **Implement the issues**, **Verify the implementations** and **Custom…**, each copying one prompt for every selected issue. **Copy the 3 identifiers**, for three selected issues, copies their identifiers separated by commas, lowest number first. **Relations**, **Link an objective** and **Add a due date** open the same pickers as R, O and D. **Move to trash**, last, moves the whole selection to the trash after the same confirmation as the selection bar. Inspect the affected issues afterward. On a touch-only device without a supported multi-selection gesture, edit each issue through its detail panel.
+Choose Actions in the floating selection bar to open the command palette. Choose status, priority, effort or assignee, set the value and confirm the inline form. The objective action appears only for a selection in one project with available objectives. Other actions, such as adding to or removing from a cycle, linking two issues or sending the selection to Numo, appear when the current board supports them. With a mouse, you can also point at a selected card and press S, P, E, A, L, D, O or R: the picker that opens applies to the whole selection, and for assignee, objective, categories and relations to the selected issues of that card's project. When the pointer is not on a card, the same keys open the picker at the first selected card on screen. Right-click a selected card to act on the whole selection: **Copy as prompt**, and **Open in** each agent app connected to minddy MCP, offer **Generate the plans** (**Review the plans** when every selected issue has one, **Generate or review the plans** when only some do), **Implement the issues**, **Verify the implementations** and **Custom…**, each handing over one prompt for every selected issue. **Copy the 3 identifiers**, for three selected issues, copies their identifiers separated by commas, lowest number first. **Relations**, **Link an objective** and **Add a due date** open the same pickers as R, O and D. **Move to trash**, last, moves the whole selection to the trash after the same confirmation as the selection bar. Inspect the affected issues afterward. On a touch-only device without a supported multi-selection gesture, edit each issue through its detail panel.
 
 ### Partial results and destructive actions {#bulk-results}
 

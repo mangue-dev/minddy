@@ -1,0 +1,137 @@
+import { z } from "zod";
+
+import { CODE_AGENT_CLIS, type CodeAgentCli } from "./capabilities";
+import type { CodeEvent } from "./events";
+
+/**
+ * A code agent session as the API returns it (MIN-1132), and the inputs the
+ * API accepts. Client-safe: the routes validate with these schemas and the
+ * client is typed by them.
+ *
+ * Every member of the project reads a session with all its parameters; only
+ * its owner writes it. Device paths never appear here.
+ */
+
+/**
+ * Events one read returns at most; a client pages by `seq` past it. Never
+ * above the row cap of the database API (`max_rows`, supabase/config.toml).
+ */
+export const CODE_EVENT_READ_LIMIT = 1_000;
+
+export const CODE_SESSION_ORIGINS = ["issue", "pull_request", "free"] as const;
+export type CodeSessionOrigin = (typeof CODE_SESSION_ORIGINS)[number];
+
+export const CODE_SESSION_STATUSES = ["idle", "running", "waiting_input", "error"] as const;
+export type CodeSessionStatus = (typeof CODE_SESSION_STATUSES)[number];
+
+export interface CodeSessionOwner {
+  id: string;
+  /** Display name, never the email. */
+  name: string;
+  /** Render source of the owner's avatar (`UserAvatar`). */
+  avatarSeed: string | null;
+}
+
+export interface CodeSession {
+  id: string;
+  projectId: string;
+  issueId: string | null;
+  pullRequestId: string | null;
+  /** Its pull request as the forge writes it, `#12` or `!12`. */
+  pullRequestRef: string | null;
+  origin: CodeSessionOrigin;
+  cli: CodeAgentCli;
+  cliVersion: string | null;
+  /** The CLI's own session id, to resume it on the device that runs it. */
+  nativeSessionId: string | null;
+  /** The desktop installation the session runs on. */
+  deviceId: string;
+  title: string | null;
+  branch: string | null;
+  /** The current choices; each turn records the ones it really used. */
+  model: string | null;
+  effort: string | null;
+  /** Runs in the CLI's fast mode, where the model offers it. */
+  fastMode: boolean;
+  permissionMode: string | null;
+  status: CodeSessionStatus;
+  heartbeatAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  owner: CodeSessionOwner;
+}
+
+export interface CodeSessionDetail {
+  session: CodeSession;
+  /** Persisted events after the requested `seq`, in order. */
+  events: CodeEvent[];
+}
+
+/** One read of a session: `nextAfterSeq` is where the next read starts, null when nothing is left. */
+export interface CodeSessionPage extends CodeSessionDetail {
+  nextAfterSeq: number | null;
+}
+
+const label = (max: number) => z.string().trim().min(1).max(max);
+
+/** Characters of a first message the titler reads; beyond, it says nothing more about its subject. */
+export const CODE_TITLE_SOURCE_MAX_CHARS = 2_000;
+
+export const createCodeSessionSchema = z.object({
+  projectId: z.uuid(),
+  issueId: z.uuid().nullish(),
+  pullRequestId: z.uuid().nullish(),
+  origin: z.enum(CODE_SESSION_ORIGINS),
+  cli: z.enum(CODE_AGENT_CLIS),
+  cliVersion: label(100).nullish(),
+  deviceId: z.uuid(),
+  title: label(200).nullish(),
+  /**
+   * The conversation's first message, for the title the server writes from it
+   * (MIN-1197). Read once, never stored: the message itself is an event.
+   */
+  firstMessage: z.string().trim().min(1).max(CODE_TITLE_SOURCE_MAX_CHARS).nullish(),
+  branch: label(500).nullish(),
+  model: label(200).nullish(),
+  effort: label(50).nullish(),
+  fastMode: z.boolean().optional(),
+  permissionMode: label(50).nullish(),
+}).strict().superRefine((input, ctx) => {
+  if (input.origin === "issue" && !input.issueId) {
+    ctx.addIssue({ code: "custom", path: ["issueId"], message: "An issue session needs its issue" });
+  }
+  if (input.origin === "pull_request" && !input.pullRequestId) {
+    ctx.addIssue({ code: "custom", path: ["pullRequestId"], message: "A pull request session needs its pull request" });
+  }
+  if (input.origin === "free" && (input.issueId || input.pullRequestId)) {
+    ctx.addIssue({ code: "custom", path: ["origin"], message: "A free session has no issue or pull request" });
+  }
+});
+export type CreateCodeSessionInput = z.infer<typeof createCodeSessionSchema>;
+
+export const updateCodeSessionSchema = z.object({
+  status: z.enum(CODE_SESSION_STATUSES).optional(),
+  nativeSessionId: label(200).nullish(),
+  cliVersion: label(100).nullish(),
+  title: label(200).nullish(),
+  branch: label(500).nullish(),
+  model: label(200).nullish(),
+  effort: label(50).nullish(),
+  fastMode: z.boolean().optional(),
+  permissionMode: label(50).nullish(),
+  /** Stamp `heartbeatAt` now; the device sends it while a turn runs. */
+  heartbeat: z.literal(true).optional(),
+}).strict().refine((patch) => Object.keys(patch).length > 0, { message: "Nothing to update" });
+export type UpdateCodeSessionInput = z.infer<typeof updateCodeSessionSchema>;
+
+/**
+ * Which sessions a list returns: an issue's (with its pull requests'), the
+ * caller's own outside issues, or the caller's own that a computer left
+ * running or waiting.
+ */
+export const listCodeSessionsSchema = z.union([
+  z.object({ issueId: z.uuid() }).strict(),
+  z.object({ mine: z.literal(true) }).strict(),
+  z.object({ workingOn: z.uuid() }).strict(),
+]);
+export type ListCodeSessionsQuery = z.infer<typeof listCodeSessionsSchema>;

@@ -31,6 +31,13 @@
         []
       ]
     ],
+    "follows": [
+      [
+        "gitlab",
+        "acme/app",
+        1
+      ]
+    ],
     "backfills": [
       {
         "id": "pr-7",
@@ -118,6 +125,13 @@
         []
       ]
     ],
+    "follows": [
+      [
+        "gitlab",
+        "acme/app",
+        1
+      ]
+    ],
     "backfills": [
       {
         "id": "pr-7",
@@ -184,6 +198,13 @@
           "head_sha": "sha-head"
         },
         []
+      ]
+    ],
+    "follows": [
+      [
+        "gitlab",
+        "acme/app",
+        1
       ]
     ],
     "backfills": [
@@ -257,6 +278,13 @@
         ]
       ]
     ],
+    "follows": [
+      [
+        "gitlab",
+        "acme/app",
+        1
+      ]
+    ],
     "backfills": [
       {
         "id": "pr-7",
@@ -327,6 +355,13 @@
         ]
       ]
     ],
+    "follows": [
+      [
+        "gitlab",
+        "acme/app",
+        1
+      ]
+    ],
     "backfills": [
       {
         "id": "pr-7",
@@ -395,6 +430,13 @@
         []
       ]
     ],
+    "follows": [
+      [
+        "gitlab",
+        "acme/app",
+        1
+      ]
+    ],
     "backfills": [
       {
         "id": "pr-7",
@@ -461,6 +503,13 @@
           "head_sha": "sha-head-2"
         },
         []
+      ]
+    ],
+    "follows": [
+      [
+        "gitlab",
+        "acme/app",
+        1
       ]
     ],
     "backfills": [
@@ -532,6 +581,13 @@
         []
       ]
     ],
+    "follows": [
+      [
+        "gitlab",
+        "acme/app",
+        1
+      ]
+    ],
     "backfills": [
       {
         "id": "pr-7",
@@ -598,6 +654,13 @@
           "head_sha": "sha-head"
         },
         []
+      ]
+    ],
+    "follows": [
+      [
+        "gitlab",
+        "acme/app",
+        1
       ]
     ],
     "backfills": [
@@ -674,6 +737,13 @@
         []
       ]
     ],
+    "follows": [
+      [
+        "gitlab",
+        "acme/app",
+        1
+      ]
+    ],
     "backfills": [
       {
         "id": "pr-7",
@@ -703,6 +773,7 @@
   "approved": {
     "upserts": [],
     "reconciles": [],
+    "follows": [],
     "backfills": [],
     "journal": [],
     "opened": [],
@@ -735,6 +806,7 @@
   "an action that is not ingested (unapproved)": {
     "upserts": [],
     "reconciles": [],
+    "follows": [],
     "backfills": [],
     "journal": [],
     "opened": [],
@@ -771,6 +843,7 @@
       }
     ],
     "reconciles": [],
+    "follows": [],
     "backfills": [
       {
         "id": "pr-7",
@@ -807,6 +880,7 @@
       }
     ],
     "reconciles": [],
+    "follows": [],
     "backfills": [
       {
         "id": "pr-7",

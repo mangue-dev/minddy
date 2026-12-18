@@ -42,7 +42,13 @@ vi.mock("@/components/app-content-header", () => ({
 vi.mock("@/components/assistant/assistant-shell", () => ({
   AssistantShell: ({ intro, unavailableFallback }: { intro: ReactNode; unavailableFallback: ReactNode }) =>
     state.available ? <div data-testid="conversation">{intro}</div> : unavailableFallback,
+  AssistantModeTabs: () => null,
 }));
+// Outside the desktop app: no Code mode to offer.
+vi.mock("@/lib/use-my-code-sessions", () => ({
+  useMyCodeSessions: () => ({ canStart: false, view: { kind: "new" }, setView: () => undefined }),
+}));
+vi.mock("@/components/home/home-code-session-link", () => ({ HomeCodeSessionLink: () => null }));
 vi.mock("@/components/home/home-numo-brief", () => ({ HomeNumoBrief: () => null }));
 vi.mock("@/components/assistant/numo-intro", () => ({ NumoIntro: () => <p data-testid="numo-intro" /> }));
 vi.mock("@/components/home/home-invitations", () => ({ HomeInvitations: () => null }));

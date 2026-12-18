@@ -26,8 +26,12 @@ import { durationBucket, errorReason, lengthBucket } from "./analytics-sanitize"
 import type { AssistantReasoning } from "./assistant-reasoning";
 import { createAssistantEventStream } from "./assistant-event-stream";
 import { parseNumoStreamEvent } from "./numo-stream-events";
-import { storedToolResult, storedToolSuccess } from "./numo-tool-messages";
-import { WAITS_FOR_USER_TOOL_NAMES, type ToolCallItem, type ToolCallResult } from "./tool-call-view";
+import {
+  buildToolCallResultsFromMessages,
+  WAITS_FOR_USER_TOOL_NAMES,
+  type ToolCallItem,
+  type ToolCallResult,
+} from "./tool-call-view";
 
 const ACTIVE_NUMO_TURN_STATUSES = new Set([
   "queued", "running", "waiting_input", "stopping", "retryable", "reconciling",
@@ -49,36 +53,6 @@ type ActiveToolCall = ToolCallItem & { arguments: string };
 
 export interface StreamingAssistantReasoning extends AssistantReasoning {
   active: boolean;
-}
-
-function buildToolCallResultsFromMessages(messages: AssistantMessage[]): Map<string, ToolCallResult> {
-  const toolCallResults = new Map<string, ToolCallResult>();
-
-  for (const message of messages) {
-    if (message.role !== "tool" || !message.tool_call_id) continue;
-
-    let result: unknown = undefined;
-    if (message.content) {
-      try {
-        result = JSON.parse(message.content);
-      } catch {
-        result = message.content;
-      }
-    }
-    // A result too big for the model travels in the metadata: `content` then
-    // holds only the summary the model reads, while the screen needs the full
-    // result (the seed proposal and its forty titles, MIN-173).
-    const stored = storedToolResult(message.metadata);
-    if (stored) result = stored.value;
-
-    toolCallResults.set(message.tool_call_id, {
-      status: "complete",
-      result,
-      success: storedToolSuccess(message.metadata),
-    });
-  }
-
-  return toolCallResults;
 }
 
 export interface AssistantChatState {

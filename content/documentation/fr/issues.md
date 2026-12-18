@@ -25,10 +25,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 58,
-  "sourceRevision": 58,
+  "revision": 59,
+  "sourceRevision": 59,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-11",
+  "updatedAt": "2026-12-17",
   "compatibility": {
     "version": "0.50.0 (MIN-1096 release review)",
     "editions": [
@@ -42,6 +42,7 @@
     ],
     "evidence": [
       "lib/prompt-delivery.ts",
+      "components/agent/build-actions.tsx",
       "content/knowledge/core-tracker.md",
       "components/create-issue-dialog.tsx",
       "components/issue-compact-fields.tsx",
@@ -148,10 +149,10 @@
     ]
   },
   "review": {
-    "revision": 58,
-    "fact": "agent:claude-code (MIN-1099: Previous file and Next file in the file reader, and the Left and Right arrow keys, moving through the previewable resources in their order without wrap-around, checked against components/image-viewer.tsx, components/file-viewer.tsx, components/resources.tsx, lib/preview-collection.ts and messages/en.json; no screenshot recaptured, the existing figure shows a single file; agent review, not human acceptance); agent:claude-code (MIN-1088: recurrence every N days, weeks, months or years through Custom, the settings list replacing a custom step with a preset, the next due date one step later with the series' own day kept, and the new typed date or rhythm field, checked against lib/recurrence.ts, lib/recurrence-query.ts, lib/server/recurrence.ts, lib/server/update-issue.ts, components/date-time-picker.tsx, components/typed-date-field.tsx, components/settings/project-recurrences-section.tsx and messages/fr.json; every quoted example run through the parser; figure recurring-issues-steps (issue-date-recurrence.png) recaptured with the typed field on a local candidate against the preview database, its alt text updated); agent:claude-code (MIN-1030: images pasted or dropped into issue, objective and page comments land in the text and open in the viewer, a feedback thread keeps them as attachments; checked against components/editor/comment-editor.tsx, components/issue-timeline.tsx and components/markdown.tsx; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (selection shortcuts without hover: the sentence on picker keys reaching the first selected card on screen, checked against components/issue-field-shortcuts.tsx and components/issue-field-shortcuts-selection.test.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (fr MIN-1099 reader navigation sentence translated from en with the locale register, glossary and catalog labels; self-reviewed; agent review, not human acceptance); agent:claude-code (fr MIN-1088 recurrence step and typed date passages, translated from the English revision, in the locale's register and glossary, with catalog UI labels and examples checked against the parser; self-reviewed; agent review, not human acceptance); agent:claude-code (fr MIN-1030 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (fr sentence translated from en with the locale register and catalog UI labels; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-11"
+    "revision": 59,
+    "fact": "agent:claude-code (MIN-1206 Agent button: the Build button renamed Agent and turned into a menu with no direct action, the issue panel actions menu without its destinations, and the destinations of the pull request right-click menu, written from components/agent/build-button.tsx, components/issue-side-panel.tsx and components/pull-requests/pr-context-actions.tsx); agent:claude-code (MIN-1206: the Build button and its destinations in #copy-issue-prompt and the selection menu sentence, checked against components/agent/build-actions.tsx, components/agent/use-issue-build.tsx, components/use-issue-menu-actions.tsx and messages/en.json; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1099: Previous file and Next file in the file reader, and the Left and Right arrow keys, moving through the previewable resources in their order without wrap-around, checked against components/image-viewer.tsx, components/file-viewer.tsx, components/resources.tsx, lib/preview-collection.ts and messages/en.json; no screenshot recaptured, the existing figure shows a single file; agent review, not human acceptance); agent:claude-code (MIN-1088: recurrence every N days, weeks, months or years through Custom, the settings list replacing a custom step with a preset, the next due date one step later with the series' own day kept, and the new typed date or rhythm field, checked against lib/recurrence.ts, lib/recurrence-query.ts, lib/server/recurrence.ts, lib/server/update-issue.ts, components/date-time-picker.tsx, components/typed-date-field.tsx, components/settings/project-recurrences-section.tsx and messages/fr.json; every quoted example run through the parser; figure recurring-issues-steps (issue-date-recurrence.png) recaptured with the typed field on a local candidate against the preview database, its alt text updated); agent:claude-code (MIN-1030: images pasted or dropped into issue, objective and page comments land in the text and open in the viewer, a feedback thread keeps them as attachments; checked against components/editor/comment-editor.tsx, components/issue-timeline.tsx and components/markdown.tsx; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (selection shortcuts without hover: the sentence on picker keys reaching the first selected card on screen, checked against components/issue-field-shortcuts.tsx and components/issue-field-shortcuts-selection.test.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (fr Agent button sentences translated from en, labels taken from messages/fr.json; agent review, not human acceptance); agent:claude-code (fr MIN-1206 Build button passages translated from the English revision, in the locale's register and glossary with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (fr MIN-1099 reader navigation sentence translated from en with the locale register, glossary and catalog labels; self-reviewed; agent review, not human acceptance); agent:claude-code (fr MIN-1088 recurrence step and typed date passages, translated from the English revision, in the locale's register and glossary, with catalog UI labels and examples checked against the parser; self-reviewed; agent review, not human acceptance); agent:claude-code (fr MIN-1030 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (fr sentence translated from en with the locale register and catalog UI labels; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-17"
   },
   "related": [
     "feedback",
@@ -196,7 +197,7 @@
       "src": "/documentation/fr/new-issue.webp",
       "alt": "Brouillon de ticket non envoyé dans le projet Aurora, avec titre, description, propriétés manuelles et le bouton Créer AUR-21.",
       "caption": "Décrivez le résultat attendu, puis choisissez les propriétés utiles avant de créer le ticket.",
-      "revision": 58,
+      "revision": 59,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -212,7 +213,7 @@
       "src": "/documentation/fr/triage-incoming.webp",
       "alt": "Ticket de démonstration AUR-19 reçu dans le triage, avec son signalement, ses propriétés et les commandes Doublon, Refuser et Accepter.",
       "caption": "Lisez le signalement reçu avant de l’accepter, de le refuser ou de le relier à un doublon.",
-      "revision": 58,
+      "revision": 59,
       "reviewed": true,
       "capturedAt": "2026-12-07",
       "viewport": [
@@ -229,7 +230,7 @@
       "src": "/documentation/fr/issue-statuses.webp",
       "alt": "Les huit statuts du ticket dans le sélecteur, avec Backlog sélectionné.",
       "caption": "La coche indique le statut actuel. Choisissez celui qui reflète l’état réel du travail.",
-      "revision": 58,
+      "revision": 59,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -246,7 +247,7 @@
       "src": "/documentation/fr/work-resources.webp",
       "alt": "Dialogue d’ajout de lien avec une adresse de contact d’exemple.",
       "caption": "Vérifiez la destination avant d’ajouter la ressource. Ce lien d’exemple n’a pas été envoyé.",
-      "revision": 58,
+      "revision": 59,
       "reviewed": true,
       "capturedAt": "2026-12-15",
       "viewport": [
@@ -263,7 +264,7 @@
       "src": "/documentation/fr/work-dependencies.webp",
       "alt": "La palette de commandes liste les tickets qui peuvent bloquer celui-ci, avec la question de la relation dans son champ de recherche.",
       "caption": "Choisissez le sens de la relation avant sa destination. Aucune relation n’a été envoyée dans ce sélecteur.",
-      "revision": 58,
+      "revision": 59,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -280,7 +281,7 @@
       "src": "/documentation/fr/work-sub-issues.webp",
       "alt": "Section des sous-tickets d’un ticket parent de démonstration, avec le bouton Créer un sous-ticket et son chevron d’options.",
       "caption": "Créer un sous-ticket ouvre la création avec ce ticket comme parent ; chaque enfant conserve son état et sa discussion.",
-      "revision": 58,
+      "revision": 59,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -297,7 +298,7 @@
       "src": "/documentation/fr/work-implementation-plan.webp",
       "alt": "Plan de démonstration avec deux tâches de travail terminées sur six.",
       "caption": "Le plan enregistré distingue les étapes terminées, actives et en attente. Sa progression ne prouve pas l’exécution de la tâche de code fictive.",
-      "revision": 58,
+      "revision": 59,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -314,7 +315,7 @@
       "src": "/documentation/fr/issue-date-recurrence.webp",
       "alt": "Sélecteur d’échéance en mode récurrent, avec le champ de saisie d’une date au-dessus d’un aperçu hebdomadaire le dimanche et d’une heure optionnelle.",
       "caption": "Le mode récurrent prévisualise la cadence hebdomadaire. Confirmez la première échéance avant de créer le ticket.",
-      "revision": 58,
+      "revision": 59,
       "reviewed": true,
       "capturedAt": "2026-12-08",
       "viewport": [
@@ -331,7 +332,7 @@
       "src": "/documentation/fr/import-issues-preview-workflow.webp",
       "alt": "Aperçu CSV de deux lignes de démonstration localisées et des colonnes détectées.",
       "caption": "Aperçu CSV de deux lignes de démonstration localisées et des colonnes détectées. Aucun import n’a été lancé ; la préparation IA optionnelle a été bloquée pour la capture.",
-      "revision": 58,
+      "revision": 59,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -348,7 +349,7 @@
       "src": "/documentation/fr/file-preview.webp",
       "alt": "Lecteur CSV sur toute la fenêtre avec des tâches de projet d’exemple, un grand bouton Fermer et le menu Actions du fichier proposant Télécharger, Renommer et Retirer.",
       "caption": "Le lecteur commun place Fermer sous l’aperçu. Le menu Actions du fichier propose Télécharger et, si les droits le permettent, Renommer et Retirer.",
-      "revision": 58,
+      "revision": 59,
       "reviewed": true,
       "capturedAt": "2026-10-19",
       "viewport": [
@@ -552,7 +553,7 @@ Ne supprimez pas un enfant pour réorganiser la hiérarchie. Vérifiez les relat
 
 ## Maintenir un plan d’implémentation {#implementation-plans}
 
-Ouvrez l’onglet Plan du ticket. La description doit déjà préciser problème et résultat attendu. Ajoutez les étapes manuellement, ou [copiez le prompt **Générer un plan**](#copy-issue-prompt) pour votre propre agent de code, qui explore lui-même le dépôt. Numo ne peut pas lire le dépôt : il peut préciser la description et, si vous le demandez, rédiger un plan simple, mais tout chemin de fichier ou toute fonction qu’il cite est une supposition. Un chemin ou une fonction dans un plan ne constitue une preuve que si le dépôt a réellement été lu.
+Ouvrez l’onglet Plan du ticket. La description doit déjà préciser problème et résultat attendu. Ajoutez les étapes manuellement, ou [confiez le prompt **Générer un plan**](#copy-issue-prompt) à votre propre agent de code, qui explore lui-même le dépôt. Numo ne peut pas lire le dépôt : il peut préciser la description et, si vous le demandez, rédiger un plan simple, mais tout chemin de fichier ou toute fonction qu’il cite est une supposition. Un chemin ou une fonction dans un plan ne constitue une preuve que si le dépôt a réellement été lu.
 
 Le plan se modifie sur place, comme la description : cliquez dedans et écrivez, sans mode d’édition ni bouton d’enregistrement. Un plan vide affiche un texte d’invite. Plusieurs membres, Numo et les agents connectés peuvent modifier le même plan en même temps, chacun avec un curseur nommé, et une tâche cochée par un agent apparaît dans votre éditeur pendant que vous écrivez ailleurs. Tapez `- [ ]` suivi d’une espace en début de ligne, ou choisissez **Liste de tâches** dans le menu `/`, pour ajouter une tâche. Cliquez sur la case d’une tâche pour la terminer, ou ouvrez son menu pour les autres états.
 
@@ -566,13 +567,13 @@ Le plan utilise des lignes de tâches Markdown : `- [ ]` pour une tâche en atte
 
 Complétez ou corrigez le plan existant plutôt que de le remplacer par une nouvelle copie décochée. Gardez les étapes terminées et les raisons des changements de périmètre. Les modifications des autres membres et des agents apparaissent dans le plan au moment où elles sont faites. Un outil qui remplace le plan entier remplace tout de même les passages qu’il réécrit : demandez aux agents de ne modifier que la partie qu’ils changent.
 
-Pour faire implémenter le plan, copiez le prompt du ticket pour votre propre agent de code, comme décrit ci-dessous. Une étape cochée ne prouve pas à elle seule que le code passe les tests. Lisez résultat, modifications et contrôles avant de terminer le ticket.
+Pour faire implémenter le plan, confiez le prompt du ticket à votre propre agent de code, comme décrit ci-dessous. Une étape cochée ne prouve pas à elle seule que le code passe les tests. Lisez résultat, modifications et contrôles avant de terminer le ticket.
 
-### Copier un prompt pour un autre agent de code {#copy-issue-prompt}
+### Confier un ticket à votre agent de code {#copy-issue-prompt}
 
-Pour confier un ticket à un agent de code hors de minddy, comme Claude Code, Codex ou Cursor, ouvrez le menu d'actions du ticket, choisissez **Copier le prompt**, puis **Générer un plan** (ou **Vérifier le plan** s'il existe), **Implémenter le ticket**, **Vérifier l'implémentation** ou **Personnalisé…**. Avec plusieurs tickets sélectionnés, **Copier le prompt combiné** les réunit dans un seul prompt. La copie n'exécute aucun modèle d'IA et ne consomme pas votre quota d'IA : minddy assemble ce qu'il connaît déjà, et l'agent explore lui-même le dépôt. Si **Démarrer le ticket ou la tâche quand je copie son prompt** est activé dans les préférences du compte, la copie démarre aussi un ticket qui n'a pas encore commencé. Consultez [Travail de code et pull requests](/docs/code-work) pour le parcours complet et la relecture des pull requests.
+Pour confier un ticket à votre propre agent de code, comme Claude Code, Codex ou Cursor, utilisez le bouton **Agent** en haut à droite du panneau du ticket. Il ouvre un menu des destinations, que le menu du clic droit de la carte du ticket liste aussi : **Lancer l'agent** dans l'application de bureau minddy, **Ouvrir dans** chaque application d'agent connectée au MCP de minddy, et **Copier le prompt**. Chacune propose **Générer un plan** (ou **Vérifier le plan** s'il existe), **Implémenter le ticket**, **Vérifier l'implémentation** et **Personnalisé…**. Avec plusieurs tickets sélectionnés, le menu du clic droit propose **Ouvrir dans** chaque application connectée et **Copier le prompt**, qui les réunissent dans un seul prompt. Transmettre un prompt n'exécute aucun modèle d'IA et ne consomme pas votre quota d'IA : minddy assemble ce qu'il connaît déjà, et l'agent explore lui-même le dépôt. Si **Démarrer le ticket ou la tâche quand je copie son prompt** est activé dans les préférences du compte, transmettre le prompt d'implémentation démarre aussi un ticket qui n'a pas encore commencé. Consultez [Travail de code et pull requests](/docs/code-work) pour le parcours complet et la relecture des pull requests.
 
-Quand un agent est connecté au MCP de minddy sur votre compte, le prompt ne fait que nommer le ticket et l'agent lit le reste par le MCP ; voir [Prompts courts et envoi vers l'application de votre agent](/docs/code-work#short-prompts-and-sending). La suite de cette section décrit le prompt complet, copié quand aucun agent n'est connecté.
+Quand un agent est connecté au MCP de minddy sur votre compte, le prompt ne fait que nommer le ticket et l'agent lit le reste par le MCP ; voir [Prompts courts et ouverture dans l'application de votre agent](/docs/code-work#short-prompts-and-sending). La suite de cette section décrit le prompt complet, copié quand aucun agent n'est connecté.
 
 Le prompt contient les champs du ticket, ses catégories, ses relations, le nombre de ressources jointes et l'avancement du plan, mais pas le texte du plan, que l'agent lit par le serveur MCP de minddy ou vous demande. Il indique aussi le dépôt lié au projet et chaque pull request liée au ticket, avec son état et ses branches lorsqu'ils sont connus. L'agent poursuit une pull request ouverte sur sa branche et traite celles qui sont fusionnées ou fermées comme de l'historique. Sans pull request ouverte, le prompt suggère un nom de branche formé de l'identifiant du ticket et d'un titre court, par exemple `min-42-keyboard-navigation`. Ce n'est qu'une suggestion : l'agent vérifie d'abord les branches existantes et suit la convention de nommage du dépôt. Garder l'identifiant dans le nom de branche, le titre de la pull request ou une ligne `Fixes MIN-42` permet à minddy de rattacher la pull request au ticket lorsque le dépôt est lié.
 
@@ -603,7 +604,7 @@ Une routine Numo est différente : elle planifie une conversation et peut consom
 
 Dans un tableau, maintenez Maj et cliquez sur chaque carte pour l’ajouter à la sélection ou l’en retirer. Avec une souris, vous pouvez aussi tracer un rectangle depuis une zone vide du tableau ; Maj, Commande ou Ctrl ajoute cette zone à la sélection existante. Près d’un bord, le tableau défile, et les cartes que le rectangle a parcourues restent sélectionnées une fois sorties de la vue. Le rectangle n’est pas un mode de sélection tactile. Vérifiez le nombre choisi et les identifiants visibles avant d’ouvrir les actions groupées. La sélection est l’ensemble ciblé par l’action, pas une vue enregistrée ni une autorisation supplémentaire. Ouvrez-les avec **Actions** dans la barre de sélection, ou appuyez sur Commande+K sur macOS ou Ctrl+K sur Windows/Linux pendant que des tickets sont sélectionnés.
 
-Choisissez Actions dans la barre flottante de sélection pour ouvrir la palette de commandes. Choisissez l’état, la priorité, l’effort ou le responsable, définissez la valeur et validez le formulaire intégré. L’action sur l’objectif apparaît seulement pour une sélection appartenant à un projet avec des objectifs disponibles. Les autres actions, comme ajouter ou retirer des tickets du cycle, lier deux tickets ou confier la sélection à Numo, apparaissent selon les capacités du tableau courant. À la souris, vous pouvez aussi pointer une carte sélectionnée et appuyer sur S, P, E, A, L, D, O ou R : le sélecteur qui s’ouvre s’applique à toute la sélection, et pour le responsable, l’objectif, les catégories et les relations aux tickets sélectionnés du projet de cette carte. Lorsque le pointeur n’est sur aucune carte, les mêmes touches ouvrent le sélecteur sur la première carte sélectionnée visible à l’écran. Faites un clic droit sur une carte sélectionnée pour agir sur toute la sélection : **Copier le prompt combiné** propose **Générer les plans** (**Vérifier les plans** quand chaque ticket sélectionné en a un, **Générer ou vérifier les plans** quand seuls certains en ont), **Implémenter les tickets**, **Vérifier les implémentations** et **Personnalisé…**, chacun copiant un seul prompt pour tous les tickets sélectionnés. **Copier les 3 identifiants**, pour trois tickets sélectionnés, copie leurs identifiants séparés par des virgules, du plus petit numéro au plus grand. **Relations**, **Lier un objectif** et **Ajouter une échéance** ouvrent les mêmes sélecteurs que R, O et D. **Déplacer vers la corbeille**, en dernier, déplace toute la sélection vers la corbeille après la même confirmation que la barre de sélection. Inspectez ensuite les tickets concernés. Sur un appareil uniquement tactile sans geste de sélection multiple pris en charge, modifiez les tickets un par un dans leur panneau de détail.
+Choisissez Actions dans la barre flottante de sélection pour ouvrir la palette de commandes. Choisissez l’état, la priorité, l’effort ou le responsable, définissez la valeur et validez le formulaire intégré. L’action sur l’objectif apparaît seulement pour une sélection appartenant à un projet avec des objectifs disponibles. Les autres actions, comme ajouter ou retirer des tickets du cycle, lier deux tickets ou confier la sélection à Numo, apparaissent selon les capacités du tableau courant. À la souris, vous pouvez aussi pointer une carte sélectionnée et appuyer sur S, P, E, A, L, D, O ou R : le sélecteur qui s’ouvre s’applique à toute la sélection, et pour le responsable, l’objectif, les catégories et les relations aux tickets sélectionnés du projet de cette carte. Lorsque le pointeur n’est sur aucune carte, les mêmes touches ouvrent le sélecteur sur la première carte sélectionnée visible à l’écran. Faites un clic droit sur une carte sélectionnée pour agir sur toute la sélection : **Copier le prompt**, et **Ouvrir dans** chaque application d'agent connectée au MCP de minddy, proposent **Générer les plans** (**Vérifier les plans** quand chaque ticket sélectionné en a un, **Générer ou vérifier les plans** quand seuls certains en ont), **Implémenter les tickets**, **Vérifier les implémentations** et **Personnalisé…**, chacun transmettant un seul prompt pour tous les tickets sélectionnés. **Copier les 3 identifiants**, pour trois tickets sélectionnés, copie leurs identifiants séparés par des virgules, du plus petit numéro au plus grand. **Relations**, **Lier un objectif** et **Ajouter une échéance** ouvrent les mêmes sélecteurs que R, O et D. **Déplacer vers la corbeille**, en dernier, déplace toute la sélection vers la corbeille après la même confirmation que la barre de sélection. Inspectez ensuite les tickets concernés. Sur un appareil uniquement tactile sans geste de sélection multiple pris en charge, modifiez les tickets un par un dans leur panneau de détail.
 
 ### Résultats partiels et suppression {#bulk-results}
 

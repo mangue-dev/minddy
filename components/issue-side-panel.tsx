@@ -3,13 +3,15 @@ import { projectPath, pullRequestHref } from "@/lib/app-urls";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import { useAppTabDeparture } from "@/lib/app-tabs-context";
-import { useIssuePanelTab } from "@/lib/use-issue-panel-tab";
+import { useIssuePanelTab, type IssuePanelTab } from "@/lib/use-issue-panel-tab";
+import { useIssueCodeSessions } from "@/lib/use-issue-code-sessions";
 
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStableCallback } from "@/lib/use-stable-callback";
 import { useGitAvailable } from "@/lib/use-capability";
 import { useQuery } from "@tanstack/react-query";
 import { useAppRouter } from "@/lib/use-app-router";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
@@ -38,8 +40,8 @@ import { SubIssuesSection } from "@/components/sub-issues-section";
 import { IssueParentMenu } from "@/components/issue-parent-menu";
 import { RelationsSection } from "@/components/relations-section";
 import { IssuePrChip } from "@/components/issue-pr-chip";
-import { useAgentMenuActions } from "@/components/agent/use-agent-menu-actions";
-import { CustomPromptDialog } from "@/components/agent/custom-prompt-dialog";
+import { BuildButton } from "@/components/agent/build-button";
+import { useIssueBuild } from "@/components/agent/use-issue-build";
 import { IssueActionsMenu } from "@/components/issue-context-menu";
 import { useIssueMenuActions } from "@/components/use-issue-menu-actions";
 import { useProjectCapabilities } from "@/lib/use-project-capabilities";
@@ -57,18 +59,14 @@ import { useCycleMenuActions } from "@/components/cycle/use-cycle-menu-actions";
 import { useIssuePullRequestQuery } from "@/lib/use-pull-request-queries";
 import { useIssuePrReadiness } from "@/components/issue-pr-context";
 import { TRASH_RETENTION_DAYS } from "@/lib/trash-retention";
-import { issuePromptFor, type IssuePromptInput } from "@/lib/issue-prompt";
-import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
+import { RowsSkeleton } from "@/components/loading-skeletons";
+import { suggestedBranchName, type IssuePromptInput } from "@/lib/issue-prompt";
 import {
   loadOneIssuePromptContext,
   prefetchIssuePromptContext,
 } from "@/lib/issue-prompt-context";
 import { useMyCycleQuery } from "@/lib/use-my-cycle-query";
 import { cycleMembershipPatch } from "@/lib/cycle";
-import {
-  resolvePromptCopyAutoStart,
-  shouldAutoStartOnPromptCopy,
-} from "@/lib/prompt-copy-auto-start";
 import type { ChipRelation } from "@/components/relation-chips";
 import { resolveDisplayRelationsByIssue, closedObjectivesLast } from "@/lib/relation-constants";
 import {
@@ -86,7 +84,6 @@ import { IssueCodeWorkSection } from "@/components/issue-code-work-section";
 import { LinkCommitDialog } from "@/components/link-commit-dialog";
 import { FeatureTutorial, type FeatureTutorialAction } from "@/components/tutorials/feature-tutorial";
 import { useProjectGitLinkQuery } from "@/lib/use-project-git-link-query";
-import { usePromptActionLabel } from "@/components/prompt-action";
 import { IssuePlan } from "@/components/issue-plan";
 // Deferred editor: keeps tiptap (~1.5 MB) out of the board routes that mount
 // this panel — see components/editor/document-editor-lazy.tsx. Warmed from idle time below.
@@ -128,6 +125,12 @@ import type {
 } from "@/lib/types";
 import { MetaList } from "@/components/ui/meta-list";
 
+// The chat and its event format load with the first conversation shown.
+const IssueCodeSessions = dynamic(() => import("@/components/code-agent/issue-code-sessions"), {
+  ssr: false,
+  loading: () => <RowsSkeleton rows={2} leading="avatar-sm" secondLine className="gap-3 px-6" />,
+});
+
 export function IssueSidePanel({
   issue: liveIssue,
   open: requestedOpen,
@@ -136,6 +139,7 @@ export function IssueSidePanel({
   onDeleted,
   boardData,
   initialTab = "description",
+  initialSession = null,
 }: {
   issue: Issue | null;
   open: boolean;
@@ -147,7 +151,9 @@ export function IssueSidePanel({
   /** The project data a board already holds; the panel reads it otherwise. */
   boardData?: IssuePanelBoardData;
   /** Tab to show when the panel (re)opens on a new issue. */
-  initialTab?: "description" | "plan";
+  initialTab?: IssuePanelTab;
+  /** The code agent conversation a link opens on the Code tab, by id or short code. */
+  initialSession?: string | null;
 }) {
   // Callers close the panel by clearing the issue: keep showing it while the
   // panel slides out, closed (MIN-774).
@@ -155,16 +161,14 @@ export function IssueSidePanel({
   const open = requestedOpen && liveIssue != null;
   const { siteName } = useRuntimeConfig();
   const { user } = useAuth();
-  const promptDelivery = usePromptDelivery();
-  const announcePrompt = usePromptAnnouncement();
   const router = useAppRouter();
   const t = useTranslations("IssueUI");
   const tField = useTranslations("Field");
   const tCommon = useTranslations("Common");
   const tPlan = useTranslations("Plan");
+  const tCode = useTranslations("CodeAgent");
   const tPr = useTranslations("PullRequests");
   const tTutorials = useTranslations("Tutorials");
-  const promptLabel = usePromptActionLabel();
   // The guest of a shared view (MIN-1060) reads the ticket as the view shows
   // it. What only the project's members read is not asked for: the git link,
   // the pull request, the resources, the live editing session.
@@ -209,7 +213,13 @@ export function IssueSidePanel({
   // The Relations row's add popover, opened by its button or by R.
   const [relationsOpen, setRelationsOpen] = useState(false);
   useEffect(() => setRelationsOpen(false), [issue?.id, open]);
-  const [tab, setTab] = useIssuePanelTab(issue?.id ?? null, initialTab);
+  const [requestedTab, setTab] = useIssuePanelTab(issue?.id ?? null, initialTab);
+  // The issue's code agent conversations (MIN-1132): the project's own, like
+  // the plan. Without a tab to show, a link to one falls back to the text.
+  const codeSessions = useIssueCodeSessions({
+    issueId: memberIssueId, open, canWrite, requested: initialSession,
+  });
+  const tab = requestedTab === "code" && !codeSessions.visible ? "description" : requestedTab;
   // Remount the description editor when the description is rewritten under it
   // (dictation, or a remote write): while editing it only reads `value` and
   // commits on blur.
@@ -303,7 +313,6 @@ export function IssueSidePanel({
       consumed by the very next container blur. */
   const justCommitted = useRef(false);
   // “Custom”: the free instructions dialog that copies the prompt.
-  const [customPromptOpen, setCustomPromptOpen] = useState(false);
 
   const { items, readState, retryRead, addComment, updateComment, deleteComment, deleteAttachment, renameAttachment } =
     useIssueTimeline(
@@ -455,7 +464,7 @@ export function IssueSidePanel({
   // The fields every prompt of this ticket is built from. A short prompt only
   // names the ticket, so it skips the forge read.
   const promptInput = useCallback(
-    async (promptIssue: Issue): Promise<IssuePromptInput | null> => {
+    async (promptIssue: Issue, short: boolean): Promise<IssuePromptInput | null> => {
       if (!promptContext) return null;
       return {
         issue: promptIssue,
@@ -464,55 +473,11 @@ export function IssueSidePanel({
         categories: promptContext.categories,
         relations: promptContext.relations,
         resourceCount: promptIssue.resource_count,
-        ...(promptDelivery.short ? {} : await loadOneIssuePromptContext(promptIssue.id)),
+        ...(short ? {} : await loadOneIssuePromptContext(promptIssue.id)),
       };
     },
-    [promptContext, projectKey, promptDelivery.short],
+    [promptContext, projectKey],
   );
-
-  const copyPrompt = useCallback(async () => {
-    if (!issue) return;
-    // MIN-20: copy the prompt starts the ticket (option enabled by default,
-    // can be deactivated in Account → Preferences). We only advance the statutes
-    // pre-work, and the toast only signals the trip if it has taken place.
-    const autoStart =
-      resolvePromptCopyAutoStart(user?.user_metadata) &&
-      shouldAutoStartOnPromptCopy(issue.status);
-    // The copied XML must reflect the REAL state after movement: if we pass the
-    // “In progress” ticket, the prompt already describes it `in_progress`, not the old one.
-    const input = await promptInput(
-      autoStart ? { ...issue, status: "in_progress" as const } : issue,
-    );
-    if (!input) return;
-    const outcome = await promptDelivery.deliver(
-      issuePromptFor(input, "implement", promptDelivery),
-    );
-    if (autoStart) void onUpdate(issue.id, { status: "in_progress" });
-    announcePrompt(outcome, t(autoStart ? "promptCopiedMoved" : "promptCopied"), autoStart ? 1 : 0);
-  }, [issue, promptInput, promptDelivery, user?.user_metadata, onUpdate, announcePrompt, t]);
-
-  // “Copy prompt” from the Plan tab: the same ticket, but instructions
-  // FRAMING (write the plan when it is missing, check it point by point
-  // when it exists — the plan prompt toggles alone) for an agent
-  // external, which will record it on the ticket via the MCP. No start
-  // automatic here: planning is not starting the work.
-  const copyPlanPrompt = useCallback(async () => {
-    const input = issue && await promptInput(issue);
-    if (!input) return;
-    const outcome = await promptDelivery.deliver(issuePromptFor(input, "plan", promptDelivery));
-    announcePrompt(outcome, tPlan(issueHasPlan ? "reviewPromptCopied" : "planPromptCopied"));
-  }, [issue, promptInput, promptDelivery, issueHasPlan, announcePrompt, tPlan]);
-
-  // “Check the implementation” on the copied prompt side: the CONTROL instruction
-  // (reread the work against the plan and the comments, correct the real ones
-  // bugs) for an external agent. No automatic start: we reread some
-  // work already done, we are not starting it.
-  const copyVerifyPrompt = useCallback(async () => {
-    const input = issue && await promptInput(issue);
-    if (!input) return;
-    const outcome = await promptDelivery.deliver(issuePromptFor(input, "verify", promptDelivery));
-    announcePrompt(outcome, t("verifyPromptCopied"));
-  }, [issue, promptInput, promptDelivery, announcePrompt, t]);
 
   // New comments since the ticket's MCP agent last commented (MIN-801):
   // replies count too, since they are written to it as well.
@@ -522,45 +487,20 @@ export function IssueSidePanel({
     [items],
   );
 
-  // “Copy prompt for new comments”: the agent reads them through the MCP, the
-  // prompt only says how many and since when. No automatic start: the ticket
-  // is already under way.
-  const copyCommentsPrompt = useCallback(async () => {
-    const input = issue && followUp && await promptInput(issue);
-    if (!input || !followUp) return;
-    const outcome = await promptDelivery.deliver(
-      issuePromptFor(input, "comments", { ...promptDelivery, followUp }),
-    );
-    announcePrompt(outcome, t("commentsPromptCopied"));
-  }, [issue, promptInput, promptDelivery, followUp, announcePrompt, t]);
-
-  // “Custom”: the instruction entered in the dialog replaces the instruction
-  // ready made — the context of the ticket remains provided by minddy (block
-  // <issue> of the copied prompt, or the MCP for a short one). No automatic
-  // start: we do not know if this instruction is work.
-  const runCustomPrompt = useCallback(
-    async (instructions: string) => {
-      const input = issue && await promptInput(issue);
-      if (!input) return;
-      const outcome = await promptDelivery.deliver(
-        issuePromptFor(input, "custom", { ...promptDelivery, request: instructions }),
-      );
-      announcePrompt(outcome, t("promptCopied"));
-    },
-    [issue, promptInput, promptDelivery, announcePrompt, t]
-  );
-
-  // “Copy as prompt”: one submenu with the “plan” leaf (generate or verify,
-  // depending on the ticket) and “Implement the ticket” (hook shared with the
-  // board cards).
-  const agentActions = useAgentMenuActions({
-    hasPlan: issueHasPlan,
-    onCopyPrompt: () => void copyPrompt(),
-    onCopyPlanPrompt: () => void copyPlanPrompt(),
-    onCopyVerifyPrompt: () => void copyVerifyPrompt(),
-    onCopyCustomPrompt: () => setCustomPromptOpen(true),
-    onCopyCommentsPrompt: followUp ? () => void copyCommentsPrompt() : undefined,
+  // Build (MIN-1206): the header's button and the ⋯ menu implement, the
+  // Plan tab leads with the plan, the comments footer with the new comments.
+  const startIssue = useCallback(() => {
+    if (issue) void onUpdate(issue.id, { status: "in_progress" });
+  }, [issue, onUpdate]);
+  const buildBase = {
+    issue, input: promptInput, projectKey, hasPlan: issueHasPlan, followUp, canWrite, onStart: startIssue,
+  };
+  const build = useIssueBuild(buildBase);
+  const planBuild = useIssueBuild({
+    ...buildBase, primaryKind: "plan", label: t(issueHasPlan ? "actionReviewPlan" : "actionWritePlan"),
   });
+  const commentsBuild = useIssueBuild({ ...buildBase, primaryKind: "comments", single: true });
+  const buildDialogOpen = build.dialogOpen || planBuild.dialogOpen;
 
   // Field shortcuts (S/P/E/A/L/D/O) — active while the pointer hovers the panel
   // body; the picker opens at the cursor, in the key/value section. `d` maps to
@@ -571,9 +511,10 @@ export function IssueSidePanel({
   // The “Custom” dialog suspends them: it covers the panel, and a key
   // hit in there should not open a picker on the ticket below.
   const { containerProps, menuState, openField, closeMenu } = useIssueFieldShortcuts(
-    open && !customPromptOpen && canWrite,
+    open && !buildDialogOpen && canWrite,
     {
-      "shift+p": () => void copyPrompt(),
+      // Copies the implementation prompt, wherever Build would send it.
+      "shift+p": () => build.run({ kind: "copy" }, "implement"),
       // R opens the Relations row's own popover, not a menu at the cursor:
       // the panel already shows where relations are added (MIN-749).
       [RELATION_SHORTCUT_KEY]: () => setRelationsOpen(true),
@@ -592,7 +533,7 @@ export function IssueSidePanel({
   );
 
   // ⇧C (MIN-803), on the panel or on the issue's card: the comment field.
-  useCommentSurface(open && canComment && issue ? commentTarget("issue", issue.id) : null);
+  useCommentSurface(open && canComment && issue && tab !== "code" ? commentTarget("issue", issue.id) : null);
 
   // Apply a dictated patch: categories go through their own join-table
   // endpoint, everything else is one immediate issue update. Also sync the
@@ -899,7 +840,8 @@ export function IssueSidePanel({
   const menuActions = buildIssueMenuActions({
     issue,
     projectKey,
-    agentActions,
+    // The Agent button sits right beside the ⋯ menu: its destinations stay off it.
+    agentActions: [],
     pr: pullRequest,
     hasObjectives: objectives.length > 0,
     onSelectRelation: setRelationType,
@@ -915,6 +857,11 @@ export function IssueSidePanel({
     onLinkCommit: !readOnly && gitLink.link ? () => setLinkCommitOpen(true) : undefined,
     readOnly,
   });
+
+  const identifier = issueIdentifier(projectKey, issue.number);
+  const codeBranch = suggestedBranchName(identifier, issue.title);
+  // The Code tab takes the panel's height: its composer stays at the bottom.
+  const codeFillsPanel = tab === "code";
 
   // The git tutorial does the next step from where the project stands: with a
   // repository linked, the branch name that ties work to this issue; without
@@ -1000,6 +947,8 @@ export function IssueSidePanel({
               )}
             </div>
             <div data-mobile-sheet-header-actions className="-mr-1.5 flex items-center gap-0.5">
+              {/* Build (MIN-1206): on every tab, the Code tab included. */}
+              {!guest && !readOnly && <BuildButton actions={build} className="mr-1" />}
               {menuActions.length > 0 && !guest && (
               <FeatureTutorial
                 id="git-link"
@@ -1047,7 +996,12 @@ export function IssueSidePanel({
             </div>
           </div>
 
-          <SidePanelBody ref={bodyRef} className="flex flex-col gap-4 pt-0" {...shortcutHandlers} {...fadeScrollProps}>
+          <SidePanelBody
+            ref={bodyRef}
+            className={cn("flex flex-col gap-4 pt-0", codeFillsPanel && "min-h-0 overflow-hidden pb-0")}
+            {...shortcutHandlers}
+            {...fadeScrollProps}
+          >
             <AutoTextarea
               ref={arrowTitle.ref}
               value={title}
@@ -1074,13 +1028,14 @@ export function IssueSidePanel({
 
 
             <Tabs
+              className={cn(codeFillsPanel && "min-h-0 flex-1")}
               value={tab}
               onValueChange={(v) => {
                 // Radix activates a tab on mousedown — BEFORE the browser moves
                 // focus, so the description editor unmounts without its blur
                 // ever firing. Commit what is on screen first.
                 if (v !== tab) commitDescriptionNow();
-                setTab(v as "description" | "plan");
+                setTab(v as IssuePanelTab);
               }}
             >
               <TabsList variant="line" className={cn(TAB_LIST_DENSE, "-translate-x-3")}>
@@ -1093,10 +1048,10 @@ export function IssueSidePanel({
                   id="issue-plan"
                   enabled={open && canWrite}
                   action={{
-                    label: promptLabel(tPlan("copyPlanPrompt")),
+                    label: planBuild.primary.label,
                     run: () => {
                       setTab("plan");
-                      void copyPlanPrompt();
+                      planBuild.run(planBuild.primary.destination);
                     },
                   }}
                 >
@@ -1110,7 +1065,26 @@ export function IssueSidePanel({
                   </TabsTrigger>
                 </FeatureTutorial>
                 )}
+                {codeSessions.visible && (
+                  <TabsTrigger value="code" className={TAB_TRIGGER_DENSE}>
+                    {tCode("tab")}
+                  </TabsTrigger>
+                )}
               </TabsList>
+
+              {codeSessions.visible && (
+                <TabsContent
+                  value="code"
+                  className={cn("-mx-6", codeFillsPanel ? "mt-2 flex min-h-0 flex-1 flex-col" : "mt-4")}
+                >
+                  <IssueCodeSessions
+                    state={codeSessions}
+                    projectId={issue.project_id}
+                    issueId={issue.id}
+                    branch={codeBranch}
+                  />
+                </TabsContent>
+              )}
 
               <TabsContent value="plan" className="mt-4">
                 <IssuePlan
@@ -1122,10 +1096,6 @@ export function IssueSidePanel({
                   mentions={planMentions}
                   readOnly={readOnly}
                   onCommit={(plan) => void patch({ plan })}
-                  // Copyable prompts serve the user's own coding agent.
-                  onCopyPrompt={() => void copyPlanPrompt()}
-                  onCopyImplementPrompt={() => void copyPrompt()}
-                  onCopyVerifyPrompt={() => void copyVerifyPrompt()}
                   onProgressChange={setShownPlanProgress}
                 />
               </TabsContent>
@@ -1433,13 +1403,14 @@ export function IssueSidePanel({
             onSetCategories={(ids) => void onSetCategories(issue.id, ids)}
           />
 
-          {canComment && (
+          {/* The Code tab has its own composer. */}
+          {canComment && tab !== "code" && (
             <SidePanelFooter data-keyboard-dock className="border-t-0 pt-3">
               {/* One column of its own: on the mobile layout the sheet stacks a
                 footer's direct children as actions (reversed, full-width pills),
                 which put the follow-up button under or beside the composer. */}
               <div className="flex w-full flex-col gap-2">
-                <CommentFollowUpButton followUp={followUp} onCopy={copyCommentsPrompt} />
+                <CommentFollowUpButton followUp={followUp} actions={commentsBuild} />
                 {/* Mentions are worth a word once someone else is in the project. */}
                 <FeatureTutorial id="mentions" enabled={open && members.length >= 2} side="top">
                   <CommentComposer
@@ -1460,13 +1431,8 @@ export function IssueSidePanel({
         </SidePanelContent>
       </SidePanel>
 
-      <CustomPromptDialog
-        open={customPromptOpen}
-        onOpenChange={setCustomPromptOpen}
-        onSubmit={(instructions) => {
-          void runCustomPrompt(instructions);
-        }}
-      />
+      {build.dialog}
+      {planBuild.dialog}
 
       {issue && (
         <LinkCommitDialog issueId={issue.id} open={linkCommitOpen} onOpenChange={setLinkCommitOpen} />

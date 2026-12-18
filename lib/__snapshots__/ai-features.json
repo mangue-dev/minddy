@@ -22,6 +22,7 @@
     "numo_home_brief",
     "merge_message",
     "ai_routing",
+    "code_title",
     "import_map",
     "brief_split"
   ],
@@ -41,7 +42,8 @@
         "web_search",
         "numo_wake",
         "numo_home_brief",
-        "ai_routing"
+        "ai_routing",
+        "code_title"
       ],
       "barClass": "bg-blue-500"
     },
@@ -104,6 +106,7 @@
     "numo_home_brief",
     "merge_message",
     "ai_routing",
+    "code_title",
     "import_map",
     "brief_split"
   ],
@@ -125,6 +128,7 @@
   "featureLabelKeys": {
     "ai_routing": "historyFeatureAiRouting",
     "brief_split": "historyFeatureBriefSplit",
+    "code_title": "historyFeatureCodeTitle",
     "dictation": "historyFeatureDictation",
     "embedding": "historyFeatureEmbedding",
     "feedback_analyze": "historyFeatureFeedbackAnalyze",
@@ -152,6 +156,7 @@
     "agent_code": null,
     "ai_routing": "ai_routing",
     "brief_split": "brief_split",
+    "code_title": "code_title",
     "dictation": "dictation",
     "embedding": "embedding",
     "faq_ask": null,
@@ -185,6 +190,7 @@
     "agent_code": "other",
     "ai_routing": "numo",
     "brief_split": "automations",
+    "code_title": "numo",
     "dictation": "dictation",
     "embedding": "feedback",
     "faq_ask": "site",
@@ -218,6 +224,7 @@
     "agent_code",
     "ai_routing",
     "brief_split",
+    "code_title",
     "dictation",
     "embedding",
     "faq_ask",
@@ -253,7 +260,7 @@
     },
     {
       "id": "numo",
-      "usd": 75
+      "usd": 98
     },
     {
       "id": "dictation",

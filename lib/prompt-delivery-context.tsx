@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth-context";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
-import { fetchOAuthGrantsApi } from "@/lib/oauth-grants-api";
+import { connectedAgents, fetchOAuthGrantsApi } from "@/lib/oauth-grants-api";
 import { oauthGrantsQueryKey } from "@/lib/use-oauth-grants-query";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 import {
@@ -18,16 +18,16 @@ import {
   type PromptDelivery,
 } from "@/lib/prompt-delivery";
 
-/** What became of a prompt: opened in the agent's app, or only copied. */
+/** What became of a prompt: opened in an agent's app, or only copied. */
 export type PromptOutcome = { sent: AgentTarget } | { sent: null };
 
 interface PromptDeliveryValue extends PromptDelivery {
   /**
-   * Copies `prompt`, then opens it in the account's agent app when it has
-   * one. The copy always happens: a browser cannot tell whether the app
-   * opened, so the clipboard is what the user falls back on.
+   * Copies `prompt`, then opens it in `target` when one is given and the app
+   * keeps it whole. The copy always happens: a browser cannot tell whether
+   * the app opened, so the clipboard is what the user falls back on.
    */
-  deliver: (prompt: string) => Promise<PromptOutcome>;
+  deliver: (prompt: string, target?: AgentTarget | null) => Promise<PromptOutcome>;
 }
 
 async function copyOnly(prompt: string): Promise<PromptOutcome> {
@@ -42,6 +42,7 @@ const PromptDeliveryContext = createContext<PromptDeliveryValue>({
 });
 
 const GRANTS_STALE_MS = 5 * 60_000;
+const NO_TARGETS: AgentTarget[] = [];
 
 function canOpenAgentApp(): boolean {
   const bridge = getDesktopBridge();
@@ -49,8 +50,8 @@ function canOpenAgentApp(): boolean {
 }
 
 /**
- * Resolves once, for the whole app, how the account's prompts are delivered
- * (MIN-951): every card, panel and menu reads the same answer instead of
+ * Resolves once, for the whole app, what the account's prompts can do
+ * (MIN-951, MIN-1206): every button and menu reads the same answer instead of
  * observing the MCP connections itself.
  */
 export function PromptDeliveryProvider({ children }: { children: ReactNode }) {
@@ -62,18 +63,18 @@ export function PromptDeliveryProvider({ children }: { children: ReactNode }) {
     enabled: !!user,
     staleTime: GRANTS_STALE_MS,
   });
-  const agents = useMemo(() => (data?.grants ?? []).map((grant) => grant.agent), [data]);
-  const meta = user?.user_metadata;
-  const { short, target: wanted } = useMemo(
+  const agents = useMemo(() => connectedAgents(data?.grants ?? []), [data]);
+  const resolved = useMemo(
     // An unresolved viewport counts as mobile: copying is always safe.
-    () => resolvePromptDelivery({ meta, agents, mobile: mobile !== false }),
-    [meta, agents, mobile],
+    () => resolvePromptDelivery({ agents, mobile: mobile !== false }),
+    [agents, mobile],
   );
   // minddy's own desktop shell lets no foreign scheme out of its window: it
   // opens an agent app itself, on request. A shell too old to do so copies.
-  const target = wanted && canOpenAgentApp() ? wanted : null;
+  const targets = canOpenAgentApp() ? resolved.targets : NO_TARGETS;
+  const { short } = resolved;
 
-  const deliver = useCallback(async (prompt: string): Promise<PromptOutcome> => {
+  const deliver = useCallback(async (prompt: string, target?: AgentTarget | null) => {
     const link = target ? buildAgentDeepLink(target, prompt) : null;
     if (!target || !link) return copyOnly(prompt);
     try {
@@ -84,10 +85,10 @@ export function PromptDeliveryProvider({ children }: { children: ReactNode }) {
     const bridge = getDesktopBridge();
     if (bridge) bridge.openAgentApp?.(link);
     else window.location.assign(link);
-    return { sent: target };
-  }, [target]);
+    return { sent: target } satisfies PromptOutcome;
+  }, []);
 
-  const value = useMemo(() => ({ short, target, deliver }), [short, target, deliver]);
+  const value = useMemo(() => ({ short, targets, deliver }), [short, targets, deliver]);
   return <PromptDeliveryContext.Provider value={value}>{children}</PromptDeliveryContext.Provider>;
 }
 

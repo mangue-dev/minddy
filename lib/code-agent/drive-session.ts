@@ -1,0 +1,73 @@
+import type { DesktopCodeBridge } from "@/lib/desktop/bridge";
+import type { AttachmentInput } from "@/lib/types";
+import type { CodeStartFailure } from "./desktop";
+import { codeSendAttachments } from "./send-files";
+import type { CodeSessionRecorder } from "./session-recorder";
+import type { CodeSession, CodeSessionDetail } from "./sessions";
+import { rememberCodeCapabilities } from "./use-code-desktop";
+import { codeWorkspaceRequest } from "./workspace-request";
+
+/**
+ * Starting and feeding a session's CLI on the computer that runs it
+ * (MIN-1132, MIN-1200). The chat does it for a message typed here; the
+ * desktop app's keeper does it for a command another device of the owner
+ * sent. Both go through these steps, so both start the CLI the same way.
+ */
+
+export type CodeDriveOutcome = { ok: true } | { ok: false; reason: CodeStartFailure; message?: string };
+
+type Bridge = Pick<DesktopCodeBridge, "start" | "send">;
+
+/**
+ * Starts the session's CLI unless it already runs, resuming the CLI's own
+ * session. `read` returns the session as the server holds it now: new events
+ * must not take a `seq` it already has.
+ */
+export async function ensureCodeSessionRunning(bridge: Bridge, recorder: CodeSessionRecorder,
+  read: () => Promise<CodeSessionDetail>): Promise<CodeDriveOutcome> {
+  if (recorder.state().running) return { ok: true };
+  recorder.absorb(await read());
+  // Nor continue a turn a past run of the app left open.
+  await recorder.settle();
+  const { session } = recorder.state();
+  const result = await bridge.start({
+    sessionId: session.id,
+    projectId: session.projectId,
+    cli: session.cli,
+    model: session.model,
+    effort: session.effort,
+    fast: session.fastMode,
+    resumeId: session.nativeSessionId,
+    nextSeq: recorder.nextSeq,
+    // The desktop reopens the worktree the session started in.
+    workspace: codeWorkspaceRequest(session),
+  });
+  if (!result.ok) return { ok: false, reason: result.reason, ...(result.message ? { message: result.message } : {}) };
+  rememberCodeCapabilities(session.cli, session.projectId, result.capabilities);
+  recorder.started();
+  return { ok: true };
+}
+
+/** Choices a message runs with when they differ from the session's stored ones. */
+export type CodeSendChoices = Partial<Pick<CodeSession, "model" | "effort" | "fastMode" | "permissionMode">>;
+
+/**
+ * Sends a message, starting the CLI first when it does not run. The files are
+ * already in the owner's chat storage; their bytes are read back here.
+ */
+export async function sendToCodeSession(bridge: Bridge, recorder: CodeSessionRecorder,
+  read: () => Promise<CodeSessionDetail>, message: {
+    text: string;
+    attachments?: readonly AttachmentInput[];
+    choices?: CodeSendChoices;
+  }): Promise<CodeDriveOutcome> {
+  const started = await ensureCodeSessionRunning(bridge, recorder, read);
+  if (!started.ok) return started;
+  const attachments = await codeSendAttachments(message.attachments ?? []);
+  const { model, effort, fastMode, permissionMode } = { ...recorder.state().session, ...message.choices };
+  const accepted = await bridge.send({
+    sessionId: recorder.state().session.id, text: message.text, model, effort, fast: fastMode, permissionMode,
+    ...(attachments.length ? { attachments } : {}),
+  });
+  return accepted ? { ok: true } : { ok: false, reason: "failed" };
+}

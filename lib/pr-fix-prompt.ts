@@ -102,7 +102,7 @@ export function buildPullRequestFixPrompt(
  * it reads the pull request and can reply to and resolve its review
  * conversations, but it never writes code or pushes commits. The prompt asks
  * for exactly that, and has Numo name the changes that still need code so
- * the user hands them to their own coding agent with **Copy fix prompt**.
+ * the user hands them to their own coding agent with **Fix the pull request**.
  */
 export function buildPullRequestNumoFixPrompt(
   context: PullRequestFeedbackContext,
@@ -122,7 +122,7 @@ export function buildPullRequestNumoFixPrompt(
   }
   lines.push(
     "",
-    "Read the pull request, its checks and its review conversations. Reply to the conversations that need no code change, and resolve the ones the current branch already addresses. Then tell me which changes still need code, including failing checks and an out-of-date branch, so I can give them to my coding agent with the \"Copy fix prompt\" action.",
+    "Read the pull request, its checks and its review conversations. Reply to the conversations that need no code change, and resolve the ones the current branch already addresses. Then tell me which changes still need code, including failing checks and an out-of-date branch, so I can give them to my coding agent with the \"Fix the pull request\" action.",
   );
   return lines.join("\n");
 }

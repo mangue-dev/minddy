@@ -32,6 +32,7 @@ import {
   type IssuePromptInput,
   type MultiIssueAction,
 } from "@/lib/issue-prompt";
+import type { AgentTarget } from "@/lib/prompt-delivery";
 import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
 import { sortedIdentifierList } from "@/lib/issue-constants";
 import {
@@ -104,14 +105,17 @@ export function useBulkSelectionActions({
   }, [selectedIdsKey]);
 
   /**
-   * One combined prompt for the whole selection, copied to the clipboard.
+   * One combined prompt for the whole selection, copied to the clipboard, or
+   * opened in `target` when it is a connected app (MIN-1206).
    * Implementing (⇧P) repeats the single-ticket side effects per ticket: a
    * waiting automation chain is canceled (MIN-147), and — when the account
    * preference is on (MIN-20) — tickets still pre-work move to “In progress”,
    * the prompt describing the REAL state after the move. Planning, verifying
    * and a custom request start nothing, as for one ticket (MIN-833).
    */
-  const copyPrompt = useCallback(async (action: MultiIssueAction = "implement", request?: string) => {
+  const copyPrompt = useCallback(async (
+    action: MultiIssueAction = "implement", request?: string, target: AgentTarget | null = null,
+  ) => {
     const issues = selectionRef.current;
     if (issues.length === 0) return;
     const autoStart =
@@ -140,7 +144,7 @@ export function useBulkSelectionActions({
       action,
       { short: delivery.short, request },
     );
-    const outcome = await delivery.deliver(prompt);
+    const outcome = await delivery.deliver(prompt, target);
     const count = issues.length;
     for (const issue of issues) {
       if (moved.has(issue.id)) {

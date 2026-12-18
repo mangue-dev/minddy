@@ -72,6 +72,7 @@ import { BOARD_SCROLLER_CLASS } from "@/lib/board-layout";
 import { ScrollFadeEdges } from "@/components/scroll-fade-edges";
 import { KanbanColumn, type BoardCardProject } from "@/components/kanban-column";
 import type { BoardLandingPreview } from "@/components/board-drop-indicator";
+import { RunningAgentsProvider } from "@/components/code-agent/running-agents-context";
 import { IssuePrProvider } from "@/components/issue-pr-context";
 import { BulkIssueActions, BulkIssueActionsPresence } from "@/components/bulk-issue-actions";
 import { AskNumoProvider } from "@/lib/ask-numo-context";
@@ -553,6 +554,7 @@ export const KanbanBoard = memo(function KanbanBoard({
       projectId={projects.projectId}
       projectIds={projects.projectId ? undefined : [...projects.byId.keys()]}
     >
+    <RunningAgentsProvider projectIds={projects.projectId ? [projects.projectId] : [...projects.byId.keys()]}>
       {/* “@” on card hover or selection opens Numo with the same context as
           the button on the selection pill (MIN-105). */}
       <AskNumoProvider selectedIssues={selectedIssues} onAskNumo={onAskNumo}>
@@ -685,6 +687,7 @@ export const KanbanBoard = memo(function KanbanBoard({
           </DndContext>
         </IssueSelectionProvider>
       </AskNumoProvider>
+    </RunningAgentsProvider>
     </IssuePrProvider>
   );
 });

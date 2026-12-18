@@ -16,8 +16,6 @@ import { AppTooltip } from "@/components/ui/app-tooltip";
 import { PrInsightRow, type PrInsightMenuAction, type PrInsightTone } from "@/components/pull-requests/pr-insight-row";
 import { CheckLogo } from "@/components/pull-requests/pr-check-logo";
 import { NumoIcon } from "@/components/numo-icon";
-import { PromptActionIcon } from "@/components/prompt-action";
-import type { PrFixGesture } from "@/components/pull-requests/pr-readiness";
 import { ForgeUserAvatar } from "@/components/git/forge-user-avatar";
 import type {
   CheckState,
@@ -166,9 +164,6 @@ interface PrInsightsProps {
   /** The merge-state control can also open the checks popover. */
   checksOpen: boolean;
   onChecksOpenChange: (open: boolean) => void;
-  /** The fix gesture of a pull request that needs a hand; the branch pill
-      offers it when the branch conflicts. `null` = nothing to fix. */
-  fix?: PrFixGesture | null;
 }
 
 /** Tone of the pill's icon: the value itself stays neutral, the icon says the state. */
@@ -569,25 +564,14 @@ function buildInsights(
     const conflicts = blockers.find((blocker) => blocker.kind === "conflicts");
     const upToDate = readiness.passed.some((condition) => condition.kind === "mergeability" || condition.kind === "branch");
     const base = { id: "branch", durationMs: null, startedAt: null, donutParts: null, iconKind: "branch" as const };
-    // Each problem opens a menu with its way out: conflicts hand the fix
-    // prompt over, an out-of-date branch is one update away.
+    // An out-of-date branch is one update away; conflicts are fixed from
+    // the page's Build button (MIN-1206).
     if (conflicts) {
       push({
         ...base,
         tone: "danger",
         title: t("readinessConflicts"),
         iconKind: "conflicts",
-        actions: props.fix
-          ? {
-              top: {
-                label: props.fix.label ?? t("cardFixCopyPrompt"),
-                onClick: props.fix.onCopy,
-                testId: "pr-branch-fix-copy",
-                feedback: props.fix.label ? undefined : "copied",
-                icon: <PromptActionIcon />,
-              },
-            }
-          : undefined,
       });
     } else if (outOfDate) {
       push({

@@ -2,7 +2,8 @@
 
 import { useCallback, useState } from "react";
 
-type IssuePanelTab = "description" | "plan";
+/** The issue panel's tabs; an opener names the one to show. */
+export type IssuePanelTab = "description" | "plan" | "code";
 
 /** Apply a new opener request without resetting user choice after effect replay. */
 export function useIssuePanelTab(issueId: string | null, requested: IssuePanelTab) {

@@ -647,8 +647,8 @@
       "member"
     ],
     "type": "guide",
-    "source": "`components/agent/use-agent-menu-actions.tsx`; K/agents-and-mcp; MIN-721 removal of Numo code work",
-    "gaps": "Copied plan/implement/verify/custom prompts, MCP plan updates, issue-linked branch or PR, auto-start preference; no Numo code worker or sandbox",
+    "source": "`components/agent/build-actions.tsx`; K/agents-and-mcp; MIN-721 removal of Numo code work; MIN-1206 Build button",
+    "gaps": "Build button destinations (desktop code agent, connected apps, copy) for plan/implement/verify/custom prompts, MCP plan updates, issue-linked branch or PR, auto-start preference; no Numo code worker or sandbox",
     "illustration": "Reuse the PR Changes capture; the retired worker card was removed in MIN-721",
     "requiresFigures": true,
     "section": "external-coding-agents"
@@ -768,6 +768,34 @@
     "illustration": "Localized sync diagram; new settings",
     "requiresFigures": true,
     "section": "forge-issue-sync"
+  },
+  {
+    "workflow": "N12",
+    "article": "code-agent",
+    "outcome": "Run a coding agent CLI from the desktop app on an issue, a pull request or a project",
+    "audiences": [
+      "member"
+    ],
+    "type": "guide",
+    "source": "`components/code-agent/code-chat.tsx`; `components/agent/use-issue-build.tsx`; `components/settings/account-desktop-section.tsx`; `desktop/src/code-agent/`",
+    "gaps": "Desktop captures of the Code mode, the agent picker and an approval card",
+    "illustration": "Code mode conversation with tool lines and changed files",
+    "requiresFigures": false,
+    "section": "start-code-conversation"
+  },
+  {
+    "workflow": "N13",
+    "article": "code-agent",
+    "outcome": "Read or continue a code conversation from another device or as another member",
+    "audiences": [
+      "member"
+    ],
+    "type": "guide",
+    "source": "`lib/code-agent/remote.ts`; `components/code-agent/running-agents-badge.tsx`; `components/code-agent/issue-code-sessions.tsx`",
+    "gaps": "Capture of the issue Code tab read by another member",
+    "illustration": "Issue Code tab with a working agent's avatar",
+    "requiresFigures": false,
+    "section": "code-agent-other-devices"
   },
   {
     "workflow": "A01",

@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
   isOpen: true,
   read: vi.fn(),
   close: vi.fn(), clear: vi.fn(), active: vi.fn(), pointer: vi.fn(),
+  codeView: vi.fn(), ai: true,
   send: vi.fn(), fill: vi.fn(), load: vi.fn(), reset: vi.fn(), abort: vi.fn(),
   router: { push: vi.fn(), refresh: vi.fn() },
   theme: { setTheme: vi.fn() }, auth: { refreshUser: vi.fn() },
@@ -19,6 +20,15 @@ vi.mock("./assistant-panel-context", () => ({ useAssistantPanel: () => ({
   isOpen: h.isOpen, routeProjectId: null, pendingOptions: h.pending,
   activePageContext: null, ambientContext: null, close: h.close, clearPendingOptions: h.clear,
 }) }));
+// With AI, as these suites assume (MIN-851).
+vi.mock("./use-ai-availability", async () => {
+  const { aiAvailableModule } = await import("@/test/ai-available-mock");
+  return { ...aiAvailableModule, useAiAvailability: () => ({ ...aiAvailableModule.useAiAvailability(), runs: () => h.ai }) };
+});
+vi.mock("./use-my-code-sessions", () => ({ useMyCodeSessions: () => ({
+  visible: true, listed: true, canStart: true, view: { kind: "list" }, setView: h.codeView,
+}) }));
+vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("./use-assistant-chat", () => ({ useAssistantChat: () => ({
   state: h.state, loadConversation: h.load, reset: h.reset, sendMessage: h.send, abort: h.abort,
 }) }));
@@ -57,7 +67,7 @@ vi.mock("@/components/ui/sheet", async (importOriginal) => ({
 vi.mock("@/components/assistant/assistant-shell", async () => {
   const { forwardRef, useImperativeHandle, useState, useEffect, createElement: element } = await import("react");
   const { useAssistantChatContext, useAssistantUnreadResponseConversationId } = await import("./assistant-chat-context");
-  return { AssistantShell: forwardRef(function Shell({ visible }: { visible?: boolean }, ref) {
+  return { AssistantShell: forwardRef(function Shell({ visible, code }: { visible?: boolean; code?: { active: boolean } | null }, ref) {
     const [draft, setDraft] = useState("");
     const { state, restoring, requestRestore, markResponseRead } = useAssistantChatContext();
     const unreadConversationId = useAssistantUnreadResponseConversationId();
@@ -73,7 +83,7 @@ vi.mock("@/components/assistant/assistant-shell", async () => {
       sendMessage: h.send,
       fill: (text: string) => { h.fill(text); setDraft(text); },
     }), []);
-    return element("span", { "data-draft": true, "data-visible": !!visible, "data-unread": unreadConversationId }, draft);
+    return element("span", { "data-draft": true, "data-visible": !!visible, "data-code": !!code?.active, "data-unread": unreadConversationId }, draft);
   }) };
 });
 import { AssistantChatProvider } from "./assistant-chat-context";
@@ -105,6 +115,37 @@ beforeEach(() => {
 afterEach(() => act(() => root.unmount()));
 
 const work = { conversationId: "work", projectId: "a" };
+describe("code agent conversations in the panel", () => {
+  const codeShown = () => container.querySelector("[data-draft]")?.getAttribute("data-code");
+
+  it("opens one in Code mode without touching Numo's, and comes back to Chat for a request to Numo", async () => {
+    h.active.mockResolvedValue({ conversationId: null, projectId: null });
+    h.pending = { codeSessionId: "8b1e04aa" };
+    await render();
+    await render();
+    expect(h.codeView).toHaveBeenCalledExactlyOnceWith({ kind: "chat", sessionId: "8b1e04aa" });
+    expect(h.clear).toHaveBeenCalledTimes(1);
+    expect(codeShown()).toBe("true");
+    expect(container.querySelector("[data-draft]")?.getAttribute("data-visible")).toBe("false");
+    expect(h.load).not.toHaveBeenCalled();
+    expect(h.send).not.toHaveBeenCalled();
+
+    h.pending = { prompt: "Hello" };
+    await render();
+    await render();
+    expect(codeShown()).toBe("false");
+    expect(h.send).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows Code alone to an account without AI for Numo", async () => {
+    h.ai = false;
+    h.active.mockResolvedValue({ conversationId: null, projectId: null });
+    await render();
+    expect(codeShown()).toBe("true");
+    h.ai = true;
+  });
+});
+
 describe("contextual openings while restoring work", () => {
   it("keeps the old response unread after opening options clear until the requested thread loads", async () => {
     h.state = { ...h.state, conversationId: "original", completedResponse: { conversationId: "original", messageId: "answer" } };

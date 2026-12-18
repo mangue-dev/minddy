@@ -2,22 +2,15 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  ArrowDown01Icon,
   FilterIcon,
   CheckIcon,
   CheckmarkCircle02Icon,
 } from "@hugeicons/core-free-icons";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
-import { PromptActionIcon, usePromptActionLabel } from "@/components/prompt-action";
+import { useBuildActions } from "@/components/agent/build-actions";
+import { BuildButton } from "@/components/agent/build-button";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
 import { SidePanel, SidePanelBody, SidePanelContent, SidePanelDescription, SidePanelHeader, SidePanelTitle } from "@/components/ui/side-panel";
@@ -47,6 +40,7 @@ export function PrUnresolvedConversations({
   onOpenChange,
   onThreadChanged,
   onResolutionChanged,
+  agent,
   showBar = true,
 }: {
   endpoint: PrEndpoint;
@@ -58,13 +52,12 @@ export function PrUnresolvedConversations({
   onOpenChange: (open: boolean) => void;
   onThreadChanged: () => unknown;
   onResolutionChanged: () => unknown;
+  /** minddy's code agent on the pull request, where it can run (MIN-1206). */
+  agent: ((prompt: string) => void) | null;
   /** Inline workspace bar — hidden when the status cards carry the count. */
   showBar?: boolean;
 }) {
   const t = useTranslations("PullRequests");
-  const promptDelivery = usePromptDelivery();
-  const announcePrompt = usePromptAnnouncement();
-  const promptLabel = usePromptActionLabel();
   const tCommon = useTranslations("Common");
   const [confirmOutdated, setConfirmOutdated] = useState(false);
   const [confirmResolveAll, setConfirmResolveAll] = useState(false);
@@ -86,19 +79,12 @@ export function PrUnresolvedConversations({
     [unresolved],
   );
 
-  const copyPrompt = useCallback(
-    async (selected: PullRequestFeedbackThread[]) => {
-      try {
-        const outcome = await promptDelivery.deliver(
-          buildPullRequestFeedbackPrompt(context, selected),
-        );
-        announcePrompt(outcome, t("unresolvedPromptCopied"));
-      } catch {
-        toast.error(t("unresolvedPromptCopyFailed"));
-      }
-    },
-    [context, promptDelivery, announcePrompt, t],
-  );
+  // Build (MIN-1206): every open conversation's fix, in one prompt.
+  const fixAll = useBuildActions({
+    prompt: () => buildPullRequestFeedbackPrompt(context, unresolved),
+    agent,
+    copiedMessage: () => t("unresolvedPromptCopied"),
+  });
 
   /** Resolves `threads` as one bulk run; the count resolved, or `null` when
       another bulk run already holds the threads. */
@@ -194,39 +180,19 @@ export function PrUnresolvedConversations({
                 </Button>
               ) : null}
               {unresolved.length > 0 ? (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      data-testid="pr-fix-all"
-                      variant="outline"
-                      size="sm"
-                    >
-                      {t("fixAllConversations")}
-                      <HugeiconsIcon
-                        icon={ArrowDown01Icon}
-                        className="size-3.5"
-                      />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start">
-                    <DropdownMenuItem
-                      onSelect={() => void copyPrompt(unresolved)}
-                    >
-                      <PromptActionIcon />
-                      {promptLabel(t("copyUnresolvedPrompt"))}
-                    </DropdownMenuItem>
-                    {canResolve ? (
-                      <DropdownMenuItem
-                        data-testid="pr-fix-all-resolve"
-                        disabled={bulk !== null}
-                        onSelect={() => setConfirmResolveAll(true)}
-                      >
-                        <HugeiconsIcon icon={CheckIcon} />
-                        {t("resolveAll")}
-                      </DropdownMenuItem>
-                    ) : null}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                <BuildButton actions={fixAll} label={t("fixAllConversations")} />
+              ) : null}
+              {unresolved.length > 0 && canResolve ? (
+                <Button
+                  data-testid="pr-fix-all-resolve"
+                  variant="outline"
+                  size="sm"
+                  disabled={bulk !== null}
+                  onClick={() => setConfirmResolveAll(true)}
+                >
+                  <HugeiconsIcon icon={CheckIcon} />
+                  {t("resolveAll")}
+                </Button>
               ) : null}
             </div>
           </SidePanelHeader>

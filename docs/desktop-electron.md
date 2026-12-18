@@ -147,8 +147,8 @@ arguments.
 
 The handlers live in `desktop/src/*-handlers.ts`, one module per concern
 (`navigation-handlers.ts`, `local-handlers.ts`, `update-handlers.ts`,
-`notification-handlers.ts`, `window-handlers.ts`, and `server-choice.ts` for
-the self-hosting page). Each exports a function that takes the getters and
+`notification-handlers.ts`, `window-handlers.ts`, `code-handlers.ts` for the
+code agent, and `server-choice.ts` for the self-hosting page). Each exports a function that takes the getters and
 actions it uses and returns its part of the handler map; `main.ts` builds
 those dependencies once and spreads the parts into `registerDesktopIpc`.
 `lib/desktop/main-handlers-ipc.test.ts` drives them through the registry
@@ -159,9 +159,381 @@ Every policy requires the main window's top frame, then:
 | Policy | Documents | Channels |
 | --- | --- | --- |
 | `window` | any document there: the selected server's pages, `minddy-app://welcome/`, the shell's `data:` recovery pages | external links, the server picker, window chrome, focus, storage flush, replays of window and update state |
-| `app` | a page of the selected server | notifications, badge, native push, Linux background, updates, agent app links, window material preference, local model discovery, sign-in links |
+| `app` | a page of the selected server | notifications, badge, native push, Linux background, updates, agent app links, window material preference, local model discovery, sign-in links, the code agent (`code`) |
 | `local` | the local instance this app installed, while selected | its managed session and restart |
 | `welcome` | the bundled self-hosting page | `serverChoice` |
+
+The code agent's channels (`minddy:code:*`, MIN-1132) follow the rule that no
+argument names a file: a project's repository folder is picked in a native
+dialog and kept in `code-repos.json` under the app's data folder, and the page
+only learns the folder's name. The main process chooses the CLI's executable,
+its arguments and the folder it runs in; the page sends ids, a model and effort
+that the CLI declared, and bounded text. Each session runs in a worktree the
+main process makes with `git worktree add` under `.minddy/worktrees/` in that
+repository (excluded through `.git/info/exclude`): one per issue, shared by the
+issue's conversations and those of its pull requests, one per pull request
+branch without an issue, and one per free conversation. A pull request's head
+is checked out from the remote and never made from the default branch; one in a
+fork is refused, because the repository's remote does not have it. The page names an
+issue id, a branch name that both the parser and `git check-ref-format` accept,
+and a kind; the worktree paths, and the one each session uses, stay in
+`code-repos.json`. The same file holds a random id for
+the installation, which each session stores: a session's CLI runs only on the
+device that started it. Its owner drives it from any other device while that
+one is online; everyone else reads it.
+
+Nobody removes a worktree by hand. A minute or two after the app starts, then
+every six hours, the session keeper lists the worktrees under
+`.minddy/worktrees/` of every linked repository (`minddy:code:worktrees:list`,
+by `<projectId>/<folder name>` ids, never paths) and asks
+`POST /api/code-sessions/worktrees` where each one's work stands, from the
+caller's own sessions that started in it and the issue it was made for. A
+worktree goes when every pull request of it is merged or closed, or its issue
+is closed, and no conversation started in it since; or when nobody used it
+for 30 days and none of its work is open
+([worktree-cleanup.ts](../lib/code-agent/worktree-cleanup.ts)). The main
+process checks again before each removal: one with uncommitted changes, new
+files included, or where a CLI of the app runs stays. Removing one keeps its
+branch and every commit, and the next message makes the worktree again.
+Account settings → Code shows the same list with the room each worktree takes
+on disk, runs the cleanup on demand and removes one at once, after a
+confirmation that says how many uncommitted changes go with it.
+
+The main process runs the sessions and the page records them. The page lists
+the running ones through `minddy:code:live` when it loads, and a recorder
+mounted with the app saves their events even when no conversation is open.
+While a turn runs or waits for an answer the recorder stamps the session's
+heartbeat every minute; one silent for five minutes no longer shows as working.
+When the app starts, each session stored as working on this computer that the
+main process does not hold goes idle, and its open turn ends as `interrupted`.
+Quitting the app, signing out and selecting another server stop the CLIs.
+
+The owner drives a conversation from another device too (MIN-1200). While
+the app is open, the session keeper sends a heartbeat every minute
+(`PUT /api/code-devices/<installation id>`): the CLIs installed and signed in,
+and what each one declares (models, reasoning levels, permission modes) when
+that changed, read again every half hour. Closing the window says the
+installation is gone at once (`DELETE`). A row of `code_devices` per account and
+installation holds it; an installation silent for 150 seconds is offline. A
+machine is available, on the server's terms
+([remote.ts](../lib/code-agent/remote.ts)), when it is online with at least one
+CLI ready. Every device reads the account's machines
+(`GET /api/code-devices`, refetched when one comes online or leaves) to decide
+what to show: on the web and the phone, the issue's Code tab and the
+assistant's Code mode appear while a machine is available, with a line that
+says to start the conversation in the desktop app; with none, they show only
+the conversations there are to read. Starting a conversation remotely is not
+offered.
+
+On a device that is not the one running it, the owner's conversation keeps its
+composer while that installation is online. A message, a stop or an answer to a
+question or an approval goes to the server as a command
+(`POST /api/code-sessions/<id>/commands`); only the owner sends one (403 for
+another member) and only while the installation is online (409
+`device_offline`, nothing kept to run later). The command's payload is sealed
+like the session's events, its files must be in the owner's own chat storage,
+and it never names a path on the computer. The installation that runs the
+session claims its commands (`POST /api/code-devices/<id>/commands`, on its
+realtime topic and every 30 seconds): each command is taken once, and one
+nobody took within a minute is never run. The keeper runs it as the chat would
+([remote-commands.ts](../lib/code-agent/remote-commands.ts)): it starts the CLI
+if needed, joins the running turn when the CLI takes that, queues the message
+for the end of the turn when asked, or stops the turn and sends it first. It
+reports `done` or `failed` with a reason (`PATCH /api/code-commands/<id>`),
+which the sending device polls and shows. A change of model, reasoning or
+permission mode is saved on the session and applies from the next message on
+every device. Commands are deleted after a day, and installations silent for
+30 days by the retention job.
+
+On an open pull request, "Start an agent" opens the assistant's composer on
+its worktree, filled with a first message that asks the CLI to read the pull
+request and report before changing anything
+([pull-request-target.ts](../lib/code-agent/pull-request-target.ts)); nothing
+starts until the person sends it. With a linked issue the agent reads it
+through `minddy_get_pull_request`, which takes an issue; without one, through
+git and the forge's own command line tool. Like Build, it shows the person's
+agent already at work in that worktree instead of a second composer. The
+worktree checks out the pull request's head from `origin`, so a head that is
+not there (deleted after a merge, or a pull request of the demo forge) stops
+with git's own message.
+
+A new conversation starts with the model and reasoning last used with its CLI
+(`minddy.code-agent.models`, next to the CLI preference), while the CLI still
+offers that model; otherwise with the CLI's default model at the standard
+reasoning level, never a lighter one. A pick of CLI or model, in a composer or
+in a conversation, applies at once to every composer of the app, in this window
+and the others ([cli-preference.ts](../lib/code-agent/cli-preference.ts)).
+The page reads them from `localStorage`, and
+[CodePreferencesSync](../components/code-agent/code-preferences-sync.tsx) keeps
+them on the account as well (`user_metadata.code_agent_preferences`): a
+sign-out sweeps the local copy like any account key, and the next sign-in, on
+this computer or another, writes the account's picks back. The first sign-in of
+an account that has none gives it this computer's. A copy of the account that
+only repeats what was last seen changes nothing, so a pick made here is never
+put back by an older copy. The repository folder linked to a project stays on
+the computer (`code-repos.json`), since a path only means something there.
+These picks sit in
+the agent's popover under the composer, a column of labeled selects: the model
+(searchable, each with its logo) and its reasoning level, then under a line the CLI and the permission mode
+([code-model-picker.tsx](../components/code-agent/code-model-picker.tsx)).
+
+A conversation's permission mode is picked in that popover, among three
+kinds whatever the CLI: `ask` (asks before anything beyond reading), `auto`
+(routine actions run, risky ones ask) and `full_access` (everything runs
+without asking). Each CLI files its own modes under them in `permissionModes`;
+picking a kind switches to the first mode filed under it, and the others are
+modes the CLI may report, shown under their kind (MIN-1198). The interface
+never shows the CLI's vocabulary. The choice is saved on the session
+(`permission_mode`) and goes with each message; the main process passes on
+only a declared mode, and the adapter switches to it before the turn when the
+CLI runs in another.
+
+| Kind | Claude Code | Codex | OpenCode 2 |
+| --- | --- | --- | --- |
+| `ask` | `default` (also reports `plan`, `dontAsk`) | `untrusted`, `workspaceWrite` sandbox | every rule `ask` |
+| `auto` | `auto` (also reports `acceptEdits`) | `on-request`, `workspaceWrite` sandbox | no rule of its own |
+| `full_access` | `bypassPermissions` | `never`, `dangerFullAccess` sandbox | every rule `allow` |
+
+Claude Code takes `set_permission_mode`, and starts with
+`--allow-dangerously-skip-permissions` so that `bypassPermissions` (its
+"dangerously skip permissions") is one of the modes to switch to, not the one
+it starts in. Codex takes an approval policy and a sandbox with `turn/start`,
+its "dangerously bypass approvals and sandbox" for full access; a mode that
+asks routes its requests to the person, not to Codex's automatic reviewer.
+OpenCode 2 sets rules on the session (`PATCH /api/session/{id}`,
+`permissions`) over the agent's and the person's. OpenCode 1 declares no mode.
+A refusal shows in the CLI's words and the turn runs in the mode it had;
+`turn_started.permissionMode` reports the mode each turn ran in, which the
+session then holds. The kind last picked, in a composer or in a conversation,
+is kept like the CLI and the model
+(`minddy.code-agent.permission`): every new conversation, with whichever CLI,
+starts in that CLI's mode of the same kind, full access included. Until one is
+picked, a conversation starts in the person's own CLI settings.
+
+Pull requests are the agent's to open, when the person asks it to: minddy
+neither pushes nor calls the forge, and offers no button for it. The
+conversation follows the open pull request whose head is its branch. Both
+sides look for it, because either can be stored first: the session when it
+saves a new branch (`findPullRequestByHeadBranch`), and the webhook and the
+repository sweep when they store a pull request (`followPullRequests`). A
+conversation keeps the pull request it follows until that one is merged or
+closed.
+
+Each session's CLI is told where it runs, in a short text added to its own
+system prompt and never shown in the conversation
+([agent-context.ts](../lib/code-agent/agent-context.ts)): that it runs in
+minddy, whose person may read it from another device; the worktree and the
+branch it starts on; the issue it is about and minddy's MCP tools to read it,
+when that server is connected; and that minddy finds the pull request opened
+from its branch. Claude Code takes it with `--append-system-prompt`, Codex as
+the thread's `developerInstructions`, OpenCode 1 as each message's `system`,
+and OpenCode 2 as the session's `minddy` instruction entry.
+
+What a turn changed is read by git, whatever tool made the change
+([turn-diff.ts](../lib/code-agent/turn-diff.ts)). The main process records the
+working folder as a tree (`git add --all` into a temporary copy of the index,
+then `git write-tree`, leaving the person's own staging untouched) before it
+hands the CLI a message that starts a turn, and again when the turn ends; the
+next message waits for that second record. `git diff` between the two trees
+gives each changed file and its patch, saved with the conversation as a
+`file_diff` event, so the diff reads the same from any device, once the
+worktree is removed and after the work is committed. A binary file, a change
+of more than 4,000 lines or one past the turn's budget keeps its counts
+without a patch. When another conversation worked in the same folder during
+the turn, only the files the CLI reported are kept. A turn git could not read
+keeps the files its CLI reported, without a diff. In the conversation, each
+file of the changed-files card opens its own diff in a popover.
+
+The agent's task list is saved as `todos` events
+([todos.ts](../lib/code-agent/todos.ts)) and pinned over the composer while
+it has work left or a turn runs. Each CLI keeps it its own way, and minddy
+turns its list tool on where the CLI leaves it off: Claude Code's
+`TaskCreate` and `TaskUpdate` change one task at a time by id
+(`CLAUDE_CODE_ENABLE_TODO_TOOLS`, off in `-p`); Codex sends the whole plan on
+`turn/plan/updated` (`tools.update_plan.enabled` in the thread's config);
+OpenCode 1 sends the whole list on `todo.updated`; OpenCode 2 sends it in its
+`todowrite` tool (`experimental.todo`, added to the person's own
+`OPENCODE_CONFIG_CONTENT`, which OpenCode 1 ignores). These tools show no
+line in the thread, and a sub-agent's list is left out.
+
+A model that offers a fast mode gets a **Fast mode** switch under its
+reasoning level. Claude Code declares it per model (`supportsFastMode` in
+`initialize`, while `fast_mode_disabled_reason` says the account may opt in):
+a session starts with `--settings '{"fastMode":true}'` and a turn that
+changes it sends `apply_flag_settings`, flag settings of the session that
+leave the person's own settings file alone. Codex lists each model's
+`serviceTiers`; the tier named Fast goes in `serviceTier` of the `turn/start`
+that turns the mode on or off, and Codex keeps it for the turns after.
+OpenCode has none. The choice is saved on the conversation (`fast_mode`),
+like the effort, and as the CLI's default for new conversations; the main
+process keeps it only for a model that declares it (`codeFastFor`).
+
+Usage & billing and the sidebar's usage popover show, in the desktop app,
+how much of their plan the signed-in CLIs have used
+([code-cli-usage.tsx](../components/billing/code-cli-usage.tsx),
+[usage.ts](../lib/code-agent/usage.ts)). The main process starts a CLI
+without sending it a message and asks: Claude Code's `get_usage` control
+request, Codex's `account/rateLimits/read`. A read is reused for 20 seconds
+and dropped when a turn of that CLI ends; the page reads again every minute
+while a view is open and after each `turn_finished`. Percentages and reset
+times only: the money fields both CLIs return stay in the main process. An
+account without a plan (an API key) shows nothing, and OpenCode has no plan
+to read. Whether the section shows, and which agents it hides, is a
+preference of the computer (`minddy-code-cli-usage` in `localStorage`).
+
+How full the agent's context is shows next to its model, as a ring and a
+share ([context-usage.ts](../lib/code-agent/context-usage.ts)). Each
+`turn_finished` carries what the turn's last top-level model call read and
+wrote, cache included: the last assistant message's `usage` for Claude
+Code, `last.totalTokens` for Codex, the last step's tokens for OpenCode.
+The window comes with it from Claude Code (`modelUsage[model].contextWindow`
+of the result) and Codex (`modelContextWindow`), and from the model list's
+`limit.context` for OpenCode. A compaction that reports its size after
+lowers the reading; without a window, nothing is shown.
+
+Typing `/` at the start of a message opens the CLI's commands
+([commands.ts](../lib/code-agent/commands.ts)): the built-ins worth typing in
+minddy (`/compact`, `/init`, `/review` and Claude Code's `/code-review` and
+`/security-review`), then the person's own commands, skills and MCP prompts.
+The other built-ins are left out: minddy already shows the model, effort,
+permissions, context and task list, and `/clear`, `/resume` or `/rewind`
+would break the conversation. Each CLI lists and runs them its own way:
+Claude Code lists them in its `initialize` answer and reads them as typed;
+Codex runs `/compact` and `/review` through `thread/compact/start` and
+`review/start` and takes a skill as a `skill` input item; OpenCode 1 lists
+`/command`, summarizes for `/compact` and runs the rest through
+`/session/{id}/command`, whose answer comes when the turn ends (a timeout
+there is not a failure); OpenCode 2 lists `/api/command` and `/api/skill`, read again until two
+readings agree because a server that just started finds the repository's
+skills in the background, and runs `/api/session/{id}/compact`, `/api/session/{id}/command` or a prompt
+with the skill attached. A command typed during a turn waits for its end.
+
+Every conversation opens in the assistant's Code mode. An issue's Code tab
+lists every member's conversations on that issue, over the composer that
+starts a new one; a click, a link or a start from that composer opens the
+conversation in the assistant. The conversations popover of Code mode lists
+all of the person's own, issue conversations included. Code mode opens on a
+composer, and the app also offers it to an account without AI: it uses the
+person's own CLI. A browser shows the mode only with a conversation to read.
+`codeSessionHref` builds a conversation's link: the project board with
+`?issue=&session=` for an issue, where the panel hands it to the assistant,
+`/home?session=` otherwise.
+
+The code composer offers the same "@" mentions as Numo's. A mention is stored
+as a link without a name, which the chat shows as a live pill; the main
+process hands the CLI the message with each mention named by what it points
+to and its id, which minddy's MCP tools take
+([cli-message.ts](../lib/code-agent/cli-message.ts)). A project without its
+repository folder on this computer shows the app's empty state with the
+action that chooses it, above a new conversation's composer and above an
+issue's conversations. ⌘⇧P opens the project picker of a new conversation in
+the assistant, as it does in the creation dialogs.
+
+Numo's launcher signals the code conversations of this computer as it does
+Numo's own, while the panel is closed: the beam while a turn runs, then a dot
+until the conversation shows, orange when the CLI waits on an answer; a click
+opens that conversation. With the panel open, the Chat and Code tabs carry the
+same beam and dot for the mode not shown. The recorder that hears every
+session reports each one's status
+([code-activity.ts](../lib/code-agent/code-activity.ts)), and a chat on
+screen marks its conversation seen.
+
+A message typed while the agent works goes into the running turn, which takes
+it at its next step: Claude Code reads it from its standard input, Codex gets
+it through `turn/steer`, OpenCode adds it to the run. A CLI that does not
+declare `steer` in its capabilities, as with an older desktop app, has its
+turn stopped and the message sent first once it has. The send button's menu
+offers the other way: the message waits in a queue above the composer, where
+it can be removed, and leaves when the turn before it ends; a failed turn
+holds the queue. The page keeps the queue in memory
+([message-queue.ts](../lib/code-agent/message-queue.ts)), and the recorder
+that hears every session sends it, so it leaves with the conversation closed;
+a reload drops it.
+
+Files attached in the code composer (MIN-1203) follow Numo's path: up to five,
+20 MB each, uploaded to the person's `chat/{uid}/…` storage, and the user
+message keeps them as `attachments`, which the chat shows above the bubble.
+The code composer takes any type, since the CLI reads a file from its path.
+At send time the page fetches each file back and passes its bytes, never a
+path, over `minddy:code:send`
+([send-files.ts](../lib/code-agent/send-files.ts),
+[desktop.ts](../lib/code-agent/desktop.ts) checks the storage path, name, type
+and size). The main process writes them under
+`<userData>/code-attachments/<sessionId>/`, outside every repository, and
+prunes folders older than seven days at startup
+([files.ts](../desktop/src/code-agent/files.ts)). The CLI's message lists
+their paths; images also go in each CLI's own form: `image` content blocks on
+Claude Code's standard input (which also gets `--add-dir` for that folder),
+`localImage` inputs to Codex, `file` parts or `files` to OpenCode 1 and 2.
+
+Images reach the chat as previews the main process makes with `nativeImage`
+([image-preview.ts](../desktop/src/code-agent/image-preview.ts)): at most
+1600 px, PNG when it fits and JPEG otherwise, as `data:` URLs within the
+`images` field of `tool_finished` and `text` events, so a conversation keeps
+them when it is read again on any device. Each parser reports the images a
+tool returned (Claude Code's image blocks, Codex's `imageView` items and MCP
+image content, OpenCode's `file` parts); a read of an image file that returned
+none previews the file it read. A text's local references (`![…](path)`,
+`<img src>`, a link to an image file) are previewed too, and keep the address
+the agent wrote in `src`. Only a file inside the session's worktree or its
+attachments folder is read, and its name is shown relative to that folder. A
+text may also cite an image outside them that the agent read during the
+session or that the person named by its absolute path in a message: the CLI
+already has it, and the chat shows its file name alone, never the path. An
+event with images waits for its previews, at most ten seconds, and the events
+after it wait behind it so their order holds. Eight previews per event, about
+600 KB in all, and the rest is counted in `moreImages`. The chat shows a
+call's images as thumbnails at the end of its line, at the line's height and
+in the image's own shape, with a count of the others past four. A folded step
+shows on its summary line every image its calls read, in order, and the reader
+moves through all of them (`groupTrailing` of the tool presenter). It draws a text's
+references with their preview, or the file name alone when there is none;
+one reader per answer moves through its previews in their order
+([markdown-cited-images.ts](../lib/markdown-cited-images.ts)).
+
+The recorder that hears every session also asks for the native banners
+([session-notifications.ts](../lib/code-agent/session-notifications.ts)): when
+a turn ends or fails, and when the CLI waits for an answer or a permission.
+None shows while the window has the focus or for an event older than a minute,
+which a reload replays. Answering, or a new turn, takes the banner down.
+Clicking it loads the conversation's link in the window, as for inbox banners.
+
+Each session gets minddy's MCP server without any setup. The main process asks
+the selected server for an access token (`POST /api/code-sessions/mcp-token`)
+with the page's session cookie, and keeps it in memory only. It is an ordinary
+OAuth grant, one per person, computer and CLI: it appears under Connected apps,
+where it can be revoked, and minddy attributes what the CLI does to that CLI. A
+token still held is extended rather than replaced, because a grant has a single
+access token and replacing it would cut the sessions already running. The token
+reaches each CLI in the message that configures it, never as an argument, in
+the environment or in a file: `mcp_set_servers` on Claude Code's standard
+input, the `config` of `thread/start` and `thread/resume` for Codex, and on
+OpenCode's local server `POST /mcp` (OpenCode 1) or
+`PUT /api/experimental/mcp/minddy` (OpenCode 2), held in that server's memory
+for the folder and never written to the person's configuration. The person's
+own permission settings in each CLI apply to these tools. Without a token or a
+connection, the session still runs and the conversation says that minddy's
+tools are missing.
+
+OpenCode runs as one `opencode serve` process on 127.0.0.1, shared by every
+OpenCode session of the app. OpenCode 2 replaced that server's API: its old
+routes now return the web interface, and the "v2 API" lives under `/api/`. When
+the server starts, the main process asks `GET /api/info`, which only OpenCode 2
+answers with its version, and picks a client for the server's lifetime:
+[opencode-protocol.ts](../lib/code-agent/opencode-protocol.ts) for OpenCode 1,
+[opencode-v2-protocol.ts](../lib/code-agent/opencode-v2-protocol.ts) and
+[opencode-v2-parser.ts](../lib/code-agent/opencode-v2-parser.ts) for OpenCode
+2. In the v2 API each call names its folder with `location[directory]`, the
+model and its variant belong to the session (`POST /api/session/{id}/model`,
+sent only when they change), questions are forms, and a single `/api/event`
+stream carries every folder's events. A server that has just started lists no
+model for a moment, so the model list is asked again until it fills. Two
+behaviors of OpenCode 2 shape the translation: a sub-agent runs in the
+background, so the turn stays open until the main session has answered with
+every sub-agent's result, and an MCP tool is called from a short script
+(`execute`), whose `tools.<server>.<tool>` call names the tool shown in the
+conversation. The recorded streams the tests replay are in
+`lib/code-agent/fixtures/opencode-v2/`.
 
 The values the bridge needs before the first render (version, caption
 controls, notification capabilities, window material) reach the preload in a
@@ -218,7 +590,9 @@ consumed query parameters, and closes the transient issue panel. Mounted wiki
 editors, including database previews, must finish saving before an active tab
 can be switched or closed. A failed save keeps its content open. Notebook and
 Numo composer state remain shared. An explicit startup deep link takes priority
-over window restoration. Browser Back/Forward follows the window's chronological
+over window restoration; when it names an issue or a conversation on a board a
+tab already shows, that tab and its view are restored and the issue opens there.
+Browser Back/Forward follows the window's chronological
 history in the active application tab; there are no dedicated Back/Forward UI
 buttons. Cmd/Ctrl+W still hides the desktop window.
 
@@ -612,12 +986,9 @@ almost none, and that’s what makes the project reasonable.
 > | **The pull request becomes a gesture** | Decision D2bis-B, taken on 2026-08-15 upon seeing the first real local tour: **the tour commits nothing and pushes nothing**, its deliverable is the working tree. It pushed a branch at the end of each round — by sha, from a disposable index, therefore not found in the user's `git branch`. Opening a pull request remains possible and remains `create_pr`; it’s just not the end of a round anymore. |
 > | **Containment no longer exists** | §4.4 below, and the audit §2 the figure: out of thirty commands targeting a non-repository file, **twenty only publish a `bash`** permission, which `command-guard` — which only targets git — lets pass. Opencode approvals are an accident proof, not a boundary. An “agent wants out of file” card plugged into `external_directory` alone would teach a false guarantee. |
 >
-> Two paragraphs in this section predate the final product decisions and no longer
-> describe the product: **§4.3** assumes a dedicated worktree, while the current
-> repository is now the default and the worktree is optional; **§4.5** assumes a
-> mid-conversation cloud fallback, while the environment is now selected before
-> the first turn and remains fixed. The paragraphs remain only as design history;
-> the decisions in this note are authoritative.
+> Sections §4.1 to §4.4 describe a run model that MIN-721 removed and remain
+> only as design history. **§4.5** describes what replaced it: the code agent,
+> which drives the person's own CLI from the main process (MIN-1132).
 
 ### 4.1 Lock 1 — prove which run you are on
 
@@ -730,91 +1101,66 @@ under a *seatbelt* macOS profile (`sandbox-exec`) restricting writing to
 worktree. This is what Chrome and serious code brokers do; the API is
 formally depreciated but very much alive.
 
-### 4.5 Retirement of desktop-local execution
+### 4.5 The code agent's runtime and its security surface (MIN-1132)
 
-MIN-519 retired this execution path and moved Numo workers to the server
-sandbox. MIN-721 then removed Numo's code work altogether: the server sandbox,
-the self-hosted runner, the `POST /api/desktop/local-turn` compatibility
-tombstone, the desktop run log and the read-only local run diff reader are
-gone. MIN-938 removed the last bridge members of that path, the local folder
-attachment and its skill reader. Existing run folders on users' machines are not deleted, but nothing in
-the app reads them any more. Code is now written by the user's own coding
-agent, connected to minddy through MCP.
+The local execution this section once described is gone. MIN-519 moved Numo's
+code work to a server sandbox and MIN-721 removed it altogether, with the
+desktop run log, the local run diff reader and the
+`POST /api/desktop/local-turn` tombstone; MIN-938 removed the last bridge
+members of that path. Run folders left on people's machines are not deleted,
+and nothing reads them. Its launcher, harness bundle and cloud fallback have no
+successor: what runs on the computer now is the person's own coding agent.
 
-The remainder of this section documents the retired design for historical
-context only. None of its launch behavior remains active.
+**What runs.** The code agent drives the CLI the person installed and signed in
+to (Claude Code, Codex or OpenCode) from the main process, as a terminal would.
+minddy ships no model and no harness, and adds no dependency to do it: Claude
+Code speaks `stream-json` with its control protocol on standard input and
+output, Codex its `app-server` JSON-RPC over stdio, and OpenCode `opencode
+serve` on 127.0.0.1 with a random password, over `fetch` and server-sent
+events. The pure parts (the `CodeEvent` format, the parsers, the capabilities,
+the worktree rules) live in `lib/code-agent/` and are bundled into the shell;
+the code that starts processes lives in `desktop/src/code-agent/`
+([session-manager.ts](../desktop/src/code-agent/session-manager.ts),
+[process.ts](../desktop/src/code-agent/process.ts), one adapter per CLI). The
+live stream reaches the page through the `minddy:code:event` channel, never
+through the database; the page saves finished events through
+`/api/code-sessions` and the `code_sessions` row is what the realtime bridge
+broadcasts. §2 describes the channels, worktrees, remote driving and
+permission modes in detail.
 
-> **The launcher has existed since MIN-293, and its form is not as described above
-> bottom.** This paragraph remains for its reasoning; what was built holds
-> in one invariant and three surfaces.
->
-> **The invariant: the server owns everything relating to RUN, the machine
-> has everything related to the DISK.** The server does not know any path to
-> this computer — a home path means nothing elsewhere, and put it aside
-> base would publish it, falsely, to all members of the project. The machine does not
-> produces no run field. The contract that connects them is a `VmJob` **amputated
-> its `layout`**, that is to say the only field that talks about disk
-> ([lib/desktop/local-turn.ts](../lib/desktop/local-turn.ts)).
->
-> **And a rule that results from this, simpler than any arbitration: the
-> machine only speaks to the origin which gave it its work.** The manifesto of
-> harness, its bytes, assignment and control plane all come from
-> the active origin, or none. This is what prevents a preview deployment from
-> playing a trick with the production harness — the typical contract
-> would diverge silently — and that’s also what makes development work
-> against `localhost`.
->
-> | Area | What she does |
-> | --- | --- |
-> | `GET /api/desktop/harness` | the manifest: footprint, size, protocol version, opencode version. Requested **each** round, two hundred bytes. |
-> | `GET /api/desktop/harness/bundle` | the bytes, when the fingerprint has changed. One file per fingerprint under `userData/harness/`. |
-> | `POST /api/desktop/local-turn` | the clone pull (MIN-371): select from its attached projects, admit, claim, prepare, set up the lease, return the assignment. The old call by identifier remains compatible. |
->
-> Since MIN-371, the clone calls this surface in the background with its session
-> and the only identifiers of its attached projects. He rereads the list each time
-> passage, does not pass any path and plays the assignment with the launcher already in
-> place. The renderer is no longer in the loop: a phone can send the
-> next message, the run returns to the queue and the clone requests it.
->
-> Three differences with what follows, and each comes from a decision made
-> since: **the cloud fallback does not exist during the conversation** (D1:
-> the environment is chosen before the first round); **presence is not a
-> heartbeat** but a sweater with lease, a machine which no longer demands no longer being
-> there (§5); and **the drain never takes a local run** — otherwise the user
-> asks for his machine, gets the cloud, and nothing tells him.
+**What changes for the shell's trust model.** Until MIN-1132 a page of the
+selected server could not start a program. Now a page with the `app` policy can
+start the person's CLI in a folder the person picked in a native dialog, and
+that CLI can read and write the folder and run commands with the person's
+rights. The boundary that holds it:
 
-The launcher is the only truly new piece.
+| What the page cannot do | What holds it |
+| --- | --- |
+| Name a file, a folder or a program | No `minddy:code:*` argument is a path. The repository folder comes from `dialog.showOpenDialog` in the main process, which checks `git rev-parse --show-toplevel`; the page learns its name only. Worktree removals name `<projectId>/<folder name>` ids that the parser checks. |
+| Choose the executable or its arguments | The main process finds the CLI on the login shell's PATH or in its installer's folder and builds every argument. The page sends a session id, a CLI name from a fixed list, a model, a reasoning level and a permission mode that the CLI itself declared, and bounded text. |
+| Run git with its own arguments | Branch names pass the IPC parser and `git check-ref-format`; git runs without a shell. Once the worktree exists, minddy only reads it (status, the changes of a turn) and removes it when its work is over, never with uncommitted changes. |
+| Reach another person's computer | A session's CLI runs only on the installation that started it (`device_id`). Another device sends commands through the server, accepted from the session's owner only and only while that installation is online; each command is claimed once and one nobody took within a minute is dropped. |
+| Read the CLI's credentials | Sign-in happens in the system terminal, through the CLI's own command. Claude Code's `get_settings` answer is reduced to its `applied` field and OpenCode's `key` and `options` are removed in the main process, because both carry the person's secrets. |
+| Hand minddy's token to a command | The MCP token stays in the main process's memory and reaches the CLI in the message that configures it, never as an argument, an environment variable or a file that the agent's commands could read. |
 
-- The desktop app **announces its presence** (one heartbeat per user, on the
-  real-time bridge already in place), saying what projects it has locally.
-- On launch, [launch.ts](../lib/server/agent/launch.ts) looks at a preference
-  of project (“execute on my machine”) **and** a living presence. If both
-  are there, it does not create a sandbox: it leaves the run waiting and broadcasts it
-  on his topic.
-- The app takes it, writes `job.json`, and launches the bundle.
-- **No presence within a few seconds → fallback to the cloud**, and the wire
-  says it. A run that remains pending because a Mac is asleep is a run
-  lost; a run that switches to the cloud by saying it is a run.
+What the shell does not provide is confinement. A CLI in full access mode runs
+any command, inside or outside its worktree, exactly as it would in a terminal;
+in the other modes, its own approval prompts are the only gate, and they appear
+as cards in the conversation. The interface says which mode a session runs in,
+and the CLI reports it on every turn.
 
-Two details that seem small:
-
-**The bundle is downloaded per turn, it is not embedded in the app.** The contract
-between the harness and the control plane is typed and it moves
-([protocol.ts](../lib/server/agent/vm/protocol.ts)): an app installed two years ago
-month should not play tricks with a two-month harness. Like the function
-writes it in the VM, the app retrieves it from the deployment — this is what keeps the
-thin shell (§1) and the contract checked by the compiler.
-
-**Electron embeds Node**, so nothing to install on the user side for that
-(`utilityProcess.fork`, or a fork with `ELECTRON_RUN_AS_NODE`). Minddy embarks
-also the npm CLI — absent from Electron — and exposes backed `node`/`npm` shims
-in the signed runtime. The harness uses them to boot or repair its OpenCode
-pinned, and the agent can then install the repository dependencies even without
-System Node string. The `PATH` of the user shell remains priority when it
-is already configured. The Electron Node corresponds to the `node24` target of the bundle.
-OpenCode version is a shared constant
-([opencode-version.ts](../lib/server/agent/vm/opencode-version.ts)), written for
-have exactly this kind of second drive.
+**Windows.** npm installs each CLI as a `.cmd` shim, which Node refuses to start
+without a shell. The PATH lookup tries `PATHEXT`'s extensions, then a `.ps1`
+script, and looks in npm's global folder and Claude Code's native one after
+PATH. A shim npm or pnpm wrote is read, and the script it names starts under
+Node (the shim's own `node.exe` first), so each argument reaches it unchanged;
+any other batch file goes through `cmd.exe /d /s /c` with its arguments escaped
+twice, and a lone `.ps1` through `powershell.exe -File`
+([windows-command.ts](../lib/desktop/windows-command.ts)). Stopping a CLI ends
+its process tree with `taskkill /t /f`. Worktree paths compare without case,
+since git lists them with forward slashes. Sign-in opens a console with
+`start` and `cmd.exe /k` on the executable found. These paths are covered by
+tests only: a real session on Windows and Linux remains to be run.
 
 ---
 

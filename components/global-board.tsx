@@ -589,6 +589,7 @@ function GlobalBoardInner() {
         onOpenIssue={panel.openIssueById}
         boardData={panelBoardData}
         initialTab={panel.tab}
+        initialSession={panel.session}
       />}
     </div>
   );

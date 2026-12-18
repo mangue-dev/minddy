@@ -1,0 +1,358 @@
+{
+ "fixture": "opencode-v2/capabilities",
+ "cli": "opencode",
+ "version": "2.6.1",
+ "providers": {
+  "location": {
+   "directory": "/workspace/opencode-v2"
+  },
+  "data": [
+   {
+    "id": "opencode",
+    "name": "OpenCode",
+    "activation": "enabled",
+    "package": "@opencode/ai/providers/openai-compatible"
+   },
+   {
+    "id": "anthropic",
+    "name": "Anthropic",
+    "activation": "auto",
+    "package": "@opencode/ai/providers/anthropic"
+   },
+   {
+    "id": "openrouter",
+    "name": "OpenRouter",
+    "activation": "auto",
+    "package": "@opencode/ai/providers/openrouter"
+   },
+   {
+    "id": "opencode-go",
+    "name": "OpenCode Go",
+    "activation": "auto",
+    "package": "@opencode/ai/providers/openai-compatible"
+   }
+  ]
+ },
+ "models": {
+  "location": {
+   "directory": "/workspace/opencode-v2"
+  },
+  "data": [
+   {
+    "id": "claude-fable-5-2",
+    "modelID": "claude-fable-5-2",
+    "providerID": "anthropic",
+    "name": "Claude Fable 5.2",
+    "type": "chat",
+    "status": "active",
+    "enabled": true,
+    "variants": [
+     {
+      "id": "low"
+     },
+     {
+      "id": "medium"
+     },
+     {
+      "id": "high"
+     },
+     {
+      "id": "xhigh"
+     },
+     {
+      "id": "max"
+     }
+    ],
+    "experimental": {
+     "defaultVariant": "high"
+    }
+   },
+   {
+    "id": "claude-fable-5-2-fast",
+    "modelID": "claude-fable-5-2",
+    "providerID": "anthropic",
+    "name": "Claude Fable 5.2 Fast",
+    "type": "chat",
+    "status": "active",
+    "enabled": true,
+    "variants": [
+     {
+      "id": "low"
+     },
+     {
+      "id": "medium"
+     },
+     {
+      "id": "high"
+     },
+     {
+      "id": "xhigh"
+     },
+     {
+      "id": "max"
+     }
+    ],
+    "experimental": {
+     "defaultVariant": "high"
+    }
+   },
+   {
+    "id": "claude-haiku-5-5",
+    "modelID": "claude-haiku-5-5",
+    "providerID": "anthropic",
+    "name": "Claude Haiku 5.5",
+    "type": "chat",
+    "status": "active",
+    "enabled": true,
+    "variants": [
+     {
+      "id": "none"
+     },
+     {
+      "id": "low"
+     },
+     {
+      "id": "medium"
+     },
+     {
+      "id": "high"
+     },
+     {
+      "id": "xhigh"
+     },
+     {
+      "id": "max"
+     }
+    ],
+    "experimental": {
+     "defaultVariant": "medium"
+    }
+   },
+   {
+    "id": "deepseek-v4.1-flash-free",
+    "modelID": "deepseek-v4.1-flash-free",
+    "providerID": "opencode",
+    "name": "DeepSeek V4.1 Flash 1214 Free",
+    "type": "chat",
+    "status": "active",
+    "enabled": true,
+    "variants": [
+     {
+      "id": "low"
+     },
+     {
+      "id": "high"
+     },
+     {
+      "id": "max"
+     }
+    ]
+   },
+   {
+    "id": "muse-ember-1.1-free",
+    "modelID": "muse-ember-1.1-free",
+    "providerID": "opencode",
+    "name": "Muse Ember 1.1 Free",
+    "type": "chat",
+    "status": "active",
+    "enabled": true,
+    "variants": [
+     {
+      "id": "minimal"
+     },
+     {
+      "id": "low"
+     },
+     {
+      "id": "medium"
+     },
+     {
+      "id": "high"
+     },
+     {
+      "id": "xhigh"
+     },
+     {
+      "id": "max"
+     }
+    ]
+   },
+   {
+    "id": "subq-savant-1.4-free",
+    "modelID": "subq-savant-1.4-free",
+    "providerID": "opencode",
+    "name": "SubQ Savant 1.4 Free",
+    "type": "chat",
+    "status": "beta",
+    "enabled": true,
+    "variants": [
+     {
+      "id": "low"
+     },
+     {
+      "id": "high"
+     },
+     {
+      "id": "max"
+     }
+    ],
+    "experimental": {
+     "defaultVariant": "high"
+    }
+   },
+   {
+    "id": "scaledown/toolcall-fast:free",
+    "modelID": "scaledown/toolcall-fast:free",
+    "providerID": "openrouter",
+    "name": "Toolcall Fast (free)",
+    "type": "chat",
+    "status": "active",
+    "enabled": true,
+    "variants": []
+   },
+   {
+    "id": "deepseek/deepseek-v4.1-flash-1214",
+    "modelID": "deepseek/deepseek-v4.1-flash-1214",
+    "providerID": "openrouter",
+    "name": "DeepSeek V4.1 Flash 1214",
+    "type": "chat",
+    "status": "active",
+    "enabled": true,
+    "variants": [
+     {
+      "id": "none"
+     },
+     {
+      "id": "low"
+     },
+     {
+      "id": "high"
+     },
+     {
+      "id": "max"
+     }
+    ]
+   },
+   {
+    "id": "openai/gpt-6.3-astra",
+    "modelID": "openai/gpt-6.3-astra",
+    "providerID": "openrouter",
+    "name": "GPT-6.3 Astra",
+    "type": "chat",
+    "status": "active",
+    "enabled": true,
+    "variants": [
+     {
+      "id": "low"
+     },
+     {
+      "id": "medium"
+     },
+     {
+      "id": "high"
+     },
+     {
+      "id": "xhigh"
+     },
+     {
+      "id": "max"
+     }
+    ]
+   },
+   {
+    "id": "muse-ember-1.1",
+    "modelID": "muse-ember-1.1",
+    "providerID": "opencode-go",
+    "name": "Muse Ember 1.1",
+    "type": "chat",
+    "status": "active",
+    "enabled": true,
+    "variants": [
+     {
+      "id": "minimal"
+     },
+     {
+      "id": "low"
+     },
+     {
+      "id": "medium"
+     },
+     {
+      "id": "high"
+     },
+     {
+      "id": "xhigh"
+     },
+     {
+      "id": "max"
+     }
+    ]
+   },
+   {
+    "id": "deepseek-v4.1-flash-fast",
+    "modelID": "deepseek-v4.1-flash-fast",
+    "providerID": "opencode-go",
+    "name": "DeepSeek V4.1 Flash 1214 Fast",
+    "type": "chat",
+    "status": "active",
+    "enabled": true,
+    "variants": [
+     {
+      "id": "low"
+     },
+     {
+      "id": "high"
+     },
+     {
+      "id": "max"
+     }
+    ]
+   },
+   {
+    "id": "deepseek-v4.1-flash",
+    "modelID": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "name": "DeepSeek V4.1 Flash 1214",
+    "type": "chat",
+    "status": "active",
+    "enabled": true,
+    "variants": [
+     {
+      "id": "low"
+     },
+     {
+      "id": "high"
+     },
+     {
+      "id": "max"
+     }
+    ]
+   }
+  ]
+ },
+ "default": {
+  "location": {
+   "directory": "/workspace/opencode-v2"
+  },
+  "data": {
+   "id": "deepseek-v4.1-flash-free",
+   "modelID": "deepseek-v4.1-flash-free",
+   "providerID": "opencode",
+   "name": "DeepSeek V4.1 Flash 1214 Free",
+   "type": "chat",
+   "status": "active",
+   "enabled": true,
+   "variants": [
+    {
+     "id": "low"
+    },
+    {
+     "id": "high"
+    },
+    {
+     "id": "max"
+    }
+   ]
+  }
+ }
+}

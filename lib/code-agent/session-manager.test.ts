@@ -1,0 +1,500 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { CodeSessionManager, type CodeSessionManagerDeps } from "../../desktop/src/code-agent/session-manager";
+import type { CodeAdapterStartOptions, CodeAgentAdapter } from "../../desktop/src/code-agent/adapter";
+import type { CodeAgentCapabilities } from "./capabilities";
+import type { CodeEventMessage } from "./desktop";
+import type { GitFileStat } from "./git-changes";
+import type { CodeDiffEntry } from "./turn-diff";
+
+const SESSION = "aaaaaaaa-0000-4000-8000-000000000001";
+const PROJECT = "bbbbbbbb-0000-4000-8000-000000000001";
+const OTHER_SESSION = "aaaaaaaa-0000-4000-8000-000000000002";
+
+const CAPABILITIES: CodeAgentCapabilities = {
+  models: [{ id: "opus", label: "Opus", efforts: ["low", "high"] }],
+  permissionModes: [{ id: "default", kind: "ask" }, { id: "bypassPermissions", kind: "full_access" }],
+  defaultModel: "opus", interrupt: true, resume: true, questions: true, approvals: true, subagents: true, workflows: false,
+};
+
+const MCP = { url: "https://minddy.example/api/mcp", token: "mdyat_test" };
+
+function setup(overrides: Partial<CodeSessionManagerDeps> = {}) {
+  const delivered: CodeEventMessage[] = [];
+  let options: CodeAdapterStartOptions | null = null;
+  const run = { send: vi.fn(async () => {}), interrupt: vi.fn(async () => {}), respond: vi.fn(async () => {}),
+    close: vi.fn(async () => {}) };
+  const adapter: CodeAgentAdapter = {
+    cli: "claude",
+    capabilities: vi.fn(async () => CAPABILITIES),
+    start: vi.fn(async (startOptions) => {
+      options = startOptions;
+      return run;
+    }),
+  };
+  const manager = new CodeSessionManager({
+    adapters: { claude: adapter },
+    repository: () => "/repo",
+    workspace: async () => "/repo",
+    installed: async () => true,
+    mcp: async () => MCP,
+    deliver: (message) => delivered.push(message),
+    now: () => new Date("2026-12-17T10:00:00.000Z"),
+    ...overrides,
+  });
+  const start = (input: Partial<Parameters<CodeSessionManager["start"]>[0]> = {}) => manager.start({
+    sessionId: SESSION, projectId: PROJECT, cli: "claude", model: null, effort: null, resumeId: null, nextSeq: 0,
+    workspace: null, ...input,
+  });
+  return { manager, adapter, run, delivered, start, options: () => options! };
+}
+
+describe("code session manager", () => {
+  it("refuses to start without an adapter, the CLI or the project's repository", async () => {
+    expect(await setup().start({ cli: "codex" })).toEqual({ ok: false, reason: "unsupported" });
+    expect(await setup({ installed: async () => false }).start()).toEqual({ ok: false, reason: "cli_missing" });
+    expect(await setup({ workspace: async () => null }).start()).toEqual({ ok: false, reason: "no_repo" });
+    expect(await setup({ workspace: async () => ({ reason: "worktree_failed", message: "fatal: invalid reference" }) })
+      .start()).toEqual({ ok: false, reason: "worktree_failed", message: "fatal: invalid reference" });
+    expect(await setup().start({ model: "gpt-6" })).toEqual({ ok: false, reason: "invalid_model" });
+    expect(await setup().start({ model: "opus", effort: "max" })).toEqual({ ok: false, reason: "invalid_model" });
+  });
+
+  it("hands minddy's MCP server to the CLI, and starts without it when there is none", async () => {
+    const connected = setup();
+    await connected.start();
+    expect(connected.options().mcp).toEqual(MCP);
+    expect(JSON.stringify(connected.delivered)).not.toContain(MCP.token);
+
+    const offline = setup({ mcp: async () => null });
+    expect(await offline.start()).toMatchObject({ ok: true });
+    expect(offline.options().mcp).toBeNull();
+    expect(offline.delivered.flatMap((message) => message.events)).toEqual([
+      expect.objectContaining({ type: "error", code: "mcp_unavailable" }),
+    ]);
+  });
+
+  it("tells the CLI where it runs: the issue's worktree, the branch it starts on, minddy's tools (MIN-1205)", async () => {
+    const issue = "6363a0c6-4bc6-4965-8065-ccf587534012";
+    const harness = setup({ git: { branch: async () => "min-42-dark-theme", uncommitted: async () => [] } });
+    await harness.start({ workspace: { kind: "issue", issueId: issue, branch: "min-42-dark-theme" } });
+    const instructions = harness.options().instructions ?? "";
+    expect(instructions).toContain("on the branch min-42-dark-theme");
+    expect(instructions).toContain(`minddy issue ${issue}. Read its description`);
+
+    const offline = setup({ mcp: async () => null });
+    await offline.start();
+    expect(offline.options().instructions).not.toContain("MCP");
+  });
+
+  it("numbers events from the persisted seq, records the person's messages and delivers everything", async () => {
+    const { start, manager, run, delivered, options } = setup();
+    expect(await start({ nextSeq: 5, model: "opus", effort: "low" })).toEqual({ ok: true, capabilities: CAPABILITIES });
+    expect(options()).toMatchObject({ cwd: "/repo", model: "opus", effort: "low", resumeId: null });
+
+    expect(await manager.send({ sessionId: SESSION, text: "Fix it", model: "opus", effort: "high" })).toBe(true);
+    expect(run.send).toHaveBeenCalledWith("Fix it", { model: "opus", effort: "high", permissionMode: null }, []);
+    options().emit({ type: "text", messageId: "m1", text: "Done." });
+
+    expect(delivered.flatMap((message) => message.events).map((event) => [event.seq, event.type])).toEqual([
+      [5, "user_message"], [6, "text"],
+    ]);
+    expect(delivered[0].events[0].at).toBe("2026-12-17T10:00:00.000Z");
+    expect(await manager.send({ sessionId: SESSION, text: "Again", model: "unknown", effort: null })).toBe(false);
+  });
+
+  it("hands the CLI a permission mode it declared, and leaves the session's alone otherwise", async () => {
+    const { start, manager, run } = setup();
+    await start();
+    await manager.send({ sessionId: SESSION, text: "One", model: null, effort: null, permissionMode: "bypassPermissions" });
+    // A mode the CLI only reported, or a page that sends none.
+    await manager.send({ sessionId: SESSION, text: "Two", model: null, effort: null, permissionMode: "on-request" });
+    await manager.send({ sessionId: SESSION, text: "Three", model: null, effort: null });
+    expect(run.send.mock.calls.map((call) => (call as unknown[])[1])).toEqual([
+      { model: null, effort: null, permissionMode: "bypassPermissions" },
+      { model: null, effort: null, permissionMode: null },
+      { model: null, effort: null, permissionMode: null },
+    ]);
+  });
+
+  it("starts a session once, even when the page asks twice", async () => {
+    const { start, adapter } = setup();
+    const [first, second] = await Promise.all([start(), start()]);
+    expect(first).toEqual(second);
+    expect(await start()).toMatchObject({ ok: true });
+    expect(adapter.start).toHaveBeenCalledTimes(1);
+  });
+
+  it("replays to a reloaded page what it missed, and says when the CLI ended", async () => {
+    const { start, manager, delivered, options } = setup();
+    await start();
+    options().emit({ type: "turn_started", turnId: "t1" });
+    options().emit({ type: "text", messageId: "m1", text: "Hi" });
+    expect(manager.attach(SESSION, 0)?.events.map((event) => event.seq)).toEqual([1]);
+    options().ended();
+    expect(manager.attach(SESSION, -1)).toMatchObject({ running: false });
+    expect(delivered.at(-1)).toEqual({ sessionId: SESSION, events: [], ended: true });
+    expect(await manager.send({ sessionId: SESSION, text: "Hi", model: null, effort: null })).toBe(false);
+    expect(manager.attach("cccccccc-0000-4000-8000-000000000001", -1)).toBeNull();
+  });
+
+  it("records answers to questions and approvals before handing them to the CLI", async () => {
+    const { start, manager, run, delivered } = setup();
+    await start();
+    await manager.respond({ sessionId: SESSION, requestId: "q1",
+      answer: { kind: "question", answers: [{ question: "Name?", answer: "minus" }] } });
+    await manager.respond({ sessionId: SESSION, requestId: "a1", answer: { kind: "approval", decision: "deny" } });
+    expect(delivered.flatMap((message) => message.events).map((event) => event.type))
+      .toEqual(["question_answered", "approval_resolved"]);
+    expect(run.respond).toHaveBeenLastCalledWith("a1", { kind: "approval", decision: "deny" });
+  });
+
+  it("closes every session's CLI", async () => {
+    const { start, manager, run } = setup();
+    await start();
+    await manager.closeAll();
+    expect(run.close).toHaveBeenCalledOnce();
+    expect(manager.attach(SESSION, -1)).toBeNull();
+  });
+
+  it("stops a CLI whose session was closed while it was starting", async () => {
+    let opened: () => void = () => {};
+    const { start, manager, run, adapter } = setup();
+    vi.mocked(adapter.start).mockImplementation(() => new Promise((resolve) => {
+      opened = () => resolve(run);
+    }));
+    const started = start();
+    await vi.waitFor(() => expect(adapter.start).toHaveBeenCalled());
+    const closed = manager.close(SESSION);
+    opened();
+    expect(await started).toEqual({ ok: false, reason: "failed" });
+    await closed;
+    expect(run.close).toHaveBeenCalledOnce();
+    expect(manager.live()).toEqual([]);
+  });
+
+  it("lists the running sessions, and ends the turn a stopped CLI left open", async () => {
+    const { start, manager, delivered, options } = setup();
+    await start();
+    expect(manager.live()).toEqual([SESSION]);
+    options().emit({ type: "turn_started", turnId: "t1" });
+    options().ended();
+    expect(manager.live()).toEqual([]);
+    expect(delivered.at(-2)?.events).toEqual([expect.objectContaining({
+      type: "turn_finished", turnId: "t1", reason: "error", error: "Claude Code stopped before the turn finished.",
+    })]);
+
+    await start({ nextSeq: 10 });
+    options().emit({ type: "turn_started", turnId: "t2" });
+    const closing = manager.close(SESSION);
+    options().ended();
+    await closing;
+    expect(delivered.at(-2)?.events).toEqual([expect.objectContaining({ turnId: "t2", reason: "interrupted" })]);
+  });
+
+  it("keeps the finished text rather than its live pieces for a page that comes back", async () => {
+    const { start, manager, options } = setup();
+    await start();
+    options().emit({ type: "text_delta", messageId: "m1", delta: "Do" });
+    options().emit({ type: "text_delta", messageId: "m2", delta: "Ne" });
+    options().emit({ type: "text", messageId: "m1", text: "Done" });
+    expect(manager.attach(SESSION, -1)?.events.map((event) => event.seq)).toEqual([1, 2]);
+  });
+
+  it("reports a branch switch and, when the CLI said nothing, the files a turn changed", async () => {
+    const git = {
+      branch: vi.fn(async () => "main"),
+      uncommitted: vi.fn(async () => [{ path: "old.md", change: "modified" as const, additions: 1, deletions: 0 }]),
+    };
+    const { start, delivered, options } = setup({ git });
+    await start();
+    git.branch.mockResolvedValue("min-42-login");
+    git.uncommitted.mockResolvedValue([
+      { path: "old.md", change: "modified", additions: 1, deletions: 0 },
+      { path: "math.js", change: "modified", additions: 3, deletions: 1 },
+    ]);
+    options().emit({ type: "turn_started", turnId: "t1" });
+    options().emit({ type: "turn_finished", turnId: "t1", reason: "done" });
+    await vi.waitFor(() => expect(delivered.flatMap((message) => message.events).at(-1)?.type).toBe("branch"));
+    const events = delivered.flatMap((message) => message.events);
+    expect(events.filter((event) => event.type === "file_changed")).toEqual([
+      expect.objectContaining({ path: "math.js", additions: 3 }),
+    ]);
+    expect(events.at(-1)).toMatchObject({ type: "branch", branch: "min-42-login" });
+  });
+
+  it("reports what a turn changed from the folder as it was before the message and after the turn (MIN-1205)", async () => {
+    let release = () => {};
+    const before = new Promise<string>((resolve) => { release = () => resolve("tree-before"); });
+    const git = {
+      branch: vi.fn(async () => "main"),
+      uncommitted: vi.fn(async (): Promise<GitFileStat[]> => []),
+      snapshot: vi.fn().mockReturnValueOnce(before).mockResolvedValueOnce("tree-after"),
+      diff: vi.fn(async (_cwd: string, _from: string, _to: string, keep: (entries: CodeDiffEntry[]) => CodeDiffEntry[]) =>
+        keep([
+          { path: "math.js", change: "modified" as const, binary: false, additions: 3, deletions: 1 },
+          { path: "logo.png", change: "added" as const, binary: true },
+        ]).map((entry) => entry.binary ? { ...entry, omitted: "binary" as const } : { ...entry, patch: "diff --git a/math.js b/math.js" })),
+    };
+    const { manager, run, start, delivered, options } = setup({ git });
+    await start();
+    const sending = manager.send({ sessionId: SESSION, text: "Fix it", model: null, effort: null });
+    // The CLI gets the message only once the folder is recorded.
+    await vi.waitFor(() => expect(git.snapshot).toHaveBeenCalledTimes(1));
+    expect(run.send).not.toHaveBeenCalled();
+    release();
+    await sending;
+    expect(run.send).toHaveBeenCalledOnce();
+
+    options().emit({ type: "turn_started", turnId: "t1" });
+    options().emit({ type: "turn_finished", turnId: "t1", reason: "done" });
+    await vi.waitFor(() => expect(delivered.flatMap((message) => message.events)
+      .filter((event) => event.type === "file_diff")).toHaveLength(2));
+    expect(git.diff).toHaveBeenCalledWith("/repo", "tree-before", "tree-after", expect.any(Function));
+    expect(delivered.flatMap((message) => message.events).filter((event) => event.type === "file_diff")).toEqual([
+      expect.objectContaining({ turnId: "t1", path: "math.js", change: "modified", additions: 3, deletions: 1,
+        patch: "diff --git a/math.js b/math.js" }),
+      expect.objectContaining({ turnId: "t1", path: "logo.png", change: "added", omitted: "binary" }),
+    ]);
+  });
+
+  it("holds the next message until the last turn's folder is recorded, so its work stays out", async () => {
+    let release = () => {};
+    const after = new Promise<string>((resolve) => { release = () => resolve("tree-2"); });
+    const git = {
+      branch: vi.fn(async () => "main"),
+      uncommitted: vi.fn(async (): Promise<GitFileStat[]> => []),
+      snapshot: vi.fn().mockResolvedValueOnce("tree-1").mockReturnValueOnce(after).mockResolvedValue("tree-3"),
+      diff: vi.fn(async () => []),
+    };
+    const { manager, run, start, options } = setup({ git });
+    await start();
+    await manager.send({ sessionId: SESSION, text: "One", model: null, effort: null });
+    options().emit({ type: "turn_started", turnId: "t1" });
+    options().emit({ type: "turn_finished", turnId: "t1", reason: "done" });
+    const second = manager.send({ sessionId: SESSION, text: "Two", model: null, effort: null });
+    for (let tick = 0; tick < 20; tick += 1) await Promise.resolve();
+    expect(run.send).toHaveBeenCalledOnce();
+    expect(git.snapshot).toHaveBeenCalledTimes(2);
+    release();
+    await second;
+    expect(run.send).toHaveBeenCalledTimes(2);
+    expect(git.snapshot).toHaveBeenCalledTimes(3);
+  });
+
+  it("keeps only the files its CLI reported when another conversation worked in the same folder", async () => {
+    const started: CodeAdapterStartOptions[] = [];
+    const adapter: CodeAgentAdapter = {
+      cli: "claude",
+      capabilities: vi.fn(async () => CAPABILITIES),
+      start: vi.fn(async (options) => {
+        started.push(options);
+        return { send: vi.fn(async () => {}), interrupt: vi.fn(async () => {}), respond: vi.fn(async () => {}),
+          close: vi.fn(async () => {}) };
+      }),
+    };
+    const kept: string[][] = [];
+    const git = {
+      branch: vi.fn(async () => "min-42"),
+      uncommitted: vi.fn(async (): Promise<GitFileStat[]> => []),
+      snapshot: vi.fn(async () => `tree-${git.snapshot.mock.calls.length}`),
+      diff: vi.fn(async (_cwd: string, _from: string, _to: string, keep: (entries: CodeDiffEntry[]) => CodeDiffEntry[]) => {
+        const own = keep([
+          { path: "a.ts", change: "modified" as const, binary: false },
+          { path: "b.ts", change: "modified" as const, binary: false },
+        ]);
+        kept.push(own.map((entry) => entry.path));
+        return [];
+      }),
+    };
+    const { manager } = setup({ adapters: { claude: adapter }, git });
+    const input = { projectId: PROJECT, cli: "claude" as const, model: null, effort: null, resumeId: null, nextSeq: 0,
+      workspace: null };
+    await manager.start({ ...input, sessionId: SESSION });
+    await manager.start({ ...input, sessionId: OTHER_SESSION });
+    const [first, second] = started;
+    first.emit({ type: "turn_started", turnId: "t1" });
+    second.emit({ type: "turn_started", turnId: "u1" });
+    first.emit({ type: "file_changed", path: "/repo/a.ts", change: "modified" });
+    first.emit({ type: "turn_finished", turnId: "t1", reason: "done" });
+    await vi.waitFor(() => expect(kept).toEqual([["a.ts"]]));
+  });
+
+  it("trusts the files the CLI reported during the turn", async () => {
+    const git = { branch: vi.fn(async () => "main"), uncommitted: vi.fn(async (): Promise<GitFileStat[]> => []) };
+    const { start, delivered, options } = setup({ git });
+    await start();
+    git.uncommitted.mockResolvedValue([{ path: "math.js", change: "modified", additions: 9, deletions: 9 }]);
+    options().emit({ type: "turn_started", turnId: "t1" });
+    options().emit({ type: "file_changed", path: "math.js", change: "modified" });
+    options().emit({ type: "turn_finished", turnId: "t1", reason: "done" });
+    await vi.waitFor(() => expect(git.uncommitted).toHaveBeenCalledTimes(2));
+    await Promise.resolve();
+    expect(delivered.flatMap((message) => message.events).filter((event) => event.type === "file_changed")).toHaveLength(1);
+  });
+
+  it("asks for the worktree the page requests, and records the branch a new conversation starts on", async () => {
+    const workspace = vi.fn(async () => "/repo/.minddy/worktrees/min-42-login");
+    const git = { branch: vi.fn(async () => "min-42-login"), uncommitted: vi.fn(async (): Promise<GitFileStat[]> => []) };
+    const { start, delivered, options } = setup({ workspace, git });
+    const request = { kind: "issue" as const, issueId: PROJECT, branch: "min-42-login" };
+    await start({ workspace: request });
+    expect(workspace).toHaveBeenCalledWith(expect.objectContaining({ sessionId: SESSION, workspace: request }));
+    expect(options().cwd).toBe("/repo/.minddy/worktrees/min-42-login");
+    expect(delivered.flatMap((message) => message.events)).toEqual([
+      expect.objectContaining({ type: "branch", branch: "min-42-login" }),
+    ]);
+  });
+
+  it("stops the CLIs in a worktree before it goes, unless one is mid-turn", async () => {
+    const { start, manager, run, options } = setup();
+    await start();
+    options().emit({ type: "turn_started", turnId: "t1" });
+    expect(await manager.release("/repo")).toBe(false);
+    expect(run.close).not.toHaveBeenCalled();
+    options().emit({ type: "turn_finished", turnId: "t1", reason: "interrupted" });
+    expect(await manager.release("/elsewhere")).toBe(true);
+    expect(run.close).not.toHaveBeenCalled();
+    expect(await manager.release("/repo")).toBe(true);
+    expect(run.close).toHaveBeenCalledOnce();
+  });
+
+  it("marks a resumed session in the thread", async () => {
+    const { start, delivered } = setup();
+    await start({ resumeId: "native-1" });
+    expect(delivered.flatMap((message) => message.events)).toEqual([expect.objectContaining({ type: "resumed", external: false })]);
+  });
+
+  it("records the branch another conversation left a resumed one's worktree on", async () => {
+    const git = { branch: vi.fn(async () => "fix-logout"), uncommitted: vi.fn(async () => []) };
+    const { start, delivered } = setup({ git });
+    await start({ resumeId: "native-1" });
+    expect(delivered.flatMap((message) => message.events).at(-1)).toMatchObject({ type: "branch", branch: "fix-logout" });
+  });
+
+  it("saves the files sent with a message, records them on it and gives the CLI their paths", async () => {
+    const saved = [{ path: "/data/files/s1/shot.png", name: "shot.png", mime: "image/png", data: new Uint8Array([1, 2, 3]) }];
+    const files = { prepare: vi.fn(async () => "/data/files/s1"), save: vi.fn(async () => saved) };
+    const { start, manager, run, delivered, options } = setup({ files });
+    await start();
+    expect(options().filesDir).toBe("/data/files/s1");
+
+    const attachment = {
+      storage_path: "chat/cccccccc-0000-4000-8000-000000000001/a1", file_name: "shot.png",
+      mime_type: "image/png", data: new Uint8Array([1, 2, 3]),
+    };
+    expect(await manager.send({ sessionId: SESSION, text: "Look", model: null, effort: null, attachments: [attachment] }))
+      .toBe(true);
+    expect(files.save).toHaveBeenCalledWith(SESSION, [attachment]);
+    expect(run.send).toHaveBeenCalledWith(expect.stringContaining("/data/files/s1/shot.png"),
+      { model: null, effort: null, permissionMode: null }, saved);
+    const [message] = delivered.flatMap((delivery) => delivery.events);
+    // The conversation names the stored file, never the copy on this computer or its bytes.
+    expect(message).toMatchObject({ type: "user_message", text: "Look", attachments: [{
+      storage_path: attachment.storage_path, file_name: "shot.png", mime_type: "image/png", size_bytes: 3,
+    }] });
+    expect(JSON.stringify(message)).not.toContain("/data/files");
+  });
+
+  it("refuses files it cannot save", async () => {
+    const attachments = [{ storage_path: "chat/cccccccc-0000-4000-8000-000000000001/a1", file_name: "a.txt",
+      mime_type: "text/plain", data: new Uint8Array([1]) }];
+    const without = setup();
+    await without.start();
+    expect(await without.manager.send({ sessionId: SESSION, text: "", model: null, effort: null, attachments }))
+      .toBe(false);
+    const failing = setup({ files: { prepare: async () => "/data", save: async () => { throw new Error("disk full"); } } });
+    await failing.start();
+    expect(await failing.manager.send({ sessionId: SESSION, text: "", model: null, effort: null, attachments }))
+      .toBe(false);
+    expect(failing.run.send).not.toHaveBeenCalled();
+    expect(failing.delivered.flatMap((delivery) => delivery.events)).toEqual([]);
+  });
+
+  it("previews the images a call read inside the worktree, and keeps the events in order", async () => {
+    let finish: (value: { preview: string; width: number; height: number }) => void = () => {};
+    const preview = vi.fn((source: { dataUrl: string } | { path: string }) =>
+      "path" in source
+        ? new Promise<{ preview: string; width: number; height: number }>((resolve) => { finish = resolve; })
+        : Promise.resolve({ preview: "data:image/png;base64,AAAA", width: 2, height: 2 }));
+    const { start, delivered, options } = setup({ preview });
+    await start();
+    options().emit({ type: "tool_started", toolId: "r1", name: "Read", tool: { kind: "read", path: "/repo/docs/shot.png" } });
+    options().emit({ type: "tool_finished", toolId: "r1", ok: true });
+    options().emit({ type: "text", messageId: "m1", text: "Seen." });
+    // The text waits behind the call whose preview is not ready yet.
+    expect(delivered.flatMap((delivery) => delivery.events).map((event) => event.type)).toEqual(["tool_started"]);
+
+    await vi.waitFor(() => expect(preview).toHaveBeenCalled());
+    finish({ preview: "data:image/jpeg;base64,BBBB", width: 1600, height: 900 });
+    await vi.waitFor(() => expect(delivered.flatMap((delivery) => delivery.events)).toHaveLength(3));
+    const events = delivered.flatMap((delivery) => delivery.events);
+    expect(events.map((event) => [event.seq, event.type])).toEqual([[0, "tool_started"], [1, "tool_finished"], [2, "text"]]);
+    expect(events[1]).toMatchObject({ images: [{ name: "docs/shot.png", preview: "data:image/jpeg;base64,BBBB",
+      width: 1600, height: 900 }] });
+    expect(preview).toHaveBeenCalledWith({ path: "/repo/docs/shot.png" });
+  });
+
+  it("never reads an image outside the worktree, and names a returned one without its folder", async () => {
+    const preview = vi.fn(async () => ({ preview: "data:image/png;base64,AAAA" }));
+    const { start, delivered, options } = setup({ preview });
+    await start();
+    options().emit({ type: "text", messageId: "m1", text: "![key](/etc/secret.png) and ![shot](docs/shot.png)" });
+    options().emit({ type: "tool_finished", toolId: "t1", ok: true,
+      foundImages: [{ name: "/Users/someone/Desktop/photo.png", dataUrl: "data:image/png;base64,AAAA" }] });
+    await vi.waitFor(() => expect(delivered.flatMap((delivery) => delivery.events)).toHaveLength(2));
+    const [text, tool] = delivered.flatMap((delivery) => delivery.events);
+    expect(preview).not.toHaveBeenCalledWith({ path: "/etc/secret.png" });
+    expect(text).toMatchObject({ images: [{ name: "docs/shot.png", src: "docs/shot.png" }] });
+    expect(tool).toMatchObject({ images: [{ name: "photo.png" }] });
+    expect(tool).not.toHaveProperty("foundImages");
+  });
+
+  it("previews an image outside the worktree once the agent read it or the person named it", async () => {
+    const preview = vi.fn(async () => ({ preview: "data:image/png;base64,AAAA" }));
+    const { start, delivered, options, manager } = setup({ preview });
+    await start();
+    await manager.send({ sessionId: SESSION, text: "Attach /shots/named.png please.", model: null, effort: null });
+    options().emit({ type: "tool_started", toolId: "r1", name: "Read", tool: { kind: "read", path: "/shots/read.png" } });
+    options().emit({ type: "tool_finished", toolId: "r1", ok: true });
+    options().emit({ type: "text", messageId: "m1",
+      text: "![a](/shots/read.png) ![b](/shots/named.png) ![c](/shots/other.png)" });
+    await vi.waitFor(() => expect(delivered.flatMap((delivery) => delivery.events)
+      .some((event) => event.type === "text")).toBe(true));
+    const text = delivered.flatMap((delivery) => delivery.events).find((event) => event.type === "text");
+    // Under its file name alone: the chat never shows a path outside the worktree.
+    expect(text).toMatchObject({ images: [
+      { name: "read.png", src: "/shots/read.png" },
+      { name: "named.png", src: "/shots/named.png" },
+    ] });
+    expect(preview).not.toHaveBeenCalledWith({ path: "/shots/other.png" });
+  });
+
+  it("keeps only the fast mode of a model that offers it", async () => {
+    const fastCapabilities = { ...CAPABILITIES, models: [{ id: "opus", label: "Opus", efforts: [], fast: true },
+      { id: "haiku", label: "Haiku", efforts: [] }] };
+    const h = setup();
+    vi.mocked(h.adapter.capabilities).mockResolvedValue(fastCapabilities);
+    await h.start({ model: "opus", fast: true });
+    expect(h.options().fast).toBe(true);
+    await h.manager.send({ sessionId: SESSION, text: "go", model: "haiku", effort: null, fast: true, permissionMode: null,
+      attachments: [] });
+    expect((h.run.send.mock.calls.at(-1) as unknown[] | undefined)?.[1]).toMatchObject({ model: "haiku", fast: false });
+  });
+
+  it("reads a plan's usage once for a while, and again once a turn has used some", async () => {
+    const usage = vi.fn(async () => ({ cli: "claude" as const, windows: [] }));
+    const h = setup();
+    h.adapter.usage = usage;
+    await h.manager.usage("claude");
+    await h.manager.usage("claude");
+    expect(usage).toHaveBeenCalledTimes(1);
+    expect(await setup().manager.usage("codex")).toBeNull();
+
+    await h.start();
+    h.options().emit({ type: "turn_started", turnId: "t1" });
+    h.options().emit({ type: "turn_finished", turnId: "t1", reason: "done" });
+    await h.manager.usage("claude");
+    expect(usage).toHaveBeenCalledTimes(2);
+  });
+});

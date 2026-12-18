@@ -32,6 +32,12 @@ it("refreshes application tabs on account broadcasts and reconnect", () => {
   expect(USER_SCOPE_KEYS).toContainEqual(["app-tabs"]);
 });
 
+it("reads the machines again when one comes online or leaves, and the commands' inbox when one arrives (MIN-1200)", () => {
+  expect(keysForUserEvent(change("code_devices"))).toEqual([{ key: ["code-devices"], refetch: "active" }]);
+  expect(keysForUserEvent(change("code_session_commands"))).toEqual([{ key: ["code-commands"], refetch: "active" }]);
+  expect(USER_SCOPE_KEYS).toEqual(expect.arrayContaining([["code-devices"], ["code-commands"]]));
+});
+
 it("narrows a load's first catch-up to what one user table feeds (MIN-910)", () => {
   // The page's own tab writes must not re-read the board and every account list.
   expect(userCatchUpKeysForTable("app_tabs")).toEqual([["app-tabs"]]);
@@ -390,6 +396,39 @@ function projectBroadcastTables(): string[] {
 // Tables still broadcast by their database trigger whose readers were removed
 // with the code agent (MIN-721); nothing on the client listens to them.
 const RETIRED_BROADCAST_TABLES = new Set(["agent_runs", "agent_chains"]);
+
+describe("a code agent session's change (MIN-1132)", () => {
+  const before = {
+    id: "77777777-7777-4777-8777-777777777777", issue_id: null, pull_request_id: null, status: "running",
+    model: "opus", effort: "high", updated_at: "2026-12-17T10:00:00Z", heartbeat_at: "2026-12-17T10:00:00Z",
+    archived_at: null,
+  };
+  const keys = (record: Record<string, unknown>, operation: "INSERT" | "UPDATE" = "UPDATE") =>
+    keysForProjectEvent(change("code_sessions", {
+      operation, record: { ...before, project_id: PROJECT, ...record }, old_record: operation === "UPDATE" ? before : null,
+    }), PROJECT).map(({ key }) => key);
+  const conversation = ["code-session", before.id];
+
+  it("refreshes only the open conversation when its owner saves new events", () => {
+    expect(keys({ updated_at: "2026-12-17T10:00:05Z" })).toEqual([conversation]);
+  });
+
+  it("refreshes the lists and the boards when it starts, stops or changes settings", () => {
+    expect(keys({}, "INSERT")).toEqual([conversation, ["code-sessions"]]);
+    expect(keys({ status: "idle" })).toEqual([conversation, ["code-sessions"]]);
+    expect(keys({ effort: "low" })).toEqual([conversation, ["code-sessions"]]);
+  });
+
+  it("refreshes them when the agent is heard from again after a silence", () => {
+    expect(keys({ heartbeat_at: "2026-12-17T10:01:00Z" })).toEqual([conversation]);
+    expect(keys({ heartbeat_at: "2026-12-17T10:40:00Z" })).toEqual([conversation, ["code-sessions"]]);
+  });
+
+  it("refreshes them when its title changes (MIN-1197)", () => {
+    expect(keys({ updated_at: "2026-12-17T10:00:05Z", title_changed: true })).toEqual([conversation, ["code-sessions"]]);
+    expect(keys({ updated_at: "2026-12-17T10:00:05Z", title_changed: false })).toEqual([conversation]);
+  });
+});
 
 describe("every table broadcast on project:{id} has an answer", () => {
   const tables = projectBroadcastTables().filter((table) => !RETIRED_BROADCAST_TABLES.has(table));

@@ -5,6 +5,7 @@ import { ChevronDown } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Button } from "./button"
+import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -57,6 +58,8 @@ export interface SplitButtonProps
   actionClassName?: string
   /** className for the chevron trigger button. */
   triggerClassName?: string
+  /** Tooltip of the primary action alone, above it. */
+  actionTooltip?: React.ReactNode
 }
 
 /**
@@ -80,6 +83,7 @@ export function SplitButton({
   className,
   actionClassName,
   triggerClassName,
+  actionTooltip,
   disabled,
   menuDisabled = disabled,
   children,
@@ -90,23 +94,32 @@ export function SplitButton({
       ? variant
       : "default"
 
+  const action = (
+    <Button
+      variant={resolvedVariant}
+      size={size}
+      disabled={disabled}
+      className={cn(
+        actionClassName,
+        "rounded-none rounded-l-full rounded-r-none"
+      )}
+      {...actionProps}
+    >
+      {children}
+    </Button>
+  )
+
   return (
     <div
       data-slot="split-button"
       className={cn("inline-flex gap-px rounded-full", className)}
     >
-      <Button
-        variant={resolvedVariant}
-        size={size}
-        disabled={disabled}
-        className={cn(
-          actionClassName,
-          "rounded-none rounded-l-full rounded-r-none"
-        )}
-        {...actionProps}
-      >
-        {children}
-      </Button>
+      {actionTooltip ? (
+        <Tooltip>
+          <TooltipTrigger asChild>{action}</TooltipTrigger>
+          <TooltipContent side="top">{actionTooltip}</TooltipContent>
+        </Tooltip>
+      ) : action}
       <DropdownMenu open={menuOpen} onOpenChange={onMenuOpenChange}>
         <DropdownMenuTrigger asChild>
           <Button

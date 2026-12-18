@@ -1,0 +1,116 @@
+import { copyFile, mkdtemp, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+
+import { parseNumstat, parseUntracked, type GitFileStat } from "@/lib/code-agent/git-changes";
+import { CODE_DIFF_PATCH_MAX_CHARS, diffEntries, patchOmission, type CodeDiffEntry } from "@/lib/code-agent/turn-diff";
+import { runTool } from "../local-toolchain";
+
+/**
+ * The working folder's git state at the end of a turn (MIN-1132): its
+ * current branch, which the CLI may have changed, and its uncommitted files,
+ * the fallback when the CLI reported no file change.
+ */
+
+const GIT_TIMEOUT_MS = 10_000;
+
+/** Time a worktree's git command gets; a fetch over a slow network is the longest. */
+const WORKTREE_GIT_TIMEOUT_MS = 120_000;
+
+/** Runs one git command for the worktrees, without a shell. */
+export async function runGit(args: string[], cwd: string): Promise<{ ok: boolean; stdout: string; output: string }> {
+  const result = await runTool(["git", ...args], { cwd, timeoutMs: WORKTREE_GIT_TIMEOUT_MS });
+  return { ok: result.ok, stdout: result.stdout, output: result.output };
+}
+
+export async function currentBranch(cwd: string): Promise<string | null> {
+  const result = await runTool(["git", "rev-parse", "--abbrev-ref", "HEAD"], { cwd, timeoutMs: GIT_TIMEOUT_MS });
+  const branch = result.ok ? result.stdout.trim() : "";
+  // A detached HEAD has no branch to follow.
+  return branch && branch !== "HEAD" ? branch : null;
+}
+
+export async function uncommittedFiles(cwd: string): Promise<GitFileStat[]> {
+  // Git otherwise prints an accented path in quotes, with octal escapes.
+  const git = ["git", "-c", "core.quotepath=false"];
+  const [diff, untracked] = await Promise.all([
+    runTool([...git, "diff", "--numstat", "HEAD"], { cwd, timeoutMs: GIT_TIMEOUT_MS }),
+    runTool([...git, "ls-files", "--others", "--exclude-standard"], { cwd, timeoutMs: GIT_TIMEOUT_MS }),
+  ]);
+  return [
+    ...(diff.ok ? parseNumstat(diff.stdout) : []),
+    ...(untracked.ok ? parseUntracked(untracked.stdout) : []),
+  ];
+}
+
+/** Time a snapshot gets: past it, the turn shows the files the CLI reported, without their diff. */
+const SNAPSHOT_TIMEOUT_MS = 30_000;
+
+/**
+ * The working folder as a git tree (MIN-1205): what `git add -A` would stage,
+ * written into a temporary copy of the index so the person's own staging is
+ * left as it is. Ignored files stay out. Null when git cannot read the folder.
+ */
+export async function snapshotTree(cwd: string): Promise<string | null> {
+  const git = (args: string[], env?: Record<string, string>) =>
+    runTool(["git", ...args], { cwd, timeoutMs: SNAPSHOT_TIMEOUT_MS, ...(env ? { env } : {}) });
+  const located = await git(["rev-parse", "--git-path", "index"]);
+  if (!located.ok) return null;
+  const folder = await mkdtemp(path.join(os.tmpdir(), "minddy-snapshot-"));
+  try {
+    const index = path.join(folder, "index");
+    // A repository without an index yet starts from an empty one.
+    await copyFile(path.resolve(cwd, located.stdout.trim()), index).catch(() => {});
+    const env = { GIT_INDEX_FILE: index };
+    if (!(await git(["add", "--all", "--", "."], env)).ok) return null;
+    const tree = await git(["write-tree"], env);
+    const id = tree.ok ? tree.stdout.trim() : "";
+    return /^[0-9a-f]{40,64}$/.test(id) ? id : null;
+  } finally {
+    await rm(folder, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
+export interface CodeTreeDiffFile extends CodeDiffEntry {
+  patch?: string;
+  omitted?: "binary" | "too_large";
+}
+
+/**
+ * The files that differ between two trees of the working folder, paths
+ * relative to it, with each file's patch when it is text and not too long.
+ */
+export async function treeDiff(cwd: string, from: string, to: string,
+  keep: (entries: CodeDiffEntry[]) => CodeDiffEntry[] = (entries) => entries): Promise<CodeTreeDiffFile[]> {
+  const base = ["git", "-c", "core.quotepath=false", "diff", "--no-renames", "--no-ext-diff", "--no-textconv",
+    "--relative"];
+  const run = (args: string[]) => runTool([...base, ...args], { cwd, timeoutMs: SNAPSHOT_TIMEOUT_MS });
+  const [names, counts] = await Promise.all([
+    run(["--name-status", "-z", from, to]),
+    run(["--numstat", "-z", from, to]),
+  ]);
+  if (!names.ok || !counts.ok) return [];
+  const files: CodeTreeDiffFile[] = [];
+  let saved = 0;
+  for (const entry of keep(diffEntries(names.stdout, counts.stdout))) {
+    const omitted = patchOmission(entry, saved);
+    if (omitted) {
+      files.push({ ...entry, omitted });
+      continue;
+    }
+    const patch = await run(["--no-color", "--unified=3", from, to, "--", `:(literal)${entry.path}`]);
+    const text = patch.ok ? patch.stdout.replace(/\n+$/, "") : "";
+    // git could not read it this time: the file keeps its counts, with nothing to unfold.
+    if (!text) {
+      files.push(entry);
+      continue;
+    }
+    if (text.length > CODE_DIFF_PATCH_MAX_CHARS) {
+      files.push({ ...entry, omitted: "too_large" });
+      continue;
+    }
+    saved += text.length;
+    files.push({ ...entry, patch: text });
+  }
+  return files;
+}

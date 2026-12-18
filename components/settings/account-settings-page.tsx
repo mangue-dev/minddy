@@ -2,7 +2,7 @@
 
 import { useAiRoleAvailable } from "@/lib/use-ai-availability";
 import { useTranslations } from "next-intl";
-import { AiAutoRotateIcon as CycleIcon, GitBranchIcon as GitBranch, InboxIcon as Inbox, LockIcon, PlugIcon as Plug, ShieldCheckIcon as ShieldCheck, SparklesIcon as Sparkles, SlidersHorizontalIcon as SlidersHorizontal, TicketIcon as Ticket, UserIcon as User, ViewOffIcon } from "@hugeicons/core-free-icons";
+import { AiAutoRotateIcon as CycleIcon, GitBranchIcon as GitBranch, InboxIcon as Inbox, CodeSimpleIcon as Code2, LockIcon, PlugIcon as Plug, ShieldCheckIcon as ShieldCheck, SparklesIcon as Sparkles, SlidersHorizontalIcon as SlidersHorizontal, TicketIcon as Ticket, UserIcon as User, ViewOffIcon } from "@hugeicons/core-free-icons";
 import { SMART_FILL_ICON } from "@/components/feature-icons";
 import { NumoFace } from "@/components/numo-face";
 import { useAuth } from "@/lib/auth-context";
@@ -12,6 +12,8 @@ import { SettingsShell, type SettingsTab } from "@/components/settings-shell";
 import { AccountProfileSection } from "@/components/settings/account-profile-section";
 import { AccountSecuritySection } from "@/components/settings/account-security-section";
 import { AccountDesktopSection } from "@/components/settings/account-desktop-section";
+import { AccountCodeAgentsSection } from "@/components/settings/account-code-agents-section";
+import { AccountCodeWorktreesSection } from "@/components/settings/account-code-worktrees-section";
 import { AccountMobileSection } from "@/components/settings/account-mobile-section";
 import { AccountPreferencesSection } from "@/components/settings/account-preferences-section";
 import { AccountCyclesSection } from "@/components/settings/account-cycles-section";
@@ -40,6 +42,7 @@ import {
   type AccountSettingsTab,
 } from "@/lib/settings-sections";
 import { useAssistantContext } from "@/lib/assistant-panel-context";
+import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
 
 export default function AccountSettingsPage({ browse }: { browse?: SidebarBrowseTarget } = {}) {
   const t = useTranslations("Account");
@@ -54,6 +57,8 @@ export default function AccountSettingsPage({ browse }: { browse?: SidebarBrowse
   const recommendsTwoFactor = !useSecondFactorWaived() && mfa !== null && !mfa.enabled;
   // Without AI (MIN-851) the tabs of AI features are left out.
   const hasAi = useAiRoleAvailable("llm");
+  // The code agent runs in the desktop app only (MIN-1132).
+  const codeAgentAvailable = useCodeBridge() !== null;
 
   // The sections read the account; hold off until it resolves.
   if (!user) return null;
@@ -145,6 +150,19 @@ export default function AccountSettingsPage({ browse }: { browse?: SidebarBrowse
         </>
       ),
     },
+    // Coding agents, in the desktop app: the CLIs that run here and the
+    // worktrees they work in (MIN-1132).
+    {
+      value: "code",
+      label: t("codeTab"),
+      icon: Code2,
+      content: (
+        <>
+          <AccountCodeAgentsSection />
+          <AccountCodeWorktreesSection />
+        </>
+      ),
+    },
     // The AI providers, and the provider of every usage: Numo, automations,
     // voice and feedback.
     {
@@ -190,7 +208,8 @@ export default function AccountSettingsPage({ browse }: { browse?: SidebarBrowse
       ),
     },
   ];
-  const tabs = allTabs.filter((tab) => isSettingsTabShown(tab.value, hasAi));
+  // The Code tab holds the desktop app's CLIs and worktrees alone (MIN-1206).
+  const tabs = allTabs.filter((tab) => isSettingsTabShown(tab.value, hasAi) && (tab.value !== "code" || codeAgentAvailable));
 
   return (
     <SettingsShell

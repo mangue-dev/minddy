@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { SettingsGroup, SettingsRow } from "@/components/settings/settings-ui";
 import { HelpHint } from "@/components/settings/help-hint";
 import { ByokModelCombobox } from "@/components/admin/byok-model-combobox";
-import { REASONING_LABEL_KEYS } from "@/components/settings/llm-model-picker";
+import { REASONING_LABEL_KEYS } from "@/lib/reasoning-labels";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { conversationReasoningLevels } from "@/lib/conversation-settings";
 import { catalogModelReasoning } from "@/lib/model-reasoning-rules";

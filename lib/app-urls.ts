@@ -219,6 +219,22 @@ export function pullRequestHref(pullRequestId: string): string {
 }
 
 /**
+ * A code agent conversation (MIN-1132), shown in the assistant's Code mode.
+ * One started from an issue goes through the issue's panel, which opens it in
+ * the assistant: `/projects/min-3f2a9c81?issue=MIN-42&session=8b1e04aa`. Any
+ * other opens from home: `/home?session=8b1e04aa`.
+ */
+export function codeSessionHref(
+  sessionId: string,
+  issue?: { project: ProjectRefSource | string; issue: IssueRefSource } | null,
+): string {
+  const session = recordRef(sessionId);
+  if (!issue) return withQuery("/home", { session });
+  const key = typeof issue.project === "string" ? null : issue.project.key;
+  return projectHref(issue.project, undefined, { issue: issueRef({ key, ...issue.issue }), session });
+}
+
+/**
  * The issue a `?issue=` value designates: an identifier such as `MIN-42`
  * (matched on the number, the key being the project's), a short code or a
  * full UUID.

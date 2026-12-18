@@ -3,6 +3,7 @@
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 
 import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from "@/components/ui/responsive-popover";
+import { useMenuScrollFade } from "@/components/ui/menu-scroll-fade";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon, Cancel01Icon, Clock01Icon, CollapseIcon, ExpandIcon } from "@hugeicons/core-free-icons";
 import { usePathname } from "next/navigation";
@@ -22,13 +23,24 @@ import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { NumoIcon } from "@/components/numo-icon";
 import { useTypeaheadTarget } from "@/lib/keyboard/typeahead";
+import { switchAssistantMode } from "@/lib/assistant-mode-transition";
+import { ShellComposerSlotContext, useShellComposers } from "./shell-composer-slot";
 import { SecondarySidebar } from "@/components/secondary-sidebar";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Conversation,
   ConversationContent,
   ConversationScrollButton,
 } from "@/components/ai-elements/conversation";
-import { useAssistantChatContext } from "@/lib/assistant-chat-context";
+import {
+  useAssistantBusy,
+  useAssistantChatContext,
+  useAssistantUnreadAwaitsAnswer,
+  useAssistantUnreadResponseConversationId,
+} from "@/lib/assistant-chat-context";
+import { useCodeActivitySignals } from "@/lib/code-agent/code-activity";
+import { AgentBeam } from "@/components/agent-beam";
+import { LauncherUnreadDot } from "@/components/assistant/numo-launcher-icon";
 import { useOptionalAssistantPanelActions } from "@/lib/assistant-panel-context";
 import {
   type ChatInputContextAttachments,
@@ -141,6 +153,12 @@ export interface AssistantShellProps {
   /** False while the panel closes or prepares another conversation. */
   visible?: boolean;
   /**
+   * The shell is on screen, whichever mode it shows: what is typed in it
+   * goes to the composer shown, Numo's or a code conversation's. Defaults
+   * to `visible`, which the panel turns off in Code mode.
+   */
+  onScreen?: boolean;
+  /**
    * A page that holds the shell as its main view (Home, MIN-930) gives it
    * its own controls: no history, expand, new-conversation or close header.
    */
@@ -196,6 +214,35 @@ export interface AssistantShellProps {
   composerPlaceholder?: string;
   /** `false`: the empty composer does not take the focus on mount. */
   autoFocusComposer?: boolean;
+  /** The code agent's conversations beside Numo's, in the panel (MIN-1132). */
+  code?: AssistantCodeMode | null;
+}
+
+/**
+ * The panel's Code mode. While it is active the header's history and
+ * new-conversation buttons act on the code agent's conversations, and `pane`
+ * takes the place of Numo's; the composer's draft waits in its provider.
+ */
+export interface AssistantCodeHistoryList {
+  close: () => void;
+  query: string;
+  onVisibleCountChange: (count: number) => void;
+}
+
+export interface AssistantCodeMode {
+  active: boolean;
+  /** Null when only Code is available: the account has no AI for Numo. */
+  onActiveChange: ((active: boolean) => void) | null;
+  /**
+   * The code conversations, in the header's conversations popover, under its
+   * filter field: `close` closes it once one is opened, `query` is what the
+   * field holds, and the list reports how many conversations it shows. Null
+   * when this viewer has none to list.
+   */
+  history: ((list: AssistantCodeHistoryList) => ReactNode) | null;
+  /** Null where no conversation can start: outside the desktop app. */
+  onNew: (() => void) | null;
+  pane: ReactNode;
 }
 
 export const AssistantShell = forwardRef<
@@ -212,6 +259,7 @@ export const AssistantShell = forwardRef<
     pageContext = null,
     embeddedConversationId = null,
     visible = true,
+    onScreen = visible,
     hideHeader = false,
     startFresh = false,
     intro = null,
@@ -226,6 +274,7 @@ export const AssistantShell = forwardRef<
     afterComposer = null,
     composerPlaceholder,
     autoFocusComposer = true,
+    code = null,
   },
   ref
 ) {
@@ -243,6 +292,7 @@ export const AssistantShell = forwardRef<
   const tc = useTranslations("Common");
   const tToolCall = useTranslations("ToolCall");
   const tSeed = useTranslations("Seed");
+  const codeActive = code?.active === true;
   const aiAvailability = useAiSurfaceAvailability("assistant");
 
   // The controller and composer state live above both projections. Unmounting
@@ -284,21 +334,33 @@ export const AssistantShell = forwardRef<
   ) : null;
   const chatInputRef = useRef<ChatInputHandle>(null);
   const shellRootRef = useRef<HTMLDivElement>(null);
-  // A burst typed in the shell goes to its composer, a single key stays a
-  // shortcut (lib/keyboard/typeahead.ts). The expanded panel owns the screen;
-  // the compact panel and an embedded conversation only take keys pressed
-  // while the focus is inside them.
-  useTypeaheadTarget(visible ? {
+  // Numo's composer, or the code conversation's the pane registers (shell-composer-slot.tsx).
+  const { register: registerCodeComposer, shown: shownComposer } = useShellComposers(chatInputRef, codeActive);
+  // A burst typed in the shell goes to the composer it shows, Numo's or a
+  // code conversation's; a single key stays a shortcut
+  // (lib/keyboard/typeahead.ts). The expanded panel owns the screen; the
+  // compact panel and an embedded conversation only take keys pressed while
+  // the focus is inside them. With no composer shown (a code conversation
+  // read by another member, a question waiting), keys stay shortcuts.
+  useTypeaheadTarget(onScreen && (visible || codeActive) ? {
     accepts: (target) =>
-      (isExpanded && !embeddedConversationId) ||
-      (target instanceof Node && !!shellRootRef.current?.contains(target)),
-    type: (text) => chatInputRef.current?.append(text),
+      shownComposer() !== null && (
+        (isExpanded && !embeddedConversationId) ||
+        (target instanceof Node && !!shellRootRef.current?.contains(target))
+      ),
+    type: (text) => shownComposer()?.append(text),
   } : null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyQuery, setHistoryQuery] = useState("");
   const [visibleConversationCount, setVisibleConversationCount] = useState(0);
+  // Code mode filters its own list: a query typed for one never hides the other's.
+  const [codeHistoryQuery, setCodeHistoryQuery] = useState("");
+  const [visibleCodeCount, setVisibleCodeCount] = useState(0);
+  // The popover's list fades at an edge that hides conversations, with a chevron
+  // there. Not on a phone: the list is a sheet there, with its own edge fade.
+  const historyFade = useMenuScrollFade<HTMLDivElement>();
 
   useEffect(() => {
     if (embeddedConversationId) {
@@ -826,6 +888,7 @@ export const AssistantShell = forwardRef<
                 size="icon-sm"
                 aria-label={t("conversations")}
                 data-mobile-sheet-lead
+                disabled={codeActive && !code.history}
               >
                 <HugeiconsIcon icon={Clock01Icon} className="h-4 w-4" />
               </Button>
@@ -841,26 +904,45 @@ export const AssistantShell = forwardRef<
           align="start"
           sideOffset={6}
           container={historyContainer}
-          className="flex max-h-[360px] w-72 flex-col gap-0 overflow-hidden p-0"
+          className={cn("flex max-h-[360px] flex-col gap-0 overflow-hidden p-0", codeActive ? "w-80" : "w-72")}
         >
           <div data-sheet-search className="flex h-11 shrink-0 items-center border-b border-border px-3">
-            <SidebarFilterField {...sidebarFilter} />
-          </div>
-          <div className="scrollbar-quiet min-h-0 flex-1 overflow-y-auto p-1.5 app-mobile:p-0">
-            <ConversationList
-              activeConversationId={state.conversationId}
-              onSelect={(id, convProjectId) => {
-                handleSelectConversation(id, convProjectId);
-                setHistoryOpen(false);
-              }}
-              onNew={() => {
-                handleNewConversation();
-                setHistoryOpen(false);
-              }}
-              refreshKey={refreshKey}
-              query={historyQuery}
-              onVisibleCountChange={setVisibleConversationCount}
+            <SidebarFilterField
+              {...(codeActive ? {
+                ...sidebarFilter,
+                value: codeHistoryQuery,
+                onChange: setCodeHistoryQuery,
+                placeholder: t("filterConversations", { count: visibleCodeCount }),
+              } : sidebarFilter)}
             />
+          </div>
+          <div
+            ref={historyFade.ref}
+            onScroll={historyFade.onScroll}
+            className="scrollbar-quiet min-h-0 flex-1 overflow-y-auto p-1.5 app-mobile:p-0"
+          >
+            {!mobile && historyFade.start}
+            {codeActive ? code.history?.({
+              close: () => setHistoryOpen(false),
+              query: codeHistoryQuery,
+              onVisibleCountChange: setVisibleCodeCount,
+            }) : (
+              <ConversationList
+                activeConversationId={state.conversationId}
+                onSelect={(id, convProjectId) => {
+                  handleSelectConversation(id, convProjectId);
+                  setHistoryOpen(false);
+                }}
+                onNew={() => {
+                  handleNewConversation();
+                  setHistoryOpen(false);
+                }}
+                refreshKey={refreshKey}
+                query={historyQuery}
+                onVisibleCountChange={setVisibleConversationCount}
+              />
+            )}
+            {!mobile && historyFade.end}
           </div>
         </ResponsivePopoverContent>
       </ResponsivePopover>
@@ -895,14 +977,19 @@ export const AssistantShell = forwardRef<
       {/* No project name here: the current project is a context like a
  other, it is displayed (and turned off) as a pill in the composer. */}
 
+      {code?.onActiveChange ? (
+        <AssistantModeTabs codeActive={codeActive} onCodeActiveChange={code.onActiveChange} className="mx-auto min-w-0" />
+      ) : null}
+
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
             variant="ghost"
             size="icon-sm"
-            className="ml-auto"
+            className={code?.onActiveChange ? undefined : "ml-auto"}
             aria-label={t("newConversation")}
-            onClick={handleNewConversation}
+            disabled={codeActive && !code.onNew}
+            onClick={() => (codeActive ? code.onNew?.() : handleNewConversation())}
           >
             <HugeiconsIcon icon={Add01Icon} className="h-4 w-4" />
           </Button>
@@ -935,7 +1022,7 @@ export const AssistantShell = forwardRef<
 
   // As in the page editor, the body is built first and wrapped in its
   // providers afterwards, rather than reindenting two hundred lines of JSX.
-  const unavailable = !aiAvailability.loading && !aiAvailability.available;
+  const unavailable = !codeActive && !aiAvailability.loading && !aiAvailability.available;
   const embeddedConversationFailed = Boolean(
     embeddedConversationId &&
       state.conversationId !== embeddedConversationId &&
@@ -976,7 +1063,7 @@ export const AssistantShell = forwardRef<
       </Button>
     </div>
   ) : (
-    <div ref={shellRootRef} className="flex h-full overflow-hidden">
+    <div ref={shellRootRef} className="flex h-full overflow-hidden" data-assistant-mode-scope="">
       {/* Permanent sidebar — only outside compact mode. */}
       {!compact && (
         <SecondarySidebar
@@ -1040,7 +1127,9 @@ export const AssistantShell = forwardRef<
           </div>
         )}
 
-        {embeddedConversationFailed ? (
+        {codeActive ? (
+          <ShellComposerSlotContext.Provider value={registerCodeComposer}>{code.pane}</ShellComposerSlotContext.Provider>
+        ) : embeddedConversationFailed ? (
           <div className="flex flex-1 items-center justify-center px-4">
             <div
               className="max-w-lg rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2 text-xs text-destructive"
@@ -1394,4 +1483,73 @@ export const AssistantShell = forwardRef<
 function isTextEntry(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return target.isContentEditable || target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement;
+}
+
+/**
+ * The assistant's Chat and Code tabs (MIN-1132), in its header and in Home's.
+ * The mode not shown signals its own conversations there.
+ */
+export function AssistantModeTabs({ codeActive, onCodeActiveChange, className }: {
+  codeActive: boolean;
+  onCodeActiveChange: (active: boolean) => void;
+  className?: string;
+}) {
+  const tCode = useTranslations("CodeAgent");
+  const chatBusy = useAssistantBusy();
+  const chatUnreadId = useAssistantUnreadResponseConversationId();
+  const chatAwaitsAnswer = useAssistantUnreadAwaitsAnswer();
+  const codeSignals = useCodeActivitySignals();
+  const tabsRef = useRef<HTMLDivElement>(null);
+  return (
+    <Tabs
+      ref={tabsRef}
+      value={codeActive ? "code" : "chat"}
+      // The composer moves to where the other mode holds it (lib/assistant-mode-transition.ts).
+      onValueChange={(mode) => switchAssistantMode(tabsRef.current, mode, () => onCodeActiveChange(mode === "code"))}
+      className={className}
+    >
+      <TabsList variant="line" aria-label={tCode("modeLabel")}>
+        {/* The other mode's conversations signal there: the beam while one
+            works, a dot once one ended unseen. */}
+        <ModeTab value="chat" label={tCode("modeChat")} watched={!codeActive}
+          busy={chatBusy} unread={!!chatUnreadId} question={chatAwaitsAnswer} />
+        <ModeTab value="code" label={tCode("tab")} watched={codeActive}
+          busy={codeSignals.busy} unread={!!codeSignals.unreadSessionId} question={codeSignals.awaitsAnswer} />
+      </TabsList>
+    </Tabs>
+  );
+}
+
+/**
+ * A Chat or Code tab of the assistant's header (MIN-1132). On the tab not
+ * shown, the beam says one of its conversations works, then a dot that one
+ * ended unseen, orange when it waits on the person.
+ */
+function ModeTab({ value, label, watched, busy, unread, question }: {
+  value: "chat" | "code";
+  label: string;
+  /** This mode is the one on screen. */
+  watched: boolean;
+  busy: boolean;
+  unread: boolean;
+  question: boolean;
+}) {
+  const t = useTranslations("Assistant");
+  const beam = busy && !watched;
+  const dot = unread && !beam && !watched;
+  // The beam runs around the label, inside the tab: a box around the tab
+  // itself would take its width and the measure of the active tab's line.
+  return (
+    <TabsTrigger value={value} className="px-2">
+      <AgentBeam active={beam} size="sm" keepMounted className="flex items-center gap-1.5 rounded-md px-2 py-1">
+        {label}
+        {dot ? (
+          <>
+            <LauncherUnreadDot question={question} className="static size-1.5 ring-0" />
+            <span className="sr-only">{t(question ? "unreadQuestion" : "unreadConversation")}</span>
+          </>
+        ) : null}
+      </AgentBeam>
+    </TabsTrigger>
+  );
 }

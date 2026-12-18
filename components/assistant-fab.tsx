@@ -2,19 +2,18 @@
 
 import { useTranslations } from "next-intl";
 import { AnimatePresence, motion } from "framer-motion";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { CodeSimpleIcon } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
 import { Kbd, KbdSequence } from "@/components/ui/kbd";
-import { NumoLauncherIcon } from "@/components/assistant/numo-launcher-icon";
+import { LauncherUnreadDot, NumoLauncherIcon } from "@/components/assistant/numo-launcher-icon";
 import { AgentBeam } from "@/components/agent-beam";
 import { ScratchpadTrigger } from "@/components/scratchpad/scratchpad-trigger";
 import { DraftsTray } from "@/components/drafts-tray";
-import { useAssistantPanelActions, useAssistantPanel } from "@/lib/assistant-panel-context";
-import { useNumoAvailable } from "@/lib/use-ai-availability";
-import {
-  useAssistantBusy,
-  useAssistantUnreadAwaitsAnswer,
-  useAssistantUnreadResponseConversationId,
-} from "@/lib/assistant-chat-context";
+import { useAiAvailability } from "@/lib/use-ai-availability";
+import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
+import { useCodeMachines } from "@/lib/code-agent/use-code-machines";
+import { useAssistantLauncherSignals } from "@/lib/use-assistant-launcher-signals";
 import { useChordPrefix, CHORD_PREFIX } from "@/lib/keyboard/keyboard-context";
 import { transitions } from "@/lib/motion";
 import {
@@ -31,38 +30,36 @@ import {
  * AssistantChatProvider): the Numo button then carries the shared animated border of the app
  * while it works. A completed, unread response adds a static blue dot to the
  * icon until the conversation is displayed again — orange when that response
- * is a question Numo is waiting on.
+ * is a question Numo is waiting on. The code agent's conversations of this
+ * computer signal the same way (`useAssistantLauncherSignals`).
  */
 
 export function AssistantFab() {
-  const { toggle, open } = useAssistantPanelActions();
   // No AI for Numo (MIN-851): no launcher at all, rather than one that opens
-  // onto a "no provider" screen.
-  const numoAvailable = useNumoAvailable();
-  // The boolean alone, not the entire conversation context (MIN-323): `state`
-  // changes with each SSE token, and the button returns at this rate
-  // to read a value that only moves twice per revolution.
-  const chatBusy = useAssistantBusy();
-  const unreadConversationId = useAssistantUnreadResponseConversationId();
-  const { isOpen, fabSuppressed } = useAssistantPanel();
+  // onto a "no provider" screen. The desktop app keeps it for Code mode, which
+  // runs on the person's own CLI (MIN-1132).
+  const ai = useAiAvailability();
+  const codeBridge = useCodeBridge();
+  const numoAvailable = !ai.loading && ai.runs("llm");
+  // Or, anywhere, while a computer of the person can run an agent (MIN-1200).
+  const machines = useCodeMachines({ enabled: !ai.loading && !numoAvailable && codeBridge === null });
+  const codeOnly = !ai.loading && !numoAvailable && (codeBridge !== null || machines.available);
   // The beam is a "Numo is working, look over here" signal for a shell the
   // user is NOT looking at. Panel open, or a page showing the conversation
   // (Home) → the activity is already on screen; the border would only
-  // re-signal what the user is watching.
-  const watching = isOpen || fabSuppressed;
-  const beamActive = chatBusy && !watching;
-  const unread = !!unreadConversationId && !watching && !beamActive;
-  const question = useAssistantUnreadAwaitsAnswer() && unread;
+  // re-signal what the user is watching. Booleans only (MIN-323): the chat
+  // state changes with each token.
+  const { busy: beamActive, unread, question, activate } = useAssistantLauncherSignals();
   const chordArmed = useChordPrefix() === CHORD_PREFIX;
   const t = useTranslations("Assistant");
   const tk = useTranslations("Keyboard");
-  const label = unread
-    ? `${t("title")} — ${t(question ? "unreadQuestion" : "unreadConversation")}`
-    : t("title");
+  const tCode = useTranslations("CodeAgent");
+  const name = codeOnly ? tCode("tab") : t("title");
+  const label = unread ? `${name} — ${t(question ? "unreadQuestion" : "unreadConversation")}` : name;
 
   return (
     <AnimatePresence>
-      {numoAvailable && (
+      {(numoAvailable || codeOnly) && (
         <motion.div
           key="assistant-fab"
           initial={{ opacity: 0, y: 14, scale: 0.92 }}
@@ -102,10 +99,7 @@ export function AssistantFab() {
                 <TooltipTrigger asChild>
                   <motion.button
                     type="button"
-                    onClick={() => {
-                      if (unread && unreadConversationId) open({ conversationId: unreadConversationId });
-                      else toggle();
-                    }}
+                    onClick={activate}
                     aria-label={label}
                     whileTap={{ scale: 0.97, transition: transitions.snappy }}
                     className={cn(
@@ -122,8 +116,13 @@ export function AssistantFab() {
  SVG attributes loop, including masking in mobile layout
  (`app-mobile:hidden` mask without unmounting). The activity signal
  already passes through the `AgentBeam` above. */}
-                    <NumoLauncherIcon unread={unread} question={question} className="size-4" />
-                    <span className="text-[0.8125rem] font-medium leading-none">Numo</span>
+                    {codeOnly ? (
+                      <span className="relative inline-flex size-4 shrink-0">
+                        <HugeiconsIcon icon={CodeSimpleIcon} className="size-full" aria-hidden />
+                        {unread ? <LauncherUnreadDot question={question} /> : null}
+                      </span>
+                    ) : <NumoLauncherIcon unread={unread} question={question} className="size-4" />}
+                    <span className="text-[0.8125rem] font-medium leading-none">{codeOnly ? tCode("tab") : "Numo"}</span>
                   </motion.button>
                 </TooltipTrigger>
                 <TooltipContent

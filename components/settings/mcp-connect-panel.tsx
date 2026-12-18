@@ -13,6 +13,7 @@ import { WizardDialog, type WizardStep } from "@/components/wizard/wizard-dialog
 import { MCP_AGENTS, mcpAgentSetup, mcpEndpoint, type McpAgent } from "@/lib/mcp-agents";
 import { isLoopbackOrigin } from "@/lib/local-owner-admin";
 import { useOptionalRuntimeConfig } from "@/lib/runtime-config-provider";
+import { connectedAgents } from "@/lib/oauth-grants-api";
 import { useOAuthGrantsQuery } from "@/lib/use-oauth-grants-query";
 import { McpAgentLogo } from "@/components/mcp-agent-logo";
 import { useAnalytics } from "@/lib/use-analytics";
@@ -151,7 +152,7 @@ function McpAgentWizard({
   // Polled only on the waiting step: the consent happens in a browser page
   // the agent opens, and nothing tells this tab when it completes.
   const { grants } = useOAuthGrantsQuery({ refetchInterval: waiting ? 3000 : false });
-  const connected = grants.some((grant) => grant.agent === agent.id);
+  const connected = connectedAgents(grants).includes(agent.id);
 
   const steps: WizardStep<StepId>[] = [
     {

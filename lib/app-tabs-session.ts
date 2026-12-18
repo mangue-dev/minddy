@@ -1,6 +1,6 @@
 import { createUuid } from "@/lib/create-uuid";
 import { createHomeTab, moveAppTabBefore, reconcileAppTabs, selectTabAfterClose, sortAppTabs, type AppTab, type AppTabPatch } from "./app-tabs";
-import { appTabDestinationKey, normalizeAppTabLocation, sameAppTabDestination } from "./app-tab-location";
+import { appTabDestinationKey, normalizeAppTabLocation, sameAppTabDestination, withOneShotParams } from "./app-tab-location";
 import { AppTabRequestError } from "./app-tabs-api";
 
 /** Whether `url` reopens the remembered destination's page while carrying no
@@ -275,7 +275,10 @@ export class AppTabsSession {
       this.activeHref = destination;
       this.observedHref = destination;
       this.remember(chosen.id, destination);
-      if (destination !== href && (!explicit || reloaded || recovered)) { this.setTarget(destination); this.navigate(destination); }
+      // A link into the board a tab remembers (a notification's `?issue=`)
+      // restores that board's view and still opens what the link names.
+      const address = explicit ? withOneShotParams(destination, href) : destination;
+      if (!sameAppTabDestination(address, href) && (!explicit || reloaded || recovered)) { this.setTarget(destination); this.navigate(address); }
       else if (destination !== chosen.href) { this.locations.set(chosen.id, destination); await this.flushLocation(); }
     });
   }
