@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { AppContentHeader } from "@/components/app-content-header";
 import dynamic from "next/dynamic";
 import { AssistantModeTabs, AssistantShell, type AssistantShellHandle } from "@/components/assistant/assistant-shell";
+import { ConversationHistoryPopover } from "@/components/assistant/conversation-history-popover";
 import { RowsSkeleton } from "@/components/loading-skeletons";
 import { useMyCodeSessions } from "@/lib/use-my-code-sessions";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,11 @@ import { MobileInstallHint } from "@/components/home/mobile-install-hint";
 const CodeSessionsPane = dynamic(() => import("@/components/code-agent/code-sessions-pane"), {
   loading: () => <RowsSkeleton rows={3} leading="avatar-sm" secondLine className="gap-3 px-4" />,
 });
+// The code conversations of the history popover, from the same chunk.
+const CodeSessionList = dynamic(
+  () => import("@/components/code-agent/code-sessions-pane").then((module) => module.CodeSessionList),
+  { loading: () => <RowsSkeleton rows={3} leading="avatar-sm" secondLine className="gap-3 p-2" /> },
+);
 
 type AuthMeta = { display_name?: string; full_name?: string; name?: string };
 
@@ -125,8 +131,9 @@ const REVEAL_CLASS =
  * one keeps its own state (`AssistantChatProvider standalone`) and its own
  * draft (`AssistantComposerProvider`). Home opens on a new conversation
  * when it mounts, unless a reply is still running (see `startFresh` in the
- * shell); the one before stays in the history. Switching tabs keeps the
- * conversation on screen: it changes on a reload or "New conversation".
+ * shell); the one before stays in the history, which Home's header opens
+ * like the panel's (MIN-1201). Switching tabs keeps the conversation on
+ * screen: it changes on a reload, "New conversation" or a pick in the history.
  *
  * The new conversation opens with the greeting and Numo's summary of its
  * journal when Numo has written one. Once the user writes, the summary
@@ -219,16 +226,43 @@ function HomeConversation() {
       <Suspense fallback={null}>
         <HomeCodeSessionLink />
       </Suspense>
-      <AppContentHeader contentClassName="justify-end gap-2">
+      {/* Laid out as the panel's header: the history on the left, the
+          tabs in the middle, "New conversation" on the right. */}
+      <AppContentHeader contentClassName="gap-2">
         {code.canStart ? (
           <AssistantModeTabs codeActive={codeActive} onCodeActiveChange={setCodeChosen} className="absolute left-1/2 -translate-x-1/2" />
         ) : null}
+        {/* Home's own conversations are in the history with the panel's
+            (MIN-1201): one left for a new one opens again here, in Home's
+            conversation. In Code mode it lists the code conversations, as
+            the panel's does, and the one picked opens in Home's Code pane. */}
+        {!codeActive && aiUnavailable ? null : (
+          <ConversationHistoryPopover
+            activeConversationId={chat.conversationId}
+            onSelect={(id, projectId) => shellRef.current?.openConversation(id, projectId)}
+            onNew={() => shellRef.current?.newConversation()}
+            code={{
+              active: codeActive,
+              history: code.listed
+                ? (list) => (
+                    <CodeSessionList
+                      state={code}
+                      onOpen={list.close}
+                      query={list.query}
+                      onVisibleCountChange={list.onVisibleCountChange}
+                    />
+                  )
+                : null,
+            }}
+          />
+        )}
         {(codeActive ? blankCode : aiUnavailable || blankConversation) ? null : (
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
               variant="ghost"
               size="icon-sm"
+              className="ml-auto"
               aria-label={t("newConversation")}
               onClick={() => (codeActive ? setCodeView({ kind: "new" }) : shellRef.current?.newConversation())}
             >

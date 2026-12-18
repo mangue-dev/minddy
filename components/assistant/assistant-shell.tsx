@@ -2,8 +2,6 @@
 
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 
-import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from "@/components/ui/responsive-popover";
-import { useMenuScrollFade } from "@/components/ui/menu-scroll-fade";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon, ChevronsLeftRightIcon, ChevronsRightLeftIcon, Cancel01Icon, Clock01Icon } from "@hugeicons/core-free-icons";
 import { usePathname } from "next/navigation";
@@ -68,6 +66,7 @@ import {
   copyableMessageIds,
 } from "@/lib/assistant-turns";
 import { ConversationList } from "@/components/assistant/conversation-list";
+import { ConversationHistoryPopover } from "@/components/assistant/conversation-history-popover";
 import { AssistantContextBar } from "@/components/assistant/assistant-context-bar";
 import {
   applyContextSelection,
@@ -129,6 +128,8 @@ export interface AssistantShellHandle {
   focus: () => void;
   /** Start a new conversation, as the header's new-conversation button does. */
   newConversation: () => void;
+  /** Open a conversation, as picking it in the header's history does. */
+  openConversation: (conversationId: string, projectId: string | null) => void;
 }
 
 export interface AssistantShellProps {
@@ -161,6 +162,8 @@ export interface AssistantShellProps {
   /**
    * A page that holds the shell as its main view (Home, MIN-930) gives it
    * its own controls: no history, expand, new-conversation or close header.
+   * Home puts the history in its own header (`ConversationHistoryPopover`,
+   * MIN-1201) and opens a conversation through `openConversation`.
    */
   hideHeader?: boolean;
   /** Open on a new conversation instead of restoring the last one. */
@@ -352,15 +355,8 @@ export const AssistantShell = forwardRef<
   } : null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState(false);
   const [historyQuery, setHistoryQuery] = useState("");
   const [visibleConversationCount, setVisibleConversationCount] = useState(0);
-  // Code mode filters its own list: a query typed for one never hides the other's.
-  const [codeHistoryQuery, setCodeHistoryQuery] = useState("");
-  const [visibleCodeCount, setVisibleCodeCount] = useState(0);
-  // The popover's list fades at an edge that hides conversations, with a chevron
-  // there. Not on a phone: the list is a sheet there, with its own edge fade.
-  const historyFade = useMenuScrollFade<HTMLDivElement>();
 
   useEffect(() => {
     if (embeddedConversationId) {
@@ -519,8 +515,11 @@ export const AssistantShell = forwardRef<
         setRefreshKey((k) => k + 1);
         setKept(null);
       },
+      openConversation: (conversationId, conversationProjectId) => {
+        void loadConversation(conversationId, conversationProjectId);
+      },
     }),
-    [aiAvailability.available, aiAvailability.loading, sendMessage, reset, resetContextSelection]
+    [aiAvailability.available, aiAvailability.loading, sendMessage, reset, resetContextSelection, loadConversation]
   );
 
   // What stays on top of the conversation sent from under the intro (see
@@ -879,73 +878,15 @@ export const AssistantShell = forwardRef<
       data-mobile-sheet-header
       className="flex shrink-0 items-center gap-1 px-4 py-4"
     >
-      <ResponsivePopover open={historyOpen} onOpenChange={setHistoryOpen}>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <ResponsivePopoverTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("conversations")}
-                data-mobile-sheet-lead
-                disabled={codeActive && !code.history}
-              >
-                <HugeiconsIcon icon={Clock01Icon} className="h-4 w-4" />
-              </Button>
-            </ResponsivePopoverTrigger>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" sideOffset={6}>
-            {t("conversations")}
-          </TooltipContent>
-        </Tooltip>
-        <ResponsivePopoverContent
-          mobileTitle={t("conversations")}
-          side="bottom"
-          align="start"
-          sideOffset={6}
-          container={historyContainer}
-          className={cn("flex max-h-[360px] flex-col gap-0 overflow-hidden p-0", codeActive ? "w-80" : "w-72")}
-        >
-          <div data-sheet-search className="flex h-11 shrink-0 items-center border-b border-border px-3">
-            <SidebarFilterField
-              {...(codeActive ? {
-                ...sidebarFilter,
-                value: codeHistoryQuery,
-                onChange: setCodeHistoryQuery,
-                placeholder: t("filterConversations", { count: visibleCodeCount }),
-              } : sidebarFilter)}
-            />
-          </div>
-          <div
-            ref={historyFade.ref}
-            onScroll={historyFade.onScroll}
-            className="scrollbar-quiet min-h-0 flex-1 overflow-y-auto p-1.5 app-mobile:p-0"
-          >
-            {!mobile && historyFade.start}
-            {codeActive ? code.history?.({
-              close: () => setHistoryOpen(false),
-              query: codeHistoryQuery,
-              onVisibleCountChange: setVisibleCodeCount,
-            }) : (
-              <ConversationList
-                activeConversationId={state.conversationId}
-                onSelect={(id, convProjectId) => {
-                  handleSelectConversation(id, convProjectId);
-                  setHistoryOpen(false);
-                }}
-                onNew={() => {
-                  handleNewConversation();
-                  setHistoryOpen(false);
-                }}
-                refreshKey={refreshKey}
-                query={historyQuery}
-                onVisibleCountChange={setVisibleConversationCount}
-              />
-            )}
-            {!mobile && historyFade.end}
-          </div>
-        </ResponsivePopoverContent>
-      </ResponsivePopover>
+      <ConversationHistoryPopover
+        activeConversationId={state.conversationId}
+        onSelect={handleSelectConversation}
+        onNew={handleNewConversation}
+        refreshKey={refreshKey}
+        code={code}
+        container={historyContainer}
+        lead
+      />
 
       {/* Compact ⇄ expanded toggle — desktop only (mobile is full-bleed).
           Both modes take the pane's full height, so the icon points sideways:
