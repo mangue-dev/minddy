@@ -378,8 +378,9 @@ Codex runs `/compact` and `/review` through `thread/compact/start` and
 `review/start` and takes a skill as a `skill` input item; OpenCode 1 lists
 `/command`, summarizes for `/compact` and runs the rest through
 `/session/{id}/command`, whose answer comes when the turn ends (a timeout
-there is not a failure); OpenCode 2 lists `/api/command` and `/api/skill`
-and runs `/api/session/{id}/compact`, `/api/session/{id}/command` or a prompt
+there is not a failure); OpenCode 2 lists `/api/command` and `/api/skill`, read again until two
+readings agree because a server that just started finds the repository's
+skills in the background, and runs `/api/session/{id}/compact`, `/api/session/{id}/command` or a prompt
 with the skill attached. A command typed during a turn waits for its end.
 
 Every conversation opens in the assistant's Code mode. An issue's Code tab

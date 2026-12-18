@@ -75,6 +75,14 @@ describe("the composer's \"/\" menu of CLI commands (MIN-1205)", () => {
     expect(rows()).toEqual(["/review[instructions]Review the current changes"]);
   });
 
+  it("keeps the row the arrows reach in view", async () => {
+    const scrolled: (string | null)[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this.textContent); };
+    await type("/");
+    await act(async () => editor().dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })));
+    expect(scrolled.at(-1)).toBe("/review[instructions]Review the current changes");
+  });
+
   it("stays closed after other text, where the CLI would not read a command", async () => {
     await type("Then /");
     expect(rows()).toEqual([]);

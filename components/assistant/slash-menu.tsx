@@ -4,7 +4,7 @@
 // offers the repository skills of the active project in Numo, and the CLI's
 // commands in a code conversation.
 
-import type { CSSProperties } from "react";
+import { useCallback, useEffect, useRef, type CSSProperties } from "react";
 import { AppIcon } from "@/components/icon";
 import { CommandLineIcon, LayersIcon as Layers } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
@@ -72,11 +72,27 @@ export function SlashMenu({
 }) {
   // Rows hidden past an edge fade out there, under a chevron.
   const fade = useMenuScrollFade<HTMLDivElement>();
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const { ref: fadeRef } = fade;
+  const ref = useCallback((element: HTMLDivElement | null) => {
+    listRef.current = element;
+    fadeRef(element);
+  }, [fadeRef]);
+  // The arrows walk the rows: the active one stays in view, as in the mention list.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    if (activeIndex === 0) {
+      list.scrollTop = 0;
+      return;
+    }
+    list.querySelector<HTMLElement>("[data-active]")?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex, options]);
   if (options.length === 0) return null;
 
   return (
     <div
-      ref={fade.ref}
+      ref={ref}
       onScroll={fade.onScroll}
       style={style}
       data-floating-surface
@@ -92,6 +108,7 @@ export function SlashMenu({
         <button
           key={option.id}
           type="button"
+          data-active={index === activeIndex ? "" : undefined}
           // mousedown, not click: the composer must not lose focus (the
           // blur would close the list before the click arrives).
           onMouseDown={(e) => {

@@ -96,6 +96,20 @@ describe("loadOpenCodeV2Capabilities", () => {
     expect(server.sent.every((request) => request.path.endsWith(`?${LOCATION}`))).toBe(true);
   });
 
+  it("waits for the repository's skills, which a server that just started finds in the background (MIN-1205)", async () => {
+    // As OpenCode 2.6 answered in a repository with `.agents/skills/repo-agents`: none, its own, then all.
+    const readings = [[], ["opencode", "report"], ["opencode", "report", "repo-agents"], ["opencode", "report", "repo-agents"]];
+    let read = 0;
+    const server = fakeServer({
+      "GET /api/model": { status: 200, body: { data: [{ id: "m", providerID: "p", name: "M" }] } },
+      "GET /api/skill": () => ({ status: 200, body: { data: readings[Math.min(read++, readings.length - 1)]
+        .map((id) => ({ id, name: id, path: `/skills/${id}/SKILL.md`, content: "" })) } }),
+    });
+    const capabilities = await loadOpenCodeV2Capabilities(server.transport, CWD, { delayMs: 0 });
+    expect(read).toBe(4);
+    expect(capabilities.commands?.map((command) => command.name)).toEqual(["compact", "opencode", "report", "repo-agents"]);
+  });
+
   it("says why when the server refuses", async () => {
     const server = fakeServer({ "GET /api/model": { status: 503, body: { _tag: "Unavailable", message: "loading" } } });
     await expect(loadOpenCodeV2Capabilities(server.transport, CWD)).rejects.toThrow("OpenCode did not list its models: loading");

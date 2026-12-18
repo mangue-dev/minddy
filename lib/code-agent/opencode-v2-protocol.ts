@@ -27,6 +27,8 @@ import {
  */
 
 /** A server with no model yet is still loading its catalog: it is asked again, this many times. */
+const SKILL_LIST_ATTEMPTS = 6;
+const SKILL_LIST_DELAY_MS = 1_000;
 const MODEL_LIST_ATTEMPTS = 10;
 const MODEL_LIST_DELAY_MS = 500;
 /** How long a new MCP server gets to connect before the session goes on without it. */
@@ -67,10 +69,33 @@ export async function loadOpenCodeV2Capabilities(transport: OpenCodeTransport, c
     get("/api/provider").catch(() => null),
     get("/api/model/default").catch(() => null),
     get("/api/command").catch(() => null),
-    get("/api/skill").catch(() => null),
+    settledSkills(get, options.delayMs ?? SKILL_LIST_DELAY_MS),
   ]);
   const body = (response: OpenCodeResponse | null) => (response && ok(response) ? response.body : null);
-  return opencodeV2Capabilities(body(providers), models!.body, body(fallback), [body(commands), body(skills)]);
+  return opencodeV2Capabilities(body(providers), models!.body, body(fallback), [body(commands), skills]);
+}
+
+/**
+ * The skills, once the server has found them all. It looks for them in the
+ * background after it starts (the folder's `.claude/skills`,
+ * `.agents/skills`, `.opencode/skills`, the person's own): until then it
+ * answers none, then only its own. The list is read again until two
+ * readings agree.
+ */
+async function settledSkills(get: (path: string) => Promise<OpenCodeResponse>, delayMs: number): Promise<unknown> {
+  let last: string | null = null;
+  let body: unknown = null;
+  for (let attempt = 1; attempt <= SKILL_LIST_ATTEMPTS; attempt += 1) {
+    const response = await get("/api/skill").catch(() => null);
+    if (!response || !ok(response)) return body;
+    body = response.body;
+    const listed = asRecord(body).data;
+    const ids = Array.isArray(listed) ? JSON.stringify(listed.map((skill) => asRecord(skill).id)) : null;
+    if (ids !== null && ids !== "[]" && ids === last) return body;
+    last = ids;
+    if (attempt < SKILL_LIST_ATTEMPTS) await wait(delayMs);
+  }
+  return body;
 }
 
 /** The person's answers as a form takes them: one value per field key, an option's value when one matches. */
