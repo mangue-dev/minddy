@@ -29,6 +29,16 @@ test("copies dependency patches before the frozen container install", () => {
   assert.match(dockerignore, /^\.deepsec$/m);
 });
 
+test("accepts the cookies of several Supabase sessions sharing localhost", () => {
+  const command = dockerfile.match(/^CMD (\[.*\])$/m);
+  assert.ok(command, "the Dockerfile starts the server with an exec-form CMD");
+  const args = JSON.parse(command[1]);
+  const limit = args.find((arg) => arg.startsWith("--max-http-header-size="));
+  assert.ok(limit, "the server keeps Node's 16 KiB default header limit");
+  assert.ok(Number(limit.split("=")[1]) >= 64 * 1024);
+  assert.equal(args.at(-1), "server.js");
+});
+
 test("records the actual Cosign identity without the retired repository name", () => {
   assert.doesNotMatch(containerArtifact, /minddy-issues/);
   assert.match(containerArtifact, /COSIGN_CERTIFICATE_IDENTITY/);
