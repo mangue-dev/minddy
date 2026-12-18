@@ -238,7 +238,7 @@ describe("CodeChat", () => {
     expect(text()).toContain("1 failed");
   });
 
-  it("unfolds a file's diff from the files card, every turn of the exchange that changed it included (MIN-1205)", async () => {
+  it("opens a file's diff from the files card, every turn of the exchange that changed it included (MIN-1205)", async () => {
     h.controller = controller(events(
       { type: "user_message", text: "Fix the failing test" },
       { type: "turn_started", turnId: "t1", model: null, effort: null },
@@ -251,7 +251,7 @@ describe("CodeChat", () => {
     await render();
     expect(text()).toContain("1 file created");
     await act(async () => button("a.ts").click());
-    expect([...host.querySelectorAll("[data-testid=diff]")].map((node) => node.textContent)).toEqual(["patch-1|patch-2"]);
+    expect([...document.querySelectorAll("[data-testid=diff]")].map((node) => node.textContent)).toEqual(["patch-1|patch-2"]);
   });
 
   it("pins the agent's task list over the composer while it has work left, and unfolds it (MIN-1205)", async () => {

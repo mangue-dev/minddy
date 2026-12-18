@@ -342,7 +342,7 @@ of more than 4,000 lines or one past the turn's budget keeps its counts
 without a patch. When another conversation worked in the same folder during
 the turn, only the files the CLI reported are kept. A turn git could not read
 keeps the files its CLI reported, without a diff. In the conversation, each
-file of the changed-files card unfolds its own diff.
+file of the changed-files card opens its own diff in a popover.
 
 The agent's task list is saved as `todos` events
 ([todos.ts](../lib/code-agent/todos.ts)) and pinned over the composer while

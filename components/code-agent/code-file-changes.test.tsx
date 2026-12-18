@@ -36,11 +36,12 @@ async function render(changes: CodeFileChange[]) {
   ));
 }
 
-const diffs = () => [...host.querySelectorAll("[data-testid=diff]")].map((node) => node.textContent);
+// The diff opens in a popover, portaled out of the card.
+const diffs = () => [...document.querySelectorAll("[data-testid=diff]")].map((node) => node.textContent);
 const toggle = (label: string) => [...host.querySelectorAll("button")].find((node) => node.textContent?.includes(label));
 
 describe("CodeFileChanges (MIN-1205)", () => {
-  it("unfolds one file's diff from its own row, and offers nothing for a file git did not read", async () => {
+  it("opens one file's diff in a popover from its own row, and offers nothing for a file git did not read", async () => {
     await render([
       { path: "lib/a.ts", change: "modified", additions: 3, deletions: 1, patches: ["patch-a"] },
       { path: "lib/b.ts", change: "modified", additions: 1, deletions: 0, patches: ["patch-b1", "patch-b2"] },
@@ -56,9 +57,16 @@ describe("CodeFileChanges (MIN-1205)", () => {
     await act(async () => toggle("b.ts")!.click());
     expect(toggle("b.ts")!.getAttribute("aria-expanded")).toBe("true");
     expect(diffs()).toEqual(["patch-b1|patch-b2"]);
-    await act(async () => toggle("logo.png")!.click());
-    expect(diffs()).toEqual(["patch-b1|patch-b2", "binary"]);
+    // Inline, the card holds no diff: it is in the popover.
+    expect(host.querySelector("[data-testid=diff]")).toBeNull();
     await act(async () => toggle("b.ts")!.click());
+    expect(diffs()).toEqual([]);
+  });
+
+  it("opens a binary file's popover on what git could not show", async () => {
+    // jsdom sends no pointerdown, so a second Radix popover is opened from a fresh render.
+    await render([{ path: "logo.png", change: "added", omitted: "binary" }]);
+    await act(async () => toggle("logo.png")!.click());
     expect(diffs()).toEqual(["binary"]);
   });
 

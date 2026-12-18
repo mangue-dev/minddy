@@ -7,7 +7,10 @@ import { CodeFileDiff } from "@/components/code-agent/code-file-diff";
 import { AppIcon } from "@/components/icon";
 import { DiffCounters, FilePathLabel } from "@/components/pull-requests/pr-file-marks";
 import { ResourceTypeIcon } from "@/components/resource-type-icon";
+import { MobileSheetScrollArea } from "@/components/ui/mobile-sheet";
+import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from "@/components/ui/responsive-popover";
 import type { CodeFileChange } from "@/lib/code-agent/to-assistant-messages";
+import { useMobileLayout } from "@/lib/use-mobile-layout";
 import { cn } from "@/lib/utils";
 
 /** Up to this many files, the list is open at first; beyond, it waits to be opened. */
@@ -34,12 +37,15 @@ function hasDiff(change: CodeFileChange): boolean {
   return (change.patches?.length ?? 0) > 0 || change.omitted !== undefined;
 }
 
-const ROW = "flex w-full min-w-0 items-center gap-2 px-4 py-1.5";
+/** A row is a pill inside the block, as a menu's items are. */
+const ROW = "flex w-full min-w-0 items-center gap-2 rounded-full px-3 py-1.5";
 const TOGGLE = "text-left outline-hidden transition-colors hover:bg-control-hover focus-visible:bg-control-hover";
 
-/** One file: its kind, its path and its lines; a toggle over its diff when git read it. */
+/** One file: its kind, its path and its lines; its diff opens in a popover when git read it. */
 function FileRow({ change }: { change: CodeFileChange }) {
   const [open, setOpen] = useState(false);
+  // The phone's sheet names the file in its title already.
+  const mobile = useMobileLayout() === true;
   const content = (
     <>
       <ResourceTypeIcon mime="" name={change.path} fallback="file" className="size-4" />
@@ -50,22 +56,32 @@ function FileRow({ change }: { change: CodeFileChange }) {
   if (!hasDiff(change)) return <li className={ROW}>{content}</li>;
   return (
     <li>
-      <button type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)} className={cn(ROW, TOGGLE)}>
-        {content}
-      </button>
-      {open ? (
-        <div className="py-1">
-          <CodeFileDiff patches={change.patches ?? []} omitted={change.omitted} />
-        </div>
-      ) : null}
+      <ResponsivePopover open={open} onOpenChange={setOpen}>
+        <ResponsivePopoverTrigger asChild>
+          <button type="button" className={cn(ROW, TOGGLE, open && "bg-control-hover")}>{content}</button>
+        </ResponsivePopoverTrigger>
+        <ResponsivePopoverContent align="start" sideOffset={6} mobileTitle={change.path}
+          className="w-[min(44rem,calc(100vw-2rem))] gap-0 overflow-hidden p-0">
+          {mobile ? null : (
+            <div className="flex min-w-0 items-center gap-2 border-b border-border px-3 py-2">
+              <ResourceTypeIcon mime="" name={change.path} fallback="file" className="size-4" />
+              <FilePathLabel path={change.path} />
+              <Counters change={change} />
+            </div>
+          )}
+          <MobileSheetScrollArea className="max-h-[min(32rem,70vh)] overflow-auto">
+            <CodeFileDiff patches={change.patches ?? []} omitted={change.omitted} />
+          </MobileSheetScrollArea>
+        </ResponsivePopoverContent>
+      </ResponsivePopover>
     </li>
   );
 }
 
 /**
  * The files an exchange changed (MIN-1132): one line that says how many, which
- * folds the list away. Each file shows its kind and its lines, and unfolds
- * its diff when git read the turn (MIN-1205).
+ * folds the list away. Each file shows its kind and its lines, and opens
+ * its diff in a popover when git read the turn (MIN-1205).
  */
 export function CodeFileChanges({ changes }: { changes: readonly CodeFileChange[] }) {
   const t = useTranslations("CodeAgent");
@@ -73,8 +89,9 @@ export function CodeFileChanges({ changes }: { changes: readonly CodeFileChange[
   if (changes.length === 0) return null;
 
   return (
-    // Filled like the composer and the code blocks, rather than outlined.
-    <div className="overflow-hidden rounded-3xl bg-control">
+    // Filled like the composer and the code blocks, rather than outlined; a
+    // tighter corner once open, where the list makes it a panel.
+    <div className={cn("overflow-hidden bg-control transition-[border-radius] duration-150", open ? "rounded-2xl" : "rounded-3xl")}>
       <button
         type="button"
         aria-expanded={open}
@@ -86,7 +103,7 @@ export function CodeFileChanges({ changes }: { changes: readonly CodeFileChange[
         <span className="truncate">{t(SUMMARY_KEYS[changeKind(changes)], { count: changes.length })}</span>
       </button>
       {open ? (
-        <ul className="pb-2">
+        <ul className="space-y-0.5 px-1.5 pb-1.5">
           {changes.map((change) => <FileRow key={change.path} change={change} />)}
         </ul>
       ) : null}
