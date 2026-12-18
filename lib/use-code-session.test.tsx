@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { createCipheriv, randomBytes } from "node:crypto";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -9,6 +10,8 @@ import type { CodeSession } from "./code-agent/sessions";
 import CodeSessionKeeper from "@/components/code-agent/code-session-keeper";
 import type { DesktopCodeBridge } from "./desktop/bridge";
 import { useCodeSession, type CodeSessionController } from "./use-code-session";
+import { emitCodeLive } from "./code-agent/live-signals";
+import { codeLiveAad, type CodeLiveItem } from "./code-agent/live-text";
 
 const h = vi.hoisted(() => ({
   desktop: null as null | Record<string, unknown>,
@@ -26,6 +29,7 @@ const h = vi.hoisted(() => ({
   heartbeat: vi.fn(async () => {}),
   claim: vi.fn(async () => [] as unknown[]),
   finish: vi.fn(async () => {}),
+  liveKey: vi.fn(async () => null as null | { version: number; key: string }),
 }));
 
 vi.mock("./code-sessions-api", () => ({
@@ -42,6 +46,8 @@ vi.mock("./code-sessions-api", () => ({
   leaveCodeDeviceApi: vi.fn(),
   claimCodeCommandsApi: h.claim,
   finishCodeCommandApi: h.finish,
+  publishCodeLiveApi: vi.fn(async () => "sent"),
+  fetchCodeLiveKeyApi: h.liveKey,
 }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("./desktop/bridge", () => ({ getDesktopBridge: () => h.desktop }));
@@ -228,6 +234,38 @@ describe("useCodeSession", () => {
       await mount();
       await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
     };
+
+    it("shows the text being written as it comes, until the saved text replaces it (MIN-1213)", async () => {
+      const key = randomBytes(32);
+      h.liveKey.mockResolvedValue({ version: 1, key: key.toString("base64url") });
+      const seal = (items: CodeLiveItem[], owner = "owner") => {
+        const iv = randomBytes(12);
+        const cipher = createCipheriv("aes-256-gcm", key, iv);
+        cipher.setAAD(Buffer.from(codeLiveAad("s1", owner, 1)));
+        const data = Buffer.concat([cipher.update(JSON.stringify({ items })), cipher.final(), cipher.getAuthTag()]);
+        return { v: 1, sessionId: "s1", keyVersion: 1, iv: iv.toString("base64url"), data: data.toString("base64url") };
+      };
+      const item = (start: number, text: string): CodeLiveItem => ({ messageId: "m", seq: 4, at: at(4), start, text });
+      const lastText = () => current.events.filter((event) => event.type === "text_delta" || event.type === "text").at(-1);
+      await open();
+
+      await act(async () => emitCodeLive(seal([item(0, "Wri")])));
+      await vi.waitFor(() => expect(lastText()).toMatchObject({ type: "text_delta", messageId: "m", delta: "Wri" }));
+      await act(async () => emitCodeLive(seal([item(3, "ting")])));
+      await vi.waitFor(() => expect(lastText()).toMatchObject({ delta: "Writing" }));
+      expect(h.liveKey).toHaveBeenCalledOnce();
+
+      // A batch sealed for someone else does not open, and changes nothing.
+      await act(async () => emitCodeLive(seal([item(0, "Not yours")], "intruder")));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+      expect(lastText()).toMatchObject({ delta: "Writing" });
+
+      h.fetch.mockResolvedValue({ session: SESSION, events: [...saved,
+        { seq: 5, at: at(5), type: "text", messageId: "m", text: "Writing done." }] });
+      await act(async () => client.invalidateQueries({ queryKey: ["code-session", "s1"] }));
+      await vi.waitFor(() => expect(lastText()).toMatchObject({ type: "text", text: "Writing done." }));
+      expect(current.events.some((event) => event.type === "text_delta")).toBe(false);
+    });
 
     it("drives it through commands, with the session's model and that computer's model list", async () => {
       await open();

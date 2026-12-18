@@ -15,8 +15,8 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 2,
-  "sourceRevision": 2,
+  "revision": 3,
+  "sourceRevision": 3,
   "owner": "@mangue-dev",
   "updatedAt": "2026-12-18",
   "compatibility": {
@@ -47,6 +47,7 @@
       "lib/settings-sections.ts",
       "lib/code-agent/worktree-cleanup.ts",
       "lib/code-agent/remote.ts",
+      "lib/code-agent/live-text.ts",
       "lib/code-agent/engine/worktree.ts",
       "components/settings/account-code-machines-section.tsx",
       "components/code-agent/add-machine-wizard.tsx",
@@ -62,9 +63,9 @@
     ]
   },
   "review": {
-    "revision": 2,
-    "fact": "agent:claude-code (MIN-1212: #code-agent-runner added for the runner on another computer (pairing wizard, service at start or sign-in, clones in ~/minddy, repo add, Computers list, update and removal), the computer menu under the message field and per computer in Agent, conversations started from the web or phone, the other computers' usage and the clone and busy failures; checked against components/settings/account-code-machines-section.tsx, components/code-agent/add-machine-wizard.tsx, components/code-agent/code-place-picker.tsx, components/code-agent/code-folder-browser.tsx, components/code-agent/code-new-session.tsx, components/agent/build-actions.tsx, lib/code-agent/runner-scripts.ts, runner/src/ and messages/en.json; covered by unit tests and the runner bundle run unpaired on macOS; no walkthrough with a paired runner yet; no figure); agent:claude-code (MIN-1132: written from the code agent's components, settings and desktop runtime listed in compatibility.evidence and from docs/desktop-electron.md; quoted labels checked against messages/en.json; covered by tests and earlier walkthroughs with a simulated desktop bridge, no walkthrough with a real CLI for this article; no figure yet)",
-    "language": "agent:claude-code (fr MIN-1212 runner passages translated from en revision 2, labels taken from messages/fr.json, formal register; agent review, not human acceptance); agent:claude-code (fr translated from en revision 1, labels taken from messages/fr.json; agent review, not human acceptance)",
+    "revision": 3,
+    "fact": "agent:claude-code (MIN-1213: #code-agent-other-devices says the agent's reply shows as it is written on the owner's other devices, and other members see each message once saved; checked against lib/code-agent/live-text.ts, lib/code-agent/use-code-live-text.ts, lib/use-code-session.ts and app/api/code-sessions/[id]/live/route.ts; covered by unit tests; not checked in the running app; no figure shows it); agent:claude-code (MIN-1212: #code-agent-runner added for the runner on another computer (pairing wizard, service at start or sign-in, clones in ~/minddy, repo add, Computers list, update and removal), the computer menu under the message field and per computer in Agent, conversations started from the web or phone, the other computers' usage and the clone and busy failures; checked against components/settings/account-code-machines-section.tsx, components/code-agent/add-machine-wizard.tsx, components/code-agent/code-place-picker.tsx, components/code-agent/code-folder-browser.tsx, components/code-agent/code-new-session.tsx, components/agent/build-actions.tsx, lib/code-agent/runner-scripts.ts, runner/src/ and messages/en.json; covered by unit tests and the runner bundle run unpaired on macOS; no walkthrough with a paired runner yet; no figure); agent:claude-code (MIN-1132: written from the code agent's components, settings and desktop runtime listed in compatibility.evidence and from docs/desktop-electron.md; quoted labels checked against messages/en.json; covered by tests and earlier walkthroughs with a simulated desktop bridge, no walkthrough with a real CLI for this article; no figure yet)",
+    "language": "agent:claude-code (fr MIN-1213 sentence translated from en revision 3, formal register; agent review, not human acceptance); agent:claude-code (fr MIN-1212 runner passages translated from en revision 2, labels taken from messages/fr.json, formal register; agent review, not human acceptance); agent:claude-code (fr translated from en revision 1, labels taken from messages/fr.json; agent review, not human acceptance)",
     "date": "2026-12-18"
   },
   "related": [
@@ -141,7 +142,7 @@ Quand vous êtes prêt, demandez à l’agent de créer un commit, de pousser et
 
 Chaque membre du projet peut lire une conversation en direct, avec la personne qui l’a lancée et l’agent, le modèle et les autorisations qu’elle utilise. Les conversations d’un ticket, et celles de ses pull requests, se trouvent dans l’onglet **Code** du panneau du ticket. Sur un board, une carte affiche l’avatar de chaque membre dont l’agent travaille dessus, et son infobulle indique si cet agent travaille ou attend une réponse. Seule la personne qui a lancé une conversation peut y écrire ; les autres voient une ligne qui le précise.
 
-Une conversation s’exécute sur l’ordinateur choisi à son lancement. Tant que cet ordinateur est en ligne, avec l’application de bureau ouverte ou le runner en marche, vous pouvez la poursuivre depuis le web ou votre téléphone : envoyer des messages, arrêter un tour et répondre aux demandes. Quand cet ordinateur est hors ligne, la conversation est en lecture seule ailleurs. Depuis le web ou votre téléphone, vous pouvez aussi lancer une conversation sur n’importe lequel de vos ordinateurs en ligne.
+Une conversation s’exécute sur l’ordinateur choisi à son lancement. Tant que cet ordinateur est en ligne, avec l’application de bureau ouverte ou le runner en marche, vous pouvez la poursuivre depuis le web ou votre téléphone : envoyer des messages, arrêter un tour et répondre aux demandes. La réponse de l’agent s’y écrit au fil de l’eau ; les autres membres voient chaque message quelques secondes plus tard, une fois enregistré. Quand cet ordinateur est hors ligne, la conversation est en lecture seule ailleurs. Depuis le web ou votre téléphone, vous pouvez aussi lancer une conversation sur n’importe lequel de vos ordinateurs en ligne.
 
 ## Nettoyer les worktrees {#code-agent-worktree-cleanup}
 

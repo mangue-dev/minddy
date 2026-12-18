@@ -40,6 +40,14 @@ never lists files, and the paths and listings are sealed under the owner's key
 and deleted once read. [docs/desktop-electron.md](docs/desktop-electron.md#46-the-runner-on-another-machine-min-1212)
 describes the routes it reaches and the runner's own limits.
 
+While an agent writes, the machine that runs it sends the text to the server,
+which seals it under a key derived from the owner's user key for that one
+session and broadcasts it on the owner's private realtime topic; no
+application table keeps it. Only the owner's signed-in pages can fetch that session key; they keep it
+in memory and open the text in the browser. Other members of the project read
+the saved messages only. See
+[docs/desktop-electron.md](docs/desktop-electron.md#47-live-text-on-the-owners-other-devices-min-1213).
+
 ## Authorization and tenant isolation
 
 Most server writes use a service-role client after explicit authorization in

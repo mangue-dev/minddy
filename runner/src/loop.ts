@@ -85,6 +85,7 @@ export class RunnerLoop {
       bridge: machine.bridge,
       append: (sessionId, events) => api.appendEvents(sessionId, events),
       update: (sessionId, change) => api.updateSession(sessionId, change),
+      publishLive: (sessionId, items) => api.publishLive(sessionId, items),
       persistIntervalMs: RUNNER_PERSIST_INTERVAL_MS,
     });
   }

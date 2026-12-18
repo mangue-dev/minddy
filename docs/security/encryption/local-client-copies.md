@@ -37,6 +37,14 @@ required: an unacknowledged edit at a crash/offline boundary is not claimed
 durably saved. Endpoint compromise, shared browser profiles and historical
 clear drafts need separate device/retention controls.
 
+Live code text (MIN-1213) is the one place a page receives a key. The owner's
+signed-in page fetches a per-session key, derived on the server from the
+owner's user content key and bound to that owner and session, to open the
+text an agent is writing on another of their machines. The key and the text
+stay in memory, are never persisted, and open only that session's live
+batches; the saved messages remain server-sealed as before. See
+[the desktop framing](../../desktop-electron.md#47-live-text-on-the-owners-other-devices-min-1213).
+
 Account-owned self-authored drafts are deliberately recoverable after a project
 membership changes. They are shown only within their project. Project erasure
 does not establish deletion of these personal recovery copies; account erasure

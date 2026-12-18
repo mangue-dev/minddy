@@ -2,6 +2,7 @@ import type { DesktopCodeBridge } from "@/lib/desktop/bridge";
 import type { CodeEventMessage } from "./desktop";
 import { CodeEventPersister } from "./event-persister";
 import type { CodeEvent } from "./events";
+import { CodeLiveTextPublisher, type CodeLiveItem, type CodeLivePublishResult } from "./live-text";
 import type { CodeSession, CodeSessionDetail, CodeSessionStatus, UpdateCodeSessionInput } from "./sessions";
 import { codeActivity, codeSessionPatch, codeSessionStatusOf, interruptedCodeTurn, lastCodeSeq, mergeCodeEvents } from "./session-state";
 
@@ -34,6 +35,11 @@ export interface CodeRecorderDeps {
    * from another device, saves more often than a desktop app.
    */
   persistIntervalMs?: number;
+  /**
+   * Sends the text being written to the owner's other devices (MIN-1213,
+   * `live-text.ts`). Without it, they see each message once it is saved.
+   */
+  publishLive?(sessionId: string, items: CodeLiveItem[]): Promise<CodeLivePublishResult>;
 }
 
 /** What the chat draws; a new object each time something changed. */
@@ -55,6 +61,7 @@ type SessionEventsListener = (
 export class CodeSessionRecorder {
   private current: CodeRecorderState;
   private readonly saver: CodeEventPersister;
+  private readonly live: CodeLiveTextPublisher | null;
   private sentStatus: CodeSessionStatus | null;
   private lastStatus: CodeSessionStatus;
   private patches: Promise<unknown> = Promise.resolve();
@@ -71,6 +78,8 @@ export class CodeSessionRecorder {
       append: (batch) => deps.append(detail.session.id, batch),
       ...(deps.persistIntervalMs ? { intervalMs: deps.persistIntervalMs } : {}),
     });
+    const publish = deps.publishLive;
+    this.live = publish ? new CodeLiveTextPublisher({ publish: (items) => publish(detail.session.id, items) }) : null;
   }
 
   /** Where the session stands, from its events: what its saved status says. */
@@ -128,6 +137,7 @@ export class CodeSessionRecorder {
   receive(message: CodeEventMessage): void {
     if (message.events.length > 0) this.add(message.events);
     if (!message.ended) return;
+    this.live?.clear();
     this.set({ running: false });
     this.report([]);
     void this.saver.flush();
@@ -170,6 +180,7 @@ export class CodeSessionRecorder {
   dispose(): Promise<void> {
     if (this.heartbeat) clearInterval(this.heartbeat);
     this.heartbeat = null;
+    this.live?.clear();
     return this.saver.dispose();
   }
 
@@ -178,6 +189,7 @@ export class CodeSessionRecorder {
     if (events === this.current.events) return false;
     this.set({ events });
     this.saver.add(incoming);
+    this.live?.add(incoming);
     this.report(incoming);
     if (incoming.some((event) => SAVES_AT_ONCE.has(event.type) && !event.parent)) void this.saver.flush();
     for (const listener of this.listeners) listener(incoming, false);

@@ -15,8 +15,8 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 2,
-  "sourceRevision": 2,
+  "revision": 3,
+  "sourceRevision": 3,
   "owner": "@mangue-dev",
   "updatedAt": "2026-12-18",
   "compatibility": {
@@ -47,6 +47,7 @@
       "lib/settings-sections.ts",
       "lib/code-agent/worktree-cleanup.ts",
       "lib/code-agent/remote.ts",
+      "lib/code-agent/live-text.ts",
       "lib/code-agent/engine/worktree.ts",
       "components/settings/account-code-machines-section.tsx",
       "components/code-agent/add-machine-wizard.tsx",
@@ -62,9 +63,9 @@
     ]
   },
   "review": {
-    "revision": 2,
-    "fact": "agent:claude-code (MIN-1212: #code-agent-runner added for the runner on another computer (pairing wizard, service at start or sign-in, clones in ~/minddy, repo add, Computers list, update and removal), the computer menu under the message field and per computer in Agent, conversations started from the web or phone, the other computers' usage and the clone and busy failures; checked against components/settings/account-code-machines-section.tsx, components/code-agent/add-machine-wizard.tsx, components/code-agent/code-place-picker.tsx, components/code-agent/code-folder-browser.tsx, components/code-agent/code-new-session.tsx, components/agent/build-actions.tsx, lib/code-agent/runner-scripts.ts, runner/src/ and messages/en.json; covered by unit tests and the runner bundle run unpaired on macOS; no walkthrough with a paired runner yet; no figure); agent:claude-code (MIN-1132: written from the code agent's components, settings and desktop runtime listed in compatibility.evidence and from docs/desktop-electron.md; quoted labels checked against messages/en.json; covered by tests and earlier walkthroughs with a simulated desktop bridge, no walkthrough with a real CLI for this article; no figure yet)",
-    "language": "agent:claude-code (es MIN-1212 runner passages translated from en revision 2, labels taken from messages/es.json, informal register; agent review, not human acceptance); agent:claude-code (es translated from en revision 1, labels taken from messages/es.json; agent review, not human acceptance)",
+    "revision": 3,
+    "fact": "agent:claude-code (MIN-1213: #code-agent-other-devices says the agent's reply shows as it is written on the owner's other devices, and other members see each message once saved; checked against lib/code-agent/live-text.ts, lib/code-agent/use-code-live-text.ts, lib/use-code-session.ts and app/api/code-sessions/[id]/live/route.ts; covered by unit tests; not checked in the running app; no figure shows it); agent:claude-code (MIN-1212: #code-agent-runner added for the runner on another computer (pairing wizard, service at start or sign-in, clones in ~/minddy, repo add, Computers list, update and removal), the computer menu under the message field and per computer in Agent, conversations started from the web or phone, the other computers' usage and the clone and busy failures; checked against components/settings/account-code-machines-section.tsx, components/code-agent/add-machine-wizard.tsx, components/code-agent/code-place-picker.tsx, components/code-agent/code-folder-browser.tsx, components/code-agent/code-new-session.tsx, components/agent/build-actions.tsx, lib/code-agent/runner-scripts.ts, runner/src/ and messages/en.json; covered by unit tests and the runner bundle run unpaired on macOS; no walkthrough with a paired runner yet; no figure); agent:claude-code (MIN-1132: written from the code agent's components, settings and desktop runtime listed in compatibility.evidence and from docs/desktop-electron.md; quoted labels checked against messages/en.json; covered by tests and earlier walkthroughs with a simulated desktop bridge, no walkthrough with a real CLI for this article; no figure yet)",
+    "language": "agent:claude-code (es MIN-1213 sentence translated from en revision 3, informal register; agent review, not human acceptance); agent:claude-code (es MIN-1212 runner passages translated from en revision 2, labels taken from messages/es.json, informal register; agent review, not human acceptance); agent:claude-code (es translated from en revision 1, labels taken from messages/es.json; agent review, not human acceptance)",
     "date": "2026-12-18"
   },
   "related": [
@@ -141,7 +142,7 @@ Cuando estés listo, pide al agente que haga commit, push y abra una pull reques
 
 Todos los miembros del proyecto pueden leer una conversación en directo, con quién la inició y el agente, el modelo y los permisos que usa. Las conversaciones de una incidencia, y las de sus pull requests, están en la pestaña **Code** del panel de la incidencia. En un tablero, una tarjeta muestra el avatar de cada miembro cuyo agente está trabajando en ella, y su descripción emergente indica si ese agente está trabajando o esperando una respuesta. Solo quien inició una conversación puede escribir en ella; los demás ven una línea que lo indica.
 
-Una conversación se ejecuta en el ordenador elegido al iniciarla. Mientras ese ordenador esté conectado, con la aplicación de escritorio abierta o el runner en marcha, puedes continuarla desde la web o desde el móvil: enviar mensajes, detener un turno y responder a solicitudes. Cuando ese ordenador está desconectado, la conversación es de solo lectura en los demás dispositivos. Desde la web o el móvil también puedes iniciar una conversación en cualquiera de tus ordenadores conectados.
+Una conversación se ejecuta en el ordenador elegido al iniciarla. Mientras ese ordenador esté conectado, con la aplicación de escritorio abierta o el runner en marcha, puedes continuarla desde la web o desde el móvil: enviar mensajes, detener un turno y responder a solicitudes. La respuesta del agente aparece ahí a medida que escribe; los demás miembros ven cada mensaje unos segundos después, cuando se guarda. Cuando ese ordenador está desconectado, la conversación es de solo lectura en los demás dispositivos. Desde la web o el móvil también puedes iniciar una conversación en cualquiera de tus ordenadores conectados.
 
 ## Limpiar los worktrees {#code-agent-worktree-cleanup}
 

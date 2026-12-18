@@ -2,6 +2,7 @@
 
 import { fetchClientRead } from "./client-read";
 import type { CodeEvent } from "./code-agent/events";
+import type { CodeLiveItem, CodeLivePublishResult } from "./code-agent/live-text";
 import {
   CODE_COMMAND_TTL_MS,
   type CodeCommandInput, type CodeCommandResult, type CodeCommandState, type CodeDevice, type CodeHeartbeat,
@@ -104,6 +105,24 @@ export async function deleteCodeSessionApi(id: string): Promise<void> {
 export async function appendCodeEventsApi(id: string, events: CodeEvent[]): Promise<number> {
   return (await parseJson<{ added: number }>(
     await send(`${sessionPath(id)}/events`, "POST", { events }))).added;
+}
+
+/**
+ * Sends the text being written to this person's other devices (MIN-1213). An
+ * instance without the route, or without a key to seal it, answers `off`.
+ */
+export async function publishCodeLiveApi(id: string, items: CodeLiveItem[]): Promise<CodeLivePublishResult> {
+  const response = await send(`${sessionPath(id)}/live`, "POST", { items });
+  if (response.status === 404 || response.status === 405) return "off";
+  return (await parseJson<{ live?: boolean }>(response)).live === false ? "off" : "sent";
+}
+
+/** The key that opens a session's live text, for its owner; null where there is none. */
+export async function fetchCodeLiveKeyApi(id: string, version?: number): Promise<{ version: number; key: string } | null> {
+  const query = version === undefined ? "" : `?version=${version}`;
+  const response = await fetch(`${sessionPath(id)}/live${query}`, { cache: "no-store" });
+  if (response.status === 404) return null;
+  return parseJson<{ version: number; key: string }>(response);
 }
 
 /** Where the work of the worktrees on this computer stands, by worktree id. */

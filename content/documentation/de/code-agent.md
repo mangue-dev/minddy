@@ -15,8 +15,8 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 2,
-  "sourceRevision": 2,
+  "revision": 3,
+  "sourceRevision": 3,
   "owner": "@mangue-dev",
   "updatedAt": "2026-12-18",
   "compatibility": {
@@ -47,6 +47,7 @@
       "lib/settings-sections.ts",
       "lib/code-agent/worktree-cleanup.ts",
       "lib/code-agent/remote.ts",
+      "lib/code-agent/live-text.ts",
       "lib/code-agent/engine/worktree.ts",
       "components/settings/account-code-machines-section.tsx",
       "components/code-agent/add-machine-wizard.tsx",
@@ -62,9 +63,9 @@
     ]
   },
   "review": {
-    "revision": 2,
-    "fact": "agent:claude-code (MIN-1212: #code-agent-runner added for the runner on another computer (pairing wizard, service at start or sign-in, clones in ~/minddy, repo add, Computers list, update and removal), the computer menu under the message field and per computer in Agent, conversations started from the web or phone, the other computers' usage and the clone and busy failures; checked against components/settings/account-code-machines-section.tsx, components/code-agent/add-machine-wizard.tsx, components/code-agent/code-place-picker.tsx, components/code-agent/code-folder-browser.tsx, components/code-agent/code-new-session.tsx, components/agent/build-actions.tsx, lib/code-agent/runner-scripts.ts, runner/src/ and messages/en.json; covered by unit tests and the runner bundle run unpaired on macOS; no walkthrough with a paired runner yet; no figure); agent:claude-code (MIN-1132: written from the code agent's components, settings and desktop runtime listed in compatibility.evidence and from docs/desktop-electron.md; quoted labels checked against messages/en.json; covered by tests and earlier walkthroughs with a simulated desktop bridge, no walkthrough with a real CLI for this article; no figure yet)",
-    "language": "agent:claude-code (de MIN-1212 runner passages translated from en revision 2, labels taken from messages/de.json, informal register; agent review, not human acceptance); agent:claude-code (de translated from en revision 1, labels taken from messages/de.json; agent review, not human acceptance)",
+    "revision": 3,
+    "fact": "agent:claude-code (MIN-1213: #code-agent-other-devices says the agent's reply shows as it is written on the owner's other devices, and other members see each message once saved; checked against lib/code-agent/live-text.ts, lib/code-agent/use-code-live-text.ts, lib/use-code-session.ts and app/api/code-sessions/[id]/live/route.ts; covered by unit tests; not checked in the running app; no figure shows it); agent:claude-code (MIN-1212: #code-agent-runner added for the runner on another computer (pairing wizard, service at start or sign-in, clones in ~/minddy, repo add, Computers list, update and removal), the computer menu under the message field and per computer in Agent, conversations started from the web or phone, the other computers' usage and the clone and busy failures; checked against components/settings/account-code-machines-section.tsx, components/code-agent/add-machine-wizard.tsx, components/code-agent/code-place-picker.tsx, components/code-agent/code-folder-browser.tsx, components/code-agent/code-new-session.tsx, components/agent/build-actions.tsx, lib/code-agent/runner-scripts.ts, runner/src/ and messages/en.json; covered by unit tests and the runner bundle run unpaired on macOS; no walkthrough with a paired runner yet; no figure); agent:claude-code (MIN-1132: written from the code agent's components, settings and desktop runtime listed in compatibility.evidence and from docs/desktop-electron.md; quoted labels checked against messages/en.json; covered by tests and earlier walkthroughs with a simulated desktop bridge, no walkthrough with a real CLI for this article; no figure yet)",
+    "language": "agent:claude-code (de MIN-1213 sentence translated from en revision 3, informal register; agent review, not human acceptance); agent:claude-code (de MIN-1212 runner passages translated from en revision 2, labels taken from messages/de.json, informal register; agent review, not human acceptance); agent:claude-code (de translated from en revision 1, labels taken from messages/de.json; agent review, not human acceptance)",
     "date": "2026-12-18"
   },
   "related": [
@@ -141,7 +142,7 @@ Bitte den Agenten, zu committen, zu pushen und einen Pull Request zu öffnen, we
 
 Jedes Mitglied des Projekts kann eine Unterhaltung live mitlesen, mit der Person, die sie gestartet hat, sowie dem Agenten, dem Modell und den Berechtigungen, die sie nutzt. Die Unterhaltungen eines Tickets und die seiner Pull Requests stehen im Tab **Code** des Ticket-Panels. Auf einem Board zeigt eine Karte den Avatar jedes Mitglieds, dessen Agent daran arbeitet, und ihr Tooltip sagt, ob dieser Agent arbeitet oder auf eine Antwort wartet. Nur wer eine Unterhaltung gestartet hat, kann darin schreiben; alle anderen sehen eine Zeile, die das sagt.
 
-Eine Unterhaltung läuft auf dem Computer, der beim Start gewählt wurde. Solange dieser Computer online ist, mit geöffneter Desktop-App oder laufendem Runner, kannst du sie im Web oder auf deinem Smartphone fortsetzen: Nachrichten senden, einen Durchgang stoppen und Anfragen beantworten. Ist dieser Computer offline, ist die Unterhaltung anderswo nur lesbar. Im Web oder auf deinem Smartphone kannst du auch eine Unterhaltung auf einem deiner Computer starten, die online sind.
+Eine Unterhaltung läuft auf dem Computer, der beim Start gewählt wurde. Solange dieser Computer online ist, mit geöffneter Desktop-App oder laufendem Runner, kannst du sie im Web oder auf deinem Smartphone fortsetzen: Nachrichten senden, einen Durchgang stoppen und Anfragen beantworten. Die Antwort des Agenten erscheint dort, während er schreibt; andere Mitglieder sehen jede Nachricht einige Sekunden später, sobald sie gespeichert ist. Ist dieser Computer offline, ist die Unterhaltung anderswo nur lesbar. Im Web oder auf deinem Smartphone kannst du auch eine Unterhaltung auf einem deiner Computer starten, die online sind.
 
 ## Worktrees aufräumen {#code-agent-worktree-cleanup}
 
