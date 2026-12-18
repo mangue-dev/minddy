@@ -45,6 +45,7 @@ import { dividerBlock } from "@/components/pages/blocks/divider";
 import { detailsBlock } from "@/components/pages/blocks/details";
 import { subpageBlock } from "@/components/pages/blocks/subpage";
 import { imageBlock } from "@/components/pages/blocks/image";
+import { videoBlock } from "@/components/pages/blocks/video";
 import { fileBlock } from "@/components/pages/blocks/file";
 import { mathBlock } from "@/components/pages/blocks/math";
 
@@ -89,6 +90,7 @@ export const PAGE_BLOCKS: readonly PageBlock[] = [
   detailsBlock,
   subpageBlock,
   imageBlock,
+  videoBlock,
   fileBlock,
 ];
 
@@ -235,15 +237,16 @@ export const SLASH_GROUPS: ReadonlyArray<{
 export function slashItems(
   options: {
     set?: BlockSet;
-    /** What the surface can upload: everything (pages), images only (other
-     surfaces, MIN-728), or nothing — which keeps image and file out. */
-    uploads?: "all" | "images" | "none";
+    /** What the surface can upload: everything (pages), images and videos
+     only (other surfaces, MIN-728, MIN-1209), or nothing — which keeps the
+     image, video and file blocks out. */
+    uploads?: "all" | "media" | "none";
   } = {}
 ): PageBlock[] {
   const { set = "page", uploads = "all" } = options;
   const offered = (block: PageBlock) =>
     !block.needsUploads || uploads === "all" ||
-    (uploads === "images" && block.needsUploads === "image");
+    (uploads === "media" && block.needsUploads === "media");
   const rank = new Map(SLASH_GROUPS.map(({ group }, index) => [group, index]));
   return blocksIn(set).filter((block) => offered(block) && !block.legacy).sort(
     (a, b) =>

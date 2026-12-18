@@ -246,7 +246,12 @@ import {
   type ToolResult,
 } from "@/lib/server/mcp/tool-helpers";
 import { withoutMentionLabels } from "@/lib/mention-link";
-import { inlineImageFromResource, storeInlineImage } from "@/lib/server/inline-images";
+import {
+  MAX_INLINE_VIDEO_UPLOAD_BYTES,
+  inlineMediaFromResource,
+  storeInlineMedia,
+} from "@/lib/server/inline-images";
+import { createAgentUpload, discardAgentUpload, readAgentUpload } from "@/lib/server/agent-uploads";
 import { MCP_IMAGES_IN_MARKDOWN, MCP_MENTIONS_IN_MARKDOWN } from "./instructions";
 import { registerPageTools } from "@/lib/server/mcp/page-tools";
 import { registerTrashTools } from "@/lib/server/mcp/trash-tools";
@@ -3344,66 +3349,120 @@ export function registerMinddyTools(
   server.registerTool(
     "minddy_upload_image",
     {
-      title: "Upload image",
+      title: "Upload image or video",
       description:
-        "Store an image to show it INSIDE a text you write (a comment, a " +
-        "description, a plan, a page), and get its Markdown. The result's " +
-        "`markdown` ('![alt](src)') goes on its own line in the body you then " +
-        "write with minddy_add_comment, minddy_create_issue, " +
-        "minddy_append_to_page and the other writing tools, from ONE source: " +
-        "content_base64, the image itself (PNG, JPEG, GIF, WebP or AVIF, 10 MB " +
-        "max after decoding), or resource_id, a file resource of this project " +
-        "(from minddy_get_issue or minddy_list_objectives) whose image is copied. An " +
-        "image already shown in a text needs no upload: reuse its src as read. " +
-        "This does not attach a resource; minddy_add_resource does that, for a " +
-        "file of any kind. An image left out of every text is removed after a " +
-        "few days.",
+        "Store an image or a video to show it INSIDE a text you write (a " +
+        "comment, a description, a plan, a page), and get its Markdown. The " +
+        "result's `markdown` goes on its own line in the body you then write " +
+        "with minddy_add_comment, minddy_create_issue, minddy_append_to_page " +
+        "and the other writing tools: '![alt](src)' for an image, " +
+        "'[name](src \"video\")' for a video, which plays in place. Accepted: " +
+        "PNG, JPEG, GIF, WebP or AVIF images (10 MB max) and MP4, WebM or " +
+        "QuickTime (MOV) videos (20 MB max), recognized from the bytes. Give " +
+        "ONE source. For a file on your disk, do NOT retype its bytes: call " +
+        "once with request_upload_url=true, PUT the file to the returned url " +
+        "with curl as the result shows, then call again with its upload_id. " +
+        "content_base64 suits only a small file you already hold as text, " +
+        "and resource_id copies a file resource of this project (from " +
+        "minddy_get_issue or minddy_list_objectives). Pass sha256 (the file's " +
+        "hex digest, e.g. from `shasum -a 256`) and a file that arrived " +
+        "damaged is refused, nothing stored; the result always returns the " +
+        "stored sha256. A file already shown in a text needs no upload: reuse " +
+        "its src as read. This does not attach a resource; " +
+        "minddy_add_resource does that, for a file of any kind. A file left " +
+        "out of every text is removed after a few days.",
       inputSchema: z.object({
         project_id: PROJECT_ID,
+        request_upload_url: z
+          .boolean()
+          .optional()
+          .describe(
+            "true to get an upload url (valid 15 min) to PUT a file to from your shell, " +
+              "then call again with its upload_id. No other source with it.",
+          ),
+        upload_id: z
+          .string()
+          .uuid()
+          .optional()
+          .describe("The upload_id of a url you PUT the file to: store that file."),
         content_base64: z
           .string()
           .min(1)
           .max(14_000_000)
           .optional()
-          .describe("The image, base64-encoded (no 'data:' prefix). Leave out with resource_id."),
+          .describe("The file, base64-encoded (no 'data:' prefix). For a small file only."),
         resource_id: z
           .string()
           .uuid()
           .optional()
           .describe(
-            "A FILE resource of this project that is an image, to show it in a " +
-              "text. Leave out with content_base64.",
+            "A FILE resource of this project that is an image or a video, to show it " +
+              "in a text.",
           ),
+        sha256: z
+          .string()
+          .regex(/^[0-9a-fA-F]{64}$/)
+          .optional()
+          .describe("The file's SHA-256, hex: the upload is refused if the bytes received differ."),
         alt: z
           .string()
           .max(200)
           .optional()
-          .describe("What the image shows, in a few words: its alt text in the returned markdown."),
+          .describe(
+            "What the image shows, in a few words: its alt text. For a video, the name " +
+              "shown with it.",
+          ),
       }),
       annotations: WRITE,
     },
     async (args, extra) => {
       const scope = await requireProject(extra, args.project_id);
       if ("error" in scope) return scope.error;
-      if (!!args.content_base64 === !!args.resource_id) {
+      const sources = [
+        args.request_upload_url === true, !!args.upload_id, !!args.content_base64, !!args.resource_id,
+      ].filter(Boolean).length;
+      if (sources !== 1) {
         return fail(
           "invalid_params",
-          "Send exactly one of content_base64 (the image) and resource_id (a file resource).",
+          "Send exactly one of request_upload_url, upload_id, content_base64 and resource_id.",
         );
       }
       const projectId = scope.access.project.id;
+      const service = getServiceClient();
+      if (args.request_upload_url) {
+        const upload = await createAgentUpload(scope.userId);
+        const mb = Math.floor(upload.part_bytes / (1024 * 1024));
+        return ok({
+          upload,
+          send_it:
+            `PUT the file's raw bytes to url, in parts of at most ${upload.part_bytes} bytes ` +
+            `(${mb} MB), numbered from 0 with &part=N. A smaller file is one part: ` +
+            `curl -sSf -X PUT --data-binary @FILE "<url>&part=0". A larger one: ` +
+            `split -b ${upload.part_bytes} -a 2 FILE /tmp/minddy-part- && i=0 && ` +
+            `for f in /tmp/minddy-part-*; do curl -sSf -X PUT --data-binary @"$f" "<url>&part=$i" || break; i=$((i+1)); done. ` +
+            "Quote the url. Then call minddy_upload_image with this upload_id, and sha256 if you can.",
+        });
+      }
       let result;
-      if (args.resource_id) {
-        result = await inlineImageFromResource(getServiceClient(), {
-          projectId, resourceId: args.resource_id, alt: args.alt,
+      if (args.upload_id) {
+        const read = await readAgentUpload(service, scope.userId, args.upload_id, MAX_INLINE_VIDEO_UPLOAD_BYTES);
+        if (!read.ok) return fail(read.code === "not_found" ? "not_found" : "invalid_params", read.message);
+        result = await storeInlineMedia(service, {
+          projectId, data: read.data, alt: args.alt, sha256: args.sha256,
+        });
+        // A refused file is sent again under a new address: its parts go now.
+        await discardAgentUpload(service, scope.userId, args.upload_id);
+      } else if (args.resource_id) {
+        result = await inlineMediaFromResource(service, {
+          projectId, resourceId: args.resource_id, alt: args.alt, sha256: args.sha256,
         });
       } else {
         const normalized = (args.content_base64 as string).replace(/\s/g, "");
         if (!/^[A-Za-z0-9+/]+={0,2}$/.test(normalized)) {
           return fail("invalid_params", "content_base64 is not valid base64.");
         }
-        result = await storeInlineImage(getServiceClient(), {
-          projectId, data: Buffer.from(normalized, "base64"), alt: args.alt,
+        result = await storeInlineMedia(service, {
+          projectId, data: Buffer.from(normalized, "base64"), alt: args.alt, sha256: args.sha256,
         });
       }
       if (!result.ok) {
@@ -3414,8 +3473,9 @@ export function registerMinddyTools(
           result.message,
         );
       }
+      const { kind, ...media } = result.media;
       return ok({
-        image: result.image,
+        [kind]: media,
         write_it: "Put `markdown` on its own line in the text you write next.",
       });
     },

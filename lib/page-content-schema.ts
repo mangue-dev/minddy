@@ -138,6 +138,7 @@ export const PAGE_NODE_ATTRIBUTES: Record<string, readonly string[]> = {
   detailsContent: [],
   subpage: ["blockId", "pageId"],
   image: ["blockId", "src", "alt", "width", "uploadId"],
+  pageVideo: ["blockId", "src", "name", "uploadId"],
   pageFile: ["blockId", "src", "name", "size", "mime", "uploadId"],
   mention: [
     "mentionType",

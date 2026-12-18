@@ -200,6 +200,7 @@ describe("le menu « / » et « transformer en »", () => {
     // “/image” would not open any dialog box.
     for (const [id, node, accept] of [
       ["image", "image", "image/*"],
+      ["video", "pageVideo", "video/mp4,video/webm,video/quicktime"],
       ["file", "pageFile", ""],
     ] as const) {
       const editor = makeEditor("/x");
@@ -270,6 +271,44 @@ describe("l'aller-retour markdown de chaque bloc", () => {
       ).toBe(true);
       editor.destroy();
     }
+  });
+});
+
+/** The node types of a document read from Markdown, in order. */
+function nodeTypes(markdown: string): string[] {
+  const editor = makeEditor(markdown);
+  const names: string[] = [];
+  editor.state.doc.forEach((node) => {
+    names.push(node.type.name);
+  });
+  editor.destroy();
+  return names;
+}
+
+describe("a video line (MIN-1209)", () => {
+  const ATTACHMENT = "/api/attachments/file?path=projects%2F11111111-1111-4111-8111-111111111111%2F44444444-4444-4444-8444-444444444444";
+  const PAGE_FILE = "/api/projects/11111111-1111-4111-8111-111111111111/pages/files/22222222-2222-4222-8222-222222222222";
+
+  it("plays a stored attachment or page file, and writes it back the same", () => {
+    for (const src of [ATTACHMENT, PAGE_FILE]) {
+      const line = `[demo.mov](${src} "video")`;
+      expect(nodeTypes(line), src).toEqual(["pageVideo"]);
+      const editor = makeEditor(line);
+      expect(md(editor)).toBe(line);
+      editor.destroy();
+    }
+  });
+
+  it("leaves the same title on any other address a link", () => {
+    expect(nodeTypes('[clip](https://example.com/clip.mp4 "video")')).toEqual(["paragraph"]);
+  });
+
+  it("leaves a page file without the title a file", () => {
+    expect(nodeTypes(`[report.pdf](${PAGE_FILE})`)).toEqual(["pageFile"]);
+  });
+
+  it("stays a link inside a sentence", () => {
+    expect(nodeTypes(`See [demo.mov](${ATTACHMENT} "video") for the bug.`)).toEqual(["paragraph"]);
   });
 });
 

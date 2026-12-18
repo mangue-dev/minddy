@@ -79,11 +79,12 @@ const PAGE_ID = z
  * document.
  */
 const IMAGES_AND_FILES =
-  "An image reads '![caption](url)' and a file '[name](url)' — those are REAL " +
-  "files stored by minddy. Keep such lines exactly as you read them when you " +
-  "rewrite a body: dropping one detaches the file from the page. To add an " +
-  "image, get its markdown from minddy_upload_image; you cannot add another " +
-  "kind of file, and you must never invent one of those urls.";
+  "An image reads '![caption](url)', a video '[name](url \"video\")' and a " +
+  "file '[name](url)' — those are REAL files stored by minddy. Keep such " +
+  "lines exactly as you read them when you rewrite a body: dropping one " +
+  "detaches the file from the page. To add an image or a video, get its " +
+  "markdown from minddy_upload_image; you cannot add another kind of file, " +
+  "and you must never invent one of those urls.";
 
 /** The body of a page, in markdown: this field is the only syntax guide the
  model reads before writing one. */

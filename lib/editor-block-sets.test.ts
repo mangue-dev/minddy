@@ -37,15 +37,17 @@ describe("editor block sets", () => {
   it("offers uploads only to a surface that can upload", () => {
     const withoutUploads = slashItems({ set: "document", uploads: "none" }).map((block) => block.id);
     expect(withoutUploads).not.toContain("image");
+    expect(withoutUploads).not.toContain("video");
     expect(withoutUploads).not.toContain("file");
     expect(withoutUploads).toContain("callout");
     // The retired subpage block is never offered: the page editor's own
     // “/Subpage” action cites the new page with a mention instead.
     expect(slashItems().map((block) => block.id)).not.toContain("subpage");
-    // Outside pages, uploads are images only (MIN-728).
-    const imagesOnly = slashItems({ set: "document", uploads: "images" }).map((block) => block.id);
-    expect(imagesOnly).toContain("image");
-    expect(imagesOnly).not.toContain("file");
+    // Outside pages, uploads are images and videos only (MIN-728, MIN-1209).
+    const mediaOnly = slashItems({ set: "document", uploads: "media" }).map((block) => block.id);
+    expect(mediaOnly).toContain("image");
+    expect(mediaOnly).toContain("video");
+    expect(mediaOnly).not.toContain("file");
   });
 
   it("mounts no subpage node in the document schema", () => {
