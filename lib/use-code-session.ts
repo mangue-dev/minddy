@@ -17,9 +17,11 @@ import {
   codeActivity, lastCodeSeq, mergeCodeEvents, type CodeActivity,
 } from "./code-agent/session-state";
 import { useCodeBridge, useCodeCapabilities } from "./code-agent/use-code-desktop";
+import { useCodeLiveText } from "./code-agent/use-code-live-text";
 import { useCodeMachines } from "./code-agent/use-code-machines";
 import {
-  appendCodeEventsApi, CodeDeviceOfflineError, codeSessionQueryKey, fetchCodeSessionSince, sendCodeCommandApi,
+  appendCodeEventsApi, CodeDeviceOfflineError, codeSessionQueryKey, fetchCodeSessionSince, publishCodeLiveApi,
+  sendCodeCommandApi,
   updateCodeSessionApi, waitForCodeCommandApi,
 } from "./code-sessions-api";
 import { CODE_DEVICES_KEY } from "./query-keys";
@@ -37,7 +39,8 @@ import type { AttachmentInput } from "./types";
  *
  * Everyone else follows: each broadcast of the session's row
  * (`lib/realtime-keys.ts`) reads the events saved after the last one held, a
- * few seconds behind the owner's computer. The owner, on another device (the
+ * few seconds behind the owner's computer. The owner's other devices also
+ * receive the text being written as it comes (`code-agent/live-text.ts`). The owner, on another device (the
  * web, the phone, another computer), also drives it while that computer is
  * online (MIN-1200): a message, a stop or an answer goes to it as a command
  * through the server, and a change of model or permission mode is saved on
@@ -66,7 +69,9 @@ export function codeSessionQuery(client: QueryClient, sessionId: string) {
 
 /** The recorders of the sessions this computer runs, over the session API. */
 export function codeRecordersFor(bridge: DesktopCodeBridge) {
-  return codeSessionRecorders({ bridge, append: appendCodeEventsApi, update: updateCodeSessionApi });
+  return codeSessionRecorders({
+    bridge, append: appendCodeEventsApi, update: updateCodeSessionApi, publishLive: publishCodeLiveApi,
+  });
 }
 
 /**
@@ -164,7 +169,7 @@ export function useCodeSession(sessionId: string): CodeSessionController {
   const recorder = held?.state().session.id === sessionId ? held : peeked;
   const recorded = useSyncExternalStore(recorder?.watch ?? watchNothing, () => recorder?.state() ?? null, () => null);
   const session = recorded?.session ?? saved?.session ?? null;
-  const events = recorded?.events ?? saved?.events ?? NO_EVENTS;
+  const storedEvents = recorded?.events ?? saved?.events ?? NO_EVENTS;
   const runAlive = recorded?.running ?? false;
 
   const ownerId = session?.owner.id ?? null;
@@ -172,6 +177,13 @@ export function useCodeSession(sessionId: string): CodeSessionController {
   const own = ownerId !== null && ownerId === userId;
   // The desktop app that runs the session drives it itself; it may not have said its id yet.
   const holder = own && bridge !== null && deviceId !== null && (deviceId === undefined || deviceId === sessionDevice);
+
+  // On the owner's other devices, the text being written shows as it comes (MIN-1213).
+  const liveEvents = useCodeLiveText(session?.id ?? null, ownerId, own && !holder, storedEvents);
+  const events = useMemo(
+    () => (liveEvents.length > 0 ? mergeCodeEvents(storedEvents, liveEvents) : storedEvents),
+    [storedEvents, liveEvents],
+  );
   const machines = useCodeMachines({ enabled: own && !holder, precise: true });
   const holderDevice = own && !holder ? machines.online(sessionDevice) : null;
   const remote = holderDevice !== null;

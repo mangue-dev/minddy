@@ -15,8 +15,8 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 2,
-  "sourceRevision": 2,
+  "revision": 3,
+  "sourceRevision": 3,
   "owner": "@mangue-dev",
   "updatedAt": "2026-12-18",
   "compatibility": {
@@ -47,6 +47,7 @@
       "lib/settings-sections.ts",
       "lib/code-agent/worktree-cleanup.ts",
       "lib/code-agent/remote.ts",
+      "lib/code-agent/live-text.ts",
       "lib/code-agent/engine/worktree.ts",
       "components/settings/account-code-machines-section.tsx",
       "components/code-agent/add-machine-wizard.tsx",
@@ -62,9 +63,9 @@
     ]
   },
   "review": {
-    "revision": 2,
-    "fact": "agent:claude-code (MIN-1212: #code-agent-runner added for the runner on another computer (pairing wizard, service at start or sign-in, clones in ~/minddy, repo add, Computers list, update and removal), the computer menu under the message field and per computer in Agent, conversations started from the web or phone, the other computers' usage and the clone and busy failures; checked against components/settings/account-code-machines-section.tsx, components/code-agent/add-machine-wizard.tsx, components/code-agent/code-place-picker.tsx, components/code-agent/code-folder-browser.tsx, components/code-agent/code-new-session.tsx, components/agent/build-actions.tsx, lib/code-agent/runner-scripts.ts, runner/src/ and messages/en.json; covered by unit tests and the runner bundle run unpaired on macOS; no walkthrough with a paired runner yet; no figure); agent:claude-code (MIN-1132: written from the code agent's components, settings and desktop runtime listed in compatibility.evidence and from docs/desktop-electron.md; quoted labels checked against messages/en.json; covered by tests and earlier walkthroughs with a simulated desktop bridge, no walkthrough with a real CLI for this article; no figure yet)",
-    "language": "agent:claude-code (en MIN-1212 runner passages self-written with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en self-written; self-reviewed; agent review, not human acceptance)",
+    "revision": 3,
+    "fact": "agent:claude-code (MIN-1213: #code-agent-other-devices says the agent's reply shows as it is written on the owner's other devices, and other members see each message once saved; checked against lib/code-agent/live-text.ts, lib/code-agent/use-code-live-text.ts, lib/use-code-session.ts and app/api/code-sessions/[id]/live/route.ts; covered by unit tests; not checked in the running app; no figure shows it); agent:claude-code (MIN-1212: #code-agent-runner added for the runner on another computer (pairing wizard, service at start or sign-in, clones in ~/minddy, repo add, Computers list, update and removal), the computer menu under the message field and per computer in Agent, conversations started from the web or phone, the other computers' usage and the clone and busy failures; checked against components/settings/account-code-machines-section.tsx, components/code-agent/add-machine-wizard.tsx, components/code-agent/code-place-picker.tsx, components/code-agent/code-folder-browser.tsx, components/code-agent/code-new-session.tsx, components/agent/build-actions.tsx, lib/code-agent/runner-scripts.ts, runner/src/ and messages/en.json; covered by unit tests and the runner bundle run unpaired on macOS; no walkthrough with a paired runner yet; no figure); agent:claude-code (MIN-1132: written from the code agent's components, settings and desktop runtime listed in compatibility.evidence and from docs/desktop-electron.md; quoted labels checked against messages/en.json; covered by tests and earlier walkthroughs with a simulated desktop bridge, no walkthrough with a real CLI for this article; no figure yet)",
+    "language": "agent:claude-code (en MIN-1213 sentence self-written; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1212 runner passages self-written with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en self-written; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-18"
   },
   "related": [
@@ -141,7 +142,7 @@ Ask the agent to commit, push and open a pull request when you are ready; minddy
 
 Every member of the project can read a conversation, live, with who started it and the agent, model and permissions it uses. An issue's conversations, and those of its pull requests, are in the issue panel's **Code** tab. On a board, a card shows the avatar of each member whose agent is working on it, and its tooltip says whether that agent is working or waiting for an answer. Only the person who started a conversation can write in it; others see a line saying so.
 
-A conversation runs on the computer chosen when it started. While that computer is online, with the desktop app open or the runner running, you can continue it from the web or your phone: send messages, stop a turn and answer requests. When that computer is offline, the conversation is read-only elsewhere. From the web or your phone, you can also start a conversation on any of your computers online.
+A conversation runs on the computer chosen when it started. While that computer is online, with the desktop app open or the runner running, you can continue it from the web or your phone: send messages, stop a turn and answer requests. The agent's reply appears there as it writes; other members see each message a few seconds later, once it is saved. When that computer is offline, the conversation is read-only elsewhere. From the web or your phone, you can also start a conversation on any of your computers online.
 
 ## Clean up worktrees {#code-agent-worktree-cleanup}
 

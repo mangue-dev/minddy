@@ -61,6 +61,8 @@ import {
   watchRealtimeTopic,
 } from "./realtime-topic";
 import { emitDocumentHead } from "./document-collaboration-signals";
+import { emitCodeLive } from "./code-agent/live-signals";
+import { CODE_LIVE_EVENT } from "./code-agent/live-text";
 import { emitPageHead } from "./page-collaboration-signals";
 import { refreshMentionsOfChange } from "./mention-live";
 import { PROJECTS_KEY } from "./query-keys";
@@ -371,6 +373,13 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
                 for (const invalidation of keysFor(change)) {
                   invalidateCoalesced(invalidation, ownEchoCheck(change, invalidation));
                 }
+              });
+            }
+            // The text a code agent is writing on another of this person's
+            // machines (MIN-1213): sealed, for the chat that follows it.
+            if (topic.startsWith("user:")) {
+              next.on("broadcast", { event: CODE_LIVE_EVENT }, ({ payload }) => {
+                if (!cancelled && version === connectVersion) emitCodeLive(payload);
               });
             }
             next.on("broadcast", { event: "rekey" }, () => {

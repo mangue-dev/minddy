@@ -1,5 +1,6 @@
 import type { CodeSendAttachment } from "@/lib/code-agent/desktop";
 import type { CodeEvent } from "@/lib/code-agent/events";
+import type { CodeLiveItem, CodeLivePublishResult } from "@/lib/code-agent/live-text";
 import type {
   CodeCommandResult, CodeHeartbeat, CodeMachineCommand, CodeMachinePlatform, CodeMachineRequest, CodeMachineRequestAnswer,
 } from "@/lib/code-agent/remote";
@@ -183,6 +184,19 @@ export class RunnerApi {
       method: "POST", body: JSON.stringify({ events }),
     });
     return data.added;
+  }
+
+  /**
+   * Sends the text being written to the owner's other devices (MIN-1213). An
+   * instance without the route, or without a key to seal it, answers `off`.
+   */
+  async publishLive(id: string, items: CodeLiveItem[]): Promise<CodeLivePublishResult> {
+    const response = await this.request(`/api/code-sessions/${encodeURIComponent(id)}/live`, {
+      method: "POST", body: JSON.stringify({ items }), timeoutMs: 10_000,
+    });
+    if (response.status === 404 || response.status === 405) return "off";
+    if (!response.ok) throw await failure(response);
+    return (await body(response))?.live === false ? "off" : "sent";
   }
 
   async updateSession(id: string, patch: UpdateCodeSessionInput): Promise<CodeSession> {

@@ -1199,7 +1199,8 @@ an ACL granting the account's SID and SYSTEM through `icacls`).
 **What the token reaches.** `runner-auth.ts` accepts it on the runner's own
 routes only: its heartbeat, claims and reports of commands, the sessions it
 runs (events, state, the working ones to settle), the work of its worktrees,
-minddy's MCP token for its CLIs, its owner's chat files for a message, where a
+minddy's MCP token for its CLIs, the text its CLIs are writing (§4.7), its
+owner's chat files for a message, where a
 project's repository is cloned from, and the answers to its owner's folder
 requests. Every request carries
 `x-minddy-runner-version`; below `RUNNER_MINIMUM_VERSION` the instance
@@ -1257,6 +1258,52 @@ signed in to the CLIs, with the same lack of confinement as the desktop app
 Windows or a socket file elsewhere
 ([single-instance.ts](../runner/src/single-instance.ts)), and another one,
 from the service or by hand, waits a few seconds for it to end, then stops.
+
+---
+
+### 4.7 Live text on the owner's other devices (MIN-1213)
+
+The CLI's `text_delta` events are never persisted: the final `text` replaces
+them, and the recorder saves events in batches (every 1.5 s on a runner, 5 s
+in the desktop app). Without more, the owner's other devices would see each
+message only once it is saved. So the machine that runs the session, a runner
+or the desktop app, also sends the text being written
+([live-text.ts](../lib/code-agent/live-text.ts)):
+
+- **Sending.** `CodeLiveTextPublisher`, held by each session's recorder,
+  collects the deltas and posts them to `POST /api/code-sessions/<id>/live`
+  every 200 ms, one request at a time. An item carries a message's text from
+  an offset; each message goes whole on its first send and every 2 s after
+  (up to 32,000 characters), so a page that joined late, or lost a batch,
+  catches up. A message whose final text arrived, or whose turn ended, is no
+  longer sent. A failed send is not retried.
+- **Sealing.** The route takes the same actors as the events route: the
+  session's owner, or the runner of the machine that runs it. It derives the
+  session's live key with HKDF-SHA256 from the owner's user content key, bound
+  to the owner, the session and the key version
+  ([live-text.ts](../lib/server/code-sessions/live-text.ts)), seals the batch
+  with AES-256-GCM (additional data: session, owner, key version) and
+  broadcasts it on the owner's private `user:<id>` topic, which only the
+  owner's pages join, through `broadcast_private_realtime` like the other
+  private broadcasts. Realtime keeps the sealed message in its own
+  short-lived partition; no application table holds it, and the running
+  machine never holds a key. An instance without a
+  content key answers `live: false`, and the machine stops sending for that
+  session; it also stops on a 404, from an instance without the route.
+- **Following.** The realtime bridge hands each `code_live` broadcast to the
+  chat that follows its session
+  ([live-signals.ts](../lib/code-agent/live-signals.ts)). There,
+  `useCodeLiveText` fetches the session's key from
+  `GET /api/code-sessions/<id>/live` (the owner's signed-in pages only, not a
+  runner or another member, `no-store`), keeps it in memory, opens each batch
+  with Web Crypto and shows the text as `text_delta` events, which
+  `mergeCodeEvents` drops once the saved `text` arrives. A batch that does not
+  open is ignored.
+
+The key opens that one session's live text, nothing else, and is never stored
+on the device. Bounds: 20 messages and 200,000 characters of JSON per batch,
+900 batches a minute per account, 120 key reads a minute. Other members of the
+project still read the saved messages only.
 
 ## 5. Distribute on macOS
 
