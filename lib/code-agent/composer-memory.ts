@@ -1,5 +1,5 @@
 import type { CodeAgentCli } from "./capabilities";
-import type { CodeStartFailure } from "./desktop";
+import type { CodeCommandFailure } from "./remote";
 import type { CodePendingMessage } from "./pending-message";
 
 /**
@@ -22,7 +22,7 @@ export interface CodeComposerMemory {
   drafts: Map<string, string>;
   starting: Map<string, CodeStartingMemory>;
   /** Why a start ended while its composer was hidden, for the composer to say on return. */
-  failures: Map<string, { reason: CodeStartFailure; message?: string }>;
+  failures: Map<string, { reason: CodeCommandFailure; message?: string }>;
   /** Called when a start in flight ends: a composer mounted since then shows the outcome. */
   listeners: Set<() => void>;
 }

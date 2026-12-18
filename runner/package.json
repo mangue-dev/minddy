@@ -1,0 +1,22 @@
+{
+  "name": "minddy-runner",
+  "version": "0.50.0",
+  "description": "minddy's code agent on a machine you keep for it: runs Claude Code, Codex and OpenCode conversations you start from minddy.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "bin": {
+    "minddy-runner": "dist/minddy-runner.mjs"
+  },
+  "files": [
+    "dist/minddy-runner.mjs",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mangue-dev/minddy.git",
+    "directory": "runner"
+  }
+}

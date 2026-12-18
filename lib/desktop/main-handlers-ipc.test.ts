@@ -7,6 +7,7 @@ import { notificationHandlers, pushHandlers, type NativeBanner } from "../../des
 import { windowHandlers } from "../../desktop/src/window-handlers";
 import { serverChoiceHandlers } from "../../desktop/src/server-choice";
 import { codeHandlers } from "../../desktop/src/code-handlers";
+import type { CodeFolderAnswer } from "@/lib/code-agent/desktop";
 import { buildAgentDeepLink } from "@/lib/prompt-delivery";
 import { createDesktopAuthLinkDelivery } from "./auth-link-delivery";
 import { DESKTOP_IPC, type DesktopIpcChannel } from "./ipc-contract";
@@ -125,7 +126,12 @@ function setup() {
       repoState: vi.fn(() => ({ folderName: "minddy" })),
       pickFolder: vi.fn(async (): Promise<string | null> => "/work/minddy/src"),
       linkRepo: vi.fn(async () => ({ status: "chosen" as const, folderName: "minddy" })),
+      listFolders: vi.fn(async (): Promise<CodeFolderAnswer> => ({ status: "done", listing: {
+        path: "/work", parent: "/", repo: false, truncated: false,
+        folders: [{ name: "minddy", path: "/work/minddy", repo: true }], places: [],
+      } })),
       forgetRepo: vi.fn(),
+      repoProjects: vi.fn(() => []),
       capabilities: vi.fn(async () => null),
       usage: vi.fn(async () => null),
       start: vi.fn(async () => ({ ok: false as const, reason: "unsupported" as const })),
@@ -579,6 +585,22 @@ describe("the code agent", () => {
     expect(await call("minddy:code:repo:choose", page, PROJECT)).toEqual({ status: "chosen", folderName: "minddy" });
     expect(deps.code.linkRepo).toHaveBeenCalledWith(PROJECT, "/work/minddy/src");
     expect(await call("minddy:code:repo:get", page, PROJECT)).toEqual({ folderName: "minddy" });
+  });
+
+  it("lists a folder's subfolders and links the repository of one opened in minddy's folder browser (MIN-1212)", async () => {
+    const { deps, call } = setup();
+    expect(await call("minddy:code:folders:list", page, null)).toMatchObject({ status: "done", listing: { path: "/work" } });
+    expect(deps.code.listFolders).toHaveBeenCalledWith(null);
+    expect(await call("minddy:code:repo:link", page, PROJECT, "/work/minddy")).toEqual({ status: "chosen", folderName: "minddy" });
+    expect(deps.code.linkRepo).toHaveBeenCalledWith(PROJECT, "/work/minddy");
+
+    // A path that is not one, or a project that is not an id, never reaches the computer.
+    expect(await call("minddy:code:folders:list", page, 42)).toEqual({ status: "failed", reason: "failed" });
+    expect(await call("minddy:code:folders:list", page, "/work\u0000")).toEqual({ status: "failed", reason: "failed" });
+    expect(await call("minddy:code:repo:link", page, "minddy", "/work/minddy")).toEqual({ status: "cancelled" });
+    expect(await call("minddy:code:repo:link", page, PROJECT, "")).toEqual({ status: "cancelled" });
+    expect(deps.code.listFolders).toHaveBeenCalledOnce();
+    expect(deps.code.linkRepo).toHaveBeenCalledOnce();
   });
 
   it("refuses a page's path, CLI or session id it does not know", async () => {

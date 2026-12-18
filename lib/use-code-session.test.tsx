@@ -39,7 +39,7 @@ vi.mock("./code-sessions-api", () => ({
   waitForCodeCommandApi: h.wait,
   CodeDeviceOfflineError: class extends Error {},
   sendCodeHeartbeatApi: h.heartbeat,
-  forgetCodeDeviceApi: vi.fn(),
+  leaveCodeDeviceApi: vi.fn(),
   claimCodeCommandsApi: h.claim,
   finishCodeCommandApi: h.finish,
 }));
@@ -247,6 +247,35 @@ describe("useCodeSession", () => {
       expect(h.command).toHaveBeenCalledWith("s1", { kind: "interrupt" });
       expect(h.command).toHaveBeenCalledWith("s1", { kind: "respond", requestId: "q1",
         answer: { kind: "approval", decision: "allow" } });
+    });
+
+    it("stays working from the send until the turn the other computer saved starts (MIN-1212)", async () => {
+      let ran!: () => void;
+      h.wait.mockImplementation(() => new Promise((resolve) => {
+        ran = () => resolve({ id: "c1", status: "done", reason: null });
+      }));
+      await open();
+      expect(current.busy).toBe(false);
+      let sent!: Promise<boolean>;
+      act(() => {
+        sent = current.send("Open Steam");
+      });
+      await act(async () => {});
+      expect(current.busy).toBe(true);
+      // The other computer ran it and saved the echo, not yet the turn it starts.
+      const echoed = [...saved, { seq: 3, at: at(3), type: "user_message", text: "Open Steam" } as CodeEvent];
+      client.setQueryData(["code-session", "s1"], { session: { ...SESSION, updatedAt: new Date().toISOString() }, events: echoed });
+      await act(async () => {
+        ran();
+        await sent;
+      });
+      expect(current.busy).toBe(true);
+      client.setQueryData(["code-session", "s1"], {
+        session: { ...SESSION, status: "running", updatedAt: new Date().toISOString() },
+        events: [...echoed, { seq: 4, at: at(4), type: "turn_started", turnId: "t2" } as CodeEvent],
+      });
+      await act(async () => {});
+      expect(current.busy).toBe(true);
     });
 
     it("shows why a command failed", async () => {

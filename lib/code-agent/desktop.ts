@@ -10,6 +10,7 @@
 import { CODE_AGENT_CLIS, type CodeAgentCapabilities, type CodeAgentCli } from "./capabilities";
 import type { CodeEvent } from "./events";
 import { CODE_ATTACHMENTS_MAX } from "./images";
+import type { CodeFolderListing } from "./remote";
 
 export type { CodeAgentCapabilities, CodeAgentCli };
 
@@ -25,6 +26,25 @@ export interface CodeCliStatus {
 /** The repository folder linked to a project on this computer: its name only, never its path. */
 export interface CodeRepoState {
   folderName: string;
+}
+
+/**
+ * A folder of this computer, listed for the folder browser (MIN-1212): its
+ * subfolders' names, never its files.
+ */
+export type CodeFolderAnswer =
+  | { status: "done"; listing: CodeFolderListing }
+  | { status: "failed"; reason: "not_found" | "failed" };
+
+/** The longest folder path the browser sends. */
+export const CODE_FOLDER_PATH_MAX = 4_000;
+
+/** A folder path typed or opened in the folder browser; null for the home folder. */
+export function parseCodeFolderPath(value: unknown): string | null | undefined {
+  if (value === null || value === undefined) return null;
+  return typeof value === "string" && value.length > 0 && value.length <= CODE_FOLDER_PATH_MAX && !value.includes("\0")
+    ? value
+    : undefined;
 }
 
 export type CodeRepoChoice =

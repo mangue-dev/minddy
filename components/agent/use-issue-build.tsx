@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useOptionalAssistantPanelActions } from "@/lib/assistant-panel-context";
 import { useAuth } from "@/lib/auth-context";
 import { issueCodeDraft } from "@/lib/code-agent/code-draft";
-import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
+import { chooseCodeMachine, useCodeAgentMachines } from "@/lib/code-agent/use-code-machine-choice";
 import type { CommentFollowUp } from "@/lib/comment-follow-up";
 import { issueIdentifier } from "@/lib/issue-constants";
 import { issuePromptFor, suggestedBranchName, type IssuePromptInput } from "@/lib/issue-prompt";
@@ -56,7 +56,8 @@ export function useIssueBuild({
   const t = useTranslations("IssueUI");
   const tPlan = useTranslations("Plan");
   const { user } = useAuth();
-  const bridge = useCodeBridge();
+  // Any computer of the person's online runs the agent (MIN-1212).
+  const machines = useCodeAgentMachines({ enabled: canWrite && issue !== null });
   const assistant = useOptionalAssistantPanelActions();
   const meta = user?.user_metadata;
   const autoStarts = useCallback((kind: BuildKind) => (
@@ -83,10 +84,13 @@ export function useIssueBuild({
   // The branch the issue's worktree gets the first time.
   const branch = issue ? suggestedBranchName(issueIdentifier(projectKey, issue.number), issue.title) : "";
   const agent = useMemo(() => (
-    bridge && assistant && canWrite && issueId && projectId
-      ? (message: string) => assistant.open({ codeDraft: issueCodeDraft({ issueId, projectId, branch }, message) })
+    machines.available && assistant && canWrite && issueId && projectId
+      ? (message: string, _kind: BuildKind, deviceId?: string) => {
+        if (deviceId) chooseCodeMachine(projectId, deviceId);
+        assistant.open({ codeDraft: issueCodeDraft({ issueId, projectId, branch }, message) });
+      }
       : null
-  ), [bridge, assistant, canWrite, issueId, projectId, branch]);
+  ), [machines.available, assistant, canWrite, issueId, projectId, branch]);
 
   return useBuildActions({
     prompt,

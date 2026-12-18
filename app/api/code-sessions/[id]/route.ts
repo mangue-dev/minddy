@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { updateCodeSessionSchema } from "@/lib/code-agent/sessions";
 import { getAuthedUser } from "@/lib/server/api-auth";
+import { actsOnDevice, getCodeActor } from "@/lib/server/code-sessions/runner-auth";
 import {
   archiveCodeSession, authorizeCodeSession, codeSessionView, readCodeEvents, updateCodeSession,
 } from "@/lib/server/code-sessions/repository";
@@ -10,6 +11,8 @@ import {
  * One code agent session (MIN-1132), by id or short code. Every project member
  * reads it with a page of its events (`?afterSeq=` returns only newer ones,
  * `nextAfterSeq` names the next page); only its owner updates or deletes it.
+ * A runner (MIN-1212) reads and updates the sessions its own machine runs,
+ * and never deletes one.
  */
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -21,8 +24,9 @@ function denied(status: 403 | 404) {
 }
 
 export async function GET(request: NextRequest, { params }: RouteContext) {
-  const auth = await getAuthedUser(request);
-  if (!auth.ok) return auth.response;
+  const result = await getCodeActor(request);
+  if (!result.ok) return result.response;
+  const { actor } = result;
   const { id } = await params;
 
   const raw = request.nextUrl.searchParams.get("afterSeq");
@@ -31,27 +35,30 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: "invalid" }, { status: 400 });
   }
 
-  const access = await authorizeCodeSession(auth.user.id, id, "read");
+  const access = await authorizeCodeSession(actor.userId, id, "read");
   if (!access.ok) return denied(access.status);
+  if (!actsOnDevice(actor, access.row.device_id)) return denied(404);
   const [session, page] = await Promise.all([
-    codeSessionView(access.row, auth.user.id),
-    readCodeEvents(access.row, auth.user.id, afterSeq),
+    codeSessionView(access.row, actor.userId),
+    readCodeEvents(access.row, actor.userId, afterSeq),
   ]);
   return NextResponse.json({ session, ...page });
 }
 
 export async function PATCH(request: NextRequest, { params }: RouteContext) {
-  const auth = await getAuthedUser(request);
-  if (!auth.ok) return auth.response;
+  const result = await getCodeActor(request);
+  if (!result.ok) return result.response;
+  const { actor } = result;
   const { id } = await params;
 
   const parsed = updateCodeSessionSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
 
-  const access = await authorizeCodeSession(auth.user.id, id, "write");
+  const access = await authorizeCodeSession(actor.userId, id, "write");
   if (!access.ok) return denied(access.status);
+  if (!actsOnDevice(actor, access.row.device_id)) return denied(404);
   const row = await updateCodeSession(access.row, parsed.data);
-  return NextResponse.json({ session: await codeSessionView(row, auth.user.id) });
+  return NextResponse.json({ session: await codeSessionView(row, actor.userId) });
 }
 
 export async function DELETE(request: NextRequest, { params }: RouteContext) {

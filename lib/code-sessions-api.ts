@@ -2,9 +2,13 @@
 
 import { fetchClientRead } from "./client-read";
 import type { CodeEvent } from "./code-agent/events";
-import type {
-  CodeCommand, CodeCommandInput, CodeCommandResult, CodeCommandState, CodeDevice, CodeHeartbeat,
+import {
+  CODE_COMMAND_TTL_MS,
+  type CodeCommandInput, type CodeCommandResult, type CodeCommandState, type CodeDevice, type CodeHeartbeat,
+  type CodeMachineCommand, type CodeMachineRequestAnswer, type CodeMachineRequestInput, type CodeMachineRequestState,
 } from "./code-agent/remote";
+import type { CodeMachinePatch } from "./code-agent/remote-schemas";
+import type { RunnerPairingCode } from "./code-agent/runner-protocol";
 import type { RunningCodeAgent } from "./code-agent/running-agents";
 import type { CodeWorktreeWork, CodeWorktreeWorkQuery } from "./code-agent/worktree-cleanup";
 import type {
@@ -111,7 +115,7 @@ export async function fetchCodeWorktreeWork(
     await send("/api/code-sessions/worktrees", "POST", { worktrees }))).work;
 }
 
-/** The caller's desktop installations online now (MIN-1200). */
+/** Every machine of the caller, online or not (MIN-1200, MIN-1212). */
 export async function fetchCodeDevices(): Promise<CodeDevice[]> {
   return (await parseJson<{ devices: CodeDevice[] }>(await fetchClientRead("/api/code-devices"))).devices;
 }
@@ -127,14 +131,41 @@ export async function sendCodeHeartbeatApi(deviceId: string, heartbeat: CodeHear
   }));
 }
 
-/** This installation is closing; sent even while the page unloads. */
-export function forgetCodeDeviceApi(deviceId: string): void {
-  void fetch(devicePath(deviceId), { method: "DELETE", keepalive: true }).catch(() => {});
+/** This installation is closing; sent even while the page unloads. It stays listed, offline. */
+export function leaveCodeDeviceApi(deviceId: string): void {
+  void fetch(`${devicePath(deviceId)}/leave`, { method: "POST", keepalive: true }).catch(() => {});
 }
 
-/** Takes the commands other devices sent to the sessions this installation runs. */
-export async function claimCodeCommandsApi(deviceId: string): Promise<CodeCommand[]> {
-  return (await parseJson<{ commands: CodeCommand[] }>(await send(`${devicePath(deviceId)}/commands`, "POST"))).commands;
+/** Takes the commands other devices sent to this machine. */
+export async function claimCodeCommandsApi(deviceId: string): Promise<CodeMachineCommand[]> {
+  return (await parseJson<{ commands: CodeMachineCommand[] }>(await send(`${devicePath(deviceId)}/commands`, "POST"))).commands;
+}
+
+/** Renames one of the caller's machines or changes its icon (MIN-1212). */
+export async function updateCodeDeviceApi(deviceId: string, patch: CodeMachinePatch): Promise<CodeDevice> {
+  return (await parseJson<{ device: CodeDevice }>(await send(devicePath(deviceId), "PATCH", patch))).device;
+}
+
+/** Removes one of the caller's machines; a runner's token stops working at once. */
+export async function removeCodeDeviceApi(deviceId: string): Promise<void> {
+  await parseJson(await send(devicePath(deviceId), "DELETE"));
+}
+
+/** Asks a runner to install its latest version. */
+export async function updateCodeRunnerApi(deviceId: string): Promise<CodeCommandState> {
+  const response = await send(`${devicePath(deviceId)}/update`, "POST");
+  if (response.status === 409) throw new CodeDeviceOfflineError();
+  return (await parseJson<{ command: CodeCommandState }>(response)).command;
+}
+
+/** A pairing code for a new machine, with the name and icon it will have. */
+export async function createRunnerPairingApi(input: { name: string | null; icon: string | null }): Promise<RunnerPairingCode> {
+  return (await parseJson<{ pairing: RunnerPairingCode }>(await send("/api/code-runners/pairings", "POST", input))).pairing;
+}
+
+/** Whether the machine a pairing code creates has paired yet. */
+export async function fetchRunnerPairingApi(deviceId: string): Promise<{ status: "pending" | "paired" | "expired" }> {
+  return parseJson(await fetchClientRead(`/api/code-runners/pairings/${encodeURIComponent(deviceId)}`));
 }
 
 /** Thrown when the computer that runs the session is offline. */
@@ -187,4 +218,43 @@ export async function waitForCodeCommandApi(commandId: string,
     if (state && (state.status === "done" || state.status === "failed")) return state;
     if (Date.now() >= deadline) return state ?? { id: commandId, status: "failed", reason: "failed" };
   }
+}
+
+/** Time between two reads of a request to a runner: a listing comes back within a second or two. */
+const REQUEST_POLL_MS = 500;
+
+/**
+ * Asks one of the caller's runners for a folder listing, or to link a folder
+ * to a project (MIN-1212), and waits for its answer. A runner offline, or
+ * one that does not answer before the request's time is up, fails as
+ * `device_offline`; a desktop app as `unsupported`.
+ */
+export async function askCodeMachineApi(deviceId: string, input: CodeMachineRequestInput,
+  { signal, pollMs = REQUEST_POLL_MS }: { signal?: AbortSignal; pollMs?: number } = {}): Promise<CodeMachineRequestAnswer> {
+  const response = await send(`${devicePath(deviceId)}/requests`, "POST", input);
+  if (response.status === 409) {
+    const reason = (await response.json().catch(() => null) as { error?: string } | null)?.error;
+    return { status: "failed", reason: reason === "unsupported" ? "unsupported" : "device_offline" };
+  }
+  const { request } = await parseJson<{ request: { id: string } }>(response);
+  const path = `/api/code-machine-requests/${encodeURIComponent(request.id)}`;
+  // The instance fails a request nobody answered in its time; past that, so does the page.
+  const deadline = Date.now() + CODE_COMMAND_TTL_MS + 15_000;
+  for (;;) {
+    await new Promise((resolve) => setTimeout(resolve, pollMs));
+    if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+    let state: CodeMachineRequestState | null = null;
+    try {
+      state = (await parseJson<{ request: CodeMachineRequestState }>(await fetchClientRead(path))).request;
+    } catch {
+      // A read that failed is tried again on the next round; the request ends on its own.
+    }
+    if (state?.status === "done" || state?.status === "failed") return withoutId(state);
+    if (Date.now() >= deadline) return { status: "failed", reason: "device_offline" };
+  }
+}
+
+function withoutId(state: Extract<CodeMachineRequestState, { status: "done" | "failed" }>): CodeMachineRequestAnswer {
+  if (state.status === "failed") return { status: "failed", reason: state.reason };
+  return "listing" in state ? { status: "done", listing: state.listing } : { status: "done", folderName: state.folderName };
 }

@@ -31,6 +31,11 @@ vi.mock("sonner", async (importOriginal) => ({
   toast: { success: dependencies.toastSuccess, error: vi.fn() },
 }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+// The computers that run code agents are read with react-query, which these tests do not mount (MIN-1212).
+vi.mock("@/lib/code-agent/use-code-machine-choice", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/code-agent/use-code-machine-choice")>()),
+  useCodeAgentMachines: () => ({ available: false, machines: [], localId: null }),
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => {
   dependencies.routerRead();
   return { push: dependencies.push };

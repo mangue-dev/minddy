@@ -16,9 +16,9 @@ const PANEL_COLUMN = "px-6";
  * The issue panel's Code tab (MIN-1132): the conversations of every member on
  * the issue and on the pull requests linked to it, over the composer of a new
  * one, which stays at the bottom. A conversation opens in the assistant's
- * Code mode, the one sent from here included. Starting one needs the desktop
- * app; elsewhere the tab lists them, and says whether the viewer's own can be
- * driven from here: they can while their computer is on (MIN-1200).
+ * Code mode, the one sent from here included. Starting one needs a machine of
+ * the viewer's online (MIN-1212); without one the tab lists them, and says
+ * the viewer's own wait for their machine (MIN-1200).
  */
 export default function IssueCodeSessions({ state, projectId, issueId, branch }: {
   state: IssueCodeSessionsState;
@@ -55,7 +55,7 @@ export default function IssueCodeSessions({ state, projectId, issueId, branch }:
 
   if (!canStart) {
     const hasOwn = sessions?.some((session) => session.owner.id === userId) ?? false;
-    const hint = state.machineAvailable ? t("startOnDesktopHint") : hasOwn ? t("noMachineHint") : null;
+    const hint = hasOwn ? t("noMachineHint") : null;
     return (
       <div className="min-h-0 flex-1 overflow-y-auto">
         {list()}

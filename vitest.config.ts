@@ -12,7 +12,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["{lib,components,tools}/**/*.test.{ts,tsx}"],
+    include: ["{lib,components,tools,runner}/**/*.test.{ts,tsx}"],
     // The page projection bundle (MIN-295): the projection loads it
     // by path, so it must exist before the first test that passes through it.
     globalSetup: ["test/build-pages-md-setup.ts"],

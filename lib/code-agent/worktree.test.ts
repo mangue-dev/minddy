@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   CodeWorktrees, type GitRunner, type SessionWorktree, type WorktreeRecord, type WorktreeStore,
-} from "../../desktop/src/code-agent/worktree";
+} from "./engine/worktree";
 import { parseWorktreeList, worktreeFolderName, worktreeKey } from "./worktree-git";
 import { codeWorkspaceRequest } from "./workspace-request";
 

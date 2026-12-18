@@ -1,24 +1,48 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
-import { getAuthedUser } from "@/lib/server/api-auth";
+import { claimCodeMachineRequests } from "@/lib/server/code-sessions/machine-requests";
 import { claimCodeCommands } from "@/lib/server/code-sessions/remote";
+import { actsOnDevice, forbiddenForRunner, getCodeActor } from "@/lib/server/code-sessions/runner-auth";
 
 /**
- * Claims the commands another device of the caller sent to the sessions this
- * desktop installation runs (MIN-1200). Each command is returned once; the
- * installation runs it and reports through `/api/code-commands/[id]`.
+ * Claims the commands another device of the caller sent to this machine
+ * (MIN-1200): to the sessions it runs, a conversation to start on it, or a
+ * runner's update (MIN-1212). Each command is returned once; the machine runs
+ * it and reports through `/api/code-commands/[id]`. A runner also takes the
+ * requests its owner sent it (its folders, a repository to link), and
+ * answers them through `/api/code-machine-requests/[id]`.
+ *
+ * The desktop app claims on each realtime broadcast. A runner has no realtime
+ * session: it asks with `?wait=<seconds>` and the request waits, up to
+ * `MAX_WAIT_S`, until a command arrives.
  */
 
 type RouteContext = { params: Promise<{ id: string }> };
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
+
+const MAX_WAIT_S = 25;
+const POLL_MS = 1_000;
 
 export async function POST(request: NextRequest, { params }: RouteContext) {
-  const auth = await getAuthedUser(request);
-  if (!auth.ok) return auth.response;
+  const result = await getCodeActor(request);
+  if (!result.ok) return result.response;
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
+  if (!actsOnDevice(result.actor, id.data)) return forbiddenForRunner();
 
-  return NextResponse.json({ commands: await claimCodeCommands(auth.user.id, id.data.toLowerCase()) });
+  const waitS = Math.min(MAX_WAIT_S, Math.max(0, Number(request.nextUrl.searchParams.get("wait") ?? 0) || 0));
+  const deadline = Date.now() + waitS * 1000;
+  const deviceId = id.data.toLowerCase();
+  const runner = result.actor.kind === "runner";
+  for (;;) {
+    const commands = await claimCodeCommands(result.actor.userId, deviceId);
+    const requests = runner ? await claimCodeMachineRequests(result.actor.userId, deviceId) : [];
+    if (commands.length > 0 || requests.length > 0 || Date.now() + POLL_MS > deadline || request.signal.aborted) {
+      return NextResponse.json(runner ? { commands, requests } : { commands });
+    }
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+  }
 }

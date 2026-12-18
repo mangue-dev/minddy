@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { parseNumstat, parseUntracked, type GitFileStat } from "@/lib/code-agent/git-changes";
 import { CODE_DIFF_PATCH_MAX_CHARS, diffEntries, patchOmission, type CodeDiffEntry } from "@/lib/code-agent/turn-diff";
-import { runTool } from "../local-toolchain";
+import { runTool } from "./tools";
 
 /**
  * The working folder's git state at the end of a turn (MIN-1132): its

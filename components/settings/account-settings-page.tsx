@@ -13,6 +13,7 @@ import { AccountProfileSection } from "@/components/settings/account-profile-sec
 import { AccountSecuritySection } from "@/components/settings/account-security-section";
 import { AccountDesktopSection } from "@/components/settings/account-desktop-section";
 import { AccountCodeAgentsSection } from "@/components/settings/account-code-agents-section";
+import { AccountCodeMachinesSection } from "@/components/settings/account-code-machines-section";
 import { AccountCodeWorktreesSection } from "@/components/settings/account-code-worktrees-section";
 import { AccountMobileSection } from "@/components/settings/account-mobile-section";
 import { AccountPreferencesSection } from "@/components/settings/account-preferences-section";
@@ -42,7 +43,6 @@ import {
   type AccountSettingsTab,
 } from "@/lib/settings-sections";
 import { useAssistantContext } from "@/lib/assistant-panel-context";
-import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
 
 export default function AccountSettingsPage({ browse }: { browse?: SidebarBrowseTarget } = {}) {
   const t = useTranslations("Account");
@@ -57,8 +57,6 @@ export default function AccountSettingsPage({ browse }: { browse?: SidebarBrowse
   const recommendsTwoFactor = !useSecondFactorWaived() && mfa !== null && !mfa.enabled;
   // Without AI (MIN-851) the tabs of AI features are left out.
   const hasAi = useAiRoleAvailable("llm");
-  // The code agent runs in the desktop app only (MIN-1132).
-  const codeAgentAvailable = useCodeBridge() !== null;
 
   // The sections read the account; hold off until it resolves.
   if (!user) return null;
@@ -150,14 +148,16 @@ export default function AccountSettingsPage({ browse }: { browse?: SidebarBrowse
         </>
       ),
     },
-    // Coding agents, in the desktop app: the CLIs that run here and the
-    // worktrees they work in (MIN-1132).
+    // Coding agents: the machines that run them, on every device (MIN-1212),
+    // then in the desktop app the CLIs that run here and the worktrees they
+    // work in (MIN-1132).
     {
       value: "code",
       label: t("codeTab"),
       icon: Code2,
       content: (
         <>
+          <AccountCodeMachinesSection />
           <AccountCodeAgentsSection />
           <AccountCodeWorktreesSection />
         </>
@@ -209,7 +209,7 @@ export default function AccountSettingsPage({ browse }: { browse?: SidebarBrowse
     },
   ];
   // The Code tab holds the desktop app's CLIs and worktrees alone (MIN-1206).
-  const tabs = allTabs.filter((tab) => isSettingsTabShown(tab.value, hasAi) && (tab.value !== "code" || codeAgentAvailable));
+  const tabs = allTabs.filter((tab) => isSettingsTabShown(tab.value, hasAi));
 
   return (
     <SettingsShell

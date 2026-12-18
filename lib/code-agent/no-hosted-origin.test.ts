@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
  * address (MIN-1132): a self-hosted instance gives its CLIs its own MCP URL.
  * The recorded fixtures and the tests may name minddy.app; the code may not.
  */
-const FOLDERS = ["lib/code-agent", "desktop/src/code-agent"];
+const FOLDERS = ["lib/code-agent", "desktop/src/code-agent", "runner/src"];
 
 function sources(folder: string): string[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {

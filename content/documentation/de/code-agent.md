@@ -15,8 +15,8 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 1,
-  "sourceRevision": 1,
+  "revision": 2,
+  "sourceRevision": 2,
   "owner": "@mangue-dev",
   "updatedAt": "2026-12-18",
   "compatibility": {
@@ -47,14 +47,24 @@
       "lib/settings-sections.ts",
       "lib/code-agent/worktree-cleanup.ts",
       "lib/code-agent/remote.ts",
-      "desktop/src/code-agent/worktree.ts",
+      "lib/code-agent/engine/worktree.ts",
+      "components/settings/account-code-machines-section.tsx",
+      "components/code-agent/add-machine-wizard.tsx",
+      "components/code-agent/code-place-picker.tsx",
+      "components/code-agent/code-folder-browser.tsx",
+      "lib/code-agent/engine/folders.ts",
+      "lib/code-agent/runner-install.ts",
+      "lib/code-agent/runner-scripts.ts",
+      "runner/src/main.ts",
+      "runner/src/repos.ts",
+      "runner/src/service.ts",
       "docs/desktop-electron.md"
     ]
   },
   "review": {
-    "revision": 1,
-    "fact": "agent:claude-code (MIN-1132: written from the code agent's components, settings and desktop runtime listed in compatibility.evidence and from docs/desktop-electron.md; quoted labels checked against messages/en.json; covered by tests and earlier walkthroughs with a simulated desktop bridge, no walkthrough with a real CLI for this article; no figure yet)",
-    "language": "agent:claude-code (de translated from en revision 1, labels taken from messages/de.json; agent review, not human acceptance)",
+    "revision": 2,
+    "fact": "agent:claude-code (MIN-1212: #code-agent-runner added for the runner on another computer (pairing wizard, service at start or sign-in, clones in ~/minddy, repo add, Computers list, update and removal), the computer menu under the message field and per computer in Agent, conversations started from the web or phone, the other computers' usage and the clone and busy failures; checked against components/settings/account-code-machines-section.tsx, components/code-agent/add-machine-wizard.tsx, components/code-agent/code-place-picker.tsx, components/code-agent/code-folder-browser.tsx, components/code-agent/code-new-session.tsx, components/agent/build-actions.tsx, lib/code-agent/runner-scripts.ts, runner/src/ and messages/en.json; covered by unit tests and the runner bundle run unpaired on macOS; no walkthrough with a paired runner yet; no figure); agent:claude-code (MIN-1132: written from the code agent's components, settings and desktop runtime listed in compatibility.evidence and from docs/desktop-electron.md; quoted labels checked against messages/en.json; covered by tests and earlier walkthroughs with a simulated desktop bridge, no walkthrough with a real CLI for this article; no figure yet)",
+    "language": "agent:claude-code (de MIN-1212 runner passages translated from en revision 2, labels taken from messages/de.json, informal register; agent review, not human acceptance); agent:claude-code (de translated from en revision 1, labels taken from messages/de.json; agent review, not human acceptance)",
     "date": "2026-12-18"
   },
   "related": [
@@ -65,29 +75,45 @@
   "aliases": [],
   "tags": [
     "Einen Coding-Agenten aus der Desktop-App ausführen",
-    "Eine Code-Unterhaltung verfolgen oder fortsetzen"
+    "Eine Code-Unterhaltung verfolgen oder fortsetzen",
+    "Den Agenten auf einem anderen Computer ausführen"
   ],
   "figures": [],
   "requiredFigures": []
 }
 ---
 
-Die minddy-Desktop-App kann den Coding-Agenten ausführen, der auf deinem Computer installiert ist, also Claude Code, Codex oder OpenCode, und seine Arbeit als Unterhaltung anzeigen. Der Agent läuft wie im Terminal, mit deinem eigenen Konto, deinen Einstellungen und deinem Abonnement. minddy zeigt, was er tut, gibt deine Nachrichten und Antworten an ihn weiter und hält die Unterhaltung bei dem Ticket oder Pull Request, um den es geht. Wenn du die Arbeit stattdessen an einen Agenten außerhalb von minddy übergeben willst, siehe [Code-Arbeit und Pull Requests](/docs/code-work#external-coding-agents).
+Die minddy-Desktop-App kann den Coding-Agenten ausführen, der auf deinem Computer installiert ist, also Claude Code, Codex oder OpenCode, und seine Arbeit als Unterhaltung anzeigen. Der Agent läuft wie im Terminal, mit deinem eigenen Konto, deinen Einstellungen und deinem Abonnement. minddy zeigt, was er tut, gibt deine Nachrichten und Antworten an ihn weiter und hält die Unterhaltung bei dem Ticket oder Pull Request, um den es geht. Der Agent kann auch auf einem anderen Computer laufen, den du dafür bereithältst, etwa einem Mac mini, einem Server oder einem PC, ohne die Desktop-App: siehe [Den Agenten auf einem anderen Computer ausführen](#code-agent-runner). Wenn du die Arbeit stattdessen an einen Agenten außerhalb von minddy übergeben willst, siehe [Code-Arbeit und Pull Requests](/docs/code-work#external-coding-agents).
 
 ## Den Agenten auf deinem Computer einrichten {#code-agent-setup}
 
 Du brauchst die minddy-Desktop-App und mindestens einen der Agenten Claude Code, Codex oder OpenCode, installiert auf demselben Computer.
 
 1. Öffne **Kontoeinstellungen → Code**. Unter **Code-Agents** zeigt jede CLI ihre Version und ob sie angemeldet ist. Klicke neben einer nicht angemeldeten CLI auf **Anmelden**: Ihre eigene Anmeldung öffnet sich in einem Terminal. Schließe sie dort ab und klicke dann auf **Erneut prüfen**. minddy sieht deine Zugangsdaten nie. Bei OpenCode öffnet **Anbieter hinzufügen** das Terminal, um einen Modellanbieter hinzuzufügen; dessen Modelle erscheinen danach in der Modellauswahl.
-2. Öffne im Projekt **Projekteinstellungen → Allgemein**. Klicke unter **Dieser Computer** neben **Repository-Ordner** auf **Ordner auswählen** und wähle den Ordner, in den das Repository des Projekts geklont ist. Der Ordner muss in einem Git-Repository liegen. Sein Pfad bleibt auf diesem Computer und wird nie an minddy gesendet; jedes Mitglied wählt seinen eigenen. **Vergessen** hebt die Verknüpfung auf.
+2. Öffne im Projekt **Projekteinstellungen → Allgemein**. Klicke unter **Dieser Computer** neben **Repository-Ordner** auf **Ordner auswählen** und öffne den Ordner, in den das Repository des Projekts geklont ist; klicke dann auf **Diesen Ordner verwenden**. Der Ordner muss in einem Git-Repository liegen. Sein Pfad bleibt auf diesem Computer und wird nie an minddy gesendet; jedes Mitglied wählt seinen eigenen. **Vergessen** hebt die Verknüpfung auf.
 
 Jede Unterhaltung erhält die MCP-Tools von minddy ohne Einrichtung, damit der Agent das Ticket lesen und aktualisieren kann. Sie erscheinen unter **Kontoeinstellungen → MCP → Verbundene Apps**, je eines pro Computer und CLI, und du kannst sie dort widerrufen. Wenn der Agent minddy nicht erreicht, sagt die Unterhaltung das, und der Agent arbeitet ohne diese Tools.
 
+## Den Agenten auf einem anderen Computer ausführen {#code-agent-runner}
+
+Der minddy-Runner führt den Agenten auf einem Computer ohne Desktop-App aus, unter macOS, Linux oder Windows. Er läuft dort als Dienst deines Benutzerkontos, mit den dort angemeldeten CLIs, und startet mit dem Computer. Er braucht git und Node.js 24 oder neuer, das sein Installationsbefehl unter macOS und Linux herunterlädt, wenn es fehlt. Unter Windows installierst du Node.js vorher selbst.
+
+1. Öffne **Kontoeinstellungen → Code → Computer** und klicke auf **Computer hinzufügen**.
+2. Gib dem Computer einen Namen und ein Symbol.
+3. Wähle sein **System**, kopiere den Befehl und führe ihn in einem Terminal auf diesem Computer oder per SSH aus. Unter Windows führst du ihn in PowerShell aus, ohne Administratorrechte. Mit **Installationsart** auf **Prompt für einen Agenten** fügst du stattdessen einen Prompt in einen Coding-Agenten ein, der dort schon läuft. Der Befehl enthält einen Kopplungscode, einmal und 15 Minuten lang gültig; **Neu erzeugen** neben seiner Gültigkeit erstellt einen neuen.
+4. Das Fenster geht weiter, sobald sich der Computer meldet. Melde dich auf diesem Computer mit dem angezeigten Befehl bei mindestens einer CLI an; die Liste aktualisiert sich von selbst.
+
+Unter Linux und Windows startet der Runner mit dem Computer, bevor sich jemand anmeldet. Unter Windows fragt die Installation einmal nach der Zustimmung eines Administrators; ohne sie startet der Runner, wenn sich dein Konto anmeldet, und `minddy-runner service install` in einer als Administrator geöffneten PowerShell lässt ihn mit Windows starten. Auf einem Mac startet er, wenn sich dein Konto anmeldet: Schalte auf einem Mac, der dafür bereitsteht, die automatische Anmeldung ein. Mit FileVault ist die automatische Anmeldung nicht verfügbar: Der Mac fragt beim Start nach dem Passwort des Volumes, meldet dann dein Konto an und startet den Runner.
+
+Der Runner klont das Repository eines Projekts, sobald eine Unterhaltung es zum ersten Mal braucht, in den Ordner `minddy` deines Benutzerordners, mit dem Zugriff dieses Computers auf das Repository: einem SSH-Schlüssel, der GitHub- oder GitLab-CLI oder einem Credential Helper. Um einen Klon zu nutzen, der schon auf diesem Computer liegt, führe dort `minddy-runner repo add` mit seinem Ordner aus. Du kannst den Ordner auch von jedem deiner Geräte aus wählen: siehe [Eine Unterhaltung starten](#start-code-conversation). minddy zeigt die Ordnernamen dieses Computers, nie seine Dateien.
+
+**Computer** listet die Desktop-Apps, bei denen du angemeldet bist, und die Computer, die du hinzugefügt hast, mit einem grünen Punkt bei denen, die online sind. **Update verfügbar** erscheint, wenn der Runner eines Computers älter ist als minddy: **Aktualisieren** installiert die neue Version, sobald dort keine Unterhaltung mehr läuft. Über das Menü eines Computers benennst du ihn um, änderst sein Symbol oder entfernst ihn. Entfernst du einen Computer, den du hinzugefügt hast, endet sein Zugriff auf dein Konto sofort; seine Unterhaltungen bleiben lesbar.
+
 ## Eine Unterhaltung starten {#start-code-conversation}
 
-- **Bei einem Ticket**: Klicke oben rechts im Ticket-Panel auf **Agent**, wähle **Agent starten** und dann die Art der Arbeit. Der Assistent öffnet sich im Modus **Code**, mit dem Prompt im Eingabefeld: Prüfe ihn und sende ihn dann ab. Arbeitet dein Agent bereits an diesem Ticket, öffnet sich stattdessen seine Unterhaltung.
+- **Bei einem Ticket**: Klicke oben rechts im Ticket-Panel auf **Agent**, wähle **Agent auf** … **starten** für einen deiner Computer, die online sind, und dann die Art der Arbeit. Der Assistent öffnet sich im Modus **Code**, mit dem Prompt im Eingabefeld: Prüfe ihn und sende ihn dann ab. Arbeitet dein Agent bereits an diesem Ticket, öffnet sich stattdessen seine Unterhaltung.
 - **Bei einem Pull Request**: Klicke oben in einem offenen Pull Request auf **Agent starten**. Die erste Nachricht bittet den Agenten, den Pull Request zu lesen und zu berichten, bevor er etwas ändert. Ein Pull Request aus einem Fork lässt sich nicht auschecken und zeigt eine entsprechende Meldung.
-- **Aus dem Assistenten**: Öffne den Assistenten, wähle **Code** und schreibe eine Nachricht. Das Projekt steht links unter dem Eingabefeld, der Agent rechts.
+- **Aus dem Assistenten**: Öffne den Assistenten, wähle **Code** und schreibe eine Nachricht. Links unter dem Eingabefeld zeigt eine Schaltfläche das Symbol des Projekts und den Computer; der Agent steht rechts. Die Schaltfläche öffnet **Computer**, **Projekt** und den **Ordner** seines Repositorys auf diesem Computer. Aufgelistet sind deine Computer, dieser zuerst, dann **Computer hinzufügen**; einer, der offline ist, lässt sich nicht wählen; Modelle und Berechtigungen kommen von der CLI des gewählten Computers. **Ordner** zeigt den Namen des Repository-Ordners dort. Auf diesem Computer und auf einem, den du hinzugefügt hast, öffnet **Ordner auswählen** seine Ordner: Öffne den Ordner des Repositorys und klicke auf **Diesen Ordner verwenden**. Auf einem anderen Computer mit der Desktop-App wählst du den Ordner auf diesem Computer.
 
 Unter dem Eingabefeld öffnet die Schaltfläche des Agenten seine Optionen: **Modell und Reasoning**, die **Harness** (Claude Code, Codex oder OpenCode) und **Berechtigungen**. **Erst fragen** fragt vor allem nach, was über das Lesen hinausgeht, **Auto** führt Routineaktionen aus und fragt bei riskanten nach, und **Vollzugriff** führt alles ohne Nachfrage aus. Solange du nichts wählst, nutzt der Agent deine eigenen Einstellungen. **Schnellmodus** erscheint bei Modellen, die ihn anbieten. Modell, Reasoning und Berechtigungen kannst du während einer Unterhaltung ändern; sie gelten ab der nächsten Nachricht. Die Harness steht fest, sobald die Unterhaltung begonnen hat. Deine Auswahl bleibt für die nächste Unterhaltung erhalten, auf diesem Computer und auf den anderen, an denen du dich anmeldest.
 
@@ -115,18 +141,22 @@ Bitte den Agenten, zu committen, zu pushen und einen Pull Request zu öffnen, we
 
 Jedes Mitglied des Projekts kann eine Unterhaltung live mitlesen, mit der Person, die sie gestartet hat, sowie dem Agenten, dem Modell und den Berechtigungen, die sie nutzt. Die Unterhaltungen eines Tickets und die seiner Pull Requests stehen im Tab **Code** des Ticket-Panels. Auf einem Board zeigt eine Karte den Avatar jedes Mitglieds, dessen Agent daran arbeitet, und ihr Tooltip sagt, ob dieser Agent arbeitet oder auf eine Antwort wartet. Nur wer eine Unterhaltung gestartet hat, kann darin schreiben; alle anderen sehen eine Zeile, die das sagt.
 
-Eine Unterhaltung läuft auf dem Computer, der sie gestartet hat. Solange die Desktop-App auf diesem Computer geöffnet ist, kannst du sie im Web oder auf deinem Smartphone fortsetzen: Nachrichten senden, einen Durchgang stoppen und Anfragen beantworten. Ist dieser Computer offline, ist die Unterhaltung anderswo nur lesbar. Neue Unterhaltungen starten nur in der Desktop-App.
+Eine Unterhaltung läuft auf dem Computer, der beim Start gewählt wurde. Solange dieser Computer online ist, mit geöffneter Desktop-App oder laufendem Runner, kannst du sie im Web oder auf deinem Smartphone fortsetzen: Nachrichten senden, einen Durchgang stoppen und Anfragen beantworten. Ist dieser Computer offline, ist die Unterhaltung anderswo nur lesbar. Im Web oder auf deinem Smartphone kannst du auch eine Unterhaltung auf einem deiner Computer starten, die online sind.
 
 ## Worktrees aufräumen {#code-agent-worktree-cleanup}
 
 minddy entfernt einen Worktree von selbst, sobald seine Pull Requests gemergt oder geschlossen sind, sein Ticket geschlossen ist oder er 30 Tage lang nicht genutzt wurde. Worktrees mit nicht committeten Änderungen oder in denen ein Agent arbeitet, bleiben erhalten, und der Branch bleibt immer bestehen. **Kontoeinstellungen → Code → Worktrees** listet sie mit dem Speicherplatz auf, den sie belegen: **Jetzt aufräumen** startet die Bereinigung sofort, und die Schaltfläche zum Entfernen löscht einen einzelnen nach einer Bestätigung. Die nächste Nachricht in seiner Unterhaltung legt den Worktree wieder an.
 
-**Nutzung & Abrechnung** zeigt unter **Coding-Agenten** die Plannutzung, die jeder angemeldete Agent meldet, wenn du auf **Nutzung der Coding-Agenten anzeigen** klickst. Die Arbeit des Agenten zählt gegen seinen eigenen Plan, nicht gegen das KI-Kontingent von minddy.
+**Nutzung & Abrechnung** zeigt unter **Coding-Agenten** die Plannutzung, die jeder angemeldete Agent meldet, wenn du auf **Nutzung der Coding-Agenten anzeigen** klickst, und unter **Coding-Agenten auf deinen anderen Computern**, was jeder deiner anderen Computer zuletzt gemeldet hat. Die Arbeit des Agenten zählt gegen seinen eigenen Plan, nicht gegen das KI-Kontingent von minddy.
 
 ## Wenn der Agent nicht startet {#code-agent-troubleshooting}
 
 - Der Agent ist auf diesem Computer nicht installiert oder nicht angemeldet: Öffne **Kontoeinstellungen → Code**, installiere ihn oder melde dich an und klicke dann auf **Erneut prüfen**.
 - **Kein Repository-Ordner für dieses Projekt auf diesem Computer**: Wähle den Ordner unter **Projekteinstellungen → Allgemein → Dieser Computer**.
+- **Wähle den Repository-Ordner dieses Projekts auf dem Computer, auf dem diese Unterhaltung läuft.**: Klicke auf einem Computer, den du hinzugefügt hast, auf **Ordner auswählen** und öffne dort den Ordner des Repositorys. Auf einem Computer mit der Desktop-App wählst du den Ordner direkt dort.
 - **Der Worktree konnte nicht vorbereitet werden.**: Danach folgt die Meldung von Git. Prüfe den Repository-Ordner und sende die Nachricht erneut.
 - Die vorherige Sitzung konnte nicht fortgesetzt werden: Die frühere Sitzung des Agenten existiert nicht mehr, deshalb geht die Unterhaltung in einer neuen weiter, ohne den früheren Kontext.
 - Der Agent bietet das Modell der Unterhaltung nicht mehr an: Wähle ein anderes.
+- **Der Computer konnte das Repository dieses Projekts nicht klonen. Prüfe seinen Zugriff auf das Repository.**: Prüfe auf diesem Computer, dass git das Repository mit seinem SSH-Schlüssel oder seinen Zugangsdaten klonen kann, oder führe `minddy-runner repo add` mit einem vorhandenen Klon aus.
+- **Der Computer ist beschäftigt. Versuche es gleich noch einmal.**: Der Runner wartet auf sein Update und startet bis dahin keine neue Unterhaltung.
+- Ein Computer, den du hinzugefügt hast, bleibt offline: Auf diesem Computer zeigt `minddy-runner status` seine Kopplung, die gefundenen CLIs und ob sein Dienst installiert ist.

@@ -12597,6 +12597,56 @@
         "type": "timestamp with time zone",
         "nullable": false,
         "generated": false
+      },
+      "kind": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "platform": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
+      "name": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
+      "icon": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
+      "version": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
+      "usage": {
+        "type": "jsonb",
+        "nullable": true,
+        "generated": false
+      },
+      "repo_projects": {
+        "type": "uuid[]",
+        "nullable": false,
+        "generated": false
+      },
+      "clones": {
+        "type": "boolean",
+        "nullable": false,
+        "generated": false
+      },
+      "offline_at": {
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "generated": false
+      },
+      "repo_folders": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
       }
     },
     "primaryKey": [
@@ -12620,7 +12670,7 @@
       },
       "session_id": {
         "type": "uuid",
-        "nullable": false,
+        "nullable": true,
         "generated": false
       },
       "user_id": {
@@ -12678,6 +12728,183 @@
         "column": "session_id",
         "targetColumn": "id"
       },
+      {
+        "table": "users",
+        "column": "user_id",
+        "targetColumn": "id"
+      }
+    ]
+  },
+  "code_runner_pairings": {
+    "columns": {
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "user_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "code_hash": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "device_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "name": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
+      "icon": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
+      "expires_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      },
+      "consumed_at": {
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "generated": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      }
+    },
+    "primaryKey": [
+      "id"
+    ],
+    "foreignKeys": [
+      {
+        "table": "users",
+        "column": "user_id",
+        "targetColumn": "id"
+      }
+    ]
+  },
+  "code_runner_credentials": {
+    "columns": {
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "user_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "device_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "token_hash": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      },
+      "last_used_at": {
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "generated": false
+      },
+      "revoked_at": {
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "generated": false
+      }
+    },
+    "primaryKey": [
+      "id"
+    ],
+    "foreignKeys": [
+      {
+        "table": "users",
+        "column": "user_id",
+        "targetColumn": "id"
+      }
+    ]
+  },
+  "code_machine_requests": {
+    "columns": {
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "user_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "device_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "kind": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "payload": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "status": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "reason": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
+      "result": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      },
+      "taken_at": {
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "generated": false
+      },
+      "finished_at": {
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "generated": false
+      }
+    },
+    "primaryKey": [
+      "id"
+    ],
+    "foreignKeys": [
       {
         "table": "users",
         "column": "user_id",

@@ -170,6 +170,31 @@ export async function resolveLinkedRepositoryWithAccess(opts: {
 }
 
 /**
+ * The projects this user can access that link this repository (MIN-1212):
+ * a runner's owner links a folder already on the machine by its remote.
+ */
+export async function projectsLinkedToRepository(opts: {
+  userId: string;
+  provider: RepoProviderId;
+  repoFullName: string;
+}): Promise<string[]> {
+  const supabase = getServiceClient();
+  const storedName = await shouldProtectRepositoryNames(supabase)
+    ? await repositoryNameToken(opts.provider, opts.repoFullName)
+    : opts.repoFullName;
+  const { data } = await supabase
+    .from("project_git_links")
+    .select("project_id")
+    .eq("provider", opts.provider)
+    .eq("repo_full_name", storedName);
+  const projectIds: string[] = [];
+  for (const row of (data ?? []) as { project_id: string | null }[]) {
+    if (row.project_id && await getProjectAccess(opts.userId, row.project_id)) projectIds.push(row.project_id);
+  }
+  return projectIds;
+}
+
+/**
  * The project↔repository link by which this user reaches this repository: a
  * link whose project they can access, a writable one first.
  */

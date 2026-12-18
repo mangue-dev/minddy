@@ -29,7 +29,7 @@ export const CODE_COMPOSER_PILL_CLASS =
   "h-8 max-w-full shrink gap-1.5 rounded-full border border-transparent bg-transparent px-2 text-xs font-medium text-foreground/80 hover:bg-muted/50";
 
 /** The popover's selects: pills, like the composer's. */
-const PICKER_SELECT_CLASS = "max-w-48 rounded-full px-3 data-[size=sm]:rounded-full";
+export const PICKER_SELECT_CLASS = "max-w-48 rounded-full px-3 data-[size=sm]:rounded-full";
 
 /** The name of each kind of permission mode: a mode is shown by its kind, never by the CLI's id. */
 const PERMISSION_KINDS: Record<CodePermissionKind, {
@@ -255,7 +255,8 @@ export function CodeModelPicker({
   );
 }
 
-function CodePickerRow({ label, children }: { label: string; children: ReactNode }) {
+/** A labeled row of a composer popover: the label on the left, its control on the right. */
+export function CodePickerRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-h-9 items-center justify-between gap-3 pl-1 text-sm">
       <span className="shrink-0 text-muted-foreground">{label}</span>

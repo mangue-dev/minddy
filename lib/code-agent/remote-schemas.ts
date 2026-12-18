@@ -4,7 +4,10 @@ import { isSafeStoragePath } from "@/lib/storage-path";
 import { CODE_AGENT_CLIS, CODE_PERMISSION_KINDS } from "./capabilities";
 import { CODE_MESSAGE_MAX_CHARS } from "./desktop";
 import { CODE_ATTACHMENTS_MAX } from "./images";
-import { isCodeCommandFailure } from "./remote";
+import {
+  CODE_FOLDER_LISTING_MAX, CODE_MACHINE_ICONS, CODE_MACHINE_NAME_MAX, CODE_MACHINE_PLATFORMS,
+  CODE_MACHINE_REQUEST_FAILURES, CODE_REPO_FOLDER_NAME_MAX, isCodeCommandFailure,
+} from "./remote";
 
 /**
  * What the remote-driving routes validate (MIN-1200): a computer's heartbeat,
@@ -39,8 +42,32 @@ const capabilitiesSchema = z.object({
 /** Characters of a heartbeat body the route reads at most. */
 export const CODE_HEARTBEAT_MAX_CHARS = 450_000;
 
+const usageSchema = z.object({
+  cli: z.enum(CODE_AGENT_CLIS),
+  windows: z.array(z.object({
+    period: z.enum(["session", "week", "month", "other"]),
+    model: z.string().max(200).nullable(),
+    percent: z.number().min(0).max(100),
+    resetsAt: z.number().int().nonnegative().nullable(),
+  }).strict()).max(20),
+}).strict();
+
+/** A version as the desktop app and the runner write theirs: `0.51.0`, `0.51.0-beta.1`. */
+export const codeMachineVersionSchema = z.string().regex(/^\d{1,4}\.\d{1,4}\.\d{1,6}(?:-[0-9A-Za-z.-]{1,30})?$/);
+
 export const codeHeartbeatSchema = z.object({
   clis: z.array(z.enum(CODE_AGENT_CLIS)).max(CODE_AGENT_CLIS.length),
+  /** Absent from an app that predates MIN-1212: the stored ones stay. */
+  platform: z.enum(CODE_MACHINE_PLATFORMS).optional(),
+  version: codeMachineVersionSchema.optional(),
+  /** Sent when it was read; a CLI whose reading does not parse is left out. */
+  usage: z.partialRecord(z.enum(CODE_AGENT_CLIS), usageSchema.optional().catch(undefined)).optional(),
+  /** The projects whose repository is ready on the machine; never a path. */
+  repoProjects: z.array(z.uuid()).max(500).optional(),
+  /** The name of each of those projects' folders: its last segment, never its path. */
+  repoFolders: z.record(z.uuid(), z.string().min(1).max(CODE_REPO_FOLDER_NAME_MAX))
+    .refine((folders) => Object.keys(folders).length <= 500).optional(),
+  clones: z.boolean().optional(),
   /**
    * Sent when it changed; absent, the stored one stays. A CLI whose
    * declaration does not read is left out rather than the heartbeat refused:
@@ -67,22 +94,39 @@ const answerSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("approval"), decision: z.enum(["allow", "deny"]) }).strict(),
 ]);
 
-/** What another device asks the computer that runs a session to do. */
+const messageFields = {
+  text: z.string().max(CODE_MESSAGE_MAX_CHARS),
+  attachments: z.array(attachmentSchema).max(CODE_ATTACHMENTS_MAX).optional(),
+  model: text(200).nullable(),
+  effort: text(50).nullable(),
+  /** Absent from an older page: the session's own stays. */
+  fastMode: z.boolean().optional(),
+  permissionMode: text(50).nullable(),
+};
+
+const notEmpty = (input: { text: string; attachments?: unknown[] }) =>
+  input.text.trim().length > 0 || (input.attachments?.length ?? 0) > 0;
+
+/** What another device asks the machine that runs a session to do. */
 export const codeCommandInputSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("send"),
-    text: z.string().max(CODE_MESSAGE_MAX_CHARS),
-    attachments: z.array(attachmentSchema).max(CODE_ATTACHMENTS_MAX).optional(),
-    model: text(200).nullable(),
-    effort: text(50).nullable(),
-    /** Absent from an older page: the session's own stays. */
-    fastMode: z.boolean().optional(),
-    permissionMode: text(50).nullable(),
+    ...messageFields,
     /** Waits for the running turn to end, rather than going into it or stopping it. */
     afterTurn: z.boolean().optional(),
-  }).strict().refine((input) => input.text.trim().length > 0 || (input.attachments?.length ?? 0) > 0, {
-    message: "Empty message",
-  }),
+  }).strict().refine(notEmpty, { message: "Empty message" }),
+  /**
+   * Starts a conversation another device created for this machine
+   * (MIN-1212): its CLI, in the worktree the session asks for, with its first
+   * message. `branch` and `fromFork` are what the entry point knows to make
+   * the worktree the first time, as for a conversation started here.
+   */
+  z.object({
+    kind: z.literal("start"),
+    ...messageFields,
+    branch: text(250).nullable().optional(),
+    fromFork: z.boolean().optional(),
+  }).strict().refine(notEmpty, { message: "Empty message" }),
   z.object({ kind: z.literal("interrupt") }).strict(),
   z.object({ kind: z.literal("respond"), requestId: text(200), answer: answerSchema }).strict(),
 ]);
@@ -97,3 +141,37 @@ export const codeCommandResultSchema = z.discriminatedUnion("status", [
   }).strict(),
 ]);
 export type CodeCommandResult = z.infer<typeof codeCommandResultSchema>;
+
+/** A machine's name and icon, as its owner changes them (MIN-1212). */
+export const codeMachinePatchSchema = z.object({
+  name: z.string().trim().min(1).max(CODE_MACHINE_NAME_MAX).nullable().optional(),
+  icon: z.enum(CODE_MACHINE_ICONS).nullable().optional(),
+}).strict().refine((patch) => patch.name !== undefined || patch.icon !== undefined, { message: "Empty change" });
+export type CodeMachinePatch = z.infer<typeof codeMachinePatchSchema>;
+
+const folderPath = z.string().min(1).max(4_000).refine((value) => !value.includes("\0"), { message: "Invalid path" });
+
+/** A request to a runner (MIN-1212): browse its folders, or link one to a project. */
+export const codeMachineRequestInputSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("browse"), path: folderPath.nullable() }).strict(),
+  z.object({ kind: z.literal("link_repo"), projectId: z.uuid(), path: folderPath }).strict(),
+]);
+
+const folderListingSchema = z.object({
+  path: folderPath,
+  parent: folderPath.nullable(),
+  repo: z.boolean(),
+  folders: z.array(z.object({ name: z.string().min(1).max(1_000), path: folderPath, repo: z.boolean() }).strict())
+    .max(CODE_FOLDER_LISTING_MAX),
+  truncated: z.boolean(),
+  places: z.array(z.object({
+    kind: z.enum(["home", "drive"]), label: z.string().min(1).max(100), path: folderPath,
+  }).strict()).max(30),
+}).strict();
+
+/** What the runner answers once it ran a request. */
+export const codeMachineRequestAnswerSchema = z.union([
+  z.object({ status: z.literal("done"), listing: folderListingSchema }).strict(),
+  z.object({ status: z.literal("done"), folderName: z.string().min(1).max(1_000) }).strict(),
+  z.object({ status: z.literal("failed"), reason: z.enum(CODE_MACHINE_REQUEST_FAILURES) }).strict(),
+]);

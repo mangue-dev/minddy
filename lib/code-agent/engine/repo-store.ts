@@ -3,16 +3,18 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 import type { CodeRepoChoice, CodeRepoState } from "@/lib/code-agent/desktop";
-import { writeFileAtomic } from "../local-instance-store";
-import { runTool } from "../local-toolchain";
+import { writeFileAtomic } from "./atomic-file";
+import { runTool } from "./tools";
 import type { SessionWorktree, WorktreeRecord, WorktreeStore } from "./worktree";
 
 /**
  * The repository folder of each project on this computer (MIN-1132), in
- * `code-repos.json` under the app's data folder. A path enters only through
- * the native folder dialog, is checked to be inside a git repository, and
- * never leaves the main process: the page sees the folder's name. The same
- * file keeps the worktrees minddy made and the one each session uses.
+ * `code-repos.json` under the program's data folder. In the desktop app a
+ * path enters only through the native folder dialog; on a runner (MIN-1212)
+ * through `minddy-runner repo add` or the clone the runner made itself.
+ * Either way it is checked to be inside a git repository and never leaves
+ * the machine: the pages see the folder's name. The same file keeps the
+ * worktrees minddy made and the one each session uses.
  */
 
 const FILE = "code-repos.json";

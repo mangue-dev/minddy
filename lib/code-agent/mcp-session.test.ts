@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { CodeMcpAccess } from "@/desktop/src/code-agent/mcp-session";
+import { CodeMcpAccess } from "@/lib/code-agent/engine/mcp-session";
 
 const ORIGIN = "http://localhost:6463";
 const DEVICE = "cccccccc-0000-4000-8000-000000000001";

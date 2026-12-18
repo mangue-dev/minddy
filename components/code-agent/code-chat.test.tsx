@@ -32,7 +32,10 @@ vi.mock("@/lib/auth-context", () => ({ useAuthOptional: () => ({ user: { id: "ow
 vi.mock("@/lib/use-numo-mentionables", () => ({
   useNumoMentionables: () => ({ mentionables: [], links: {}, scan: () => [], onMentionQuery: () => {} }),
 }));
-vi.mock("@/lib/code-agent/use-code-desktop", () => ({ useCodeRepo: () => ({ choose: vi.fn() }), useCodeBridge: () => null }));
+vi.mock("@/lib/code-agent/use-code-desktop", () => ({
+  useCodeRepo: () => ({ choose: vi.fn() }), useCodeBridge: () => null, useCodeDeviceId: () => null,
+}));
+vi.mock("@/lib/code-agent/use-code-machines", () => ({ useCodeMachines: () => ({ all: [] }) }));
 vi.mock("next/link", () => ({ default: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a> }));
 vi.mock("@/components/user-avatar", () => ({ UserAvatar: () => null }));
 vi.mock("@/components/project-orb", () => ({ ProjectOrb: () => null }));
@@ -484,7 +487,7 @@ describe("CodeChat", () => {
     h.controller = controller(events({ type: "user_message", text: "Go" }), { readOnly: "device_offline" });
     await render();
     expect(host.querySelector("[role=status]")?.textContent).toBe(
-      "The computer running this conversation is offline. Open the desktop app on it to continue from here.");
+      "The computer running this conversation is offline. You can continue from here once it is back online.");
     expect(host.querySelector("[data-composer]")).toBeNull();
   });
 

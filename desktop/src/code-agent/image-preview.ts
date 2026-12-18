@@ -2,7 +2,7 @@ import { readFile, stat } from "node:fs/promises";
 import { nativeImage, type NativeImage } from "electron";
 
 import { CODE_IMAGE_PREVIEW_MAX_CHARS, imageMimeOfPath } from "@/lib/code-agent/images";
-import type { CodeImagePreview } from "./session-manager";
+import type { CodeImagePreview } from "@/lib/code-agent/engine/session-manager";
 
 /**
  * The previews of the images a code agent reads or names (MIN-1203): a copy

@@ -15,8 +15,8 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 1,
-  "sourceRevision": 1,
+  "revision": 2,
+  "sourceRevision": 2,
   "owner": "@mangue-dev",
   "updatedAt": "2026-12-18",
   "compatibility": {
@@ -47,14 +47,24 @@
       "lib/settings-sections.ts",
       "lib/code-agent/worktree-cleanup.ts",
       "lib/code-agent/remote.ts",
-      "desktop/src/code-agent/worktree.ts",
+      "lib/code-agent/engine/worktree.ts",
+      "components/settings/account-code-machines-section.tsx",
+      "components/code-agent/add-machine-wizard.tsx",
+      "components/code-agent/code-place-picker.tsx",
+      "components/code-agent/code-folder-browser.tsx",
+      "lib/code-agent/engine/folders.ts",
+      "lib/code-agent/runner-install.ts",
+      "lib/code-agent/runner-scripts.ts",
+      "runner/src/main.ts",
+      "runner/src/repos.ts",
+      "runner/src/service.ts",
       "docs/desktop-electron.md"
     ]
   },
   "review": {
-    "revision": 1,
-    "fact": "agent:claude-code (MIN-1132: written from the code agent's components, settings and desktop runtime listed in compatibility.evidence and from docs/desktop-electron.md; quoted labels checked against messages/en.json; covered by tests and earlier walkthroughs with a simulated desktop bridge, no walkthrough with a real CLI for this article; no figure yet)",
-    "language": "agent:claude-code (en self-written; self-reviewed; agent review, not human acceptance)",
+    "revision": 2,
+    "fact": "agent:claude-code (MIN-1212: #code-agent-runner added for the runner on another computer (pairing wizard, service at start or sign-in, clones in ~/minddy, repo add, Computers list, update and removal), the computer menu under the message field and per computer in Agent, conversations started from the web or phone, the other computers' usage and the clone and busy failures; checked against components/settings/account-code-machines-section.tsx, components/code-agent/add-machine-wizard.tsx, components/code-agent/code-place-picker.tsx, components/code-agent/code-folder-browser.tsx, components/code-agent/code-new-session.tsx, components/agent/build-actions.tsx, lib/code-agent/runner-scripts.ts, runner/src/ and messages/en.json; covered by unit tests and the runner bundle run unpaired on macOS; no walkthrough with a paired runner yet; no figure); agent:claude-code (MIN-1132: written from the code agent's components, settings and desktop runtime listed in compatibility.evidence and from docs/desktop-electron.md; quoted labels checked against messages/en.json; covered by tests and earlier walkthroughs with a simulated desktop bridge, no walkthrough with a real CLI for this article; no figure yet)",
+    "language": "agent:claude-code (en MIN-1212 runner passages self-written with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en self-written; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-18"
   },
   "related": [
@@ -65,29 +75,45 @@
   "aliases": [],
   "tags": [
     "Run a coding agent from the desktop app",
-    "Follow or continue a code conversation"
+    "Follow or continue a code conversation",
+    "Run the agent on another computer"
   ],
   "figures": [],
   "requiredFigures": []
 }
 ---
 
-The minddy desktop app can run the coding agent installed on your computer, Claude Code, Codex or OpenCode, and show its work as a conversation. The agent runs as it would in a terminal, with your own account, settings and subscription; minddy shows what it does, passes your messages and answers, and keeps the conversation with the issue or pull request it is about. To hand work to an agent outside minddy instead, see [Code work and pull requests](/docs/code-work#external-coding-agents).
+The minddy desktop app can run the coding agent installed on your computer, Claude Code, Codex or OpenCode, and show its work as a conversation. The agent runs as it would in a terminal, with your own account, settings and subscription; minddy shows what it does, passes your messages and answers, and keeps the conversation with the issue or pull request it is about. The agent can also run on another computer you keep for it, such as a Mac mini, a server or a PC, without the desktop app: see [Run the agent on another computer](#code-agent-runner). To hand work to an agent outside minddy instead, see [Code work and pull requests](/docs/code-work#external-coding-agents).
 
 ## Set up the agent on your computer {#code-agent-setup}
 
 You need the minddy desktop app and at least one of Claude Code, Codex or OpenCode installed on the same computer.
 
 1. Open **Account settings → Code**. Under **Code agents**, each CLI shows its version and whether it is signed in. Click **Sign in** next to one that is not: its own sign-in opens in a terminal. Finish there, then click **Check again**. minddy never sees your credentials. For OpenCode, **Add a provider** opens the terminal to add a model provider; its models then appear in the model picker.
-2. Open the project's **Project settings → General**. Under **This computer**, click **Choose folder** next to **Repository folder** and pick the folder where the project's repository is cloned. The folder must be in a git repository. Its location stays on this computer and is never sent to minddy; each member picks their own. **Forget** unlinks it.
+2. Open the project's **Project settings → General**. Under **This computer**, click **Choose folder** next to **Repository folder** and open the folder where the project's repository is cloned, then click **Use this folder**. The folder must be in a git repository. Its location stays on this computer and is never sent to minddy; each member picks their own. **Forget** unlinks it.
 
 Each conversation gets minddy's MCP tools without any setup, so the agent can read and update the issue. They appear under **Account settings → MCP → Connected apps**, one per computer and CLI, where you can revoke them. If the agent cannot reach minddy, the conversation says so and the agent works without those tools.
 
+## Run the agent on another computer {#code-agent-runner}
+
+The minddy runner runs the agent on a computer without the desktop app, on macOS, Linux or Windows. It runs as a service of your user account on that computer, with the CLIs signed in there, and starts with the computer. It needs git, and Node.js 24 or later, which its install command downloads on macOS and Linux when it is missing. On Windows, install Node.js first.
+
+1. Open **Account settings → Code → Computers** and click **Add a computer**.
+2. Give the computer a name and an icon.
+3. Choose its **System**, copy the command and run it in a terminal on that computer, or over SSH. On Windows, run it in PowerShell; no administrator rights are needed. With **How to install** set to **Prompt for an agent**, you paste a prompt in a coding agent already running there instead. The command carries a pairing code, valid once for 15 minutes; **Regenerate**, next to its time limit, makes another one.
+4. The window moves on once the computer reports in. Sign in to at least one CLI on that computer with the command shown; the list updates by itself.
+
+On Linux and Windows, the runner starts when the computer starts, before anyone signs in. On Windows, the install asks once for administrator approval; without it, the runner starts when your account signs in, and `minddy-runner service install` run in a PowerShell opened as administrator makes it start with Windows. On a Mac, it starts when your account signs in: on a Mac kept for it, turn on automatic login. With FileVault on, automatic login is not available: the Mac asks for the disk password at startup, then signs your account in and starts the runner.
+
+The runner clones a project's repository the first time a conversation needs it, into the `minddy` folder of your home folder, with that computer's own access to the repository: an SSH key, the GitHub or GitLab CLI, or a credential helper. To use a clone already on that computer, run `minddy-runner repo add` followed by its folder there. You can also choose the folder from any of your devices: see [Start a conversation](#start-code-conversation). minddy shows that computer's folder names, never its files.
+
+**Computers** lists the desktop apps you signed in to and the computers you added, with a green dot on those online. **Update available** shows when a computer's runner is older than minddy: **Update** installs the new version once no conversation is running on it. The menu of a computer renames it, changes its icon or removes it. Removing a computer you added ends its access to your account at once; its conversations stay readable.
+
 ## Start a conversation {#start-code-conversation}
 
-- **On an issue**: click **Agent** at the top right of the issue panel, choose **Launch the agent**, then the kind of work. The assistant opens in its **Code** mode, with the prompt in the message field: check it, then send it. If your agent is already working on that issue, its conversation opens instead.
+- **On an issue**: click **Agent** at the top right of the issue panel, choose **Launch the agent on** one of your computers online, then the kind of work. The assistant opens in its **Code** mode, with the prompt in the message field: check it, then send it. If your agent is already working on that issue, its conversation opens instead.
 - **On a pull request**: click **Start an agent** at the top of an open pull request. The first message asks the agent to read the pull request and report before changing anything. A pull request from a fork cannot be checked out and shows a message.
-- **From the assistant**: open the assistant, select **Code**, then write a message. The project is shown on the left under the message field, the agent on the right.
+- **From the assistant**: open the assistant, select **Code**, then write a message. On the left under the message field, a button shows the project's icon and the computer; the agent is on the right. The button opens the **Computer**, the **Project** and its repository **Folder** on that computer. The computers listed are yours, this one first, then **Add a computer**; one that is offline cannot be chosen; the models and permissions offered are those of the CLI on the chosen computer. **Folder** shows the name of the repository's folder there. On this computer and on a computer you added, **Choose folder** opens its folders: open the repository's folder, then click **Use this folder**. On another computer with the desktop app, choose the folder on that computer.
 
 Under the message field, the agent's button opens its choices: **Model and reasoning**, the **Harness** (Claude Code, Codex or OpenCode) and **Permissions**. **Ask first** asks before anything beyond reading, **Auto** runs routine actions and asks about risky ones, and **Full access** runs everything without asking. Until you pick one, the agent uses your own settings. **Fast mode** appears for models that offer it. You can change the model, reasoning and permissions during a conversation; they apply from the next message. The harness is fixed once the conversation has started. Your picks are kept for the next conversation, on this computer and the others you sign in to.
 
@@ -115,18 +141,22 @@ Ask the agent to commit, push and open a pull request when you are ready; minddy
 
 Every member of the project can read a conversation, live, with who started it and the agent, model and permissions it uses. An issue's conversations, and those of its pull requests, are in the issue panel's **Code** tab. On a board, a card shows the avatar of each member whose agent is working on it, and its tooltip says whether that agent is working or waiting for an answer. Only the person who started a conversation can write in it; others see a line saying so.
 
-A conversation runs on the computer that started it. While the desktop app is open on that computer, you can continue it from the web or your phone: send messages, stop a turn and answer requests. When that computer is offline, the conversation is read-only elsewhere. New conversations start only in the desktop app.
+A conversation runs on the computer chosen when it started. While that computer is online, with the desktop app open or the runner running, you can continue it from the web or your phone: send messages, stop a turn and answer requests. When that computer is offline, the conversation is read-only elsewhere. From the web or your phone, you can also start a conversation on any of your computers online.
 
 ## Clean up worktrees {#code-agent-worktree-cleanup}
 
 minddy removes a worktree by itself once its pull requests are merged or closed, its issue is closed, or after 30 days without use. It keeps any worktree with uncommitted changes, or where an agent is working, and the branch always stays. **Account settings → Code → Worktrees** lists them with the space they take on disk: **Clean up now** runs the cleanup at once, and the remove button removes one after confirmation. The next message in its conversation makes the worktree again.
 
-**Usage & billing** shows, under **Coding agents**, the plan usage that each signed-in agent reports, when you click **Show coding agents’ usage**. The agent's work counts against its own plan, not minddy's AI allowance.
+**Usage & billing** shows, under **Coding agents**, the plan usage that each signed-in agent reports, when you click **Show coding agents’ usage**, and under **Coding agents on your other computers**, what each of your other computers last reported. The agent's work counts against its own plan, not minddy's AI allowance.
 
 ## When the agent cannot start {#code-agent-troubleshooting}
 
 - The agent isn't installed or isn't signed in on this computer: open **Account settings → Code**, install or sign in, then click **Check again**.
 - **No repository folder for this project on this computer**: choose the folder in **Project settings → General → This computer**.
+- **Choose this project's repository folder on the computer running this conversation.**: on a computer you added, click **Choose folder** and open the repository's folder on it. On a computer with the desktop app, choose the folder there.
 - **Couldn't prepare the worktree.**: git's own message follows. Check the repository folder, then send the message again.
 - The previous session couldn't be resumed: the agent's earlier session is gone, so the conversation continues in a new one, without the earlier context.
 - The agent no longer offers the conversation's model: pick another one.
+- **The computer couldn't clone this project's repository. Check its access to the repository.**: on that computer, check that git can clone the repository with its SSH key or credentials, or run `minddy-runner repo add` with an existing clone.
+- **The computer is busy. Try again in a moment.**: the runner is waiting to update and starts no new conversation until it has.
+- A computer you added stays offline: on it, `minddy-runner status` shows its pairing, the CLIs it finds and whether its service is installed.

@@ -2,7 +2,7 @@ import { projectPath } from "./app-urls";
 import { useAiRoleAvailable } from "@/lib/use-ai-availability";
 import type { AppIcon } from "@/components/icon";
 import { useMemo } from "react";
-import { BrainIcon, Mic01Icon, AppWindowIcon as AppWindow, AiAutoRotateIcon as CycleIcon, Analytics01Icon, BlurIcon, ChartLineData01Icon, Copy01Icon, LaptopIcon, Link01Icon, Moon02Icon, PlayIcon, SearchList01Icon, Sun01Icon, UserCheck01Icon, BellRingIcon as BellRing, CalendarClockIcon, CodeSimpleIcon as Code2, Download, GitBranchIcon as GitBranch, ImportIcon, InboxIcon as Inbox, Keyboard, KeyRoundIcon as KeyRound, Languages, ListPlus, Target01Icon, LockIcon, LogOut, MessageMultiple01Icon as MessagesSquare, Palette, PlugIcon as Plug, RepeatIcon as Repeat, Settings02Icon as Settings2, ShieldOff, Sparkles, TagsIcon as Tags, TicketIcon as Ticket, Trash2, TriangleAlertIcon, Upload04Icon as Upload, ViewOffIcon, UserGroupIcon as Users, UserIcon as User } from "@hugeicons/core-free-icons";
+import { BrainIcon, Mic01Icon, AppWindowIcon as AppWindow, AiAutoRotateIcon as CycleIcon, Analytics01Icon, BlurIcon, ChartLineData01Icon, Copy01Icon, LaptopIcon, ServerStack01Icon, Link01Icon, Moon02Icon, PlayIcon, SearchList01Icon, Sun01Icon, UserCheck01Icon, BellRingIcon as BellRing, CalendarClockIcon, CodeSimpleIcon as Code2, Download, GitBranchIcon as GitBranch, ImportIcon, InboxIcon as Inbox, Keyboard, KeyRoundIcon as KeyRound, Languages, ListPlus, Target01Icon, LockIcon, LogOut, MessageMultiple01Icon as MessagesSquare, Palette, PlugIcon as Plug, RepeatIcon as Repeat, Settings02Icon as Settings2, ShieldOff, Sparkles, TagsIcon as Tags, TicketIcon as Ticket, Trash2, TriangleAlertIcon, Upload04Icon as Upload, ViewOffIcon, UserGroupIcon as Users, UserIcon as User } from "@hugeicons/core-free-icons";
 import { useTranslations } from "next-intl";
 import { useDesktopWindowMaterial } from "@/lib/desktop/use-window-material";
 import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
@@ -149,6 +149,7 @@ export const SETTINGS_SECTIONS = {
   accountDictationVocabulary: "account-dictation-vocabulary",
   accountHiddenProjects: "account-hidden-projects",
   accountDesktop: "account-desktop",
+  accountCodeMachines: "account-code-machines",
   accountCodeAgents: "account-code-agents",
   accountCodeWorktrees: "account-code-worktrees",
   // The id predates MIN-737, when the card held every issue preference. It
@@ -275,6 +276,7 @@ export function useSettingsSections(): SettingsSection[] {
   const tNav = useTranslations("Nav");
   const tRecurrence = useTranslations("Recurrence");
   const tSettings = useTranslations("Settings");
+  const tCodeMachines = useTranslations("CodeMachines");
   const tLanguage = useTranslations("Language");
   const desktopMaterialSupported = useDesktopWindowMaterial().state?.supported === true;
   // The code agent's device settings exist only in a desktop app that has it (MIN-1132).
@@ -532,6 +534,17 @@ export function useSettingsSections(): SettingsSection[] {
           "windows", "linux", "télécharger", "telecharger", "download",
           "installer", "install", "version", "mise à jour", "mise a jour",
           "update", "serveur", "server",
+        ],
+      }),
+      // The machines that run code agents, listed and managed from every device (MIN-1212).
+      account({
+        id: SETTINGS_SECTIONS.accountCodeMachines,
+        tab: "code",
+        icon: ServerStack01Icon,
+        title: tCodeMachines("title"),
+        keywords: [
+          "ordinateur", "ordinateurs", "computer", "computers", "machine", "machines", "runner",
+          "serveur", "server", "vps", "mac mini", "appairer", "pair", "ajouter", "add",
         ],
       }),
       ...(codeAgentAvailable ? [account({
@@ -1086,6 +1099,7 @@ export function useSettingsSections(): SettingsSection[] {
     tNav,
     tRecurrence,
     tSettings,
+    tCodeMachines,
     tLanguage,
     tStats,
     tProjectStats,

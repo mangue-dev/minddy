@@ -8,7 +8,7 @@ import {
 import {
   loadOpenCodeV2Capabilities, OpenCodeV2Client, opencodeConfigContent, opencodeV2Version,
 } from "@/lib/code-agent/opencode-v2-protocol";
-import { toolEnvironment } from "../local-toolchain";
+import { toolEnvironment } from "./tools";
 import type { CodeAgentAdapter } from "./adapter";
 import { findCodeCli } from "./detect";
 import { startCodeProcess, type CodeProcess } from "./process";

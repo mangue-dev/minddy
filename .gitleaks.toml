@@ -159,7 +159,15 @@ regexes = [
 
 # Provider tokens, private keys, and generic high-entropy credentials are
 # inherited from Gitleaks' maintained default rules. These local rules cover
-# publication-specific data markers that do not have stable provider prefixes.
+# minddy's own runner token and publication-specific data markers that do not
+# have stable provider prefixes.
+
+[[rules]]
+id = "minddy-runner-token"
+description = "Minddy runner machine token (mdr_ prefix, 43 base64url characters), which lets a computer run code agent conversations for its account."
+regex = '''\b(mdr_[A-Za-z0-9_-]{43})(?:[^A-Za-z0-9_-]|$)'''
+secretGroup = 1
+keywords = ["mdr_"]
 
 [[rules]]
 id = "minddy-internal-network-url"
@@ -297,3 +305,11 @@ condition = "AND"
 paths = ['''(?:^|/)docs/security/encryption/migrations\.json$''']
 regexTarget = "secret"
 regexes = ['''^[0-9a-f]{64}$''']
+
+[[allowlists]]
+description = "Git remote addresses in the runner's remote parsing and clone regressions: the SSH user of GitHub and GitLab, and a credential-bearing HTTPS remote the parser must read."
+targetRules = ["minddy-personal-email-marker"]
+condition = "AND"
+paths = ['''(?:^|/)runner/src/runner\.test\.ts$''']
+regexTarget = "secret"
+regexes = ['''^git@(?:github|gitlab)\.com$''', '''^secret@gitlab\.com$''']

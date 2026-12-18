@@ -11,6 +11,11 @@ const h = vi.hoisted(() => ({
   targets: [] as string[],
   deliver: vi.fn(),
   announce: vi.fn(),
+  machines: [] as { id: string; name: string | null; platform: string; icon: null }[],
+  localId: null as string | null,
+}));
+vi.mock("@/lib/code-agent/use-code-machine-choice", () => ({
+  useCodeAgentMachines: () => ({ available: h.machines.length > 0, machines: h.machines, localId: h.localId }),
 }));
 vi.mock("@/lib/prompt-delivery-context", () => ({
   usePromptDelivery: () => ({ short: h.short, targets: h.targets, deliver: h.deliver }),
@@ -40,6 +45,8 @@ beforeEach(() => {
   h.targets = [];
   h.deliver.mockReset().mockResolvedValue({ sent: null });
   h.announce.mockReset();
+  h.machines = [];
+  h.localId = null;
   root = createRoot(document.createElement("div"));
 });
 afterEach(async () => {
@@ -118,5 +125,20 @@ describe("useBuildActions", () => {
     await act(async () => current.run({ kind: "copy" }, "custom"));
     expect(current.dialogOpen).toBe(true);
     expect(h.deliver).not.toHaveBeenCalled();
+  });
+
+  it("offers the agent once per computer online, this one first, and hands over the one picked (MIN-1212)", async () => {
+    h.machines = [
+      { id: "here", name: "Studio", platform: "darwin", icon: null },
+      { id: "vps", name: "VPS", platform: "linux", icon: null },
+    ];
+    h.localId = "here";
+    const agent = vi.fn();
+    await mount({ agent });
+    expect(current.entries.map((entry) => entry.id)).toEqual(["agent-here", "agent-vps", "copy"]);
+    expect(current.entries[0].label).toBe("Launch the agent on Studio (this computer)");
+    expect(current.entries[1].label).toBe("Launch the agent on VPS");
+    await act(async () => current.run(current.entries[1].destination, "plan"));
+    expect(agent).toHaveBeenCalledExactlyOnceWith("plan:short", "plan", "vps");
   });
 });

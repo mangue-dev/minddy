@@ -2,7 +2,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 
 import { LineSplitter } from "@/lib/code-agent/line-splitter";
 import { localRuntimeStopSpec } from "@/lib/desktop/local-runtime-platform";
-import { toolCommand, toolEnvironment } from "../local-toolchain";
+import { toolCommand, toolEnvironment } from "./tools";
 
 /**
  * A long-running CLI process for the code agent (MIN-1132): stdio in pipes,
@@ -57,7 +57,7 @@ function killTree(child: ChildProcessWithoutNullStreams, signal: NodeJS.Signals)
 
 export async function startCodeProcess(options: CodeProcessOptions): Promise<CodeProcess> {
   const base = await toolEnvironment();
-  const env: NodeJS.ProcessEnv = {};
+  const env = {} as NodeJS.ProcessEnv;
   for (const [name, value] of Object.entries(base)) {
     if (!options.removeEnv?.(name)) env[name] = value;
   }

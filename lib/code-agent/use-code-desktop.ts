@@ -5,6 +5,9 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { getDesktopBridge, type DesktopCodeBridge } from "@/lib/desktop/bridge";
 import { readCodePreferences, serverCodePreferences, subscribeCodePreferences, type CodePreferences } from "./cli-preference";
 import type { CodeAgentCapabilities, CodeAgentCli } from "./capabilities";
+import {
+  codeCapabilitiesKey, rememberCodeCapabilities, rememberedCodeCapabilities, storeCodeCapabilities, subscribeCodeCapabilities,
+} from "./capabilities-memory";
 import type { CodeCliStatus, CodeRepoChoice, CodeRepoState } from "./desktop";
 
 /**
@@ -34,9 +37,8 @@ export function useCodeBridge(): DesktopCodeBridge | null {
  */
 let lastStatuses: CodeCliStatus[] | null = null;
 const lastRepos = new Map<string, CodeRepoState | null>();
-const lastCapabilities = new Map<string, CodeAgentCapabilities | null>();
+const lastCapabilities = rememberedCodeCapabilities();
 const pendingCapabilities = new Map<string, Promise<CodeAgentCapabilities | null>>();
-const capabilityWatchers = new Set<() => void>();
 
 export function useCodeClis(): {
   bridge: DesktopCodeBridge | null;
@@ -79,6 +81,8 @@ export function useCodeRepo(projectId: string): {
   repo: CodeRepoState | null;
   loaded: boolean;
   choose: () => Promise<CodeRepoChoice | null>;
+  /** Links the repository holding a folder opened in minddy's folder browser; null in shells without it. */
+  link: ((path: string) => Promise<CodeRepoChoice>) | null;
   forget: () => Promise<void>;
 } {
   const bridge = useCodeBridge();
@@ -117,13 +121,20 @@ export function useCodeRepo(projectId: string): {
     return choice;
   }, [bridge, projectId]);
 
+  const linkPath = useCallback(async (path: string) => {
+    const choice = await bridge!.linkRepo!(projectId, path);
+    if (choice.status === "chosen") announceRepo(projectId, { folderName: choice.folderName });
+    return choice;
+  }, [bridge, projectId]);
+  const link = bridge?.linkRepo ? linkPath : null;
+
   const forget = useCallback(async () => {
     if (!bridge) return;
     await bridge.forgetRepo(projectId);
     announceRepo(projectId, null);
   }, [bridge, projectId]);
 
-  return { bridge, repo, loaded, choose, forget };
+  return { bridge, repo, loaded, choose, link, forget };
 }
 
 /** This computer's CLI and model picks, kept in step across every composer and window. */
@@ -131,9 +142,7 @@ export function useCodePreferences(): CodePreferences {
   return useSyncExternalStore(subscribeCodePreferences, readCodePreferences, serverCodePreferences);
 }
 
-function capabilitiesKey(cli: CodeAgentCli, projectId: string | null): string {
-  return `${cli}\u0000${projectId ?? ""}`;
-}
+const capabilitiesKey = codeCapabilitiesKey;
 
 /** Asks the CLI once at a time per key; every view reading it hears the answer. */
 function loadCapabilities(bridge: DesktopCodeBridge, cli: CodeAgentCli, projectId: string | null): void {
@@ -145,15 +154,11 @@ function loadCapabilities(bridge: DesktopCodeBridge, cli: CodeAgentCli, projectI
     pendingCapabilities.delete(key);
     // A failed read keeps what an earlier one found.
     if (!declared && lastCapabilities.get(key)) return;
-    lastCapabilities.set(key, declared);
-    for (const watcher of capabilityWatchers) watcher();
+    storeCodeCapabilities(key, declared);
   });
 }
 
-function subscribeCapabilities(watcher: () => void): () => void {
-  capabilityWatchers.add(watcher);
-  return () => void capabilityWatchers.delete(watcher);
-}
+const subscribeCapabilities = subscribeCodeCapabilities;
 
 /**
  * The models and options a CLI declares on this computer, for a project's
@@ -180,9 +185,29 @@ export function useCodeCapabilities(cli: CodeAgentCli | null, projectId: string 
   return capabilities;
 }
 
-/** Records capabilities a start returned, so the views reading them follow. */
-export function rememberCodeCapabilities(cli: CodeAgentCli, projectId: string | null,
-  capabilities: CodeAgentCapabilities): void {
-  lastCapabilities.set(capabilitiesKey(cli, projectId), capabilities);
-  for (const watcher of capabilityWatchers) watcher();
+export { rememberCodeCapabilities };
+
+/** This installation's machine id, once the desktop said it; null on the web. */
+let lastDeviceId: string | null = null;
+
+export function useCodeDeviceId(): string | null {
+  const bridge = useCodeBridge();
+  const [deviceId, setDeviceId] = useState<string | null>(lastDeviceId);
+  useEffect(() => {
+    if (!bridge) return;
+    let current = true;
+    void bridge.deviceId().then((id) => {
+      lastDeviceId = id;
+      if (current) setDeviceId(id);
+    }, () => {});
+    return () => {
+      current = false;
+    };
+  }, [bridge]);
+  return bridge ? deviceId : null;
+}
+
+/** This computer's desktop app lists folders for minddy's folder browser (MIN-1212). */
+export function canBrowseFoldersHere(bridge: DesktopCodeBridge | null): boolean {
+  return typeof bridge?.listFolders === "function" && typeof bridge.linkRepo === "function";
 }

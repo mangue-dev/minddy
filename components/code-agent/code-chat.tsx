@@ -19,7 +19,7 @@ import { matchAskUserAnswers } from "@/lib/ask-user";
 import { assistantMessageReasoning } from "@/lib/assistant-reasoning";
 import { answersAskUser, buildAssistantBlocks, copyableMessageIds } from "@/lib/assistant-turns";
 import type { AssistantMessage } from "@/lib/assistant-types";
-import type { AttachmentInput } from "@/lib/types";
+import type { AttachmentInput, Project } from "@/lib/types";
 import { CODE_AGENT_CLI_LABELS, codeModelLabel } from "@/lib/code-agent/capabilities";
 import type { CodeEvent, CodeImage } from "@/lib/code-agent/events";
 import { codeCommandOf } from "@/lib/code-agent/commands";
@@ -42,6 +42,10 @@ import { buildToolCallResultsFromMessages, toolCallItemsOf, type ToolCallResult 
 import { codeEffortLabel } from "@/lib/reasoning-labels";
 import { useProjects } from "@/lib/projects-context";
 import { useCodeSession } from "@/lib/use-code-session";
+import { useCodeDeviceId } from "@/lib/code-agent/use-code-desktop";
+import { useCodeMachines } from "@/lib/code-agent/use-code-machines";
+import { useCodeMachineName } from "./code-machine";
+import { CodePlacePicker } from "./code-place-picker";
 import type { WorkEvent } from "@/lib/work-event-groups";
 import { cn } from "@/lib/utils";
 import { AppIcon } from "@/components/icon";
@@ -194,6 +198,13 @@ export function CodeChat({
   // On screen, its turns end seen: Numo's launcher and the Code tab stay quiet.
   useEffect(() => showCodeSession(sessionId), [sessionId]);
   const { session, events: recordedEvents, activity, busy, agentLive, readOnly, capabilities, startProblem } = controller;
+  // A runner elsewhere that lacks the project's folder: its owner can choose one from here (MIN-1212).
+  const { all: machines } = useCodeMachines({ enabled: controller.remote && startProblem?.reason === "no_repo" });
+  const machineName = useCodeMachineName();
+  const sessionDevice = machines.find((device) => device.id === session?.deviceId);
+  const sessionRunner = sessionDevice?.kind === "runner"
+    ? { deviceId: sessionDevice.id, machineName: machineName(sessionDevice) }
+    : null;
   const chatInputRef = useRef<ChatInputHandle>(null);
   // What was being written survives a switch to Chat and back (MIN-1132).
   const keptDraft = useKeptCodeDraft(`session:${sessionId}`, initialMessage);
@@ -505,6 +516,7 @@ export function CodeChat({
                   cli={session.cli}
                   projectId={session.projectId}
                   remote={controller.remote}
+                  runner={sessionRunner}
                   onFixed={controller.clearStartProblem}
                 />
               ) : null}
@@ -572,7 +584,12 @@ export function CodeChat({
             </>
           )}
           <CodeComposerBar
-            project={<CodeProjectChip project={projects.find((candidate) => candidate.id === session.projectId)} />}
+            project={(
+              <CodeSessionPlace
+                project={projects.find((candidate) => candidate.id === session.projectId)}
+                deviceId={session.deviceId ?? null}
+              />
+            )}
             agent={(
               <>
                 {context ? <CodeContextMeter usage={context} /> : null}
@@ -596,4 +613,16 @@ export function CodeChat({
       </div>
     </MentionLinksProvider>
   );
+}
+
+/**
+ * Where a conversation runs once it started (MIN-1212): its project's icon
+ * and its computer, which it stays on. The computer shows to its owner,
+ * whose machines these are; anyone else reads the project's name.
+ */
+function CodeSessionPlace({ project, deviceId }: { project: Project | undefined; deviceId: string | null }) {
+  const localId = useCodeDeviceId();
+  const { all } = useCodeMachines({ enabled: deviceId !== null });
+  if (!deviceId || !all.some((device) => device.id === deviceId)) return <CodeProjectChip project={project} />;
+  return <CodePlacePicker project={project} machines={all} chosenId={deviceId} localId={localId} local={deviceId === localId} />;
 }
