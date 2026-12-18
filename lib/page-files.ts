@@ -30,11 +30,12 @@
  * copy that expires.
  */
 
+import { MAX_ATTACHMENT_UPLOAD_BYTES } from "@/lib/attachment-upload-limits";
 import { normalizePageUrl } from "@/lib/page-content-schema";
 
-/** Aligned with ticket resources, but tighter: a page body in
-    carries several, and 10 MB is already a very generous screenshot. */
-export const MAX_PAGE_FILE_BYTES = 10 * 1024 * 1024;
+/** The same limit as issue resources and the other texts: a short screen
+    recording has to fit in a page as well as in a description (MIN-1209). */
+export const MAX_PAGE_FILE_BYTES = MAX_ATTACHMENT_UPLOAD_BYTES;
 
 /** `projects/{project}/pages/{page}/{file}/{name}` — the family of paths of
     page files, IN the project resources prefix.
@@ -223,6 +224,23 @@ export function formatFileSize(bytes: number, locale = "en"): string {
 /** An image, in the sense of this module: what goes into a `<img>`. */
 export function isImageMime(mime: string | null | undefined): boolean {
   return typeof mime === "string" && mime.startsWith("image/");
+}
+
+/**
+ * The videos a text plays in place (MIN-1209): what Safari and Chromium play
+ * without a plug-in, and what the server recognizes from the bytes
+ * (lib/inline-safe.ts). Another video is an ordinary file.
+ */
+export const PLAYABLE_VIDEO_TYPES: readonly string[] = ["video/mp4", "video/webm", "video/quicktime"];
+
+/** A video that becomes a video block rather than a file. */
+export function isPlayableVideoMime(mime: string | null | undefined): boolean {
+  return typeof mime === "string" && PLAYABLE_VIDEO_TYPES.includes(mime.split(";")[0].trim().toLowerCase());
+}
+
+/** What a text shows in place rather than as a file: an image or a playable video. */
+export function isInlineMediaMime(mime: string | null | undefined): boolean {
+  return isImageMime(mime) || isPlayableVideoMime(mime);
 }
 
 /** Storage keys refuse the exotic; the DISPLAYED name keeps it. Mirror

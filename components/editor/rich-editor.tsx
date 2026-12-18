@@ -65,6 +65,8 @@ import { taskItemNodeView } from "@/components/scratchpad/task-item-view";
 import { subpageNodeView } from "@/components/pages/blocks/subpage-view";
 import { imageNodeView } from "@/components/pages/blocks/image-view";
 import { fileNodeView } from "@/components/pages/blocks/file-view";
+import { videoNodeView } from "@/components/pages/blocks/video-view";
+import { isInlineMediaMime } from "@/lib/page-files";
 import { calloutNodeView } from "@/components/pages/blocks/callout-view";
 import {
   PageUploadsProvider,
@@ -181,22 +183,23 @@ function editorPropsFor(size: RichEditorSize) {
  * Discernment comes down to one rule: a transfer can carry FILES AND
  * TEXT at the same time — copying an image from a web page gives the file
  * and the `<img>` HTML that goes with it, copying a file from the Finder gives the
- * file and its name. We take the files as soon as there is an IMAGE among them
- * (this is the “I paste this capture” gesture, and the byte is better than a link
- * to the next site, which will stop responding); otherwise, only when the
- * transfer does not carry any text to paste.
+ * file and its name. We take the files as soon as there is an IMAGE or a VIDEO
+ * among them (this is the “I paste this capture” gesture, and the byte is better
+ * than a link to the next site, which will stop responding); otherwise, only
+ * when the transfer does not carry any text to paste.
  *
  * Making `true` on this path is what cuts the `transformPastedText` from
  * tiptap-markdown: without this, an image paste would go through the reading
  * markdown and would find nothing to read there.
  */
-function filesToUpload(transfer: DataTransfer | null, imagesOnly = false): File[] | null {
+function filesToUpload(transfer: DataTransfer | null, mediaOnly = false): File[] | null {
   const all = Array.from(transfer?.files ?? []).filter((file) => file.size > 0);
-  // Outside pages only images go into the document (MIN-728): other files are
-  // left to the surface, which may attach them as resources.
-  const files = imagesOnly ? all.filter((file) => file.type.startsWith("image/")) : all;
+  // Outside pages only images and videos go into the document (MIN-728,
+  // MIN-1209): other files are left to the surface, which may attach them as
+  // resources.
+  const files = mediaOnly ? all.filter((file) => isInlineMediaMime(file.type)) : all;
   if (files.length === 0) return null;
-  if (files.some((file) => file.type.startsWith("image/"))) return files;
+  if (files.some((file) => isInlineMediaMime(file.type))) return files;
   const text = transfer?.getData("text/plain") ?? "";
   return text.trim() ? null : files;
 }
@@ -388,8 +391,8 @@ export function RichEditor({
 
   // Fixed at mount, like the schema it decides: adding uploads later would
   // need the menu rebuilt, which no surface does.
-  const [uploadKinds] = useState<"all" | "images" | "none">(() =>
-    !uploads ? "none" : uploads.imagesOnly ? "images" : "all");
+  const [uploadKinds] = useState<"all" | "media" | "none">(() =>
+    !uploads ? "none" : uploads.mediaOnly ? "media" : "all");
   const slashItems = useMemo(
     () => {
       const items = [
@@ -537,6 +540,7 @@ export function RichEditor({
             // And for the same reason again (MIN-280): both views read the
             // context of uploads and renders from React.
             image: imageNodeView(),
+            pageVideo: videoNodeView(),
             pageFile: fileNodeView(),
             callout: calloutNodeView(),
           },
@@ -570,7 +574,7 @@ export function RichEditor({
         // shows (file-drop.ts).
         FileDrop.configure({
           accepts: () =>
-            uploadsRef.current ? { imagesOnly: Boolean(uploadsRef.current.imagesOnly) } : null,
+            uploadsRef.current ? { mediaOnly: Boolean(uploadsRef.current.mediaOnly) } : null,
         }),
         ...fixedSurfaceExtensions,
         ...(hasFind ? [FindReplace] : []),
@@ -609,7 +613,7 @@ export function RichEditor({
     () => ({
       ...editorPropsFor(fixedSize),
       handlePaste: (_view: unknown, event: ClipboardEvent) => {
-        const files = filesToUpload(event.clipboardData, uploadsRef.current?.imagesOnly);
+        const files = filesToUpload(event.clipboardData, uploadsRef.current?.mediaOnly);
         if (files && uploadsRef.current) {
           event.preventDefault();
           uploadsRef.current.addFiles(files);
@@ -631,7 +635,7 @@ export function RichEditor({
         // `moved`: it is a block of the document that we move, not a file
         // that we bring. ProseMirror knows how to do it, and much better than us.
         if (moved) return false;
-        const files = filesToUpload(event.dataTransfer, uploadsRef.current?.imagesOnly);
+        const files = filesToUpload(event.dataTransfer, uploadsRef.current?.mediaOnly);
         if (!files || !uploadsRef.current) return false;
         event.preventDefault();
         // At the drop location, not at the end of the document — and between
@@ -849,8 +853,9 @@ export function RichEditor({
       : null;
     // A catalog without these blocks (a prompt) has no storage for them.
     if (editor.storage.image) editor.storage.image.pick = pick;
+    if (editor.storage.pageVideo) editor.storage.pageVideo.pick = pick;
     // Other files belong to pages (MIN-728).
-    if (editor.storage.pageFile) editor.storage.pageFile.pick = uploads?.imagesOnly ? null : pick;
+    if (editor.storage.pageFile) editor.storage.pageFile.pick = uploads?.mediaOnly ? null : pick;
   }, [editor, uploads]);
 
   const chrome = !!editor && editable && blockChrome && !mobile;

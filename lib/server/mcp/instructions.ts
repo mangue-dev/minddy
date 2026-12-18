@@ -41,7 +41,8 @@ export const MCP_IMAGES_IN_MARKDOWN =
   " When an image illustrates what you write (a screenshot, a diagram, an image a read listed " +
   "under `images`), show it in the text, on its own line, as '![what it shows](src)': reuse a " +
   "src exactly as you read it, or get one from minddy_upload_image for a file you hold or a " +
-  "file resource. Never invent a src.";
+  "file resource. A video is shown the same way, as the '[name](src \"video\")' line that " +
+  "tool returns. Never invent a src.";
 
 /**
  * Complete operating guide rendered by `/llms-full.txt`.
@@ -150,8 +151,11 @@ export const MCP_FULL_USAGE_GUIDE =
       "also sit IN it. Every description, plan, comment and page shows Markdown " +
       "images ('![alt](src)'), reads list them under `images`, and " +
       "minddy_get_image opens one by its src. To write one, call " +
-      "minddy_upload_image (the image inline as base64, or the resource_id of a " +
-      "file resource to reuse) and put the markdown it returns in your text. When " +
+      "minddy_upload_image (a file sent from your shell to the upload url it " +
+      "gives, a small one inline as base64, or the resource_id of a file " +
+      "resource to reuse) and put the markdown it returns in your text. The " +
+      "same tool takes MP4, WebM and QuickTime videos, which play in the text " +
+      "as a '[name](src \"video\")' line. When " +
       "a screenshot or a diagram shows what a comment says, include it rather " +
       "than describing it. An issue can carry a PULL REQUEST: " +
       "minddy_get_pull_request reads it from the issue: " +

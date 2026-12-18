@@ -13,6 +13,7 @@ import { decodeAttachmentRow } from "@/lib/server/attachment-content";
 import { attachmentPreviewKind, isCsvAttachment } from "@/lib/attachment-preview";
 import { generatedFileMimeType, withoutUnsafeNameCharacters } from "@/lib/generated-files";
 import { renderCsvPreview } from "@/lib/server/csv-preview";
+import { byteRange } from "@/lib/http-range";
 import {
   isInlineSafeMimeType,
   normalizeMimeType,
@@ -172,6 +173,27 @@ export async function GET(request: NextRequest) {
   if (inline) {
     headers["Content-Security-Policy"] = PREVIEW_CSP;
     headers["X-Frame-Options"] = "SAMEORIGIN";
+  }
+
+  // A video seeks by asking for a range of its bytes, and Safari plays none
+  // that cannot (MIN-1209). The rendered CSV preview is not the stored file,
+  // so its bytes are never addressed by range.
+  if (!previewCsv) {
+    headers["Accept-Ranges"] = "bytes";
+    const range = byteRange(request.headers.get("range"), body.byteLength);
+    if (range === "unsatisfiable") {
+      return new NextResponse(null, { status: 416, headers: {
+        ...headers, "Content-Length": "0", "Content-Range": `bytes */${body.byteLength}`,
+      } });
+    }
+    if (range) {
+      const slice = body.subarray(range.start, range.end + 1);
+      return new NextResponse(streamBytes(slice), { status: 206, headers: {
+        ...headers,
+        "Content-Length": String(slice.byteLength),
+        "Content-Range": `bytes ${range.start}-${range.end}/${body.byteLength}`,
+      } });
+    }
   }
 
   return new NextResponse(streamBytes(body), { headers });

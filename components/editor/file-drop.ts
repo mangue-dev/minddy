@@ -13,6 +13,7 @@ import { Extension } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
+import { isInlineMediaMime } from "@/lib/page-files";
 
 /** The class that app/globals.css paints. */
 const LINE_CLASS = "editor-file-drop-line";
@@ -57,11 +58,11 @@ export function viewBlockGapAt(view: EditorView, clientY: number): number {
 
 /** Whether a drag carries files the editor would take. The files themselves
  stay hidden until the drop; their kind and type are readable while dragging. */
-function carriesFiles(transfer: DataTransfer | null, imagesOnly: boolean): boolean {
+function carriesFiles(transfer: DataTransfer | null, mediaOnly: boolean): boolean {
   if (!transfer?.types.includes("Files")) return false;
-  if (!imagesOnly) return true;
+  if (!mediaOnly) return true;
   return Array.from(transfer.items).some(
-    (item) => item.kind === "file" && item.type.startsWith("image/")
+    (item) => item.kind === "file" && isInlineMediaMime(item.type)
   );
 }
 
@@ -71,9 +72,10 @@ function setGap(view: EditorView, gap: number | null) {
 }
 
 export interface FileDropOptions {
-  /** Whether the editor takes files right now, and only images. Read at each
-   drag: a surface's uploads can come and go after the editor is built. */
-  accepts: () => { imagesOnly: boolean } | null;
+  /** Whether the editor takes files right now, and only images and videos.
+   Read at each drag: a surface's uploads can come and go after the editor is
+   built. */
+  accepts: () => { mediaOnly: boolean } | null;
 }
 
 export const FileDrop = Extension.create<FileDropOptions>({
@@ -118,7 +120,7 @@ export const FileDrop = Extension.create<FileDropOptions>({
             // text position, from showing a second place.
             dragover(view, event) {
               const accepted = accepts();
-              if (!accepted || !carriesFiles(event.dataTransfer, accepted.imagesOnly)) return false;
+              if (!accepted || !carriesFiles(event.dataTransfer, accepted.mediaOnly)) return false;
               event.preventDefault();
               setGap(view, viewBlockGapAt(view, event.clientY));
               return true;

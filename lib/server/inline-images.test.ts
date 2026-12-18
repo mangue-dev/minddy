@@ -21,7 +21,9 @@ vi.mock("@/lib/server/attachments", () => ({
   downloadAttachment: async () => h.stored,
 }));
 
-const { inlineImageFromResource, inlineImageMarkdown, storeInlineImage } = await import("./inline-images");
+const {
+  inlineImageFromResource, inlineImageMarkdown, inlineMediaFromResource, sha256Hex, storeInlineImage, storeInlineMedia,
+} = await import("./inline-images");
 
 const PROJECT = "11111111-1111-4111-8111-111111111111";
 const RESOURCE = "33333333-3333-4333-8333-333333333333";
@@ -124,5 +126,59 @@ describe("showing a file resource in a text", () => {
     expect(await inlineImageFromResource(service, { projectId: PROJECT, resourceId: RESOURCE }))
       .toMatchObject({ ok: false, code: "invalid" });
     expect(h.uploads).toHaveLength(0);
+  });
+});
+
+/** An MP4 file's opening box: what the server reads to call it a video. */
+const MP4 = Buffer.from([0, 0, 0, 0x20, ...Buffer.from("ftypisom"), 0, 0, 0, 0]);
+
+describe("storing an image or a video for a text (MIN-1209)", () => {
+  it("returns a video line for a video, with the stored bytes' digest", async () => {
+    const result = await storeInlineMedia(service, { projectId: PROJECT, data: MP4, alt: "Hover flicker" });
+    expect(result).toEqual({
+      ok: true,
+      media: {
+        kind: "video", src: SRC, markdown: `[Hover flicker](${SRC} "video")`,
+        mime_type: "video/mp4", size_bytes: MP4.byteLength, sha256: sha256Hex(MP4),
+      },
+    });
+    expect(h.uploads).toMatchObject([{ mime: "video/mp4" }]);
+  });
+
+  it("still returns an image line for an image", async () => {
+    const result = await storeInlineMedia(service, { projectId: PROJECT, data: PNG });
+    expect(result).toMatchObject({ ok: true, media: { kind: "image", markdown: `![](${SRC})` } });
+  });
+
+  it("stores nothing when the bytes do not match the digest sent", async () => {
+    const truncated = PNG.subarray(0, 8);
+    const result = await storeInlineMedia(service, { projectId: PROJECT, data: truncated, sha256: sha256Hex(PNG) });
+    expect(result).toMatchObject({ ok: false, code: "checksum" });
+    expect(h.uploads).toHaveLength(0);
+  });
+
+  it("accepts the matching digest in any case", async () => {
+    const result = await storeInlineMedia(service, { projectId: PROJECT, data: PNG, sha256: sha256Hex(PNG).toUpperCase() });
+    expect(result).toMatchObject({ ok: true, media: { sha256: sha256Hex(PNG) } });
+  });
+
+  it("keeps the image door closed to videos", async () => {
+    expect(await storeInlineImage(service, { projectId: PROJECT, data: MP4 }))
+      .toMatchObject({ ok: false, code: "invalid" });
+    expect(h.uploads).toHaveLength(0);
+  });
+
+  it("refuses a video over 20 MB", async () => {
+    const large = Buffer.concat([MP4, Buffer.alloc(20 * 1024 * 1024)]);
+    expect(await storeInlineMedia(service, { projectId: PROJECT, data: large }))
+      .toMatchObject({ ok: false, code: "invalid" });
+    expect(h.uploads).toHaveLength(0);
+  });
+
+  it("copies a video resource", async () => {
+    h.resource = { id: RESOURCE, kind: "file", storage_path: `projects/${PROJECT}/recording` };
+    h.stored = MP4;
+    const result = await inlineMediaFromResource(service, { projectId: PROJECT, resourceId: RESOURCE, alt: "Demo" });
+    expect(result).toMatchObject({ ok: true, media: { kind: "video", markdown: `[Demo](${SRC} "video")` } });
   });
 });

@@ -110,7 +110,7 @@
         },
         "markdown": {
           "type": "string",
-          "description": "The page BODY in markdown. Supported: headings (## and ###, since a single '# ' is the page title), bold/italic/inline code, links, bullet and numbered lists, task lists ('- [ ]' / '- [x]'), quotes, fenced code blocks, horizontal rules, <details><summary>…</summary>…</details> collapsibles, <aside data-type=\"callout\" data-page-callout-color=\"blue\" data-page-callout-icon=\"💡\">…</aside> callouts, LaTeX equations ('$E = mc^2$' inline; a block is a '$$' line, the LaTeX, then a closing '$$' line; a dollar that is not math, like a price, stays plain), and page mentions '[@Title](mention:page/<page_id>)' to link another page (inline: text can follow it; '[[page:<page_id>]]' is read as the same mention). Anything else degrades to plain text. Never send ProseMirror JSON — markdown is the contract. Cite each record you name as a typed mention '[@Label](mention:<type>/<id>)': type issue, objective, project, page, member (their user_id), resource (a file, link or page attached to an issue, an objective or a comment), pull_request, routine, cycle, mcp (a connection) or skill ('mention:skill/<folder of its SKILL.md>?project=<project_id>'); the notebook is '[@Task notebook](mention:scratchpad/notebook)', and a specific day is '[@](mention:date/YYYY-MM-DD)' ('?time=HH:MM' for a time, '&end=YYYY-MM-DD' for a range). Never invent an id: leave what you did not resolve as plain text. An image reads '![caption](url)' and a file '[name](url)' — those are REAL files stored by minddy. Keep such lines exactly as you read them when you rewrite a body: dropping one detaches the file from the page. To add an image, get its markdown from minddy_upload_image; you cannot add another kind of file, and you must never invent one of those urls."
+          "description": "The page BODY in markdown. Supported: headings (## and ###, since a single '# ' is the page title), bold/italic/inline code, links, bullet and numbered lists, task lists ('- [ ]' / '- [x]'), quotes, fenced code blocks, horizontal rules, <details><summary>…</summary>…</details> collapsibles, <aside data-type=\"callout\" data-page-callout-color=\"blue\" data-page-callout-icon=\"💡\">…</aside> callouts, LaTeX equations ('$E = mc^2$' inline; a block is a '$$' line, the LaTeX, then a closing '$$' line; a dollar that is not math, like a price, stays plain), and page mentions '[@Title](mention:page/<page_id>)' to link another page (inline: text can follow it; '[[page:<page_id>]]' is read as the same mention). Anything else degrades to plain text. Never send ProseMirror JSON — markdown is the contract. Cite each record you name as a typed mention '[@Label](mention:<type>/<id>)': type issue, objective, project, page, member (their user_id), resource (a file, link or page attached to an issue, an objective or a comment), pull_request, routine, cycle, mcp (a connection) or skill ('mention:skill/<folder of its SKILL.md>?project=<project_id>'); the notebook is '[@Task notebook](mention:scratchpad/notebook)', and a specific day is '[@](mention:date/YYYY-MM-DD)' ('?time=HH:MM' for a time, '&end=YYYY-MM-DD' for a range). Never invent an id: leave what you did not resolve as plain text. An image reads '![caption](url)', a video '[name](url \"video\")' and a file '[name](url)' — those are REAL files stored by minddy. Keep such lines exactly as you read them when you rewrite a body: dropping one detaches the file from the page. To add an image or a video, get its markdown from minddy_upload_image; you cannot add another kind of file, and you must never invent one of those urls."
         },
         "database": {
           "description": "Create a database; then add columns with minddy_update_page_database. Never to replace one that exists: when minddy_get_page reports is_database, even with an empty schema, add the columns to that page instead.",
@@ -171,7 +171,7 @@
               },
               "markdown": {
                 "type": "string",
-                "description": "The page BODY in markdown. Supported: headings (## and ###, since a single '# ' is the page title), bold/italic/inline code, links, bullet and numbered lists, task lists ('- [ ]' / '- [x]'), quotes, fenced code blocks, horizontal rules, <details><summary>…</summary>…</details> collapsibles, <aside data-type=\"callout\" data-page-callout-color=\"blue\" data-page-callout-icon=\"💡\">…</aside> callouts, LaTeX equations ('$E = mc^2$' inline; a block is a '$$' line, the LaTeX, then a closing '$$' line; a dollar that is not math, like a price, stays plain), and page mentions '[@Title](mention:page/<page_id>)' to link another page (inline: text can follow it; '[[page:<page_id>]]' is read as the same mention). Anything else degrades to plain text. Never send ProseMirror JSON — markdown is the contract. Cite each record you name as a typed mention '[@Label](mention:<type>/<id>)': type issue, objective, project, page, member (their user_id), resource (a file, link or page attached to an issue, an objective or a comment), pull_request, routine, cycle, mcp (a connection) or skill ('mention:skill/<folder of its SKILL.md>?project=<project_id>'); the notebook is '[@Task notebook](mention:scratchpad/notebook)', and a specific day is '[@](mention:date/YYYY-MM-DD)' ('?time=HH:MM' for a time, '&end=YYYY-MM-DD' for a range). Never invent an id: leave what you did not resolve as plain text. An image reads '![caption](url)' and a file '[name](url)' — those are REAL files stored by minddy. Keep such lines exactly as you read them when you rewrite a body: dropping one detaches the file from the page. To add an image, get its markdown from minddy_upload_image; you cannot add another kind of file, and you must never invent one of those urls."
+                "description": "The page BODY in markdown. Supported: headings (## and ###, since a single '# ' is the page title), bold/italic/inline code, links, bullet and numbered lists, task lists ('- [ ]' / '- [x]'), quotes, fenced code blocks, horizontal rules, <details><summary>…</summary>…</details> collapsibles, <aside data-type=\"callout\" data-page-callout-color=\"blue\" data-page-callout-icon=\"💡\">…</aside> callouts, LaTeX equations ('$E = mc^2$' inline; a block is a '$$' line, the LaTeX, then a closing '$$' line; a dollar that is not math, like a price, stays plain), and page mentions '[@Title](mention:page/<page_id>)' to link another page (inline: text can follow it; '[[page:<page_id>]]' is read as the same mention). Anything else degrades to plain text. Never send ProseMirror JSON — markdown is the contract. Cite each record you name as a typed mention '[@Label](mention:<type>/<id>)': type issue, objective, project, page, member (their user_id), resource (a file, link or page attached to an issue, an objective or a comment), pull_request, routine, cycle, mcp (a connection) or skill ('mention:skill/<folder of its SKILL.md>?project=<project_id>'); the notebook is '[@Task notebook](mention:scratchpad/notebook)', and a specific day is '[@](mention:date/YYYY-MM-DD)' ('?time=HH:MM' for a time, '&end=YYYY-MM-DD' for a range). Never invent an id: leave what you did not resolve as plain text. An image reads '![caption](url)', a video '[name](url \"video\")' and a file '[name](url)' — those are REAL files stored by minddy. Keep such lines exactly as you read them when you rewrite a body: dropping one detaches the file from the page. To add an image or a video, get its markdown from minddy_upload_image; you cannot add another kind of file, and you must never invent one of those urls."
               },
               "icon": {
                 "description": "A single emoji.",
@@ -794,7 +794,7 @@
         },
         "markdown": {
           "type": "string",
-          "description": "The block to ADD, in markdown (a '## heading' and its paragraphs, a list, a task list…). ONLY what is new — everything already on the page is kept as-is, so never repeat it here. When an image illustrates what you write (a screenshot, a diagram, an image a read listed under `images`), show it in the text, on its own line, as '![what it shows](src)': reuse a src exactly as you read it, or get one from minddy_upload_image for a file you hold or a file resource. Never invent a src."
+          "description": "The block to ADD, in markdown (a '## heading' and its paragraphs, a list, a task list…). ONLY what is new — everything already on the page is kept as-is, so never repeat it here. When an image illustrates what you write (a screenshot, a diagram, an image a read listed under `images`), show it in the text, on its own line, as '![what it shows](src)': reuse a src exactly as you read it, or get one from minddy_upload_image for a file you hold or a file resource. A video is shown the same way, as the '[name](src \"video\")' line that tool returns. Never invent a src."
         }
       },
       "required": [
@@ -907,7 +907,7 @@
         "body": {
           "type": "string",
           "minLength": 1,
-          "description": "The comment, in markdown. Short and specific — it is read next to the text it is about, not instead of it. When an image illustrates what you write (a screenshot, a diagram, an image a read listed under `images`), show it in the text, on its own line, as '![what it shows](src)': reuse a src exactly as you read it, or get one from minddy_upload_image for a file you hold or a file resource. Never invent a src."
+          "description": "The comment, in markdown. Short and specific — it is read next to the text it is about, not instead of it. When an image illustrates what you write (a screenshot, a diagram, an image a read listed under `images`), show it in the text, on its own line, as '![what it shows](src)': reuse a src exactly as you read it, or get one from minddy_upload_image for a file you hold or a file resource. A video is shown the same way, as the '[name](src \"video\")' line that tool returns. Never invent a src."
         },
         "block_id": {
           "description": "Anchor the comment to that block, copied VERBATIM from the threads of minddy_get_page. Omit to comment on the whole page.",
@@ -1620,7 +1620,7 @@
           "minLength": 1
         },
         "description": {
-          "description": "Markdown. WHAT and WHY — write one on every issue you create. Cite each record you name as a typed mention '[@Label](mention:<type>/<id>)': type issue, objective, project, page, member (their user_id), resource (a file, link or page attached to an issue, an objective or a comment), pull_request, routine, cycle, mcp (a connection) or skill ('mention:skill/<folder of its SKILL.md>?project=<project_id>'); the notebook is '[@Task notebook](mention:scratchpad/notebook)', and a specific day is '[@](mention:date/YYYY-MM-DD)' ('?time=HH:MM' for a time, '&end=YYYY-MM-DD' for a range). Never invent an id: leave what you did not resolve as plain text. When an image illustrates what you write (a screenshot, a diagram, an image a read listed under `images`), show it in the text, on its own line, as '![what it shows](src)': reuse a src exactly as you read it, or get one from minddy_upload_image for a file you hold or a file resource. Never invent a src.",
+          "description": "Markdown. WHAT and WHY — write one on every issue you create. Cite each record you name as a typed mention '[@Label](mention:<type>/<id>)': type issue, objective, project, page, member (their user_id), resource (a file, link or page attached to an issue, an objective or a comment), pull_request, routine, cycle, mcp (a connection) or skill ('mention:skill/<folder of its SKILL.md>?project=<project_id>'); the notebook is '[@Task notebook](mention:scratchpad/notebook)', and a specific day is '[@](mention:date/YYYY-MM-DD)' ('?time=HH:MM' for a time, '&end=YYYY-MM-DD' for a range). Never invent an id: leave what you did not resolve as plain text. When an image illustrates what you write (a screenshot, a diagram, an image a read listed under `images`), show it in the text, on its own line, as '![what it shows](src)': reuse a src exactly as you read it, or get one from minddy_upload_image for a file you hold or a file resource. A video is shown the same way, as the '[name](src \"video\")' line that tool returns. Never invent a src.",
           "type": "string"
         },
         "plan": {
@@ -2447,7 +2447,7 @@
         "body": {
           "type": "string",
           "minLength": 1,
-          "description": "Markdown, SHORT: a few sentences or short bullets, 1000 characters at most, no headings. Cite each record you name as a typed mention '[@Label](mention:<type>/<id>)': type issue, objective, project, page, member (their user_id), resource (a file, link or page attached to an issue, an objective or a comment), pull_request, routine, cycle, mcp (a connection) or skill ('mention:skill/<folder of its SKILL.md>?project=<project_id>'); the notebook is '[@Task notebook](mention:scratchpad/notebook)', and a specific day is '[@](mention:date/YYYY-MM-DD)' ('?time=HH:MM' for a time, '&end=YYYY-MM-DD' for a range). Never invent an id: leave what you did not resolve as plain text. When an image illustrates what you write (a screenshot, a diagram, an image a read listed under `images`), show it in the text, on its own line, as '![what it shows](src)': reuse a src exactly as you read it, or get one from minddy_upload_image for a file you hold or a file resource. Never invent a src."
+          "description": "Markdown, SHORT: a few sentences or short bullets, 1000 characters at most, no headings. Cite each record you name as a typed mention '[@Label](mention:<type>/<id>)': type issue, objective, project, page, member (their user_id), resource (a file, link or page attached to an issue, an objective or a comment), pull_request, routine, cycle, mcp (a connection) or skill ('mention:skill/<folder of its SKILL.md>?project=<project_id>'); the notebook is '[@Task notebook](mention:scratchpad/notebook)', and a specific day is '[@](mention:date/YYYY-MM-DD)' ('?time=HH:MM' for a time, '&end=YYYY-MM-DD' for a range). Never invent an id: leave what you did not resolve as plain text. When an image illustrates what you write (a screenshot, a diagram, an image a read listed under `images`), show it in the text, on its own line, as '![what it shows](src)': reuse a src exactly as you read it, or get one from minddy_upload_image for a file you hold or a file resource. A video is shown the same way, as the '[name](src \"video\")' line that tool returns. Never invent a src."
         },
         "parent_comment_id": {
           "description": "Reply INSIDE an existing thread of this issue: the id of any comment from minddy_get_issue (a reply lands in its root's thread). Omit to post a new root comment.",
@@ -2568,8 +2568,8 @@
   },
   {
     "name": "minddy_upload_image",
-    "title": "Upload image",
-    "description": "Store an image to show it INSIDE a text you write (a comment, a description, a plan, a page), and get its Markdown. The result's `markdown` ('![alt](src)') goes on its own line in the body you then write with minddy_add_comment, minddy_create_issue, minddy_append_to_page and the other writing tools, from ONE source: content_base64, the image itself (PNG, JPEG, GIF, WebP or AVIF, 10 MB max after decoding), or resource_id, a file resource of this project (from minddy_get_issue or minddy_list_objectives) whose image is copied. An image already shown in a text needs no upload: reuse its src as read. This does not attach a resource; minddy_add_resource does that, for a file of any kind. An image left out of every text is removed after a few days.",
+    "title": "Upload image or video",
+    "description": "Store an image or a video to show it INSIDE a text you write (a comment, a description, a plan, a page), and get its Markdown. The result's `markdown` goes on its own line in the body you then write with minddy_add_comment, minddy_create_issue, minddy_append_to_page and the other writing tools: '![alt](src)' for an image, '[name](src \"video\")' for a video, which plays in place. Accepted: PNG, JPEG, GIF, WebP or AVIF images (10 MB max) and MP4, WebM or QuickTime (MOV) videos (20 MB max), recognized from the bytes. Give ONE source. For a file on your disk, do NOT retype its bytes: call once with request_upload_url=true, PUT the file to the returned url with curl as the result shows, then call again with its upload_id. content_base64 suits only a small file you already hold as text, and resource_id copies a file resource of this project (from minddy_get_issue or minddy_list_objectives). Pass sha256 (the file's hex digest, e.g. from `shasum -a 256`) and a file that arrived damaged is refused, nothing stored; the result always returns the stored sha256. A file already shown in a text needs no upload: reuse its src as read. This does not attach a resource; minddy_add_resource does that, for a file of any kind. A file left out of every text is removed after a few days.",
     "inputSchema": {
       "type": "object",
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2580,20 +2580,35 @@
           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
           "description": "Project UUID. Use minddy_list_projects to discover ids."
         },
+        "request_upload_url": {
+          "description": "true to get an upload url (valid 15 min) to PUT a file to from your shell, then call again with its upload_id. No other source with it.",
+          "type": "boolean"
+        },
+        "upload_id": {
+          "description": "The upload_id of a url you PUT the file to: store that file.",
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
         "content_base64": {
-          "description": "The image, base64-encoded (no 'data:' prefix). Leave out with resource_id.",
+          "description": "The file, base64-encoded (no 'data:' prefix). For a small file only.",
           "type": "string",
           "minLength": 1,
           "maxLength": 14000000
         },
         "resource_id": {
-          "description": "A FILE resource of this project that is an image, to show it in a text. Leave out with content_base64.",
+          "description": "A FILE resource of this project that is an image or a video, to show it in a text.",
           "type": "string",
           "format": "uuid",
           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
         },
+        "sha256": {
+          "description": "The file's SHA-256, hex: the upload is refused if the bytes received differ.",
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{64}$"
+        },
         "alt": {
-          "description": "What the image shows, in a few words: its alt text in the returned markdown.",
+          "description": "What the image shows, in a few words: its alt text. For a video, the name shown with it.",
           "type": "string",
           "maxLength": 200
         }
@@ -2784,7 +2799,7 @@
           "minLength": 1
         },
         "description": {
-          "description": "Markdown. The goal, what counts as done, what is out of scope — write one on every objective you create. Cite each record you name as a typed mention '[@Label](mention:<type>/<id>)': type issue, objective, project, page, member (their user_id), resource (a file, link or page attached to an issue, an objective or a comment), pull_request, routine, cycle, mcp (a connection) or skill ('mention:skill/<folder of its SKILL.md>?project=<project_id>'); the notebook is '[@Task notebook](mention:scratchpad/notebook)', and a specific day is '[@](mention:date/YYYY-MM-DD)' ('?time=HH:MM' for a time, '&end=YYYY-MM-DD' for a range). Never invent an id: leave what you did not resolve as plain text. When an image illustrates what you write (a screenshot, a diagram, an image a read listed under `images`), show it in the text, on its own line, as '![what it shows](src)': reuse a src exactly as you read it, or get one from minddy_upload_image for a file you hold or a file resource. Never invent a src.",
+          "description": "Markdown. The goal, what counts as done, what is out of scope — write one on every objective you create. Cite each record you name as a typed mention '[@Label](mention:<type>/<id>)': type issue, objective, project, page, member (their user_id), resource (a file, link or page attached to an issue, an objective or a comment), pull_request, routine, cycle, mcp (a connection) or skill ('mention:skill/<folder of its SKILL.md>?project=<project_id>'); the notebook is '[@Task notebook](mention:scratchpad/notebook)', and a specific day is '[@](mention:date/YYYY-MM-DD)' ('?time=HH:MM' for a time, '&end=YYYY-MM-DD' for a range). Never invent an id: leave what you did not resolve as plain text. When an image illustrates what you write (a screenshot, a diagram, an image a read listed under `images`), show it in the text, on its own line, as '![what it shows](src)': reuse a src exactly as you read it, or get one from minddy_upload_image for a file you hold or a file resource. A video is shown the same way, as the '[name](src \"video\")' line that tool returns. Never invent a src.",
           "type": "string"
         },
         "status": {
@@ -2946,7 +2961,7 @@
         "body": {
           "type": "string",
           "minLength": 1,
-          "description": "Markdown, SHORT: a few sentences or short bullets, 1000 characters at most, no headings. Cite each record you name as a typed mention '[@Label](mention:<type>/<id>)': type issue, objective, project, page, member (their user_id), resource (a file, link or page attached to an issue, an objective or a comment), pull_request, routine, cycle, mcp (a connection) or skill ('mention:skill/<folder of its SKILL.md>?project=<project_id>'); the notebook is '[@Task notebook](mention:scratchpad/notebook)', and a specific day is '[@](mention:date/YYYY-MM-DD)' ('?time=HH:MM' for a time, '&end=YYYY-MM-DD' for a range). Never invent an id: leave what you did not resolve as plain text. When an image illustrates what you write (a screenshot, a diagram, an image a read listed under `images`), show it in the text, on its own line, as '![what it shows](src)': reuse a src exactly as you read it, or get one from minddy_upload_image for a file you hold or a file resource. Never invent a src."
+          "description": "Markdown, SHORT: a few sentences or short bullets, 1000 characters at most, no headings. Cite each record you name as a typed mention '[@Label](mention:<type>/<id>)': type issue, objective, project, page, member (their user_id), resource (a file, link or page attached to an issue, an objective or a comment), pull_request, routine, cycle, mcp (a connection) or skill ('mention:skill/<folder of its SKILL.md>?project=<project_id>'); the notebook is '[@Task notebook](mention:scratchpad/notebook)', and a specific day is '[@](mention:date/YYYY-MM-DD)' ('?time=HH:MM' for a time, '&end=YYYY-MM-DD' for a range). Never invent an id: leave what you did not resolve as plain text. When an image illustrates what you write (a screenshot, a diagram, an image a read listed under `images`), show it in the text, on its own line, as '![what it shows](src)': reuse a src exactly as you read it, or get one from minddy_upload_image for a file you hold or a file resource. A video is shown the same way, as the '[name](src \"video\")' line that tool returns. Never invent a src."
         }
       },
       "required": [
@@ -3534,7 +3549,7 @@
         "body": {
           "type": "string",
           "minLength": 1,
-          "description": "Markdown, SHORT: two or three sentences, 1000 characters at most, no headings. When an image illustrates what you write (a screenshot, a diagram, an image a read listed under `images`), show it in the text, on its own line, as '![what it shows](src)': reuse a src exactly as you read it, or get one from minddy_upload_image for a file you hold or a file resource. Never invent a src."
+          "description": "Markdown, SHORT: two or three sentences, 1000 characters at most, no headings. When an image illustrates what you write (a screenshot, a diagram, an image a read listed under `images`), show it in the text, on its own line, as '![what it shows](src)': reuse a src exactly as you read it, or get one from minddy_upload_image for a file you hold or a file resource. A video is shown the same way, as the '[name](src \"video\")' line that tool returns. Never invent a src."
         }
       },
       "required": [

@@ -240,7 +240,7 @@ export function selectionIsMediaOnly(editor: Editor): boolean {
     const pos = parentStart + offset;
     if (pos < range.from || pos >= range.to) return;
     count += 1;
-    if (child.type.name === "image" || child.type.name === "pageFile") media += 1;
+    if (["image", "pageVideo", "pageFile"].includes(child.type.name)) media += 1;
   });
   return count > 0 && count === media;
 }

@@ -455,15 +455,24 @@ describe("MCP catalog: pages", () => {
  * the agent keeps describing a screenshot instead of showing it.
  */
 describe("MCP catalog: images in texts", () => {
-  it("offers minddy_upload_image with two exclusive, optional sources", () => {
+  it("offers minddy_upload_image with exclusive, optional sources", () => {
     const upload = tool("minddy_upload_image");
     expect(upload.readOnly).toBe(false);
     expect(param("minddy_upload_image", "project_id").required).toBe(true);
-    for (const source of ["content_base64", "resource_id", "alt"]) {
-      expect(param("minddy_upload_image", source).required).toBe(false);
+    for (const source of ["request_upload_url", "upload_id", "content_base64", "resource_id", "sha256", "alt"]) {
+      expect(param("minddy_upload_image", source).required, source).toBe(false);
     }
     expect(upload.description).toMatch(/markdown/i);
     expect(upload.description).toContain("minddy_add_resource");
+  });
+
+  it("takes videos and steers a file on disk away from retyped bytes (MIN-1209)", () => {
+    const { description } = tool("minddy_upload_image");
+    expect(description).toMatch(/MP4/);
+    expect(description).toContain('"video"');
+    expect(description).toContain("request_upload_url");
+    expect(description).toMatch(/do not retype/i);
+    expect(description).toContain("sha256");
   });
 
   it("tells every comment body how to show an image", () => {

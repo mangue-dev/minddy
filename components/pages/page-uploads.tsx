@@ -46,6 +46,7 @@ import { sendableUpload } from "@/lib/mobile/upload-body";
 import {
   MAX_PAGE_FILE_BYTES,
   isImageMime,
+  isPlayableVideoMime,
 } from "@/lib/page-files";
 
 /** What the route renders when the file has arrived. */
@@ -64,7 +65,7 @@ export interface PageUpload {
   status: "uploading" | "failed";
   /** 0 → 1. Remains at 0 as long as the browser has not issued anything. */
   progress: number;
-  /** The local preview of an image, in `blob:`. Void for everything else. */
+  /** The local preview of an image or a video, in `blob:`. Void for everything else. */
   previewUrl: string | null;
 }
 
@@ -75,8 +76,9 @@ export interface PageUploads {
   retry: (uploadId: string) => void;
   /** How many uploads are still sending (failed ones do not count). */
   sending?: number;
-  /** Only images are accepted (MIN-728): every surface but a page. */
-  imagesOnly?: boolean;
+  /** Only images and videos are accepted (MIN-728, MIN-1209): every surface
+      but a page. */
+  mediaOnly?: boolean;
 }
 
 /** Sends one file and resolves with its final address and metadata. */
@@ -210,22 +212,29 @@ export type EditorUploads = PageUploads & {
   addFiles: (files: Iterable<File>, options?: { at?: number }) => void;
 };
 
+/** The block a file becomes: an image, a video that plays in place, or a file. */
+export function uploadBlockType(mime: string): "image" | "pageVideo" | "pageFile" {
+  if (isImageMime(mime)) return "image";
+  if (isPlayableVideoMime(mime)) return "pageVideo";
+  return "pageFile";
+}
+
 /**
  * The upload engine of every editor (MIN-728): the queue of sendings, the
  * block placed at once with a local preview, and the address sewn into the
  * node when the bytes have arrived. Pages send to their files route; other
- * surfaces send images only, to their own storage (`upload`).
+ * surfaces send images and videos only, to their own storage (`upload`).
  */
 export function useEditorUploads(
   editorRef: { current: Editor | null },
   {
     upload,
     maxBytes,
-    imagesOnly = false,
+    mediaOnly = false,
   }: {
     upload: UploadFile;
     maxBytes: number;
-    imagesOnly?: boolean;
+    mediaOnly?: boolean;
   }
 ): EditorUploads {
   const t = useTranslations("Pages");
@@ -308,7 +317,9 @@ export function useEditorUploads(
                       size: result.size_bytes,
                       mime: result.mime_type,
                     }
-                  : {}),
+                  : node.type.name === "pageVideo"
+                    ? { name: result.file_name }
+                    : {}),
               });
               return true;
             })
@@ -340,11 +351,11 @@ export function useEditorUploads(
         // teaches the user nothing more than this immediate message, and it
         // leaves a hole in the document to clean up by hand. The server
         // recheck on his side.
-        const image = isImageMime(file.type);
-        // Files other than images belong to pages; elsewhere they are refused
-        // before any block is placed, with the reason.
-        if (imagesOnly && !image) {
-          toast.error(t("uploadImagesOnly", { name: file.name }));
+        const type = uploadBlockType(file.type);
+        // Files other than images and videos belong to pages; elsewhere they
+        // are refused before any block is placed, with the reason.
+        if (mediaOnly && type === "pageFile") {
+          toast.error(t("uploadMediaOnly", { name: file.name }));
           continue;
         }
         if (file.size > maxBytes) {
@@ -361,13 +372,15 @@ export function useEditorUploads(
             file,
             status: "uploading",
             progress: 0,
-            previewUrl: image ? URL.createObjectURL(file) : null,
+            previewUrl: type === "pageFile" ? null : URL.createObjectURL(file),
           });
           return copy;
         });
 
-        const attrs = image
+        const attrs = type === "image"
           ? { type: "image", attrs: { uploadId } }
+          : type === "pageVideo"
+            ? { type: "pageVideo", attrs: { uploadId, name: file.name } }
           : {
               type: "pageFile",
               attrs: {
@@ -389,7 +402,7 @@ export function useEditorUploads(
         send(uploadId, file);
       }
     },
-    [editorRef, send, t, imagesOnly, maxBytes]
+    [editorRef, send, t, mediaOnly, maxBytes]
   );
 
   const retry = useCallback(
@@ -405,7 +418,7 @@ export function useEditorUploads(
   const get = useCallback((uploadId: string) => uploads.get(uploadId), [uploads]);
 
   return useMemo(
-    () => ({ get, retry, addFiles, imagesOnly, sending }),
-    [addFiles, get, retry, imagesOnly, sending]
+    () => ({ get, retry, addFiles, mediaOnly, sending }),
+    [addFiles, get, retry, mediaOnly, sending]
   );
 }

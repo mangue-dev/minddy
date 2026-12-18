@@ -10,6 +10,8 @@ import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import { cn } from "@/lib/utils";
 import { ReadOnlyCodeBlock } from "@/components/assistant/shared-code-renderer";
 import { MarkdownImage } from "@/components/markdown-image";
+import { MarkdownVideo } from "@/components/markdown-video";
+import { isVideoLink } from "@/lib/video-link";
 import { SafeMarkdownImg } from "@/components/safe-markdown-image";
 import { isAutoloadImageSrc, isStoredImageSrc } from "@/lib/markdown-image-source";
 import { MarkdownLink, PlainMarkdownLink } from "@/components/markdown-link";
@@ -122,6 +124,16 @@ function rehypeMentions(scan: MentionScan) {
   };
 
   return () => (tree: HastNode) => walk(tree);
+}
+
+/** The plain text of rendered children: a link's label. */
+function textOf(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join("");
+  if (node && typeof node === "object" && "props" in node) {
+    return textOf((node.props as { children?: ReactNode }).children);
+  }
+  return "";
 }
 
 /** react-markdown's URL rules, with typed mention links kept. */
@@ -471,6 +483,11 @@ function MarkdownRenderer({
           a: (props) => {
             const target = parseMentionHref(typeof props.href === "string" ? props.href : null);
             if (target) return <TypedMentionChip type={target.type} id={target.id} meta={target.meta} />;
+            // A stored video written as `[name](src "video")` plays in place
+            // (MIN-1209); any other link titled "video" stays a link.
+            if (typeof props.href === "string" && isVideoLink(props.href, props.title)) {
+              return <MarkdownVideo src={props.href} name={textOf(props.children)} />;
+            }
             const LinkRenderer =
               linkVariant === "plain" ? PlainMarkdownLink : MarkdownLink;
             return <LinkRenderer {...props} target="_blank" rel="noreferrer" />;

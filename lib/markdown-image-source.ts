@@ -1,7 +1,12 @@
-/** An image served by minddy's own routes: an attachment object or a page file. */
-export function isStoredImageSrc(src: unknown): boolean {
+/** A file served by minddy's own routes: an attachment object or a page file. */
+export function isStoredFileSrc(src: unknown): boolean {
   return typeof src === "string" &&
     (src.startsWith("/api/attachments/file?") || /^\/api\/projects\/[^/]+\/pages\/files\//.test(src));
+}
+
+/** An image served by minddy's own routes: an attachment object or a page file. */
+export function isStoredImageSrc(src: unknown): boolean {
+  return isStoredFileSrc(src);
 }
 
 /**

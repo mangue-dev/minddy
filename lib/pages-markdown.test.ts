@@ -339,6 +339,9 @@ describe("un document qui contient tout", () => {
     "",
     "[rapport.pdf](/api/projects/00000000-0000-4000-8000-000000000000/pages/files/22222222-2222-4222-8222-222222222222)",
     "",
+    // A video (MIN-1209): the same stored link, titled `video`.
+    '[demo.mp4](/api/projects/00000000-0000-4000-8000-000000000000/pages/files/33333333-3333-4333-8333-333333333333 "video")',
+    "",
     "### Et pour finir",
     "",
     "Une mention @MIN-42 et une personne @Clément.",

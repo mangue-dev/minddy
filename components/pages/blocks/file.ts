@@ -6,6 +6,7 @@ import {
   markdownLinkDestination,
 } from "@/components/pages/blocks/escape";
 import type { PageFilePickStorage } from "@/components/pages/blocks/image";
+import { VIDEO_LINK_TITLE } from "@/lib/video-link";
 import type {
   MarkdownNode,
   MarkdownState,
@@ -220,6 +221,8 @@ function fileMarkdownIt(md: MarkdownIt): void {
       }
       const href = open.attrGet?.("href") ?? null;
       if (!pageFileIdFromSrc(href)) continue;
+      // A video line belongs to the video block (blocks/video.ts).
+      if (open.attrGet?.("title") === VIDEO_LINK_TITLE) continue;
 
       const token = new state.Token("html_block", "", 0);
       token.content =

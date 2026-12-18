@@ -25,7 +25,7 @@
  */
 
 /**
- * Types served AS IS. What's left here is what our views actually display — the bitmap images — plus the two formats that we open without thinking. The rest downloads, which an attachment link already does.
+ * Types served AS IS. What's left here is what our views actually display — the bitmap images and the videos a `<video>` plays (MIN-1209) — plus the two formats that we open without thinking. The rest downloads, which an attachment link already does.
  */
 export const INLINE_SAFE_MIME_TYPES: ReadonlySet<string> = new Set([
   "image/png",
@@ -33,6 +33,9 @@ export const INLINE_SAFE_MIME_TYPES: ReadonlySet<string> = new Set([
   "image/gif",
   "image/webp",
   "image/avif",
+  "video/mp4",
+  "video/webm",
+  "video/quicktime",
   "application/pdf",
   "text/plain",
 ]);
@@ -119,8 +122,50 @@ export function sniffMimeType(bytes: Uint8Array): string | null {
     .replace(/^(?:\s|<!--[\s\S]*?-->)*/, "")
     .toLowerCase();
 
+  const video = sniffVideoContainer(bytes);
+  if (video) return video;
+
   for (const { mime, starts } of MARKUP_PREFIXES) {
     if (starts.some((s) => head.startsWith(s))) return mime;
+  }
+  return null;
+}
+
+function ascii(bytes: Uint8Array, start: number, length: number): string {
+  if (bytes.length < start + length) return "";
+  return String.fromCharCode(...bytes.subarray(start, start + length));
+}
+
+/**
+ * The major brands of an ISO base media file (`ftyp` box) that a `<video>`
+ * plays as MP4. HEIF images share the container (`heic`, `mif1`…) and AVIF is
+ * read above, so a brand outside this list is not a video.
+ */
+const MP4_BRANDS: ReadonlySet<string> = new Set([
+  "isom", "iso2", "iso3", "iso4", "iso5", "iso6", "iso7", "iso8", "iso9",
+  "mp41", "mp42", "mp71", "avc1", "dash", "M4V ", "M4VP", "f4v ", "MSNV",
+]);
+
+/** QuickTime files written before `ftyp` existed open on one of these atoms. */
+const QUICKTIME_ATOMS: ReadonlySet<string> = new Set(["moov", "mdat", "wide"]);
+
+/**
+ * The video a file's container says it is (MIN-1209): MP4 and QuickTime by
+ * the ISO box that opens them, WebM by its EBML header and doc type. Matroska
+ * shares the EBML header but no browser promises to play it, so it stays
+ * unrecognized.
+ */
+function sniffVideoContainer(bytes: Uint8Array): string | null {
+  const box = ascii(bytes, 4, 4);
+  if (box === "ftyp") {
+    const brand = ascii(bytes, 8, 4);
+    if (brand === "qt  ") return "video/quicktime";
+    return MP4_BRANDS.has(brand) ? "video/mp4" : null;
+  }
+  if (QUICKTIME_ATOMS.has(box)) return "video/quicktime";
+  if (bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) {
+    const header = new TextDecoder("latin1").decode(bytes.subarray(0, 64));
+    return header.includes("webm") ? "video/webm" : null;
   }
   return null;
 }

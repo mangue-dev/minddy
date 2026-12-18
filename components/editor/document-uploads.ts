@@ -1,11 +1,11 @@
 "use client";
 
-// Images in descriptions and in the notebook (MIN-728). Pages keep their own
-// files route; every other editor sends images through the private attachment
-// door, under the surface's scope — `projects/<id>` for a description, the
-// account's own `chat/<userId>` for the notebook — and stores the address of
-// the access-checked read route as the image's `src`. Files other than images
-// stay a page feature.
+// Images and videos in descriptions, comments and the notebook (MIN-728,
+// MIN-1209). Pages keep their own files route; every other editor sends media
+// through the private attachment door, under the surface's scope —
+// `projects/<id>` for a description, the account's own `chat/<userId>` for
+// the notebook — and stores the address of the access-checked read route as
+// the block's `src`. Other files stay a page feature.
 
 import { useCallback } from "react";
 import type { Editor } from "@tiptap/core";
@@ -54,6 +54,6 @@ export function useAttachmentImageUploads(
   return useEditorUploads(editorRef, {
     upload,
     maxBytes: MAX_ATTACHMENT_UPLOAD_BYTES,
-    imagesOnly: true,
+    mediaOnly: true,
   });
 }

@@ -175,7 +175,7 @@ export const imageBlock: PageBlock = {
   extensions: [PageImage],
   icon: ImageIcon,
   labelKey: "blockImage",
-  needsUploads: "image",
+  needsUploads: "media",
   slash: {
     group: "advanced",
     order: 6,

@@ -59,6 +59,7 @@ export type PageBlockId =
   | "details"
   | "subpage"
   | "image"
+  | "video"
   | "file";
 
 /** The sections of the “/” menu, in this order. */
@@ -218,12 +219,12 @@ export interface PageBlock {
   sets?: readonly BlockSet[];
 
   /**
-   * The “/” entry inserts through the surface's uploads: an `image`, or any
-   * `file` (pages only). Without such uploads the node stays in the schema,
-   * so stored Markdown keeps reading, but the menu does not offer an
-   * insertion that cannot complete.
+   * The “/” entry inserts through the surface's uploads: `media` (an image or
+   * a video, every surface with uploads), or any `file` (pages only). Without
+   * such uploads the node stays in the schema, so stored Markdown keeps
+   * reading, but the menu does not offer an insertion that cannot complete.
    */
-  needsUploads?: "image" | "file";
+  needsUploads?: "media" | "file";
 
   /**
    * Kept in the schema only so that documents stored before it was retired

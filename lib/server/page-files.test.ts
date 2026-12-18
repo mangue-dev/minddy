@@ -227,7 +227,7 @@ describe("createPageFile", () => {
       createPageFile(service.client, { ...args, data: Buffer.alloc(0) })
     ).rejects.toBeInstanceOf(PageFileError);
     await expect(
-      createPageFile(service.client, { ...args, data: Buffer.alloc(11 * 1024 * 1024) })
+      createPageFile(service.client, { ...args, data: Buffer.alloc(21 * 1024 * 1024) })
     ).rejects.toMatchObject({ status: 413 });
     expect(service.uploaded).toEqual([]);
   });
