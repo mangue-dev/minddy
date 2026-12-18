@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CodeEvent } from "./events";
 import {
-  applyCodeLiveItems, CODE_LIVE_INTERVAL_MS, CODE_LIVE_SNAPSHOT_MS, codeLiveDraftEvents, CodeLiveTextPublisher,
+  applyCodeLiveItems, CODE_LIVE_INTERVAL_MS, parseCodeLiveEnvelope, parseCodeLiveItems, CODE_LIVE_SNAPSHOT_MS, codeLiveDraftEvents, CodeLiveTextPublisher,
   pruneCodeLiveDrafts, type CodeLiveDrafts, type CodeLiveItem,
 } from "./live-text";
 import { CodeSessionRecorder } from "./session-recorder";
@@ -158,5 +158,28 @@ describe("the machine that runs the session", () => {
     await vi.advanceTimersByTimeAsync(CODE_LIVE_INTERVAL_MS);
     expect(publishLive).toHaveBeenCalledOnce();
     await recorder.dispose();
+  });
+});
+
+describe("reading a batch or an envelope", () => {
+  const valid = { messageId: "m1", seq: 3, at: AT, start: 0, text: "Hi" };
+
+  it("keeps a well-formed batch and refuses any malformed item", () => {
+    expect(parseCodeLiveItems({ items: [valid] })).toEqual([valid]);
+    expect(parseCodeLiveItems({ items: [] })).toBeNull();
+    expect(parseCodeLiveItems({ items: [{ ...valid, seq: -1 }] })).toBeNull();
+    expect(parseCodeLiveItems({ items: [{ ...valid, at: "yesterday" }] })).toBeNull();
+    expect(parseCodeLiveItems({ items: [{ ...valid, text: "x".repeat(32_001) }] })).toBeNull();
+    expect(parseCodeLiveItems({ items: [valid, { ...valid, messageId: "" }] })).toBeNull();
+    expect(parseCodeLiveItems({ items: Array.from({ length: 21 }, () => valid) })).toBeNull();
+  });
+
+  it("drops the fields Realtime adds to an envelope, and refuses a foreign one", () => {
+    const envelope = { v: 1, sessionId: "s1", keyVersion: 1, iv: "A".repeat(16), data: "B".repeat(40) };
+    expect(parseCodeLiveEnvelope({ ...envelope, id: "realtime-id" })).toEqual(envelope);
+    expect(parseCodeLiveEnvelope({ ...envelope, v: 2 })).toBeNull();
+    expect(parseCodeLiveEnvelope({ ...envelope, iv: "short" })).toBeNull();
+    expect(parseCodeLiveEnvelope({ ...envelope, keyVersion: 0 })).toBeNull();
+    expect(parseCodeLiveEnvelope("changed")).toBeNull();
   });
 });

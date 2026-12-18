@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  codeLiveEnvelopeSchema, importCodeLiveKey, openCodeLiveEnvelope, type CodeLiveEnvelope, type CodeLiveItem,
+  importCodeLiveKey, parseCodeLiveEnvelope, openCodeLiveEnvelope, type CodeLiveEnvelope, type CodeLiveItem,
 } from "@/lib/code-agent/live-text";
 
 vi.mock("server-only", () => ({}));
@@ -100,7 +100,7 @@ describe("live text of a code session (MIN-1213)", () => {
     expect(message).toMatchObject({ p_topic: `user:${OWNER}`, p_event: "code_live" });
     // Nothing in clear leaves the server.
     expect(JSON.stringify(message)).not.toContain("Reading the repository");
-    const envelope = codeLiveEnvelopeSchema.parse(message.p_payload);
+    const envelope = parseCodeLiveEnvelope(message.p_payload)!;
 
     state.runner = null;
     const { key } = await (await liveKey()).json() as { key: string };
@@ -110,7 +110,7 @@ describe("live text of a code session (MIN-1213)", () => {
 
   it("does not open for another owner or another session", async () => {
     await publish();
-    const envelope = codeLiveEnvelopeSchema.parse(state.broadcasts[0].body.p_payload);
+    const envelope = parseCodeLiveEnvelope(state.broadcasts[0].body.p_payload)!;
     const { key } = await (await liveKey()).json() as { key: string };
     const imported = await importCodeLiveKey(key);
 

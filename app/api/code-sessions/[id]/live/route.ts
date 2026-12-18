@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { CODE_LIVE_BODY_MAX_CHARS, codeLiveBatchSchema } from "@/lib/code-agent/live-text";
+import { CODE_LIVE_BODY_MAX_CHARS, parseCodeLiveItems } from "@/lib/code-agent/live-text";
 import { getAuthedUser } from "@/lib/server/api-auth";
 import {
   broadcastCodeLive, codeLiveKey, isCodeLiveTextAvailable, sealCodeLiveItems,
@@ -49,15 +49,15 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   } catch {
     body = null;
   }
-  const parsed = codeLiveBatchSchema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
+  const items = parseCodeLiveItems(body);
+  if (!items) return NextResponse.json({ error: "invalid" }, { status: 400 });
 
   const access = await authorizeCodeSession(actor.userId, id, "write");
   if (!access.ok) return denied(access.status);
   if (!actsOnDevice(actor, access.row.device_id)) return denied(404);
   if (!isCodeLiveTextAvailable()) return NextResponse.json({ live: false });
 
-  const envelope = await sealCodeLiveItems(access.row.user_id, access.row.id, parsed.data.items);
+  const envelope = await sealCodeLiveItems(access.row.user_id, access.row.id, items);
   const sent = await broadcastCodeLive(access.row.user_id, envelope);
   return NextResponse.json({ live: true, sent });
 }

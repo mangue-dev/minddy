@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 import type { CodeEvent, CodeEventOf } from "./events";
 
 /**
@@ -40,33 +38,73 @@ export const CODE_LIVE_FORMAT = 1;
  * message's text so far. `start` 0 carries the message whole. `seq` and `at`
  * are those of the message's first delta, which place it in the conversation.
  */
-export const codeLiveItemSchema = z.object({
-  messageId: z.string().min(1).max(200),
-  parent: z.string().min(1).max(200).optional(),
-  seq: z.number().int().nonnegative(),
-  at: z.iso.datetime({ offset: true }),
-  start: z.number().int().nonnegative().max(200_000),
-  text: z.string().max(CODE_LIVE_ITEM_MAX_CHARS),
-});
-
-export type CodeLiveItem = z.infer<typeof codeLiveItemSchema>;
-
-export const codeLiveBatchSchema = z.object({
-  items: z.array(codeLiveItemSchema).min(1).max(CODE_LIVE_ITEMS_MAX),
-});
+export interface CodeLiveItem {
+  messageId: string;
+  parent?: string;
+  seq: number;
+  at: string;
+  start: number;
+  text: string;
+}
 
 /** What the broadcast carries: the session it is about, and the sealed batch. */
-export const codeLiveEnvelopeSchema = z.object({
-  v: z.literal(CODE_LIVE_FORMAT),
-  sessionId: z.string().min(1).max(200),
+export interface CodeLiveEnvelope {
+  v: typeof CODE_LIVE_FORMAT;
+  sessionId: string;
   /** Version of the owner's key the batch's key derives from. */
-  keyVersion: z.number().int().positive(),
-  iv: z.string().regex(/^[A-Za-z0-9_-]{16}$/),
+  keyVersion: number;
+  iv: string;
   /** AES-256-GCM ciphertext followed by its 16-byte tag, base64url. */
-  data: z.string().min(22).max(400_000).regex(/^[A-Za-z0-9_-]+$/),
-});
+  data: string;
+}
 
-export type CodeLiveEnvelope = z.infer<typeof codeLiveEnvelopeSchema>;
+// Checked by hand, not with zod: this module loads with the realtime bridge on
+// every page, and zod would weigh on each route's first load.
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+const isId = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.length <= 200;
+const isCount = (value: unknown, max = Number.MAX_SAFE_INTEGER): value is number =>
+  Number.isSafeInteger(value) && (value as number) >= 0 && (value as number) <= max;
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+const IV = /^[A-Za-z0-9_-]{16}$/;
+const BASE64URL = /^[A-Za-z0-9_-]+$/;
+
+function parseItem(value: unknown): CodeLiveItem | null {
+  if (!isRecord(value)) return null;
+  const { messageId, parent, seq, at, start, text } = value;
+  if (!isId(messageId) || (parent !== undefined && !isId(parent)) || !isCount(seq) ||
+      typeof at !== "string" || !ISO_TIME.test(at) || Number.isNaN(Date.parse(at)) ||
+      !isCount(start, 200_000) || typeof text !== "string" || text.length > CODE_LIVE_ITEM_MAX_CHARS) {
+    return null;
+  }
+  return { messageId, ...(parent !== undefined ? { parent } : {}), seq, at, start, text };
+}
+
+/** A batch's items, as the route accepts them and a page opens them; null when any is malformed. */
+export function parseCodeLiveItems(value: unknown): CodeLiveItem[] | null {
+  if (!isRecord(value) || !Array.isArray(value.items)) return null;
+  const { items } = value;
+  if (items.length === 0 || items.length > CODE_LIVE_ITEMS_MAX) return null;
+  const parsed: CodeLiveItem[] = [];
+  for (const item of items) {
+    const valid = parseItem(item);
+    if (!valid) return null;
+    parsed.push(valid);
+  }
+  return parsed;
+}
+
+/** A broadcast's envelope, without the fields Realtime adds; null when it is not one. */
+export function parseCodeLiveEnvelope(value: unknown): CodeLiveEnvelope | null {
+  if (!isRecord(value)) return null;
+  const { v, sessionId, keyVersion, iv, data } = value;
+  if (v !== CODE_LIVE_FORMAT || !isId(sessionId) || !isCount(keyVersion) || keyVersion < 1 ||
+      typeof iv !== "string" || !IV.test(iv) || typeof data !== "string" || data.length < 22 ||
+      data.length > 400_000 || !BASE64URL.test(data)) {
+    return null;
+  }
+  return { v, sessionId, keyVersion, iv, data };
+}
 
 /** The additional data each batch is bound to: a batch never opens for another session or owner. */
 export function codeLiveAad(sessionId: string, ownerId: string, keyVersion: number): string {
@@ -284,8 +322,7 @@ export async function openCodeLiveEnvelope(key: CryptoKey, envelope: CodeLiveEnv
       name: "AES-GCM", iv: fromBase64Url(envelope.iv),
       additionalData: new TextEncoder().encode(codeLiveAad(envelope.sessionId, ownerId, envelope.keyVersion)),
     }, key, fromBase64Url(envelope.data));
-    const parsed = codeLiveBatchSchema.safeParse(JSON.parse(new TextDecoder().decode(plain)));
-    return parsed.success ? parsed.data.items : null;
+    return parseCodeLiveItems(JSON.parse(new TextDecoder().decode(plain)));
   } catch {
     return null;
   }
