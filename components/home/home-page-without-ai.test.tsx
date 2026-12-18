@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { act, type ReactNode } from "react";
+import { act, forwardRef, useImperativeHandle, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "@/messages/en.json";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import HomePage from "@/app/(app)/home/page";
 
 // Home is Numo's conversation; without AI it lists what minddy knows without
@@ -12,6 +13,8 @@ import HomePage from "@/app/(app)/home/page";
 const state = vi.hoisted(() => ({
   available: true,
   withoutAiLoading: vi.fn((_enabled: boolean) => false),
+  openConversation: vi.fn((_id: string, _projectId: string | null) => undefined),
+  fetchConversations: vi.fn(async (_limit: number) => ({ conversations: [] as unknown[], hasMore: false })),
 }));
 
 vi.mock("@/lib/auth-context", () => ({
@@ -40,9 +43,18 @@ vi.mock("@/components/app-content-header", () => ({
   AppContentHeader: ({ children }: { children: ReactNode }) => <header>{children}</header>,
 }));
 vi.mock("@/components/assistant/assistant-shell", () => ({
-  AssistantShell: ({ intro, unavailableFallback }: { intro: ReactNode; unavailableFallback: ReactNode }) =>
-    state.available ? <div data-testid="conversation">{intro}</div> : unavailableFallback,
+  AssistantShell: forwardRef<unknown, { intro: ReactNode; unavailableFallback: ReactNode }>(
+    function AssistantShell({ intro, unavailableFallback }, ref) {
+      useImperativeHandle(ref, () => ({ openConversation: state.openConversation, newConversation: () => undefined }));
+      return state.available ? <div data-testid="conversation">{intro}</div> : unavailableFallback;
+    },
+  ),
   AssistantModeTabs: () => null,
+}));
+vi.mock("@/lib/assistant-api", () => ({
+  fetchConversations: state.fetchConversations,
+  deleteConversation: async () => true,
+  updateConversation: async () => true,
 }));
 // Outside the desktop app: no Code mode to offer.
 vi.mock("@/lib/use-my-code-sessions", () => ({
@@ -65,6 +77,8 @@ let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
   state.available = true;
   state.withoutAiLoading.mockClear();
+  state.openConversation.mockClear();
+  state.fetchConversations.mockClear();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -80,7 +94,9 @@ const render = () =>
   act(() =>
     root.render(
       <NextIntlClientProvider locale="en" messages={messages}>
-        <HomePage />
+        <TooltipProvider>
+          <HomePage />
+        </TooltipProvider>
       </NextIntlClientProvider>,
     ),
   );
@@ -106,5 +122,38 @@ describe("Home page and AI", () => {
     expect(notice).not.toBeNull();
     expect(view!.compareDocumentPosition(notice!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(state.withoutAiLoading).toHaveBeenLastCalledWith(true);
+  });
+});
+
+describe("Home and the conversation history", () => {
+  const historyButton = () =>
+    container.querySelector<HTMLButtonElement>(`button[aria-label="${messages.Assistant.conversations}"]`);
+
+  it("lists Home's conversations with the others and opens the picked one in Home's conversation", async () => {
+    const now = new Date().toISOString();
+    state.fetchConversations.mockResolvedValueOnce({
+      conversations: [{
+        id: "c-home", legacy_id: "l-home", source: "assistant", user_id: "u1", project_id: null,
+        title: "Started on Home", status: "idle", error_message: null, archived_at: null, pinned_at: null,
+        last_read_at: now, created_at: now, updated_at: now, project: null, last_answer_at: now, last_activity_at: now,
+      }],
+      hasMore: false,
+    });
+    await render();
+    const button = historyButton();
+    expect(button).not.toBeNull();
+    await act(async () => button!.click());
+    expect(state.fetchConversations).toHaveBeenCalled();
+    const row = [...document.querySelectorAll<HTMLButtonElement>("button[data-sidebar-filter-result]")]
+      .find((candidate) => candidate.textContent?.includes("Started on Home"));
+    expect(row).toBeDefined();
+    await act(async () => row!.click());
+    expect(state.openConversation).toHaveBeenCalledWith("c-home", null);
+  });
+
+  it("offers no history without AI: there is no conversation to list", async () => {
+    state.available = false;
+    await render();
+    expect(historyButton()).toBeNull();
   });
 });
