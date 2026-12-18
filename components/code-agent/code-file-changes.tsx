@@ -34,8 +34,8 @@ function hasDiff(change: CodeFileChange): boolean {
   return (change.patches?.length ?? 0) > 0 || change.omitted !== undefined;
 }
 
-const ROW = "flex w-full min-w-0 items-center gap-2 px-3 py-1.5";
-const TOGGLE = "text-left outline-hidden transition-colors hover:bg-muted focus-visible:bg-muted";
+const ROW = "flex w-full min-w-0 items-center gap-2 px-4 py-1.5";
+const TOGGLE = "text-left outline-hidden transition-colors hover:bg-control-hover focus-visible:bg-control-hover";
 
 /** One file: its kind, its path and its lines; a toggle over its diff when git read it. */
 function FileRow({ change }: { change: CodeFileChange }) {
@@ -54,7 +54,7 @@ function FileRow({ change }: { change: CodeFileChange }) {
         {content}
       </button>
       {open ? (
-        <div className="border-y border-border">
+        <div className="py-1">
           <CodeFileDiff patches={change.patches ?? []} omitted={change.omitted} />
         </div>
       ) : null}
@@ -73,19 +73,20 @@ export function CodeFileChanges({ changes }: { changes: readonly CodeFileChange[
   if (changes.length === 0) return null;
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border">
+    // Filled like the composer and the code blocks, rather than outlined.
+    <div className="overflow-hidden rounded-3xl bg-control">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className={cn("flex w-full min-w-0 items-center gap-1.5 px-3 py-2 text-sm text-muted-foreground", TOGGLE)}
+        className={cn("flex w-full min-w-0 items-center gap-1.5 px-4 py-2.5 text-sm text-muted-foreground", TOGGLE)}
       >
         <AppIcon icon={ArrowRight01Icon} aria-hidden
           className={cn("size-3.5 shrink-0 transition-transform duration-150", open && "rotate-90")} />
         <span className="truncate">{t(SUMMARY_KEYS[changeKind(changes)], { count: changes.length })}</span>
       </button>
       {open ? (
-        <ul className="border-t border-border py-1">
+        <ul className="pb-2">
           {changes.map((change) => <FileRow key={change.path} change={change} />)}
         </ul>
       ) : null}

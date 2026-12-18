@@ -3756,7 +3756,6 @@
     "commandCodeReview": "Buscar errores en los cambios actuales",
     "commandSecurityReview": "Buscar fallos de seguridad en los cambios de la rama",
     "fastModeLabel": "Modo rápido",
-    "fastModeHint": "Respuestas más rápidas, más uso",
     "queuedRemove": "Quitar de la cola",
     "filesCreated": "{count, plural, one {# archivo creado} other {# archivos creados}}",
     "filesDeleted": "{count, plural, one {# archivo eliminado} other {# archivos eliminados}}",

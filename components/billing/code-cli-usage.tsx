@@ -41,7 +41,7 @@ function UsageWindow({ window }: { window: CodeUsageWindow }) {
   return (
     <li className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-3 text-sm">
-        <span className="min-w-0 truncate text-muted-foreground">
+        <span className="min-w-0 truncate text-foreground">
           {window.model ? t("cliUsageModel", { period, model: window.model }) : period}
         </span>
         <span className={cn("shrink-0 font-medium tabular-nums",

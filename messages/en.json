@@ -3756,7 +3756,6 @@
     "commandCodeReview": "Look for bugs in the current changes",
     "commandSecurityReview": "Look for security issues in the branch's changes",
     "fastModeLabel": "Fast mode",
-    "fastModeHint": "Faster replies, more usage",
     "queuedRemove": "Remove from queue",
     "filesCreated": "{count, plural, one {# file created} other {# files created}}",
     "filesDeleted": "{count, plural, one {# file deleted} other {# files deleted}}",

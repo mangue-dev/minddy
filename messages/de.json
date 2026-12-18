@@ -3756,7 +3756,6 @@
     "commandCodeReview": "Aktuelle Änderungen auf Fehler prüfen",
     "commandSecurityReview": "Änderungen des Branches auf Sicherheitslücken prüfen",
     "fastModeLabel": "Schnellmodus",
-    "fastModeHint": "Schnellere Antworten, mehr Nutzung",
     "queuedRemove": "Aus der Warteschlange entfernen",
     "filesCreated": "{count, plural, one {# Datei erstellt} other {# Dateien erstellt}}",
     "filesDeleted": "{count, plural, one {# Datei gelöscht} other {# Dateien gelöscht}}",

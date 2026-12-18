@@ -177,10 +177,7 @@ export function CodeModelPicker({
           ) : null}
           {offersFast && onFastChange ? (
             <label className="flex min-h-9 items-center justify-between gap-3 pl-1 text-sm">
-              <span className="flex min-w-0 flex-col">
-                <span className="text-muted-foreground">{t("fastModeLabel")}</span>
-                <span className="text-xs text-muted-foreground/80">{t("fastModeHint")}</span>
-              </span>
+              <span className="min-w-0 truncate text-muted-foreground">{t("fastModeLabel")}</span>
               <Switch
                 checked={fast}
                 onCheckedChange={onFastChange}
