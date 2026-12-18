@@ -65,6 +65,7 @@ function detail(): NumoConversationDetail {
       pinned_at: null,
       last_read_at: null,
       last_answer_at: null,
+      last_activity_at: "2026-09-12T10:00:00.000Z",
       created_at: "2026-09-12T10:00:00.000Z",
       updated_at: "2026-09-12T10:00:00.000Z",
       model: "chosen-model",

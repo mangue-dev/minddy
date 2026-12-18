@@ -29,8 +29,10 @@ export async function listNumoConversations(
   projectId?: string | null,
   limit = NUMO_CONVERSATIONS_PAGE_SIZE,
 ) {
+  // Recency is the latest message, never `updated_at`: background writes
+  // (status, title, encryption stamps) move that column on old rows (MIN-1202).
   let query = supabase.from("numo_user_conversation_history").select("*")
-    .order("updated_at", { ascending: false }).order("id", { ascending: true })
+    .order("last_activity_at", { ascending: false }).order("id", { ascending: true })
     // Fetch one extra row so the UI can disclose that older history exists.
     .range(0, limit);
   if (projectId) query = query.eq("project_id", projectId);

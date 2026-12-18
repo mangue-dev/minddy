@@ -259,7 +259,7 @@ export function ConversationList({
     for (const conv of conversations) {
       if (!matchesFilter(query, [conv.title])) continue;
       if (conv.pinned_at) continue;
-      g[bucketFor(conv.updated_at)].push(conv);
+      g[bucketFor(conv.last_activity_at)].push(conv);
     }
     return g;
   }, [conversations, query]);

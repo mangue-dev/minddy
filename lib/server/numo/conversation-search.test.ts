@@ -94,9 +94,13 @@ const PRICING = "c1111111-1111-4111-8111-111111111111";
 const LAUNCH = "c2222222-2222-4222-8222-222222222222";
 const OTHER_USER = "c3333333-3333-4333-8333-333333333333";
 
-function conversation(id: string, title: string, updatedAt: string, userId = USER): Row {
+function conversation(id: string, title: string, lastActivityAt: string, userId = USER): Row {
+  // Every row carries the same, later `updated_at`, as an encryption worker's
+  // stamp leaves it: recency and periods must come from `last_activity_at`
+  // (MIN-1202).
   return { legacy_id: id, user_id: userId, project_id: null, title, archived_at: null,
-    created_at: "2026-10-01T09:00:00Z", updated_at: updatedAt };
+    created_at: "2026-10-01T09:00:00Z", updated_at: "2026-12-18T08:00:00Z",
+    last_activity_at: lastActivityAt };
 }
 
 let seq = 0;

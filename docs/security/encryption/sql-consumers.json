@@ -20,7 +20,7 @@
       ]
     },
     "numo_conversation_history": {
-      "sha256": "0ffead0904f7615879f725f8a4666baf56c510eff5a770af7f86f68b0ead4e2d",
+      "sha256": "7bbf24cd82f5149b25dbf6c0e61e608dab6f4a7808656eabfb95c85797a9128a",
       "relations": [
         "projects",
         "conversations",
@@ -36,7 +36,7 @@
       ]
     },
     "numo_user_conversation_history": {
-      "sha256": "7e5d1df9b656c837c6844f751db94ec7e9ecc78ea8a11167b3bbe2d7e482837c",
+      "sha256": "6bed935b1cf83080e03ad05177a83a0574fdc58e742c151a94281697f194153f",
       "relations": [
         "numo_conversation_history"
       ]

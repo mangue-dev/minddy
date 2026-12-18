@@ -47,6 +47,12 @@ export interface NumoConversation extends Omit<Conversation, "user_id"> {
   last_read_at: string | null;
   /** Time of Numo's latest answer; null while the conversation has none. */
   last_answer_at: string | null;
+  /**
+   * Time of the latest message of any role, or the creation while there is
+   * none. The history orders and dates conversations by it, not by
+   * `updated_at`, which background writes move.
+   */
+  last_activity_at: string;
   /** Provider of the conversation (MIN-826); null follows Numo's default provider. */
   provider?: string | null;
   /** Explicit conversation choice; null follows the account default. */
