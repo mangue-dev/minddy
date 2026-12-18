@@ -49,7 +49,8 @@ export function UsageIndicator({
   collapsed = false,
   onOpenChange,
 }: {
-  variant?: "header" | "sidebar";
+  /** `rail`: a progress ring in the primary rail (MIN-1207). */
+  variant?: "header" | "sidebar" | "rail";
   collapsed?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
@@ -65,6 +66,7 @@ export function UsageIndicator({
   const [open, setOpen] = useState(false);
   const mobile = useMobileLayout() === true;
   const sidebar = variant === "sidebar";
+  const rail = variant === "rail";
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen);
     onOpenChange?.(nextOpen);
@@ -81,10 +83,33 @@ export function UsageIndicator({
         ? "text-warning-strong hover:text-warning-strong"
         : "text-muted-foreground hover:text-foreground";
 
+  const percentLabel = usage
+    ? t("usagePercent", { percent: roundRemainingPercent(remainingPercent) })
+    : null;
+  // The ring has no visible number: its tooltip carries the value.
+  const tooltip = rail && percentLabel
+    ? tIssueUI("fieldValueAria", { field: t("usageTooltip"), value: percentLabel })
+    : t("usageTooltip");
+
   return (
     <ResponsivePopover open={open} onOpenChange={handleOpenChange}>
-      <AppTooltip label={t("usageTooltip")}>
+      <AppTooltip label={tooltip} side={rail ? "right" : undefined}>
         <ResponsivePopoverTrigger asChild>
+          {rail ? (
+            <button
+              type="button"
+              aria-label={
+                percentLabel
+                  ? tIssueUI("fieldValueAria", { field: t("usageAria"), value: percentLabel })
+                  : t("usageAria")
+              }
+              // One color whatever the budget left: the ring's length says
+              // how much remains, and the popover says when it runs low.
+              className="relative flex size-9 shrink-0 items-center justify-center rounded-lg text-foreground outline-none transition-colors hover:bg-sidebar-accent focus-visible:bg-sidebar-accent"
+            >
+              <UsageRing percent={loading || !usage ? null : remainingPercent} />
+            </button>
+          ) : (
           <Button
             variant="ghost"
             size="sm"
@@ -125,9 +150,13 @@ export function UsageIndicator({
                     })
               : null}
           </Button>
+          )}
         </ResponsivePopoverTrigger>
       </AppTooltip>
       <ResponsivePopoverContent
+        // From the rail's foot, the popover opens beside it, its bottom on
+        // the ring's.
+        side={rail ? "right" : undefined}
         align="end"
         sideOffset={8}
         mobileTitle={t("usageAria")}
@@ -143,6 +172,53 @@ export function UsageIndicator({
         <UsageFooter onNavigate={() => handleOpenChange(false)} />
       </ResponsivePopoverContent>
     </ResponsivePopover>
+  );
+}
+
+/** 20 px ring: 2.5 px stroke, round caps. */
+const RING_SIZE = 20;
+const RING_STROKE = 2.5;
+const RING_RADIUS = (RING_SIZE - RING_STROKE) / 2;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
+/**
+ * The remaining budget as a progress ring, drawn clockwise from the top in
+ * the current text color over a muted track. Without a value yet (loading,
+ * an error) only the track shows.
+ */
+export function UsageRing({ percent }: { percent: number | null }) {
+  const shown = percent == null ? 0 : Math.min(100, Math.max(0, percent));
+  return (
+    <svg
+      aria-hidden
+      width={RING_SIZE}
+      height={RING_SIZE}
+      viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
+      className="-rotate-90"
+    >
+      <circle
+        cx={RING_SIZE / 2}
+        cy={RING_SIZE / 2}
+        r={RING_RADIUS}
+        fill="none"
+        strokeWidth={RING_STROKE}
+        className="stroke-muted"
+      />
+      {shown > 0 ? (
+        <circle
+          data-usage-ring-value=""
+          cx={RING_SIZE / 2}
+          cy={RING_SIZE / 2}
+          r={RING_RADIUS}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={RING_STROKE}
+          strokeLinecap="round"
+          strokeDasharray={RING_CIRCUMFERENCE}
+          strokeDashoffset={RING_CIRCUMFERENCE * (1 - shown / 100)}
+        />
+      ) : null}
+    </svg>
   );
 }
 

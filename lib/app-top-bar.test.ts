@@ -10,7 +10,6 @@ import { AppTopBar } from "@/components/app-top-bar";
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 vi.mock("@/lib/use-window-buttons", () => ({ useWideLayout: () => true, useWindowButtonsSlot: () => ({ reserved: false }) }));
 vi.mock("@/components/sidebar-visibility-button", () => ({ SidebarVisibilityButton: () => null }));
-vi.mock("@/components/app-top-actions", () => ({ AppTopActions: () => null }));
 vi.mock("@/components/app-tab-strip", () => ({ AppTabStrip: () => { stripRenders.count += 1; return null; } }));
 vi.mock("@/components/app-update-action", () => ({ AppUpdateAction: () => null }));
 vi.mock("@/components/desktop-window-buttons", () => ({ WINDOW_BUTTONS_WIDTH: 80 }));
@@ -21,7 +20,7 @@ it("tracks bar presence through StrictMode and restores the previous document ma
   const root = createRoot(container);
   const documentRoot = document.documentElement;
   const render = () => createElement(StrictMode, null, createElement(AppTopBar, {
-    ready: true, hidden: false, inbox: {} as never, onSearch() {}, onSearchWarm() {}, onNewTab() {},
+    ready: true, onNewTab() {}, onNewTabWarm() {},
   }));
   try {
     expect(documentRoot.hasAttribute("data-app-top-bar")).toBe(false);
@@ -43,7 +42,7 @@ it("tracks bar presence through StrictMode and restores the previous document ma
 
 it("reserves the server-rendered bar through hydration and delayed tab readiness", async () => {
   const render = (ready: boolean) => createElement(StrictMode, null, createElement(AppTopBar, {
-    ready, hidden: false, inbox: {} as never, onSearch() {}, onSearchWarm() {}, onNewTab() {},
+    ready, onNewTab() {}, onNewTabWarm() {},
   }));
   const container = document.createElement("div");
   container.innerHTML = renderToString(render(false));
@@ -84,14 +83,14 @@ it("keeps the tab strip out of shell re-renders that pass the same props (MIN-87
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
-  const props = { ready: true, hidden: false, inbox: {} as never, onSearch() {}, onSearchWarm() {}, onNewTab() {} };
+  const props = { ready: true, onNewTab() {}, onNewTabWarm() {} };
   try {
     await act(async () => root.render(createElement(AppTopBar, { ...props })));
     const afterMount = stripRenders.count;
     // The shell renders again for an unrelated query: same values, new props object.
     await act(async () => root.render(createElement(AppTopBar, { ...props })));
     expect(stripRenders.count).toBe(afterMount);
-    await act(async () => root.render(createElement(AppTopBar, { ...props, hidden: true })));
+    await act(async () => root.render(createElement(AppTopBar, { ...props, onNewTab() {} })));
     expect(stripRenders.count).toBe(afterMount + 1);
   } finally {
     await act(async () => root.unmount());

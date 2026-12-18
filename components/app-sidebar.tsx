@@ -93,6 +93,7 @@ import { useRuntimeConfig } from "@/lib/runtime-config-provider";
 import { NewMenu } from "@/components/new-menu";
 import { UsageIndicator } from "@/components/usage-indicator";
 import {
+  RAIL_BUTTON_CLASS,
   SIDEBAR_COMPACT_CONTROL_CLASS,
   SIDEBAR_ROW_SELECTED_CLASS,
   SIDEBAR_TOOLTIP_DELAY_MS,
@@ -114,10 +115,6 @@ import { CSS } from "@dnd-kit/utilities";
 import { DRAG_ACTIVATION_DISTANCE, VERTICAL_DRAG } from "@/lib/drag-feel";
 import { useDragAnnouncements, dragAnnouncementHost } from "@/lib/use-drag-announcements";
 import { DragCursor } from "@/components/drag-cursor";
-
-/** Expanded width the sidebar keeps on every level — the old secondary
- * column's width (MIN-546): the sidebar never resizes anymore. */
-export const EXPANDED_WIDTH = 320;
 
 /**
  * ─── The icon column ────────────────────── ──────────────────────
@@ -184,7 +181,10 @@ export interface AppNavReorder {
   /** What a screen reader says the movable rows offer. */
   instructions: string;
 }
-export type AppNavSection = Omit<NavSection, "items"> & { items: AppNavItem[]; reorder?: AppNavReorder };
+export type AppNavSection = Omit<NavSection, "items"> & {
+  items: AppNavItem[];
+  reorder?: AppNavReorder;
+};
 
 const MotionLink = motion.create(Link);
 
@@ -804,9 +804,13 @@ export function ProjectContextRow({
 function AccountButton({
   onMenuOpenChange,
   mobile = false,
+  rail = false,
 }: {
   onMenuOpenChange?: (open: boolean) => void;
   mobile?: boolean;
+  /** The primary rail's foot: the avatar alone, its menus opening beside
+      the rail (MIN-1207). */
+  rail?: boolean;
 }) {
   const t = useTranslations("Nav");
   const tCommon = useTranslations("Common");
@@ -906,28 +910,39 @@ function AccountButton({
     </>;
   }
 
+  const trigger = rail ? (
+    <DropdownMenuTrigger
+      aria-label={name}
+      className="flex size-9 shrink-0 items-center justify-center rounded-lg outline-none transition-colors hover:bg-sidebar-accent focus-visible:bg-sidebar-accent"
+    >
+      <UserAvatar seed={seed} className="size-[22px] max-w-none" />
+    </DropdownMenuTrigger>
+  ) : (
+    <DropdownMenuTrigger
+      className={cn(
+        "flex h-10 items-center rounded-lg outline-none transition-colors hover:bg-sidebar-accent focus-visible:bg-sidebar-accent",
+        // The avatar is 22 px: its own removal refocuses it on the same
+        // vertical than the 18 px icons (see the icons column).
+        AVATAR_PL,
+        "w-full gap-3 pr-3 text-left",
+      )}
+    >
+      <UserAvatar seed={seed} className="size-[22px] max-w-none" />
+      <span className="min-w-0 flex-1 truncate text-sm font-medium">
+        {name}
+      </span>
+    </DropdownMenuTrigger>
+  );
+
   return (
     <Popover open={confirmationOpen} onOpenChange={setConfirmationOpen}>
       <PopoverAnchor asChild>
         <div>
           <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-            <DropdownMenuTrigger
-              className={cn(
-                "flex h-10 items-center rounded-lg outline-none transition-colors hover:bg-sidebar-accent focus-visible:bg-sidebar-accent",
-                // The avatar is 22 px: its own removal refocuses it on the same
-                // vertical than the 18 px icons (see the icons column).
-                AVATAR_PL,
-                "w-full gap-3 pr-3 text-left",
-              )}
-            >
-              <UserAvatar seed={seed} className="size-[22px] max-w-none" />
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                {name}
-              </span>
-            </DropdownMenuTrigger>
+            {rail ? <AppTooltip label={name} side="right">{trigger}</AppTooltip> : trigger}
             <DropdownMenuContent
-              align="start"
-              side="top"
+              align={rail ? "end" : "start"}
+              side={rail ? "right" : "top"}
               className="w-56"
               onCloseAutoFocus={finishOpeningSignOutConfirmation}
             >
@@ -995,8 +1010,8 @@ function AccountButton({
         role="dialog"
         aria-labelledby={confirmationTitleId}
         aria-describedby={confirmationDescriptionId}
-        side="top"
-        align="start"
+        side={rail ? "right" : "top"}
+        align={rail ? "end" : "start"}
         sideOffset={8}
         className="w-72 gap-3 rounded-xl p-3"
       >
@@ -1037,8 +1052,11 @@ function ChangelogButton({
   onMenuOpenChange,
   portalOwner,
   mobile = false,
+  rail = false,
 }: {
   mobile?: boolean;
+  /** In the primary rail: the menu opens beside it (MIN-1207). */
+  rail?: boolean;
   productFeedbackIntegrationEnabled: boolean;
   productFeedbackUrl: string | null;
   onMenuOpenChange?: (open: boolean) => void;
@@ -1080,7 +1098,7 @@ function ChangelogButton({
     <button
       type="button"
       aria-label={t("help")}
-      className={SIDEBAR_COMPACT_CONTROL_CLASS}
+      className={rail ? RAIL_BUTTON_CLASS : SIDEBAR_COMPACT_CONTROL_CLASS}
     >
       <HugeiconsIcon icon={HelpCircleIcon} className="size-[18px]" />
     </button>
@@ -1131,12 +1149,12 @@ function ChangelogButton({
   return (
     <>
       <DropdownMenu open={menuOpen} onOpenChange={handleMenuOpenChange}>
-        <AppTooltip label={t("help")}>
+        <AppTooltip label={t("help")} side={rail ? "right" : undefined}>
           <DropdownMenuTrigger asChild>{control}</DropdownMenuTrigger>
         </AppTooltip>
         <DropdownMenuContent
-          align="start"
-          side="top"
+          align={rail ? "end" : "start"}
+          side={rail ? "right" : "top"}
           className="w-80"
           data-sidebar-owner={portalOwner}
         >
@@ -1253,32 +1271,57 @@ function SidebarFooter({
   );
 }
 
-/** The same sidebar surface and pinned footer surround both navigation layouts. */
+/**
+ * The foot of the primary rail (MIN-1207): help, the AI budget ring and the
+ * account, one 36 px control each. On a phone the same three head the
+ * navigation sheet (SidebarFrame).
+ */
+export function AppRailFooter({ portalOwner, onMenuOpenChange }: {
+  portalOwner: string;
+  onMenuOpenChange?: (open: boolean) => void;
+}) {
+  const { productFeedbackIntegrationEnabled, productFeedbackUrl } = useRuntimeConfig();
+  return (
+    <div className="flex flex-col items-center gap-1.5">
+      <ChangelogButton
+        rail
+        portalOwner={portalOwner}
+        productFeedbackIntegrationEnabled={productFeedbackIntegrationEnabled}
+        productFeedbackUrl={productFeedbackUrl}
+        onMenuOpenChange={onMenuOpenChange}
+      />
+      <UsageIndicator variant="rail" onOpenChange={onMenuOpenChange} />
+      <AccountButton rail onMenuOpenChange={onMenuOpenChange} />
+    </div>
+  );
+}
+
+/**
+ * The sidebar surface of both navigation layouts. On a phone the account,
+ * usage and help head the sheet; on the desktop they live in the rail and the
+ * frame fills the secondary sidebar's dock inside the content pane.
+ */
 export function SidebarFrame({ id, mobile = false, children, onLayerOpenChange, onNavigate, focusRef }: {
   id: string; mobile?: boolean; children: ReactNode;
   onLayerOpenChange?: (open: boolean) => void;
   /** A link of the sheet was followed; the sheet decides from it whether to close. */
   onNavigate?: (link: HTMLAnchorElement) => void; focusRef?: Ref<HTMLElement>;
 }) {
-  // On a phone the row's pill keeps the sheet's top inset on its left too,
-  // so its curve follows the sheet's corner; the right inset clears the
-  // close button with a gap.
-  const footer = <div data-sidebar-footer className={cn("shrink-0", mobile ? "pb-2 pl-2 pr-16" : cn("pt-2 pb-2.5", GUTTER))}>
-    <SidebarFooter portalOwner={id} mobile={mobile} onMenuOpenChange={onLayerOpenChange} />
-  </div>;
   return <aside ref={focusRef} tabIndex={mobile ? -1 : undefined} id={id} data-sidebar-navigation data-mobile-sidebar={mobile || undefined}
-    style={{ width: mobile ? "100%" : EXPANDED_WIDTH }}
-    className="flex h-full min-h-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground outline-none"
+    className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-sidebar text-sidebar-foreground outline-none"
     onClickCapture={mobile ? (event) => {
       const link = isPlainNavigationClick(event) && event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
       if (link) onNavigate?.(link);
     } : undefined}>
     {/* On a phone the account, the usage and what's new head the sheet, on
         the row of its close button (MIN-907); the sidebar's own header band
-        follows under them. */}
-    {mobile && footer}
+        follows under them. The row's pill keeps the sheet's top inset on its
+        left too, so its curve follows the sheet's corner; the right inset
+        clears the close button with a gap. */}
+    {mobile && <div data-sidebar-footer className="shrink-0 pb-2 pl-2 pr-16">
+      <SidebarFooter portalOwner={id} mobile onMenuOpenChange={onLayerOpenChange} />
+    </div>}
     {children}
-    {!mobile && footer}
   </aside>;
 }
 
@@ -1291,16 +1334,16 @@ function SidebarTopBand({ secondary = false, headerRef }: {
         className={cn(
           "sidebar-brand-row relative flex h-[var(--app-content-header-height)] shrink-0 items-center",
           // Level 2/3: the teleported filter strip carries its own gutter, so
-          // the band's px-2.5 must not wrap it a second time.
-          !secondary && GUTTER,
-          // The other levels close the band with the same hairline the
-          // level-2/3 filter strip draws (border-b on its header): the
-          // command row is separated from the option rows below on every
-          // level.
-          !secondary && "border-b border-border",
+          // the band's px-2.5 must not wrap it a second time. On the desktop
+          // layout, New issue sits 9 px from the pane's top and left edges,
+          // concentric with its corner (SIDEBAR_HEADER_ACTION_CLASS).
+          !secondary && cn(GUTTER, "app-desktop:px-[9px]"),
         )}
       >
-        <div className={cn("flex h-full w-full min-w-0 items-center", secondary && "hidden")}>
+        {/* Desktop: hung from the top rather than centered, so the 36 px
+            button lines up with the rail's Home button beside it, top and
+            middle alike. */}
+        <div className={cn("flex h-full w-full min-w-0 items-center app-desktop:items-start app-desktop:pt-[9px]", secondary && "hidden")}>
           <div className="flex w-full min-w-0 shrink-0 gap-1">
             <NewMenu variant="sidebar" collapsed={false} />
           </div>
@@ -1376,7 +1419,7 @@ export function SidebarBackRow({ label, onBack, ariaLabel, badge, trailing }: {
             // alert, as the triangle does on Home's row.
             <span data-sidebar-back-badge aria-label={shown.label}
               className={cn("absolute left-3 -top-2.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[0.625rem] font-semibold leading-none tabular-nums ring-2 ring-sidebar",
-                shown.alert ? "bg-amber-500 text-white" : "bg-muted-foreground text-background",
+                shown.alert ? BACK_BADGE_ALERT_CLASS : "bg-muted-foreground text-background",
                 shown.count <= 0 && "left-3 -top-0.5 h-2.5 min-w-2.5 px-0")}>
               {shown.count > 0 ? countLabel(shown.count) : null}
             </span>
@@ -1458,6 +1501,9 @@ function secondaryNavBackTarget(
  * panel and stay mounted across route changes within it — the pages' bars
  * portal INTO the sidebar. In mobile layout none of this renders (mobile shell).
  */
+/** The alert tone of a back badge, shared with the rail's badges. */
+export const BACK_BADGE_ALERT_CLASS = "bg-amber-500 text-white";
+
 // Memoized: the shell re-renders for every query it reads; the sidebar
 // follows its own props and hooks (MIN-875).
 export const AppSidebar = memo(function AppSidebar({
@@ -1467,7 +1513,6 @@ export const AppSidebar = memo(function AppSidebar({
   currentProject,
   projects,
   backBadgeFor,
-  onLayerOpenChange,
 }: {
   sections: AppNavSection[];
   /** The home panel, for the back-row lifts reached from a project page. */
@@ -1475,7 +1520,6 @@ export const AppSidebar = memo(function AppSidebar({
   modeKey: string;
   currentProject: Project | null;
   projects: Project[];
-  onLayerOpenChange?: (open: boolean) => void;
   /** The badge of the level a back row returns to, by its href (MIN-695). */
   backBadgeFor?: (href: string) => SidebarBackBadge | undefined;
 }) {
@@ -1517,15 +1561,6 @@ export const AppSidebar = memo(function AppSidebar({
     setSlot(node);
   }, [setSlot]);
 
-  // Menus open out of the bar (Radix portal); while one is up, the hidden
-  // navigation overlay must stay pinned (see SidebarNavOverlay).
-  const handleMenuOpenChange = useCallback(
-    (open: boolean) => {
-      onLayerOpenChange?.(open);
-    },
-    [onLayerOpenChange],
-  );
-
   const shellTransition = reduce ? { duration: 0 } : transitions.panel;
 
   // Moving between the pages of level 2/3 (pull requests → routines, a
@@ -1560,7 +1595,6 @@ export const AppSidebar = memo(function AppSidebar({
       sections={sections}
       currentProject={currentProject}
       projects={projects}
-      onMenuOpenChange={handleMenuOpenChange}
       onBack={goBack}
       resetBack={resetBack}
     />
@@ -1574,7 +1608,6 @@ export const AppSidebar = memo(function AppSidebar({
       sections={homeSections}
       currentProject={null}
       projects={projects}
-      onMenuOpenChange={handleMenuOpenChange}
       onBack={goBack}
       resetBack={resetBack}
     />
@@ -1605,7 +1638,7 @@ export const AppSidebar = memo(function AppSidebar({
               // picked project opens on the same tab.
               trailing={currentProject && projectSegmentFromPath(pathname) ? (
                 <ProjectSwitcher currentProject={currentProject} projects={projects}
-                  onMenuOpenChange={handleMenuOpenChange} objectiveBoard={objectiveBoard} />
+                  objectiveBoard={objectiveBoard} />
               ) : undefined} />
           </SidebarPanelTransition>
         )}
@@ -1619,15 +1652,8 @@ export const AppSidebar = memo(function AppSidebar({
 
   const railId = useId();
 
-  // Navigation resets any transient state the route left behind; there is no
-  // hover/fold machine anymore — the rail is gone (MIN-546).
-  useEffect(() => {
-    onLayerOpenChange?.(false);
-    return () => onLayerOpenChange?.(false);
-  }, [onLayerOpenChange]);
-
   return (
-    <SidebarFrame id={railId} onLayerOpenChange={handleMenuOpenChange}>
+    <SidebarFrame id={railId}>
       {/* The top band COMMANDS the column: level 2/3 keeps the page's filter
           strip teleported here, the other levels the creation controls.
           Pinned strip — what drives the list should be here. */}

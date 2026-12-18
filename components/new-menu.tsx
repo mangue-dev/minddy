@@ -125,8 +125,11 @@ export function NewMenu({
               collapsed
                 ? "w-9 px-[9px]"
                 // The phone's text-button inset (16px) would push the icon
-                // off the column of the navigation icons below it.
-                : "flex-1 gap-3 pr-3 pl-[9px] app-mobile:pr-3! app-mobile:pl-[9px]!",
+                // off the column of the navigation icons below it. On the
+                // desktop layout the button sits 9 px from the pane's edges
+                // (SidebarTopBand); its 10 px inset keeps the icon on the
+                // rows' column.
+                : "flex-1 gap-3 pr-3 pl-[9px] app-mobile:pr-3! app-mobile:pl-[9px]! app-desktop:pl-[10px]",
             )}
           >
             <HugeiconsIcon icon={Add01Icon} className="size-[18px] shrink-0" />

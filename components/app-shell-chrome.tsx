@@ -83,7 +83,6 @@ import { ProjectSharePanel } from "@/components/project-share-panel";
 import { projectOrbSeed } from "@/lib/project-orb-colors";
 import {
   AppSidebar,
-  EXPANDED_WIDTH,
   type AppNavItem,
   type AppNavReorder,
   type AppNavSection,
@@ -100,7 +99,8 @@ import {
   type ProjectNavLocation,
 } from "@/components/project-nav-model";
 import { projectChip, useShellCommandGroups } from "@/components/app-shell-palette-commands";
-import { SidebarNavOverlay } from "@/components/sidebar-nav-overlay";
+import { SecondarySidebarDock } from "@/components/secondary-sidebar-dock";
+import { AppRail } from "@/components/app-rail";
 import { BOARD_ICON } from "@/components/feature-icons";
 import { useSidebarVisibility } from "@/lib/sidebar-visibility-context";
 import { useCommandPaletteLauncher } from "@/lib/use-command-palette-launcher";
@@ -242,6 +242,9 @@ import { GLOBAL_VIEWS_KEY, issuesKey, viewsKey } from "@/lib/query-keys";
 function draftBadge(label: string) {
   return <AppIcon icon={FileClock} className="size-3.5 text-muted-foreground" aria-label={label} />;
 }
+
+/** Home-panel rows the desktop rail carries instead (MIN-1207). */
+const RAIL_ITEM_KEYS: ReadonlySet<string> = new Set(["inbox", "pull-requests"]);
 
 /** A project tab's counter, or nothing when it has none. */
 function navEntryBadge(entry: ProjectNavEntry, t: ReturnType<typeof useTranslations<"Nav">>) {
@@ -617,6 +620,16 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
     [homeBackBadge, projectBackBadge]
   );
 
+  // The rail's Code review button: the same plan lock and open count as the
+  // row it replaces.
+  const codeReviewRail = useMemo(() => ({
+    disabled: !agentsAllowed,
+    tooltip: agentsAllowed ? undefined : tBilling("agentsGateTitle"),
+    badge: agentsAllowed && openPrCount > 0
+      ? { count: openPrCount, label: t("pullRequestsBadge", { count: openPrCount }) }
+      : undefined,
+  }), [agentsAllowed, openPrCount, t, tBilling]);
+
   const shellCommandGroups = useShellCommandGroups({
     currentProject,
     switcherProjects,
@@ -980,18 +993,9 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentProject, homeSections, navLocation, triageCounts, homeBadge, projectContext.tabActions, agentsAllowed, hasAi, t, tBilling]);
 
-  // The inbox is a compact top control on desktop and a slot of the bottom
-  // bar on a phone: neither lists it among the rows.
-  const desktopSections = useMemo(
-    () =>
-      sections.map((section) => ({
-        ...section,
-        items: section.items.filter((item) => item.key !== "inbox"),
-      })),
-    [sections],
-  );
-  // The home panel the back rows lift to, same desktop filter.
-  const homeDesktopSections = useMemo(
+  // The inbox is a slot of the bottom bar on a phone, and a rail button on
+  // the desktop: neither lists it among the rows.
+  const homeMobileSections = useMemo(
     () =>
       homeSections.map((section) => ({
         ...section,
@@ -999,10 +1003,27 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
       })),
     [homeSections],
   );
+  // On the desktop the rail carries the sections (MIN-1207): the home panel
+  // keeps My issues, then the projects under their own folding label.
+  const homeDesktopSections = useMemo(
+    () =>
+      homeSections.map((section, index): AppNavSection =>
+        index === 0
+          ? {
+              ...section,
+              // Home heads the list, above My issues.
+              items: section.items
+                .filter((item) => !RAIL_ITEM_KEYS.has(item.key))
+                .sort((a, b) => Number(b.key === "home") - Number(a.key === "home")),
+            }
+          : { ...section, key: "projects", label: t("projects") },
+      ),
+    [homeSections, t],
+  );
+  const desktopSections = currentProject ? sections : homeDesktopSections;
 
   // Drives the sidebar's home ↔ project swap animation (stable within a project).
   const modeKey = currentProject ? projectNavKey(currentProject.id) : "home";
-  const [sidebarLayerOpen, setSidebarLayerOpen] = useState(false);
   const [inboxOpen, setInboxOpen] = useState(false);
 
   // Both sidebar layouts expose account/global options in their pinned footer;
@@ -1051,7 +1072,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
       }] });
     });
     // The inbox has its own slot in the bottom bar (MIN-907).
-    const root = toMenuSections(homeDesktopSections).map((section) => ({ ...section,
+    const root = toMenuSections(homeMobileSections).map((section) => ({ ...section,
       items: section.items.map((item) => {
         const projectId = projectIdFromNavKey(item.key);
         return { ...item,
@@ -1069,7 +1090,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
     // `homeBadge` is a fresh element each render; `toSortEverywhere` and the
     // Smart Assign warnings it is built from are the real dependencies.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projects, switcherProjects, homeDesktopSections, inboxCount, currentProject, pathname, navLocation, triageCounts, projectContext.tabActions, agentsAllowed, hasAi, t, projectBackBadge, homeBackBadge, homeBadgeLabel, toSortEverywhere, smartAssignWarnings.length]);
+  }, [projects, switcherProjects, homeMobileSections, inboxCount, currentProject, pathname, navLocation, triageCounts, projectContext.tabActions, agentsAllowed, hasAi, t, projectBackBadge, homeBackBadge, homeBadgeLabel, toSortEverywhere, smartAssignWarnings.length]);
 
   // Opening the palette arms the cross-project index if idle hasn't yet, and
   // revalidates it when the snapshot has aged (no-op while fresh).
@@ -1130,29 +1151,30 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
       <SkipToContentLink />
       <AppTopBar
         ready={Boolean(appTabSession)}
-        hidden={sidebarHidden}
-        inbox={inboxItem}
-        onSearch={openPalette}
-        onSearchWarm={warmPalette}
         onNewTab={openDestinationPalette}
+        onNewTabWarm={warmPalette}
       />
     <AppShell
       // `app-shell` targets the shell's <main>; its bottom reserve follows the
       // real mobile-nav height through --mobile-nav-clearance.
       className="app-shell"
-      // The navigation block is the modular primary sidebar (MIN-546): one
-      // fixed-width column that hosts every navigation level, including the
-      // pages' secondary bars — teleported in by SecondarySidebar.
-      //
-      // Hidden sidebars remain available from the left-edge overlay without
-      // reserving space. Page content and Numo keep their normal behavior.
+      // The rail, in the chrome, carries the sections and the global controls
+      // (MIN-1207).
+      rail={
+        <AppRail
+          inbox={inboxItem}
+          codeReview={codeReviewRail}
+          homeBadge={homeBackBadge}
+          onSearch={openPalette}
+          onSearchWarm={warmPalette}
+        />
+      }
+      // The secondary sidebar, inside the content pane: one fixed-width
+      // column that hosts every navigation level (MIN-546), including the
+      // pages' secondary bars — teleported in by SecondarySidebar. Folded, it
+      // gives its width to the content.
       sidebar={
-        <SidebarNavOverlay
-          hidden={sidebarHidden}
-          width={EXPANDED_WIDTH}
-          dockedWidth={EXPANDED_WIDTH}
-          pinned={sidebarLayerOpen}
-        >
+        <SecondarySidebarDock hidden={sidebarHidden}>
           <AppSidebar
             sections={desktopSections}
             homeSections={homeDesktopSections}
@@ -1160,9 +1182,8 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
             currentProject={currentProject}
             projects={switcherProjects}
             backBadgeFor={backBadgeFor}
-            onLayerOpenChange={setSidebarLayerOpen}
           />
-        </SidebarNavOverlay>
+        </SecondarySidebarDock>
       }
       // Narrow macOS windows use the mobile shell, so the primary sidebar is
       // absent. This native-control clearance is not an application header and

@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { APP_RAIL_WIDTH } from "@/lib/app-chrome-layout";
 import { desktopTitleBarOverlay } from "@/lib/desktop/window-frame";
 
 import {
@@ -124,8 +125,9 @@ describe("floating side panel and the window controls (MIN-1104)", () => {
     const shell = rule('&[data-app-shell]:not([data-first-run-open]) [data-slot="side-panel-content"] {');
     expect(shell).toContain(`top: ${WINDOW_CONTROLS_SAFE_AREA}px;`);
     expect(shell).toContain("border-radius: var(--app-pane-radius);");
-    // The same box as the pane-mirroring wizards.
-    expect(rule(".dialog-pane-mirror {")).toContain(`inset: ${WINDOW_CONTROLS_SAFE_AREA}px 12px 36px 320px !important;`);
+    // The same box as the pane-mirroring wizards, which start at the rail's
+    // edge and so cover the secondary sidebar (MIN-1207).
+    expect(rule(".dialog-pane-mirror {")).toContain(`inset: ${WINDOW_CONTROLS_SAFE_AREA}px 12px 36px ${APP_RAIL_WIDTH}px !important;`);
   });
 
   it("starts the panel below the band outside the shell when the OS draws over the page", () => {

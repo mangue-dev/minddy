@@ -3,12 +3,13 @@ export const SIDEBAR_COMPACT_CONTROL_CLASS =
   "relative flex h-10 min-w-10 shrink-0 items-center justify-center rounded-lg px-[11px] text-muted-foreground transition-colors hover:!bg-sidebar-accent hover:text-foreground";
 
 /**
- * Actions of the sidebar's command band (filter, create): the same 36 px
- * square and 16 px icon as the top bar's search and inbox buttons right above
- * them, so the two rows line up.
+ * Actions of the sidebar's command band (filter, create), with a 16 px icon.
+ * On the desktop layout they are 32 px circles 9 px from the band's top and
+ * right, like the content header's pills: concentric with the pane's 25 px
+ * corner (16 + 9), so the gap between the two curves stays even.
  */
 export const SIDEBAR_HEADER_ACTION_CLASS =
-  "relative flex size-9 min-w-9 shrink-0 items-center justify-center rounded-lg px-0 text-sidebar-foreground/65 transition-colors hover:!bg-sidebar-accent hover:text-sidebar-foreground";
+  "relative flex size-9 min-w-9 shrink-0 items-center justify-center rounded-lg px-0 text-sidebar-foreground/65 transition-colors hover:!bg-sidebar-accent hover:text-sidebar-foreground app-desktop:size-8 app-desktop:min-w-8";
 
 /** Shared height and hover treatment for primary-sidebar navigation actions. */
 export const SIDEBAR_ROW_ACTION_CLASS =
@@ -39,3 +40,11 @@ export const SIDEBAR_ROW_HOVER_CLASS =
  */
 export const SIDEBAR_COMPOSITE_ROW_HOVER_CLASS =
   "hover:bg-sidebar-accent/60 focus-within:bg-sidebar-accent/60";
+
+/**
+ * A control of the primary rail (MIN-1207): a 36 px square holding an 18 px
+ * glyph, centered between the rail's 10 px gutters. The selected one adds
+ * `SIDEBAR_ROW_SELECTED_CLASS`.
+ */
+export const RAIL_BUTTON_CLASS =
+  "relative flex size-9 shrink-0 items-center justify-center rounded-lg text-sidebar-foreground/65 outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:bg-sidebar-accent focus-visible:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring";

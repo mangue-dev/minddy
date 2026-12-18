@@ -32,7 +32,7 @@ export const transitions = {
  * the screen. The curve starts quickly and settles gently.
  */
   // 280ms, in step with the CSS widths and margin that travel with it
-  // (sidebar-nav-overlay.tsx, app-top-bar.tsx, globals.css): slow enough to
+  // (secondary-sidebar-dock.tsx, globals.css): slow enough to
   // follow the panel with the eye.
   shell: { duration: 0.28, ease: [0.32, 0.72, 0, 1] } as Transition,
 };
