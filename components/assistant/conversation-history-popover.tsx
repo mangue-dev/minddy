@@ -33,7 +33,6 @@ export function ConversationHistoryPopover({
   code = null,
   container,
   lead = false,
-  align = "start",
 }: {
   activeConversationId: string | null;
   /** Open a conversation picked in the list. */
@@ -56,8 +55,6 @@ export function ConversationHistoryPopover({
   container?: HTMLElement | null;
   /** The button leads a mobile sheet's header (the panel). */
   lead?: boolean;
-  /** The popover's edge lined up with the button's: "end" at a header's right side (Home). */
-  align?: "start" | "end";
 }) {
   const t = useTranslations("Assistant");
   const tc = useTranslations("Common");
@@ -89,14 +86,14 @@ export function ConversationHistoryPopover({
             </Button>
           </ResponsivePopoverTrigger>
         </TooltipTrigger>
-        <TooltipContent side="bottom" sideOffset={6} align={align}>
+        <TooltipContent side="bottom" sideOffset={6}>
           {t("conversations")}
         </TooltipContent>
       </Tooltip>
       <ResponsivePopoverContent
         mobileTitle={t("conversations")}
         side="bottom"
-        align={align}
+        align="start"
         sideOffset={6}
         container={container}
         className={cn("flex max-h-[360px] flex-col gap-0 overflow-hidden p-0", codeActive ? "w-80" : "w-72")}

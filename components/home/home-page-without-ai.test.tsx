@@ -15,6 +15,8 @@ const state = vi.hoisted(() => ({
   withoutAiLoading: vi.fn((_enabled: boolean) => false),
   openConversation: vi.fn((_id: string, _projectId: string | null) => undefined),
   fetchConversations: vi.fn(async (_limit: number) => ({ conversations: [] as unknown[], hasMore: false })),
+  // In the desktop app, Code mode is offered beside Numo's chat.
+  canStartCode: false,
 }));
 
 vi.mock("@/lib/auth-context", () => ({
@@ -49,16 +51,27 @@ vi.mock("@/components/assistant/assistant-shell", () => ({
       return state.available ? <div data-testid="conversation">{intro}</div> : unavailableFallback;
     },
   ),
-  AssistantModeTabs: () => null,
+  AssistantModeTabs: ({ onCodeActiveChange }: { onCodeActiveChange: (active: boolean) => void }) => (
+    <button type="button" onClick={() => onCodeActiveChange(true)}>Code tab</button>
+  ),
+}));
+vi.mock("@/components/code-agent/code-sessions-pane", () => ({
+  default: () => <div data-testid="code-pane" />,
+  CodeSessionList: ({ query }: { query: string }) => <div data-testid="code-history" data-query={query} />,
 }));
 vi.mock("@/lib/assistant-api", () => ({
   fetchConversations: state.fetchConversations,
   deleteConversation: async () => true,
   updateConversation: async () => true,
 }));
-// Outside the desktop app: no Code mode to offer.
+// Outside the desktop app unless a test says otherwise: no Code mode to offer.
 vi.mock("@/lib/use-my-code-sessions", () => ({
-  useMyCodeSessions: () => ({ canStart: false, view: { kind: "new" }, setView: () => undefined }),
+  useMyCodeSessions: () => ({
+    canStart: state.canStartCode,
+    listed: state.canStartCode,
+    view: { kind: "new" },
+    setView: () => undefined,
+  }),
 }));
 vi.mock("@/components/home/home-code-session-link", () => ({ HomeCodeSessionLink: () => null }));
 vi.mock("@/components/home/home-numo-brief", () => ({ HomeNumoBrief: () => null }));
@@ -79,6 +92,7 @@ beforeEach(() => {
   state.withoutAiLoading.mockClear();
   state.openConversation.mockClear();
   state.fetchConversations.mockClear();
+  state.canStartCode = false;
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -149,6 +163,23 @@ describe("Home and the conversation history", () => {
     expect(row).toBeDefined();
     await act(async () => row!.click());
     expect(state.openConversation).toHaveBeenCalledWith("c-home", null);
+  });
+
+  it("lists the code conversations in Code mode, in place of Numo's", async () => {
+    state.canStartCode = true;
+    await render();
+    const codeTab = [...container.querySelectorAll("button")].find((button) => button.textContent === "Code tab");
+    await act(async () => codeTab!.click());
+    const button = historyButton();
+    expect(button).not.toBeNull();
+    expect(button!.disabled).toBe(false);
+    await act(async () => button!.click());
+    // The lazy list resolves its chunk after the click.
+    await act(async () => {
+      await vi.dynamicImportSettled();
+    });
+    expect(document.querySelector('[data-testid="code-history"]')).not.toBeNull();
+    expect(state.fetchConversations).not.toHaveBeenCalled();
   });
 
   it("offers no history without AI: there is no conversation to list", async () => {
