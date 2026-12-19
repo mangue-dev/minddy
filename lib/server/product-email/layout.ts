@@ -136,7 +136,7 @@ export function renderProductEmail(content: ProductEmailContent): RenderedProduc
         <tr>
           <td style="padding:20px 8px 0;">
             <p style="margin:0;font-family:${FONT};font-size:12px;line-height:1.6;color:${C.faint};">${escapeHtml(footer.reason)}</p>
-            <p style="margin:8px 0 0;font-family:${FONT};font-size:12px;line-height:1.6;color:${C.faint};"><a href="${safeHref(footer.unsubscribeUrl)}" style="color:${C.faint};text-decoration:underline;">${escapeHtml(footer.unsubscribeLabel)}</a> &nbsp;·&nbsp; <a href="${safeHref(footer.settingsUrl)}" style="color:${C.faint};text-decoration:underline;">${escapeHtml(footer.settingsLabel)}</a> &nbsp;·&nbsp; <a href="${safeHref(origin)}" style="color:${C.faint};text-decoration:none;">${escapeHtml(footer.siteName)}</a></p>
+            <p style="margin:8px 0 0;font-family:${FONT};font-size:12px;line-height:1.6;color:${C.faint};"><a href="${safeHref(footer.unsubscribeUrl)}" style="color:${C.faint};text-decoration:underline;">${escapeHtml(footer.unsubscribeLabel)}</a> &nbsp;&nbsp;&nbsp; <a href="${safeHref(footer.settingsUrl)}" style="color:${C.faint};text-decoration:underline;">${escapeHtml(footer.settingsLabel)}</a> &nbsp;&nbsp;&nbsp; <a href="${safeHref(origin)}" style="color:${C.faint};text-decoration:none;">${escapeHtml(footer.siteName)}</a></p>
           </td>
         </tr>
 
