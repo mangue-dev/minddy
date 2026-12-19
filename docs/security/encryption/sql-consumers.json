@@ -4326,6 +4326,38 @@
       "protectedRelations": [],
       "functionReferences": []
     },
+    "product_email_announcement_recipients(text,uuid,integer)": {
+      "sha256": "e8a533b786ca2de3ac9ad7201d9758298d0486ab6402166b13d9c421f1575ed5",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "product_email_deliveries"
+      ],
+      "protectedRelations": [],
+      "functionReferences": []
+    },
+    "product_email_onboarding_candidates(timestamp with time zone,timestamp with time zone,integer)": {
+      "sha256": "528d167e7217e0caa9584972a1dc06371fab41f59cbc1e39710739f4c11ed05a",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "issues",
+        "projects",
+        "project_members",
+        "product_email_deliveries"
+      ],
+      "protectedRelations": [
+        "issues",
+        "projects"
+      ],
+      "functionReferences": []
+    },
     "rotate_user_realtime_generation(uuid)": {
       "sha256": "f2a383599af712a6ef59869fa80cffc4f3a7718edb0dd8b29109285f6811c296",
       "securityDefiner": true,

@@ -33,12 +33,12 @@ const localized = (max: number) => z.object({
 }).strict();
 
 export const announcementSchema = z.object({
-  id: z.string().regex(/^[a-z0-9][a-z0-9-]{2,63}$/, "id: 3 to 64 lowercase letters, digits or hyphens"),
+  id: z.string().regex(/^[a-z0-9][a-z0-9-]{2,63}$/, "3 to 64 lowercase letters, digits or hyphens"),
   subject: localized(150),
   /** Paragraphs separated by a blank line. Plain text: no HTML, no Markdown. */
   body: localized(5_000),
   link: z.object({
-    url: z.string().url().refine((url) => url.startsWith("https://") || url.startsWith("http://"), "link.url must be http(s)"),
+    url: z.string().url().refine((url) => url.startsWith("https://") || url.startsWith("http://"), "must be an http(s) URL"),
     label: localized(60),
   }).strict().optional(),
 }).strict();

@@ -28,7 +28,7 @@ import type {ProductEmailCategory, ProductEmailPrefs} from "@/lib/product-email-
 export function AccountEmailSection() {
   const t = useTranslations("EmailSettings");
   const { productEmailEnabled } = useRuntimeConfig();
-  const { user, updateUserMetadata } = useAuth();
+  const { user, updateUserMetadata, refreshUser } = useAuth();
 
   const [prefs, setPrefs] = useState<ProductEmailPrefs>(
     resolveProductEmailPrefs(user?.user_metadata)
@@ -36,6 +36,13 @@ export function AccountEmailSection() {
   useEffect(() => {
     setPrefs(resolveProductEmailPrefs(user?.user_metadata));
   }, [user]);
+  // An unsubscribe link turns a switch off outside the app, and the session
+  // keeps its own copy of the metadata until its token refreshes. Read the
+  // account afresh once, so the switches show the current choice and the
+  // next metadata write merges onto it instead of restoring the old value.
+  useEffect(() => {
+    if (productEmailEnabled) void refreshUser();
+  }, [productEmailEnabled, refreshUser]);
 
   if (!productEmailEnabled) return null;
 

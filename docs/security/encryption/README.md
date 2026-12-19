@@ -3132,8 +3132,11 @@ the first also counts the account's projects and the issues it created, and
 returns one project it can write to. Both are `SECURITY DEFINER` with a fixed
 `search_path` and `service_role` as their only grantee, and return addresses
 only to the server, which sends through the transactional email provider. The
-table's schema record and its data policy were written by hand from the
-migration, and the SQL consumer records of the two functions were not
-regenerated: run `scripts/encryption-schema-audit.sql` on the preview
-database after the migration to refresh them. The migration is additive: the
+onboarding function lists `issues` and `projects` among its protected
+relations, but reads only their clear columns (ids, owner, creator, creation
+and deletion times), never a title, name or description. The SQL consumer
+records of the two functions come from `scripts/encryption-schema-audit.sql`
+run on the preview database after the migration, and the table's schema
+record, written from the migration, matches that run; other records were left
+as they were. The migration is additive: the
 previous release neither writes nor reads the table or calls the functions.
