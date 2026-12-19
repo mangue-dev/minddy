@@ -82,16 +82,16 @@ const SCRATCHPAD_SLASH_FIRST = ["taskList", "dictate"] as const;
 /**
  * Always-editable WYSIWYG note (edit == preview, no raw-markdown mode, no
  * intermediary). Reads/writes markdown; autosaves debounced + on blur + on
- * unmount. Each heading carries a hover "copy section" control.
+ * unmount. Each heading carries a hover button that sends its section to an agent.
  */
 export function ScratchpadEditor({
   initialValue,
   initialDocument = null,
   onChange,
-  onCopySection,
+  onSectionMenu,
   startOnCopy,
   placeholder,
-  copySectionLabel,
+  sectionAgentLabel,
   markdownRef,
   applyExternalRef,
   removeSettledRef,
@@ -106,13 +106,17 @@ export function ScratchpadEditor({
       `initialValue`, which stays the authority. */
   initialDocument?: JSONContent | null;
   onChange: (markdown: string, document: JSONContent | null) => void;
-  /** “Copy section” — `moved` = tasks passed “in progress” by the way. */
-  onCopySection: (markdown: string, moved: number) => void;
+  /**
+   * The button by a title was clicked: the parent opens the section's agent
+   * menu under `anchor`, the button's rect. `read` takes the section when a
+   * destination is picked; `moved` counts the tasks it moved to “In progress”.
+   */
+  onSectionMenu: (read: () => { markdown: string; moved: number } | null, anchor: DOMRect) => void;
   /** The account option “copy prompt starts the job” (MIN-20): it
- controls the copy gesture, both at the line and at the section. */
+ controls the hand-over, both at the line and at the section. */
   startOnCopy: boolean;
   placeholder: string;
-  copySectionLabel: string;
+  sectionAgentLabel: string;
   /** Populated with a getter for the editor's live markdown, so the parent's
       "copy all" reflects the current text without waiting for a debounced save. */
   markdownRef?: MutableRefObject<(() => string) | null>;
@@ -199,8 +203,8 @@ export function ScratchpadEditor({
 
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
-  const onCopySectionRef = useRef(onCopySection);
-  onCopySectionRef.current = onCopySection;
+  const onSectionMenuRef = useRef(onSectionMenu);
+  onSectionMenuRef.current = onSectionMenu;
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const submitIfChanged = (markdown: string) => {
@@ -282,13 +286,12 @@ export function ScratchpadEditor({
   };
   // Reassigned each time it is rendered (SectionCopy only reads its options once, at
   // creation of the plugin, but calls the ref at the time of clicking).
-  const copySectionRef = useRef<(headingIndex: number) => void>(() => {});
+  const sectionMenuRef = useRef<(headingIndex: number, anchor: DOMRect) => void>(() => {});
   // The label is read through a ref at each redraw.
-  const copySectionLabelRef = useRef(copySectionLabel);
-  copySectionLabelRef.current = copySectionLabel;
-  copySectionRef.current = (headingIndex: number) => {
-    const done = sectionGesture(headingIndex, startOnCopy);
-    if (done) onCopySectionRef.current(done.markdown, done.moved);
+  const sectionAgentLabelRef = useRef(sectionAgentLabel);
+  sectionAgentLabelRef.current = sectionAgentLabel;
+  sectionMenuRef.current = (headingIndex: number, anchor: DOMRect) => {
+    onSectionMenuRef.current(() => sectionGesture(headingIndex, startOnCopy), anchor);
   };
 
   // Read once by the engine, at build time: identities must not move.
@@ -301,8 +304,8 @@ export function ScratchpadEditor({
         // otherwise have taken away (paste-markdown.ts).
         PasteMarkdownTasks,
         SectionCopy.configure({
-          label: () => copySectionLabelRef.current,
-          onCopy: (index) => copySectionRef.current(index),
+          label: () => sectionAgentLabelRef.current,
+          onCopy: (index, anchor) => sectionMenuRef.current(index, anchor),
         }),
       ] as unknown as Extensions
   );
@@ -316,7 +319,7 @@ export function ScratchpadEditor({
   useEffect(() => {
     if (!editor || editor.isDestroyed) return;
     editor.view.dispatch(editor.state.tr.setMeta(SECTION_COPY_REFRESH, true));
-  }, [editor, copySectionLabel]);
+  }, [editor, sectionAgentLabel]);
   const imageUploads = useAttachmentImageUploads(editorRef, uploadScope ?? "");
   const [canUpload] = useState(() => !!uploadScope);
 

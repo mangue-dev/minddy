@@ -20,11 +20,15 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
-import { CheckIcon, ColorPickerIcon, Copy01Icon, Delete02Icon, Link02Icon, MessageAdd01Icon, RepeatOne02Icon } from "@hugeicons/core-free-icons";
+import { CheckIcon, CodeSimpleIcon, ColorPickerIcon, Copy01Icon, Delete02Icon, Link02Icon, MessageAdd01Icon, RepeatOne02Icon } from "@hugeicons/core-free-icons";
 import * as React from "react";
 import { useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { NumoIcon } from "@/components/numo-icon";
+import { useBuildActions } from "@/components/agent/build-actions";
+import { useTaskSurface, type TaskSurface } from "@/components/scratchpad/task-surface";
+import { useAuthOptional } from "@/lib/auth-context";
+import { resolvePromptCopyAutoStart } from "@/lib/prompt-copy-auto-start";
 import { useAskNumoAboutSelection } from "@/lib/use-ask-numo-about-selection";
 import type { Editor } from "@tiptap/core";
 import {
@@ -74,12 +78,14 @@ import {
   insertSubpageAfter,
   selectedBlockCount,
   selectedBlockId,
+  selectedSectionRange,
   selectedSubpageId,
   selectionIsMediaOnly,
+  takeSelectedSection,
   turnBlocksInto,
 } from "@/components/pages/block-actions";
 import { PageColorName, type PageCommentAnchor } from "@/components/pages/page-comment-bubble";
-import { ActionMenuSearchField, ActionPathLabel, useActionMenuSearch } from "@/components/issue-context-menu";
+import { ActionMenuSearchField, ActionPathLabel, useActionMenuSearch, type ContextMenuAction } from "@/components/issue-context-menu";
 import { searchActionTree } from "@/lib/action-menu-search";
 
 /** The color a kind currently has, and how to set it: a callout's background
@@ -166,14 +172,7 @@ function useHeldWhileClosed<T>(open: boolean, value: T): T {
   return held.current;
 }
 
-export function BlockMenu({
-  editor,
-  open,
-  onOpenChange,
-  onComment,
-  blockLinks = true,
-  children,
-}: {
+interface BlockMenuProps {
   editor: Editor;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -182,7 +181,60 @@ export function BlockMenu({
   blockLinks?: boolean;
   /** The trigger — the margin handle, or any button. */
   children: React.ReactNode;
-}) {
+}
+
+/** The Agent submenu of a section: its label and its destinations. */
+interface SectionAgent {
+  label: string;
+  menuActions: ContextMenuAction[];
+}
+
+/**
+ * A section (one top-level heading) goes to an agent as a task does: at
+ * minddy's code agent, in a connected app or copied, through the surface the
+ * editor sits on (components/pages/page-task-surface.tsx). Without one,
+ * nothing says what handing it over means here, and the menu mounts none of
+ * the agent's hooks.
+ */
+export function BlockMenu(props: BlockMenuProps) {
+  const surface = useTaskSurface();
+  return surface
+    ? <BlockMenuWithSectionAgent {...props} surface={surface} />
+    : <BlockMenuBody {...props} sectionAgent={null} />;
+}
+
+function BlockMenuWithSectionAgent({ surface, ...props }: BlockMenuProps & { surface: TaskSurface }) {
+  const { editor } = props;
+  const startOnCopy = resolvePromptCopyAutoStart(useAuthOptional()?.user?.user_metadata);
+  const t = useTranslations("Scratchpad");
+  const moved = useRef(0);
+  const build = useBuildActions({
+    prompt: () => {
+      const section = takeSelectedSection(editor, startOnCopy);
+      if (!section) return null;
+      moved.current = section.moved;
+      return surface.copyPrompt(section.markdown);
+    },
+    agent: surface.agent,
+    copiedMessage: () => moved.current > 0
+      ? t("copiedSectionMovedToast", { count: moved.current })
+      : t("copiedSectionToast"),
+    movedCount: () => moved.current,
+  });
+  const sectionAgent = useMemo(() => ({ label: build.label, menuActions: build.menuActions }),
+    [build.label, build.menuActions]);
+  return <BlockMenuBody {...props} sectionAgent={sectionAgent} />;
+}
+
+function BlockMenuBody({
+  editor,
+  open,
+  onOpenChange,
+  onComment,
+  blockLinks = true,
+  children,
+  sectionAgent,
+}: BlockMenuProps & { sectionAgent: SectionAgent | null }) {
   const t = useTranslations("Pages");
   const tCommon = useTranslations("Common");
   const [pendingDelete, setPendingDelete] = useState<{
@@ -257,9 +309,20 @@ export function BlockMenu({
     if (askNumo && text) askNumo({ text });
     close();
   };
+
+  const isSection = useHeldWhileClosed(
+    open,
+    useMemo(() => (open && sectionAgent ? selectedSectionRange(editor) !== null : false), [open, editor, sectionAgent])
+  );
+  const showAgent = sectionAgent !== null && isSection;
+  const sendSection = (onSelect: (() => void) | undefined) => () => {
+    onSelect?.();
+    onOpenChange(false);
+  };
+
   // The separator divides the actions from Delete: with nothing above it (an
   // image or a file without a block link), it would underline nothing.
-  const hasActionsAbove = showTurnInto || showColor || !mediaOnly || blockLinks || canComment;
+  const hasActionsAbove = showTurnInto || showColor || !mediaOnly || blockLinks || canComment || showAgent;
 
   const duplicateSubpage = async (pageId: string) => {
     const duplicate = editor.storage.subpage?.duplicate;
@@ -403,6 +466,22 @@ export function BlockMenu({
       <span className="truncate">{tBulk("askNumo")}</span>
     </DropdownMenuItem>
   );
+  const agentNode = (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        <HugeiconsIcon icon={CodeSimpleIcon} />
+        <span className="truncate">{sectionAgent?.label}</span>
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="min-w-56 max-w-80">
+        {(sectionAgent?.menuActions ?? []).map((action) => (
+          <DropdownMenuItem key={action.id} onSelect={sendSection(action.onSelect)}>
+            {action.icon}
+            <span className="truncate">{action.label}</span>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+  );
   const deleteNode = (
     <DropdownMenuItem variant="destructive" onSelect={deleteSelection}>
       <HugeiconsIcon icon={Delete02Icon} />
@@ -471,6 +550,19 @@ export function BlockMenu({
     ...(blockLinks ? [{ id: "link", label: t("copyBlockLink"), node: linkNode }] : []),
     ...(canComment ? [{ id: "comment", label: t("commentSelection"), node: commentNode }] : []),
     ...(askNumo && can.text ? [{ id: "ask-numo", label: tBulk("askNumo"), node: askNumoNode }] : []),
+    ...(showAgent && sectionAgent ? [{
+      id: "agent",
+      label: sectionAgent.label,
+      keywords: ["agent", "code", "prompt", "section"],
+      node: agentNode,
+      children: sectionAgent.menuActions.map((action) => ({
+        id: action.id,
+        label: action.label,
+        keywords: action.keywords,
+        icon: action.icon,
+        onSelect: sendSection(action.onSelect),
+      })),
+    }] : []),
     { id: "delete", label: subpageId ? tCommon("moveToTrash") : tCommon("delete"), node: deleteNode },
   ];
   const results = search.query.trim() ? searchActionTree(entries(), search.query) : null;
@@ -534,6 +626,7 @@ export function BlockMenu({
             {blockLinks && linkNode}
             {canComment && commentNode}
             {askNumo && can.text ? askNumoNode : null}
+            {showAgent && agentNode}
             {hasActionsAbove && <DropdownMenuSeparator />}
             {deleteNode}
           </>

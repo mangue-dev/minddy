@@ -5,11 +5,12 @@
 // MCP instructions, while internal Numo requests carry the canonical page id
 // and rely on Numo's native page tools.
 
-import { useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useAssistantPanelActions } from "@/lib/assistant-panel-context";
 import { buildPageTaskPrompt } from "@/lib/pages-prompt";
+import { useCanCodeIn, useCodeAgentLauncher } from "@/components/agent/use-code-agent-launcher";
 import {
   TaskSurfaceProvider,
   type TaskSurface,
@@ -35,6 +36,14 @@ export function PageTaskSurface({
 }) {
   const t = useTranslations("Pages");
   const { openIntent } = useAssistantPanelActions();
+  // The page stays open under the assistant, but the agent reads what was
+  // saved: what is pending is written first, and a failed save stops the launch.
+  const leave = useCallback(async () => {
+    if (await flush().catch(() => false)) return true;
+    toast.error(t("saveFailed"));
+    return false;
+  }, [flush, t]);
+  const agent = useCodeAgentLauncher(useCanCodeIn(projectId) ? projectId : null, leave);
 
   const surface = useMemo<TaskSurface>(
     () => ({
@@ -64,8 +73,9 @@ export function PageTaskSurface({
           })
           .catch(() => toast.error(t("saveFailed")));
       },
+      agent,
     }),
-    [t, projectId, pageId, pageTitle, flush, openIntent]
+    [t, projectId, pageId, pageTitle, flush, openIntent, agent]
   );
 
   return <TaskSurfaceProvider value={surface}>{children}</TaskSurfaceProvider>;

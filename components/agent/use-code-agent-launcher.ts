@@ -14,8 +14,8 @@ import type { BuildOptions } from "./build-actions";
 /**
  * The project a note of the notebook hands to minddy's code agent: the
  * notebook spans projects, so the project on screen when the person can code
- * in it, else the first one they can. The composer's picker changes it
- * before anything runs.
+ * in it, else the first one they can. The prompt is sent at once
+ * (`freeCodeDraft`), in that project.
  */
 export function useNotebookCodeProject(): string | null {
   const userId = useAuthOptional()?.user?.id ?? null;
@@ -41,8 +41,7 @@ export function useCanCodeIn(projectId: string | null): boolean {
 
 /**
  * The `agent` destination of `useBuildActions` for a note: it opens the
- * assistant on a new code session in `projectId` with the prompt in its
- * composer. Null where no computer can run the agent there, so the menus
+ * assistant on a new code session in `projectId` and sends the prompt. Null where no computer can run the agent there, so the menus
  * offer only the apps and the copy.
  *
  * `leave` runs first: the notebook closes, which flushes its autosave; a

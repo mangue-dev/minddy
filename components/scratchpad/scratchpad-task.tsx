@@ -17,6 +17,7 @@ import {
   type TaskSurface,
 } from "@/components/scratchpad/task-surface";
 import { ScratchpadTaskList } from "@/components/scratchpad/task-nodes";
+import { useCodeAgentLauncher, useNotebookCodeProject } from "@/components/agent/use-code-agent-launcher";
 
 /**
  * The “notebook” surface: what surrounds the gesture when the task leaves here.
@@ -24,13 +25,14 @@ import { ScratchpadTaskList } from "@/components/scratchpad/task-nodes";
  * The three gestures close on the notebook BEFORE opening anything else, and this
  * is not polite: its dismantling is what flushes the autosave
  * (scratchpad-editor.tsx), therefore which makes the state set just before by
- * sustainable. `useLaunchAgentNote` takes care of this for the agent; the promotion
- * handmade, to make room for the Numo panel.
+ * sustainable. `useCodeAgentLauncher` takes care of this for the agent; the
+ * promotion closes it by hand, to make room for the Numo panel.
  */
 export function ScratchpadTaskSurface({ children }: { children: ReactNode }) {
   const t = useTranslations("Scratchpad");
   const { close } = useScratchpad();
   const { open: openAssistant, routeProjectId } = useAssistantPanel();
+  const agent = useCodeAgentLauncher(useNotebookCodeProject(), close);
 
   const surface = useMemo<TaskSurface>(
     () => ({
@@ -49,8 +51,9 @@ export function ScratchpadTaskSurface({ children }: { children: ReactNode }) {
           prompt: t("promotePrompt", { note }),
         });
       },
+      agent,
     }),
-    [t, close, openAssistant, routeProjectId]
+    [t, close, openAssistant, routeProjectId, agent]
   );
 
   return <TaskSurfaceProvider value={surface}>{children}</TaskSurfaceProvider>;
