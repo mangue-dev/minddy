@@ -1,11 +1,34 @@
 import { getTranslations } from "next-intl/server";
-import { ApiIcon, Comment01Icon, CommentAdd01Icon, Copy01Icon, GitMergeIcon, PlugSocketIcon, SquareTerminalIcon } from "@hugeicons/core-free-icons";
-import { MCP_ICON, PULL_REQUEST_ICON } from "@/components/feature-icons";
+import {
+  ApiIcon,
+  BubbleChatIcon,
+  CodeSimpleIcon,
+  Comment01Icon,
+  GitMergeIcon,
+  PlugSocketIcon,
+  ServerStack01Icon,
+  SmartPhone01Icon,
+  UserGroupIcon,
+} from "@hugeicons/core-free-icons";
+import { BOARD_ICON, MCP_ICON, PULL_REQUEST_ICON } from "@/components/feature-icons";
 import { FeatureChapter } from "./feature-chapter";
-import { IssueCommentFollowUp, IssuePullRequest, McpAgents, McpApps, WebhookLog } from "./figures/card-figures";
-import { AgentTerminal, MergedPullRequest, PromptMenu } from "./figures/agent-figures";
+import { IssuePullRequest, McpAgents, McpApps, WebhookLog } from "./figures/card-figures";
+import {
+  AgentLaunchMenu,
+  AgentOnCard,
+  CodeComputers,
+  CodeConversation,
+  MergedPullRequest,
+  PhoneApproval,
+  SharedComputer,
+} from "./figures/agent-figures";
 
-/** minddy next to the tools you already use: coding agents, the forge and the apps Numo connects to. */
+/**
+ * The coding agent: minddy's own, launched from an issue and followed in a
+ * conversation until its pull request is merged; then the computers it runs
+ * on, and minddy next to the other tools you use: outside agents, the forge
+ * and the apps Numo connects to.
+ */
 export async function SectionTools() {
   const t = await getTranslations("Landing");
   return (
@@ -18,16 +41,17 @@ export async function SectionTools() {
       tone="sky"
       leadPoints={[
         {
-          icon: Copy01Icon,
-          title: t("toolsScene_prompt_title"),
-          body: t("toolsScene_prompt_body"),
-          shot: { node: <PromptMenu /> },
+          icon: CodeSimpleIcon,
+          title: t("toolsScene_launch_title"),
+          body: t("toolsScene_launch_body"),
+          anchor: "code-agent",
+          shot: { node: <AgentLaunchMenu /> },
         },
         {
-          icon: SquareTerminalIcon,
-          title: t("toolsScene_work_title"),
-          body: t("toolsScene_work_body"),
-          shot: { node: <AgentTerminal /> },
+          icon: BubbleChatIcon,
+          title: t("toolsScene_follow_title"),
+          body: t("toolsScene_follow_body"),
+          shot: { node: <CodeConversation /> },
         },
         {
           icon: GitMergeIcon,
@@ -38,16 +62,35 @@ export async function SectionTools() {
       ]}
       points={[
         {
+          icon: ServerStack01Icon,
+          title: t("tools_runner_title"),
+          body: t("tools_runner_body"),
+          anchor: "runner",
+          shot: { node: <CodeComputers /> },
+        },
+        {
+          icon: SmartPhone01Icon,
+          title: t("tools_devices_title"),
+          body: t("tools_devices_body"),
+          shot: { node: <PhoneApproval /> },
+        },
+        {
+          icon: UserGroupIcon,
+          title: t("tools_share_title"),
+          body: t("tools_share_body"),
+          shot: { node: <SharedComputer /> },
+        },
+        {
+          icon: BOARD_ICON,
+          title: t("tools_board_title"),
+          body: t("tools_board_body"),
+          shot: { node: <AgentOnCard /> },
+        },
+        {
           icon: MCP_ICON,
           title: t("tools_mcp_title"),
           body: t("tools_mcp_body"),
           shot: { node: <McpAgents /> },
-        },
-        {
-          icon: PlugSocketIcon,
-          title: t("tools_apps_title"),
-          body: t("tools_apps_body"),
-          shot: { node: <McpApps /> },
         },
         {
           icon: PULL_REQUEST_ICON,
@@ -63,10 +106,10 @@ export async function SectionTools() {
           shot: { node: <IssuePullRequest /> },
         },
         {
-          icon: CommentAdd01Icon,
-          title: t("tools_followUp_title"),
-          body: t("tools_followUp_body"),
-          shot: { node: <IssueCommentFollowUp /> },
+          icon: PlugSocketIcon,
+          title: t("tools_apps_title"),
+          body: t("tools_apps_body"),
+          shot: { node: <McpApps /> },
         },
         {
           icon: ApiIcon,
