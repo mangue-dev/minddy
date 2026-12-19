@@ -13012,5 +13012,49 @@
         "targetColumn": "id"
       }
     ]
+  },
+  "product_email_deliveries": {
+    "columns": {
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "user_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "category": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "kind": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "dedupe_key": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "sent_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      }
+    },
+    "primaryKey": [
+      "id"
+    ],
+    "foreignKeys": [
+      {
+        "table": "users",
+        "column": "user_id",
+        "targetColumn": "id"
+      }
+    ]
   }
 }

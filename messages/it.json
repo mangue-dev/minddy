@@ -2037,6 +2037,73 @@
     "numoLabel": "Messaggi di Numo",
     "numoDesc": "Numo ti scrive quando qualcosa richiede la tua attenzione, da una conversazione o da una routine."
   },
+  "EmailSettings": {
+    "title": "Email",
+    "onboardingLabel": "Primi passi",
+    "onboardingDesc": "Un'email un'ora dopo la registrazione, con un passo successivo per il tuo account.",
+    "alertsLabel": "Avvisi di utilizzo",
+    "alertsDesc": "Quando il tuo account raggiunge il limite mensile di utilizzo dell'IA.",
+    "announcementsLabel": "Annunci",
+    "announcementsDesc": "Nuove funzionalità importanti e beta."
+  },
+  "EmailUnsubscribe": {
+    "metaTitle": "Annulla iscrizione",
+    "confirmTitle": "Annulla l'iscrizione a “{list}”",
+    "confirmBody": "{site} smetterà di inviarti le email “{list}”. Le altre email, come gli inviti e i link di accesso, ti arrivano comunque.",
+    "confirm": "Annulla iscrizione",
+    "doneTitle": "Iscrizione annullata",
+    "doneBody": "{site} non ti invierà più le email “{list}”. Puoi riattivarle nelle impostazioni email.",
+    "invalidTitle": "Questo link non funziona",
+    "invalidBody": "Potrebbe essere incompleto o scaduto. Puoi scegliere quali email ricevere nelle impostazioni email.",
+    "failed": "Impossibile annullare l'iscrizione. Riprova tra poco.",
+    "settings": "Apri le impostazioni email"
+  },
+  "ProductEmail": {
+    "footer": {
+      "onboarding": "Ricevi questa email una sola volta, dopo aver creato il tuo account {site}.",
+      "alerts": "Ricevi gli avvisi di utilizzo del tuo account {site}.",
+      "announcements": "Ricevi questa email perché sei iscritto agli annunci di {site}.",
+      "unsubscribe": "Annulla iscrizione",
+      "settings": "Impostazioni email"
+    },
+    "onboarding": {
+      "project": {
+        "subject": "Crea il tuo primo progetto",
+        "preheader": "Un progetto riunisce i ticket, gli obiettivi e le pagine di un prodotto o di un team.",
+        "title": "Inizia da un progetto",
+        "body": "Un progetto riunisce i ticket, gli obiettivi e le pagine di un prodotto o di un team. Creane uno, poi aggiungi i primi ticket a mano o importali da un file CSV.",
+        "cta": "Crea un progetto"
+      },
+      "issue": {
+        "subject": "Aggiungi il tuo primo ticket",
+        "preheader": "Annota una cosa da fare.",
+        "title": "Il tuo progetto aspetta il primo ticket",
+        "body": "Annota una cosa da fare: un bug, un'attività o un'idea. Potrai assegnarle un assegnatario, una priorità e una scadenza quando ti servono.",
+        "cta": "Crea un ticket"
+      },
+      "extend": {
+        "subject": "Lavora sui tuoi ticket fuori dal browser",
+        "preheader": "Collega un agente di coding o installa le app.",
+        "title": "I tuoi ticket dove lavori",
+        "body": "I tuoi progetti hanno i primi ticket. Due modi per lavorarci fuori da una scheda del browser:",
+        "mcpTitle": "Agenti di coding",
+        "mcpBody": "Collega Claude Code, Cursor o un altro client MCP, e l'agente può leggere i tuoi ticket e aggiornarli mentre lavora.",
+        "mcpLink": "Collega un agente",
+        "appsTitle": "App desktop e mobile",
+        "appsBody": "Usa minddy nell'app desktop o nell'app iOS, con le notifiche sui tuoi dispositivi.",
+        "appsLink": "Scarica le app"
+      }
+    },
+    "usageLimit": {
+      "subject": "Hai raggiunto il limite di utilizzo dell'IA",
+      "preheader": "Le funzionalità di IA sono in pausa fino al {date}.",
+      "title": "Il limite di utilizzo dell'IA è raggiunto",
+      "managedBody": "Numo, Smart Fill e le altre funzionalità di IA che usano l'utilizzo incluso nel tuo piano sono in pausa fino al {date}. Per continuare subito, cambia piano o aggiungi la tua chiave del modello.",
+      "managedCta": "Vedi utilizzo e piani",
+      "instanceBody": "Numo, Smart Fill e le altre funzionalità di IA che usano l'IA di questa istanza sono in pausa fino al {date}. Per continuare subito, aggiungi la tua chiave del modello o chiedi a un amministratore di cambiare il tuo piano di utilizzo.",
+      "instanceCta": "Aggiungi la tua chiave"
+    }
+  },
   "Push": {
     "devicesTitle": "Notifiche push",
     "devicesDesc": "Ricevi un avviso sul telefono o sul computer quando arriva qualcosa nella tua Posta in arrivo. Una voce per dispositivo: disattivane una o rimuovi quella che non usi più.",
@@ -6052,6 +6119,10 @@
         "FEEDBACK_EMAIL_FROM": {
           "label": "Mittente dei feedback",
           "desc": "Il mittente dei codici di verifica della bacheca pubblica dei feedback."
+        },
+        "PRODUCT_EMAIL_FROM": {
+          "label": "Mittente delle email di prodotto",
+          "desc": "Il mittente dell'email dei primi passi, degli avvisi di utilizzo e degli annunci. Lascia vuoto per non inviarne nessuna."
         },
         "GITHUB_APP_ID": {
           "label": "ID dell’app GitHub",

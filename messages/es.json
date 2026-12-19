@@ -2037,6 +2037,73 @@
     "numoLabel": "Mensajes de Numo",
     "numoDesc": "Numo te escribe cuando algo necesita tu atención, desde una conversación o una rutina."
   },
+  "EmailSettings": {
+    "title": "Correo",
+    "onboardingLabel": "Primeros pasos",
+    "onboardingDesc": "Un correo una hora después de registrarte, con un siguiente paso para tu cuenta.",
+    "alertsLabel": "Avisos de uso",
+    "alertsDesc": "Cuando tu cuenta alcanza su límite mensual de uso de IA.",
+    "announcementsLabel": "Anuncios",
+    "announcementsDesc": "Nuevas funciones importantes y betas."
+  },
+  "EmailUnsubscribe": {
+    "metaTitle": "Cancelar suscripción",
+    "confirmTitle": "Cancelar la suscripción a «{list}»",
+    "confirmBody": "{site} dejará de enviarte los correos de «{list}». Los demás correos, como las invitaciones y los enlaces de inicio de sesión, te siguen llegando.",
+    "confirm": "Cancelar suscripción",
+    "doneTitle": "Has cancelado la suscripción",
+    "doneBody": "{site} ya no te enviará correos de «{list}». Puedes volver a activarlos en tus ajustes de correo.",
+    "invalidTitle": "Este enlace no funciona",
+    "invalidBody": "Puede que esté incompleto o caducado. Puedes elegir qué correos recibes en tus ajustes de correo.",
+    "failed": "No se pudo cancelar la suscripción. Vuelve a intentarlo en un momento.",
+    "settings": "Abrir los ajustes de correo"
+  },
+  "ProductEmail": {
+    "footer": {
+      "onboarding": "Recibes este correo una sola vez, después de crear tu cuenta de {site}.",
+      "alerts": "Recibes los avisos de uso de tu cuenta de {site}.",
+      "announcements": "Recibes este correo porque estás suscrito a los anuncios de {site}.",
+      "unsubscribe": "Cancelar suscripción",
+      "settings": "Ajustes de correo"
+    },
+    "onboarding": {
+      "project": {
+        "subject": "Crea tu primer proyecto",
+        "preheader": "Un proyecto reúne las incidencias, los objetivos y las páginas de un producto o un equipo.",
+        "title": "Empieza con un proyecto",
+        "body": "Un proyecto reúne las incidencias, los objetivos y las páginas de un producto o un equipo. Crea uno y añade tus primeras incidencias a mano o impórtalas desde un archivo CSV.",
+        "cta": "Crear un proyecto"
+      },
+      "issue": {
+        "subject": "Añade tu primera incidencia",
+        "preheader": "Apunta una cosa que haya que hacer.",
+        "title": "Tu proyecto espera su primera incidencia",
+        "body": "Apunta una cosa que haya que hacer: un bug, una tarea o una idea. Puedes darle un responsable, una prioridad y una fecha límite cuando los necesites.",
+        "cta": "Crear una incidencia"
+      },
+      "extend": {
+        "subject": "Trabaja en tus incidencias fuera del navegador",
+        "preheader": "Conecta un agente de código o instala las aplicaciones.",
+        "title": "Tus incidencias donde trabajas",
+        "body": "Tus proyectos ya tienen sus primeras incidencias. Dos formas de trabajar en ellas fuera de una pestaña del navegador:",
+        "mcpTitle": "Agentes de código",
+        "mcpBody": "Conecta Claude Code, Cursor u otro cliente MCP, y el agente podrá leer tus incidencias y actualizarlas mientras trabaja.",
+        "mcpLink": "Conectar un agente",
+        "appsTitle": "Aplicaciones de escritorio y móvil",
+        "appsBody": "Usa minddy en la aplicación de escritorio o en la aplicación de iOS, con notificaciones en tus dispositivos.",
+        "appsLink": "Descargar las aplicaciones"
+      }
+    },
+    "usageLimit": {
+      "subject": "Has alcanzado tu límite de uso de IA",
+      "preheader": "Las funciones de IA están en pausa hasta el {date}.",
+      "title": "Has alcanzado tu límite de uso de IA",
+      "managedBody": "Numo, Smart Fill y las demás funciones de IA que usan el uso incluido en tu plan están en pausa hasta el {date}. Para seguir usándolas ahora, cambia de plan o añade tu propia clave de modelo.",
+      "managedCta": "Ver el uso y los planes",
+      "instanceBody": "Numo, Smart Fill y las demás funciones de IA que usan la IA de esta instancia están en pausa hasta el {date}. Para seguir usándolas ahora, añade tu propia clave de modelo o pide a un administrador que cambie tu plan de uso.",
+      "instanceCta": "Añadir tu clave"
+    }
+  },
   "Push": {
     "devicesTitle": "Notificaciones push",
     "devicesDesc": "Recibe una alerta en el teléfono o el ordenador cuando llegue algo a tu bandeja de entrada. Hay una entrada por dispositivo; puedes desactivar cualquiera o eliminar los que ya no uses.",
@@ -6052,6 +6119,10 @@
         "FEEDBACK_EMAIL_FROM": {
           "label": "Remitente de las sugerencias",
           "desc": "El remitente de los códigos de verificación del tablero público de sugerencias."
+        },
+        "PRODUCT_EMAIL_FROM": {
+          "label": "Remitente de los correos de producto",
+          "desc": "El remitente del correo de primeros pasos, los avisos de uso y los anuncios. Déjalo vacío para no enviar ninguno."
         },
         "GITHUB_APP_ID": {
           "label": "ID de la app de GitHub",

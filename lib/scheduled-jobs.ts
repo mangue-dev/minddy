@@ -55,6 +55,9 @@ export const SCHEDULED_JOBS: readonly ScheduledJob[] = [
   // Weekly, Monday: instructions proposed from corrected Smart Fill and
   // Smart Assign values. The request returns before a long run would end.
   { path: "/api/cron/ai-instruction-proposals", schedule: "20 4 * * 1" },
+  // The onboarding email goes an hour after sign-up; four passes an hour
+  // keep it within 15 minutes of that, off the minutes the others share.
+  { path: "/api/cron/product-emails", schedule: "7,22,37,52 * * * *" },
 ];
 
 /** A job's name as people read it: its path without `/api/cron/`. */

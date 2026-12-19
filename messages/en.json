@@ -2037,6 +2037,73 @@
     "numoLabel": "Messages from Numo",
     "numoDesc": "Numo writes to you when something needs your attention, from a conversation or a routine."
   },
+  "EmailSettings": {
+    "title": "Email",
+    "onboardingLabel": "Getting started",
+    "onboardingDesc": "One email an hour after you sign up, with a next step for your account.",
+    "alertsLabel": "Usage alerts",
+    "alertsDesc": "When your account reaches its monthly AI usage limit.",
+    "announcementsLabel": "Announcements",
+    "announcementsDesc": "Major new features and betas."
+  },
+  "EmailUnsubscribe": {
+    "metaTitle": "Unsubscribe",
+    "confirmTitle": "Unsubscribe from “{list}”",
+    "confirmBody": "{site} will stop sending you “{list}” emails. Other emails, such as invitations and sign-in links, still reach you.",
+    "confirm": "Unsubscribe",
+    "doneTitle": "You're unsubscribed",
+    "doneBody": "{site} won't send you “{list}” emails anymore. You can turn them back on in your email settings.",
+    "invalidTitle": "This link doesn't work",
+    "invalidBody": "It may be incomplete or out of date. You can choose which emails you get in your email settings.",
+    "failed": "Couldn't unsubscribe. Try again in a moment.",
+    "settings": "Open email settings"
+  },
+  "ProductEmail": {
+    "footer": {
+      "onboarding": "You get this email once, after creating your {site} account.",
+      "alerts": "You get usage alerts for your {site} account.",
+      "announcements": "You get this email because you're subscribed to {site} announcements.",
+      "unsubscribe": "Unsubscribe",
+      "settings": "Email settings"
+    },
+    "onboarding": {
+      "project": {
+        "subject": "Create your first project",
+        "preheader": "A project holds the issues, objectives and pages of one product or team.",
+        "title": "Start with a project",
+        "body": "A project holds the issues, objectives and pages of one product or team. Create one, then add your first issues by hand or import them from a CSV file.",
+        "cta": "Create a project"
+      },
+      "issue": {
+        "subject": "Add your first issue",
+        "preheader": "Write down one thing that needs doing.",
+        "title": "Your project is ready for its first issue",
+        "body": "Write down one thing that needs doing: a bug, a task or an idea. You can give it an assignee, a priority and a due date when you need them.",
+        "cta": "Create an issue"
+      },
+      "extend": {
+        "subject": "Work on your issues outside the browser",
+        "preheader": "Connect a coding agent, or install the apps.",
+        "title": "Reach your issues from where you work",
+        "body": "Your projects have their first issues. Two ways to work on them outside a browser tab:",
+        "mcpTitle": "Coding agents",
+        "mcpBody": "Connect Claude Code, Cursor or another MCP client, and the agent can read your issues and update them as it works.",
+        "mcpLink": "Connect an agent",
+        "appsTitle": "Desktop and mobile apps",
+        "appsBody": "Use minddy in the desktop app or the iOS app, with notifications on your devices.",
+        "appsLink": "Get the apps"
+      }
+    },
+    "usageLimit": {
+      "subject": "You've reached your AI usage limit",
+      "preheader": "AI features are paused until {date}.",
+      "title": "Your AI usage limit is reached",
+      "managedBody": "Numo, Smart Fill and the other AI features that use your plan's included usage are paused until {date}. To keep them running now, change your plan or add your own model key.",
+      "managedCta": "See usage and plans",
+      "instanceBody": "Numo, Smart Fill and the other AI features that use this instance's AI are paused until {date}. To keep them running now, add your own model key, or ask an administrator to change your usage plan.",
+      "instanceCta": "Add your own key"
+    }
+  },
   "Push": {
     "devicesTitle": "Push notifications",
     "devicesDesc": "Get an alert on your phone or desktop when something lands in your inbox. One entry per device; turn any of them off, or remove one you no longer use.",
@@ -6052,6 +6119,10 @@
         "FEEDBACK_EMAIL_FROM": {
           "label": "Feedback sender",
           "desc": "The sender of the verification codes of the public feedback board."
+        },
+        "PRODUCT_EMAIL_FROM": {
+          "label": "Product email sender",
+          "desc": "The sender of the getting-started email, usage alerts and announcements. Leave it empty to send none."
         },
         "GITHUB_APP_ID": {
           "label": "GitHub App ID",

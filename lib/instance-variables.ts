@@ -71,6 +71,7 @@ export const INSTANCE_VARIABLES: InstanceVariable[] = [
   { key: "RESEND_API_KEY", theme: "email", kind: "secret", applies: "live", sensitive: true },
   { key: "INVITATION_EMAIL_FROM", theme: "email", kind: "text", applies: "live" },
   { key: "FEEDBACK_EMAIL_FROM", theme: "email", kind: "text", applies: "live" },
+  { key: "PRODUCT_EMAIL_FROM", theme: "email", kind: "text", applies: "live" },
   { key: "GITHUB_APP_ID", theme: "forges", kind: "text", applies: "restart", sensitive: true },
   { key: "GITHUB_APP_SLUG", theme: "forges", kind: "text", applies: "restart", sensitive: true },
   { key: "GITHUB_APP_CLIENT_ID", theme: "forges", kind: "text", applies: "live", sensitive: true },

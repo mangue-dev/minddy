@@ -101,21 +101,23 @@ const PUBLIC_ROUTES = new Set([
  * accessible without session. `/share/` = public view links (MIN-26) — the
  * page validates the token itself. `/f/` = public feedback boards (MIN-37).
  * `/og` = the sharing tile (app/og/route.tsx): without it, Slack, `/p/` = wiki pages published for reading (MIN-283) — the route validates its
- * token itself, just like `/share/`.
+ * token itself, just like `/share/`. `/email/` = the unsubscribe page of
+ * product emails (MIN-1217), read where the person may not be signed in; it
+ * validates its token itself.
  */
-const PUBLIC_PREFIXES = ["/auth/", "/_next/", "/.well-known/", "/share/", "/f/", "/p/", "/og", "/md", "/api/runtime-config"];
+const PUBLIC_PREFIXES = ["/auth/", "/_next/", "/.well-known/", "/share/", "/f/", "/p/", "/email/", "/og", "/md", "/api/runtime-config"];
 
 /** Public but not indexed: the URL IS the secret, or there is nothing to index.
  `/p/` is (MIN-283): publishing a page does not make it findable on
  Google, and it is not an option — neither here nor in the dialog. */
-const NOINDEX_PREFIXES = ["/share/", "/f/", "/p/"];
+const NOINDEX_PREFIXES = ["/share/", "/f/", "/p/", "/email/"];
 
 // Anonymous public pages (feedback board /f/, shared views /share/, site
 // marketing and legal pages): we tag the request so that the root layout
 // switch the default theme to "system" instead of "dark" (MIN-60). The header
 // being placed on the server side, the anti-FOUC script of the layout chooses the correct default
 // from the first paint.
-const PUBLIC_SITE_PREFIXES = ["/f/", "/share/", "/p/"];
+const PUBLIC_SITE_PREFIXES = ["/f/", "/share/", "/p/", "/email/"];
 const PUBLIC_THEME_HEADER = "x-minddy-public";
 const LOCALE_HEADER = "x-minddy-locale";
 const ROUTE_HEADER = "x-minddy-route";

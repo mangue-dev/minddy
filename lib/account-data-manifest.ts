@@ -104,6 +104,7 @@ export const ACCOUNT_TABLE_DISPOSITIONS: Readonly<Record<string, AccountTableDis
   user_ai_usage_routes: excluded("routes each AI call type to an account credential; not exported; reason not recorded"),
   account_data_usage: excluded("last measured weight of the rows charged to the account; not exported; reason not recorded"),
   instance_usage_plan_members: excluded("the usage plan an administrator of this instance gave the account; it means nothing on another instance"),
+  product_email_deliveries: excluded("which product emails were sent to the account and when, kept to send each one once and to cap usage alerts; it means nothing on another instance"),
   code_devices: excluded("the account's computers that run code agents, whether they are online now and what their CLIs declare; operational state, not the account's content"),
   code_runner_credentials: excluded("hashes of the machine tokens of the account's runners; an export would only carry secrets' fingerprints"),
   code_runner_pairings: excluded("hashes of single-use pairing codes that expire after 15 minutes"),

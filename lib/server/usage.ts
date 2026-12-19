@@ -20,6 +20,8 @@ import { usesByokForSurface } from "@/lib/server/byok-usage";
 import { isBudgetExhausted, roundUsd } from "@/lib/usage-math";
 import { isManagedAiEnabled, sharedAiSource } from "@/lib/managed-services";
 import { effectiveInstanceUsagePlan } from "@/lib/server/instance-usage-plans";
+import { afterOrNow } from "@/lib/server/after-safe";
+import { notifyUsageLimitReached } from "@/lib/server/product-email/alerts";
 
 /**
  * Usage budget (MIN-72): the amount a user spent in the current window,
@@ -258,6 +260,7 @@ async function ensureManagedBudget(
   }
   const included = usage.billing.plan.includedUsageUsd;
   if (isBudgetExhausted(usage.usedUsd, included)) {
+    if (included > 0) alertUsageLimit(userId, "managed", usage);
     throw new PlanLimitError("usage_budget_exceeded", {
       used: roundUsd(usage.usedUsd),
       included,
@@ -294,6 +297,7 @@ async function ensureInstancePlanBudget(
     return budgetReadFailedOpen("usage plan", err, null);
   }
   if (isBudgetExhausted(usage.usedUsd, plan.monthlyCapUsd)) {
+    if (plan.monthlyCapUsd > 0) alertUsageLimit(userId, "instancePlan", usage);
     throw new PlanLimitError(
       "usage_budget_exceeded",
       { used: roundUsd(usage.usedUsd), included: plan.monthlyCapUsd },
@@ -301,6 +305,16 @@ async function ensureInstancePlanBudget(
     );
   }
   return usage;
+}
+
+/**
+ * Emails the account that its AI usage limit is reached (MIN-1217), once per
+ * usage period, after the response: the refusal never waits on it.
+ */
+function alertUsageLimit(userId: string, source: "managed" | "instancePlan", usage: UserUsage): void {
+  afterOrNow(() => notifyUsageLimitReached({
+    userId, source, periodStart: usage.period.start, periodEnd: usage.period.end,
+  }));
 }
 
 /** Boolean variant for background jobs (cron feedback, smart assign). */

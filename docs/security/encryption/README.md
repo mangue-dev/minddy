@@ -3140,3 +3140,34 @@ only grantee. Their inventory records and the table's schema record come from
 migration; other records were left as they were. The migration is additive
 and compatible with the previous release, which never writes the table: a
 database without the row keeps the plan quotas.
+
+## Product email deliveries (MIN-1217)
+
+Migration `20270109200249` adds `product_email_deliveries`, one row per product
+email an account received: `id` and `user_id` (routing identities, the latter
+cascading with the account), `category` (`onboarding`, `alerts` or
+`announcements`), `kind` and `dedupe_key` (bounded metadata the server writes,
+such as `onboarding:welcome`, `usage_limit:<period start>` or
+`announcement:<id>`) and `sent_at`, all clear. The text of the emails is not
+stored. A unique `(user_id, dedupe_key)` lets the server claim a row before it
+sends, so an email leaves once; the claim is deleted when the send fails. The
+table has row-level security on, no grant to `anon` or `authenticated`, and
+only the server reads and writes it with the service key. It is left out of
+the account export: it means nothing on another instance.
+
+`product_email_onboarding_candidates(timestamptz, timestamptz, integer)` and
+`product_email_announcement_recipients(text, uuid, integer)` read `auth.users`
+for the address, the confirmation state, the `locale` and the
+`email_onboarding` or `email_announcements` choice in the account metadata;
+the first also counts the account's projects and the issues it created, and
+returns one project it can write to. Both are `SECURITY DEFINER` with a fixed
+`search_path` and `service_role` as their only grantee, and return addresses
+only to the server, which sends through the transactional email provider. The
+onboarding function lists `issues` and `projects` among its protected
+relations, but reads only their clear columns (ids, owner, creator, creation
+and deletion times), never a title, name or description. The SQL consumer
+records of the two functions come from `scripts/encryption-schema-audit.sql`
+run on the preview database after the migration, and the table's schema
+record, written from the migration, matches that run; other records were left
+as they were. The migration is additive: the
+previous release neither writes nor reads the table or calls the functions.

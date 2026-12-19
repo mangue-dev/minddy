@@ -55,6 +55,12 @@ import {
   type NotificationPrefs,
 } from "@/lib/notification-prefs";
 import {
+  PRODUCT_EMAIL_CATEGORIES,
+  PRODUCT_EMAIL_CATEGORY_META_KEYS,
+  resolveProductEmailPrefs,
+  type ProductEmailPrefs,
+} from "@/lib/product-email-prefs";
+import {
   ACCOUNT_THEME_META_KEY,
   isAccountTheme,
   resolveAccountTheme,
@@ -163,6 +169,8 @@ export interface AccountSettings {
   analytics_consent: "accepted" | "declined" | null;
   /** Inbox (MIN-82) — one toggle per trigger family. */
   notifications: NotificationPrefs;
+  /** Product email (MIN-1217) — one switch per list. */
+  emails: ProductEmailPrefs;
   /**
    * Projects the user hid from their sidebar and lists (MIN-692). Only read
    * when the caller passes the request's RLS client; otherwise absent.
@@ -224,6 +232,7 @@ function toSettings(
     cycles: resolveCyclePrefs(meta),
     analytics_consent: resolveAnalyticsConsent(meta),
     notifications: resolveNotificationPrefs(meta),
+    emails: resolveProductEmailPrefs(meta),
   };
 }
 
@@ -330,6 +339,7 @@ export const CHANGEABLE_ACCOUNT_SETTINGS: readonly string[] = [
   // change” — even though the block that wrote it had just placed it.
   ANALYTICS_CONSENT_META_KEY,
   ...NOTIFICATION_CATEGORIES.map((c) => NOTIFICATION_CATEGORY_META_KEYS[c]),
+  ...PRODUCT_EMAIL_CATEGORIES.map((c) => PRODUCT_EMAIL_CATEGORY_META_KEYS[c]),
   CYCLES_ENABLED_META_KEY,
   CYCLE_DURATION_WEEKS_META_KEY,
   CYCLE_START_DOW_META_KEY,
@@ -512,6 +522,12 @@ export async function updateAccountSettings({
     input, next, NOTIFICATION_CATEGORIES.map((category) => NOTIFICATION_CATEGORY_META_KEYS[category]),
   );
   if (notificationError) return { ok: false, error: notificationError };
+
+  // Product email (MIN-1217) — one switch per list, input keys = meta keys.
+  const emailError = copySwitches(
+    input, next, PRODUCT_EMAIL_CATEGORIES.map((category) => PRODUCT_EMAIL_CATEGORY_META_KEYS[category]),
+  );
+  if (emailError) return { ok: false, error: emailError };
 
   // Cycles (MIN-32) — same flat input keys as the meta keys.
   const cycleError = copySwitches(input, next, [

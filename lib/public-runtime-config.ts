@@ -45,6 +45,11 @@ export interface PublicRuntimeConfig {
    * (MIN-1163). Absent from an older instance: Auth decides.
    */
   signupsClosed?: boolean;
+  /**
+   * Whether the instance sends product email (MIN-1217): the onboarding email,
+   * usage alerts and announcements. Absent from an older instance: it does not.
+   */
+  productEmailEnabled?: boolean;
   /** `roles`: the model roles the instance AI runs (MIN-1182), on `instanceAi` only. */
   capabilities: Record<string, { state: string; configured: boolean; roles?: readonly AiModelRole[] }>;
 }

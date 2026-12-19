@@ -12,6 +12,7 @@ vi.mock("@/lib/supabase-service", () => ({
 const { CHANGEABLE_ACCOUNT_SETTINGS, getAccountSettings } = await import("./account-settings");
 const { IMPORTABLE_ACCOUNT_SETTINGS, SKIPPED_ACCOUNT_SETTINGS } = await import("./account-importable-settings");
 const { NOTIFICATION_CATEGORIES, NOTIFICATION_CATEGORY_META_KEYS } = await import("@/lib/notification-prefs");
+const { PRODUCT_EMAIL_CATEGORIES, PRODUCT_EMAIL_CATEGORY_META_KEYS } = await import("@/lib/product-email-prefs");
 
 const importable = new Set(IMPORTABLE_ACCOUNT_SETTINGS.map((setting) => setting.key));
 
@@ -44,9 +45,11 @@ describe("settings the account import restores (MIN-1124)", () => {
         "cycle_upcoming_count", "cycle_auto_capture_started", "cycle_auto_capture_completed",
       ],
       notifications: NOTIFICATION_CATEGORIES.map((category) => NOTIFICATION_CATEGORY_META_KEYS[category]),
+      emails: PRODUCT_EMAIL_CATEGORIES.map((category) => PRODUCT_EMAIL_CATEGORY_META_KEYS[category]),
     };
     expect(Object.keys(settings.cycles as object)).toHaveLength(groups.cycles.length);
     expect(Object.keys(settings.notifications as object)).toHaveLength(groups.notifications.length);
+    expect(Object.keys(settings.emails as object)).toHaveLength(groups.emails.length);
 
     const unaccounted: string[] = [];
     for (const key of Object.keys(settings)) {
