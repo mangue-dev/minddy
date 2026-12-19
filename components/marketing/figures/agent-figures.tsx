@@ -18,10 +18,9 @@ import { McpAgentLogo } from "@/components/mcp-agent-logo";
 import { ProjectOrb } from "@/components/project-orb";
 import { PullRequestPreviewFace } from "@/components/pull-requests/pr-preview-face";
 import { CodeMachineGlyph } from "@/components/code-agent/code-machine";
-import { RunningAgentPill } from "@/components/code-agent/running-agent-pill";
+import { UserAvatar } from "@/components/user-avatar";
 import { Button } from "@/components/ui/button";
 import type { CodeMachineIcon } from "@/lib/code-agent/remote";
-import type { RunningCodeAgent } from "@/lib/code-agent/running-agents";
 import { displayName } from "@/lib/display-name";
 import { CARD_FADE, CARD_FADE_BOTTOM } from "../card-fade";
 import {
@@ -332,6 +331,27 @@ export function PhoneApproval() {
   );
 }
 
+/**
+ * The agent's pill on a board card, drawn as `RunningAgentPill` draws Tom's
+ * Claude Code at work for another viewer: his portrait, the CLI's logo cut
+ * into it, the turn's label shimmering. The real pill reads the session for
+ * its viewer, which would bring the app's sign-in code into the landing.
+ */
+function FigureAgentPill() {
+  const tCode = useTranslations("CodeAgent");
+  return (
+    <span className="flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-control pr-2.5 pl-[3px]">
+      <span className="flex items-center">
+        <UserAvatar seed={FIGURE_MEMBERS.tom.avatar_seed} alt="" className="size-[18px]" />
+        <span className="-ml-1 flex size-[18px] shrink-0 items-center justify-center rounded-full bg-background text-foreground ring-2 ring-control">
+          <McpAgentLogo agent="claude-desktop" size={12} />
+        </span>
+      </span>
+      <span className="text-shimmer text-[0.6875rem] leading-none font-medium whitespace-nowrap">{tCode("turnWork")}</span>
+    </span>
+  );
+}
+
 /** The agent's pill on a board card (MIN-1216): Tom's Claude Code, implementing the issue. */
 export function AgentOnCard() {
   const t = useTranslations("Landing");
@@ -349,20 +369,6 @@ export function AgentOnCard() {
       }),
     [t],
   );
-  const agents = useMemo<RunningCodeAgent[]>(() => [{
-    sessionId: "figure-session",
-    issueIds: [issue.id],
-    status: "running",
-    cli: "claude",
-    model: null,
-    effort: null,
-    turnKind: "work",
-    owner: {
-      id: FIGURE_MEMBERS.tom.user_id,
-      name: displayName(FIGURE_MEMBERS.tom),
-      avatarSeed: FIGURE_MEMBERS.tom.avatar_seed,
-    },
-  }], [issue.id]);
   return (
     // Faded at the bottom only: the pill sits at the card's top right.
     <div aria-hidden className={cn("relative h-full w-full select-none", CARD_FADE_BOTTOM)}>
@@ -373,7 +379,7 @@ export function AgentOnCard() {
           projectKey={FIGURE_PROJECT_KEY}
           memberMap={memberMap}
           categoryMap={categoryMap}
-          slots={{ agents: <RunningAgentPill agents={agents} /> }}
+          slots={{ agents: <FigureAgentPill /> }}
         />
       </div>
     </div>
