@@ -17,6 +17,7 @@ import { isProjectSwitchShortcut } from "@/lib/keyboard/project-switch-shortcut"
 import { projectOrbSeed } from "@/lib/project-orb-colors";
 import type { Project } from "@/lib/types";
 import { isVisibleOverlay } from "@/lib/visible-overlays";
+import { HelpHint } from "@/components/settings/help-hint";
 import { cn } from "@/lib/utils";
 import { CodeFolderBrowser, useHereRepoFolderChooser } from "./code-folder-browser";
 import { CodeMachineGlyph, CodeMachineStatusDot, useCodeMachineName } from "./code-machine";
@@ -125,7 +126,10 @@ export function CodePlacePicker({
           className="w-[min(22rem,calc(100vw-2rem))] rounded-xl p-3"
         >
           <div className="flex flex-col gap-1">
-            <CodePickerRow label={t("placeComputer")}>
+            <CodePickerRow label={t("placeComputer")} hint={chosen?.owner && !local ? (
+              // What working on a teammate's computer means, said once here rather than in the conversation (MIN-1215).
+              <HelpHint label={t("sharedInfoLabel")}>{t("sharedInfo", { owner: chosen.owner.name })}</HelpHint>
+            ) : null}>
               <Select
                 value={chosenId ?? undefined}
                 disabled={!onMachineChange}

@@ -3946,6 +3946,8 @@
     "shareFailed": "No se pudo guardar el uso compartido.",
     "sharedWith": "{count, plural, one {Compartido con # proyecto} other {Compartido con # proyectos}}",
     "folderShared": "Elegida por {owner}",
+    "sharedInfoLabel": "Sobre este ordenador compartido",
+    "sharedInfo": "{owner} compartió este ordenador con el proyecto. El agente trabaja allí solo en este proyecto, con tu acceso a minddy y sin los servidores MCP del ordenador. OpenCode no está disponible para ti en él.",
     "wizardShareTitle": "Compartir con tu equipo",
     "wizardShareDesc": "Opcional. Elige los proyectos cuyos miembros pueden usar este ordenador.",
     "wizardDone": "Listo"

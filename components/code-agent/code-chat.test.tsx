@@ -212,6 +212,17 @@ describe("CodeChat", () => {
     expect(dialog()?.getAttribute("aria-label")).toBe("shots/b.png");
   });
 
+  it("says nothing about minddy's reach in a conversation on a teammate's shared computer (MIN-1215)", async () => {
+    const unreachable = events({ type: "error", message: "Claude Code could not connect to minddy.", code: "mcp_unavailable" },
+      { type: "user_message", text: "Go" });
+    h.controller = controller(unreachable, { session: { ...SESSION, deviceUserId: "teammate" } });
+    await render();
+    expect(text()).not.toContain("minddy");
+    h.controller = controller(unreachable);
+    await render();
+    expect(text()).toContain("minddy");
+  });
+
   it("offers no button to open a pull request: the agent opens it and minddy follows it", async () => {
     h.controller = controller(changedFiles);
     await render();

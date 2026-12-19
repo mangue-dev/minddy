@@ -499,6 +499,8 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
         break;
       }
       case "error": {
+        // Saved by runners before MIN-1215 shipped: a teammate's conversation now reaches minddy.
+        if (event.code === "mcp_withheld") break;
         push(event, `error:${event.seq}`, {
           role: "assistant",
           content: event.message,

@@ -3946,6 +3946,8 @@
     "shareFailed": "Sharing could not be saved.",
     "sharedWith": "{count, plural, one {Shared with # project} other {Shared with # projects}}",
     "folderShared": "Chosen by {owner}",
+    "sharedInfoLabel": "About this shared computer",
+    "sharedInfo": "{owner} shared this computer with the project. The agent works in this project only, with your minddy access and none of the computer's own MCP servers. OpenCode isn't available to you on it.",
     "wizardShareTitle": "Share with your team",
     "wizardShareDesc": "Optional. Choose the projects whose members can use this computer.",
     "wizardDone": "Done"

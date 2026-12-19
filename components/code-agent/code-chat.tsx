@@ -367,6 +367,8 @@ export function CodeChat({
     if (askUserReplies.hiddenBubbleIds.has(message.id)) return null;
     if (message.role === "assistant" && isCodeError(message) && message.content) {
       const code = message.metadata?.codeErrorCode;
+      // On a teammate's shared computer, minddy's reach is explained in its ⓘ, never in the conversation (MIN-1215).
+      if (code === "mcp_unavailable" && session.deviceUserId !== session.owner.id) return null;
       const text = code === "resume_failed" ? t("errorResumeFailed", { cli: cliName })
         : code === "mcp_unavailable" ? t("errorMcpUnavailable", { cli: cliName })
         : message.content;

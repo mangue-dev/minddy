@@ -3946,6 +3946,8 @@
     "shareFailed": "Le partage n’a pas pu être enregistré.",
     "sharedWith": "{count, plural, one {Partagé avec # projet} other {Partagé avec # projets}}",
     "folderShared": "Choisi par {owner}",
+    "sharedInfoLabel": "À propos de cet ordinateur partagé",
+    "sharedInfo": "{owner} a partagé cet ordinateur avec le projet. L’agent y travaille dans ce projet seulement, avec votre accès à minddy et sans les serveurs MCP de l’ordinateur. OpenCode n’y est pas disponible pour vous.",
     "wizardShareTitle": "Partager avec votre équipe",
     "wizardShareDesc": "Facultatif. Choisissez les projets dont les membres peuvent utiliser cet ordinateur.",
     "wizardDone": "Terminer"

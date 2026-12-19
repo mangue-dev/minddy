@@ -3946,6 +3946,8 @@
     "shareFailed": "Die Freigabe konnte nicht gespeichert werden.",
     "sharedWith": "{count, plural, one {Mit # Projekt geteilt} other {Mit # Projekten geteilt}}",
     "folderShared": "Von {owner} gewählt",
+    "sharedInfoLabel": "Über diesen geteilten Computer",
+    "sharedInfo": "{owner} hat diesen Computer mit dem Projekt geteilt. Der Agent arbeitet dort nur in diesem Projekt, mit deinem Zugriff auf minddy und ohne die MCP-Server des Computers. OpenCode steht dir dort nicht zur Verfügung.",
     "wizardShareTitle": "Mit deinem Team teilen",
     "wizardShareDesc": "Optional. Wähle die Projekte, deren Mitglieder diesen Computer nutzen können.",
     "wizardDone": "Fertig"
