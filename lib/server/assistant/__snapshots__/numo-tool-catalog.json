@@ -533,7 +533,7 @@
     "type": "function",
     "function": {
       "name": "embed_image",
-      "description": "Get an image ready to show INSIDE a text you write: a comment, an issue or objective description, a plan, a page. Send exactly one source: attachment_id, an image of this conversation (from list_conversation_attachments), or resource_id, an image file attached to an issue, an objective or a comment (from get_issue or get_objective). The image is copied into the project and the result gives its markdown, '![alt](src)': put that line in the body you write next. An image already shown in a text (listed under images by a read) needs no call: reuse its src exactly. This does not attach a file; add_resource does. Never write an image src you did not get from a read or from this tool.",
+      "description": "Get an image ready to show INSIDE a text you write: a comment, an issue or objective description, a plan, a page. Send exactly one source: attachment_id, an image of this conversation (from list_conversation_attachments), or resource_id, an image file attached to an issue, an objective or a comment (from get_issue or get_objective). The image is copied into the project and the result gives its markdown, '![alt](src)': put that line in the body you write next. An image already shown in a text (listed under images by a read) needs no call: reuse its src exactly. Its src can also be a page's icon (create_page, update_page). This does not attach a file; add_resource does. Never write an image src you did not get from a read or from this tool.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1369,7 +1369,7 @@
           },
           "icon": {
             "type": "string",
-            "description": "The icon next to the title: an emoji, a drawing 'hugeicons:<Name>' (e.g. 'hugeicons:BookOpen01', 'hugeicons:Rocket01', 'hugeicons:Bug01'; an unknown name is refused with the list), or a site's https address, whose favicon becomes the icon. Omit for the default icon."
+            "description": "The icon next to the title: an emoji, a drawing 'hugeicons:<Name>' (e.g. 'hugeicons:BookOpen01', 'hugeicons:Rocket01', 'hugeicons:Bug01'; an unknown name is refused with the list), a site's https address, whose favicon becomes the icon, or the src of an image of this project (from embed_image, or read from a text), copied into a file of the page. Omit for the default icon."
           },
           "parent_page_id": {
             "type": "string",
@@ -2045,7 +2045,7 @@
               "string",
               "null"
             ],
-            "description": "New icon: an emoji, a drawing 'hugeicons:<Name>' (e.g. 'hugeicons:BookOpen01', 'hugeicons:Rocket01', 'hugeicons:Bug01'; an unknown name is refused with the list), a site's https address whose favicon becomes the icon, or an image value read from get_page; null clears it."
+            "description": "New icon: an emoji, a drawing 'hugeicons:<Name>' (e.g. 'hugeicons:BookOpen01', 'hugeicons:Rocket01', 'hugeicons:Bug01'; an unknown name is refused with the list), a site's https address whose favicon becomes the icon, an image value read from get_page, or the src of an image of the page's project (from embed_image, or read from a text), copied into a file of the page; null clears it."
           },
           "parent_page_id": {
             "type": [

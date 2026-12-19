@@ -148,7 +148,7 @@
           }
         },
         "icon": {
-          "description": "The icon next to the title: an emoji (e.g. '📘'), a drawing 'hugeicons:<Name>' (e.g. 'hugeicons:BookOpen01', 'hugeicons:Rocket01', 'hugeicons:Bug01'; an unknown name is refused with the list), or a site's https address, whose favicon becomes the icon. Omit for the default icon.",
+          "description": "The icon next to the title: an emoji (e.g. '📘'), a drawing 'hugeicons:<Name>' (e.g. 'hugeicons:BookOpen01', 'hugeicons:Rocket01', 'hugeicons:Bug01'; an unknown name is refused with the list), a site's https address, whose favicon becomes the icon, or the src of an image of this project (from minddy_upload_image, or read from a text), copied into a file of the page. Omit for the default icon.",
           "type": "string"
         },
         "parent_page_id": {
@@ -741,7 +741,7 @@
           "type": "string"
         },
         "icon": {
-          "description": "New icon: an emoji, a drawing 'hugeicons:<Name>' (e.g. 'hugeicons:BookOpen01', 'hugeicons:Rocket01', 'hugeicons:Bug01'; an unknown name is refused with the list), a site's https address whose favicon becomes the icon, or an image value read from minddy_get_page; null clears it. Omit to leave it as it is.",
+          "description": "New icon: an emoji, a drawing 'hugeicons:<Name>' (e.g. 'hugeicons:BookOpen01', 'hugeicons:Rocket01', 'hugeicons:Bug01'; an unknown name is refused with the list), a site's https address whose favicon becomes the icon, an image value read from minddy_get_page, or the src of an image of the page's project (from minddy_upload_image, or read from a text), copied into a file of the page; null clears it. Omit to leave it as it is.",
           "type": [
             "string",
             "null"
@@ -2569,7 +2569,7 @@
   {
     "name": "minddy_upload_image",
     "title": "Upload image or video",
-    "description": "Store an image or a video to show it INSIDE a text you write (a comment, a description, a plan, a page), and get its Markdown. The result's `markdown` goes on its own line in the body you then write with minddy_add_comment, minddy_create_issue, minddy_append_to_page and the other writing tools: '![alt](src)' for an image, '[name](src \"video\")' for a video, which plays in place. Accepted: PNG, JPEG, GIF, WebP or AVIF images (10 MB max) and MP4, WebM or QuickTime (MOV) videos (20 MB max), recognized from the bytes. Give ONE source. For a file on your disk, do NOT retype its bytes: call once with request_upload_url=true, PUT the file to the returned url with curl as the result shows, then call again with its upload_id. content_base64 suits only a small file you already hold as text, and resource_id copies a file resource of this project (from minddy_get_issue or minddy_list_objectives). Pass sha256 (the file's hex digest, e.g. from `shasum -a 256`) and a file that arrived damaged is refused, nothing stored; the result always returns the stored sha256. A file already shown in a text needs no upload: reuse its src as read. This does not attach a resource; minddy_add_resource does that, for a file of any kind. A file left out of every text is removed after a few days.",
+    "description": "Store an image or a video to show it INSIDE a text you write (a comment, a description, a plan, a page), and get its Markdown. The result's `markdown` goes on its own line in the body you then write with minddy_add_comment, minddy_create_issue, minddy_append_to_page and the other writing tools: '![alt](src)' for an image, '[name](src \"video\")' for a video, which plays in place. Accepted: PNG, JPEG, GIF, WebP or AVIF images (10 MB max) and MP4, WebM or QuickTime (MOV) videos (20 MB max), recognized from the bytes. Give ONE source. For a file on your disk, do NOT retype its bytes: call once with request_upload_url=true, PUT the file to the returned url with curl as the result shows, then call again with its upload_id. content_base64 suits only a small file you already hold as text, and resource_id copies a file resource of this project (from minddy_get_issue or minddy_list_objectives). Pass sha256 (the file's hex digest, e.g. from `shasum -a 256`) and a file that arrived damaged is refused, nothing stored; the result always returns the stored sha256. A file already shown in a text needs no upload: reuse its src as read. This does not attach a resource; minddy_add_resource does that, for a file of any kind. An image's src can also be a page's icon (minddy_create_page, minddy_update_page). A file left out of every text is removed after a few days.",
     "inputSchema": {
       "type": "object",
       "$schema": "https://json-schema.org/draft/2020-12/schema",

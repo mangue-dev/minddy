@@ -45,7 +45,10 @@ const UPDATED_BY: DatabaseProperty = { id: "", name: "", type: "updated_by" };
 import type { Page, PageWriteKind } from "@/lib/pages";
 import { HUGEICONS_PAGE_ICON_PREFIX } from "@/lib/page-icon";
 import { PAGE_ICON_CATEGORIES, isPageIconName } from "@/lib/page-icon-catalog";
-import { pageIconFromSite } from "@/lib/server/page-icon-upload";
+import { pageIconFromSite, pageIconFromWebp } from "@/lib/server/page-icon-upload";
+import { locateDocumentImage, readDocumentImage, resolveDocumentImage } from "@/lib/server/document-images";
+import { compressIconFile } from "@/lib/server/project-icon";
+import { pageFileUrl } from "@/lib/page-files";
 
 /**
  * THE GESTURES of an agent on the pages (MIN-273), only once.
@@ -711,20 +714,30 @@ async function readBody(
 
 /**
  * What an agent passes as a page icon (MIN-1153): an emoji, a drawing
- * `hugeicons:<Name>` of the catalog, an image read from a page, or a site's
+ * `hugeicons:<Name>` of the catalog, an image stored in minddy, or a site's
  * address, whose favicon becomes the icon once the page exists. An unknown
  * drawing is refused with the catalog's names, rather than stored as nothing.
+ *
+ * An image is the `src` of a picture minddy stores: one `minddy_upload_image`
+ * or Numo's `embed_image` returned, or one read from a text or a page. A file
+ * of a page of the same project is cited as it is; any other image is copied
+ * into a file of the page, as a file sent from the picker is, so the icon
+ * stays when the text that held the image changes.
  */
 type AgentIcon =
-  | { ok: true; icon: string | null | undefined; siteUrl: string | null }
+  | { ok: true; icon: string | null | undefined; siteUrl: string | null; imageSrc: string | null }
   | { ok: false; code: PageToolCode; message: string };
 
 const SITE_ICON = /^https?:\/\//i;
 
 function readAgentIcon(icon: string | null | undefined): AgentIcon {
-  if (icon === undefined || icon === null) return { ok: true, icon, siteUrl: null };
+  if (icon === undefined || icon === null) return { ok: true, icon, siteUrl: null, imageSrc: null };
   const value = icon.trim();
-  if (SITE_ICON.test(value)) return { ok: true, icon: undefined, siteUrl: value };
+  if (value.startsWith("/") || SITE_ICON.test(value)) {
+    const located = locateDocumentImage(value);
+    if (located && located.kind !== "external") return { ok: true, icon: undefined, siteUrl: null, imageSrc: value };
+    if (SITE_ICON.test(value)) return { ok: true, icon: undefined, siteUrl: value, imageSrc: null };
+  }
   if (value.startsWith(HUGEICONS_PAGE_ICON_PREFIX)) {
     const name = value.slice(HUGEICONS_PAGE_ICON_PREFIX.length);
     // The Hugeicons export name ends with "Icon"; the catalog's does not.
@@ -737,30 +750,83 @@ function readAgentIcon(icon: string | null | undefined): AgentIcon {
           PAGE_ICON_CATEGORIES.map((category) => `${category.id}: ${category.names.join(", ")}`).join("; ") + ".",
       };
     }
-    return { ok: true, icon: `${HUGEICONS_PAGE_ICON_PREFIX}${bare}`, siteUrl: null };
+    return { ok: true, icon: `${HUGEICONS_PAGE_ICON_PREFIX}${bare}`, siteUrl: null, imageSrc: null };
   }
-  return { ok: true, icon, siteUrl: null };
+  return { ok: true, icon, siteUrl: null, imageSrc: null };
 }
 
 /**
- * Sets a page's icon to a site's favicon, stored as a file of the page. The
- * page is already written: a site without a favicon only leaves a note.
+ * An image icon, read before anything is written so that a wrong `src` is
+ * refused rather than leaving a page without the icon it was given. A file of
+ * a page of `projectId` is the icon as it is; any other image must belong to
+ * `projectId` (or be the actor's own chat upload) and is reduced to a WebP
+ * square, stored once the page exists.
  */
-async function setSiteIcon({ page, projectId, actorId, siteUrl, mcpKeyId }: {
+type ImageIcon =
+  | { ok: true; icon: string; webp?: undefined }
+  | { ok: true; icon?: undefined; webp: Buffer }
+  | { ok: false; code: PageToolCode; message: string };
+
+async function readImageIcon(src: string, projectId: string, actorId: string): Promise<ImageIcon> {
+  const located = locateDocumentImage(src);
+  if (located?.kind === "page-file" && located.projectId.toLowerCase() === projectId.toLowerCase()) {
+    return { ok: true, icon: pageFileUrl(located.projectId, located.fileId) };
+  }
+  const service = getServiceClient();
+  const resolved = await resolveDocumentImage(service, src, { userId: actorId, projectId });
+  if (!resolved.ok || resolved.image.kind !== "stored") {
+    return {
+      ok: false,
+      code: "invalid_params",
+      message: resolved.ok || resolved.reason === "unknown"
+        ? "This icon is not an image address minddy recognizes."
+        : "No image of this page's project at this address. Upload the file to that project " +
+          "first and pass the src the upload returns.",
+    };
+  }
+  const read = await readDocumentImage(service, resolved.image);
+  const webp = read?.mimeType.startsWith("image/") ? await compressIconFile(read.data).catch(() => null) : null;
+  if (!webp) {
+    return {
+      ok: false,
+      code: "invalid_params",
+      message: "This file cannot be an icon: send a PNG, JPEG, GIF, WebP or AVIF image.",
+    };
+  }
+  return { ok: true, webp };
+}
+
+/** The icon a page gets once it exists: a site's favicon, or a reduced image. */
+type FileIcon = { kind: "site"; siteUrl: string } | { kind: "image"; webp: Buffer };
+
+/**
+ * Sets a page's icon to a file of the page: a site's favicon or an image an
+ * agent sent. The page is already written: a site without a favicon, or a
+ * file that could not be stored, only leaves a note.
+ */
+async function setFileIcon({ page, projectId, actorId, source, mcpKeyId }: {
   page: Page;
   projectId: string;
   actorId: string;
-  siteUrl: string;
+  source: FileIcon;
   mcpKeyId?: string | null;
 }): Promise<{ page: Page; note?: string }> {
   try {
-    const icon = await pageIconFromSite(getServiceClient(), { projectId, pageId: page.id, createdBy: actorId }, siteUrl);
+    const target = { projectId, pageId: page.id, createdBy: actorId };
+    const icon = source.kind === "site"
+      ? await pageIconFromSite(getServiceClient(), target, source.siteUrl)
+      : await pageIconFromWebp(getServiceClient(), target, source.webp);
     const updated = await updatePage({ pageId: page.id, actorId, kind: "agent", mcpKeyId, input: { icon } });
     if (updated.ok) return { page: updated.page };
   } catch (error) {
-    console.error("[page-tools] site icon failed:", (error as Error).message);
+    console.error("[page-tools] file icon failed:", (error as Error).message);
   }
-  return { page, note: `No icon could be read from ${siteUrl}; the page keeps its icon.` };
+  return {
+    page,
+    note: source.kind === "site"
+      ? `No icon could be read from ${source.siteUrl}; the page keeps its icon.`
+      : "The image could not be stored as the icon; the page keeps its icon.",
+  };
 }
 
 export async function createPageForAgent({
@@ -790,6 +856,8 @@ export async function createPageForAgent({
 }): Promise<PageToolResult<PageWritten>> {
   const agentIcon = readAgentIcon(icon);
   if (!agentIcon.ok) return agentIcon;
+  const image = agentIcon.imageSrc ? await readImageIcon(agentIcon.imageSrc, projectId, actorId) : null;
+  if (image && !image.ok) return image;
   const input: Record<string, unknown> = {
     parent_id: parentPageId ?? null,
   };
@@ -807,6 +875,7 @@ export async function createPageForAgent({
   }
   if (title?.trim()) input.title = title;
   if (agentIcon.icon !== undefined) input.icon = agentIcon.icon;
+  if (image?.icon) input.icon = image.icon;
   if (input.title === undefined) input.title = "";
 
   const result = await createPage({
@@ -817,8 +886,10 @@ export async function createPageForAgent({
     input,
   });
   if (!result.ok) return refuse(result.errorKey);
-  const shown = agentIcon.siteUrl
-    ? await setSiteIcon({ page: result.page, projectId, actorId, siteUrl: agentIcon.siteUrl, mcpKeyId })
+  const fileIcon: FileIcon | null = agentIcon.siteUrl ? { kind: "site", siteUrl: agentIcon.siteUrl }
+    : image?.webp ? { kind: "image", webp: image.webp } : null;
+  const shown = fileIcon
+    ? await setFileIcon({ page: result.page, projectId, actorId, source: fileIcon, mcpKeyId })
     : { page: result.page };
   return {
     ok: true,
@@ -874,11 +945,17 @@ export async function updatePageForAgent({
 
   // Project guard cannot live in core (it works by id of
   // page): we reread the page to place it, and this reading also serves as a 404
-  // frank before writing.
-  if (projectId) {
+  // frank before writing. An image icon is read in the page's project, so it
+  // needs that read too.
+  let image: ImageIcon | null = null;
+  if (projectId || agentIcon.imageSrc) {
     const current = await getPage(pageId, actorId);
     if (!current.ok) return refuse(current.errorKey);
-    if (current.page.project_id !== projectId) return refuse("pageNotFound");
+    if (projectId && current.page.project_id !== projectId) return refuse("pageNotFound");
+    if (agentIcon.imageSrc) {
+      image = await readImageIcon(agentIcon.imageSrc, current.page.project_id, actorId);
+      if (!image.ok) return image;
+    }
   }
 
   const input: Record<string, unknown> = {};
@@ -902,10 +979,13 @@ export async function updatePageForAgent({
   }
   if (title?.trim()) input.title = title;
   if (agentIcon.icon !== undefined) input.icon = agentIcon.icon;
+  if (image?.ok && image.icon) input.icon = image.icon;
   if (parentPageId !== undefined) input.parent_id = parentPageId;
 
-  // Only a site icon: the favicon is the whole write.
-  const result = Object.keys(input).length === 0 && agentIcon.siteUrl
+  const fileIcon: FileIcon | null = agentIcon.siteUrl ? { kind: "site", siteUrl: agentIcon.siteUrl }
+    : image?.ok && image.webp ? { kind: "image", webp: image.webp } : null;
+  // Only a file icon: storing the file is the whole write.
+  const result = Object.keys(input).length === 0 && fileIcon
     ? await getPage(pageId, actorId)
     : await updatePage({
       pageId,
@@ -915,13 +995,13 @@ export async function updatePageForAgent({
       input,
     });
   if (!result.ok) return refuse(result.errorKey);
-  // A reader stores no favicon file: the write that would cite it is refused.
-  if (agentIcon.siteUrl && !(await getProjectAccess(actorId, result.page.project_id))?.canWrite) {
+  // A reader stores no icon file: the write that would cite it is refused.
+  if (fileIcon && !(await getProjectAccess(actorId, result.page.project_id))?.canWrite) {
     return refuse("readOnlyProject");
   }
-  const shown = agentIcon.siteUrl
-    ? await setSiteIcon({
-      page: result.page, projectId: result.page.project_id, actorId, siteUrl: agentIcon.siteUrl, mcpKeyId,
+  const shown = fileIcon
+    ? await setFileIcon({
+      page: result.page, projectId: result.page.project_id, actorId, source: fileIcon, mcpKeyId,
     })
     : { page: result.page };
   return {

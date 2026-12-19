@@ -106,7 +106,7 @@ export const PAGES_NUMO_TOOLS = [
             icon: {
               type: "string",
               description:
-                "The icon next to the title: an emoji, a drawing 'hugeicons:<Name>' (e.g. 'hugeicons:BookOpen01', 'hugeicons:Rocket01', 'hugeicons:Bug01'; an unknown name is refused with the list), or a site's https address, whose favicon becomes the icon. Omit for the default icon.",
+                "The icon next to the title: an emoji, a drawing 'hugeicons:<Name>' (e.g. 'hugeicons:BookOpen01', 'hugeicons:Rocket01', 'hugeicons:Bug01'; an unknown name is refused with the list), a site's https address, whose favicon becomes the icon, or the src of an image of this project (from embed_image, or read from a text), copied into a file of the page. Omit for the default icon.",
             },
             parent_page_id: {
               type: "string",
@@ -161,7 +161,7 @@ export const PAGES_NUMO_TOOLS = [
             icon: {
               type: ["string", "null"],
               description:
-                "New icon: an emoji, a drawing 'hugeicons:<Name>' (e.g. 'hugeicons:BookOpen01', 'hugeicons:Rocket01', 'hugeicons:Bug01'; an unknown name is refused with the list), a site's https address whose favicon becomes the icon, or an image value read from get_page; null clears it.",
+                "New icon: an emoji, a drawing 'hugeicons:<Name>' (e.g. 'hugeicons:BookOpen01', 'hugeicons:Rocket01', 'hugeicons:Bug01'; an unknown name is refused with the list), a site's https address whose favicon becomes the icon, an image value read from get_page, or the src of an image of the page's project (from embed_image, or read from a text), copied into a file of the page; null clears it.",
             },
             parent_page_id: {
               type: ["string", "null"],

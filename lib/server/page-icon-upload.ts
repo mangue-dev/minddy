@@ -22,7 +22,12 @@ interface PageIconTarget {
 /** A file the user sent, reduced to a WebP square as a project icon is. */
 export async function pageIconFromFile(service: SupabaseClient, target: PageIconTarget,
   bytes: Buffer): Promise<string> {
-  const webp = await compressIconFile(bytes);
+  return pageIconFromWebp(service, target, await compressIconFile(bytes));
+}
+
+/** An icon already reduced by `compressIconFile`, stored as a file of the page. */
+export async function pageIconFromWebp(service: SupabaseClient, target: PageIconTarget,
+  webp: Buffer): Promise<string> {
   const row = await createPageFile(service, {
     ...target, fileName: "icon.webp", mimeType: "image/webp", data: webp,
   });

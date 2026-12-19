@@ -87,7 +87,7 @@ export const ISSUE_COMMENTS_NUMO_TOOLS = [
       function: {
         name: "embed_image",
         description:
-          "Get an image ready to show INSIDE a text you write: a comment, an issue or objective description, a plan, a page. Send exactly one source: attachment_id, an image of this conversation (from list_conversation_attachments), or resource_id, an image file attached to an issue, an objective or a comment (from get_issue or get_objective). The image is copied into the project and the result gives its markdown, '![alt](src)': put that line in the body you write next. An image already shown in a text (listed under images by a read) needs no call: reuse its src exactly. This does not attach a file; add_resource does. Never write an image src you did not get from a read or from this tool.",
+          "Get an image ready to show INSIDE a text you write: a comment, an issue or objective description, a plan, a page. Send exactly one source: attachment_id, an image of this conversation (from list_conversation_attachments), or resource_id, an image file attached to an issue, an objective or a comment (from get_issue or get_objective). The image is copied into the project and the result gives its markdown, '![alt](src)': put that line in the body you write next. An image already shown in a text (listed under images by a read) needs no call: reuse its src exactly. Its src can also be a page's icon (create_page, update_page). This does not attach a file; add_resource does. Never write an image src you did not get from a read or from this tool.",
         parameters: {
           type: "object",
           properties: {
