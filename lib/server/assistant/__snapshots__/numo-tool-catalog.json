@@ -4240,7 +4240,7 @@
     "type": "function",
     "function": {
       "name": "get_account_settings",
-      "description": "Read the current user's own account settings: display name, email (read-only), interface language, display theme, light and dark color palettes, popover transparency, keyboard send shortcut, first day of the week, Numo's memory, background work and default status, the auto-assign preferences, the coding agent preferences (prompt copy auto-start, opening prompts in the agent's app and which app), voice dictation (cleanup, vocabulary), Smart Fill (master, created issues, triage, re-evaluation, titles, relations, objectives, objective names) and issue indexing, the cycle preferences (enabled, duration, start day, intensity, auto-capture), the Inbox notification toggles, analytics consent, and the ids of the projects the user hid. Call this before update_account_settings so you use exact current values.",
+      "description": "Read the current user's own account settings: display name, email (read-only), interface language, display theme, light and dark color palettes, popover transparency, keyboard send shortcut, first day of the week, Numo's memory, background work and default status, the auto-assign preferences, the coding agent preferences (prompt copy auto-start, opening prompts in the agent's app and which app), voice dictation (cleanup, vocabulary), Smart Fill (master, created issues, triage, re-evaluation, titles, relations, objectives, objective names) and issue indexing, the cycle preferences (enabled, duration, start day, intensity, auto-capture), the Inbox notification toggles, the product email lists (onboarding, usage alerts, announcements), analytics consent, and the ids of the projects the user hid. Call this before update_account_settings so you use exact current values.",
       "parameters": {
         "type": "object",
         "properties": {}
@@ -4515,6 +4515,18 @@
           "notif_numo": {
             "type": "boolean",
             "description": "Inbox: receive the notes Numo writes for the user with notify_me, in conversations and routines."
+          },
+          "email_onboarding": {
+            "type": "boolean",
+            "description": "Email: receive the getting-started email minddy sends an hour after sign-up."
+          },
+          "email_alerts": {
+            "type": "boolean",
+            "description": "Email: receive usage alerts, such as reaching the monthly AI usage limit."
+          },
+          "email_announcements": {
+            "type": "boolean",
+            "description": "Email: receive announcements of major features and betas."
           },
           "analytics_consent": {
             "type": [

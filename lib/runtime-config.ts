@@ -4,6 +4,7 @@ import { resolveCapabilities, resolvePublicReachability } from "@/lib/capabiliti
 import { resolveDeploymentEdition } from "@/lib/env";
 import { resolveLocalOwnerAdmin } from "@/lib/local-owner-admin";
 import type { PublicRuntimeConfig } from "@/lib/public-runtime-config";
+import { resolveProductEmailEnabled } from "@/lib/product-email-config";
 import { declaredSupabaseProjectRef } from "@/lib/supabase-project-ref";
 import { webPushPublicKey } from "@/lib/web-push-config";
 
@@ -142,6 +143,7 @@ export function resolveRuntimeConfig(env: RuntimeConfigEnvironment): RuntimeConf
       publicReachability: resolvePublicReachability(env),
       secondFactorWaived: resolveLocalOwnerAdmin(env) === "active",
       signupsClosed: resolveLocalOwnerAdmin(env) === "active",
+      productEmailEnabled: resolveProductEmailEnabled(env, capabilities.transactionalEmail.configured),
       capabilities: Object.fromEntries(
         Object.entries(capabilities).map(([id, capability]) => [id, {
           state: capability.state,

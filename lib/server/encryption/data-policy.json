@@ -5198,5 +5198,26 @@
         "created_at"
       ]
     }
+  },
+  "product_email_deliveries": {
+    "scope": {
+      "kind": "user",
+      "column": "user_id"
+    },
+    "encrypted": [],
+    "clear": {
+      "routing_identity": [
+        "id",
+        "user_id"
+      ],
+      "bounded_metadata": [
+        "category",
+        "kind",
+        "dedupe_key"
+      ],
+      "timestamp": [
+        "sent_at"
+      ]
+    }
   }
 }

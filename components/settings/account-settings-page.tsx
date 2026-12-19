@@ -20,6 +20,7 @@ import { AccountPreferencesSection } from "@/components/settings/account-prefere
 import { AccountCyclesSection } from "@/components/settings/account-cycles-section";
 import { AccountHiddenProjectsSection } from "@/components/settings/account-hidden-projects-section";
 import { AccountNotificationsSection } from "@/components/settings/account-notifications-section";
+import { AccountEmailSection } from "@/components/settings/account-email-section";
 import { AccountPushDevicesSection } from "@/components/settings/account-push-devices-section";
 import {
   AccountMcpSection,
@@ -125,11 +126,13 @@ export default function AccountSettingsPage({ browse }: { browse?: SidebarBrowse
       icon: Inbox,
       // WHAT lands in the inbox first, WHERE it rings next (MIN-183):
       // push devices only make sense once the categories are chosen,
-      // and the same switch governs both surfaces.
+      // and the same switch governs both surfaces. Product email comes
+      // last: it is not the Inbox (MIN-1217).
       content: (
         <>
           <AccountNotificationsSection />
           <AccountPushDevicesSection />
+          <AccountEmailSection />
         </>
       ),
     },

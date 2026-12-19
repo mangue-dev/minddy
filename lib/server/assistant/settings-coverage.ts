@@ -97,6 +97,10 @@ export const ACCOUNT_METADATA_COVERAGE: Readonly<Record<string, AccountKeyCovera
   notif_feedback: { read: "notifications.feedback", sample: false },
   notif_page: { read: "notifications.page", sample: false },
   notif_numo: { read: "notifications.numo", sample: false },
+  // Email (MIN-1217)
+  email_onboarding: { read: "emails.onboarding", sample: false },
+  email_alerts: { read: "emails.alerts", sample: false },
+  email_announcements: { read: "emails.announcements", sample: false },
   // Data
   analytics_consent: { read: "analytics_consent", sample: "declined" },
   // Interface state, not settings

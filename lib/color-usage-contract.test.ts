@@ -32,8 +32,9 @@ describe("the accent is the interface's one color", () => {
     "lib/theme-presets.ts": "swatch",
     // Shown before any server answers: no account palette to read.
     "lib/desktop/shell-ui.ts": "offline shell",
-    // An email cannot know the recipient's palette: the default accent.
-    "lib/server/invitation-email.ts": "email",
+    // An email cannot know the recipient's palette: the default accent,
+    // shared by the invitation and product emails.
+    "lib/server/email-theme.ts": "email",
   };
 
   it("never paints the lavender outside app/tokens.css", () => {

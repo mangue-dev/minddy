@@ -2,10 +2,11 @@ import { projectPath } from "./app-urls";
 import { useAiRoleAvailable } from "@/lib/use-ai-availability";
 import type { AppIcon } from "@/components/icon";
 import { useMemo } from "react";
-import { BrainIcon, Mic01Icon, AppWindowIcon as AppWindow, AiAutoRotateIcon as CycleIcon, Analytics01Icon, BlurIcon, ChartLineData01Icon, Copy01Icon, LaptopIcon, ServerStack01Icon, Link01Icon, Moon02Icon, PlayIcon, SearchList01Icon, Sun01Icon, UserCheck01Icon, BellRingIcon as BellRing, CalendarClockIcon, CodeSimpleIcon as Code2, Download, GitBranchIcon as GitBranch, ImportIcon, InboxIcon as Inbox, Keyboard, KeyRoundIcon as KeyRound, Languages, ListPlus, Target01Icon, LockIcon, LogOut, MessageMultiple01Icon as MessagesSquare, Palette, PlugIcon as Plug, RepeatIcon as Repeat, Settings02Icon as Settings2, ShieldOff, Sparkles, TagsIcon as Tags, TicketIcon as Ticket, Trash2, TriangleAlertIcon, Upload04Icon as Upload, ViewOffIcon, UserGroupIcon as Users, UserIcon as User } from "@hugeicons/core-free-icons";
+import { BrainIcon, Mic01Icon, AppWindowIcon as AppWindow, AiAutoRotateIcon as CycleIcon, Analytics01Icon, BlurIcon, ChartLineData01Icon, Copy01Icon, LaptopIcon, ServerStack01Icon, Link01Icon, Moon02Icon, PlayIcon, SearchList01Icon, Sun01Icon, UserCheck01Icon, BellRingIcon as BellRing, Mail01Icon as Mail, CalendarClockIcon, CodeSimpleIcon as Code2, Download, GitBranchIcon as GitBranch, ImportIcon, InboxIcon as Inbox, Keyboard, KeyRoundIcon as KeyRound, Languages, ListPlus, Target01Icon, LockIcon, LogOut, MessageMultiple01Icon as MessagesSquare, Palette, PlugIcon as Plug, RepeatIcon as Repeat, Settings02Icon as Settings2, ShieldOff, Sparkles, TagsIcon as Tags, TicketIcon as Ticket, Trash2, TriangleAlertIcon, Upload04Icon as Upload, ViewOffIcon, UserGroupIcon as Users, UserIcon as User } from "@hugeicons/core-free-icons";
 import { useTranslations } from "next-intl";
 import { useDesktopWindowMaterial } from "@/lib/desktop/use-window-material";
 import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
+import { useRuntimeConfig } from "@/lib/runtime-config-provider";
 import { SMART_ASSIGN_ICON, SMART_FILL_ICON } from "@/components/feature-icons";
 
 /**
@@ -173,6 +174,7 @@ export const SETTINGS_SECTIONS = {
   accountCyclesCapture: "account-cycles-capture",
   accountNotifications: "account-notifications",
   accountPushDevices: "account-push-devices",
+  accountEmail: "account-email",
   accountMcp: "account-mcp",
   accountAgentSetup: "account-agent-setup",
   accountMcpClients: "account-mcp-clients",
@@ -273,6 +275,9 @@ export function useSettingsSections(): SettingsSection[] {
   const tCycles = useTranslations("Cycles");
   const tNotifications = useTranslations("NotificationSettings");
   const tPush = useTranslations("Push");
+  const tEmail = useTranslations("EmailSettings");
+  // Product email exists only where the instance sends it (MIN-1217).
+  const productEmailEnabled = useRuntimeConfig().productEmailEnabled === true;
   const tNav = useTranslations("Nav");
   const tRecurrence = useTranslations("Recurrence");
   const tSettings = useTranslations("Settings");
@@ -716,6 +721,17 @@ export function useSettingsSections(): SettingsSection[] {
           "pwa", "alertes", "alerts", "web push",
         ],
       }),
+      ...(productEmailEnabled ? [account({
+        id: SETTINGS_SECTIONS.accountEmail,
+        tab: "inbox",
+        icon: Mail,
+        title: tEmail("title"),
+        keywords: [
+          "email", "e-mail", "mail", "courriel", "newsletter", "annonces",
+          "announcements", "désinscription", "desinscription", "unsubscribe",
+          "premiers pas", "getting started", "alertes", "alerts",
+        ],
+      })] : []),
       account({
         id: SETTINGS_SECTIONS.accountAiProvider,
         tab: "ai",
@@ -1096,6 +1112,8 @@ export function useSettingsSections(): SettingsSection[] {
     tCycles,
     tNotifications,
     tPush,
+    tEmail,
+    productEmailEnabled,
     tNav,
     tRecurrence,
     tSettings,

@@ -2037,6 +2037,73 @@
     "numoLabel": "Messages de Numo",
     "numoDesc": "Numo vous écrit quand un point demande votre attention, depuis une conversation ou une routine."
   },
+  "EmailSettings": {
+    "title": "E-mail",
+    "onboardingLabel": "Premiers pas",
+    "onboardingDesc": "Un e-mail une heure après votre inscription, avec une prochaine étape pour votre compte.",
+    "alertsLabel": "Alertes d’utilisation",
+    "alertsDesc": "Quand votre compte atteint sa limite mensuelle d’utilisation de l’IA.",
+    "announcementsLabel": "Annonces",
+    "announcementsDesc": "Les nouvelles fonctionnalités majeures et les bêtas."
+  },
+  "EmailUnsubscribe": {
+    "metaTitle": "Désinscription",
+    "confirmTitle": "Se désinscrire de « {list} »",
+    "confirmBody": "{site} ne vous enverra plus les e-mails « {list} ». Les autres e-mails, comme les invitations et les liens de connexion, vous parviennent toujours.",
+    "confirm": "Se désinscrire",
+    "doneTitle": "Vous êtes désinscrit",
+    "doneBody": "{site} ne vous enverra plus les e-mails « {list} ». Vous pouvez les réactiver dans vos réglages d’e-mail.",
+    "invalidTitle": "Ce lien ne fonctionne pas",
+    "invalidBody": "Il est peut-être incomplet ou périmé. Vous pouvez choisir les e-mails que vous recevez dans vos réglages d’e-mail.",
+    "failed": "Impossible de vous désinscrire. Réessayez dans un instant.",
+    "settings": "Ouvrir les réglages d’e-mail"
+  },
+  "ProductEmail": {
+    "footer": {
+      "onboarding": "Vous recevez cet e-mail une seule fois, après la création de votre compte {site}.",
+      "alerts": "Vous recevez les alertes d’utilisation de votre compte {site}.",
+      "announcements": "Vous recevez cet e-mail car vous êtes abonné aux annonces de {site}.",
+      "unsubscribe": "Se désinscrire",
+      "settings": "Réglages d’e-mail"
+    },
+    "onboarding": {
+      "project": {
+        "subject": "Créez votre premier projet",
+        "preheader": "Un projet réunit les tickets, les objectifs et les pages d’un produit ou d’une équipe.",
+        "title": "Commencez par un projet",
+        "body": "Un projet réunit les tickets, les objectifs et les pages d’un produit ou d’une équipe. Créez-en un, puis ajoutez vos premiers tickets à la main ou importez-les depuis un fichier CSV.",
+        "cta": "Créer un projet"
+      },
+      "issue": {
+        "subject": "Ajoutez votre premier ticket",
+        "preheader": "Notez une chose à faire.",
+        "title": "Votre projet attend son premier ticket",
+        "body": "Notez une chose à faire : un bug, une tâche ou une idée. Vous pourrez lui donner un assigné, une priorité et une échéance quand vous en aurez besoin.",
+        "cta": "Créer un ticket"
+      },
+      "extend": {
+        "subject": "Travaillez sur vos tickets hors du navigateur",
+        "preheader": "Connectez un agent de code, ou installez les apps.",
+        "title": "Retrouvez vos tickets là où vous travaillez",
+        "body": "Vos projets ont leurs premiers tickets. Deux façons de les traiter hors d’un onglet de navigateur :",
+        "mcpTitle": "Agents de code",
+        "mcpBody": "Connectez Claude Code, Cursor ou un autre client MCP : l’agent lit vos tickets et les met à jour au fil de son travail.",
+        "mcpLink": "Connecter un agent",
+        "appsTitle": "Apps de bureau et mobile",
+        "appsBody": "Utilisez minddy dans l’app de bureau ou l’app iOS, avec des notifications sur vos appareils.",
+        "appsLink": "Télécharger les apps"
+      }
+    },
+    "usageLimit": {
+      "subject": "Vous avez atteint votre limite d’utilisation de l’IA",
+      "preheader": "Les fonctionnalités d’IA sont en pause jusqu’au {date}.",
+      "title": "Votre limite d’utilisation de l’IA est atteinte",
+      "managedBody": "Numo, Smart Fill et les autres fonctionnalités d’IA qui utilisent l’usage inclus dans votre offre sont en pause jusqu’au {date}. Pour continuer dès maintenant, changez d’offre ou ajoutez votre propre clé de modèle.",
+      "managedCta": "Voir l’utilisation et les offres",
+      "instanceBody": "Numo, Smart Fill et les autres fonctionnalités d’IA qui utilisent l’IA de cette instance sont en pause jusqu’au {date}. Pour continuer dès maintenant, ajoutez votre propre clé de modèle, ou demandez à un administrateur de changer votre plan d’utilisation.",
+      "instanceCta": "Ajouter votre clé"
+    }
+  },
   "Push": {
     "devicesTitle": "Notifications push",
     "devicesDesc": "Soyez prévenu sur votre téléphone ou votre ordinateur quand quelque chose arrive dans votre inbox. Une entrée par appareil. Coupez-en un, ou retirez celui que vous n'utilisez plus.",
@@ -6052,6 +6119,10 @@
         "FEEDBACK_EMAIL_FROM": {
           "label": "Expéditeur des retours",
           "desc": "L’expéditeur des codes de vérification du tableau de retours public."
+        },
+        "PRODUCT_EMAIL_FROM": {
+          "label": "Expéditeur des e-mails produit",
+          "desc": "L’expéditeur de l’e-mail de premiers pas, des alertes d’utilisation et des annonces. Laissez vide pour n’en envoyer aucun."
         },
         "GITHUB_APP_ID": {
           "label": "ID de l’app GitHub",

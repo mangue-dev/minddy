@@ -9,6 +9,7 @@ import {
   projectOrbImagePath,
 } from "@/lib/server/project-orb-image";
 import { AVATAR_IMAGE_CSS_SIZE, avatarImagePath } from "@/lib/server/avatar-image";
+import { EMAIL_COLORS, EMAIL_FONT, escapeEmailHtml } from "@/lib/server/email-theme";
 import type { Locale } from "@/i18n/config";
 
 /**
@@ -34,24 +35,19 @@ import type { Locale } from "@/i18n/config";
  */
 
 const RESEND_URL = "https://api.resend.com/emails";
-/** Minddy's palette (`app/globals.css` + `app/tokens.css`, light theme), and the
- * landing's pastel lavender (`components/marketing/card-tones.ts`), in
- * hexadecimal because email clients do not read `oklch()`. */
-const INK = "#16181e"; // the name next to the mark, in ink (brand guide)
-const ACCENT = "#7059c4"; // --primary, minddy's lavender (MIN-840)
-const TITLE = "#0a0a0a"; // --foreground
-const MUTED = "#606369"; // --muted-foreground
-const FAINT = "#8b8e96"; // footer text, one step lighter than --muted-foreground
-const BORDER = "#d9dce5"; // --border
-const HAIRLINE = "#eceef3"; // subtle inner rule on the card
-const PAGE = "#f5f7fb"; // --background
-const CARD = "#ffffff"; // --card
-const ON_ACCENT = "#ffffff"; // --primary-foreground
-const PASTEL = "#f0ecf6"; // CARD_TONES.lavender, the landing's card surface
-const ON_PASTEL = "#433352"; // the text color that goes with it
-
-const FONT =
-  "-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const INK = EMAIL_COLORS.ink;
+const ACCENT = EMAIL_COLORS.accent;
+const TITLE = EMAIL_COLORS.title;
+const MUTED = EMAIL_COLORS.muted;
+const FAINT = EMAIL_COLORS.faint;
+const BORDER = EMAIL_COLORS.border;
+const HAIRLINE = EMAIL_COLORS.hairline;
+const PAGE = EMAIL_COLORS.page;
+const CARD = EMAIL_COLORS.card;
+const ON_ACCENT = EMAIL_COLORS.onAccent;
+const PASTEL = EMAIL_COLORS.pastel;
+const ON_PASTEL = EMAIL_COLORS.onPastel;
+const FONT = EMAIL_FONT;
 
 export interface SendInvitationEmailParams {
   to: string;
@@ -88,14 +84,8 @@ export interface InlineEmailImage {
   content: Buffer;
 }
 
-/** Escape `<`, `&`, and `"` in a project or inviter name — never trust either input. */
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
+/** Never trust a project or inviter name. */
+const escapeHtml = escapeEmailHtml;
 
 /**
  * An invitation email links to SIGN-UP (MIN-300), not login: most people who

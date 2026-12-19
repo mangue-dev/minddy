@@ -2037,6 +2037,73 @@
     "numoLabel": "Nachrichten von Numo",
     "numoDesc": "Numo schreibt dir, wenn etwas deine Aufmerksamkeit braucht, aus einer Unterhaltung oder einer Routine."
   },
+  "EmailSettings": {
+    "title": "E-Mail",
+    "onboardingLabel": "Erste Schritte",
+    "onboardingDesc": "Eine E-Mail eine Stunde nach deiner Registrierung, mit einem nächsten Schritt für dein Konto.",
+    "alertsLabel": "Nutzungshinweise",
+    "alertsDesc": "Wenn dein Konto sein monatliches KI-Nutzungslimit erreicht.",
+    "announcementsLabel": "Ankündigungen",
+    "announcementsDesc": "Große neue Funktionen und Betas."
+  },
+  "EmailUnsubscribe": {
+    "metaTitle": "Abmelden",
+    "confirmTitle": "Von „{list}“ abmelden",
+    "confirmBody": "{site} schickt dir keine „{list}“-E-Mails mehr. Andere E-Mails, etwa Einladungen und Anmeldelinks, erhältst du weiterhin.",
+    "confirm": "Abmelden",
+    "doneTitle": "Du bist abgemeldet",
+    "doneBody": "{site} schickt dir keine „{list}“-E-Mails mehr. Du kannst sie in deinen E-Mail-Einstellungen wieder einschalten.",
+    "invalidTitle": "Dieser Link funktioniert nicht",
+    "invalidBody": "Er ist vielleicht unvollständig oder veraltet. In deinen E-Mail-Einstellungen wählst du, welche E-Mails du bekommst.",
+    "failed": "Abmelden fehlgeschlagen. Versuche es gleich noch einmal.",
+    "settings": "E-Mail-Einstellungen öffnen"
+  },
+  "ProductEmail": {
+    "footer": {
+      "onboarding": "Du bekommst diese E-Mail einmal, nachdem du dein {site}-Konto erstellt hast.",
+      "alerts": "Du bekommst Nutzungshinweise zu deinem {site}-Konto.",
+      "announcements": "Du bekommst diese E-Mail, weil du die Ankündigungen von {site} abonniert hast.",
+      "unsubscribe": "Abmelden",
+      "settings": "E-Mail-Einstellungen"
+    },
+    "onboarding": {
+      "project": {
+        "subject": "Erstelle dein erstes Projekt",
+        "preheader": "Ein Projekt enthält die Tickets, Ziele und Seiten eines Produkts oder Teams.",
+        "title": "Starte mit einem Projekt",
+        "body": "Ein Projekt enthält die Tickets, Ziele und Seiten eines Produkts oder Teams. Erstelle eines und lege dann deine ersten Tickets von Hand an oder importiere sie aus einer CSV-Datei.",
+        "cta": "Projekt erstellen"
+      },
+      "issue": {
+        "subject": "Lege dein erstes Ticket an",
+        "preheader": "Schreib eine Sache auf, die zu tun ist.",
+        "title": "Dein Projekt wartet auf sein erstes Ticket",
+        "body": "Schreib eine Sache auf, die zu tun ist: einen Bug, eine Aufgabe oder eine Idee. Zuständige Person, Priorität und Fälligkeitsdatum kannst du später festlegen, wenn du sie brauchst.",
+        "cta": "Ticket erstellen"
+      },
+      "extend": {
+        "subject": "Arbeite an deinen Tickets außerhalb des Browsers",
+        "preheader": "Verbinde einen Coding-Agenten oder installiere die Apps.",
+        "title": "Deine Tickets dort, wo du arbeitest",
+        "body": "Deine Projekte haben ihre ersten Tickets. Zwei Wege, außerhalb eines Browser-Tabs an ihnen zu arbeiten:",
+        "mcpTitle": "Coding-Agenten",
+        "mcpBody": "Verbinde Claude Code, Cursor oder einen anderen MCP-Client, und der Agent liest deine Tickets und aktualisiert sie bei der Arbeit.",
+        "mcpLink": "Agenten verbinden",
+        "appsTitle": "Desktop- und Mobil-Apps",
+        "appsBody": "Nutze minddy in der Desktop-App oder der iOS-App, mit Benachrichtigungen auf deinen Geräten.",
+        "appsLink": "Apps herunterladen"
+      }
+    },
+    "usageLimit": {
+      "subject": "Du hast dein KI-Nutzungslimit erreicht",
+      "preheader": "KI-Funktionen sind bis zum {date} pausiert.",
+      "title": "Dein KI-Nutzungslimit ist erreicht",
+      "managedBody": "Numo, Smart Fill und die anderen KI-Funktionen, die die in deinem Plan enthaltene Nutzung verwenden, sind bis zum {date} pausiert. Um sie sofort weiter zu nutzen, wechsle deinen Plan oder füge deinen eigenen Modellschlüssel hinzu.",
+      "managedCta": "Nutzung und Pläne ansehen",
+      "instanceBody": "Numo, Smart Fill und die anderen KI-Funktionen, die die KI dieser Instanz verwenden, sind bis zum {date} pausiert. Um sie sofort weiter zu nutzen, füge deinen eigenen Modellschlüssel hinzu oder bitte eine Person mit Administratorrechten, deinen Nutzungsplan zu ändern.",
+      "instanceCta": "Eigenen Schlüssel hinzufügen"
+    }
+  },
   "Push": {
     "devicesTitle": "Push-Benachrichtigungen",
     "devicesDesc": "Erhalte eine Benachrichtigung auf deinem Telefon oder Desktop, wenn etwas in deinem Posteingang landet. Ein Eintrag pro Gerät; schalte einzelne aus oder entferne eines, das du nicht mehr verwendest.",
@@ -6052,6 +6119,10 @@
         "FEEDBACK_EMAIL_FROM": {
           "label": "Absender für Feedback",
           "desc": "Der Absender der Bestätigungscodes des öffentlichen Feedback-Boards."
+        },
+        "PRODUCT_EMAIL_FROM": {
+          "label": "Absender der Produkt-E-Mails",
+          "desc": "Der Absender der E-Mail zu den ersten Schritten, der Nutzungshinweise und der Ankündigungen. Leer lassen, um keine davon zu senden."
         },
         "GITHUB_APP_ID": {
           "label": "GitHub-App-ID",

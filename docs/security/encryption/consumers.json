@@ -8130,63 +8130,63 @@
     "file": "lib/server/invitation-token.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 62,
+    "line": 68,
     "storage": false
   },
   {
     "file": "lib/server/invitation-token.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 73,
+    "line": 79,
     "storage": false
   },
   {
     "file": "lib/server/invitation-token.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 150,
+    "line": 161,
     "storage": false
   },
   {
     "file": "lib/server/invite-link.ts",
     "operation": "from",
     "resource": "project_invite_links",
-    "line": 122,
+    "line": 125,
     "storage": false
   },
   {
     "file": "lib/server/invite-link.ts",
     "operation": "from",
     "resource": "project_invite_links",
-    "line": 128,
+    "line": 131,
     "storage": false
   },
   {
     "file": "lib/server/invite-link.ts",
     "operation": "from",
     "resource": "project_invite_links",
-    "line": 159,
+    "line": 162,
     "storage": false
   },
   {
     "file": "lib/server/invite-link.ts",
     "operation": "from",
     "resource": "project_invite_links",
-    "line": 182,
+    "line": 185,
     "storage": false
   },
   {
     "file": "lib/server/invite-link.ts",
     "operation": "from",
     "resource": "project_invite_links",
-    "line": 212,
+    "line": 217,
     "storage": false
   },
   {
     "file": "lib/server/invite-link.ts",
     "operation": "rpc",
     "resource": "join_project_by_invite_link",
-    "line": 251,
+    "line": 262,
     "storage": false
   },
   {
@@ -8781,7 +8781,7 @@
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 3542,
+    "line": 3543,
     "storage": false
   },
   {
@@ -11214,6 +11214,41 @@
     "storage": false
   },
   {
+    "file": "lib/server/product-email/announcements.ts",
+    "operation": "rpc",
+    "resource": "product_email_announcement_recipients",
+    "line": 85,
+    "storage": false
+  },
+  {
+    "file": "lib/server/product-email/deliveries.ts",
+    "operation": "from",
+    "resource": "product_email_deliveries",
+    "line": 26,
+    "storage": false
+  },
+  {
+    "file": "lib/server/product-email/deliveries.ts",
+    "operation": "from",
+    "resource": "product_email_deliveries",
+    "line": 39,
+    "storage": false
+  },
+  {
+    "file": "lib/server/product-email/deliveries.ts",
+    "operation": "from",
+    "resource": "product_email_deliveries",
+    "line": 54,
+    "storage": false
+  },
+  {
+    "file": "lib/server/product-email/onboarding.ts",
+    "operation": "rpc",
+    "resource": "product_email_onboarding_candidates",
+    "line": 125,
+    "storage": false
+  },
+  {
     "file": "lib/server/project-access.ts",
     "operation": "from",
     "resource": "projects",
@@ -11343,49 +11378,49 @@
     "file": "lib/server/project-icon-content.ts",
     "operation": "from",
     "resource": "project_icon_encryption_scope",
-    "line": 33,
+    "line": 40,
     "storage": false
   },
   {
     "file": "lib/server/project-icon-content.ts",
     "operation": "from",
     "resource": null,
-    "line": 60,
+    "line": 67,
     "storage": true
   },
   {
     "file": "lib/server/project-icon-content.ts",
     "operation": "from",
     "resource": "project_icon_encrypted_objects",
-    "line": 69,
+    "line": 76,
     "storage": false
   },
   {
     "file": "lib/server/project-icon-content.ts",
     "operation": "from",
     "resource": null,
-    "line": 74,
+    "line": 81,
     "storage": true
   },
   {
     "file": "lib/server/project-icon-content.ts",
     "operation": "from",
     "resource": null,
-    "line": 86,
+    "line": 93,
     "storage": true
   },
   {
     "file": "lib/server/project-icon-content.ts",
     "operation": "from",
     "resource": null,
-    "line": 102,
+    "line": 109,
     "storage": true
   },
   {
     "file": "lib/server/project-icon-content.ts",
     "operation": "from",
     "resource": "project_icon_encrypted_objects",
-    "line": 104,
+    "line": 111,
     "storage": false
   },
   {
@@ -13184,21 +13219,21 @@
     "file": "lib/server/usage.ts",
     "operation": "from",
     "resource": "agent_quota_resets",
-    "line": 101,
+    "line": 103,
     "storage": false
   },
   {
     "file": "lib/server/usage.ts",
     "operation": "rpc",
     "resource": "get_user_usage_since",
-    "line": 173,
+    "line": 175,
     "storage": false
   },
   {
     "file": "lib/server/usage.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 373,
+    "line": 387,
     "storage": false
   },
   {
