@@ -3088,6 +3088,37 @@ preview database after the migration; other records were left as they were.
 The migration is additive: the previous release neither writes nor reads the
 table or calls the functions.
 
+## Runners shared with a project (MIN-1215)
+
+Migration `20270109200247` adds `code_device_shares`, one row per project a
+runner's owner shares the runner with: `user_id`, `device_id` and
+`project_id` (routing identities, cascading with the account, the machine and
+the project) and `created_at`, all clear. The table has row-level security on,
+no grant to `anon` or `authenticated`, and only the server reads and writes it
+with the service key. It also adds two clear routing columns,
+`code_sessions.device_user_id` (the owner of the machine that runs the
+conversation) and `code_session_commands.sender_id` (the person who sent the
+command).
+
+`code_sessions_fill_device_user()` and `code_session_commands_fill_sender()`
+are `BEFORE INSERT` triggers that copy `user_id` into the new column when an
+insert leaves it out; they read no other relation. `broadcast_code_device()`
+now also reads `code_device_shares` to send its message to the topic of each
+project the machine is shared with, and `broadcast_code_device_share()` sends
+the same message when a share is added or removed. Both are `SECURITY
+DEFINER` with a fixed `search_path` and `service_role` as their only grantee,
+and their message carries the machine's `id` and `user_id` only. They list
+`code_devices` among their protected relations because the first compares the
+old and new `name` to skip unchanged heartbeats; that compares ciphertexts and
+never puts the name in a message. The SQL consumer records of these four
+functions and their three triggers come from
+`scripts/encryption-schema-audit.sql` run on the preview database, and the
+schema records of `code_device_shares`, `code_devices`, `code_sessions` and
+`code_session_commands` match that run; other records were left as they were.
+The migration is additive: the previous release reads none of the new
+columns, its inserts are completed by the triggers, and it never reads the new
+table.
+
 ## Storage policy of an instance that sells no plan (MIN-1157)
 
 Migration `20270109200235` adds `instance_storage_policy`, a singleton

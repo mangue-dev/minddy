@@ -713,22 +713,63 @@
       ],
       "functionReferences": []
     },
+    "code_sessions_fill_device_user()": {
+      "sha256": "2577867c6c89a17884d4f6bc027d7152b4ffb8f15def390a0f7dcfa850734cbc",
+      "securityDefiner": false,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [],
+      "protectedRelations": [],
+      "functionReferences": []
+    },
     "broadcast_code_device()": {
-      "sha256": "378a1055e1e7aff4eeb4e132c6dd0c9ec0397dab0ba4b155af7246f861b30c06",
+      "sha256": "3c1e9cb93715c127a3bfee7c7e58d65d5ec8cad4c672f344be1a76c417a5fcda",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
       ],
       "acl": "{postgres=X/postgres,service_role=X/postgres}",
       "relations": [
+        "code_devices",
+        "code_device_shares"
+      ],
+      "protectedRelations": [
         "code_devices"
       ],
-      "protectedRelations": [],
+      "functionReferences": []
+    },
+    "broadcast_code_device_share()": {
+      "sha256": "dd3542e08e7902df32f2a92312940a1e7af38d1663bb969e27a915eb21a04ac4",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "code_devices",
+        "code_device_shares"
+      ],
+      "protectedRelations": [
+        "code_devices"
+      ],
       "functionReferences": []
     },
     "broadcast_code_session_command()": {
       "sha256": "454a7dba11a8d07a04c40df93246e3193f1b732895928afdc7d29c97c7519fa7",
       "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [],
+      "protectedRelations": [],
+      "functionReferences": []
+    },
+    "code_session_commands_fill_sender()": {
+      "sha256": "df83017bfc8b089335da0589bcec53481e0ed9c3e921611f6c3562a5df41dca9",
+      "securityDefiner": false,
       "configuration": [
         "search_path=\"\""
       ],
@@ -8550,13 +8591,25 @@
       "function": "broadcast_code_session()",
       "definition": "CREATE TRIGGER code_sessions_broadcast AFTER INSERT OR DELETE OR UPDATE OF status, model, effort, permission_mode, branch, title, issue_id, pull_request_id, updated_at, archived_at ON code_sessions FOR EACH ROW EXECUTE FUNCTION broadcast_code_session()"
     },
+    "code_sessions.code_sessions_fill_device_user": {
+      "function": "code_sessions_fill_device_user()",
+      "definition": "CREATE TRIGGER code_sessions_fill_device_user BEFORE INSERT ON code_sessions FOR EACH ROW EXECUTE FUNCTION code_sessions_fill_device_user()"
+    },
     "code_devices.code_devices_broadcast": {
       "function": "broadcast_code_device()",
       "definition": "CREATE TRIGGER code_devices_broadcast AFTER INSERT OR DELETE OR UPDATE ON code_devices FOR EACH ROW EXECUTE FUNCTION broadcast_code_device()"
     },
+    "code_device_shares.code_device_shares_broadcast": {
+      "function": "broadcast_code_device_share()",
+      "definition": "CREATE TRIGGER code_device_shares_broadcast AFTER INSERT OR DELETE ON code_device_shares FOR EACH ROW EXECUTE FUNCTION broadcast_code_device_share()"
+    },
     "code_session_commands.code_session_commands_broadcast": {
       "function": "broadcast_code_session_command()",
       "definition": "CREATE TRIGGER code_session_commands_broadcast AFTER INSERT ON code_session_commands FOR EACH ROW EXECUTE FUNCTION broadcast_code_session_command()"
+    },
+    "code_session_commands.code_session_commands_fill_sender": {
+      "function": "code_session_commands_fill_sender()",
+      "definition": "CREATE TRIGGER code_session_commands_fill_sender BEFORE INSERT ON code_session_commands FOR EACH ROW EXECUTE FUNCTION code_session_commands_fill_sender()"
     },
     "comments.comments_guard_client_update": {
       "function": "guard_comment_client_update()",
