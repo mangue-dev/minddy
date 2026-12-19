@@ -23,10 +23,16 @@ import { ensureRepository, type RepositoryDeps } from "./repos";
  * The runner at work (MIN-1212), what the desktop app's session keeper does
  * in its window: says the machine is online every minute with what it can
  * do, takes the commands the owner's other devices send it (a long poll),
- * runs them with the shared code, answers their requests (its folders, a
- * repository to link), records every session it runs, sends the
- * queued messages as turns end, settles what a past run left open and
- * removes the worktrees whose work is over.
+ * and those of the teammates it is shared with (MIN-1215), runs them with
+ * the shared code, answers their requests (its folders, a repository to
+ * link), records every session it runs, sends the queued messages as turns
+ * end, settles what a past run left open and removes the worktrees whose
+ * work is over.
+ *
+ * Its conversations run side by side, with no limit but the machine's own:
+ * the commands of one conversation run in the order they were sent, those of
+ * different conversations at once, and a repository is cloned once however
+ * many conversations wait for it.
  */
 
 /** How long one claim waits on the instance for a command. */
@@ -70,7 +76,10 @@ export class RunnerLoop {
   private stopped = false;
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
   private readonly cleanups: (() => void)[] = [];
-  private queue: Promise<void> = Promise.resolve();
+  /** The commands of each conversation, one after another; an update has its own line. */
+  private readonly queues = new Map<string, Promise<void>>();
+  /** A clone in progress, by project: the conversations that need it wait for the same one. */
+  private readonly clones = new Map<string, ReturnType<typeof ensureRepository>>();
   private sentCapabilities: string | null = null;
   private capabilitiesAt = 0;
   private capabilitiesClis = "";
@@ -112,7 +121,7 @@ export class RunnerLoop {
       const next = takeQueuedCodeMessage(session.id);
       if (!next) return;
       const requeue = () => queueCodeMessage(session.id, next.text, { first: true, attachments: next.attachments });
-      void this.deps.api.files(next.attachments ?? [])
+      void this.deps.api.files(next.attachments ?? [], session.id)
         .then((attachments) => bridge.send({
           sessionId: session.id, text: next.text, model: session.model, effort: session.effort,
           ...(attachments.length ? { attachments } : {}),
@@ -228,7 +237,7 @@ export class RunnerLoop {
         }
         continue;
       }
-      for (const command of commands) this.enqueue(command);
+      for (const command of commands) this.take(command);
       // Apart from the commands: a listing does not wait for a clone to end.
       for (const request of requests) {
         void this.answer(request).then((answer) => this.deps.api.answer(request.id, answer)).catch(() => {});
@@ -258,15 +267,35 @@ export class RunnerLoop {
     }
   }
 
-  /** Commands run one after another, in the order they were sent. */
-  private enqueue(command: CodeMachineCommand): void {
-    this.queue = this.queue.then(async () => {
+  /**
+   * The commands of one conversation run one after another, in the order
+   * they were sent; those of different conversations do not wait for each other.
+   */
+  take(command: CodeMachineCommand): void {
+    const line = command.sessionId ?? "update";
+    const queued = (this.queues.get(line) ?? Promise.resolve()).then(async () => {
       if (this.stopped) return;
       const result = await this.run(command);
       if (result === null) return;
       this.deps.log(`${command.kind} ${command.id}: ${result.status === "done" ? "done" : `failed (${result.reason ?? "failed"})`}`);
       await this.deps.api.finish(command.id, result).catch(() => {});
     });
+    this.queues.set(line, queued);
+    void queued.finally(() => {
+      if (this.queues.get(line) === queued) this.queues.delete(line);
+    });
+  }
+
+  /** Clones a project's repository, or waits for the clone already under way. */
+  private clone(projectId: string): ReturnType<typeof ensureRepository> {
+    const running = this.clones.get(projectId);
+    if (running) return running;
+    this.deps.log(`Cloning the repository of project ${projectId}…`);
+    const started = ensureRepository(projectId, {
+      ...this.deps.repositories, repository: (id) => this.deps.api.repository(id),
+    }).finally(() => this.clones.delete(projectId));
+    this.clones.set(projectId, started);
+    return started;
   }
 
   /** Runs one command; null when its report comes later (an update waiting for the machine to be idle). */
@@ -283,17 +312,15 @@ export class RunnerLoop {
       if (command.kind === "start" || command.kind === "send") {
         const { session } = await api.session(command.sessionId);
         if (!codeRepoPath(this.deps.repositories.config, session.projectId)) {
-          this.deps.log(`Cloning the repository of project ${session.projectId}…`);
-          const repository = await ensureRepository(session.projectId, {
-            ...this.deps.repositories, repository: (projectId) => api.repository(projectId),
-          });
+          const repository = await this.clone(session.projectId);
           if (!repository.ok) {
             return { status: "failed", reason: repository.reason, ...(repository.message ? { message: repository.message } : {}) };
           }
         }
       }
       return await runCodeCommand(command, {
-        bridge: machine.bridge, recorders: this.recorders, read: (id) => api.session(id), readFiles: (files) => api.files(files),
+        bridge: machine.bridge, recorders: this.recorders, read: (id) => api.session(id),
+        readFiles: (files) => api.files(files, command.sessionId),
       });
     } catch {
       return { status: "failed", reason: "failed" };

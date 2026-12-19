@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuthOptional } from "@/lib/auth-context";
 import { fetchCodeDevices } from "@/lib/code-sessions-api";
 import { CODE_DEVICES_KEY } from "@/lib/query-keys";
-import { isCodeDeviceOnline, isCodeMachineAvailable, type CodeDevice } from "./remote";
+import { isCodeDeviceOnline, isCodeMachineAvailable, isCodeMachineUsableIn, type CodeDevice } from "./remote";
 
 /** How often a conversation driven from here re-checks that the computer running it has not gone silent. */
 const PRECISE_RECHECK_MS = 30_000;
@@ -14,9 +14,9 @@ const PRECISE_RECHECK_MS = 30_000;
 const LOOSE_RECHECK_MS = 5 * 60_000;
 
 export interface CodeMachines {
-  /** The account's machines online now: desktop installations and runners. */
+  /** The account's machines online now: desktop installations and runners, and runners shared with it. */
   devices: CodeDevice[];
-  /** Every machine of the account, online or not (MIN-1212), the online ones first. */
+  /** Every machine of the account, online or not (MIN-1212), the online ones first, then those shared with it. */
   all: CodeDevice[];
   /** A computer of the account can run a code agent now: its app is open with a CLI ready. */
   available: boolean;
@@ -39,12 +39,21 @@ export function sortCodeMachines(devices: CodeDevice[], now: number): CodeDevice
  * the heartbeat of each desktop installation and runner (MIN-1212), and are refetched when one comes
  * online or leaves (the user's realtime topic).
  *
+ * Runners teammates shared with the account's projects (MIN-1215) come after
+ * its own. With `projectId`, only the machines that may run conversations of
+ * that project are kept: its own, and those shared with it.
+ *
  * A machine that crashes says nothing. A conversation driven from here
  * (`precise`) reads them again every half minute and drops a machine silent
  * for `CODE_DEVICE_FRESH_MS`; the views that only decide what to show trust
  * the last read for a few minutes.
  */
-export function useCodeMachines({ enabled = true, precise = false }: { enabled?: boolean; precise?: boolean } = {}): CodeMachines {
+export function useCodeMachines({ enabled = true, precise = false, projectId }: {
+  enabled?: boolean;
+  precise?: boolean;
+  /** Keeps only the machines usable in this project; undefined keeps every machine. */
+  projectId?: string | null;
+} = {}): CodeMachines {
   const userId = useAuthOptional()?.user?.id ?? null;
   const active = enabled && userId !== null;
   const recheck = precise ? PRECISE_RECHECK_MS : LOOSE_RECHECK_MS;
@@ -66,7 +75,13 @@ export function useCodeMachines({ enabled = true, precise = false }: { enabled?:
   // Loose: online as of the last read.
   const at = precise ? now : query.dataUpdatedAt;
   return useMemo(() => {
-    const all = sortCodeMachines(data ?? [], at);
+    const usable = projectId === undefined ? data ?? []
+      : (data ?? []).filter((device) => isCodeMachineUsableIn(device, projectId));
+    // Its own machines first, then those shared with it.
+    const all = [
+      ...sortCodeMachines(usable.filter((device) => device.owner === null), at),
+      ...sortCodeMachines(usable.filter((device) => device.owner !== null), at),
+    ];
     const devices = all.filter((device) => isCodeDeviceOnline(device, at));
     return {
       devices,
@@ -75,5 +90,5 @@ export function useCodeMachines({ enabled = true, precise = false }: { enabled?:
       loaded: !active || query.isFetched,
       online: (deviceId) => (deviceId ? devices.find((device) => device.id === deviceId) ?? null : null),
     };
-  }, [data, at, active, query.isFetched]);
+  }, [data, at, active, query.isFetched, projectId]);
 }

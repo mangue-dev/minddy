@@ -107,6 +107,7 @@ export const ACCOUNT_TABLE_DISPOSITIONS: Readonly<Record<string, AccountTableDis
   code_devices: excluded("the account's computers that run code agents, whether they are online now and what their CLIs declare; operational state, not the account's content"),
   code_runner_credentials: excluded("hashes of the machine tokens of the account's runners; an export would only carry secrets' fingerprints"),
   code_runner_pairings: excluded("hashes of single-use pairing codes that expire after 15 minutes"),
+  code_device_shares: excluded("the projects each of the account's runners is shared with; operational settings of a machine, not the account's content"),
   code_machine_requests: excluded("folder listings of the account's runners, read once by their sender and deleted within a day"),
   agent_quota_resets: excluded(UNRECORDED),
   app_tabs: excluded(UNRECORDED),

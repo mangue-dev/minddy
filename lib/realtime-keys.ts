@@ -606,6 +606,10 @@ export function keysForProjectEvent(
     // events or changes its status. The broadcast carries no content; an open
     // conversation reads the events after the last one it holds. The boards'
     // working agents and the issue's list follow what they show.
+    // A teammate's runner shared with this project came online, went away or
+    // stopped being shared (MIN-1215): the machine list re-reads it.
+    case "code_devices":
+      return [active(CODE_DEVICES_KEY)];
     case "code_sessions": {
       const sessionId = routingRecord(change)?.id;
       return [

@@ -42,6 +42,12 @@ export interface CodeAdapterStartOptions extends CodeModelOptions {
   filesDir: string | null;
   /** minddy's MCP server, given to this session only; null when it is out of reach. */
   mcp: CodeMcpServer | null;
+  /**
+   * The session must reach no MCP server but `mcp`: none of the machine's own
+   * servers, plugins or account connectors (a teammate's conversation on a
+   * shared runner, MIN-1215). An adapter that cannot keep them out refuses to start.
+   */
+  mcpAlone?: boolean;
   /** What the agent is told about where it runs (agent-context.ts), added to its CLI's system prompt. */
   instructions: string | null;
   emit(event: CodeAdapterEvent): void;

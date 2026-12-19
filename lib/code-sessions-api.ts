@@ -32,7 +32,7 @@ async function parseJson<T>(response: Response): Promise<T> {
   return data as T;
 }
 
-function send(path: string, method: "POST" | "PATCH" | "DELETE", body?: unknown): Promise<Response> {
+function send(path: string, method: "POST" | "PUT" | "PATCH" | "DELETE", body?: unknown): Promise<Response> {
   return fetch(path, {
     method,
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
@@ -165,6 +165,11 @@ export async function updateCodeDeviceApi(deviceId: string, patch: CodeMachinePa
   return (await parseJson<{ device: CodeDevice }>(await send(devicePath(deviceId), "PATCH", patch))).device;
 }
 
+/** Replaces the projects one of the caller's runners is shared with (MIN-1215); none stops sharing it. */
+export async function shareCodeDeviceApi(deviceId: string, projectIds: readonly string[]): Promise<CodeDevice> {
+  return (await parseJson<{ device: CodeDevice }>(await send(`${devicePath(deviceId)}/shares`, "PUT", { projectIds }))).device;
+}
+
 /** Removes one of the caller's machines; a runner's token stops working at once. */
 export async function removeCodeDeviceApi(deviceId: string): Promise<void> {
   await parseJson(await send(devicePath(deviceId), "DELETE"));
@@ -187,17 +192,23 @@ export async function fetchRunnerPairingApi(deviceId: string): Promise<{ status:
   return parseJson(await fetchClientRead(`/api/code-runners/pairings/${encodeURIComponent(deviceId)}`));
 }
 
-/** Thrown when the computer that runs the session is offline. */
+/**
+ * Thrown when the computer that runs the session is offline, or no longer
+ * shared with the session's project (MIN-1215).
+ */
 export class CodeDeviceOfflineError extends Error {
-  constructor() {
-    super("device_offline");
+  constructor(readonly reason: "device_offline" | "not_shared" = "device_offline") {
+    super(reason);
   }
 }
 
 /** Sends a command to a session that runs on another computer of the caller. */
 export async function sendCodeCommandApi(sessionId: string, command: CodeCommandInput): Promise<CodeCommandState> {
   const response = await send(`${sessionPath(sessionId)}/commands`, "POST", command);
-  if (response.status === 409) throw new CodeDeviceOfflineError();
+  if (response.status === 409) {
+    const reason = (await response.json().catch(() => null) as { error?: string } | null)?.error;
+    throw new CodeDeviceOfflineError(reason === "not_shared" ? "not_shared" : "device_offline");
+  }
   return (await parseJson<{ command: CodeCommandState }>(response)).command;
 }
 

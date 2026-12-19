@@ -13,6 +13,9 @@ import type {
 import type { AttachmentInput } from "@/lib/types";
 import type { CodeWorktreeWork, CodeWorktreeWorkQuery } from "@/lib/code-agent/worktree-cleanup";
 
+/** The largest event number `code_session_events.seq` holds: reading after it returns none. */
+const LAST_EVENT_SEQ = 2_147_483_647;
+
 /**
  * The runner's client of its instance (MIN-1212). Every request carries the
  * machine token and the runner's version; the routes take it on the runner's
@@ -179,6 +182,13 @@ export class RunnerApi {
     return { session: first.session, events };
   }
 
+  /** A session without its events. */
+  /** A session without its events: asked from past the last one an event number can be (a 32-bit column). */
+  async sessionSummary(id: string): Promise<CodeSession> {
+    return (await this.json<CodeSessionPage>(
+      `/api/code-sessions/${encodeURIComponent(id)}?afterSeq=${LAST_EVENT_SEQ}`)).session;
+  }
+
   async appendEvents(id: string, events: CodeEvent[]): Promise<number> {
     const data = await this.json<{ added: number }>(`/api/code-sessions/${encodeURIComponent(id)}/events`, {
       method: "POST", body: JSON.stringify({ events }),
@@ -206,7 +216,7 @@ export class RunnerApi {
     return data.session;
   }
 
-  /** This account's sessions saved as working on this machine: a past run left them open. */
+  /** The sessions saved as working on this machine, teammates' ones included: a past run left them open. */
   async workingSessions(): Promise<CodeSession[]> {
     const query = new URLSearchParams({ workingOn: this.options.deviceId });
     return (await this.json<{ sessions: CodeSession[] }>(`/api/code-sessions?${query}`)).sessions;
@@ -246,10 +256,13 @@ export class RunnerApi {
     return (await this.json<{ projectIds: string[] }>(`/api/code-runners/projects?${query}`)).projectIds;
   }
 
-  /** The files its owner sent with a message, read back from their chat storage. */
-  async files(files: readonly AttachmentInput[]): Promise<CodeSendAttachment[]> {
+  /**
+   * The files its owner sent with a message, read back from their chat
+   * storage. With the session, its owner's: a teammate's on a shared runner (MIN-1215).
+   */
+  async files(files: readonly AttachmentInput[], sessionId?: string): Promise<CodeSendAttachment[]> {
     return Promise.all(files.map(async (file) => {
-      const query = new URLSearchParams({ path: file.storage_path });
+      const query = new URLSearchParams({ path: file.storage_path, ...(sessionId ? { session: sessionId } : {}) });
       const response = await this.request(`/api/code-runners/files?${query}`, { timeoutMs: 120_000 });
       if (!response.ok) throw new Error(`${file.file_name}: HTTP ${response.status}`);
       return {

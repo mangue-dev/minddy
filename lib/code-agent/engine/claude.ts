@@ -2,7 +2,7 @@ import { homedir } from "node:os";
 
 import type { CodeAgentCapabilities } from "@/lib/code-agent/capabilities";
 import { ClaudeStreamParser } from "@/lib/code-agent/claude-parser";
-import { CLAUDE_ENV, ClaudeProtocol, claudeArgs } from "@/lib/code-agent/claude-protocol";
+import { CLAUDE_ALONE_ENV, CLAUDE_ENV, ClaudeProtocol, claudeArgs } from "@/lib/code-agent/claude-protocol";
 import { claudeUsageOf, type CodeCliUsage } from "@/lib/code-agent/usage";
 import type { CodeAdapterEvent, CodeAgentAdapter } from "./adapter";
 import { findCodeCli } from "./detect";
@@ -31,7 +31,8 @@ interface Session {
   stderr: string[];
 }
 
-async function launch(cwd: string, args: string[], emit: (event: CodeAdapterEvent) => void): Promise<Session> {
+async function launch(cwd: string, args: string[], emit: (event: CodeAdapterEvent) => void,
+  env: Record<string, string> = CLAUDE_ENV): Promise<Session> {
   const executable = await findCodeCli("claude");
   if (!executable) throw new Error("Claude Code is not installed.");
   const parser = new ClaudeStreamParser({ cwd });
@@ -41,7 +42,7 @@ async function launch(cwd: string, args: string[], emit: (event: CodeAdapterEven
   handle = await startCodeProcess({
     argv: [executable, ...args],
     cwd,
-    env: CLAUDE_ENV,
+    env,
     removeEnv,
     onStdoutLine: (line) => protocol.receive(line),
     onStderrLine: (line) => {
@@ -104,8 +105,8 @@ export const claudeAdapter: CodeAgentAdapter = {
   async start(options) {
     const session = await launch(options.cwd,
       claudeArgs({ resumeId: options.resumeId, model: options.model, effort: options.effort, fast: options.fast,
-        filesDir: options.filesDir, instructions: options.instructions }),
-      options.emit);
+        filesDir: options.filesDir, instructions: options.instructions, mcpAlone: options.mcpAlone }),
+      options.emit, options.mcpAlone ? CLAUDE_ALONE_ENV : CLAUDE_ENV);
     let started = false;
     let closing = false;
     void session.process.exited.then(() => {

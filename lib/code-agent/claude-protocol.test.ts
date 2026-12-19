@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ClaudeStreamParser } from "./claude-parser";
-import { claudeArgs, ClaudeProtocol } from "./claude-protocol";
+import { CLAUDE_ALONE_ENV, CLAUDE_ENV, claudeArgs, ClaudeProtocol } from "./claude-protocol";
 import type { CodeEventInput } from "./events";
 
 /**
@@ -71,6 +71,14 @@ describe("claudeArgs with minddy's context", () => {
     expect(claudeArgs({ instructions: "You are running inside minddy." }).slice(-2))
       .toEqual(["--append-system-prompt", "You are running inside minddy."]);
     expect(claudeArgs({ instructions: null })).not.toContain("--append-system-prompt");
+  });
+});
+
+describe("claudeArgs for a teammate's conversation", () => {
+  it("loads none of the machine's MCP servers or connectors (MIN-1215)", () => {
+    expect(claudeArgs({ mcpAlone: true }).slice(-3)).toEqual(["--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}']);
+    expect(claudeArgs({})).not.toContain("--strict-mcp-config");
+    expect(CLAUDE_ALONE_ENV).toMatchObject({ ...CLAUDE_ENV, ENABLE_CLAUDEAI_MCP_SERVERS: "false" });
   });
 });
 

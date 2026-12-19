@@ -238,7 +238,8 @@ function PlaceProjectSelect({ project, projects, onChange }: {
 /**
  * The project's repository folder on the chosen computer: its name, and how
  * to choose it there. This computer and a runner open minddy's folder
- * browser; another computer's desktop app links it on that computer.
+ * browser; another computer's desktop app links it on that computer. On a
+ * runner a teammate shared (MIN-1215), the folder is theirs to choose.
  */
 function PlaceFolderRow({ device, machineName, local, projectId, choosing, onBrowse }: {
   device: CodeDevice;
@@ -255,9 +256,10 @@ function PlaceFolderRow({ device, machineName, local, projectId, choosing, onBro
   const folder = local ? repo?.folderName ?? null : device.repoFolders[projectId] ?? null;
   // A machine that predates folder names says only that one is linked.
   const linked = local ? folder !== null : device.repoProjects.includes(projectId);
-  const text = folder ?? (linked ? t("folderLinkedState")
-    : local || device.kind === "runner" ? t("folderNone") : t("folderThere", { machine: machineName }));
-  const canChoose = local || device.kind === "runner";
+  const text = device.owner && !local ? t("folderShared", { owner: device.owner.name })
+    : folder ?? (linked ? t("folderLinkedState")
+      : local || device.kind === "runner" ? t("folderNone") : t("folderThere", { machine: machineName }));
+  const canChoose = local || (device.kind === "runner" && !device.owner);
 
   return (
     <CodePickerRow label={t("placeFolder")}>

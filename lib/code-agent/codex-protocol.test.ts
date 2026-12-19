@@ -270,6 +270,21 @@ describe("codex protocol client", () => {
     expect(resumed.sent("thread/resume")[0].params).toMatchObject({ threadId: "th-1", config });
   });
 
+  it("replaces the machine's MCP servers with minddy's alone in a teammate's conversation (MIN-1215)", async () => {
+    const mcp = { url: "https://minddy.example/api/mcp", token: "mdyat_test" };
+    const { client, sent } = harness();
+    await client.initialize();
+    await client.open(null, null, mcp, null, true);
+    expect(sent("thread/start")[0].params).toEqual({ cwd: "/repo", config: {
+      mcp_servers: { minddy: { url: mcp.url, http_headers: { Authorization: "Bearer mdyat_test" }, enabled: true } },
+      "tools.update_plan.enabled": true } });
+
+    const without = harness();
+    await without.client.initialize();
+    await without.client.open(null, null, null, null, true);
+    expect(without.sent("thread/start")[0].params).toMatchObject({ config: { mcp_servers: {} } });
+  });
+
   it("gives what minddy tells the agent as developer instructions, to a new thread and a resumed one (MIN-1205)", async () => {
     const { client, sent } = harness();
     await client.initialize();

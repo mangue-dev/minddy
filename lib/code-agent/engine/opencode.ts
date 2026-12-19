@@ -214,7 +214,10 @@ export const opencodeAdapter: CodeAgentAdapter = {
     return value;
   },
 
-  async start({ cwd, resumeId, mcp, instructions, emit, ended }) {
+  async start({ cwd, resumeId, mcp, mcpAlone, instructions, emit, ended }) {
+    // One OpenCode server serves every conversation of the folder, with the
+    // person's own MCP servers: a teammate's conversation can't be kept apart (MIN-1215).
+    if (mcpAlone) throw new Error("OpenCode can't run another member's conversation on this computer. Use Claude Code or Codex.");
     const running = await acquire();
     const controller = new AbortController();
     const options = { transport: transport(running), cwd, emit, connected: running.connected, instructions };

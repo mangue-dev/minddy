@@ -10,7 +10,18 @@ import { mcpEndpoint } from "@/lib/mcp-agents";
  * The sessions of one CLI share a token, so the one held is sent along and
  * the server extends it. A revoked or expired one, or one of another
  * account, is replaced.
+ *
+ * On a shared runner (MIN-1215), a teammate's session names itself: the
+ * server answers with the teammate's token, limited to the session's
+ * project. Those sessions share a token per teammate and project.
  */
+
+/** A teammate's session on a shared runner: who started it, in which project. */
+export interface CodeMcpTeammate {
+  sessionId: string;
+  userId: string;
+  projectId: string;
+}
 
 export interface CodeMcpAccessDeps {
   deviceId(): string;
@@ -29,10 +40,10 @@ export class CodeMcpAccess {
   constructor(private readonly deps: CodeMcpAccessDeps) {}
 
   /** minddy's server for a session of this CLI, or null when no token could be had. */
-  server(origin: string, cli: CodeAgentCli): Promise<CodeMcpServer | null> {
-    const key = `${origin} ${cli}`;
+  server(origin: string, cli: CodeAgentCli, teammate: CodeMcpTeammate | null = null): Promise<CodeMcpServer | null> {
+    const key = teammate ? `${origin} ${cli} ${teammate.userId} ${teammate.projectId}` : `${origin} ${cli}`;
     const request = (this.requests.get(key) ?? Promise.resolve(null))
-      .then(() => this.issue(key, origin, cli))
+      .then(() => this.issue(key, origin, cli, teammate))
       // Offline, or a server without the route: the session starts without minddy's tools.
       .catch(() => null);
     this.requests.set(key, request);
@@ -42,9 +53,12 @@ export class CodeMcpAccess {
     return request;
   }
 
-  private async issue(key: string, origin: string, cli: CodeAgentCli): Promise<CodeMcpServer | null> {
+  private async issue(key: string, origin: string, cli: CodeAgentCli,
+    teammate: CodeMcpTeammate | null): Promise<CodeMcpServer | null> {
     const held = this.tokens.get(key) ?? null;
-    const response = await this.deps.post(`${origin}${TOKEN_PATH}`, { cli, deviceId: this.deps.deviceId(), held });
+    const response = await this.deps.post(`${origin}${TOKEN_PATH}`, {
+      cli, deviceId: this.deps.deviceId(), held, ...(teammate ? { sessionId: teammate.sessionId } : {}),
+    });
     if (response.status !== 200) return null;
     const issued = (response.body as { token?: unknown } | null)?.token;
     const token = issued === null ? held : typeof issued === "string" && TOKEN.test(issued) ? issued : null;

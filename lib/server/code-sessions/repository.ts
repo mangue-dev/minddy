@@ -25,6 +25,7 @@ import { fetchAvatarSeeds } from "@/lib/server/avatar-seeds";
 import { issueStore } from "@/lib/server/issue-store";
 import { accessibleProjectIds, getProjectAccess } from "@/lib/server/project-access";
 import { getServiceClient } from "@/lib/supabase-service";
+import { codeMachineOwnerFor } from "./sharing";
 import {
   decodeCodeEventPayload, decodeCodeSessionRow, encodeCodeEventPayload, encodeCodeSessionFields,
   shouldSealCodeSessionContent,
@@ -38,7 +39,7 @@ import {
 
 const SESSION_COLUMNS =
   "id, user_id, project_id, issue_id, pull_request_id, origin, cli, cli_version, native_session_id, " +
-  "device_id, title, branch, model, effort, fast_mode, permission_mode, turn_kind, status, heartbeat_at, created_at, " +
+  "device_id, device_user_id, title, branch, model, effort, fast_mode, permission_mode, turn_kind, status, heartbeat_at, created_at, " +
   "updated_at, archived_at";
 
 /** Sessions one list returns at most, newest first. */
@@ -55,6 +56,8 @@ export interface CodeSessionRow {
   cli_version: string | null;
   native_session_id: string | null;
   device_id: string;
+  /** The machine's owner (MIN-1215); the session's own owner unless a runner was shared with its project. */
+  device_user_id: string;
   title: string | null;
   branch: string | null;
   model: string | null;
@@ -109,6 +112,8 @@ async function toViews(rows: readonly CodeSessionRow[], actorId: string): Promis
       cliVersion: row.cli_version,
       nativeSessionId: row.native_session_id,
       deviceId: row.device_id,
+      // A row read before the column existed ran on its owner's machine.
+      deviceUserId: row.device_user_id ?? row.user_id,
       title: row.title,
       branch: row.branch,
       model: row.model,
@@ -134,10 +139,13 @@ export async function codeSessionView(row: CodeSessionRow, actorId: string): Pro
 /**
  * The session a URL or route names, by id or short code, as `actorId` may use
  * it. Reading needs access to its project; writing needs to be its owner and
- * still able to write in the project. An archived session reads as missing.
+ * still able to write in the project. `machine` is what the machine that runs
+ * it needs to record it (MIN-1215): its owner's runner records a teammate's
+ * session on a shared runner, while that owner can still read the project.
+ * An archived session reads as missing.
  */
 export async function authorizeCodeSession(actorId: string, ref: string,
-  need: "read" | "write"): Promise<CodeSessionAccess> {
+  need: "read" | "write" | "machine"): Promise<CodeSessionAccess> {
   let query = service().from("code_sessions").select(SESSION_COLUMNS).is("archived_at", null);
   if (isUuid(ref)) {
     query = query.eq("id", ref.toLowerCase());
@@ -155,6 +163,12 @@ export async function authorizeCodeSession(actorId: string, ref: string,
   const access = await getProjectAccess(actorId, row.project_id);
   if (!access) return { ok: false, status: 404 };
   if (need === "write" && (row.user_id !== actorId || !access.canWrite)) return { ok: false, status: 403 };
+  if (need === "machine") {
+    const machineOwner = row.device_user_id ?? row.user_id;
+    if (machineOwner !== actorId) return { ok: false, status: 403 };
+    // On the caller's own machine, as before: the owner still able to write.
+    if (row.user_id === actorId && !access.canWrite) return { ok: false, status: 403 };
+  }
   return { ok: true, row };
 }
 
@@ -174,6 +188,7 @@ export async function createCodeSession(actorId: string,
   if (!access.canWrite) return { ok: false, status: 403, reason: "read_only" };
 
   const client = service();
+  const deviceUserId = await codeMachineOwnerFor(actorId, input.projectId, input.deviceId);
   if (input.issueId) {
     // Only routing columns are read: no issue content is decoded here.
     const { data: issue } = await issueStore(client, actorId).select("id, project_id")
@@ -202,6 +217,7 @@ export async function createCodeSession(actorId: string,
     cli: input.cli,
     cli_version: input.cliVersion ?? null,
     device_id: input.deviceId,
+    device_user_id: deviceUserId,
     title: content.title,
     branch: content.branch,
     model: input.model ?? null,
@@ -217,8 +233,9 @@ export async function createCodeSession(actorId: string,
 /**
  * Sessions of an issue, with those of the pull requests linked to it; all
  * the caller's own sessions across projects (the assistant's history); or the
- * caller's own sessions stored as working on one computer. Only sessions
- * whose project the caller can still read are returned.
+ * sessions stored as working on one of the caller's computers, teammates'
+ * ones on a shared runner included (MIN-1215). Only sessions whose project
+ * the caller can still read are returned.
  */
 export async function listCodeSessions(actorId: string,
   scope: ListCodeSessionsQuery): Promise<CodeSession[]> {
@@ -233,7 +250,7 @@ export async function listCodeSessions(actorId: string,
       ? query.or(`issue_id.eq.${scope.issueId},pull_request_id.in.(${pullRequestIds.join(",")})`)
       : query.eq("issue_id", scope.issueId);
   } else if ("workingOn" in scope) {
-    query = query.eq("user_id", actorId).eq("device_id", scope.workingOn).in("status", WORKING_STATUSES);
+    query = query.eq("device_user_id", actorId).eq("device_id", scope.workingOn).in("status", WORKING_STATUSES);
   } else {
     query = query.eq("user_id", actorId);
   }
@@ -295,7 +312,8 @@ const LIVE_PULL_REQUEST_STATES = new Set(["draft", "open"]);
 
 /**
  * Where the work of each worktree of the caller's computer stands, from the
- * caller's own sessions that started in it and the issue it was made for: its
+ * sessions that started in it on that computer (a teammate's on a shared
+ * runner included, MIN-1215) and the issue it was made for: its
  * pull requests (the sessions' own, and those linked to its issues) and its
  * issues. An issue or session of a project the caller cannot read counts for
  * nothing. Nothing sealed is read.
@@ -313,7 +331,7 @@ export async function codeWorktreeWork(actorId: string,
   const sessions = new Map<string, Pick<CodeSessionRow, "project_id" | "issue_id" | "pull_request_id">>();
   if (sessionIds.length > 0) {
     const { data, error } = await client.from("code_sessions")
-      .select("id, project_id, issue_id, pull_request_id").in("id", sessionIds).eq("user_id", actorId);
+      .select("id, project_id, issue_id, pull_request_id").in("id", sessionIds).eq("device_user_id", actorId);
     if (error) throw new Error("Unable to read the worktrees' sessions");
     for (const row of (data ?? []) as Array<Pick<CodeSessionRow, "id" | "project_id" | "issue_id" | "pull_request_id">>) {
       sessions.set(row.id, row);
@@ -550,7 +568,7 @@ export async function exportOwnCodeSessions(userId: string): Promise<Record<stri
   if (error) throw new Error(`code_sessions: ${error.message}`);
   const rows = (data ?? []) as unknown as CodeSessionRow[];
   return Promise.all(rows.map(async (stored) => {
-    const { user_id: _owner, device_id: _device, ...row } = await decodeCodeSessionRow(stored, userId);
+    const { user_id: _owner, device_id: _device, device_user_id: _machineOwner, ...row } = await decodeCodeSessionRow(stored, userId);
     const events: CodeEvent[] = [];
     // Paged by seq: a long conversation holds more events than one read returns.
     for (let after: number | null = -1; after !== null;) {

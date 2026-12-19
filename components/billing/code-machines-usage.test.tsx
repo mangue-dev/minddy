@@ -24,6 +24,7 @@ function machine(id: string, name: string, usage: CodeDevice["usage"]): CodeDevi
   return {
     id, kind: "runner", platform: "linux", name, icon: null, version: "0.50.0", clis: ["claude", "codex"],
     capabilities: {}, usage, repoProjects: [], repoFolders: {}, clones: true, seenAt: new Date().toISOString(), offlineAt: null,
+    owner: null, sharedProjectIds: [],
   } as CodeDevice;
 }
 

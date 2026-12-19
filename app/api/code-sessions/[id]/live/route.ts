@@ -6,7 +6,7 @@ import {
   broadcastCodeLive, codeLiveKey, isCodeLiveTextAvailable, sealCodeLiveItems,
 } from "@/lib/server/code-sessions/live-text";
 import { authorizeCodeSession } from "@/lib/server/code-sessions/repository";
-import { actsOnDevice, getCodeActor } from "@/lib/server/code-sessions/runner-auth";
+import { actsOnDevice, getCodeActor, recordingAccess } from "@/lib/server/code-sessions/runner-auth";
 import { rateLimitRefusal } from "@/lib/server/session-rate-limit";
 
 /**
@@ -52,7 +52,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   const items = parseCodeLiveItems(body);
   if (!items) return NextResponse.json({ error: "invalid" }, { status: 400 });
 
-  const access = await authorizeCodeSession(actor.userId, id, "write");
+  const access = await authorizeCodeSession(actor.userId, id, recordingAccess(actor));
   if (!access.ok) return denied(access.status);
   if (!actsOnDevice(actor, access.row.device_id)) return denied(404);
   if (!isCodeLiveTextAvailable()) return NextResponse.json({ live: false });

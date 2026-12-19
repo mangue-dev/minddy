@@ -21,7 +21,7 @@ function machine(id: string, change: Partial<CodeDevice> = {}): CodeDevice {
   return {
     id, kind: "runner", name: id, icon: null, version: null, platform: "linux", clis: ["claude"], capabilities: {},
     usage: {}, repoProjects: [], repoFolders: {}, clones: false, seenAt: new Date().toISOString(), offlineAt: null,
-    ...change,
+    owner: null, sharedProjectIds: [], ...change,
   };
 }
 

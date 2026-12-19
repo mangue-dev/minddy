@@ -31,6 +31,8 @@ export function claudeArgs(options: {
   filesDir?: string | null;
   /** Added to the end of Claude Code's system prompt (agent-context.ts). */
   instructions?: string | null;
+  /** Loads none of the person's MCP servers: minddy's, added at run time, is the only one (MIN-1215). */
+  mcpAlone?: boolean;
 }): string[] {
   return [
     "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
@@ -42,6 +44,7 @@ export function claudeArgs(options: {
     ...(options.fast ? ["--settings", JSON.stringify({ fastMode: true })] : []),
     ...(options.filesDir ? ["--add-dir", options.filesDir] : []),
     ...(options.instructions ? ["--append-system-prompt", options.instructions] : []),
+    ...(options.mcpAlone ? ["--strict-mcp-config", "--mcp-config", JSON.stringify({ mcpServers: {} })] : []),
   ];
 }
 
@@ -51,6 +54,9 @@ export function claudeArgs(options: {
  * task list the chat pins (todos.ts).
  */
 export const CLAUDE_ENV = { CLAUDE_AGENT_SDK_CLIENT_APP: "minddy", CLAUDE_CODE_ENABLE_TODO_TOOLS: "1" } as const;
+
+/** With `mcpAlone`: the claude.ai connectors of the account signed in on the machine stay out too. */
+export const CLAUDE_ALONE_ENV = { ...CLAUDE_ENV, ENABLE_CLAUDEAI_MCP_SERVERS: "false" } as const;
 
 const CONTROL_TIMEOUT_MS = 60_000;
 

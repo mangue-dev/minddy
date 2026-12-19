@@ -61,6 +61,15 @@ export async function getCodeActor(request: NextRequest): Promise<CodeActorResul
   return { ok: true, actor: { kind: "person", userId: auth.user.id } };
 }
 
+/**
+ * What the caller needs to record a session (its status, events, live text):
+ * a person is its owner, a runner the machine that runs it, which may be a
+ * runner shared with the session's project (MIN-1215).
+ */
+export function recordingAccess(actor: CodeActor): "write" | "machine" {
+  return actor.kind === "runner" ? "machine" : "write";
+}
+
 /** A runner acts on its own machine only; a person on any of theirs. */
 export function actsOnDevice(actor: CodeActor, deviceId: string): boolean {
   return actor.kind === "person" || actor.deviceId === deviceId.toLowerCase();

@@ -19,7 +19,7 @@ export function useProjectBuild({ projectId, prompt, copiedMessage, onDelivered 
   copiedMessage: string;
   onDelivered?: (destination: BuildDestination) => void;
 }) {
-  const machines = useCodeAgentMachines();
+  const machines = useCodeAgentMachines({ projectId });
   const assistant = useOptionalAssistantPanelActions();
   const agent = useMemo(() => (
     machines.available && assistant

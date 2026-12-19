@@ -58,7 +58,7 @@ export function useIssueBuild({
   const tPlan = useTranslations("Plan");
   const { user } = useAuth();
   // Any computer of the person's online runs the agent (MIN-1212).
-  const machines = useCodeAgentMachines({ enabled: canWrite && issue !== null });
+  const machines = useCodeAgentMachines({ enabled: canWrite && issue !== null, projectId: issue?.project_id ?? null });
   const assistant = useOptionalAssistantPanelActions();
   const meta = user?.user_metadata;
   const autoStarts = useCallback((kind: BuildKind) => (

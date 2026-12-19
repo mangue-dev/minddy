@@ -8,7 +8,7 @@ import { codeCommandOf } from "./commands";
 import type { CodeAnswer } from "./desktop";
 import type { CodeEventInput } from "./events";
 import { CODE_INLINE_IMAGE_MIMES, type CodeCliFile } from "./images";
-import { codexMcpConfig, mcpUnavailable, type CodeMcpServer } from "./mcp-server";
+import { codexAloneMcpConfig, codexMcpConfig, mcpUnavailable, type CodeMcpServer } from "./mcp-server";
 
 /**
  * The client side of `codex app-server` (MIN-1132): JSON-RPC 2.0 over JSON
@@ -188,12 +188,13 @@ export class CodexClient {
    * Codex's developer instructions (agent-context.ts).
    */
   async open(resumeId: string | null, model: string | null, mcp: CodeMcpServer | null = null,
-    instructions: string | null = null): Promise<void> {
+    instructions: string | null = null, mcpAlone = false): Promise<void> {
     const { cwd } = this.options;
     this.givesMinddy = mcp !== null;
     // Codex forgets it between processes: a resumed thread needs it again.
     // `update_plan` is off by default: it gives the agent its task list (todos.ts).
-    const config = { ...(mcp ? codexMcpConfig(mcp) : {}), [CODEX_PLAN_TOOL]: true };
+    const servers = mcpAlone ? codexAloneMcpConfig(mcp) : mcp ? codexMcpConfig(mcp) : {};
+    const config = { ...servers, [CODEX_PLAN_TOOL]: true };
     const options = { cwd, ...(model ? { model } : {}), config,
       ...(instructions ? { developerInstructions: instructions } : {}) };
     let result: Json | null = null;

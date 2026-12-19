@@ -30,6 +30,13 @@ export function codexMcpConfig(server: CodeMcpServer): Record<string, unknown> {
   return { [`${key}.url`]: server.url, [`${key}.http_headers`]: authorization(server), [`${key}.enabled`]: true };
 }
 
+/** Codex, with `mcpAlone` (MIN-1215): a whole table, which replaces the person's servers. */
+export function codexAloneMcpConfig(server: CodeMcpServer | null): Record<string, unknown> {
+  return { mcp_servers: server
+    ? { [MCP_SERVER_NAME]: { url: server.url, http_headers: authorization(server), enabled: true } }
+    : {} };
+}
+
 /** OpenCode: the body of `POST /mcp`. `oauth: false` keeps a refused token from opening a sign-in. */
 export function opencodeMcpServer(server: CodeMcpServer): Record<string, unknown> {
   return { name: MCP_SERVER_NAME,

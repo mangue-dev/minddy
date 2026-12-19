@@ -29,7 +29,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 it("checks the live token and schedules one RPC for both activity timestamps", async () => {
-  await expect(verifyOAuthAccessToken("token")).resolves.toEqual({ userId: "user", keyId: "key" });
+  await expect(verifyOAuthAccessToken("token")).resolves.toEqual({ userId: "user", keyId: "key", projectId: null });
   expect(state.eq).toHaveBeenCalledWith("access_token_hash", sha256Hex("token"));
   expect(state.is).toHaveBeenCalledWith("revoked_at", null);
   expect(state.rpc).not.toHaveBeenCalled();
@@ -57,7 +57,7 @@ it("rechecks revocation on every invocation and tolerates failed bookkeeping", a
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
     state.rpc.mockResolvedValueOnce({ error: { message: "Unavailable" } });
-    await expect(verifyOAuthAccessToken("token")).resolves.toEqual({ userId: "user", keyId: "key" });
+    await expect(verifyOAuthAccessToken("token")).resolves.toEqual({ userId: "user", keyId: "key", projectId: null });
     await state.jobs[0]();
     expect(log).toHaveBeenCalledWith("[oauth/grants] activity update:", "Unavailable");
     state.read.mockResolvedValueOnce({ data: null, error: null });

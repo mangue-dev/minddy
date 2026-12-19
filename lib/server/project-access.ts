@@ -122,6 +122,23 @@ export async function writableProjectIds(
 }
 
 /**
+ * Every live project the user may WRITE in (owner or member role): where a
+ * runner a teammate shared serves them (MIN-1215).
+ */
+export async function listWritableProjectIds(userId: string): Promise<string[]> {
+  const supabase = getServiceClient();
+  const [{ data: owned, error: ownedError }, { data: memberships, error: memberError }] = await Promise.all([
+    supabase.from("projects").select("id").eq("owner_id", userId).is("deleted_at", null),
+    supabase.from("project_members").select("project_id").eq("user_id", userId).eq("role", "member"),
+  ]);
+  if (ownedError || memberError) throw new Error("Unable to read the user's projects");
+  return [...new Set([
+    ...(owned ?? []).map((p) => p.id as string),
+    ...(memberships ?? []).map((m) => m.project_id as string),
+  ])];
+}
+
+/**
  * Stamp the viewer's role and comment capability on project rows
  * (`Project.my_role` / `my_can_comment`, MIN-693) so clients can gate their
  * controls. One membership read for the whole list; the owner needs none.

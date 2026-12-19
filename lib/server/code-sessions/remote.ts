@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { isCodeAgentCli, type CodeAgentCli } from "@/lib/code-agent/capabilities";
 import { codeCommandInputSchema, type CodeMachinePatch } from "@/lib/code-agent/remote-schemas";
 import {
-  CODE_COMMAND_TTL_MS, CODE_DEVICE_FRESH_MS, CODE_MACHINE_PLATFORMS, isCodeCommandFailure, isCodeMachineIcon,
+  CODE_COMMAND_TTL_MS, CODE_DEVICE_FRESH_MS, CODE_MACHINE_PLATFORMS, canShareCodeMachine, isCodeCommandFailure, isCodeMachineIcon,
   type CodeCommandInput, type CodeCommandResult, type CodeCommandState, type CodeCommandStatus,
   type CodeDevice, type CodeHeartbeat, type CodeMachineCommand, type CodeMachineKind, type CodeMachinePlatform,
 } from "@/lib/code-agent/remote";
@@ -16,6 +16,7 @@ import {
   encodeCodeRepoFolders,
 } from "./code-session-content";
 import type { CodeSessionRow } from "./repository";
+import { codeMachineOwners, isCodeDeviceShared, readOwnCodeDeviceShares, sharedCodeDevicesFor } from "./sharing";
 
 /**
  * Driving a code agent session from another device of its owner (MIN-1200),
@@ -24,9 +25,11 @@ import type { CodeSessionRow } from "./repository";
  * A machine (a desktop installation, or a runner since MIN-1212) reports
  * itself online with a heartbeat, and stays listed once offline until its
  * owner removes it. A command is addressed to the machine that runs its
- * session, only while that machine is online, and only that machine of the
- * same account claims it. A command nobody took in `CODE_COMMAND_TTL_MS` is
- * never run.
+ * session, only while that machine is online, and only that machine of its
+ * owner's account claims it. The session's owner sends it: on a runner
+ * shared with the project (MIN-1215), that is a teammate of the machine's
+ * owner, while the share holds. A command nobody took in
+ * `CODE_COMMAND_TTL_MS` is never run.
  */
 
 const service = () => getServiceClient();
@@ -53,7 +56,7 @@ interface DeviceRow {
   offline_at: string | null;
 }
 
-async function toDevice(row: DeviceRow, actorId: string): Promise<CodeDevice> {
+async function toDevice(row: DeviceRow, actorId: string, sharedProjectIds: string[] = []): Promise<CodeDevice> {
   const clis = row.clis.filter(isCodeAgentCli);
   const capabilities: CodeDevice["capabilities"] = {};
   for (const [cli, declared] of Object.entries(row.capabilities ?? {})) {
@@ -94,6 +97,39 @@ async function toDevice(row: DeviceRow, actorId: string): Promise<CodeDevice> {
     clones: row.clones,
     seenAt: row.seen_at,
     offlineAt: row.offline_at,
+    owner: null,
+    sharedProjectIds,
+  };
+}
+
+/**
+ * Someone else's runner as a teammate sees it (MIN-1215): what it can run and
+ * whether it is online, for the projects it serves them in. Its name, its
+ * folders' names and its plan usage stay its owner's.
+ */
+function toSharedDevice(row: DeviceRow, owner: NonNullable<CodeDevice["owner"]>, projectIds: string[]): CodeDevice {
+  const clis = row.clis.filter(isCodeAgentCli);
+  const capabilities: CodeDevice["capabilities"] = {};
+  for (const [cli, declared] of Object.entries(row.capabilities ?? {})) {
+    if (isCodeAgentCli(cli) && clis.includes(cli)) capabilities[cli] = declared as CodeDevice["capabilities"][CodeAgentCli];
+  }
+  return {
+    id: row.id,
+    kind: "runner",
+    platform: (CODE_MACHINE_PLATFORMS as readonly string[]).includes(row.platform ?? "") ? row.platform as CodeMachinePlatform : null,
+    name: null,
+    icon: isCodeMachineIcon(row.icon) ? row.icon : null,
+    version: row.version,
+    clis,
+    capabilities,
+    usage: {},
+    repoProjects: (row.repo_projects ?? []).filter((projectId) => projectIds.includes(projectId)),
+    repoFolders: {},
+    clones: row.clones,
+    seenAt: row.seen_at,
+    offlineAt: row.offline_at,
+    owner,
+    sharedProjectIds: projectIds,
   };
 }
 
@@ -159,17 +195,44 @@ export async function updateCodeDevice(userId: string, deviceId: string, patch: 
   const { data, error } = await service().from("code_devices").update(change)
     .eq("user_id", userId).eq("id", deviceId).select(DEVICE_COLUMNS).maybeSingle();
   if (error) throw new Error("Unable to update the code device");
-  return data ? toDevice(data as DeviceRow, userId) : null;
+  return data ? toDevice(data as DeviceRow, userId, (await readOwnCodeDeviceShares(userId)).get(deviceId) ?? []) : null;
 }
 
-/** Every machine of the caller, online or not, the most recently seen first. */
+/**
+ * Every machine of the caller, online or not, the most recently seen first,
+ * each with the projects it is shared with; then the runners others shared
+ * with the caller's projects (MIN-1215).
+ */
 export async function listCodeDevices(userId: string): Promise<CodeDevice[]> {
-  const { data, error } = await service().from("code_devices")
-    .select(DEVICE_COLUMNS)
-    .eq("user_id", userId)
-    .order("seen_at", { ascending: false }).limit(50);
+  const [{ data, error }, shares, shared] = await Promise.all([
+    service().from("code_devices")
+      .select(DEVICE_COLUMNS)
+      .eq("user_id", userId)
+      .order("seen_at", { ascending: false }).limit(50),
+    readOwnCodeDeviceShares(userId),
+    sharedCodeDevicesFor(userId),
+  ]);
   if (error) throw new Error("Unable to list the code devices");
-  return Promise.all(((data ?? []) as DeviceRow[]).map((row) => toDevice(row, userId)));
+  const own = await Promise.all(((data ?? []) as DeviceRow[])
+    .map((row) => toDevice(row, userId, shares.get(row.id) ?? [])));
+  return [...own, ...await listSharedCodeDevices(shared, new Set(own.map((device) => device.id)))];
+}
+
+async function listSharedCodeDevices(shared: Awaited<ReturnType<typeof sharedCodeDevicesFor>>,
+  ownIds: ReadonlySet<string>): Promise<CodeDevice[]> {
+  // A device id names one installation: the caller's own one with that id wins.
+  const wanted = shared.filter((machine) => !ownIds.has(machine.deviceId));
+  if (wanted.length === 0) return [];
+  const { data, error } = await service().from("code_devices").select(DEVICE_COLUMNS)
+    .in("id", [...new Set(wanted.map((machine) => machine.deviceId))]).eq("kind", "runner");
+  if (error) throw new Error("Unable to list the shared code devices");
+  const rows = new Map(((data ?? []) as DeviceRow[]).map((row) => [`${row.user_id}:${row.id}`, row]));
+  const owners = await codeMachineOwners(wanted.map((machine) => machine.ownerId));
+  return wanted.flatMap((machine) => {
+    const row = rows.get(`${machine.ownerId}:${machine.deviceId}`);
+    const owner = owners.get(machine.ownerId);
+    return row && owner ? [toSharedDevice(row, owner, machine.projectIds)] : [];
+  }).sort((a, b) => b.seenAt.localeCompare(a.seenAt));
 }
 
 /** One machine of the caller, or null. */
@@ -177,7 +240,7 @@ export async function readCodeDevice(userId: string, deviceId: string): Promise<
   const { data, error } = await service().from("code_devices").select(DEVICE_COLUMNS)
     .eq("user_id", userId).eq("id", deviceId).maybeSingle();
   if (error) throw new Error("Unable to read the code device");
-  return data ? toDevice(data as DeviceRow, userId) : null;
+  return data ? toDevice(data as DeviceRow, userId, (await readOwnCodeDeviceShares(userId)).get(deviceId) ?? []) : null;
 }
 
 /** The machine is the caller's and online now. */
@@ -191,20 +254,36 @@ export async function deviceOnline(userId: string, deviceId: string): Promise<bo
 
 export type CreateCodeCommandResult =
   | { ok: true; command: CodeCommandState }
-  | { ok: false; status: 400 | 409; reason: "attachment" | "device_offline" };
+  | { ok: false; status: 400 | 409; reason: "attachment" | "device_offline" | "not_shared" };
 
 /**
  * Addresses a command to the installation that runs `session`, which must be
  * online. The caller is the session's owner (`authorizeCodeSession` with
  * "write"). The files of a message must be in the owner's own chat storage.
+ * On someone else's runner (MIN-1215), the runner must still be shared with
+ * the session's project, and recent enough to be shared.
  */
-export async function createCodeCommand(session: Pick<CodeSessionRow, "id" | "user_id" | "device_id" | "project_id">,
+export async function createCodeCommand(
+  session: Pick<CodeSessionRow, "id" | "user_id" | "device_id" | "device_user_id" | "project_id">,
   input: CodeCommandInput): Promise<CreateCodeCommandResult> {
   if ((input.kind === "send" || input.kind === "start") &&
     input.attachments?.some((file) => !file.storage_path.startsWith(`chat/${session.user_id}/`))) {
     return { ok: false, status: 400, reason: "attachment" };
   }
-  if (!(await deviceOnline(session.user_id, session.device_id))) {
+  const machineOwner = session.device_user_id ?? session.user_id;
+  if (machineOwner !== session.user_id) {
+    const [shared, device] = await Promise.all([
+      isCodeDeviceShared(machineOwner, session.device_id, session.project_id),
+      service().from("code_devices").select("kind, version")
+        .eq("user_id", machineOwner).eq("id", session.device_id).maybeSingle(),
+    ]);
+    if (device.error) throw new Error("Unable to read the code device");
+    const row = device.data as { kind: string; version: string | null } | null;
+    if (!shared || !row || !canShareCodeMachine({ kind: row.kind === "runner" ? "runner" : "desktop", version: row.version })) {
+      return { ok: false, status: 409, reason: "not_shared" };
+    }
+  }
+  if (!(await deviceOnline(machineOwner, session.device_id))) {
     return { ok: false, status: 409, reason: "device_offline" };
   }
   const id = randomUUID();
@@ -212,7 +291,9 @@ export async function createCodeCommand(session: Pick<CodeSessionRow, "id" | "us
   const { error } = await service().from("code_session_commands").insert({
     id,
     session_id: session.id,
-    user_id: session.user_id,
+    // The machine's owner claims it; its sender reads how it went.
+    user_id: machineOwner,
+    sender_id: session.user_id,
     device_id: session.device_id,
     kind,
     payload: await encodeCodeCommandPayload(id, session.project_id, payload),
@@ -233,7 +314,7 @@ export async function createCodeUpdateCommand(userId: string, deviceId: string):
   }
   const id = randomUUID();
   const { error } = await service().from("code_session_commands").insert({
-    id, session_id: null, user_id: userId, device_id: deviceId, kind: "update", payload: "{}",
+    id, session_id: null, user_id: userId, sender_id: userId, device_id: deviceId, kind: "update", payload: "{}",
   });
   if (error) throw new Error("Unable to store the code command");
   return { ok: true, command: { id, status: "pending", reason: null } };
@@ -268,7 +349,7 @@ export async function claimCodeCommands(userId: string, deviceId: string): Promi
   const sessionIds = [...new Set(rows.flatMap((row) => row.session_id ? [row.session_id] : []))];
   const { data: sessions, error: sessionError } = sessionIds.length === 0 ? { data: [], error: null } : await client.from("code_sessions")
     .select("id, project_id").in("id", sessionIds)
-    .eq("user_id", userId).eq("device_id", deviceId).is("archived_at", null);
+    .eq("device_user_id", userId).eq("device_id", deviceId).is("archived_at", null);
   if (sessionError) throw new Error("Unable to read the commands' sessions");
   const projects = new Map(((sessions ?? []) as Array<{ id: string; project_id: string }>)
     .map((session) => [session.id, session.project_id]));
@@ -296,10 +377,10 @@ export async function claimCodeCommands(userId: string, deviceId: string): Promi
   return commands;
 }
 
-/** Where one of the caller's commands stands. Null when it is not theirs. */
+/** Where a command the caller sent stands. Null when they did not send it. */
 export async function readCodeCommand(userId: string, commandId: string): Promise<CodeCommandState | null> {
   const { data, error } = await service().from("code_session_commands")
-    .select("id, status, reason, created_at").eq("id", commandId).eq("user_id", userId).maybeSingle();
+    .select("id, status, reason, created_at").eq("id", commandId).eq("sender_id", userId).maybeSingle();
   if (error) throw new Error("Unable to read the code command");
   if (!data) return null;
   const row = data as { id: string; status: CodeCommandStatus; reason: string | null; created_at: string };

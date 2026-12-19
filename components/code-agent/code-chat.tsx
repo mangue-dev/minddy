@@ -205,7 +205,8 @@ export function CodeChat({
   const { all: machines } = useCodeMachines({ enabled: controller.remote && startProblem?.reason === "no_repo" });
   const machineName = useCodeMachineName();
   const sessionDevice = machines.find((device) => device.id === session?.deviceId);
-  const sessionRunner = sessionDevice?.kind === "runner"
+  // A runner a teammate shared: its folders stay theirs to choose (MIN-1215).
+  const sessionRunner = sessionDevice?.kind === "runner" && !sessionDevice.owner
     ? { deviceId: sessionDevice.id, machineName: machineName(sessionDevice) }
     : null;
   const chatInputRef = useRef<ChatInputHandle>(null);

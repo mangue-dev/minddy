@@ -3844,7 +3844,8 @@
     "queuedFiles": "{count, plural, =0 {# arquivos} one {# arquivo} other {# arquivos}}",
     "imageOpen": "Abrir {name}",
     "imagesMore": "{count, plural, =0 {mais # imagens} one {mais # imagem} other {mais # imagens}}",
-    "imagesNotPreviewed": "{count, plural, =0 {mais # imagens, sem prévia} one {mais # imagem, sem prévia} other {mais # imagens, sem prévia}}"
+    "imagesNotPreviewed": "{count, plural, =0 {mais # imagens, sem prévia} one {mais # imagem, sem prévia} other {mais # imagens, sem prévia}}",
+    "machineNotShared": "Este computador não está mais compartilhado com este projeto. Nada foi enviado."
   },
   "CodeMachines": {
     "title": "Computadores",
@@ -3935,7 +3936,19 @@
     "cliReady": "Pronta",
     "cliNotReady": "Sem login ou não instalada",
     "dismissTitle": "Parar de adicionar este computador?",
-    "dismissConfirm": "Parar"
+    "dismissConfirm": "Parar",
+    "sharedName": "{name} ({owner})",
+    "share": "Compartilhar com projetos",
+    "shareTitle": "Compartilhar {name}",
+    "shareHelp": "Os membros que podem editar um projeto marcado executam agentes de código neste computador nesse projeto, com as CLIs e as contas dele. O agente pode executar qualquer comando com a conta de usuário deste computador. Esses membros não podem mudar as pastas dele nem usá-lo em outros projetos.",
+    "shareNoProjects": "Você ainda não pode editar nenhum projeto.",
+    "shareUpdateFirst": "Atualize este computador para compartilhá-lo.",
+    "shareFailed": "Não foi possível salvar o compartilhamento.",
+    "sharedWith": "{count, plural, =0 {Não compartilhado} one {Compartilhado com # projeto} other {Compartilhado com # projetos}}",
+    "folderShared": "Escolhida por {owner}",
+    "wizardShareTitle": "Compartilhar com sua equipe",
+    "wizardShareDesc": "Opcional. Escolha os projetos cujos membros podem usar este computador.",
+    "wizardDone": "Concluir"
   },
   "Projects": {
     "newProject": "Novo projeto",

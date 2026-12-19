@@ -110,4 +110,20 @@ describe("issueCodeAgentToken", () => {
     expect(new Set(state.tables.oauth_grants.map((grant) => grant.client_id)).size).toBe(4);
     expect(state.tables.oauth_grants).toHaveLength(4);
   });
+
+  it("limits a shared runner's grant to its project, apart from the person's own (MIN-1215)", async () => {
+    const PROJECT = "dddddddd-0000-4000-8000-000000000001";
+    const own = await issue({ userId: BOB });
+    const share = { deviceUserId: ALICE, deviceId: LAPTOP, projectId: PROJECT };
+    const limited = await issue({ userId: BOB, share });
+
+    expect(await verifyOAuthAccessToken(own!.token!)).toMatchObject({ userId: BOB, projectId: null });
+    expect(await verifyOAuthAccessToken(limited!.token!)).toMatchObject({ userId: BOB, projectId: PROJECT });
+    expect(state.tables.oauth_grants.find((grant) => grant.project_id === PROJECT)).toMatchObject({
+      user_id: BOB, shared_device_user_id: ALICE, shared_device_id: LAPTOP,
+    });
+    // Two grants: issuing the limited one cut neither token.
+    expect(state.tables.oauth_grants).toHaveLength(2);
+    expect(await verifyOAuthAccessToken(own!.token!)).not.toBeNull();
+  });
 });

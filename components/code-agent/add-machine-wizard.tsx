@@ -16,17 +16,18 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { WizardDialog, type WizardStep } from "@/components/wizard/wizard-dialog";
 import { CODE_AGENT_CLI_LABELS, CODE_AGENT_CLIS } from "@/lib/code-agent/capabilities";
 import {
-  CODE_MACHINE_NAME_MAX, isCodeDeviceOnline, type CodeMachineIcon, type CodeMachinePlatform,
+  CODE_MACHINE_NAME_MAX, canShareCodeMachine, isCodeDeviceOnline, type CodeMachineIcon, type CodeMachinePlatform,
 } from "@/lib/code-agent/remote";
 import { runnerAgentPrompt, runnerCliLoginCommand, runnerInstallCommand } from "@/lib/code-agent/runner-install";
 import type { RunnerPairingCode } from "@/lib/code-agent/runner-protocol";
 import { useCodeMachines } from "@/lib/code-agent/use-code-machines";
-import { createRunnerPairingApi, fetchRunnerPairingApi } from "@/lib/code-sessions-api";
+import { createRunnerPairingApi, fetchRunnerPairingApi, shareCodeDeviceApi } from "@/lib/code-sessions-api";
 import { CODE_DEVICES_KEY } from "@/lib/query-keys";
 import { CodeMachineIconPicker } from "./code-machine";
+import { CodeMachineShareProjects } from "./code-machine-share";
 import { CodePickerRow, PICKER_SELECT_CLASS } from "./code-model-picker";
 
-type StepId = "identity" | "install" | "wait" | "clis";
+type StepId = "identity" | "install" | "wait" | "clis" | "share";
 type Method = "command" | "prompt";
 
 /** The systems a runner installs on, with their logos. */
@@ -51,6 +52,7 @@ const PAIRING_POLL_MS = 2_000;
  * 3. The wizard waits for the machine to pair and report itself.
  * 4. The CLIs it found, and the command that signs in each of the others,
  *    until at least one is ready.
+ * 5. The projects whose team may use it (MIN-1215): none unless chosen.
  *
  * The pairing code is made when the second step opens, and made again on
  * demand. Closing the wizard once the machine paired keeps it: it is listed
@@ -69,6 +71,8 @@ export function AddMachineWizard({ open, onOpenChange }: { open: boolean; onOpen
   const [creating, setCreating] = useState(false);
   const [expired, setExpired] = useState(false);
   const [paired, setPaired] = useState(false);
+  const [shared, setShared] = useState<string[]>([]);
+  const [sharing, setSharing] = useState(false);
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
   // A pairing code asked for after the wizard was closed or asked again is dropped.
@@ -78,6 +82,22 @@ export function AddMachineWizard({ open, onOpenChange }: { open: boolean; onOpen
   const device = pairing ? machines.all.find((candidate) => candidate.id === pairing.deviceId) ?? null : null;
   const online = device !== null && isCodeDeviceOnline(device);
   const ready = device?.clis ?? [];
+  const shareable = device !== null && canShareCodeMachine(device);
+
+  const finish = async () => {
+    if (device && shared.length > 0) {
+      setSharing(true);
+      try {
+        await shareCodeDeviceApi(device.id, shared);
+      } catch {
+        toast.error(t("shareFailed"));
+        setSharing(false);
+        return;
+      }
+      setSharing(false);
+    }
+    handleOpenChange(false);
+  };
 
   const makeCode = async () => {
     const mine = ++round.current;
@@ -132,6 +152,8 @@ export function AddMachineWizard({ open, onOpenChange }: { open: boolean; onOpen
     setCreating(false);
     setExpired(false);
     setPaired(false);
+    setShared([]);
+    setSharing(false);
   };
   const handleOpenChange = (next: boolean) => {
     if (!next) {
@@ -246,7 +268,7 @@ export function AddMachineWizard({ open, onOpenChange }: { open: boolean; onOpen
       title: t("wizardClisTitle"),
       subtitle: t("wizardClisDesc"),
       lockBack: true,
-      submitLabel: tCommon("close"),
+      submitLabel: shareable ? undefined : tCommon("close"),
       submitDisabled: ready.length === 0,
       content: (
         <ul className="flex flex-col divide-y divide-border">
@@ -274,6 +296,13 @@ export function AddMachineWizard({ open, onOpenChange }: { open: boolean; onOpen
         </ul>
       ),
     },
+    ...(shareable ? [{
+      id: "share" as const,
+      title: t("wizardShareTitle"),
+      subtitle: t("wizardShareDesc"),
+      submitLabel: t("wizardDone"),
+      content: <CodeMachineShareProjects value={shared} onChange={setShared} disabled={sharing} />,
+    }] : []),
   ];
 
   return (
@@ -284,7 +313,7 @@ export function AddMachineWizard({ open, onOpenChange }: { open: boolean; onOpen
       steps={steps}
       stepIndex={stepIndex}
       onStepIndexChange={setStepIndex}
-      submitting={creating}
+      submitting={creating || sharing}
       dismissConfirm={stepIndex === 1 || stepIndex === 2 ? {
         title: t("dismissTitle"),
         confirmLabel: t("dismissConfirm"),
@@ -300,8 +329,10 @@ export function AddMachineWizard({ open, onOpenChange }: { open: boolean; onOpen
         } else if (id === "wait") {
           setStepIndex(1);
           void makeCode();
+        } else if (id === "clis" && shareable) {
+          setStepIndex(4);
         } else {
-          handleOpenChange(false);
+          void finish();
         }
       }}
     />

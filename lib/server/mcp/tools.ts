@@ -222,6 +222,9 @@ import {
 import { resolveProjectRole } from "@/lib/project-roles";
 import {
   mcpToolCapability,
+  PROJECT_LIMITED_USER_TOOLS,
+  projectLimit,
+  runWithProjectLimit,
   runWithToolCapability,
 } from "./tool-capabilities";
 import {
@@ -1170,6 +1173,9 @@ export function toolProjectId(input: unknown): string | null {
  *   from `MCP_TOOL_CAPABILITIES` throws, and the handler runs inside that
  *   capability, which `requireProject`/`resolveProject` enforce against the
  *   caller's live role;
+ * - the project a limited connection reaches (MIN-1215): its calls run
+ *   inside that limit, which `resolveProject` enforces, and the personal
+ *   tools that span the account refuse it;
  * - mentions written without a label (MIN-872), the connected user as the
  *   actor of its writes in the event journal (MIN-926), and mentions read
  *   back with each target's current label (MIN-734);
@@ -1217,13 +1223,21 @@ function withMinddyToolEdge(
       const userId = getUserId(extra);
       const rawKeyId = extra.http?.authInfo?.extra?.keyId;
       const keyId = typeof rawKeyId === "string" ? rawKeyId : null;
+      const rawLimit = extra.http?.authInfo?.extra?.projectId;
+      const limit = typeof rawLimit === "string" && rawLimit ? rawLimit : null;
       const startedAt = Date.now();
       let outcome = "ok";
       try {
+        if (limit && capability === "user" && !PROJECT_LIMITED_USER_TOOLS.has(name)) {
+          outcome = "error";
+          return fail("forbidden",
+            "This connection reaches one project only, and this tool spans your whole account.");
+        }
         const run = () =>
-          runWithToolCapability(capability, () =>
-            handler(withoutMentionLabels(input), ...rest),
-          );
+          runWithProjectLimit(limit, () =>
+            runWithToolCapability(capability, () =>
+              handler(withoutMentionLabels(input), ...rest),
+            ));
         const result = (
           userId
             ? await withEventActor({ kind: "user", userId }, async () => run())
@@ -1351,8 +1365,11 @@ export function registerMinddyTools(
         ? query.or(`owner_id.eq.${auth.userId},id.in.(${memberIds.join(",")})`)
         : query.eq("owner_id", auth.userId);
 
-      const { data, error } = await query;
+      const { data: rows, error } = await query;
       if (error) return fail("database_error", error.message);
+      // A connection limited to one project (MIN-1215) lists that one only.
+      const limit = projectLimit();
+      const data = limit ? (rows ?? []).filter((project) => project.id === limit) : rows;
 
       // Category names ride along (MIN-1095): this is the read an agent makes
       // before writing, and a name it has seen is a name it will not invent.

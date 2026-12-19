@@ -3844,7 +3844,8 @@
     "queuedFiles": "{count, plural, one {# fichier} other {# fichiers}}",
     "imageOpen": "Ouvrir {name}",
     "imagesMore": "{count, plural, one {# autre image} other {# autres images}}",
-    "imagesNotPreviewed": "{count, plural, one {# autre image, sans aperçu} other {# autres images, sans aperçu}}"
+    "imagesNotPreviewed": "{count, plural, one {# autre image, sans aperçu} other {# autres images, sans aperçu}}",
+    "machineNotShared": "Cet ordinateur n’est plus partagé avec ce projet. Rien n’a été envoyé."
   },
   "CodeMachines": {
     "title": "Ordinateurs",
@@ -3935,7 +3936,19 @@
     "cliReady": "Prête",
     "cliNotReady": "Non connectée ou non installée",
     "dismissTitle": "Arrêter l’ajout de cet ordinateur ?",
-    "dismissConfirm": "Arrêter"
+    "dismissConfirm": "Arrêter",
+    "sharedName": "{name} ({owner})",
+    "share": "Partager avec des projets",
+    "shareTitle": "Partager {name}",
+    "shareHelp": "Les membres qui peuvent modifier un projet coché y font tourner des agents de code sur cet ordinateur, avec ses CLI et ses comptes. L’agent peut lancer n’importe quelle commande avec le compte utilisateur de cet ordinateur. Ces membres ne peuvent ni changer ses dossiers ni l’utiliser dans d’autres projets.",
+    "shareNoProjects": "Vous ne pouvez encore modifier aucun projet.",
+    "shareUpdateFirst": "Mettez à jour cet ordinateur pour le partager.",
+    "shareFailed": "Le partage n’a pas pu être enregistré.",
+    "sharedWith": "{count, plural, one {Partagé avec # projet} other {Partagé avec # projets}}",
+    "folderShared": "Choisi par {owner}",
+    "wizardShareTitle": "Partager avec votre équipe",
+    "wizardShareDesc": "Facultatif. Choisissez les projets dont les membres peuvent utiliser cet ordinateur.",
+    "wizardDone": "Terminer"
   },
   "Projects": {
     "newProject": "Nouveau projet",

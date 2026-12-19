@@ -59,6 +59,12 @@ export interface CodeSessionManagerDeps {
   installed(cli: CodeAgentCli): Promise<boolean>;
   /** minddy's MCP server for a session, or null when it is out of reach. */
   mcp(input: CodeStartInput): Promise<CodeMcpServer | null>;
+  /**
+   * Whether the session sees minddy's server alone, none of the machine's own
+   * servers or connectors: a teammate's conversation on a shared runner
+   * (MIN-1215). Absent: never.
+   */
+  mcpAlone?(input: CodeStartInput): Promise<boolean>;
   /** Delivers events to the main window. */
   deliver(message: CodeEventMessage): void;
   /**
@@ -203,8 +209,9 @@ export class CodeSessionManager {
       filesDir: null, reads: new Map(), knownImages: new Set(), queue: Promise.resolve(), waiting: 0,
       before: null, turnBefore: null, settled: Promise.resolve(), reportedPaths: new Set(), shared: false,
     };
-    const [mcp, branch, files, filesDir] = await Promise.all([
+    const [mcp, mcpAlone, branch, files, filesDir] = await Promise.all([
       this.deps.mcp(input),
+      this.deps.mcpAlone?.(input) ?? false,
       this.deps.git?.branch(cwd).catch(() => null) ?? null,
       this.deps.git?.uncommitted(cwd).catch(() => []) ?? [],
       this.deps.files?.prepare(input.sessionId).catch(() => null) ?? null,
@@ -225,6 +232,7 @@ export class CodeSessionManager {
         resumeId: input.resumeId,
         filesDir,
         mcp,
+        mcpAlone,
         instructions: codeAgentContext({ workspace: input.workspace, branch, minddy: mcp !== null }),
         emit: (event) => this.emit(input.sessionId, session, event),
         ended: () => this.ended(input.sessionId, session),

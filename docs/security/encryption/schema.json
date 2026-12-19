@@ -2515,6 +2515,21 @@
         "type": "timestamp with time zone",
         "nullable": true,
         "generated": false
+      },
+      "project_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
+      },
+      "shared_device_user_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
+      },
+      "shared_device_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
       }
     },
     "primaryKey": [
@@ -2535,6 +2550,21 @@
         "table": "users",
         "column": "user_id",
         "targetColumn": "id"
+      },
+      {
+        "table": "code_device_shares",
+        "column": "shared_device_user_id",
+        "targetColumn": "user_id"
+      },
+      {
+        "table": "code_device_shares",
+        "column": "shared_device_id",
+        "targetColumn": "device_id"
+      },
+      {
+        "table": "code_device_shares",
+        "column": "project_id",
+        "targetColumn": "project_id"
       }
     ]
   },
@@ -12499,6 +12529,11 @@
         "type": "timestamp with time zone",
         "nullable": true,
         "generated": false
+      },
+      "device_user_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
       }
     },
     "primaryKey": [
@@ -12722,6 +12757,11 @@
         "type": "timestamp with time zone",
         "nullable": true,
         "generated": false
+      },
+      "sender_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
       }
     },
     "primaryKey": [
@@ -12736,6 +12776,11 @@
       {
         "table": "users",
         "column": "user_id",
+        "targetColumn": "id"
+      },
+      {
+        "table": "users",
+        "column": "sender_id",
         "targetColumn": "id"
       }
     ]
@@ -12910,6 +12955,57 @@
       "id"
     ],
     "foreignKeys": [
+      {
+        "table": "users",
+        "column": "user_id",
+        "targetColumn": "id"
+      }
+    ]
+  },
+  "code_device_shares": {
+    "columns": {
+      "user_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "device_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "project_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      }
+    },
+    "primaryKey": [
+      "user_id",
+      "device_id",
+      "project_id"
+    ],
+    "foreignKeys": [
+      {
+        "table": "code_devices",
+        "column": "user_id",
+        "targetColumn": "user_id"
+      },
+      {
+        "table": "code_devices",
+        "column": "device_id",
+        "targetColumn": "id"
+      },
+      {
+        "table": "projects",
+        "column": "project_id",
+        "targetColumn": "id"
+      },
       {
         "table": "users",
         "column": "user_id",
