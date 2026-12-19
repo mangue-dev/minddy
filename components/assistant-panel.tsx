@@ -57,6 +57,7 @@ export function AssistantPanel() {
     ambientContext,
     clearPendingOptions,
     routeProjectId,
+    setCodeShown,
   } = useAssistantPanel();
   // An explicit context from open() (e.g. a specific issue) wins; otherwise
   // fall back to the ambient context of the page the user is on.
@@ -97,15 +98,19 @@ export function AssistantPanel() {
   const ai = useAiAvailability();
   const numoAvailable = ai.loading || ai.runs("llm");
   const codeActive = !numoAvailable || (codeChosen && code.visible);
+  useEffect(() => {
+    setCodeShown(isOpen && codeActive);
+  }, [isOpen, codeActive, setCodeShown]);
   useLayoutEffect(() => {
     if (!pendingOptions) return;
-    const { codeSessionId, codePending, codeDraft } = pendingOptions;
-    setCodeChosen(!!(codeSessionId || codeDraft));
+    const { codeSessionId, codePending, codeDraft, code: codeMode } = pendingOptions;
+    setCodeChosen(!!(codeSessionId || codeDraft || codeMode));
     if (codeDraft) void openDraft(codeDraft);
     else if (codeSessionId) {
       setCodeView({ kind: "chat", sessionId: codeSessionId, ...(codePending ? { pending: codePending } : {}) });
     }
-    else return;
+    // G then J: Code mode on what it showed last.
+    else if (!codeMode) return;
     if (pendingOptions.displayMode) setDisplayMode(pendingOptions.displayMode);
     clearPendingOptions();
   }, [pendingOptions, setCodeView, openDraft, clearPendingOptions]);

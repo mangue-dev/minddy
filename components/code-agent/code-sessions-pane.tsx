@@ -67,6 +67,8 @@ function CodeSessionsView({ state, projectId }: { state: MyCodeSessionsState; pr
         initialMessage={draft.message || undefined}
         initialTurnKind={draft.turnKind}
         initialProblem={problem}
+        autoSend={prepared.autoSend}
+        initialAttachments={draft.attachments}
         memoryKey={`new:${draft.key}`}
         onStarted={state.started}
       />
@@ -79,6 +81,7 @@ function CodeSessionsView({ state, projectId }: { state: MyCodeSessionsState; pr
         state={state}
         projectId={projectId}
         initialMessage={prepared?.draft.message || undefined}
+        autoSend={prepared?.autoSend}
       />
     );
   }
@@ -86,11 +89,13 @@ function CodeSessionsView({ state, projectId }: { state: MyCodeSessionsState; pr
 }
 
 /** A conversation on a project's code alone, in a worktree of its own. */
-function NewFreeSession({ state, projectId, initialMessage }: {
+function NewFreeSession({ state, projectId, initialMessage, autoSend }: {
   state: MyCodeSessionsState;
   projectId: string | null;
   /** What Build wrote in the composer for the person to send (MIN-1206). */
   initialMessage?: string;
+  /** Send it at once (lib/use-my-code-sessions.ts). */
+  autoSend?: boolean;
 }) {
   const { projects, sessions, started, newProjectId, setNewProjectId } = state;
   // The project picked here, else the one on screen, else the latest conversation's.
@@ -105,6 +110,7 @@ function NewFreeSession({ state, projectId, initialMessage }: {
       onProjectChange={setNewProjectId}
       origin="free"
       initialMessage={initialMessage}
+      autoSend={autoSend}
       memoryKey="new:free"
       onStarted={started}
     />

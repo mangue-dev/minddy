@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useMemo, type ComponentPropsWithoutRef, type ElementType, type JSX, type ReactNode } from "react";
+import { memo, useMemo, useRef, type ComponentPropsWithoutRef, type ElementType, type JSX, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import ReactMarkdown, { defaultUrlTransform, type ExtraProps, type Options } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -9,7 +9,7 @@ import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import { cn } from "@/lib/utils";
 import { ReadOnlyCodeBlock } from "@/components/assistant/shared-code-renderer";
-import { MarkdownImage } from "@/components/markdown-image";
+import { MarkdownImage, MarkdownImageGallery } from "@/components/markdown-image";
 import { MarkdownVideo } from "@/components/markdown-video";
 import { isVideoLink } from "@/lib/video-link";
 import { SafeMarkdownImg } from "@/components/safe-markdown-image";
@@ -454,8 +454,11 @@ function MarkdownRenderer({
     [members],
   );
   const scan = mentionScan ?? memberScan;
+  // The text's images, for the reader that moves through them.
+  const galleryRef = useRef<HTMLDivElement>(null);
   return (
     <div
+      ref={galleryRef}
       className={cn(
         "text-sm leading-relaxed break-words [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_pre_code]:bg-transparent [&_pre_code]:p-0",
         className,
@@ -465,6 +468,7 @@ function MarkdownRenderer({
       {/* Typed pills read their labels and destinations from context: the
           links this render was given must reach them (MIN-742). */}
       <MentionLinksProvider value={links}>
+      <MarkdownImageGallery containerRef={galleryRef}>
       <ReactMarkdown
         // Conversational surfaces treat a single newline as a visible break.
         // Markdown files opt out to preserve standard Markdown paragraph rules.
@@ -649,6 +653,7 @@ function MarkdownRenderer({
       >
         {children}
       </ReactMarkdown>
+      </MarkdownImageGallery>
       </MentionLinksProvider>
     </div>
   );

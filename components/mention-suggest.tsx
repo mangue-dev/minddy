@@ -111,13 +111,15 @@ export function sectionedMentions(options: readonly MentionOption[]) {
   return groupBySection(options, mentionSection);
 }
 
-/** The header of a mention section, translated. */
-export function useMentionSectionLabel(): (id: string) => string | null {
+/** The header of a mention section, translated. `count` is the number of
+    options under it: "Mentioned by Numo" agrees with it where the language
+    inflects. */
+export function useMentionSectionLabel(): (id: string, count?: number) => string | null {
   const t = useTranslations("Picker");
-  return (id) => {
+  return (id, count = 1) => {
     switch (id as MentionSectionId) {
       case "fromNumo":
-        return t("mentionSectionFromNumo");
+        return t("mentionSectionFromNumo", { count });
       case "subpages":
         return t("mentionSectionSubpages");
       case "relations":

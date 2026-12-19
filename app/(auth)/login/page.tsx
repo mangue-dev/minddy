@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AuthLoading } from "@/components/auth/auth-chrome";
 import { AuthEntry } from "@/components/auth/auth-entry";
 import { resolveInvitationToken } from "@/lib/server/invitation-token";
+import { previewInviteLink } from "@/lib/server/invite-link";
 import { preserveAuthParams } from "@/lib/auth-entry";
 
 /**
@@ -34,10 +35,13 @@ export default async function LoginPage({
   const raw = params.invite;
   const token = typeof raw === "string" ? raw : null;
   const invite = token ? await resolveInvitationToken(token) : null;
+  // An invite link (MIN-1105) names its project too, with its icon.
+  const join = typeof params.join === "string" && !invite ? await previewInviteLink(params.join) : null;
+  const joinLink = join && { projectName: join.projectName, projectOrb: join.projectOrb };
 
   return (
     <Suspense fallback={<AuthLoading />}>
-      <AuthEntry invite={invite} />
+      <AuthEntry invite={invite} joinLink={joinLink} />
     </Suspense>
   );
 }

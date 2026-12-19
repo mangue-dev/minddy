@@ -923,7 +923,8 @@ const IssueCardContent = memo(function IssueCardContent({
 
   // Keyboard shortcuts on hover: S/P/E/A/L/D/O open the picker on cursor
   // (on a selected card, also with the pointer elsewhere: the selection owns them),
-  // Space opens the ticket (like a click), Shift+P copies the prompt, Shift+C
+  // Space opens the ticket (like a click), Shift+P hands the prompt to the
+  // first connected app or copies it, Shift+A launches minddy's agent, Shift+C
   // opens it with the comment field focused (MIN-803), R adds a relation
   // (type at the cursor, then the target picker at the same point).
   // The “Custom” dialog suspends them: it covers the card, and a key
@@ -931,7 +932,8 @@ const IssueCardContent = memo(function IssueCardContent({
   const { containerProps, menuState, openField, closeMenu } =
     useIssueFieldShortcuts(!dragging && !customPromptOpen && !build.dialogOpen && canWrite, {
       " ": openIssue,
-      "shift+p": () => build.run({ kind: "copy" }, "implement"),
+      "shift+p": () => build.handOff("implement"),
+      "shift+a": () => build.launchAgent("implement"),
       "shift+c": () => {
         requestCommentFocus(commentTarget("issue", issue.id));
         openIssue();

@@ -415,8 +415,12 @@ export function CodeChat({
       </AppTooltip>
     );
   };
-  const exchangeFooter = (index: number): ReactNode => {
-    const files = changedFiles(turnsByExchange.get(index) ?? []);
+  const exchangeFooter = (index: number, last = false): ReactNode => {
+    const turns = turnsByExchange.get(index) ?? [];
+    // The changed files close the turn: while the agent still works on the
+    // last exchange, the edits it reports are steps, not the outcome.
+    if (last && working && turns.at(-1)?.endedAt == null) return null;
+    const files = changedFiles(turns);
     return files.length > 0 ? <CodeFileChanges key={`files-${index}`} changes={files} /> : null;
   };
 
@@ -485,7 +489,7 @@ export function CodeChat({
       nodes.push(renderTurn(block));
     }
   }
-  nodes.push(exchangeFooter(exchange));
+  nodes.push(exchangeFooter(exchange, true));
 
   const readOnlyNotice = readOnly === "other_member"
     ? t("readOnlyOtherMember", { name: session.owner.name })

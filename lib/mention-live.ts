@@ -6,6 +6,7 @@ import { isObjectiveStatus } from "@/lib/objective-validation";
 import { refreshResolvedMention } from "@/lib/mention-resolution";
 import { hasLivePageSession } from "@/lib/page-collaboration-signals";
 import type { BroadcastChange } from "@/lib/realtime-keys";
+import { patchSearchIndexIssue } from "@/lib/use-search-index";
 
 /**
  * Mentions follow their target live. A pill named and colored by the server
@@ -38,10 +39,22 @@ export function refreshMentionsOfChange(queryClient: QueryClient, change: Broadc
     (change.record?.deleted_at ?? null) === (change.old_record?.deleted_at ?? null)
   ) return;
   const status = change.record?.status;
-  refreshResolvedMention(type, id, {
+  const fresh = refreshResolvedMention(type, id, {
     ...(type === "issue" && isIssueStatus(status) ? { issueStatus: status } : {}),
     ...(type === "objective" && isObjectiveStatus(status) ? { status } : {}),
   });
+  // An issue's broadcast carries only its id: its content is encrypted. The
+  // pill takes its status from the palette index first, which no broadcast
+  // refreshes, so the server's fresh answer is written back into it.
+  if (type === "issue") {
+    void fresh.then((entry) => {
+      if (!entry?.issueStatus) return;
+      patchSearchIndexIssue(queryClient, id, {
+        status: entry.issueStatus,
+        ...(entry.issueTitle ? { title: entry.issueTitle } : {}),
+      });
+    });
+  }
   // Hover cards (lib/use-mention-preview.ts): ["mention-preview", shape, type, id, project].
   void queryClient.invalidateQueries({
     predicate: ({ queryKey }) =>

@@ -1041,8 +1041,16 @@ export interface MembersResponse {
  * What a `?invite=<token>` allows to say on the login screen (MIN-197).
  * Resolved on the server side (`lib/server/invitation-token.ts`) and passed to the form.
  */
+/** A project's icon as a signed-out page draws it (`ProjectOrb`). */
+export interface ProjectOrbPreview {
+  seed: string;
+  /** Carries the token that lets a signed-out visitor read it, or null. */
+  iconUrl: string | null;
+}
+
 export interface InvitationPreview {
   projectName: string;
+  projectOrb: ProjectOrbPreview;
   /** Empty if the inviter's account has no name or readable email. */
   inviterName: string;
   invitedEmail: string;

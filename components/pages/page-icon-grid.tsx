@@ -140,7 +140,7 @@ export default function PageIconGrid({
           <p className="flex h-full items-center justify-center text-sm text-muted-foreground">{t("noIcons")}</p>
         ) : groups.map((group) => (
           <div key={group.id} role="group" aria-labelledby={`${id}-${group.id}`}>
-            <div id={`${id}-${group.id}`} className="bg-popover px-3 pt-3 pb-1.5 text-xs font-medium text-muted-foreground">
+            <div id={`${id}-${group.id}`} className="px-3 pt-3 pb-1.5 text-xs font-medium text-muted-foreground">
               {group.label}
             </div>
             <div className="grid grid-cols-9 px-1">

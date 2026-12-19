@@ -22,6 +22,17 @@ import { useProjects } from "@/lib/projects-context";
 import { CODE_DEVICES_KEY } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 
+/** A folder chosen on a computer before its project exists. */
+export interface CodeFolderChoice {
+  path: string;
+  folderName: string;
+}
+
+/** The last segment of a folder path, on any platform. */
+export function folderNameOf(path: string): string {
+  return path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
+}
+
 type Shown =
   | { kind: "loading" }
   | { kind: "listing"; listing: CodeFolderListing }
@@ -42,7 +53,8 @@ const FAILED: Answer = { status: "failed", reason: "failed" };
  * git repository can be used, which links the repository's top to the
  * project on that computer. Folder names only: files are never listed.
  */
-export function CodeFolderBrowser({ open, onOpenChange, deviceId, machineName, projectId, onLinked }: {
+export function CodeFolderBrowser({ open, onOpenChange, deviceId, machineName, projectId, projectName: namedProject,
+  onLinked, onPicked }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** The runner to browse; null for this computer. */
@@ -50,14 +62,21 @@ export function CodeFolderBrowser({ open, onOpenChange, deviceId, machineName, p
   /** The runner's name; unused for this computer. */
   machineName?: string;
   projectId: string;
+  /** The project's name, for a project not created yet. */
+  projectName?: string;
   onLinked?: (folderName: string) => void;
+  /**
+   * Picks the folder instead of linking it, for a project not created yet
+   * (the creation wizard links it once the project exists).
+   */
+  onPicked?: (choice: CodeFolderChoice) => void;
 }) {
   const t = useTranslations("CodeMachines");
   const tCommon = useTranslations("Common");
   const tSettings = useTranslations("Settings");
   const client = useQueryClient();
   const { projects } = useProjects();
-  const projectName = projects.find((project) => project.id === projectId)?.name ?? "";
+  const projectName = namedProject ?? projects.find((project) => project.id === projectId)?.name ?? "";
   const bridge = useCodeBridge();
   const { link: linkHere } = useCodeRepo(projectId);
   const [shown, setShown] = useState<Shown>({ kind: "loading" });
@@ -106,6 +125,11 @@ export function CodeFolderBrowser({ open, onOpenChange, deviceId, machineName, p
   }, [open, browse]);
 
   const link = async (listing: CodeFolderListing) => {
+    if (onPicked) {
+      onPicked({ path: listing.path, folderName: folderNameOf(listing.path) });
+      onOpenChange(false);
+      return;
+    }
     setLinking(true);
     try {
       const answer = await ask({ kind: "link_repo", projectId, path: listing.path });

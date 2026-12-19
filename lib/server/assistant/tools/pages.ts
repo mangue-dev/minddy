@@ -97,7 +97,7 @@ export const PAGES_NUMO_TOOLS = [
             title: {
               type: "string",
               description:
-                "Page title, plain text (no leading '#', no emoji — the emoji is the icon).",
+                "Page title, plain text (no leading '#', no emoji: an emoji goes in icon).",
             },
             markdown: {
               type: "string",
@@ -106,7 +106,7 @@ export const PAGES_NUMO_TOOLS = [
             icon: {
               type: "string",
               description:
-                "A single emoji shown next to the title in the sidebar. Omit for the default icon.",
+                "The icon next to the title: an emoji, a drawing 'hugeicons:<Name>' (e.g. 'hugeicons:BookOpen01', 'hugeicons:Rocket01', 'hugeicons:Bug01'; an unknown name is refused with the list), or a site's https address, whose favicon becomes the icon. Omit for the default icon.",
             },
             parent_page_id: {
               type: "string",
@@ -120,7 +120,7 @@ export const PAGES_NUMO_TOOLS = [
                 properties: {
                   title: { type: "string" },
                   markdown: { type: "string" },
-                  icon: { type: "string" },
+                  icon: { type: "string", description: "As icon above." },
                   values: { type: "object", additionalProperties: true },
                 },
                 required: ["title", "markdown"],
@@ -161,7 +161,7 @@ export const PAGES_NUMO_TOOLS = [
             icon: {
               type: ["string", "null"],
               description:
-                "New icon: an emoji, or a 'hugeicons:<Name>' or image value read from get_page; null clears it.",
+                "New icon: an emoji, a drawing 'hugeicons:<Name>' (e.g. 'hugeicons:BookOpen01', 'hugeicons:Rocket01', 'hugeicons:Bug01'; an unknown name is refused with the list), a site's https address whose favicon becomes the icon, or an image value read from get_page; null clears it.",
             },
             parent_page_id: {
               type: ["string", "null"],

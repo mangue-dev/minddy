@@ -115,7 +115,7 @@ export function KeyboardProvider({ children }: { children: ReactNode }) {
   const tabSession = useOptionalAppTabSession();
   const router = useAppRouter();
   const pathname = usePathname();
-  const { toggle: toggleAssistant } = useAssistantPanelActions();
+  const { toggle: toggleAssistant, toggleCode } = useAssistantPanelActions();
   const { open: openScratchpad } = useScratchpad();
   const { toggle: toggleSidebarVisibility } = useSidebarVisibility();
   const { present: secondaryPresent } = useSecondarySidebar();
@@ -135,6 +135,8 @@ export function KeyboardProvider({ children }: { children: ReactNode }) {
   routerRef.current = router;
   const toggleAssistantRef = useRef(toggleAssistant);
   toggleAssistantRef.current = toggleAssistant;
+  const toggleCodeRef = useRef(toggleCode);
+  toggleCodeRef.current = toggleCode;
   const openScratchpadRef = useRef(openScratchpad);
   openScratchpadRef.current = openScratchpad;
   const toggleSidebarRef = useRef(toggleSidebarVisibility);
@@ -174,9 +176,8 @@ export function KeyboardProvider({ children }: { children: ReactNode }) {
           go("/pull-requests");
           return true;
         case "j":
-          // Numo has no page of its own any more: like G A, the chord opens
-          // (or closes) the panel.
-          toggleAssistantRef.current();
+          // The code agent: the assistant in Code mode (G A stays Numo).
+          toggleCodeRef.current();
           return true;
         case "a":
           toggleAssistantRef.current();

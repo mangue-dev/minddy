@@ -16,10 +16,17 @@ export function projectIconRoute(projectId: string, version = Date.now()): strin
   return `/api/projects/${projectId}/icon/content?v=${version}`;
 }
 
+/**
+ * What lets a signed-out visitor read a project's icon: a feedback board,
+ * a public share, an email invitation or an invite link (on the sign-in
+ * screen they lead to).
+ */
+export type PublicProjectIconKind = "feedback" | "share" | "invitation" | "invite_link";
+
 export function publicProjectIconRoute(
   url: string | null,
   token: string,
-  kind: "feedback" | "share",
+  kind: PublicProjectIconKind,
 ): string | null {
   if (!url?.startsWith("/api/projects/")) return url;
   return `${url}&share_token=${encodeURIComponent(token)}&share_kind=${kind}`;

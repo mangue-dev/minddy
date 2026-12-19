@@ -151,7 +151,7 @@ describe("issue updates", () => {
       relations: [],
       objectives: {},
     } as unknown as GlobalBoardResponse);
-    mocks.updateIssue.mockImplementation(async (id: string, patch: Partial<Issue>) => issue({ id, ...patch }));
+    mocks.updateIssue.mockImplementation(async (id: string, patch: Partial<Issue>) => issue({ id, number: 7, title: "Filled", ...patch }));
     const { updateIssue } = writers();
     void updateIssue("issue", { status: "in_progress" });
     expect(mocks.updateIssue).toHaveBeenLastCalledWith(
@@ -236,6 +236,37 @@ describe("issue creation", () => {
       phase: "revealing",
       placeholder: { title: "Export fails on long reports" },
     });
+  });
+
+  it("holds a write to a Smart Fill card until its row exists, and keeps it shown", async () => {
+    let finish!: (row: Issue) => void;
+    mocks.createIssue.mockReturnValue(new Promise<Issue>((resolve) => { finish = resolve; }));
+    mocks.updateIssue.mockImplementation(async (id: string, patch: Partial<Issue>) => issue({ id, number: 7, title: "Filled", ...patch }));
+    const mutations = writers();
+    const card = await mutations.createIssue("project", { title: "", description: "Draft", smart_fill: true } as never);
+    const moved = mutations.updateIssue(card!.id, { status: "in_progress" });
+    expect(projectRows().find((row) => row.id === card!.id)?.status).toBe("in_progress");
+    // No PATCH before the row exists: it would answer "not found".
+    expect(mocks.updateIssue).not.toHaveBeenCalled();
+
+    finish(issue({ id: card!.id, number: 7, title: "Filled", status: "todo" }));
+    await moved;
+    expect(mocks.updateIssue).toHaveBeenCalledWith(card!.id, expect.objectContaining({ status: "in_progress" }), expect.anything());
+    // The landed row keeps the column the card was dragged to.
+    expect(projectRows().find((row) => row.id === card!.id)).toMatchObject({ title: "Filled", status: "in_progress" });
+    expect(mocks.toastError).not.toHaveBeenCalled();
+  });
+
+  it("drops a held write without a second toast when the Smart Fill creation fails", async () => {
+    let fail!: (error: Error) => void;
+    mocks.createIssue.mockReturnValue(new Promise((_resolve, reject) => { fail = reject; }));
+    const mutations = writers();
+    const card = await mutations.createIssue("project", { title: "New", smart_fill: true } as never);
+    const moved = mutations.updateIssue(card!.id, { status: "done" });
+    fail(new Error("Quota"));
+    expect(await moved).toBeNull();
+    expect(mocks.updateIssue).not.toHaveBeenCalled();
+    expect(mocks.toastError).toHaveBeenCalledTimes(1);
   });
 
   it("removes the Smart Fill card and its reveal when the POST fails", async () => {

@@ -102,6 +102,9 @@ export function EmojiPanel({
       // The language of the app controls that of the search: search
       // “fuze” must find 🚀 in French like “rocket” in English.
       locale={locale === "pt-BR" ? "pt" : locale}
+      // Headers in the flow, on the panel's own surface: a sticky header
+      // needs a fill of its own, an opaque band on the translucent panel.
+      sticky={false}
       className={cn("isolate flex h-[340px] w-full flex-col bg-transparent", className)}
       onEmojiSelect={({ emoji }) => onSelect(emoji)}
     >
@@ -131,7 +134,7 @@ export function EmojiPanel({
           components={{
             CategoryHeader: ({ category, ...props }) => (
               <div
-                className="bg-popover px-3 pt-3 pb-1.5 text-xs font-medium text-muted-foreground"
+                className="bg-transparent px-3 pt-3 pb-1.5 text-xs font-medium text-muted-foreground"
                 {...props}
               >
                 {category.label}

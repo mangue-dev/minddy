@@ -208,6 +208,18 @@ export function useCodeDeviceId(): string | null {
 }
 
 /** This computer's desktop app lists folders for minddy's folder browser (MIN-1212). */
+/**
+ * Links the repository holding `path` on this computer to a project created
+ * after the folder was chosen (the project creation wizard).
+ */
+export async function linkCodeRepoHere(bridge: DesktopCodeBridge, projectId: string,
+  path: string): Promise<CodeRepoChoice> {
+  if (!bridge.linkRepo) return { status: "cancelled" };
+  const choice = await bridge.linkRepo(projectId, path);
+  if (choice.status === "chosen") announceRepo(projectId, { folderName: choice.folderName });
+  return choice;
+}
+
 export function canBrowseFoldersHere(bridge: DesktopCodeBridge | null): boolean {
   return typeof bridge?.listFolders === "function" && typeof bridge.linkRepo === "function";
 }

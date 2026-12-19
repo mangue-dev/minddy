@@ -1,7 +1,7 @@
 "use client";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Clock01Icon, UserAdd01Icon } from "@hugeicons/core-free-icons";
+import { Clock01Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -43,7 +43,8 @@ import { useOptionalRuntimeConfig } from "@/lib/runtime-config-provider";
 import { beginSignInHandoff, endSignInHandoff } from "@/lib/sign-in-handoff";
 import { SESSION_EXPIRED_PARAM, SESSION_EXPIRED_VALUE } from "@/lib/signed-out-redirect";
 import { useAnalytics } from "@/lib/use-analytics";
-import type { InvitationPreview } from "@/lib/types";
+import { ProjectOrb } from "@/components/project-orb";
+import type { InvitationPreview, ProjectOrbPreview } from "@/lib/types";
 
 /**
  * Sign-in and sign-up, one screen (MIN-907), on every platform.
@@ -79,7 +80,16 @@ function rememberWelcomeSeen() {
 
 type Step = "email" | Exclude<AccountStatus, "new"> | "create" | "closed" | "confirm";
 
-export function AuthEntry({ invite }: { invite: InvitationPreview | null }) {
+/** The project an invite link opens (MIN-1105), as the link shows it. */
+export interface JoinLinkPreview {
+  projectName: string;
+  projectOrb: ProjectOrbPreview;
+}
+
+export function AuthEntry({ invite, joinLink = null }: {
+  invite: InvitationPreview | null;
+  joinLink?: JoinLinkPreview | null;
+}) {
   const t = useTranslations("Auth");
   const tCommon = useTranslations("Common");
   const tPreview = useTranslations("PreviewEnvironment");
@@ -136,7 +146,7 @@ export function AuthEntry({ invite }: { invite: InvitationPreview | null }) {
    * provider's error, an ended session.
    */
   const nativeMobile = useNativeMobile();
-  const [welcomed, setWelcomed] = useState(() => !!invite || !!error || sessionExpired || resume || welcomeSeen());
+  const [welcomed, setWelcomed] = useState(() => !!invite || !!joinLink || !!error || sessionExpired || resume || welcomeSeen());
 
   /**
    * Second factor (MIN-132). `unknown`: not checked yet, so neither the form
@@ -488,23 +498,26 @@ export function AuthEntry({ invite }: { invite: InvitationPreview | null }) {
             address of the session attaches the person to the project, at
             /auth/callback. */}
         {invite && (
-          <div className="flex gap-3 rounded-lg border border-border bg-card p-3.5">
-            <HugeiconsIcon icon={UserAdd01Icon} className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-            <div className="space-y-1">
-              <p className="text-sm font-medium leading-snug">
-                {t("inviteBannerTitle", {
-                  actor: invite.inviterName || t("inviteBannerSomeone"),
-                  project: invite.projectName,
-                })}
-              </p>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                {t("inviteBannerBody", { email: invite.invitedEmail })}
-              </p>
-            </div>
-          </div>
+          <InviteCard
+            orb={invite.projectOrb}
+            title={t("inviteBannerTitle", {
+              actor: invite.inviterName || t("inviteBannerSomeone"),
+              project: invite.projectName,
+            })}
+            body={t("inviteBannerBody", { email: invite.invitedEmail })}
+          />
         )}
 
-        {sessionExpired && !invite && (
+        {/* An invite link: joining is a gesture on /join, after sign-in. */}
+        {!invite && joinLink && (
+          <InviteCard
+            orb={joinLink.projectOrb}
+            title={t("joinBannerTitle", { project: joinLink.projectName })}
+            body={t("joinBannerBody")}
+          />
+        )}
+
+        {sessionExpired && !invite && !joinLink && (
           <div className="flex gap-3 rounded-lg border border-border bg-card p-3.5" role="status">
             <HugeiconsIcon icon={Clock01Icon} className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             <p className="text-sm leading-snug">{t("sessionExpired")}</p>
@@ -578,5 +591,18 @@ export function AuthEntry({ invite }: { invite: InvitationPreview | null }) {
         </div>
       </div>
     </AuthColumn>
+  );
+}
+
+/** The project someone was invited to, above the sign-in form. */
+function InviteCard({ orb, title, body }: { orb: ProjectOrbPreview; title: string; body: string }) {
+  return (
+    <div className="flex items-center gap-3 rounded-lg border border-border bg-card p-3.5">
+      <ProjectOrb seed={orb.seed} iconUrl={orb.iconUrl} className="size-9 rounded-[10px]" />
+      <div className="min-w-0 space-y-1">
+        <p className="text-sm font-medium leading-snug">{title}</p>
+        <p className="text-xs leading-relaxed text-muted-foreground">{body}</p>
+      </div>
+    </div>
   );
 }

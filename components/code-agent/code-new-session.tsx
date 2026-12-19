@@ -81,7 +81,10 @@ export function CodeNewSession({
   initialMessage,
   initialTurnKind = null,
   initialProblem = null,
+  autoSend = false,
+  initialAttachments,
   memoryKey = null,
+  onSend,
   onStarted,
   children,
   className,
@@ -102,6 +105,15 @@ export function CodeNewSession({
   initialTurnKind?: CodeTurnKind | null;
   /** Why a start the entry point tried on its own did not work. */
   initialProblem?: CodeStartProblemState | null;
+  /** Sends `initialMessage` as soon as it can, instead of leaving it to send. */
+  autoSend?: boolean;
+  /** The files `autoSend` sends with it. */
+  initialAttachments?: ResourceInput[];
+  /**
+   * Takes the message instead of starting it here: the issue's Code tab
+   * hands it to the assistant, where the conversation goes on.
+   */
+  onSend?: (text: string, resources: ResourceInput[]) => void;
   /**
    * Where the surface keeps this composer's draft and start in flight while
    * it is hidden (`code-composer-memory.tsx`); null keeps nothing.
@@ -189,30 +201,6 @@ export function CodeNewSession({
   // The same "@" as Numo's composer: the CLI reads each mention's id (cli-message.ts).
   const mentions = useNumoMentionables(projectId);
 
-  // No computer can run it (MIN-1214): what is missing, and how to add one, in place of the composer.
-  if (!machine.chosenId && !bridge) {
-    return (
-      <div className={cn("flex h-full min-h-0 flex-col", className)}>
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {typeof children === "function" ? children(false) : children}
-          {machine.loaded ? (
-            <CodeNoMachine
-              machines={machine.machines}
-              onAdd={() => setAdding(true)}
-              className={children ? undefined : "h-full justify-center"}
-            />
-          ) : null}
-        </div>
-        {machine.loaded ? null : (
-          <div className={cn(CODE_COLUMN, "flex shrink-0 flex-col gap-2 pb-4")}>
-            <RowsSkeleton rows={2} className="gap-3 py-2" />
-          </div>
-        )}
-        {adding ? <AddMachineWizard open onOpenChange={setAdding} /> : null}
-      </div>
-    );
-  }
-
   const blocked = !cli ? null
     : selected?.signedIn === false ? "signed_out" : repoLoaded && !repoReady ? "no_repo" : null;
   const shownProblem: { reason: CodeCommandFailure | "signed_out"; message?: string } | null =
@@ -263,6 +251,43 @@ export function CodeNewSession({
     }
   };
 
+  // Sent on its own (`autoSend`), once this composer could send it: the CLI
+  // known, signed in, the project's folder there. A blocked start keeps the
+  // message written in, as without it.
+  const autoReady = autoSend && !!initialMessage?.trim() && !!cli && statuses !== null && blocked === null
+    && repoLoaded && (machine.chosenId !== null || bridge !== null) && !starting;
+  const autoSent = useRef(false);
+  useEffect(() => {
+    if (!autoReady || autoSent.current || !initialMessage) return;
+    autoSent.current = true;
+    inputRef.current?.fill("");
+    void start(initialMessage, initialAttachments);
+  }, [autoReady, initialMessage, initialAttachments, start]);
+
+  // No computer can run it (MIN-1214): what is missing, and how to add one, in place of the composer.
+  if (!machine.chosenId && !bridge) {
+    return (
+      <div className={cn("flex h-full min-h-0 flex-col", className)}>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {typeof children === "function" ? children(false) : children}
+          {machine.loaded ? (
+            <CodeNoMachine
+              machines={machine.machines}
+              onAdd={() => setAdding(true)}
+              className={children ? undefined : "h-full justify-center"}
+            />
+          ) : null}
+        </div>
+        {machine.loaded ? null : (
+          <div className={cn(CODE_COLUMN, "flex shrink-0 flex-col gap-2 pb-4")}>
+            <RowsSkeleton rows={2} className="gap-3 py-2" />
+          </div>
+        )}
+        {adding ? <AddMachineWizard open onOpenChange={setAdding} /> : null}
+      </div>
+    );
+  }
+
   let dock: ReactNode;
   if (!statuses) {
     dock = <RowsSkeleton rows={2} className="gap-3 py-2" />;
@@ -296,7 +321,7 @@ export function CodeNewSession({
           className="px-0 py-0 pb-0"
           placeholder={t("composerPlaceholder", { cli: CODE_AGENT_CLI_LABELS[cli] })}
           {...kept}
-          onSend={(text, resources) => void start(text, resources)}
+          onSend={(text, resources) => (onSend ? onSend(text, resources) : void start(text, resources))}
           {...attachProps}
           mentionables={mentions.mentionables}
           onMentionQuery={mentions.onMentionQuery}

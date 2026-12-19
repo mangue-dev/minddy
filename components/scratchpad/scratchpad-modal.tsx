@@ -3,7 +3,7 @@
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Cancel01Icon, Copy01Icon, Delete02Icon, MoreHorizontalIcon, CheckIcon, AlertCircleIcon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, Delete02Icon, MoreHorizontalIcon, CheckIcon, AlertCircleIcon } from "@hugeicons/core-free-icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { JSONContent } from "@tiptap/core";
 import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
@@ -15,7 +15,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
@@ -25,6 +24,8 @@ import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { removeSettledTasks } from "@/lib/scratchpad";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { buildScratchpadPrompt } from "@/lib/scratchpad-prompt";
+import { BuildButton } from "@/components/agent/build-button";
+import { useScratchpadBuild } from "@/components/agent/use-scratchpad-build";
 import { resolvePromptCopyAutoStart } from "@/lib/prompt-copy-auto-start";
 import { useAuth } from "@/lib/auth-context";
 import { useScrollFade } from "@/lib/use-scroll-fade";
@@ -159,19 +160,12 @@ function ScratchpadBody() {
   const announcePrompt = usePromptAnnouncement();
   const liveMarkdown = () => (markdownRef.current?.() ?? content).trim();
 
-  const copyAll = async () => {
-    if (!liveMarkdown()) {
-      toast(t("emptyCopyToast"));
-      return;
-    }
-    const moved = startOnCopy ? (startAllRef.current?.() ?? 0) : 0;
-    // Reread AFTER the move: the note comes out with its post-gesture markers.
-    const outcome = await promptDelivery.deliver(buildScratchpadPrompt(liveMarkdown()));
-    announcePrompt(
-      outcome,
-      moved > 0 ? t("copiedMovedToast", { count: moved }) : t("copiedToast"),
-    );
-  };
+  // The whole notebook, at minddy's code agent, in a connected app or copied.
+  const build = useScratchpadBuild({
+    markdown: liveMarkdown,
+    startAll: startOnCopy ? () => startAllRef.current?.() ?? 0 : null,
+    close: () => setOpen(false),
+  });
   const copySection = async (markdown: string, moved: number) => {
     const outcome = await promptDelivery.deliver(
       buildScratchpadPrompt(markdown, { section: true })
@@ -229,6 +223,8 @@ function ScratchpadBody() {
       )}
 
       <div data-mobile-sheet-toolbar className="absolute top-3.5 right-3.5 z-30 flex items-center gap-1">
+        {!isLoading && <BuildButton actions={build} variant="outline" className="mr-1 rounded-full" />}
+        {!isLoading && build.dialog}
         {!isLoading && (
           <DropdownMenu>
             <Tooltip>
@@ -247,11 +243,6 @@ function ScratchpadBody() {
               <TooltipContent>{t("actions")}</TooltipContent>
             </Tooltip>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => void copyAll()}>
-                <HugeiconsIcon icon={Copy01Icon} className="size-4" />
-                {t("copyAll")}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onSelect={requestRemoveSettled}>
                 <HugeiconsIcon icon={Delete02Icon} className="size-4" />
                 {t("removeSettled")}

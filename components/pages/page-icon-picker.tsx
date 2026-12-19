@@ -109,6 +109,7 @@ function UploadPanel({
             id={`${pageId}-icon-site`}
             value={site}
             inputMode="url"
+            placeholder={t("iconUploadSitePlaceholder")}
             disabled={busy}
             onChange={(event) => setSite(event.target.value)}
             onKeyDown={(event) => {
@@ -125,6 +126,9 @@ function UploadPanel({
     </div>
   );
 }
+
+/** The panel's radius (`rounded-lg`, --radius) minus the 8px around the tabs. */
+const PICKER_TAB_CLASS = "group-data-[variant=line]/tabs-list:rounded-[calc(var(--radius)-0.5rem)]";
 
 export function PageIconPicker({
   projectId,
@@ -176,11 +180,14 @@ export function PageIconPicker({
           corners, which would otherwise cover the panel's radius. */}
       <ResponsivePopoverContent align="start" mobileTitle={t("changeIcon")} className="w-[352px] overflow-hidden p-0">
         <Tabs value={tab} onValueChange={(next) => setTab(next as PickerTab)} className="gap-0">
-          <div className="flex items-center justify-between gap-2 border-b border-border px-2">
+          {/* As much padding above the tabs as beside them, and their radius
+              the panel's minus that padding: concentric with its corners. No
+              line under them; the search row follows directly. */}
+          <div className="flex items-center justify-between gap-2 px-2 pt-2">
             <TabsList variant="line" className={cn(TAB_LIST_DENSE, "min-w-0")}>
-              <TabsTrigger value="emoji">{t("iconTabEmoji")}</TabsTrigger>
-              <TabsTrigger value="icon">{t("iconTabIcon")}</TabsTrigger>
-              <TabsTrigger value="upload">{t("iconTabUpload")}</TabsTrigger>
+              <TabsTrigger value="emoji" className={PICKER_TAB_CLASS}>{t("iconTabEmoji")}</TabsTrigger>
+              <TabsTrigger value="icon" className={PICKER_TAB_CLASS}>{t("iconTabIcon")}</TabsTrigger>
+              <TabsTrigger value="upload" className={PICKER_TAB_CLASS}>{t("iconTabUpload")}</TabsTrigger>
             </TabsList>
             {value ? (
               <Button variant="ghost" size="sm" className="h-8 shrink-0 px-2 text-xs" onClick={() => choose(null)}>

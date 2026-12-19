@@ -21,14 +21,14 @@ const COMPACT_DESKTOP =
   "app-desktop:!inset-auto app-desktop:!top-auto app-desktop:!left-auto app-desktop:!right-3 app-desktop:!bottom-9 " +
   "app-desktop:!w-[min(450px,calc(100vw-24px))] app-desktop:!max-w-none " +
   "app-desktop:!h-[calc(100dvh-80px)] " +
-  "app-desktop:rounded-(--app-pane-radius) app-desktop:border app-desktop:border-l app-desktop:origin-right";
+  "app-desktop:rounded-(--app-pane-radius) app-desktop:border app-desktop:border-l";
 
 // Expanded: the whole content pane — a pane-mirror modal (`dialog-pane-mirror`,
 // see globals.css): the exact box, radius and border of the app content pane.
 // It keeps the compact panel's right/bottom anchors and height, so the morph
 // only widens it toward the rail.
 const EXPANDED_DESKTOP =
-  "dialog-pane-mirror assistant-panel-expanded app-desktop:origin-center";
+  "dialog-pane-mirror assistant-panel-expanded";
 
 /** Classes of the panel's SheetContent, depending on the display mode. */
 export function panelSheetClassName(displayMode: PanelDisplayMode): string {
@@ -42,8 +42,8 @@ export function panelSheetClassName(displayMode: PanelDisplayMode): string {
     // Compact ⇄ extended fluid morph — see globals.css `.assistant-panel-morph`.
     "assistant-panel-morph",
     displayMode === "expanded" ? EXPANDED_DESKTOP : COMPACT_DESKTOP,
-    "app-desktop:data-open:!slide-in-from-right-0 app-desktop:data-closed:!slide-out-to-right-0",
-    "app-desktop:data-open:zoom-in-95 app-desktop:data-closed:zoom-out-95",
+    // Opening and closing are the Sheet's own right-side slide and fade, the
+    // timing of the issue panel (components/ui/side-panel.tsx): no zoom.
     "app-desktop:shadow-[0_20px_50px_-15px_rgba(0,0,0,0.35),0_4px_12px_-4px_rgba(0,0,0,0.12)]",
     // Mobile has one fixed bottom-sheet size, independent of desktop display mode.
     "mobile-assistant-sheet",

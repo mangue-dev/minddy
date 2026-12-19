@@ -76,6 +76,8 @@ vi.mock("@/components/ui/tooltip", () => ({
 vi.mock("@/components/project-orb", () => ({ ProjectOrb: () => null }));
 vi.mock("@/components/project-icon-picker", () => ({ ProjectIconPicker: () => null }));
 vi.mock("@/components/git/git-connect-wizard", () => ({ GitConnectWizard: () => null }));
+vi.mock("@/components/code-agent/wizard-code-folders", () => ({ WizardCodeFolderPicker: () => null }));
+vi.mock("@/lib/code-agent/use-code-desktop", () => ({ useCodeBridge: () => null, linkCodeRepoHere: vi.fn() }));
 vi.mock("@/components/import/import-guide", () => ({ ImportGuideBlock: () => null }));
 vi.mock("@/components/close-project-draft-dialog", () => ({
   CloseProjectDraftDialog: (props: { onSave: () => void; onDiscard: () => void }) => {
