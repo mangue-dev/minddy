@@ -275,8 +275,9 @@ export function registerPageTools(server: McpServer): void {
           .string()
           .optional()
           .describe(
-            "The icon next to the title: an emoji (e.g. '📘'), a drawing 'hugeicons:<Name>' (e.g. 'hugeicons:BookOpen01', 'hugeicons:Rocket01', 'hugeicons:Bug01'; an unknown name is refused with the list), or a " +
-              "site's https address, whose favicon becomes the icon. Omit for the default icon."
+            "The icon next to the title: an emoji (e.g. '📘'), a drawing 'hugeicons:<Name>' (e.g. 'hugeicons:BookOpen01', 'hugeicons:Rocket01', 'hugeicons:Bug01'; an unknown name is refused with the list), a " +
+              "site's https address, whose favicon becomes the icon, or the src of an image of this project " +
+              "(from minddy_upload_image, or read from a text), copied into a file of the page. Omit for the default icon."
           ),
         parent_page_id: z
           .string()
@@ -476,7 +477,8 @@ export function registerPageTools(server: McpServer): void {
           .optional()
           .describe(
             "New icon: an emoji, a drawing 'hugeicons:<Name>' (e.g. 'hugeicons:BookOpen01', 'hugeicons:Rocket01', 'hugeicons:Bug01'; an unknown name is refused with the list), a site's https address whose favicon " +
-              "becomes the icon, or an image value read from minddy_get_page; null clears it. " +
+              "becomes the icon, an image value read from minddy_get_page, or the src of an image of the page's " +
+              "project (from minddy_upload_image, or read from a text), copied into a file of the page; null clears it. " +
               "Omit to leave it as it is."
           ),
         parent_page_id: z
