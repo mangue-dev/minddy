@@ -14,6 +14,8 @@ export const LANDING_FIGURE_NAMESPACES = [
   "Agent",
   "Board",
   "Categories",
+  "CodeAgent",
+  "CodeMachines",
   "Creation",
   "Cycles",
   "Field",
@@ -21,6 +23,7 @@ export const LANDING_FIGURE_NAMESPACES = [
   "ObjectiveStatus",
   "Pages",
   "Priority",
+  "PromptDelivery",
   "Relations",
   "Status",
 ] as const;

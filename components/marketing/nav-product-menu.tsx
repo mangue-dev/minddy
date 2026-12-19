@@ -32,7 +32,7 @@ export type ProductEntry = {
 
 /** The landing's six sections in its order, three by three, then the product's own pages. */
 const GROUPS: ReadonlyArray<ReadonlyArray<ProductEntryKey>> = [
-  ["ai", "agents", "tracker"],
+  ["agents", "ai", "tracker"],
   ["pages", "speed", "more"],
   ["mcp", "selfHosting", "compare", "changelog"],
 ];

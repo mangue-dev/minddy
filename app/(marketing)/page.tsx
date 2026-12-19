@@ -44,9 +44,9 @@ export default async function LandingPage() {
       <FigureScope>
         <Hero />
         <Deferred size={SIZE.film}><SectionFilm /></Deferred>
-        {/* What sets minddy apart first, then the foundations it rests on. */}
-        <Deferred size={SIZE.ai}><SectionAi /></Deferred>
+        {/* What sets minddy apart first, the code agent leading, then the foundations it rests on. */}
         <Deferred size={SIZE.tools}><SectionTools /></Deferred>
+        <Deferred size={SIZE.ai}><SectionAi /></Deferred>
         <Deferred size={SIZE.tracker}><SectionTracker /></Deferred>
         <Deferred size={SIZE.pages}><SectionPages /></Deferred>
         <Deferred size={SIZE.speed}><SectionSpeed /></Deferred>
@@ -70,12 +70,12 @@ export default async function LandingPage() {
 const SIZE = {
   film: "[contain-intrinsic-size:auto_none_auto_390px] sm:[contain-intrinsic-size:auto_none_auto_820px]",
   ai: "[contain-intrinsic-size:auto_none_auto_3600px] sm:[contain-intrinsic-size:auto_none_auto_1900px]",
-  tools: "[contain-intrinsic-size:auto_none_auto_3240px] sm:[contain-intrinsic-size:auto_none_auto_1490px]",
+  tools: "[contain-intrinsic-size:auto_none_auto_4200px] sm:[contain-intrinsic-size:auto_none_auto_1850px]",
   tracker: "[contain-intrinsic-size:auto_none_auto_2770px] sm:[contain-intrinsic-size:auto_none_auto_1540px]",
   pages: "[contain-intrinsic-size:auto_none_auto_2820px] sm:[contain-intrinsic-size:auto_none_auto_1610px]",
   speed: "[contain-intrinsic-size:auto_none_auto_1250px] sm:[contain-intrinsic-size:auto_none_auto_780px]",
   details: "[contain-intrinsic-size:auto_none_auto_2060px] sm:[contain-intrinsic-size:auto_none_auto_920px]",
-  editions: "[contain-intrinsic-size:auto_none_auto_1890px] sm:[contain-intrinsic-size:auto_none_auto_1130px]",
+  editions: "[contain-intrinsic-size:auto_none_auto_1960px] sm:[contain-intrinsic-size:auto_none_auto_1160px]",
   pricing: "[contain-intrinsic-size:auto_none_auto_2440px] sm:[contain-intrinsic-size:auto_none_auto_1080px]",
   faq: "[contain-intrinsic-size:auto_none_auto_730px] sm:[contain-intrinsic-size:auto_none_auto_780px]",
   cta: "[contain-intrinsic-size:auto_none_auto_550px] sm:[contain-intrinsic-size:auto_none_auto_630px]",
