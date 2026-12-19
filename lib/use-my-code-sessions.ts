@@ -13,7 +13,7 @@ import type { CodeSession, CodeTurnKind } from "./code-agent/sessions";
 import { codeProjects } from "./code-agent/use-code-projects";
 import { fetchIssueCodeSessions, fetchMyCodeSessions } from "./code-sessions-api";
 import { useProjects } from "./projects-context";
-import { MY_CODE_SESSIONS_KEY } from "./query-keys";
+import { MY_CODE_SESSIONS_KEY, issueCodeSessionsQueryKey } from "./query-keys";
 
 /** What the assistant's Code mode shows. */
 export type MyCodeView =
@@ -24,6 +24,8 @@ export type MyCodeView =
    */
   | { kind: "new"; draft?: {
       draft: CodeDraft; seed: number; problem?: { reason: CodeStartFailure; message?: string };
+      /** Send the draft's message now: no agent of the person's works in its worktree. */
+      autoSend?: boolean;
     } }
   /**
    * A conversation, by id, or by the short code of a link; `pending` is the
@@ -76,6 +78,8 @@ export function useMyCodeSessions({ open }: { open: boolean }) {
     seedCodeSession(client, session);
     setView({ kind: "chat", sessionId: session.id, pending });
     void client.invalidateQueries({ queryKey: MY_CODE_SESSIONS_KEY });
+    // Started on an issue, from its Code tab or Build: the tab lists it.
+    if (session.issueId) void client.invalidateQueries({ queryKey: issueCodeSessionsQueryKey(session.issueId) });
   }, [client]);
 
   /**
@@ -92,14 +96,28 @@ export function useMyCodeSessions({ open }: { open: boolean }) {
     if (draft.origin === "free") setNewProjectId(draft.projectId);
     // A fork's branch is not in this repository: the composer says so.
     setView({ kind: "new", draft: { draft, seed, ...(draft.fromFork ? { problem: { reason: "fork" } } : {}) } });
-    if (draft.fromFork || draft.origin === "free") return;
+    // Sent only once no agent of the person's is known to work in the same
+    // worktree: until that is read, the composer just shows the message.
+    const sendNow = () => {
+      if (!draft.autoSend || !draft.message.trim() || draft.fromFork) return;
+      setView((current) => (current?.kind === "new" && current.draft?.seed === seed
+        ? { kind: "new", draft: { ...current.draft, autoSend: true } }
+        : current));
+    };
+    if (draft.fromFork || draft.origin === "free") {
+      sendNow();
+      return;
+    }
     // An issue's conversations share its worktree, a pull request of an issue included.
     const shared = await (draft.issueId
       ? fetchIssueCodeSessions(draft.issueId)
       : fetchMyCodeSessions().then((mine) => mine.filter((session) => session.pullRequestId === draft.pullRequestId))
     ).catch(() => []);
     const working = workingCodeSession(shared, userId);
-    if (!working) return;
+    if (!working) {
+      sendNow();
+      return;
+    }
     if (draft.message) composerMemory.drafts.delete(`session:${working.id}`);
     // The person may have moved on, or started typing in another conversation.
     setView((current) => (current?.kind === "new" && current.draft?.seed === seed

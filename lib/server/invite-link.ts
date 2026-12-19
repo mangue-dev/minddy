@@ -10,6 +10,9 @@ import { digestInvitationToken } from "@/lib/server/encryption/invitation-token-
 import { getProjectAccess } from "@/lib/server/project-access";
 import { getMemberLimit } from "@/lib/server/entitlements";
 import { decodeProjectName } from "@/lib/server/project-content";
+import { publicProjectIconRoute } from "@/lib/server/project-icon-content";
+import { projectOrbSeed } from "@/lib/project-orb-colors";
+import type { ProjectOrbPreview } from "@/lib/types";
 import { canInvite } from "@/lib/server/members";
 import { instanceCanInvite } from "@/lib/server/capabilities";
 import { isMemberRole, type MemberRole } from "@/lib/project-roles";
@@ -201,6 +204,8 @@ export async function resetInviteLink(projectId: string, actorId: string): Promi
 export interface InviteLinkPreview {
   projectId: string;
   projectName: string;
+  /** Its icon, readable by a signed-out visitor holding the link. */
+  projectOrb: ProjectOrbPreview;
   ownerId: string;
   role: MemberRole;
   canComment: boolean;
@@ -210,7 +215,7 @@ export async function previewInviteLink(token: string): Promise<InviteLinkPrevie
   const normalized = token.trim();
   if (!normalized || normalized.length > TOKEN_MAX) return null;
   const { data, error } = await getServiceClient().from("project_invite_links")
-    .select("project_id, role, can_comment, projects(id, owner_id, name, encrypted_content, encryption_version, deleted_at)")
+    .select("project_id, role, can_comment, projects(id, owner_id, name, orb_seed, icon_url, encrypted_content, encryption_version, deleted_at)")
     .eq("token_lookup", digestInvitationToken(normalized))
     .maybeSingle();
   if (error) {
@@ -219,9 +224,11 @@ export async function previewInviteLink(token: string): Promise<InviteLinkPrevie
   }
   if (!data) return null;
   const embed = data.projects as unknown as
-    | { id: string; owner_id: string; name?: string | null; encrypted_content?: string | null;
+    | { id: string; owner_id: string; name?: string | null; orb_seed?: string | null;
+        icon_url?: string | null; encrypted_content?: string | null;
         encryption_version?: number; deleted_at?: string | null }
-    | Array<{ id: string; owner_id: string; name?: string | null; encrypted_content?: string | null;
+    | Array<{ id: string; owner_id: string; name?: string | null; orb_seed?: string | null;
+        icon_url?: string | null; encrypted_content?: string | null;
         encryption_version?: number; deleted_at?: string | null }>
     | null;
   const project = Array.isArray(embed) ? embed[0] : embed;
@@ -230,6 +237,10 @@ export async function previewInviteLink(token: string): Promise<InviteLinkPrevie
   return {
     projectId: data.project_id as string,
     projectName: await decodeProjectName(project),
+    projectOrb: {
+      seed: projectOrbSeed({ id: data.project_id as string, orb_seed: project.orb_seed ?? null }),
+      iconUrl: publicProjectIconRoute(project.icon_url ?? null, normalized, "invite_link"),
+    },
     ownerId: project.owner_id,
     role,
     canComment: role === "reader" && data.can_comment === true,

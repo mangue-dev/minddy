@@ -3,10 +3,9 @@
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Cancel01Icon, Copy01Icon, Delete02Icon, MoreHorizontalIcon, CheckIcon, AlertCircleIcon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, Delete02Icon, MoreHorizontalIcon, CheckIcon, AlertCircleIcon } from "@hugeicons/core-free-icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { JSONContent } from "@tiptap/core";
-import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
 import { useFormatter, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -15,7 +14,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
@@ -24,7 +22,9 @@ import { toast } from "sonner";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { removeSettledTasks } from "@/lib/scratchpad";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { buildScratchpadPrompt } from "@/lib/scratchpad-prompt";
+import { BuildButton } from "@/components/agent/build-button";
+import { useScratchpadBuild, type ScratchpadNote } from "@/components/agent/use-scratchpad-build";
+import { IssueContextMenu } from "@/components/issue-context-menu";
 import { resolvePromptCopyAutoStart } from "@/lib/prompt-copy-auto-start";
 import { useAuth } from "@/lib/auth-context";
 import { useScrollFade } from "@/lib/use-scroll-fade";
@@ -151,37 +151,37 @@ function ScratchpadBody() {
     else toast(t("noSettled"));
   };
 
-  // Copying work for an agent starts it when the account option is on (MIN-20)
+  // Handing work to an agent starts it when the account option is on (MIN-20)
   // — on the line (cf. task-item-view.tsx), the section, and here the entire
   // notebook: everything that remained to be done moves to "in progress".
   const startOnCopy = resolvePromptCopyAutoStart(user?.user_metadata);
-  const promptDelivery = usePromptDelivery();
-  const announcePrompt = usePromptAnnouncement();
   const liveMarkdown = () => (markdownRef.current?.() ?? content).trim();
+  const close = useCallback(() => setOpen(false), [setOpen]);
 
-  const copyAll = async () => {
-    if (!liveMarkdown()) {
-      toast(t("emptyCopyToast"));
-      return;
-    }
-    const moved = startOnCopy ? (startAllRef.current?.() ?? 0) : 0;
-    // Reread AFTER the move: the note comes out with its post-gesture markers.
-    const outcome = await promptDelivery.deliver(buildScratchpadPrompt(liveMarkdown()));
-    announcePrompt(
-      outcome,
-      moved > 0 ? t("copiedMovedToast", { count: moved }) : t("copiedToast"),
-    );
-  };
-  const copySection = async (markdown: string, moved: number) => {
-    const outcome = await promptDelivery.deliver(
-      buildScratchpadPrompt(markdown, { section: true })
-    );
-    announcePrompt(
-      outcome,
-      moved > 0
-        ? t("copiedSectionMovedToast", { count: moved })
-        : t("copiedSectionToast"),
-    );
+  // The whole notebook, at minddy's code agent, in a connected app or copied.
+  const build = useScratchpadBuild({
+    read: () => {
+      if (!liveMarkdown()) return null;
+      const moved = startOnCopy ? startAllRef.current?.() ?? 0 : 0;
+      // Read again after the move: the prompt carries the new markers.
+      return { markdown: liveMarkdown(), moved };
+    },
+    close,
+  });
+
+  // One section, from the button by its title: the button opens the same
+  // destinations as a menu at its place. The editor hands over how to read
+  // the section; it runs only once a destination is picked.
+  const sectionReadRef = useRef<(() => ScratchpadNote | null) | null>(null);
+  const [sectionMenuAt, setSectionMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const sectionBuild = useScratchpadBuild({
+    read: () => sectionReadRef.current?.() ?? null,
+    section: true,
+    close,
+  });
+  const openSectionMenu = (read: () => ScratchpadNote | null, anchor: DOMRect) => {
+    sectionReadRef.current = read;
+    setSectionMenuAt({ x: anchor.left, y: anchor.bottom });
   };
 
   const saveFailed = saveRetrying || saveRefused;
@@ -229,6 +229,8 @@ function ScratchpadBody() {
       )}
 
       <div data-mobile-sheet-toolbar className="absolute top-3.5 right-3.5 z-30 flex items-center gap-1">
+        {!isLoading && <BuildButton actions={build} variant="outline" className="mr-1 rounded-full" />}
+        {!isLoading && build.dialog}
         {!isLoading && (
           <DropdownMenu>
             <Tooltip>
@@ -247,11 +249,6 @@ function ScratchpadBody() {
               <TooltipContent>{t("actions")}</TooltipContent>
             </Tooltip>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => void copyAll()}>
-                <HugeiconsIcon icon={Copy01Icon} className="size-4" />
-                {t("copyAll")}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onSelect={requestRemoveSettled}>
                 <HugeiconsIcon icon={Delete02Icon} className="size-4" />
                 {t("removeSettled")}
@@ -298,10 +295,10 @@ function ScratchpadBody() {
               initialDocument={noteDocument}
               uploadScope={user ? `chat/${user.id}` : null}
               onChange={saveNote}
-              onCopySection={copySection}
+              onSectionMenu={openSectionMenu}
               startOnCopy={startOnCopy}
               placeholder={t("placeholder")}
-              copySectionLabel={t("copySection")}
+              sectionAgentLabel={t("sectionAgent")}
               markdownRef={markdownRef}
               applyExternalRef={applyRef}
               removeSettledRef={removeSettledRef}
@@ -318,6 +315,12 @@ function ScratchpadBody() {
           )}
         </div>
       </div>
+      <IssueContextMenu
+        position={sectionMenuAt}
+        onClose={() => setSectionMenuAt(null)}
+        actions={sectionBuild.menuActions}
+        searchable={false}
+      />
       <ConfirmDeleteDialog
         open={settledToRemove > 0}
         onOpenChange={(open) => {

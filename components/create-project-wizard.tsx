@@ -62,7 +62,10 @@ import { useAnalytics } from "@/lib/use-analytics";
 import { useCanInvite } from "@/lib/use-public-reachability";
 import { useTrackView } from "@/lib/use-track-view";
 import { TruncatedText } from "@/components/ui/truncated-text";
-import { PROJECTS_KEY } from "@/lib/query-keys";
+import { CODE_DEVICES_KEY, PROJECTS_KEY } from "@/lib/query-keys";
+import { WizardCodeFolderPicker, type WizardCodeFolders } from "@/components/code-agent/wizard-code-folders";
+import { askCodeMachineApi } from "@/lib/code-sessions-api";
+import { linkCodeRepoHere, useCodeBridge } from "@/lib/code-agent/use-code-desktop";
 
 /**
  * Project creation wizard (MIN-62, MIN-171): Project → Icon → Git
@@ -131,7 +134,9 @@ export function CreateProjectWizard({
   const tSettings = useTranslations("Settings");
   const tCommon = useTranslations("Common");
   const tIssue = useTranslations("Issue");
+  const tCode = useTranslations("CodeMachines");
   const locale = useLocale();
+  const codeBridge = useCodeBridge();
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const {
@@ -189,6 +194,9 @@ export function CreateProjectWizard({
   const [gitWizardOpen, setGitWizardOpen] = useState(false);
   const [gitResumeConnectionId, setGitResumeConnectionId] = useState<string | null>(null);
   const [repo, setRepo] = useState<DraftRepo | null>(null);
+  // The repository folder on each computer, linked once the project exists.
+  // Kept out of the draft: a local path never reaches the server's copy.
+  const [codeFolders, setCodeFolders] = useState<WizardCodeFolders>({});
 
   // “Import” stage. It collects, it does not write: the CSV remains a `File`
   // in memory, no network call here, the project does not exist yet.
@@ -243,6 +251,7 @@ export function CreateProjectWizard({
     setGitWizardOpen(false);
     setGitResumeConnectionId(null);
     setRepo(null);
+    setCodeFolders({});
     setCsvFile(null);
     setCsvLost(false);
     setSmartAssignEnabled(true);
@@ -521,6 +530,27 @@ export function CreateProjectWizard({
       );
       if (linked) track("project_git_linked", { provider: repo.provider });
     }
+    for (const folder of Object.values(codeFolders)) {
+      await enrich("code folder", async () => {
+        if (folder.deviceId === null) {
+          const choice = codeBridge ? await linkCodeRepoHere(codeBridge, created.id, folder.path) : null;
+          if (choice?.status === "not_git") throw new Error(tSettings("codeRepoNotGit"));
+          if (choice?.status !== "chosen") throw new Error(tCode("folderFailed"));
+          return;
+        }
+        const answer = await askCodeMachineApi(folder.deviceId, {
+          kind: "link_repo", projectId: created.id, path: folder.path,
+        });
+        if (answer.status === "failed") {
+          throw new Error(answer.reason === "device_offline"
+            ? tCode("folderOffline", { machine: folder.machineName })
+            : answer.reason === "not_git" ? tSettings("codeRepoNotGit") : tCode("folderFailed"));
+        }
+      });
+    }
+    if (Object.values(codeFolders).some((folder) => folder.deviceId !== null)) {
+      void queryClient.invalidateQueries({ queryKey: CODE_DEVICES_KEY });
+    }
     if (smartAssignEnabled) {
       await enrich("assign settings", () =>
         updateProject(created.id, { smart_assign_enabled: smartAssignEnabled }),
@@ -643,7 +673,7 @@ export function CreateProjectWizard({
       id: "git",
       title: t("wizardGitTitle"),
       subtitle: t("wizardGitDesc"),
-      submitLabel: skipLabel(!repo),
+      submitLabel: skipLabel(!repo && Object.keys(codeFolders).length === 0),
       content: (
         <div className="flex flex-col gap-3">
           {repo && RepoIcon ? (
@@ -674,6 +704,7 @@ export function CreateProjectWizard({
               {tSettings("gitChooseRepo")}
             </Button>
           )}
+          <WizardCodeFolderPicker projectName={name.trim()} folders={codeFolders} onChange={setCodeFolders} />
         </div>
       ),
     },

@@ -1373,7 +1373,6 @@ export const AssistantShell = forwardRef<
                   onAbort={abort}
                   isStreaming={isBusy}
                   sendWhileStreaming={isGeneratingServer}
-                  beam={isBusy}
                   noBorder={!hasMessages}
                   disabled={aiAvailability.loading}
                   mentionables={mentionables}

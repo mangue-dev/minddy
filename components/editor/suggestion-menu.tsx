@@ -15,6 +15,7 @@ import { useMenuScrollFade, useMergedRef } from "@/components/ui/menu-scroll-fad
 import { useEscapeLayer } from "@/lib/escape-layers";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { Kbd } from "@/components/ui/kbd";
 import type { SuggestionSection } from "@/lib/suggestion-menu";
 import {
   MENU_ROW_ACTIVE_CLASS,
@@ -40,7 +41,7 @@ export function SuggestionSectionHeader({ label, first }: { label: string; first
 }
 
 /**
- * "Close menu", with its "esc" hint. Picking it closes the menu and leaves
+ * "Close menu", with its Esc key cap. Picking it closes the menu and leaves
  * what was typed as plain text, like Escape. `mousedown` is prevented so the
  * editor keeps the focus (and the caret) through the click.
  */
@@ -75,7 +76,7 @@ export function SuggestionCloseRow({
       )}
     >
       <span className="min-w-0 flex-1 truncate">{t("closeMenu")}</span>
-      <span className="shrink-0 text-xs text-muted-foreground">esc</span>
+      <Kbd size="sm">Esc</Kbd>
     </button>
   );
 }
@@ -96,8 +97,9 @@ export function SuggestionMenu<T>({
   trailing,
 }: {
   sections: SuggestionSection<T>[];
-  /** The header of a section; null draws none (items without a section). */
-  sectionLabel: (id: string) => string | null;
+  /** The header of a section; null draws none (items without a section).
+      `count` is the number of items under it. */
+  sectionLabel: (id: string, count: number) => string | null;
   /** One row; `index` is its place in the flat list the keyboard walks. */
   renderItem: (item: T, index: number) => ReactNode;
   closeActive: boolean;
@@ -141,7 +143,7 @@ export function SuggestionMenu<T>({
       >
         {fade.start}
         {sections.map((section) => {
-          const label = section.id === null ? null : sectionLabel(section.id);
+          const label = section.id === null ? null : sectionLabel(section.id, section.items.length);
           const first = headers === 0 && section.start === 0;
           if (label) headers += 1;
           return (

@@ -8,6 +8,8 @@ import {
   Delete02Icon,
   File02Icon,
   Layout3ColumnIcon,
+  LogOutIcon,
+  Logout03Icon,
   MessageMultiple01Icon,
   Settings01Icon,
   Target01Icon,
@@ -23,6 +25,8 @@ import { useTranslations } from "next-intl";
 import type { ContextMenuAction } from "@/components/issue-context-menu";
 import { ProjectTrashDialog } from "@/components/projects/project-trash-dialog";
 import { useAuth } from "@/lib/auth-context";
+import { removeMemberApi } from "@/lib/members-api";
+import { useProjects } from "@/lib/projects-context";
 import { useCreate } from "@/lib/create-context";
 import { pageHref, pagesHref, replacePagesHistory } from "@/lib/pages-navigation";
 import { forgetDraftPage, markDraftPage } from "@/lib/pages-draft";
@@ -93,8 +97,8 @@ export type ProjectTabKind = "tickets" | "objectives" | "pages" | "feedback" | "
 
 export interface ProjectContextActions {
   /**
-   * A "New" submenu, settings, the personal Hide/Show project entry and, for
-   * the owner, Move to trash (last).
+   * A "New" submenu, settings, the personal Hide/Show project entry, then
+   * Leave the project for a member, or Move to trash for the owner (last).
    */
   projectActions: (project: Project) => ContextMenuAction[];
   /** The creation entry of one project tab ("New objective" on Objectives…). */
@@ -119,7 +123,9 @@ export function useProjectContextActions({
   const tFeedback = useTranslations("FeedbackBoard");
   const tRoutines = useTranslations("Routines");
   const tMembers = useTranslations("Members");
+  const tSettings = useTranslations("Settings");
   const { user } = useAuth();
+  const { refetch: refetchProjects } = useProjects();
   // A routine runs from the scheduler (MIN-863): none is offered without it.
   const routineSchedulingConfigured = useRoutineSchedulingConfigured();
   // Nobody else reaches a local instance (MIN-1166): no one to invite.
@@ -133,6 +139,10 @@ export function useProjectContextActions({
   // The title keeps naming the project while the dialog animates out.
   const shownHideTarget = useRef(hideTarget);
   if (hideTarget) shownHideTarget.current = hideTarget;
+  const [leaveTarget, setLeaveTarget] = useState<Project | null>(null);
+  const shownLeaveTarget = useRef(leaveTarget);
+  if (leaveTarget) shownLeaveTarget.current = leaveTarget;
+  const [leaving, setLeaving] = useState(false);
 
   const createActions = useCallback(
     (project: Project): Record<ProjectTabKind, ContextMenuAction> => ({
@@ -226,6 +236,18 @@ export function useProjectContextActions({
             transfersFocus: true,
             onSelect: () => setHideTarget(project),
           },
+        // A member leaves from here as from the project's settings; the
+        // owner cannot leave their own project, they trash or transfer it.
+        ...(user && project.owner_id !== user.id
+          ? [{
+            id: "project-leave",
+            label: tSettings("leaveProjectLabel"),
+            icon: icon(LogOutIcon),
+            variant: "destructive" as const,
+            transfersFocus: true,
+            onSelect: () => setLeaveTarget(project),
+          }]
+          : []),
       ];
       // Same rule as the settings' danger zone: only the owner may trash.
       if (user && project.owner_id === user.id) {
@@ -240,7 +262,7 @@ export function useProjectContextActions({
       }
       return actions;
     },
-    [canInvite, createActions, isHidden, router, setProjectHidden, t, tc, tMembers, user],
+    [canInvite, createActions, isHidden, router, setProjectHidden, t, tc, tMembers, tSettings, user],
   );
 
   const tabActions = useCallback(
@@ -263,6 +285,23 @@ export function useProjectContextActions({
     [pathname, router],
   );
 
+  const leave = async () => {
+    if (!user || !leaveTarget) return;
+    const project = leaveTarget;
+    setLeaving(true);
+    try {
+      await removeMemberApi(project.id, user.id);
+      toast.success(tSettings("leftProject", { name: project.name }));
+      refetchProjects();
+      onTrashed(project.id);
+      setLeaveTarget(null);
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setLeaving(false);
+    }
+  };
+
   const dialog = (
     <>
       <ProjectTrashDialog
@@ -282,6 +321,16 @@ export function useProjectContextActions({
           if (hideTarget) void setProjectHidden(hideTarget, true);
         }}
       />
+      <ConfirmDeleteDialog icon={Logout03Icon}
+        open={leaveTarget !== null}
+        onOpenChange={(open) => { if (!open && !leaving) setLeaveTarget(null); }}
+        title={tSettings("leaveProjectTitle", { name: shownLeaveTarget.current?.name ?? "" })}
+        description={tSettings("leaveProjectDescription")}
+        confirmLabel={tSettings("leave")}
+        cancelLabel={tc("cancel")}
+        onConfirm={leave}
+        isLoading={leaving}
+      />
     </>
   );
 
@@ -289,6 +338,6 @@ export function useProjectContextActions({
     () => ({ projectActions, tabActions, dialog }),
     // `dialog` is a fresh element each render; it only depends on these.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [projectActions, tabActions, trashTarget, hideTarget, onTrashed],
+    [projectActions, tabActions, trashTarget, hideTarget, leaveTarget, leaving, onTrashed],
   );
 }

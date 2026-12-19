@@ -30,6 +30,7 @@ import {
 } from "@/components/pages/blocks/types";
 import { flashBlockAt } from "@/components/pages/block-flash";
 import { MAX_QUOTE_LENGTH } from "@/lib/page-comments";
+import { nodeRank, startPendingTasks } from "@/components/scratchpad/start-tasks";
 
 /**
  * The width of the BUTTONS of the gutter, in pixels: the `+` and the handle,
@@ -178,6 +179,48 @@ export function selectedBlockCount(editor: Editor): number {
   const range = blockRange(editor);
   if (!range) return 0;
   return blocksIn(editor, range).length;
+}
+
+/**
+ * The section the selection opens: ONE heading at the top level of the
+ * document, and nothing else, down to the next heading of the same or a
+ * higher rank (or the document end), subsections included. A heading in a
+ * callout or a list opens no section. Null for any other selection.
+ */
+export function selectedSectionRange(editor: Editor): BlockRange | null {
+  const range = blockRange(editor);
+  if (!range) return null;
+  const { doc } = editor.state;
+  const heading = doc.nodeAt(range.from);
+  if (doc.resolve(range.from).depth !== 0 || heading?.type.name !== "heading") return null;
+  if (range.to !== range.from + heading.nodeSize) return null;
+  const rank = nodeRank(heading);
+  let to: number | null = null;
+  doc.forEach((node, pos) => {
+    if (to === null && pos > range.from && node.type.name === "heading" && nodeRank(node) <= rank) to = pos;
+  });
+  return { from: range.from, to: to ?? doc.content.size };
+}
+
+/**
+ * The selected section as Markdown, for a prompt (components/pages/block-menu.tsx).
+ * `start` first moves its tasks still to do to “In progress”, as handing a
+ * task to an agent does (MIN-20); the Markdown is read after that move, so it
+ * carries the new markers. Null without a section, or when it has no text.
+ */
+export function takeSelectedSection(
+  editor: Editor,
+  start: boolean
+): { markdown: string; moved: number } | null {
+  const range = selectedSectionRange(editor);
+  if (!range) return null;
+  const moved = start ? startPendingTasks(editor, range.from, range.to) : 0;
+  // A state change keeps every node's size: the range still holds the section.
+  const slice = editor.state.doc.slice(range.from, range.to);
+  const markdown = (editor.storage as unknown as {
+    markdown: { serializer: { serialize(content: unknown): string } };
+  }).markdown.serializer.serialize(slice.content).trim();
+  return markdown ? { markdown, moved } : null;
 }
 
 /**

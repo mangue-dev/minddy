@@ -16,10 +16,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 26,
-  "sourceRevision": 26,
+  "revision": 27,
+  "sourceRevision": 27,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-12",
+  "updatedAt": "2026-12-19",
   "compatibility": {
     "version": "0.50.0 (MIN-1096 release review)",
     "editions": [
@@ -61,14 +61,16 @@
       "components/first-run/onboarding-screen.tsx",
       "lib/server/mcp/setup-guide.ts",
       "components/settings/account-mcp-section.tsx",
-      "lib/mcp-agents.ts"
+      "lib/mcp-agents.ts",
+      "lib/server/page-tools.ts",
+      "lib/server/page-agent-icon.test.ts"
     ]
   },
   "review": {
-    "revision": 26,
-    "fact": "agent:claude-code (MIN-1049: minddy_delete_comment (author only, permanent, a root takes its replies, issue comments only, comment capability, not_found/forbidden codes) checked against lib/server/mcp/tools.ts, lib/server/mcp/tool-capabilities.ts and lib/server/delete-comment.ts; covered by lib/server/delete-comment.test.ts and lib/server/mcp/tool-capabilities.test.ts; no figure affected; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (MIN-1101: setup prompt in the connection wizard's last step and in the MCP tab's Shared memory for your agents group, and minddy_get_setup_guide (static guide and versioned memory block, user capability, read-only) checked against lib/server/mcp/setup-guide.ts, lib/server/mcp/tools.ts, components/settings/mcp-connect-panel.tsx and components/settings/account-mcp-section.tsx; covered by lib/server/mcp/setup-guide.test.ts and lib/server/mcp/discovery.test.ts; existing figures unchanged, the new step not captured; agent review, not human acceptance); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (MIN-859: MCP on a loopback instance. Measured against a loopback server on http://localhost:6463: discovery, dynamic registration, browser consent and token exchange with Codex CLI 0.146.0 (127.0.0.1 redirect, random port) and with mcp-remote over stdio (initialize, 76 tools, minddy_list_projects); 127.0.0.1 refused because the protected-resource metadata names localhost; Claude Desktop local block checked against lib/mcp-agents.ts and components/settings/mcp-connect-panel.tsx, covered by lib/mcp-agents.test.ts and components/settings/mcp-connect-panel.test.tsx; Claude Desktop, Cursor, VS Code, Gemini CLI and Windsurf not run; no figure affected; agent review, not human acceptance)",
-    "language": "agent:claude-code (en MIN-1101 sentences written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-859 passage written from the code; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-12"
+    "revision": 27,
+    "fact": "agent:claude-code (UI refinements branch: #pages-and-routines adds the `icon` values of `minddy_create_page` and `minddy_update_page` (emoji, `hugeicons:<Name>` drawing refused with the name list when unknown, a site's address whose favicon becomes the icon with a `note` when it has none, an image value read with `minddy_get_page`, `null`), and that an image file cannot be uploaded as an icon, checked against lib/server/mcp/page-tools.ts, lib/server/page-tools.ts (readAgentIcon, setSiteIcon) and lib/server/page-agent-icon.test.ts; rest of the article unchanged; no figure recaptured, none shows page tools); agent:claude-code (MIN-1049: minddy_delete_comment (author only, permanent, a root takes its replies, issue comments only, comment capability, not_found/forbidden codes) checked against lib/server/mcp/tools.ts, lib/server/mcp/tool-capabilities.ts and lib/server/delete-comment.ts; covered by lib/server/delete-comment.test.ts and lib/server/mcp/tool-capabilities.test.ts; no figure affected; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (MIN-1101: setup prompt in the connection wizard's last step and in the MCP tab's Shared memory for your agents group, and minddy_get_setup_guide (static guide and versioned memory block, user capability, read-only) checked against lib/server/mcp/setup-guide.ts, lib/server/mcp/tools.ts, components/settings/mcp-connect-panel.tsx and components/settings/account-mcp-section.tsx; covered by lib/server/mcp/setup-guide.test.ts and lib/server/mcp/discovery.test.ts; existing figures unchanged, the new step not captured; agent review, not human acceptance); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (MIN-859: MCP on a loopback instance. Measured against a loopback server on http://localhost:6463: discovery, dynamic registration, browser consent and token exchange with Codex CLI 0.146.0 (127.0.0.1 redirect, random port) and with mcp-remote over stdio (initialize, 76 tools, minddy_list_projects); 127.0.0.1 refused because the protected-resource metadata names localhost; Claude Desktop local block checked against lib/mcp-agents.ts and components/settings/mcp-connect-panel.tsx, covered by lib/mcp-agents.test.ts and components/settings/mcp-connect-panel.test.tsx; Claude Desktop, Cursor, VS Code, Gemini CLI and Windsurf not run; no figure affected; agent review, not human acceptance)",
+    "language": "agent:claude-code (en UI refinements sentence self-written; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1101 sentences written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-859 passage written from the code; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-19"
   },
   "related": [
     "numo",
@@ -89,7 +91,7 @@
       "src": "/documentation/en/external-minddy-mcp-workflow.webp",
       "alt": "minddy MCP client picker for Claude, Codex and other assistants.",
       "caption": "Select your client to open its two connection steps.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-12-18",
       "viewport": [
@@ -106,7 +108,7 @@
       "src": "/documentation/en/external-minddy-mcp-install-workflow.webp",
       "alt": "Codex install step of the minddy MCP connection wizard, showing the minddy Cloud endpoint.",
       "caption": "This example connects to minddy Cloud. For self-hosting, use your own instance origin; the displayed command was not executed for this capture.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -197,7 +199,7 @@ To show an image or a video in a text, call `minddy_upload_image`. It takes PNG,
 
 ### Use revision guards and owner scope {#pages-and-routines}
 
-`minddy_list_pages` maps hierarchy; `minddy_search_pages` finds title/body excerpts and `minddy_get_page` reads the full Markdown, comments and database values. Use append/edit tools for partial changes and current version guards for full replacement. Preserve file/image URLs exactly. `minddy_create_page` with `database=true` creates a database; `minddy_update_page_database` requires the database revision for schema edits and the previous value for cell edits. To fill a database in fewer calls, pass `values` to `minddy_create_page` to create an entry with its properties, or use `operation=values` to change several properties of one entry at once: every cell is written together or none is.
+`minddy_list_pages` maps hierarchy; `minddy_search_pages` finds title/body excerpts and `minddy_get_page` reads the full Markdown, comments and database values. Use append/edit tools for partial changes and current version guards for full replacement. Preserve file/image URLs exactly. The `icon` of `minddy_create_page` and `minddy_update_page` takes an emoji, a drawing named `hugeicons:<Name>` (an unknown name is refused with the list of names), or a site's address, whose favicon becomes the icon (when the site has none, the page keeps its icon and the result says so in `note`); `minddy_update_page` also accepts an image value read with `minddy_get_page`, and `null` clears the icon. An image file cannot be uploaded as an icon. `minddy_create_page` with `database=true` creates a database; `minddy_update_page_database` requires the database revision for schema edits and the previous value for cell edits. To fill a database in fewer calls, pass `values` to `minddy_create_page` to create an entry with its properties, or use `operation=values` to change several properties of one entry at once: every cell is written together or none is.
 
 Saved database views are read with `minddy_list_page_database_views` and created, changed, deleted or reordered with `minddy_update_page_database_views`. Filters use the property and option ids from `minddy_get_page`, never an option name; `filters`, `hidden_property_ids` and `calculations` each replace the whole current value, and `operation=reorder` lists every view once. `calculations` maps a Number property id to `sum`, `average`, `min`, `max` or `count`, the figure the table shows under that column; `operation=update` without `view_id` changes the view the table shows first, or saves the default view when the database has none.
 

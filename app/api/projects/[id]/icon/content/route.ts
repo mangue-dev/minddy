@@ -9,12 +9,15 @@ import {
 import { getBoardByToken } from "@/lib/server/feedback/boards";
 import { getPublicShareTarget } from "@/lib/server/view-shares";
 import { isShareUnlocked } from "@/lib/server/share-unlock";
+import { findInvitationByToken } from "@/lib/server/invitation-token";
+import { previewInviteLink } from "@/lib/server/invite-link";
 
 type Context = { params: Promise<{ id: string }> };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Serve icon bytes only to a current project member, a person with a live
- invitation to the project, or a valid public share. */
+ invitation to the project, a valid public share, or the holder of an
+ invitation or invite link token, whose sign-in screen shows the project. */
 export async function GET(request: NextRequest, { params }: Context) {
   const { id } = await params;
   const url = new URL(request.url);
@@ -32,6 +35,11 @@ export async function GET(request: NextRequest, { params }: Context) {
     const context = await getPublicShareTarget(token);
     allowed = context?.project.id === id &&
       await isShareUnlocked(context.share);
+  } else if (token && kind === "invitation") {
+    // The token already shows the project's name before sign-in (MIN-197).
+    allowed = (await findInvitationByToken(token))?.projectId === id;
+  } else if (token && kind === "invite_link") {
+    allowed = (await previewInviteLink(token))?.projectId === id;
   } else {
     const auth = await getAuthedUser(request);
     // The access row carries the icon reference: one project read, no decode.

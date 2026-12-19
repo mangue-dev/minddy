@@ -12,6 +12,8 @@ const state = vi.hoisted(() => ({
   deleteProject: vi.fn(), toast: { error: vi.fn(), success: vi.fn() },
   dialog: null as null | { open: boolean; onConfirm: () => Promise<void>; title: string },
   hideDialog: null as null | { open: boolean; onConfirm: () => void; title: string },
+  leaveDialog: null as null | { open: boolean; onConfirm: () => Promise<void>; title: string },
+  removeMember: vi.fn(), refetch: vi.fn(),
   hidden: new Set<string>(), setProjectHidden: vi.fn(),
   canInvite: true,
 }));
@@ -22,7 +24,8 @@ vi.mock("@hugeicons/react", () => ({ HugeiconsIcon: () => null }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: state.user }) }));
 vi.mock("@/lib/create-context", () => ({ useCreate: () => ({ openCreateIssue: state.openCreateIssue, openCreateObjective: state.openCreateObjective }) }));
 vi.mock("@/lib/use-app-router", () => ({ useAppRouter: () => ({ push: state.push, replace: state.replace }) }));
-vi.mock("@/lib/projects-context", () => ({ useProjects: () => ({ deleteProject: state.deleteProject }) }));
+vi.mock("@/lib/projects-context", () => ({ useProjects: () => ({ deleteProject: state.deleteProject, refetch: state.refetch }) }));
+vi.mock("@/lib/members-api", () => ({ removeMemberApi: state.removeMember }));
 vi.mock("@/lib/use-pages-query", () => ({ useCreatePage: () => vi.fn() }));
 vi.mock("@/lib/use-hidden-projects", () => ({ useHiddenProjects: () => ({
   isHidden: (id: string) => state.hidden.has(id), setProjectHidden: state.setProjectHidden,
@@ -35,6 +38,7 @@ vi.mock("@/components/ui/confirm-delete-dialog", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   ConfirmDeleteDialog: (props: { open: boolean; onConfirm: () => Promise<void>; title: string }) => {
     if (props.title.startsWith("Nav.")) state.hideDialog = props;
+    else if (props.title === "Settings.leaveProjectTitle") state.leaveDialog = props;
     else state.dialog = props;
     return null;
   },
@@ -52,7 +56,7 @@ const render = () => act(() => root.render(<Probe />));
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.clearAllMocks();
-  state.pathname = "/projects/a/settings"; state.user = { id: "owner" }; state.dialog = null; state.hideDialog = null; state.hidden = new Set(); state.canInvite = true;
+  state.pathname = "/projects/a/settings"; state.user = { id: "owner" }; state.dialog = null; state.hideDialog = null; state.leaveDialog = null; state.hidden = new Set(); state.canInvite = true;
   host = document.createElement("div"); document.body.append(host); root = createRoot(host);
 });
 afterEach(() => { act(() => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
@@ -141,5 +145,26 @@ describe("useProjectContextActions", () => {
     expect(state.toast.success).not.toHaveBeenCalled();
     expect(state.dialog?.open).toBe(true);
     expect(state.replace).not.toHaveBeenCalled();
+  });
+
+  it("lets a member leave a project, and leaves its screen", async () => {
+    state.user = { id: "member" };
+    state.pathname = "/projects/a";
+    state.removeMember.mockResolvedValue(undefined);
+    await render();
+    const ids = actions.projectActions(project("a")).map((entry) => entry.id);
+    expect(ids.slice(-1)).toEqual(["project-leave"]);
+    act(() => actions.projectActions(project("a")).at(-1)!.onSelect!());
+    expect(state.leaveDialog?.open).toBe(true);
+    await act(() => state.leaveDialog!.onConfirm());
+    expect(state.removeMember).toHaveBeenCalledWith("a", "member");
+    expect(state.refetch).toHaveBeenCalled();
+    expect(state.replace).toHaveBeenCalledWith("/home");
+    expect(state.leaveDialog?.open).toBe(false);
+  });
+
+  it("offers the owner no way to leave their own project", async () => {
+    await render();
+    expect(actions.projectActions(project("a")).map((entry) => entry.id)).not.toContain("project-leave");
   });
 });

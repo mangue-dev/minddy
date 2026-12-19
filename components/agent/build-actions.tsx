@@ -207,6 +207,25 @@ export function useBuildActions(options: BuildOptions) {
     else void deliver(destination, kind);
   }, [deliver, primaryKind, customInAgent, agent]);
 
+  /** ⇧P: the first app connected to minddy's MCP, else the clipboard. minddy's own agent is ⇧A. */
+  const handOff = useCallback((kind: BuildKind = primaryKind) => {
+    const entry = entries.find((candidate) => candidate.destination.kind !== "agent");
+    if (entry) run(entry.destination, kind);
+  }, [entries, run, primaryKind]);
+
+  /**
+   * ⇧A: minddy's agent at once, on this computer when it can run it, else on
+   * the first computer of the person's online. Says so when none can.
+   */
+  const launchAgent = useCallback((kind: BuildKind = primaryKind) => {
+    const entry = entries.find((candidate) => candidate.destination.kind === "agent");
+    if (!entry) {
+      toast.error(tCode("noComputerToLaunch"));
+      return;
+    }
+    run(entry.destination, kind);
+  }, [entries, run, primaryKind, tCode]);
+
   const primary = entries[0];
   // The Agent button's label: the caller's own where minddy's agent can run.
   const label = agent ? agentLabel ?? tCode("build") : tCode("build");
@@ -258,6 +277,8 @@ export function useBuildActions(options: BuildOptions) {
     label,
     primaryKind,
     run,
+    handOff,
+    launchAgent,
     menuActions,
     /** The custom instructions dialog: render it once, next to what offers the actions. */
     dialog,

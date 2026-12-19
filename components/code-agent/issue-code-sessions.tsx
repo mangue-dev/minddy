@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { RowsSkeleton } from "@/components/loading-skeletons";
 import { useAuthOptional } from "@/lib/auth-context";
+import { useOptionalAssistantPanelActions } from "@/lib/assistant-panel-context";
+import { issueCodeDraft } from "@/lib/code-agent/code-draft";
 import type { IssueCodeSessionsState } from "@/lib/use-issue-code-sessions";
 import { CodeErrorMessage } from "./code-messages";
 import { CodeNewSession } from "./code-new-session";
@@ -16,7 +18,8 @@ const PANEL_COLUMN = "px-6";
  * The issue panel's Code tab (MIN-1132): the conversations of every member on
  * the issue and on the pull requests linked to it, over the composer of a new
  * one, which stays at the bottom. A conversation opens in the assistant's
- * Code mode, the one sent from here included. Starting one needs a machine of
+ * Code mode; one sent from here starts there at once, so it is followed
+ * where it goes on rather than in this panel. Starting one needs a machine of
  * the viewer's online (MIN-1212); without one the tab lists them, and says
  * the viewer's own wait for their machine (MIN-1200).
  */
@@ -31,6 +34,7 @@ export default function IssueCodeSessions({ state, projectId, issueId, branch }:
   const tAssistant = useTranslations("Assistant");
   const userId = useAuthOptional()?.user?.id ?? null;
   const { sessions, canStart, openSession } = state;
+  const assistant = useOptionalAssistantPanelActions();
   // A fresh composer after each conversation it started.
   const [round, setRound] = useState(0);
 
@@ -72,6 +76,12 @@ export default function IssueCodeSessions({ state, projectId, issueId, branch }:
       origin="issue"
       issueId={issueId}
       branch={branch}
+      onSend={assistant ? (text, resources) => {
+        setRound((current) => current + 1);
+        assistant.open({
+          codeDraft: { ...issueCodeDraft({ issueId, projectId, branch }, text), attachments: resources },
+        });
+      } : undefined}
       onStarted={(session, pending) => {
         setRound((current) => current + 1);
         openSession(session.id, pending);

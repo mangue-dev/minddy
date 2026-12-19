@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { refreshMentionsOfChange } from "./mention-live";
 import {
   primeResolvedMentions,
+  rememberShownMention,
   resetMentionResolution,
   resolvedMentionProject,
   useResolvedMentionDetails,
@@ -13,12 +14,16 @@ import {
 
 let root: Root;
 let container: HTMLDivElement;
-const queryClient = { invalidateQueries: vi.fn(async () => undefined) };
+const queryClient = {
+  invalidateQueries: vi.fn(async () => undefined),
+  setQueryData: vi.fn(),
+};
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   resetMentionResolution();
   queryClient.invalidateQueries.mockClear();
+  queryClient.setQueryData.mockClear();
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -60,6 +65,48 @@ it("shows the new status of an issue changed elsewhere, then reads it again", as
   const [{ predicate }] = queryClient.invalidateQueries.mock.calls[0] as unknown as [{ predicate: (query: { queryKey: unknown[] }) => boolean }];
   expect(predicate({ queryKey: ["mention-preview", 4, "issue", "issue-live", ""] })).toBe(true);
   expect(predicate({ queryKey: ["mention-preview", 4, "issue", "other", ""] })).toBe(false);
+});
+
+// An issue's broadcast carries only its id (its content is encrypted), and a
+// pill named from the palette index has no resolution of its own: it kept
+// the status the index was loaded with while its hover card was fresh.
+it("asks for the status of an issue pill named from the index, and writes it back there", async () => {
+  const fetch = vi.fn(async () => new Response(JSON.stringify({
+    mentions: [{ type: "issue", id: "issue-indexed", label: "MIN-8", issueStatus: "done", issueTitle: "Ship it" }],
+  })));
+  vi.stubGlobal("fetch", fetch);
+  rememberShownMention("issue", "issue-indexed", "MIN-8");
+
+  await act(async () => {
+    refreshMentionsOfChange(queryClient as never, {
+      operation: "UPDATE", table: "issues", schema: "public",
+      record: { id: "issue-indexed", project_id: "project-1" },
+      old_record: { id: "issue-indexed", project_id: "project-1" },
+    });
+  });
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  expect(fetch).toHaveBeenCalledOnce();
+  expect(queryClient.setQueryData).toHaveBeenCalledOnce();
+  const [, update] = queryClient.setQueryData.mock.calls[0] as unknown as [unknown, (old: unknown) => { issues: unknown[] }];
+  const next = update({ issues: [{ id: "issue-indexed", status: "todo", title: "Old" }, { id: "other", status: "todo", title: "x" }] });
+  expect(next.issues).toEqual([
+    { id: "issue-indexed", status: "done", title: "Ship it" },
+    { id: "other", status: "todo", title: "x" },
+  ]);
+});
+
+it("asks nothing for an issue no pill shows", async () => {
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  await act(async () => {
+    refreshMentionsOfChange(queryClient as never, {
+      operation: "UPDATE", table: "issues", schema: "public",
+      record: { id: "issue-unseen", project_id: "project-1" }, old_record: null,
+    });
+  });
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  expect(fetch).not.toHaveBeenCalled();
+  expect(queryClient.setQueryData).not.toHaveBeenCalled();
 });
 
 it("ignores rows that no mention cites", async () => {

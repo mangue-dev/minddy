@@ -275,8 +275,8 @@ export function registerPageTools(server: McpServer): void {
           .string()
           .optional()
           .describe(
-            "A single emoji shown next to the title in the sidebar (e.g. '📘'). " +
-              "Omit for the default icon."
+            "The icon next to the title: an emoji (e.g. '📘'), a drawing 'hugeicons:<Name>' (e.g. 'hugeicons:BookOpen01', 'hugeicons:Rocket01', 'hugeicons:Bug01'; an unknown name is refused with the list), or a " +
+              "site's https address, whose favicon becomes the icon. Omit for the default icon."
           ),
         parent_page_id: z
           .string()
@@ -291,7 +291,7 @@ export function registerPageTools(server: McpServer): void {
             z.object({
               title: z.string().describe("The page title, plain text."),
               markdown: BODY,
-              icon: z.string().optional().describe("A single emoji."),
+              icon: z.string().optional().describe("As icon above."),
               values: DATABASE_ENTRY_VALUES.optional().describe(
                 "Property values when the parent is a database, as `values` above."
               ),
@@ -475,8 +475,9 @@ export function registerPageTools(server: McpServer): void {
           .nullable()
           .optional()
           .describe(
-            "New icon: an emoji, or a 'hugeicons:<Name>' or image value read from " +
-              "minddy_get_page; null clears it. Omit to leave it as it is."
+            "New icon: an emoji, a drawing 'hugeicons:<Name>' (e.g. 'hugeicons:BookOpen01', 'hugeicons:Rocket01', 'hugeicons:Bug01'; an unknown name is refused with the list), a site's https address whose favicon " +
+              "becomes the icon, or an image value read from minddy_get_page; null clears it. " +
+              "Omit to leave it as it is."
           ),
         parent_page_id: z
           .string()

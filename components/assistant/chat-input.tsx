@@ -2123,7 +2123,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                         {sectionedMentions(addContextOptions.filter((option) => !option.semantic)).sections.map((section) => (
                           <CommandGroup
                             key={section.id ?? "other"}
-                            heading={section.id ? mentionSectionLabel(section.id) ?? undefined : undefined}
+                            heading={section.id ? mentionSectionLabel(section.id, section.items.length) ?? undefined : undefined}
                           >
                             {section.items.map((option) => (
                               <CommandItem

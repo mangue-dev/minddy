@@ -844,6 +844,13 @@ button[data-variant="ghost"]:is(:active, [data-pressed]):not(:disabled) {
     --sidebar: var(--background);
   }
 
+  /* In dark mode the chrome sits one step below the page (MIN-1211), too
+     close for a 1px cut through the pane to read: the cut is the pane's
+     own hairline there, the color of its outline. */
+  &.dark .sidebar-nav-panel[data-floating="false"] {
+    border-right-color: var(--border);
+  }
+
   /* The rail's selected button wears the selected tab's own color, in every
      theme and with or without the window material: the sidebar accent it
      would otherwise take is a faint step from the gray chrome, while the
@@ -2085,7 +2092,7 @@ html[data-app-shell] textarea {
     color: var(--foreground);
   }
 }
-/* Nothing hovers a heading on touch: the copy button is always there, and
+/* Nothing hovers a heading on touch: the agent button is always there, and
    the title keeps clear of it instead of running under it. */
 @media (hover: none), (pointer: coarse) {
   .scratchpad-editor .ProseMirror .scratchpad-section-copy {

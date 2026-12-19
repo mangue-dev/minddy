@@ -60,7 +60,7 @@ it("asks again for a member who renamed themselves, keeping the old name meanwhi
   await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
   expect(container.textContent).toBe("verify-bot");
 
-  act(() => refreshResolvedMention("member", "me-renamed"));
+  act(() => { void refreshResolvedMention("member", "me-renamed"); });
   expect(container.textContent).toBe("verify-bot");
   await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
   expect(fetch).toHaveBeenCalledTimes(2);

@@ -9,6 +9,8 @@ const isShareUnlocked = vi.fn();
 const downloadProjectIcon = vi.fn();
 const downloadProjectIconFromReference = vi.fn();
 const hasLiveProjectInvitation = vi.fn();
+const findInvitationByToken = vi.fn();
+const previewInviteLink = vi.fn();
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/server/api-auth", () => ({
@@ -29,6 +31,12 @@ vi.mock("@/lib/server/view-shares", () => ({
 vi.mock("@/lib/server/share-unlock", () => ({
   isShareUnlocked: (...args: unknown[]) => isShareUnlocked(...args),
 }));
+vi.mock("@/lib/server/invitation-token", () => ({
+  findInvitationByToken: (...args: unknown[]) => findInvitationByToken(...args),
+}));
+vi.mock("@/lib/server/invite-link", () => ({
+  previewInviteLink: (...args: unknown[]) => previewInviteLink(...args),
+}));
 vi.mock("@/lib/server/project-icon", () => ({
   downloadProjectIcon: (...args: unknown[]) => downloadProjectIcon(...args),
   downloadProjectIconFromReference: (...args: unknown[]) =>
@@ -48,6 +56,8 @@ beforeEach(() => {
   getBoardByToken.mockResolvedValue(null);
   getPublicShareTarget.mockResolvedValue(null);
   isShareUnlocked.mockResolvedValue(false);
+  findInvitationByToken.mockResolvedValue(null);
+  previewInviteLink.mockResolvedValue(null);
   downloadProjectIcon.mockResolvedValue(icon);
   downloadProjectIconFromReference.mockResolvedValue(icon);
 });
@@ -104,6 +114,18 @@ describe("private project icon delivery", () => {
     isShareUnlocked.mockResolvedValue(true);
     expect((await GET(request("?share_kind=share&share_token=public"), params))
       .status).toBe(200);
+    expect(downloadProjectIcon).toHaveBeenCalledTimes(2);
+  });
+
+  it("serves the sign-in screen of an invitation or invite link for that project only", async () => {
+    for (const [kind, lookup] of [["invitation", findInvitationByToken], ["invite_link", previewInviteLink]] as const) {
+      expect((await GET(request(`?share_kind=${kind}&share_token=unknown`), params)).status).toBe(404);
+      lookup.mockResolvedValue({ projectId: "other-project" });
+      expect((await GET(request(`?share_kind=${kind}&share_token=other`), params)).status).toBe(404);
+      lookup.mockResolvedValue({ projectId });
+      expect((await GET(request(`?share_kind=${kind}&share_token=valid`), params)).status).toBe(200);
+      expect(lookup).toHaveBeenLastCalledWith("valid");
+    }
     expect(downloadProjectIcon).toHaveBeenCalledTimes(2);
   });
 });

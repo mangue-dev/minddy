@@ -20,7 +20,7 @@ export const PAGE_DATABASES_NUMO_TOOLS = [
           type: "object",
           properties: {
             title: { type: "string", description: "Database title, plain text (no leading '#', no emoji)." },
-            icon: { type: ["string", "null"], description: "A single emoji for the sidebar, or null for the default icon." },
+            icon: { type: ["string", "null"], description: "The icon next to the title: an emoji, a drawing 'hugeicons:<Name>' (e.g. 'hugeicons:BookOpen01', 'hugeicons:Rocket01', 'hugeicons:Bug01'; an unknown name is refused with the list), or a site's https address whose favicon becomes the icon; null for the default icon." },
             parent_page_id: { type: ["string", "null"], description: "Nest the database under this page (from list_pages), or null for a root page." },
             title_column: { type: ["string", "null"], description: "Name of the title column, e.g. \"Company\" for job applications; null keeps the default name." },
             properties: {

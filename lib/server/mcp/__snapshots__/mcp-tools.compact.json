@@ -148,7 +148,7 @@
           }
         },
         "icon": {
-          "description": "A single emoji shown next to the title in the sidebar (e.g. '📘'). Omit for the default icon.",
+          "description": "The icon next to the title: an emoji (e.g. '📘'), a drawing 'hugeicons:<Name>' (e.g. 'hugeicons:BookOpen01', 'hugeicons:Rocket01', 'hugeicons:Bug01'; an unknown name is refused with the list), or a site's https address, whose favicon becomes the icon. Omit for the default icon.",
           "type": "string"
         },
         "parent_page_id": {
@@ -174,7 +174,7 @@
                 "description": "The page BODY in markdown. Supported: headings (## and ###, since a single '# ' is the page title), bold/italic/inline code, links, bullet and numbered lists, task lists ('- [ ]' / '- [x]'), quotes, fenced code blocks, horizontal rules, <details><summary>…</summary>…</details> collapsibles, <aside data-type=\"callout\" data-page-callout-color=\"blue\" data-page-callout-icon=\"💡\">…</aside> callouts, LaTeX equations ('$E = mc^2$' inline; a block is a '$$' line, the LaTeX, then a closing '$$' line; a dollar that is not math, like a price, stays plain), and page mentions '[@Title](mention:page/<page_id>)' to link another page (inline: text can follow it; '[[page:<page_id>]]' is read as the same mention). Anything else degrades to plain text. Never send ProseMirror JSON — markdown is the contract. Cite each record you name as a typed mention '[@Label](mention:<type>/<id>)': type issue, objective, project, page, member (their user_id), resource (a file, link or page attached to an issue, an objective or a comment), pull_request, routine, cycle, mcp (a connection) or skill ('mention:skill/<folder of its SKILL.md>?project=<project_id>'); the notebook is '[@Task notebook](mention:scratchpad/notebook)', and a specific day is '[@](mention:date/YYYY-MM-DD)' ('?time=HH:MM' for a time, '&end=YYYY-MM-DD' for a range). Never invent an id: leave what you did not resolve as plain text. An image reads '![caption](url)', a video '[name](url \"video\")' and a file '[name](url)' — those are REAL files stored by minddy. Keep such lines exactly as you read them when you rewrite a body: dropping one detaches the file from the page. To add an image or a video, get its markdown from minddy_upload_image; you cannot add another kind of file, and you must never invent one of those urls."
               },
               "icon": {
-                "description": "A single emoji.",
+                "description": "As icon above.",
                 "type": "string"
               },
               "values": {
@@ -741,7 +741,7 @@
           "type": "string"
         },
         "icon": {
-          "description": "New icon: an emoji, or a 'hugeicons:<Name>' or image value read from minddy_get_page; null clears it. Omit to leave it as it is.",
+          "description": "New icon: an emoji, a drawing 'hugeicons:<Name>' (e.g. 'hugeicons:BookOpen01', 'hugeicons:Rocket01', 'hugeicons:Bug01'; an unknown name is refused with the list), a site's https address whose favicon becomes the icon, or an image value read from minddy_get_page; null clears it. Omit to leave it as it is.",
           "type": [
             "string",
             "null"

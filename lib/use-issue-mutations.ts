@@ -5,7 +5,7 @@ import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { createIssueApi, deleteIssueApi, updateIssueApi } from "./issues-api";
 import { setIssueCategoriesApi } from "./categories-api";
-import { createIssueDeferred } from "./create-issue-deferred";
+import { createIssueDeferred, pendingIssueCreation } from "./create-issue-deferred";
 import { buildOptimisticIssue } from "./optimistic-issue";
 import { autoAssignOnStart } from "./auto-assign-on-start";
 import { cycleMembershipPatch, leavesCycleOnStatus } from "./cycle";
@@ -27,6 +27,9 @@ import {
 import type { PendingHandle } from "./optimistic/pending-writes";
 import type { IssueStatus } from "./issue-constants";
 import type { CreateIssueInput, Issue, IssueUpdateInput } from "./types";
+
+/** A write that waited for a creation which failed: the creation's toast already said so. */
+const CREATION_FAILED = Symbol("creation failed");
 
 /** Which board a write starts from: it names the analytics surface. */
 export type IssueWriteScope = "project" | "global";
@@ -163,10 +166,17 @@ export function createIssueMutations({
     if (current) {
       patchIssueEverywhere(queryClient, current.project_id, issueId, issueCachePatch(patch));
     }
-    const request = updateIssueApi(issueId, patch, {
+    // A card Smart Fill is still writing has no row yet: its write leaves
+    // once the creation lands, and shows until then (create-issue-deferred.ts).
+    const creation = pendingIssueCreation(issueId);
+    if (creation) creation.patch = { ...creation.patch, ...issueCachePatch(patch) };
+    const send = () => updateIssueApi(issueId, patch, {
       surface: analyticsSurface,
       previousStatus: current?.status ?? null,
     });
+    const request = creation
+      ? creation.settled.then((created) => (created ? send() : Promise.reject(CREATION_FAILED)))
+      : send();
     const before = current ? buildBeforePatch(current, patch) : null;
     // Recorded with the optimistic patch, so an instant ⌘Z finds the entry.
     const rec =
@@ -191,7 +201,7 @@ export function createIssueMutations({
       if (current && before) {
         patchIssueEverywhere(queryClient, current.project_id, issueId, before as Partial<Issue>);
       }
-      showWriteError(err);
+      if (err !== CREATION_FAILED) showWriteError(err);
       return null;
     }
   }

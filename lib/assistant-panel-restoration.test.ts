@@ -18,7 +18,7 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock("./assistant-panel-context", () => ({ useAssistantPanel: () => ({
   isOpen: h.isOpen, routeProjectId: null, pendingOptions: h.pending,
-  activePageContext: null, ambientContext: null, close: h.close, clearPendingOptions: h.clear,
+  activePageContext: null, ambientContext: null, close: h.close, clearPendingOptions: h.clear, setCodeShown: () => {},
 }) }));
 // With AI, as these suites assume (MIN-851).
 vi.mock("./use-ai-availability", async () => {

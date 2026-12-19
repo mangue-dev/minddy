@@ -513,8 +513,10 @@ export function IssueSidePanel({
   const { containerProps, menuState, openField, closeMenu } = useIssueFieldShortcuts(
     open && !buildDialogOpen && canWrite,
     {
-      // Copies the implementation prompt, wherever Build would send it.
-      "shift+p": () => build.run({ kind: "copy" }, "implement"),
+      // The implementation prompt in the first connected app, else copied;
+      // ⇧A launches minddy's agent on it.
+      "shift+p": () => build.handOff("implement"),
+      "shift+a": () => build.launchAgent("implement"),
       // R opens the Relations row's own popover, not a menu at the cursor:
       // the panel already shows where relations are added (MIN-749).
       [RELATION_SHORTCUT_KEY]: () => setRelationsOpen(true),
@@ -1066,8 +1068,13 @@ export function IssueSidePanel({
                 </FeatureTutorial>
                 )}
                 {codeSessions.visible && (
-                  <TabsTrigger value="code" className={TAB_TRIGGER_DENSE}>
+                  <TabsTrigger value="code" className={cn(TAB_TRIGGER_DENSE, "gap-1.5")}>
                     {tCode("tab")}
+                    {(codeSessions.sessions?.length ?? 0) > 0 && (
+                      <span className="text-xs text-muted-foreground">
+                        {codeSessions.sessions?.length}
+                      </span>
+                    )}
                   </TabsTrigger>
                 )}
               </TabsList>

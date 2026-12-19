@@ -9,6 +9,7 @@ import {
   Book02Icon,
   CircleDotDashedIcon,
   Clock01Icon as FileClock,
+  CodeSimpleIcon,
   DollarCircleIcon,
   Download01Icon,
   File02Icon,
@@ -34,6 +35,8 @@ import { ADMIN_SECTION_PARAM, useAdminSections } from "@/lib/admin-sections";
 import { adminSectionVisible, visibleAdminTabs, type AdminTabId } from "@/lib/admin-tabs";
 import { projectPath } from "@/lib/app-urls";
 import { useAssistantPanelActions } from "@/lib/assistant-panel-context";
+import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
+import { useHasCodeProjects } from "@/lib/code-agent/use-code-projects";
 import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { useAuth } from "@/lib/auth-context";
 import { useCreate } from "@/lib/create-context";
@@ -112,7 +115,11 @@ export function useShellCommandGroups({
   const { openCreateIssue, openCreateObjective } = useCreate();
   const { drafts: creationDrafts } = useAllDrafts();
   const { open: openScratchpad } = useScratchpad();
-  const openAssistant = useAssistantPanelActions().open;
+  const { open: openAssistant, toggleCode: toggleCodeAgent } = useAssistantPanelActions();
+  // The code agent opens wherever Code mode can (lib/assistant-panel-context.tsx).
+  const codeBridge = useCodeBridge() !== null;
+  const hasCodeProjects = useHasCodeProjects();
+  const codeAvailable = codeBridge || hasCodeProjects;
   const numoAvailable = useNumoAvailable();
   // Nobody else reaches a local instance (MIN-1166): no one to invite.
   const canInvite = useCanInvite();
@@ -297,9 +304,20 @@ export function useShellCommandGroups({
                     key: "go-agents",
                     label: t("agents"),
                     icon: NumoNavIcon,
-                    keys: ["G", "J"],
+                    keys: ["G", "A"],
                     keywords: ["numo", "chat", "assistant", "conversation"],
                     onSelect: () => openAssistant(),
+                  }]
+                : []),
+              // The code agent: the assistant in Code mode, as G then J.
+              ...(codeAvailable
+                ? [{
+                    key: "go-code-agent",
+                    label: t("codeAgent"),
+                    icon: CodeSimpleIcon,
+                    keys: ["G", "J"],
+                    keywords: ["code", "agent", "claude code", "codex", "opencode", "cli"],
+                    onSelect: () => toggleCodeAgent(),
                   }]
                 : []),
               // ROUTINES (MIN-185) live in each project since MIN-1100: the
@@ -515,7 +533,7 @@ export function useShellCommandGroups({
     }
 
     return groups;
-  }, [projects, switcherProjects, projectById, projectDrafts, openProjectDraft, creationDrafts, tDrafts, currentProject, createPageFromPalette, createPageInNewTab, router, openCreateProject, openCreateIssue, openCreateObjective, openScratchpad, openAssistant, numoAvailable, canInvite, agentsAllowed, projectLimitReached, openExport, documentationHref, t, ti, tk, tPages, tScratch, tExport, tProjects, tMembers, user?.id, setCheatsheetOpen]);
+  }, [projects, switcherProjects, projectById, projectDrafts, openProjectDraft, creationDrafts, tDrafts, currentProject, createPageFromPalette, createPageInNewTab, router, openCreateProject, openCreateIssue, openCreateObjective, openScratchpad, openAssistant, toggleCodeAgent, codeAvailable, numoAvailable, canInvite, agentsAllowed, projectLimitReached, openExport, documentationHref, t, ti, tk, tPages, tScratch, tExport, tProjects, tMembers, user?.id, setCheatsheetOpen]);
 
   // ── Settings: one line per CARD, not per tab ───────────────────────
   // A settings tab is a column of cards, and people type the card's words

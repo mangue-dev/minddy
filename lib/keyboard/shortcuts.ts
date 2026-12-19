@@ -171,6 +171,7 @@ export const CHEATSHEET: CheatsheetSection[] = [
       // up, “@” speaks of checked tickets (MIN-105) — like ⇧P below.
       { id: "card.askNumo", labelKey: "askNumo", keys: [["@"]] },
       { id: "card.copyPrompt", labelKey: "copyPrompt", keys: [["⇧", "P"]] },
+      { id: "card.launchAgent", labelKey: "launchAgent", keys: [["⇧", "A"]] },
       // Mounted wherever DictateButton carries the shortcut: ticket panel
       // and “new ticket” dialog. He needs ⌘: a combo ⇧ alone
       // triggered on a capital letter typed in the title or description.

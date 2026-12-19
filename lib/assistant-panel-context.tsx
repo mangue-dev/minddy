@@ -51,6 +51,11 @@ export interface OpenAssistantOptions {
    * and nothing is sent.
    */
   codeDraft?: CodeDraft;
+  /**
+   * Open in Code mode on what it showed last, the new conversation's
+   * composer at first (G then J). Ignored without a project to code in.
+   */
+  code?: boolean;
   /** Auto-send a one-shot message right after opening. */
   prompt?: string;
   /**
@@ -156,6 +161,10 @@ export interface AssistantPanelContextValue {
   clearSelectionContext: () => void;
   close: () => void;
   toggle: () => void;
+  /** Opens the panel in Code mode, or closes it when Code mode is what it shows (G then J). */
+  toggleCode: () => void;
+  /** The panel tells whether it shows Code mode, for `toggleCode`. */
+  setCodeShown: (shown: boolean) => void;
   /** Called by the panel after consuming pendingOptions. */
   clearPendingOptions: () => void;
   /** Project id derived from the current URL when no override is provided. */
@@ -169,7 +178,7 @@ const AssistantPanelContext = createContext<AssistantPanelContextValue | null>(
 export type AssistantPanelActions = Pick<
   AssistantPanelContextValue,
   "setAmbientContext" | "setFabSuppressed" | "open" | "openIntent" |
-  "close" | "toggle" | "clearPendingOptions" | "readAmbientContext" |
+  "close" | "toggle" | "toggleCode" | "setCodeShown" | "clearPendingOptions" | "readAmbientContext" |
   "clearSelectionContext"
 >;
 
@@ -259,12 +268,13 @@ export function AssistantPanelProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const open = useCallback((opts?: OpenAssistantOptions) => {
-    const opensCode = !!(opts?.codeSessionId || opts?.codeDraft);
+    if (opts?.code && !hasCodeRef.current) return;
+    const opensCode = !!(opts?.codeSessionId || opts?.codeDraft || opts?.code);
     if (numoBlockedRef.current && !opensCode) return;
     // `prompt` = ouverture programmatique (home, action de ticket) ; sans lui
     // it's a direct click on the panel.
     trackEvent("assistant_opened", {
-      source: opts?.codeDraft ? `code_${opts.codeDraft.origin}` : opts?.codeSessionId ? "code_session" : opts?.prompt ? "home" : opts?.pageContext ? "issue" : "fab",
+      source: opts?.codeDraft ? `code_${opts.codeDraft.origin}` : opts?.codeSessionId ? "code_session" : opts?.code ? "code_shortcut" : opts?.prompt ? "home" : opts?.pageContext ? "issue" : "fab",
       has_page_context: !!opts?.pageContext,
       autosend: !!opts?.prompt,
     });
@@ -312,6 +322,17 @@ export function AssistantPanelProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  // What the panel shows, for G then J: it closes Code mode, and switches
+  // to it from anything else.
+  const codeShownRef = useRef(false);
+  const setCodeShown = useCallback((shown: boolean) => {
+    codeShownRef.current = shown;
+  }, []);
+  const toggleCode = useCallback(() => {
+    if (codeShownRef.current) close();
+    else open({ code: true });
+  }, [open, close]);
+
   const clearPendingOptions = useCallback(() => {
     setPendingOptions(null);
   }, []);
@@ -332,10 +353,12 @@ export function AssistantPanelProvider({ children }: { children: ReactNode }) {
     openIntent,
     close,
     toggle,
+    toggleCode,
+    setCodeShown,
     clearPendingOptions,
     readAmbientContext,
     clearSelectionContext,
-  }), [setAmbientContext, setFabSuppressed, open, openIntent, close, toggle, clearPendingOptions, readAmbientContext, clearSelectionContext]);
+  }), [setAmbientContext, setFabSuppressed, open, openIntent, close, toggle, toggleCode, setCodeShown, clearPendingOptions, readAmbientContext, clearSelectionContext]);
 
   const value = useMemo<AssistantPanelContextValue>(
     () => ({
@@ -350,6 +373,8 @@ export function AssistantPanelProvider({ children }: { children: ReactNode }) {
       openIntent,
       close,
       toggle,
+      toggleCode,
+      setCodeShown,
       clearPendingOptions,
       readAmbientContext,
       clearSelectionContext,
@@ -367,6 +392,8 @@ export function AssistantPanelProvider({ children }: { children: ReactNode }) {
       openIntent,
       close,
       toggle,
+      toggleCode,
+      setCodeShown,
       clearPendingOptions,
       readAmbientContext,
       clearSelectionContext,

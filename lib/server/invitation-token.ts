@@ -4,6 +4,8 @@ import { getServiceClient } from "@/lib/supabase-service";
 import { fetchAuthUsersById, toNamed } from "@/lib/server/auth-users";
 import { displayName } from "@/lib/display-name";
 import { decodeProjectName } from "@/lib/server/project-content";
+import { publicProjectIconRoute } from "@/lib/server/project-icon-content";
+import { projectOrbSeed } from "@/lib/project-orb-colors";
 import type { InvitationPreview } from "@/lib/types";
 import {
   decryptInvitationEmail,
@@ -36,6 +38,10 @@ export async function resolveInvitationToken(
   const found = await findInvitationByToken(token);
   return found && {
     projectName: found.projectName,
+    projectOrb: {
+      seed: found.projectOrb.seed,
+      iconUrl: publicProjectIconRoute(found.projectOrb.iconUrl, token.trim(), "invitation"),
+    },
     inviterName: found.inviterName,
     invitedEmail: found.invitedEmail,
   };
@@ -61,7 +67,7 @@ export async function findInvitationByToken(
   const lookup = (storedToken: string, encrypted: boolean) => {
     const query = service
       .from("project_invitations")
-      .select("id, project_id, invited_email, invited_email_ciphertext, invited_email_blind_index, encryption_version, invited_by, expires_at, projects(id, name, encrypted_content, encryption_version, deleted_at)")
+      .select("id, project_id, invited_email, invited_email_ciphertext, invited_email_blind_index, encryption_version, invited_by, expires_at, projects(id, name, orb_seed, icon_url, encrypted_content, encryption_version, deleted_at)")
       .eq("token", storedToken)
       .eq("status", "pending");
     return encrypted
@@ -72,7 +78,7 @@ export async function findInvitationByToken(
   const legacyLookup = async () => {
     const legacy = await service
       .from("project_invitations")
-      .select("id, project_id, invited_email, invited_by, expires_at, projects(id, name, encrypted_content, encryption_version, deleted_at)")
+      .select("id, project_id, invited_email, invited_by, expires_at, projects(id, name, orb_seed, icon_url, encrypted_content, encryption_version, deleted_at)")
       .eq("token", normalized)
       .eq("status", "pending")
       .maybeSingle();
@@ -102,9 +108,9 @@ export async function findInvitationByToken(
   // PostgREST makes the embed to-one as an object, but the generic typing of the
   // client sometimes gives it in a table — we accept both.
   const projectEmbed = data.projects as
-    | { id?: string; name?: string | null; encrypted_content?: string | null;
-        encryption_version?: number; deleted_at?: string | null }
-    | Array<{ id?: string; name?: string | null;
+    | { id?: string; name?: string | null; orb_seed?: string | null; icon_url?: string | null;
+        encrypted_content?: string | null; encryption_version?: number; deleted_at?: string | null }
+    | Array<{ id?: string; name?: string | null; orb_seed?: string | null; icon_url?: string | null;
         encrypted_content?: string | null; encryption_version?: number;
         deleted_at?: string | null }>
     | null;
@@ -129,6 +135,11 @@ export async function findInvitationByToken(
     invitationId: data.id as string,
     projectId: data.project_id as string,
     projectName,
+    // The stored reference: `resolveInvitationToken` adds the token to it.
+    projectOrb: {
+      seed: projectOrbSeed({ id: data.project_id as string, orb_seed: project.orb_seed ?? null }),
+      iconUrl: project.icon_url ?? null,
+    },
     inviterName: displayName(toNamed(inviters.get(inviterId)), ""),
     invitedEmail,
   };

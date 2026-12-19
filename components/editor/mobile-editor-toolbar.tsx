@@ -580,7 +580,7 @@ export function MobileEditorToolbar({
               </div>
             ))}
             {sheet === "mentions" && mentionSections.map((section) => {
-              const label = section.id === null ? null : mentionSectionLabel(section.id);
+              const label = section.id === null ? null : mentionSectionLabel(section.id, section.items.length);
               return (
                 <div key={section.id ?? "none"} role="group" className="group/section" aria-label={label ?? undefined}>
                   {label && <SheetSectionHeader label={label} />}

@@ -21,6 +21,26 @@ import type { UndoAction } from "@/lib/undo/undo-core";
 import type { CreateIssueInput, Issue } from "@/lib/types";
 
 /**
+ * A card Smart Fill is still writing: its row is not in the database yet,
+ * so a write to it (a drag to another column, a field picked on the card)
+ * waits for the creation and is sent once the row exists. `patch` gathers
+ * those writes, laid over the row the creation lands, so the card does not
+ * jump back to its first column meanwhile. `settled` gives the created row,
+ * or null when the creation failed (its own toast says why).
+ */
+export interface PendingIssueCreation {
+  settled: Promise<Issue | null>;
+  patch: Partial<Issue>;
+}
+
+const pendingCreations = new Map<string, PendingIssueCreation>();
+
+/** The creation still in flight for `issueId`, if any. */
+export function pendingIssueCreation(issueId: string): PendingIssueCreation | undefined {
+  return pendingCreations.get(issueId);
+}
+
+/**
  * A SMART FILL CREATION (MIN-260, MIN-1032): the card appears at once, empty,
  * and unveils what Smart Fill wrote once the server has filled the issue.
  *
@@ -67,12 +87,23 @@ export function createIssueDeferred({
   const handle = issueWrites.begin({ kind: "insert", row: placeholder });
   beginSmartFillReveal(placeholder, untitled ? (input.description ?? null) : null);
   insertIssueEverywhere(queryClient, projectId, placeholder);
+  let finish!: (issue: Issue | null) => void;
+  const creation: PendingIssueCreation = {
+    settled: new Promise<Issue | null>((resolve) => { finish = resolve; }),
+    patch: {},
+  };
+  pendingCreations.set(placeholder.id, creation);
   void createIssueApi(projectId, { ...input, id: placeholder.id }).then(
-    (issue) => {
+    (created) => {
+      pendingCreations.delete(placeholder.id);
+      // What was written to the card meanwhile stays shown; its request
+      // leaves now that the row exists (lib/use-issue-mutations.ts).
+      const issue = { ...created, ...creation.patch };
       insertIssueEverywhere(queryClient, projectId, issue);
       mergeServerIssue(queryClient, projectId, issue);
-      issueWrites.settle(handle, issue);
+      issueWrites.settle(handle, created);
       landSmartFillReveal(issue);
+      finish(created);
       record({
         kind: "create",
         projectId,
@@ -81,6 +112,8 @@ export function createIssueDeferred({
       });
     },
     (err) => {
+      pendingCreations.delete(placeholder.id);
+      finish(null);
       issueWrites.fail(handle);
       endSmartFillReveal(placeholder.id);
       removeIssueEverywhere(queryClient, projectId, placeholder.id);

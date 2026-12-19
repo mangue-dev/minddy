@@ -1675,7 +1675,10 @@ export function PrDetail({
           // When lowered, it scrolls with the content and the header sticks to the banner.
           className="h-full px-4 app-desktop:px-6"
         >
-        <div className="mx-auto flex max-w-content flex-col gap-6 py-6">
+        {/* At least the viewport's height, down to the composer: under a short
+            description it waits at the bottom (`mt-auto` below), under a long
+            one it follows the thread and scrolls with it. */}
+        <div className="mx-auto flex min-h-full max-w-content flex-col gap-6 py-6">
           {/* PR title + meta. The TITLE of the pull request, not that of the
               ticket: since MIN-143 they no longer come in pairs, and a PR
               human may have none. (Numo names his
@@ -1793,6 +1796,7 @@ export function PrDetail({
 
           {/* Navigation precedes both panels, regardless of description length. */}
           <Tabs
+            className="flex-1"
             value={tab}
             onValueChange={(v) => {
               setTab(v as PullRequestDetailTab);
@@ -1850,7 +1854,7 @@ export function PrDetail({
                 />
               ) : null}
 
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-1 flex-col gap-3">
                 {loading || commentsLoading ? (
                   <PrActivitySkeleton />
                 ) : feed.length === 0 && !reviewCommentsLoading ? (
@@ -1921,7 +1925,7 @@ export function PrDetail({
                 {!loading && !commentsLoading && reviewCommentsLoading ? <PrActivitySkeleton /> : null}
 
                 {canComment ? (
-                  <div ref={commentRegionRef} data-testid="pr-comment-composer-region" className="pt-1">
+                  <div ref={commentRegionRef} data-testid="pr-comment-composer-region" className="mt-auto pt-1">
                     <PrCommentComposer
                       endpoint={prEndpoint(item.prId)}
                       value={commentBody}

@@ -49,13 +49,14 @@ let root: Root;
 const onOpenChange = vi.fn();
 const onLinked = vi.fn();
 
-async function render(deviceId: string | null = "mini") {
+async function render(deviceId: string | null = "mini", onPicked?: (choice: { path: string; folderName: string }) => void) {
   await act(async () => {
     root.render(
       <QueryClientProvider client={new QueryClient()}>
         <NextIntlClientProvider locale="en" messages={messages}>
           <CodeFolderBrowser open onOpenChange={onOpenChange} deviceId={deviceId} machineName="Mac mini"
-            projectId="p1" onLinked={onLinked} />
+            projectId={onPicked ? "" : "p1"} projectName={onPicked ? "Draft" : undefined} onLinked={onLinked}
+            onPicked={onPicked} />
         </NextIntlClientProvider>
       </QueryClientProvider>,
     );
@@ -102,6 +103,20 @@ describe("choosing a runner's repository folder from another device (MIN-1212)",
     expect(h.ask).toHaveBeenLastCalledWith("mini", { kind: "link_repo", projectId: "p1", path: WEBSITE.path });
     expect(h.success).toHaveBeenCalledWith("website linked on Mac mini.");
     expect(onLinked).toHaveBeenCalledWith("website");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("picks a folder for a project not created yet, without linking it", async () => {
+    h.ask.mockImplementation(async (_device: string, input: CodeMachineRequestInput) =>
+      ({ status: "done", listing: input.kind === "browse" && input.path === WEBSITE.path ? WEBSITE : HOME }));
+    const onPicked = vi.fn();
+    await render("mini", onPicked);
+    expect(document.body.textContent).toContain("Repository folder of Draft");
+    await click([...document.body.querySelectorAll("li button")].find((item) => item.textContent?.includes("website")) as HTMLElement);
+    await click(button(messages.CodeMachines.folderUse));
+    expect(onPicked).toHaveBeenCalledWith({ path: WEBSITE.path, folderName: "website" });
+    expect(h.ask).not.toHaveBeenCalledWith("mini", expect.objectContaining({ kind: "link_repo" }));
+    expect(h.success).not.toHaveBeenCalled();
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 

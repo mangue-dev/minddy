@@ -43,6 +43,9 @@ import { databasePropertyValue, type DatabaseProperty, type DatabaseValues } fro
 /** Stands for an "updated by" column when reading an entry's last author. */
 const UPDATED_BY: DatabaseProperty = { id: "", name: "", type: "updated_by" };
 import type { Page, PageWriteKind } from "@/lib/pages";
+import { HUGEICONS_PAGE_ICON_PREFIX } from "@/lib/page-icon";
+import { PAGE_ICON_CATEGORIES, isPageIconName } from "@/lib/page-icon-catalog";
+import { pageIconFromSite } from "@/lib/server/page-icon-upload";
 
 /**
  * THE GESTURES of an agent on the pages (MIN-273), only once.
@@ -706,6 +709,60 @@ async function readBody(
   return { ok: true, content: await bodyFromMarkdownServer(markdown) };
 }
 
+/**
+ * What an agent passes as a page icon (MIN-1153): an emoji, a drawing
+ * `hugeicons:<Name>` of the catalog, an image read from a page, or a site's
+ * address, whose favicon becomes the icon once the page exists. An unknown
+ * drawing is refused with the catalog's names, rather than stored as nothing.
+ */
+type AgentIcon =
+  | { ok: true; icon: string | null | undefined; siteUrl: string | null }
+  | { ok: false; code: PageToolCode; message: string };
+
+const SITE_ICON = /^https?:\/\//i;
+
+function readAgentIcon(icon: string | null | undefined): AgentIcon {
+  if (icon === undefined || icon === null) return { ok: true, icon, siteUrl: null };
+  const value = icon.trim();
+  if (SITE_ICON.test(value)) return { ok: true, icon: undefined, siteUrl: value };
+  if (value.startsWith(HUGEICONS_PAGE_ICON_PREFIX)) {
+    const name = value.slice(HUGEICONS_PAGE_ICON_PREFIX.length);
+    // The Hugeicons export name ends with "Icon"; the catalog's does not.
+    const bare = name.endsWith("Icon") && !isPageIconName(name) ? name.slice(0, -4) : name;
+    if (!isPageIconName(bare)) {
+      return {
+        ok: false,
+        code: "invalid_params",
+        message: `Unknown drawing "${name}". The names, by category: ` +
+          PAGE_ICON_CATEGORIES.map((category) => `${category.id}: ${category.names.join(", ")}`).join("; ") + ".",
+      };
+    }
+    return { ok: true, icon: `${HUGEICONS_PAGE_ICON_PREFIX}${bare}`, siteUrl: null };
+  }
+  return { ok: true, icon, siteUrl: null };
+}
+
+/**
+ * Sets a page's icon to a site's favicon, stored as a file of the page. The
+ * page is already written: a site without a favicon only leaves a note.
+ */
+async function setSiteIcon({ page, projectId, actorId, siteUrl, mcpKeyId }: {
+  page: Page;
+  projectId: string;
+  actorId: string;
+  siteUrl: string;
+  mcpKeyId?: string | null;
+}): Promise<{ page: Page; note?: string }> {
+  try {
+    const icon = await pageIconFromSite(getServiceClient(), { projectId, pageId: page.id, createdBy: actorId }, siteUrl);
+    const updated = await updatePage({ pageId: page.id, actorId, kind: "agent", mcpKeyId, input: { icon } });
+    if (updated.ok) return { page: updated.page };
+  } catch (error) {
+    console.error("[page-tools] site icon failed:", (error as Error).message);
+  }
+  return { page, note: `No icon could be read from ${siteUrl}; the page keeps its icon.` };
+}
+
 export async function createPageForAgent({
   projectId,
   actorId,
@@ -731,6 +788,8 @@ export async function createPageForAgent({
  that he places there. Absent on chat and code agent, which are Numo. */
   mcpKeyId?: string | null;
 }): Promise<PageToolResult<PageWritten>> {
+  const agentIcon = readAgentIcon(icon);
+  if (!agentIcon.ok) return agentIcon;
   const input: Record<string, unknown> = {
     parent_id: parentPageId ?? null,
   };
@@ -747,7 +806,7 @@ export async function createPageForAgent({
     body = markdown;
   }
   if (title?.trim()) input.title = title;
-  if (icon !== undefined) input.icon = icon;
+  if (agentIcon.icon !== undefined) input.icon = agentIcon.icon;
   if (input.title === undefined) input.title = "";
 
   const result = await createPage({
@@ -758,12 +817,16 @@ export async function createPageForAgent({
     input,
   });
   if (!result.ok) return refuse(result.errorKey);
+  const shown = agentIcon.siteUrl
+    ? await setSiteIcon({ page: result.page, projectId, actorId, siteUrl: agentIcon.siteUrl, mcpKeyId })
+    : { page: result.page };
   return {
     ok: true,
     data: {
-      ...entry(result.page),
-      version: result.page.version,
+      ...entry(shown.page),
+      version: shown.page.version,
       markdown_length: body.trim().length,
+      ...(shown.note ? { note: shown.note } : {}),
     },
   };
 }
@@ -806,6 +869,8 @@ export async function updatePageForAgent({
   ) {
     return refuse("noFieldsToUpdate");
   }
+  const agentIcon = readAgentIcon(icon);
+  if (!agentIcon.ok) return agentIcon;
 
   // Project guard cannot live in core (it works by id of
   // page): we reread the page to place it, and this reading also serves as a 404
@@ -836,23 +901,36 @@ export async function updatePageForAgent({
     body = markdown;
   }
   if (title?.trim()) input.title = title;
-  if (icon !== undefined) input.icon = icon;
+  if (agentIcon.icon !== undefined) input.icon = agentIcon.icon;
   if (parentPageId !== undefined) input.parent_id = parentPageId;
 
-  const result = await updatePage({
-    pageId,
-    actorId,
-    kind: "agent",
-    mcpKeyId,
-    input,
-  });
+  // Only a site icon: the favicon is the whole write.
+  const result = Object.keys(input).length === 0 && agentIcon.siteUrl
+    ? await getPage(pageId, actorId)
+    : await updatePage({
+      pageId,
+      actorId,
+      kind: "agent",
+      mcpKeyId,
+      input,
+    });
   if (!result.ok) return refuse(result.errorKey);
+  // A reader stores no favicon file: the write that would cite it is refused.
+  if (agentIcon.siteUrl && !(await getProjectAccess(actorId, result.page.project_id))?.canWrite) {
+    return refuse("readOnlyProject");
+  }
+  const shown = agentIcon.siteUrl
+    ? await setSiteIcon({
+      page: result.page, projectId: result.page.project_id, actorId, siteUrl: agentIcon.siteUrl, mcpKeyId,
+    })
+    : { page: result.page };
   return {
     ok: true,
     data: {
-      ...entry(result.page),
-      version: result.page.version,
+      ...entry(shown.page),
+      version: shown.page.version,
       markdown_length: body.trim().length,
+      ...(shown.note ? { note: shown.note } : {}),
     },
   };
 }

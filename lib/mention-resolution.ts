@@ -49,6 +49,11 @@ const cache = new Map<string, Entry>();
 const refs = new Map<string, { type: MentionLinkType; id: string; meta?: { project: string } }>();
 const queued = new Set<string>();
 const inFlight = new Set<string>();
+/** Keys asked again while their answer was already on its way: that answer
+    may predate the change, so they are asked once more when it lands. */
+const askAgain = new Set<string>();
+/** Who waits for the next answer about a key (refreshResolvedMention). */
+const waiters = new Map<string, Array<(entry: Entry | undefined) => void>>();
 const listeners = new Set<() => void>();
 let timer: ReturnType<typeof setTimeout> | null = null;
 let version = 0;
@@ -132,7 +137,16 @@ async function flush() {
     } finally {
       for (const key of chunk) {
         inFlight.delete(key);
+        if (askAgain.delete(key)) {
+          const ref = refs.get(key);
+          refs.delete(key);
+          if (ref) request(key, ref.type, ref.id, ref.meta);
+          continue;
+        }
         refs.delete(key);
+        const waiting = waiters.get(key);
+        waiters.delete(key);
+        for (const resolve of waiting ?? []) resolve(cache.get(key));
       }
       notify();
     }
@@ -159,17 +173,33 @@ function subscribe(listener: () => void) {
  * state for a minute, and longer when nothing re-rendered it. `known` is
  * what the change already says, shown at once: an issue's or objective's
  * new status.
+ *
+ * A target never resolved here is asked too when a pill showed it: an issue
+ * pill named from the palette index has no entry, and the index does not
+ * follow a change whose broadcast carries no content (an issue's carries
+ * only its id). An answer already on its way may predate the change, so it
+ * is asked once more when it lands. The promise settles with the fresh
+ * answer, `undefined` when nothing was asked.
  */
 export function refreshResolvedMention(
   type: MentionLinkType,
   id: string,
   known?: Pick<Entry, "issueStatus" | "status">,
-): void {
+): Promise<Pick<Entry, "label" | "issueStatus" | "issueTitle" | "status"> | undefined> {
   const key = keyOf(type, id);
   const entry = cache.get(key);
-  if (!entry) return;
-  cache.set(key, { ...entry, ...known, at: 0 });
-  notify();
+  if (entry) {
+    cache.set(key, { ...entry, ...known, at: 0 });
+    notify();
+  } else if (!shown.has(key)) {
+    return Promise.resolve(undefined);
+  }
+  const fresh = new Promise<Entry | undefined>((resolve) => {
+    waiters.set(key, [...(waiters.get(key) ?? []), resolve]);
+  });
+  if (inFlight.has(key)) askAgain.add(key);
+  else request(key, type, id);
+  return fresh;
 }
 
 /** The project the server named for a target, `undefined` when unknown. */
@@ -287,6 +317,8 @@ export function resetMentionResolution(): void {
   shown.clear();
   queued.clear();
   inFlight.clear();
+  askAgain.clear();
+  waiters.clear();
   if (timer) clearTimeout(timer);
   timer = null;
   notify();
