@@ -282,6 +282,14 @@ describe("codeEventsToAssistantMessages", () => {
     expect(messages.at(-1)).toMatchObject({ role: "assistant", content: "Invalid API key", metadata: { codeError: true } });
   });
 
+  it("drops the withheld-tools notice runners saved before MIN-1215 shipped", () => {
+    const messages = convert(session(
+      { type: "error", message: "Claude Code works without minddy's tools on a computer shared by a teammate.", code: "mcp_withheld" },
+      { type: "user_message", text: "Hi" },
+    ));
+    expect(messages.filter((m) => m.metadata.codeError)).toHaveLength(0);
+  });
+
   it("does not repeat an error the turn already reported", () => {
     const messages = convert(session(
       { type: "user_message", text: "Hi" },

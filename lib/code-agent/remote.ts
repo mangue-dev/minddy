@@ -1,6 +1,8 @@
 import type { CodeAgentCapabilities, CodeAgentCli } from "./capabilities";
 import type { CodeStartFailure } from "./desktop";
 import type { CodeCommandInput } from "./remote-schemas";
+import { compareVersions } from "./runner-version";
+import type { CodeSessionOwner } from "./sessions";
 import type { CodeCliUsage } from "./usage";
 
 /**
@@ -71,6 +73,42 @@ export interface CodeDevice {
   seenAt: string;
   /** When it said it left (the desktop app closed); null while it reports itself. */
   offlineAt: string | null;
+  /**
+   * Who owns it when someone else shared it with the caller's projects
+   * (MIN-1215); null for the caller's own machines. A shared machine carries
+   * no name, folder name nor plan usage: those stay its owner's.
+   */
+  owner: CodeSessionOwner | null;
+  /**
+   * The caller's own machine: the projects it is shared with. A shared one:
+   * the caller's projects it serves, the only ones it runs conversations in.
+   */
+  sharedProjectIds: string[];
+}
+
+/**
+ * The oldest runner that can be shared (MIN-1215): from it on, a teammate's
+ * conversation starts without minddy's tools, which would otherwise act with
+ * the owner's access.
+ */
+export const CODE_SHARING_RUNNER_VERSION = "0.50.1";
+
+/** Whether its owner can share the machine with projects: a runner, recent enough. */
+export function canShareCodeMachine(device: Pick<CodeDevice, "kind" | "version">): boolean {
+  return device.kind === "runner" && device.version !== null
+    && compareVersions(device.version, CODE_SHARING_RUNNER_VERSION) >= 0;
+}
+
+/** Someone else's machine, shared with some of the caller's projects. */
+export function isSharedCodeMachine(device: Pick<CodeDevice, "owner">): boolean {
+  return device.owner !== null;
+}
+
+/** The caller may start conversations of this project on the machine: their own, or shared with it. */
+export function isCodeMachineUsableIn(device: Pick<CodeDevice, "owner" | "sharedProjectIds">,
+  projectId: string | null | undefined): boolean {
+  if (device.owner === null) return true;
+  return typeof projectId === "string" && device.sharedProjectIds.includes(projectId);
 }
 
 export function isCodeDeviceOnline(device: Pick<CodeDevice, "seenAt"> & { offlineAt?: string | null },
@@ -89,8 +127,15 @@ export function defaultCodeMachineIcon(device: Pick<CodeDevice, "kind" | "platfo
 /** The longest folder name a machine reports for a project's repository. */
 export const CODE_REPO_FOLDER_NAME_MAX = 255;
 
-/** Whether the machine can work on a project: its repository is there, or it clones it. */
-export function canRunCodeProject(device: Pick<CodeDevice, "repoProjects" | "clones">, projectId: string | null): boolean {
+/**
+ * Whether the machine can work on a project: its repository is there, or it
+ * clones it, and a shared machine (MIN-1215) serves that project.
+ */
+export function canRunCodeProject(device: Pick<CodeDevice, "repoProjects" | "clones"> & Partial<Pick<CodeDevice, "owner" | "sharedProjectIds">>,
+  projectId: string | null): boolean {
+  if (device.owner && !isCodeMachineUsableIn({ owner: device.owner, sharedProjectIds: device.sharedProjectIds ?? [] }, projectId)) {
+    return false;
+  }
   if (!projectId) return true;
   return device.clones || device.repoProjects.includes(projectId);
 }
@@ -123,11 +168,11 @@ export type CodeCommandStatus = (typeof CODE_COMMAND_STATUSES)[number];
  * never took it, the CLI could not start (the start failures), or the CLI was
  * no longer there to take an answer.
  */
-export type CodeCommandFailure = "device_offline" | "not_running" | "clone_failed" | "busy" | CodeStartFailure;
+export type CodeCommandFailure = "device_offline" | "not_running" | "clone_failed" | "busy" | "not_shared" | CodeStartFailure;
 
 const FAILURES: readonly CodeCommandFailure[] = [
   "device_offline", "not_running", "no_repo", "cli_missing", "unsupported", "invalid_model", "failed",
-  "worktree_failed", "fork", "clone_failed", "busy",
+  "worktree_failed", "fork", "clone_failed", "busy", "not_shared",
 ];
 
 export function isCodeCommandFailure(value: unknown): value is CodeCommandFailure {

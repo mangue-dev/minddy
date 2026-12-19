@@ -86,6 +86,7 @@ export function CodeStartProblem({
     fork: t("worktreeFork"),
     clone_failed: t("cloneFailed"),
     busy: t("machineBusy"),
+    not_shared: t("machineNotShared"),
   }[reason];
 
   const action = remote ? (reason === "no_repo" && runner ? (

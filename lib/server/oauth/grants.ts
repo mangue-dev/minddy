@@ -72,14 +72,27 @@ export interface GrantSummary {
   last_used_at: string | null;
 }
 
+/**
+ * The share a grant is limited to (MIN-1215): a teammate's conversation on a
+ * shared runner reaches that project only, and the grant goes with the share.
+ */
+export interface GrantShare {
+  deviceUserId: string;
+  deviceId: string;
+  projectId: string;
+}
+
 /** Active grant for (user, client) — reused if it exists, otherwise created with
- its line api_keys actor. Called at the time of consent. */
+ its line api_keys actor. Called at the time of consent, or by the code agent
+ with the share its grant is limited to. */
 export async function ensureGrantWithActorKey({
   userId,
   client,
+  share = null,
 }: {
   userId: string;
   client: OAuthClient;
+  share?: GrantShare | null;
 }): Promise<{ grantId: string } | null> {
   const service = getServiceClient();
 
@@ -125,6 +138,11 @@ export async function ensureGrantWithActorKey({
       user_id: userId,
       client_id: client.client_id,
       api_key_id: actorKey.id,
+      ...(share ? {
+        project_id: share.projectId,
+        shared_device_user_id: share.deviceUserId,
+        shared_device_id: share.deviceId,
+      } : {}),
     })
     .select("id")
     .single();
@@ -368,15 +386,19 @@ export async function revokeGrantForReuse(grant: {
   await revokeGrantById(grant.id, grant.apiKeyId);
 }
 
-/** Checks an access token mdyat_… → { userId, keyId } for AuthInfo. */
+/**
+ * Checks an access token mdyat_… → { userId, keyId, projectId } for AuthInfo.
+ * `projectId` is the one project a limited grant reaches (MIN-1215), null for
+ * a grant with the person's whole access.
+ */
 export async function verifyOAuthAccessToken(
   token: string
-): Promise<{ userId: string; keyId: string } | null> {
+): Promise<{ userId: string; keyId: string; projectId: string | null } | null> {
   const service = getServiceClient();
   const now = new Date().toISOString();
   const { data } = await service
     .from("oauth_grants")
-    .select("id, user_id, api_key_id, access_token_expires_at, api_keys!inner(revoked_at, last_used_at)")
+    .select("id, user_id, api_key_id, project_id, access_token_expires_at, api_keys!inner(revoked_at, last_used_at)")
     .eq("access_token_hash", sha256Hex(token))
     .is("revoked_at", null)
     .maybeSingle();
@@ -402,7 +424,11 @@ export async function verifyOAuthAccessToken(
     if (error) console.error("[oauth/grants] activity update:", error.message);
   });
 
-  return { userId: data.user_id as string, keyId: data.api_key_id as string };
+  return {
+    userId: data.user_id as string,
+    keyId: data.api_key_id as string,
+    projectId: (data.project_id as string | null) ?? null,
+  };
 }
 
 export async function listGrantsForUser(

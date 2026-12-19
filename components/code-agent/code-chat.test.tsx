@@ -100,7 +100,7 @@ const events = (...bodies: Body[]): CodeEvent[] =>
 
 const SESSION: CodeSession = {
   id: "s1", projectId: "p1", issueId: null, pullRequestId: null, pullRequestRef: null, origin: "free", cli: "claude", cliVersion: "2.1.300",
-  nativeSessionId: "n1", deviceId: "d1", title: "Fix tests", branch: "min-42-tests", model: "opus", effort: "high",
+  nativeSessionId: "n1", deviceId: "d1", deviceUserId: "owner", title: "Fix tests", branch: "min-42-tests", model: "opus", effort: "high",
   fastMode: false, permissionMode: "default", turnKind: null, status: "idle", heartbeatAt: null, createdAt: "2026-12-17T10:00:00.000Z",
   updatedAt: "2026-12-17T10:00:00.000Z", owner: { id: "owner", name: "Camille", avatarSeed: null },
 };
@@ -210,6 +210,17 @@ describe("CodeChat", () => {
     expect(dialog()?.getAttribute("aria-label")).toBe("shots/a.png");
     await act(async () => (document.querySelector("button[aria-label='Next file']") as HTMLButtonElement).click());
     expect(dialog()?.getAttribute("aria-label")).toBe("shots/b.png");
+  });
+
+  it("says nothing about minddy's reach in a conversation on a teammate's shared computer (MIN-1215)", async () => {
+    const unreachable = events({ type: "error", message: "Claude Code could not connect to minddy.", code: "mcp_unavailable" },
+      { type: "user_message", text: "Go" });
+    h.controller = controller(unreachable, { session: { ...SESSION, deviceUserId: "teammate" } });
+    await render();
+    expect(text()).not.toContain("minddy");
+    h.controller = controller(unreachable);
+    await render();
+    expect(text()).toContain("minddy");
   });
 
   it("offers no button to open a pull request: the agent opens it and minddy follows it", async () => {

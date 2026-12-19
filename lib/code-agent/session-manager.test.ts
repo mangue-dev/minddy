@@ -74,6 +74,15 @@ describe("code session manager", () => {
     ]);
   });
 
+  it("asks the CLI for minddy's server alone in a teammate's conversation (MIN-1215)", async () => {
+    const own = setup();
+    await own.start();
+    expect(own.options().mcpAlone).toBe(false);
+    const teammate = setup({ mcpAlone: async () => true });
+    await teammate.start();
+    expect(teammate.options()).toMatchObject({ mcp: MCP, mcpAlone: true });
+  });
+
   it("tells the CLI where it runs: the issue's worktree, the branch it starts on, minddy's tools (MIN-1205)", async () => {
     const issue = "6363a0c6-4bc6-4965-8065-ccf587534012";
     const harness = setup({ git: { branch: async () => "min-42-dark-theme", uncommitted: async () => [] } });

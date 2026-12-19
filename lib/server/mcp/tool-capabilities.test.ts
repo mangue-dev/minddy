@@ -195,6 +195,41 @@ describe("MCP tool capabilities", () => {
   });
 });
 
+describe("a connection limited to one project (MIN-1215)", () => {
+  const OTHER = "33333333-3333-4333-8333-333333333333";
+  async function limitedCall(name: string, args: Record<string, unknown>) {
+    user += 1;
+    const extra = { http: { authInfo: { extra: { userId: `user-${user}`, projectId: PROJECT } } } } as unknown as ToolExtra;
+    const result = await handlers.get(name)!(args, extra);
+    return { result, body: JSON.parse(result.content[0].text) };
+  }
+
+  it("reaches its own project", async () => {
+    h.access.mockResolvedValue(accessFor("member"));
+    const { result } = await limitedCall("minddy_add_comment", { project_id: PROJECT, issue: "MIN-1", body: "Hi" });
+    expect(result.isError).not.toBe(true);
+    expect(h.addComment).toHaveBeenCalledTimes(1);
+  });
+
+  it("finds no other project, even one the person can write in", async () => {
+    h.access.mockResolvedValue(accessFor("owner"));
+    const { body } = await limitedCall("minddy_add_comment", { project_id: OTHER, issue: "MIN-1", body: "Hi" });
+    expect(body.error.code).toBe("project_not_found");
+    expect(h.addComment).not.toHaveBeenCalled();
+    expect(h.access).not.toHaveBeenCalled();
+  });
+
+  it("refuses the personal tools that span the account", async () => {
+    for (const name of ["minddy_list_inbox", "minddy_get_scratchpad", "minddy_get_cycle", "minddy_list_trash"]) {
+      const { result, body } = await limitedCall(name, {});
+      expect(result.isError, name).toBe(true);
+      expect(body.error.code, name).toBe("forbidden");
+    }
+    const guide = await limitedCall("minddy_get_setup_guide", {});
+    expect(guide.result.isError).not.toBe(true);
+  });
+});
+
 describe("minddy_delete_comment (MIN-1049)", () => {
   it("deletes the caller's comment on the resolved issue", async () => {
     h.access.mockResolvedValue(accessFor("member"));

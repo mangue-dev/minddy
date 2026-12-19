@@ -3844,7 +3844,8 @@
     "queuedFiles": "{count, plural, one {# Datei} other {# Dateien}}",
     "imageOpen": "{name} öffnen",
     "imagesMore": "{count, plural, one {# weiteres Bild} other {# weitere Bilder}}",
-    "imagesNotPreviewed": "{count, plural, one {# weiteres Bild ohne Vorschau} other {# weitere Bilder ohne Vorschau}}"
+    "imagesNotPreviewed": "{count, plural, one {# weiteres Bild ohne Vorschau} other {# weitere Bilder ohne Vorschau}}",
+    "machineNotShared": "Dieser Computer ist nicht mehr mit diesem Projekt geteilt. Es wurde nichts gesendet."
   },
   "CodeMachines": {
     "title": "Computer",
@@ -3935,7 +3936,21 @@
     "cliReady": "Bereit",
     "cliNotReady": "Nicht angemeldet oder nicht installiert",
     "dismissTitle": "Hinzufügen dieses Computers abbrechen?",
-    "dismissConfirm": "Abbrechen"
+    "dismissConfirm": "Abbrechen",
+    "sharedName": "{name} ({owner})",
+    "share": "Mit Projekten teilen",
+    "shareTitle": "{name} teilen",
+    "shareHelp": "Mitglieder, die ein markiertes Projekt bearbeiten können, lassen dort Code-Agenten auf diesem Computer laufen, mit seinen CLIs und Konten. Der Agent kann jeden Befehl mit dem Benutzerkonto dieses Computers ausführen. Diese Mitglieder können weder seine Ordner ändern noch ihn in anderen Projekten nutzen.",
+    "shareNoProjects": "Du kannst noch kein Projekt bearbeiten.",
+    "shareUpdateFirst": "Aktualisiere diesen Computer, um ihn zu teilen.",
+    "shareFailed": "Die Freigabe konnte nicht gespeichert werden.",
+    "sharedWith": "{count, plural, one {Mit # Projekt geteilt} other {Mit # Projekten geteilt}}",
+    "folderShared": "Von {owner} gewählt",
+    "sharedInfoLabel": "Über diesen geteilten Computer",
+    "sharedInfo": "{owner} hat diesen Computer mit dem Projekt geteilt. Der Agent arbeitet dort nur in diesem Projekt, mit deinem Zugriff auf minddy und ohne die MCP-Server des Computers. OpenCode steht dir dort nicht zur Verfügung.",
+    "wizardShareTitle": "Mit deinem Team teilen",
+    "wizardShareDesc": "Optional. Wähle die Projekte, deren Mitglieder diesen Computer nutzen können.",
+    "wizardDone": "Fertig"
   },
   "Projects": {
     "newProject": "Neues Projekt",

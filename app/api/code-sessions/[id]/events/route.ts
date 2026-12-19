@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { CODE_EVENT_BATCH_MAX_CHARS, codeEventBatchSchema } from "@/lib/code-agent/events";
 import { appendCodeEvents, authorizeCodeSession } from "@/lib/server/code-sessions/repository";
-import { actsOnDevice, getCodeActor } from "@/lib/server/code-sessions/runner-auth";
+import { actsOnDevice, getCodeActor, recordingAccess } from "@/lib/server/code-sessions/runner-auth";
 
 /**
  * Persists a batch of finished events of a code agent session (MIN-1132). The
@@ -32,7 +32,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   const parsed = codeEventBatchSchema.safeParse(body?.events);
   if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
 
-  const access = await authorizeCodeSession(actor.userId, id, "write");
+  const access = await authorizeCodeSession(actor.userId, id, recordingAccess(actor));
   if (!access.ok) {
     return NextResponse.json({ error: access.status === 404 ? "not_found" : "forbidden" }, { status: access.status });
   }

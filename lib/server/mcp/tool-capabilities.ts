@@ -150,6 +150,28 @@ export function runWithToolCapability<T>(
 }
 
 /**
+ * The one project a limited connection reaches (MIN-1215): the token of a
+ * teammate's conversation on a shared runner. `resolveProject` refuses every
+ * other project, and a personal tool runs only when it is listed below.
+ */
+const currentProjectLimit = new AsyncLocalStorage<string | null>();
+
+/** The personal tools a limited connection keeps: the setup text, and the project list cut to its project. */
+export const PROJECT_LIMITED_USER_TOOLS: ReadonlySet<string> = new Set([
+  "minddy_get_setup_guide",
+  "minddy_list_projects",
+]);
+
+export function runWithProjectLimit<T>(projectId: string | null, run: () => T): T {
+  return currentProjectLimit.run(projectId, run);
+}
+
+/** The project the running call is limited to, null when it has the person's whole access. */
+export function projectLimit(): string | null {
+  return currentProjectLimit.getStore() ?? null;
+}
+
+/**
  * The project capability the running tool declared. Outside a declared tool,
  * or for a personal tool that reaches a project anyway, it fails closed to
  * `admin`.

@@ -33,15 +33,21 @@ export function CodeMachineGlyph({ device, icon, className }: {
   return <HugeiconsIcon icon={CODE_MACHINE_ICON_GLYPHS[shown]} className={cn("size-4 shrink-0", className)} />;
 }
 
-/** A machine's name: what its owner called it, else one from its system. */
-export function useCodeMachineName(): (device: Pick<CodeDevice, "name" | "platform">) => string {
+/**
+ * A machine's name: what its owner called it, else one from its system. A
+ * runner a teammate shared (MIN-1215) shows its system and its owner's name.
+ */
+export function useCodeMachineName(): (device: Pick<CodeDevice, "name" | "platform"> & { owner?: CodeDevice["owner"] }) => string {
   const t = useTranslations("CodeMachines");
-  return (device) => device.name?.trim() || (
-    device.platform === "darwin" ? t("defaultNameMac")
-      : device.platform === "linux" ? t("defaultNameLinux")
-      : device.platform === "win32" ? t("defaultNameWindows")
-      : t("defaultName")
-  );
+  return (device) => {
+    const name = device.name?.trim() || (
+      device.platform === "darwin" ? t("defaultNameMac")
+        : device.platform === "linux" ? t("defaultNameLinux")
+        : device.platform === "win32" ? t("defaultNameWindows")
+        : t("defaultName")
+    );
+    return device.owner ? t("sharedName", { name, owner: device.owner.name }) : name;
+  };
 }
 
 /** Green while the machine reports itself, gray once it went quiet or left. */

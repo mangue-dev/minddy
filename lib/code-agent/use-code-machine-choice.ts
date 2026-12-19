@@ -76,6 +76,7 @@ function thisComputer(id: string): CodeDevice {
     platform: platform && (CODE_MACHINE_PLATFORMS as readonly string[]).includes(platform)
       ? platform as CodeMachinePlatform : null,
     repoProjects: [], repoFolders: {}, clones: false, seenAt: new Date().toISOString(), offlineAt: null,
+    owner: null, sharedProjectIds: [],
   };
 }
 
@@ -98,12 +99,13 @@ export interface CodeMachineChoice {
  * The machine a new code conversation starts on (MIN-1212), on any device:
  * the one last chosen for the project while it is online, else this computer
  * when this is the desktop app, else the first online machine with a CLI,
- * preferring one that has the project's repository or clones it.
+ * preferring one that has the project's repository or clones it. A runner a
+ * teammate shared (MIN-1215) is offered in the projects it serves only.
  */
 export function useCodeMachineChoice(projectId: string): CodeMachineChoice {
   const bridge = useCodeBridge();
   const localId = useCodeDeviceId();
-  const { all, devices, loaded } = useCodeMachines({ precise: true });
+  const { all, devices, loaded } = useCodeMachines({ precise: true, projectId });
   const choices = useSyncExternalStore(subscribe, readChoices, () => NO_CHOICES);
   const stored = choices[projectId] ?? null;
 
@@ -144,13 +146,17 @@ export interface CodeAgentMachines {
 /**
  * The machines a conversation can start on now (MIN-1212), for the entry
  * points that offer the agent (Build): this computer when it is the desktop
- * app, then every machine online with a CLI ready. Read loosely: the
- * composer checks again when it opens.
+ * app, then every machine online with a CLI ready; with `projectId`, a runner
+ * a teammate shared only when it serves that project (MIN-1215). Read
+ * loosely: the composer checks again when it opens.
  */
-export function useCodeAgentMachines({ enabled = true }: { enabled?: boolean } = {}): CodeAgentMachines {
+export function useCodeAgentMachines({ enabled = true, projectId }: {
+  enabled?: boolean;
+  projectId?: string | null;
+} = {}): CodeAgentMachines {
   const bridge = useCodeBridge();
   const localId = useCodeDeviceId();
-  const { devices, available } = useCodeMachines({ enabled });
+  const { devices, available } = useCodeMachines({ enabled, projectId });
   return useMemo(() => {
     const now = Date.now();
     const remote = devices.filter((device) => device.id !== localId && isCodeMachineAvailable(device, now));

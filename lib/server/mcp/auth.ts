@@ -25,6 +25,7 @@ export async function verifyMcpToken(
     token: bearerToken,
     clientId: verified.userId,
     scopes: ["minddy"],
-    extra: { userId: verified.userId, keyId: verified.keyId },
+    // A limited grant (MIN-1215) reaches one project: the tools read it here.
+    extra: { userId: verified.userId, keyId: verified.keyId, projectId: verified.projectId },
   };
 }

@@ -55,6 +55,11 @@ export interface CodeSession {
   nativeSessionId: string | null;
   /** The desktop installation the session runs on. */
   deviceId: string;
+  /**
+   * The owner of the machine that runs it: its own owner, or the teammate who
+   * shared a runner with its project (MIN-1215).
+   */
+  deviceUserId: string;
   title: string | null;
   branch: string | null;
   /** The current choices; each turn records the ones it really used. */

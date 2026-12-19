@@ -11,7 +11,7 @@ import {
   type ProjectAccess,
   type ProjectCapability,
 } from "@/lib/server/project-access";
-import { declaredProjectCapability } from "./tool-capabilities";
+import { declaredProjectCapability, projectLimit } from "./tool-capabilities";
 import { checkSessionRateLimit } from "@/lib/server/session-rate-limit";
 import {
   locateIssueProject,
@@ -140,7 +140,9 @@ export async function resolveProject(
       ),
     };
   }
-  const access = await getProjectAccess(userId, projectId);
+  // A connection limited to one project (MIN-1215) finds no other.
+  const limit = projectLimit();
+  const access = limit !== null && projectId !== limit ? null : await getProjectAccess(userId, projectId);
   if (!access) {
     return {
       error: fail(

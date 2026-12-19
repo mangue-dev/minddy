@@ -101,7 +101,7 @@ export const codexAdapter: CodeAgentAdapter = {
     try {
       await client.initialize();
       client.startFast(options.fast === true);
-      await client.open(options.resumeId, options.model, options.mcp, options.instructions);
+      await client.open(options.resumeId, options.model, options.mcp, options.instructions, options.mcpAlone === true);
     } catch (error) {
       await stop();
       throw error;

@@ -3844,7 +3844,8 @@
     "queuedFiles": "{count, plural, one {# archivo} other {# archivos}}",
     "imageOpen": "Abrir {name}",
     "imagesMore": "{count, plural, one {# imagen más} other {# imágenes más}}",
-    "imagesNotPreviewed": "{count, plural, one {# imagen más, sin vista previa} other {# imágenes más, sin vista previa}}"
+    "imagesNotPreviewed": "{count, plural, one {# imagen más, sin vista previa} other {# imágenes más, sin vista previa}}",
+    "machineNotShared": "Este ordenador ya no se comparte con este proyecto. No se envió nada."
   },
   "CodeMachines": {
     "title": "Ordenadores",
@@ -3935,7 +3936,21 @@
     "cliReady": "Lista",
     "cliNotReady": "Sin sesión iniciada o sin instalar",
     "dismissTitle": "¿Dejar de añadir este ordenador?",
-    "dismissConfirm": "Dejar"
+    "dismissConfirm": "Dejar",
+    "sharedName": "{name} ({owner})",
+    "share": "Compartir con proyectos",
+    "shareTitle": "Compartir {name}",
+    "shareHelp": "Los miembros que pueden editar un proyecto marcado ejecutan allí agentes de código en este ordenador, con sus CLI y sus cuentas. El agente puede ejecutar cualquier comando con la cuenta de usuario de este ordenador. Esos miembros no pueden cambiar sus carpetas ni usarlo en otros proyectos.",
+    "shareNoProjects": "Todavía no puedes editar ningún proyecto.",
+    "shareUpdateFirst": "Actualiza este ordenador para compartirlo.",
+    "shareFailed": "No se pudo guardar el uso compartido.",
+    "sharedWith": "{count, plural, one {Compartido con # proyecto} other {Compartido con # proyectos}}",
+    "folderShared": "Elegida por {owner}",
+    "sharedInfoLabel": "Sobre este ordenador compartido",
+    "sharedInfo": "{owner} compartió este ordenador con el proyecto. El agente trabaja allí solo en este proyecto, con tu acceso a minddy y sin los servidores MCP del ordenador. OpenCode no está disponible para ti en él.",
+    "wizardShareTitle": "Compartir con tu equipo",
+    "wizardShareDesc": "Opcional. Elige los proyectos cuyos miembros pueden usar este ordenador.",
+    "wizardDone": "Listo"
   },
   "Projects": {
     "newProject": "Nuevo proyecto",

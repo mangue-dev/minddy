@@ -255,7 +255,7 @@ export function useCodeSession(sessionId: string): CodeSessionController {
       setStartProblem({ reason: outcome.reason ?? "failed" });
     } catch (error) {
       setStartProblem(error instanceof CodeDeviceOfflineError
-        ? { reason: "device_offline" } : { reason: "failed", message: errorText(error) });
+        ? { reason: error.reason } : { reason: "failed", message: errorText(error) });
     }
     // The computer may be gone: the conversation says so at once.
     void client.invalidateQueries({ queryKey: CODE_DEVICES_KEY });

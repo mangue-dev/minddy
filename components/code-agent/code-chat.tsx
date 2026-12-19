@@ -205,7 +205,8 @@ export function CodeChat({
   const { all: machines } = useCodeMachines({ enabled: controller.remote && startProblem?.reason === "no_repo" });
   const machineName = useCodeMachineName();
   const sessionDevice = machines.find((device) => device.id === session?.deviceId);
-  const sessionRunner = sessionDevice?.kind === "runner"
+  // A runner a teammate shared: its folders stay theirs to choose (MIN-1215).
+  const sessionRunner = sessionDevice?.kind === "runner" && !sessionDevice.owner
     ? { deviceId: sessionDevice.id, machineName: machineName(sessionDevice) }
     : null;
   const chatInputRef = useRef<ChatInputHandle>(null);
@@ -366,6 +367,8 @@ export function CodeChat({
     if (askUserReplies.hiddenBubbleIds.has(message.id)) return null;
     if (message.role === "assistant" && isCodeError(message) && message.content) {
       const code = message.metadata?.codeErrorCode;
+      // On a teammate's shared computer, minddy's reach is explained in its ⓘ, never in the conversation (MIN-1215).
+      if (code === "mcp_unavailable" && session.deviceUserId !== session.owner.id) return null;
       const text = code === "resume_failed" ? t("errorResumeFailed", { cli: cliName })
         : code === "mcp_unavailable" ? t("errorMcpUnavailable", { cli: cliName })
         : message.content;

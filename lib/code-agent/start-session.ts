@@ -140,7 +140,7 @@ export async function startCodeSessionOn(deviceId: string,
     writeCodeModelPreference(cli, { model, effort, fast: fastMode });
     return { ok: true, sessionId: session.id, session };
   } catch (error) {
-    if (error instanceof CodeDeviceOfflineError) return fail("device_offline");
+    if (error instanceof CodeDeviceOfflineError) return fail(error.reason);
     return fail("failed", error instanceof Error ? error.message : String(error));
   }
 }

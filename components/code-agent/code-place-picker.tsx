@@ -17,6 +17,7 @@ import { isProjectSwitchShortcut } from "@/lib/keyboard/project-switch-shortcut"
 import { projectOrbSeed } from "@/lib/project-orb-colors";
 import type { Project } from "@/lib/types";
 import { isVisibleOverlay } from "@/lib/visible-overlays";
+import { HelpHint } from "@/components/settings/help-hint";
 import { cn } from "@/lib/utils";
 import { CodeFolderBrowser, useHereRepoFolderChooser } from "./code-folder-browser";
 import { CodeMachineGlyph, CodeMachineStatusDot, useCodeMachineName } from "./code-machine";
@@ -125,7 +126,10 @@ export function CodePlacePicker({
           className="w-[min(22rem,calc(100vw-2rem))] rounded-xl p-3"
         >
           <div className="flex flex-col gap-1">
-            <CodePickerRow label={t("placeComputer")}>
+            <CodePickerRow label={t("placeComputer")} hint={chosen?.owner && !local ? (
+              // What working on a teammate's computer means, said once here rather than in the conversation (MIN-1215).
+              <HelpHint label={t("sharedInfoLabel")}>{t("sharedInfo", { owner: chosen.owner.name })}</HelpHint>
+            ) : null}>
               <Select
                 value={chosenId ?? undefined}
                 disabled={!onMachineChange}
@@ -238,7 +242,8 @@ function PlaceProjectSelect({ project, projects, onChange }: {
 /**
  * The project's repository folder on the chosen computer: its name, and how
  * to choose it there. This computer and a runner open minddy's folder
- * browser; another computer's desktop app links it on that computer.
+ * browser; another computer's desktop app links it on that computer. On a
+ * runner a teammate shared (MIN-1215), the folder is theirs to choose.
  */
 function PlaceFolderRow({ device, machineName, local, projectId, choosing, onBrowse }: {
   device: CodeDevice;
@@ -255,9 +260,10 @@ function PlaceFolderRow({ device, machineName, local, projectId, choosing, onBro
   const folder = local ? repo?.folderName ?? null : device.repoFolders[projectId] ?? null;
   // A machine that predates folder names says only that one is linked.
   const linked = local ? folder !== null : device.repoProjects.includes(projectId);
-  const text = folder ?? (linked ? t("folderLinkedState")
-    : local || device.kind === "runner" ? t("folderNone") : t("folderThere", { machine: machineName }));
-  const canChoose = local || device.kind === "runner";
+  const text = device.owner && !local ? t("folderShared", { owner: device.owner.name })
+    : folder ?? (linked ? t("folderLinkedState")
+      : local || device.kind === "runner" ? t("folderNone") : t("folderThere", { machine: machineName }));
+  const canChoose = local || (device.kind === "runner" && !device.owner);
 
   return (
     <CodePickerRow label={t("placeFolder")}>

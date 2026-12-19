@@ -42,6 +42,22 @@ describe("CodeMcpAccess", () => {
     expect(post.mock.calls.every(([, body]) => (body as { held: string | null }).held === null)).toBe(true);
   });
 
+  it("asks for a teammate's token by session, held apart from the owner's and per project (MIN-1215)", async () => {
+    const { access, post } = setup(issued(token("own")), issued(token("mate")), issued(null), issued(token("other")));
+    const teammate = (sessionId: string, projectId: string) => ({ sessionId, userId: "mate", projectId });
+    await access.server(ORIGIN, "claude");
+    expect((await access.server(ORIGIN, "claude", teammate("s1", "p1")))?.token).toBe(token("mate"));
+    // Another conversation of the same teammate there shares that token.
+    await access.server(ORIGIN, "claude", teammate("s2", "p1"));
+    await access.server(ORIGIN, "claude", teammate("s3", "p2"));
+    expect(post.mock.calls.map(([, body]) => body)).toEqual([
+      { cli: "claude", deviceId: DEVICE, held: null },
+      { cli: "claude", deviceId: DEVICE, held: null, sessionId: "s1" },
+      { cli: "claude", deviceId: DEVICE, held: token("mate"), sessionId: "s2" },
+      { cli: "claude", deviceId: DEVICE, held: null, sessionId: "s3" },
+    ]);
+  });
+
   it("lets the session start without minddy when no token can be had", async () => {
     const { access } = setup(new Error("offline"), { status: 401, body: { error: "Unauthorized" } }, issued("nonsense"),
       issued(null), issued(token("a")));

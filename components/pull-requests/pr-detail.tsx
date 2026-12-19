@@ -620,7 +620,7 @@ export function PrDetail({
   const { open: openAssistant } = useAssistantPanelActions();
   const tCode = useTranslations("CodeAgent");
   const canWriteProject = useProjectCapabilities(item.project?.id).canWrite;
-  const codeMachines = useCodeAgentMachines({ enabled: canWriteProject });
+  const codeMachines = useCodeAgentMachines({ enabled: canWriteProject, projectId: item.project?.id ?? null });
   const format = useFormatter();
 
   const {

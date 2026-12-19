@@ -404,5 +404,7 @@
   "20270109200243_code_runners.sql": "cc6b88ad98682aaafb2a5141f3f504a0d4cba96284d3ab88bad90d5d42f651ae",
   "20270109200244_code_machine_requests.sql": "b53d11266848f3fbc41cec37b4bca82465623d579a45ebcf5632e2ab260da7bc",
   "20270109200245_code_device_repo_folders.sql": "757bc0971341ecb17732a34d3dd0f06ccc9eabf3a43b4c7a8c2d53c6528a99cd",
-  "20270109200246_code_session_turn_kind.sql": "903e7a648c7dfe6b8dcbd63ceced32e58add10189d514c3ebf09f531a9515348"
+  "20270109200246_code_session_turn_kind.sql": "903e7a648c7dfe6b8dcbd63ceced32e58add10189d514c3ebf09f531a9515348",
+  "20270109200247_code_machine_sharing.sql": "b39ed87ef191519223253fd54c1334152a4d97da0a6684664590c991afbe51b9",
+  "20270109200248_code_shared_mcp_grants.sql": "77cc711c4e3cc89dc42e4e2c3b1a71094e2c2f61829d5dbc5bc6febb5df3297e"
 }

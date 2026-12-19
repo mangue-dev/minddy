@@ -2498,6 +2498,9 @@
         "api_key_id",
         "client_id",
         "id",
+        "project_id",
+        "shared_device_id",
+        "shared_device_user_id",
         "user_id"
       ],
       "timestamp": [
@@ -4996,6 +4999,7 @@
       ],
       "routing_identity": [
         "device_id",
+        "device_user_id",
         "id",
         "issue_id",
         "project_id",
@@ -5089,6 +5093,7 @@
       "routing_identity": [
         "device_id",
         "id",
+        "sender_id",
         "session_id",
         "user_id"
       ],
@@ -5174,6 +5179,23 @@
         "created_at",
         "finished_at",
         "taken_at"
+      ]
+    }
+  },
+  "code_device_shares": {
+    "scope": {
+      "kind": "user",
+      "column": "user_id"
+    },
+    "encrypted": [],
+    "clear": {
+      "routing_identity": [
+        "device_id",
+        "project_id",
+        "user_id"
+      ],
+      "timestamp": [
+        "created_at"
       ]
     }
   }
