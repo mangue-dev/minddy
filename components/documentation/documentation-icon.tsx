@@ -1,5 +1,5 @@
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
-import { AiAutoRotateIcon, ApiIcon, BookOpen01Icon, BotIcon, CheckmarkCircle01Icon, CloudServerIcon, CodeSimpleIcon, Compass01Icon, ComputerIcon, DatabaseIcon, Delete02Icon, File02Icon, FilterIcon, FlowIcon, Folder01Icon, GitBranchIcon, GitPullRequestIcon, InboxIcon, LockIcon, Mail01Icon, MessageMultiple01Icon, PlugIcon, Rocket01Icon, ServerStack01Icon, Share01Icon, ShieldCheckIcon, Shield01Icon, StickyNote02Icon, Target01Icon, Upload01Icon, UserGroupIcon, UserIcon, WorkflowSquare01Icon, Wrench01Icon, Layout3ColumnIcon } from "@hugeicons/core-free-icons";
+import { AiAutoRotateIcon, ApiIcon, BookOpen01Icon, BotIcon, CheckmarkCircle01Icon, CloudServerIcon, CodeSimpleIcon, Compass01Icon, ComputerIcon, DatabaseIcon, Delete02Icon, File02Icon, FilterIcon, FlowIcon, Folder01Icon, GitBranchIcon, GitPullRequestIcon, InboxIcon, LockIcon, Mail01Icon, MessageMultiple01Icon, PlugIcon, Rocket01Icon, ServerStack01Icon, ServerStack03Icon, Share01Icon, ShieldCheckIcon, Shield01Icon, StickyNote02Icon, Target01Icon, Upload01Icon, UserGroupIcon, UserIcon, WorkflowSquare01Icon, Wrench01Icon, Layout3ColumnIcon } from "@hugeicons/core-free-icons";
 import { NumoFace } from "@/components/numo-face";
 import { ROUTINE_ICON, STATISTICS_ICON } from "@/components/feature-icons";
 
@@ -14,6 +14,7 @@ const articleIcons: Record<string, IconSvgElement> = {
   "automation-settings": FlowIcon,
   "backups-and-restoration": DatabaseIcon,
   "choose-an-instance": CloudServerIcon,
+  "code-runner": ServerStack03Icon,
   "code-work": GitPullRequestIcon,
   databases: DatabaseIcon,
   "encryption-and-data-boundaries": ShieldCheckIcon,

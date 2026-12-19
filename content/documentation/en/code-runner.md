@@ -1,0 +1,179 @@
+---
+{
+  "id": "code-runner",
+  "locale": "en",
+  "title": "Personal cloud runner",
+  "summary": "Turn a server you rent or a computer at home into a dedicated computer for minddy's code agent, set up so that the agent reaches only what you give it.",
+  "topic": "Numo and integrations",
+  "type": "guide",
+  "audiences": [
+    "member"
+  ],
+  "workflows": [
+    "N14"
+  ],
+  "visibility": "public",
+  "status": "published",
+  "revision": 1,
+  "sourceRevision": 1,
+  "owner": "@mangue-dev",
+  "updatedAt": "2026-12-19",
+  "compatibility": {
+    "version": "MIN-1212 (unreleased)",
+    "editions": [
+      "Cloud",
+      "self-hosted"
+    ],
+    "profiles": [
+      "desktop",
+      "web",
+      "mobile"
+    ],
+    "evidence": [
+      "lib/code-agent/runner-scripts.ts",
+      "lib/code-agent/runner-install.ts",
+      "runner/README.md",
+      "runner/src/main.ts",
+      "runner/src/service.ts",
+      "runner/src/credentials.ts",
+      "runner/src/paths.ts",
+      "runner/src/api.ts",
+      "runner/src/loop.ts",
+      "runner/src/repos.ts",
+      "runner/src/single-instance.ts",
+      "lib/code-agent/engine/opencode.ts",
+      "lib/server/code-sessions/remote.ts",
+      "app/api/code-sessions/mcp-token/route.ts",
+      "components/code-agent/add-machine-wizard.tsx",
+      "components/code-agent/code-machine-share.tsx",
+      "components/settings/account-code-machines-section.tsx",
+      "components/documentation/documentation-send-to.tsx",
+      "lib/documentation-send.ts"
+    ]
+  },
+  "review": {
+    "revision": 1,
+    "fact": "agent:claude-code (MIN-1219: written from the runner's install scripts, service, credentials, paths and API client, the instance's machine removal and MCP token routes, and the Computers settings listed in compatibility.evidence; quoted labels checked against messages/en.json; the outgoing-only connection, the account the runner runs as, the token file and its mode, the 15-minute single-use pairing code, the unsupported 32-bit processors and the MCP apps kept after removal checked in the code; the operating-system commands (adduser, ufw, unattended-upgrades, loginctl) are standard Ubuntu and Debian commands, not run for this article; no walkthrough on a real VPS or home computer; no figure)",
+    "language": "agent:claude-code (en self-written with catalog UI labels; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-19"
+  },
+  "related": [
+    "code-agent",
+    "minddy-mcp",
+    "git"
+  ],
+  "aliases": [],
+  "tags": [
+    "Run the code agent on a VPS",
+    "Run the code agent on a computer at home",
+    "Secure a runner computer",
+    "Remove a runner"
+  ],
+  "figures": [],
+  "requiredFigures": []
+}
+---
+
+A runner is a computer that runs minddy's code agent without the desktop app: Claude Code, Codex or OpenCode work there while you follow and steer them from minddy on any device. This guide sets one up as a computer of its own, either a server you rent (a VPS) or a computer you keep at home, with an account that holds only what the agent needs. The pairing itself, sharing and day-to-day use are in [Code agent](/docs/code-agent#code-agent-runner). To have an assistant walk you through the steps, open **Send to** at the top of this page and choose one: it receives a link to this article.
+
+## Choose a computer {#runner-choose-computer}
+
+The runner works on macOS, Linux and Windows and needs git. On macOS and Linux, its install command needs a 64-bit Intel, AMD or ARM processor and downloads Node.js 24 when it is missing; on Windows, install Node.js 24 or later first. The runner runs several conversations at once, each in its own git worktree, so give it the disk space of the repositories it clones and the memory of the tests the agent will run.
+
+| | Server you rent (VPS) | Computer at home |
+| --- | --- | --- |
+| Online | All the time, on the provider's network | While it is on and your connection works |
+| Cost | A monthly fee | The computer you already have and its electricity |
+| Physical access | The provider's staff | Anyone in your home |
+| Remote administration | SSH, already set up by the provider | Optional; a VPN is safer than opening a port on your router |
+| Suited to | Agents running at any hour, a team sharing it | Your own use, builds that need a Mac |
+
+Either way, use a computer, or at least a user account, that holds nothing else of value. The agent can run any command that account can, so anything that account can read, the agent can read too.
+
+## What the runner can reach {#runner-security-model}
+
+- **Connections.** The runner only makes outgoing HTTPS requests to your minddy: it keeps one request open to wait for work and reports in every minute. No port needs to be open for it, at home or on a server, and it accepts no connection from the network. OpenCode listens on `127.0.0.1` only, with a random password.
+- **Account.** It runs as a service of the user account that installed it, and the agent's commands run with that account's rights. In **Full access**, the agent runs them without asking; **Ask first** and **Auto** ask you first, as described in [Start a conversation](/docs/code-agent#start-code-conversation).
+- **Token.** Pairing stores a machine token in `~/.config/minddy-runner/credentials.json` (`%APPDATA%\minddy-runner` on Windows), readable by that account only. The pairing code in the install command works once, for 15 minutes; nothing else in the command is secret. Removing the computer in minddy refuses its token at once.
+- **minddy access.** In your conversations, the agent reaches minddy through its MCP tools with your own access. Each computer and CLI shows under **Account settings → MCP → Connected apps**, where you can revoke it. In a conversation of a member you shared the computer with, the agent has that member's access, in that project only.
+- **Repositories.** The runner clones a repository with the computer's own git access, into the `minddy` folder of the account's home folder. minddy shows that computer's folder names, never its files.
+
+## Set up a server you rent {#runner-vps}
+
+These steps use Ubuntu or Debian, which most providers offer. Any Linux with systemd works; use its own package and firewall commands.
+
+1. Create the server with an SSH key, not a password, and sign in as the administrator account the provider gives you.
+2. Install the updates, then turn on automatic security updates:
+
+   ```bash
+   sudo apt update && sudo apt upgrade -y
+   sudo apt install -y git curl unattended-upgrades
+   sudo dpkg-reconfigure -plow unattended-upgrades
+   ```
+
+3. Block every incoming connection except SSH. If your provider has a firewall in its console, you can set the same rule there instead.
+
+   ```bash
+   sudo ufw allow OpenSSH
+   sudo ufw enable
+   ```
+
+4. Check that `/etc/ssh/sshd_config` and the files in `/etc/ssh/sshd_config.d/` set `PasswordAuthentication no`, then run `sudo systemctl restart ssh`. Keep your current session open until you have signed in again with your key.
+5. Create the account the runner will use, without administrator rights, let it sign in with your SSH key, and let its services start when the server starts:
+
+   ```bash
+   sudo useradd --create-home --shell /bin/bash agent
+   sudo install -d -m 700 -o agent -g agent /home/agent/.ssh
+   sudo install -m 600 -o agent -g agent ~/.ssh/authorized_keys /home/agent/.ssh/authorized_keys
+   sudo loginctl enable-linger agent
+   ```
+
+6. Sign out, then sign in directly as that account: `ssh agent@your-server`. Run the next steps there, not through `sudo` or `su`, so the runner's service is installed for this account.
+7. Install Claude Code, Codex or OpenCode with its own instructions, without `sudo`.
+8. In minddy, open **Account settings → Code → Computers → Add a computer**, choose the **Server** icon and **Linux** under **System**, then paste the command in the server's terminal. The installer says **The runner starts when the computer starts, before anyone logs in.**
+9. Sign in to the CLI with the command the window shows, such as `codex login --device-auth`. The sign-in gives you a link or a code to finish in a browser on your own device.
+10. Give the account access to your repositories: see [Limit what the agent can reach](#runner-limit-access).
+
+If the installer says the runner starts when the account logs in, step 5's `loginctl enable-linger` was skipped: run it from the administrator account.
+
+## Set up a computer at home {#runner-home}
+
+The runner only makes outgoing connections, so your router needs no change. Use a computer that stays on, such as a Mac mini, a desktop PC or a Raspberry Pi with a 64-bit system; a 32-bit system is refused at install.
+
+1. Create a user account for the runner, without administrator rights: a standard user on macOS or Windows, an account outside the `sudo` group on Linux.
+2. Turn on disk encryption, so a stolen computer gives away neither the runner's token nor the code: FileVault on a Mac, BitLocker or Device Encryption on Windows, the disk encryption offered at install on Linux.
+3. Set the computer not to sleep on its own.
+4. Sign in as the runner's account, install Claude Code, Codex or OpenCode, then add the computer from **Account settings → Code → Computers → Add a computer**, as in [Run the agent on another computer](/docs/code-agent#code-agent-runner).
+
+When the runner starts depends on the system:
+
+- **Mac.** The runner starts when its account logs in, since Claude Code keeps its sign-in in that account's keychain. Turn on automatic login for that account in **System Settings → Users & Groups**. With FileVault on, automatic login is not available: after a restart, the Mac waits for the disk password, then logs the account in and starts the runner. Installed over SSH, with no one logged in to the Mac's screen, the runner starts at the next login.
+- **Windows.** The installer asks once for administrator approval, so the runner starts with Windows, before anyone signs in. Without it, the runner starts when its account signs in.
+- **Linux.** As on a server: run `sudo loginctl enable-linger` followed by the account's name from an administrator account.
+
+To administer the computer from outside your home, prefer a VPN to forwarding a port on your router.
+
+## Limit what the agent can reach {#runner-limit-access}
+
+- **Git access.** Give the runner's account access to the repositories it works on, and nothing more. On GitHub, a deploy key with write access opens a single repository; for several, a fine-grained personal access token limited to those repositories, saved with `gh auth login` and used by git after `gh auth setup-git`. On GitLab, a project deploy key or a project access token does the same. Protect your main branch on the forge, so the agent's work reaches it through a pull request you review.
+- **Nothing else on the account.** Keep cloud provider credentials, production SSH keys, password managers and browser sessions off it. An MCP server or connector set up in a CLI on that computer is available to the agent in your conversations there.
+- **CLI accounts.** The conversations use the subscription or API key signed in to each CLI on that computer, including those of members you share it with.
+- **Sharing.** Share the computer only with people you would let use its keyboard: see [Share a computer with a project's team](/docs/code-agent#code-agent-share).
+- **An existing clone.** To use a clone already on the computer instead of letting the runner clone, run `minddy-runner repo add` followed by its folder.
+
+## Keep the runner up to date {#runner-maintenance}
+
+**Account settings → Code → Computers** shows **Update available** when the runner is older than minddy; **Update** installs the new version once no conversation is running. Keep the system updated as well, with automatic security updates on a server.
+
+The installer puts `minddy-runner` in `~/.local/share/minddy-runner/bin` (`%LOCALAPPDATA%\minddy-runner` on Windows), outside the `PATH`: add that folder to the account's `PATH` or type the full path. On that computer:
+
+- `minddy-runner status` shows the pairing, the CLIs it finds, whether its service is installed and whether minddy accepts the computer.
+- `minddy-runner update` installs the latest version by hand.
+- The runner's log is `runner.log`, next to its token. It holds no conversation content. On Linux, `systemctl --user status minddy-runner` shows whether the service is running.
+
+## Remove a runner {#runner-remove}
+
+1. In **Account settings → Code → Computers**, open the computer's menu and remove it. Its token stops working at once; the conversations it ran stay readable.
+2. Under **Account settings → MCP → Connected apps**, revoke the apps of that computer: removing the computer does not revoke them.
+3. On the computer, `minddy-runner logout` removes the service and forgets the token.
+4. Revoke the git access you gave it (deploy key or token) and sign out of the CLIs, then delete the `minddy` folder of the account, or the whole server.
