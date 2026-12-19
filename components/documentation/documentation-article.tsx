@@ -13,6 +13,7 @@ import { documentationBlocks, documentationPath, localizeDocumentationLink } fro
 import { extractCodeBlock } from "@/lib/markdown-code";
 import { DocumentationShell } from "./documentation-shell";
 import { DocumentationErrorReport } from "./report-error";
+import { DocumentationSendTo } from "./documentation-send-to";
 import { DocumentationIcon } from "./documentation-icon";
 import { DocumentationImage } from "./documentation-image";
 import { DocumentationDiagram } from "./documentation-diagram";
@@ -36,6 +37,7 @@ export async function DocumentationArticleView({ article, articles }: { article:
     title={article.title} topic={article.topic} sections={article.sections}>
     <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{article.title}</h1>
     <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{article.summary}</p>
+    <div className="mt-4"><DocumentationSendTo articleId={article.id} locale={article.locale} /></div>
     {article.status === "draft" && <p className="mt-4 rounded-lg border border-border bg-muted p-3 text-sm" role="status">{t("draftPreview")}</p>}
     {installRoute && <div className={cn("mt-6 rounded-lg p-5", CARD_TONES.sky)}>
       <p className="text-sm leading-6">{t("installReferenceIntro")}</p>

@@ -798,6 +798,20 @@
     "section": "code-agent-other-devices"
   },
   {
+    "workflow": "N14",
+    "article": "code-runner",
+    "outcome": "Set up a server or a computer at home as a dedicated, locked-down runner for the code agent",
+    "audiences": [
+      "member"
+    ],
+    "type": "guide",
+    "source": "`lib/code-agent/runner-scripts.ts`; `runner/src/service.ts`; `runner/src/credentials.ts`; `components/code-agent/add-machine-wizard.tsx`",
+    "gaps": "Walkthrough on a real VPS and on a Mac kept at home",
+    "illustration": "None needed: commands and settings paths carry the procedure",
+    "requiresFigures": false,
+    "section": "runner-vps"
+  },
+  {
     "workflow": "A01",
     "article": "accounts",
     "outcome": "Configure avatar language theme and send preferences",
