@@ -1,0 +1,146 @@
+name: Deploy preview
+
+# Each merge on main reaches the minddy Cloud preview server (MIN-654). This
+# workflow builds the amd64 application and operations images and pushes them
+# by digest only: no tag is created, so self-hosted operators never see them
+# as a release. The server then pulls both digests, applies the migrations,
+# switches the application and checks /api/version, rolling back on failure.
+# The SSH key reaches one forced command on the server and nothing else.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # One deployment at a time. A newer merge waits and replaces any pending one;
+  # a running deployment is never cancelled halfway through its switch.
+  group: preview-deploy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build amd64 images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      app: ${{ steps.refs.outputs.app }}
+      ops: ${{ steps.refs.outputs.ops }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Name the images
+        id: image
+        run: |
+          {
+            echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/minddy"
+            echo "ops_name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/minddy-ops"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build and push the application image by digest
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          outputs: type=image,name=${{ steps.image.outputs.name }},push-by-digest=true,name-canonical=true,push=true
+          build-args: |
+            MINDDY_GIT_COMMIT_SHA=${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.licenses=AGPL-3.0-only
+          cache-from: type=gha,scope=preview-app
+          cache-to: type=gha,scope=preview-app,mode=max
+          provenance: false
+
+      - name: Build and push the operations image by digest
+        id: build-ops
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: deploy/self-hosted/ops.Dockerfile
+          platforms: linux/amd64
+          outputs: type=image,name=${{ steps.image.outputs.ops_name }},push-by-digest=true,name-canonical=true,push=true
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.licenses=AGPL-3.0-only
+          cache-from: type=gha,scope=preview-ops
+          cache-to: type=gha,scope=preview-ops,mode=max
+          provenance: false
+
+      - name: Record the references
+        id: refs
+        env:
+          NAME: ${{ steps.image.outputs.name }}
+          OPS_NAME: ${{ steps.image.outputs.ops_name }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          OPS_DIGEST: ${{ steps.build-ops.outputs.digest }}
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::The application build reported no digest."; exit 1; }
+          [[ "$OPS_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::The operations build reported no digest."; exit 1; }
+          {
+            echo "app=$NAME@$DIGEST"
+            echo "ops=$OPS_NAME@$OPS_DIGEST"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "### Images"
+            echo "- application: \`$NAME@$DIGEST\`"
+            echo "- operations: \`$OPS_NAME@$OPS_DIGEST\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Deploy to the preview server
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions: {}
+    environment:
+      name: preview-vps
+      url: https://preview.minddy.app
+    steps:
+      # Until the environment holds its three secrets, the images are built and
+      # the deployment is skipped, so this workflow can merge before the server
+      # is ready. PREVIEW_DEPLOY_TARGET is user@host; PREVIEW_DEPLOY_KNOWN_HOSTS
+      # pins the server's host key, so the runner never trusts it on first use.
+      - name: Deploy over SSH
+        env:
+          SSH_KEY: ${{ secrets.PREVIEW_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.PREVIEW_DEPLOY_KNOWN_HOSTS }}
+          TARGET: ${{ secrets.PREVIEW_DEPLOY_TARGET }}
+          APP: ${{ needs.build.outputs.app }}
+          OPS: ${{ needs.build.outputs.ops }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ -z "$SSH_KEY" ] || [ -z "$KNOWN_HOSTS" ] || [ -z "$TARGET" ]; then
+            echo "::notice::The preview-vps environment has no deployment secrets yet: images built, deployment skipped."
+            exit 0
+          fi
+          umask 077
+          key="$RUNNER_TEMP/deploy-key"
+          hosts="$RUNNER_TEMP/known-hosts"
+          printf '%s\n' "$SSH_KEY" > "$key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$hosts"
+          trap 'rm -f "$key" "$hosts"' EXIT
+          ssh -i "$key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$hosts" \
+            -o ConnectTimeout=20 -o ServerAliveInterval=30 \
+            "$TARGET" "deploy $APP $OPS $SHA"
