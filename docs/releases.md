@@ -47,6 +47,15 @@ Vercel Production deployment → `vX.Y.Z`
 - `main` is the default integration branch, the target of pull requests, and
   the candidate served by `preview.minddy.app`. It may contain changes
   that have passed CI but have not yet been approved or deployed to production.
+- Each push to `main` also runs `Deploy preview`
+  (`.github/workflows/preview-deploy.yml`): it builds the amd64 application and
+  operations images, pushes them to GHCR by digest only (no tag, so they never
+  look like a release), and asks the minddy Cloud preview server to deploy
+  them over SSH. That server applies the migrations, switches the application,
+  checks that `/api/version` names the commit and rolls back otherwise. The
+  key reaches one forced command; its three secrets live in the `preview-vps`
+  environment, and without them the deployment step is skipped. Until
+  `preview.minddy.app` points at that server (MIN-654), Vercel still serves it.
 - `production` is an automation-only pointer to the exact SHA currently served
   by Minddy Cloud. Humans do not commit or merge into it. The protected
   `Promote production` workflow is its only writer and may only fast-forward it
