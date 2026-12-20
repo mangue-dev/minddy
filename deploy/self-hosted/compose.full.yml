@@ -1,23 +1,53 @@
 name: minddy-full
 
-services:
-  # Compile the unchanged upstream entrypoint before Compose starts. Its locked
-  # dependencies are inside the eszip, so startup needs no registry connection.
-  functions:
-    mem_limit: 1g
-    command: ["start", "--main-service", "/opt/minddy-functions/main.eszip"]
-    volumes:
-      - ${MINDDY_ENV_FILE:?Set MINDDY_ENV_FILE to the protected deployment environment file.}.functions:/opt/minddy-functions:ro
+# Health checks at rest (MIN-1222). Each check starts a process in its
+# container, and the upstream file runs most of them every 5 seconds: the
+# PostgREST one also opened a database connection each time, which kept ten
+# idle backends alive. Every 2 seconds during the first two minutes, so Compose
+# starts dependants as soon as a service is ready, then once a minute. Merged
+# into each service's own check, whose command stays the same.
+x-healthcheck-at-rest: &healthcheck-at-rest
+  interval: 60s
+  start_period: 120s
+  start_interval: 2s
 
-  # The upstream distribution remains the first Compose file. This overlay adds
-  # minddy services and removes all upstream host port publications.
-  api-gw:
-    ports: !reset []
+# Services of the upstream file that minddy never calls start only on request
+# (MIN-1222). minddy has no Edge Function, never asks Storage to transform an
+# image, and connects to PostgreSQL directly, never through Supavisor: the
+# `supabase-unused` profile keeps those three off. Studio and postgres-meta are
+# operator tools: `minddyctl studio` starts them (profile `studio`) and
+# `minddyctl studio stop` stops them. A profile, not a deletion, keeps the
+# upstream file unchanged and first, as the compatibility matrix pins it.
+services:
+  studio:
+    profiles: ["studio"]
+    mem_limit: 1g
+
+  meta:
+    profiles: ["studio"]
     mem_limit: 512m
 
+  functions:
+    profiles: ["supabase-unused"]
+    mem_limit: 1g
+
   supavisor:
+    profiles: ["supabase-unused"]
     ports: !reset []
     mem_limit: 1g
+
+  imgproxy:
+    profiles: ["supabase-unused"]
+    mem_limit: 1g
+
+  # The upstream gateway waits for a healthy Studio; it routes to each service
+  # by name, re-resolved every 5 seconds, so it needs none of them to start.
+  # The Studio and postgres-meta routes answer 503 until `minddyctl studio`.
+  api-gw:
+    ports: !reset []
+    depends_on: !reset {}
+    healthcheck: *healthcheck-at-rest
+    mem_limit: 512m
 
   # Official releases up to self-hosted/v0.8.4 still ship supabase/postgres
   # 17.6.1.136, below PostgreSQL 17.12 (CVE-2026-6460). Same major, so the
@@ -31,6 +61,7 @@ services:
     # would stop. Parallel hash joins use /dev/shm, which Docker sizes at 64 MB.
     oom_score_adj: -500
     shm_size: 1g
+    healthcheck: *healthcheck-at-rest
 
   # minddy never uses the Storage S3 protocol. Storage up to 1.84.13 replays
   # signed S3 requests past their expiry (GHSA-2p28-q2vx-mw6w), so keep the
@@ -40,22 +71,32 @@ services:
   # (GHSA-96wh-5j83-x95c), so keep that set empty: Storage then trusts the JWT
   # secret alone, as upstream does by default. Drop the line once the pinned
   # upstream release ships Storage 1.105.1 or later.
+  # Image transformation, the only reason for imgproxy, stays off (see the
+  # top of this file).
   storage:
     environment:
       S3_PROTOCOL_ENABLED: "false"
       JWT_JWKS: '{"keys":[]}'
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+    depends_on: !override
+      db:
+        condition: service_healthy
+      rest:
+        condition: service_started
+    healthcheck: *healthcheck-at-rest
     mem_limit: 1g
 
   # Memory ceilings of the other upstream services (see minddy below).
   realtime:
+    healthcheck: *healthcheck-at-rest
+    environment:
+      # The upstream flag, plus two Erlang schedulers instead of one per CPU
+      # core: about 45 MB less at rest on a 4-core host (MIN-1222), ample for
+      # one team's live updates.
+      ERL_AFLAGS: "-proto_dist inet_tcp +S 2:2 +SDcpu 2:2 +SDio 2"
     mem_limit: 1g
-  imgproxy:
-    mem_limit: 1g
-  studio:
-    mem_limit: 1g
-  meta:
-    mem_limit: 512m
   rest:
+    healthcheck: *healthcheck-at-rest
     mem_limit: 512m
 
   database-access:
@@ -80,14 +121,19 @@ services:
       - default
       - maintenance
     healthcheck:
+      <<: *healthcheck-at-rest
       test: ["CMD", "node", "-e", "const net=require('node:net');const s=net.connect(5432,'127.0.0.1',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1));s.setTimeout(3000,()=>process.exit(1));"]
-      interval: 5s
       timeout: 5s
       retries: 3
 
   auth:
     mem_limit: 512m
+    healthcheck: *healthcheck-at-rest
     environment:
+      # The image keeps ten idle connections open for good (MIN-1222); two
+      # stay ready, the others close after five idle minutes.
+      GOTRUE_DB_MAX_IDLE_POOL_SIZE: "2"
+      GOTRUE_DB_CONN_MAX_IDLE_TIME: 5m
       GOTRUE_PASSWORD_MIN_LENGTH: "8"
       GOTRUE_PASSWORD_REQUIRED_CHARACTERS: "abcdefghijklmnopqrstuvwxyz:ABCDEFGHIJKLMNOPQRSTUVWXYZ:0123456789"
       GOTRUE_PASSWORD_HIBP_ENABLED: "true"
@@ -107,9 +153,10 @@ services:
     restart: unless-stopped
     # Memory ceilings, not reservations (MIN-654): several times the peak
     # measured on minddy Cloud's server, so a service that leaks is stopped
-    # alone instead of the kernel picking PostgreSQL. 4g leaves Node.js the
-    # heap it picks on a bare host (2240 MB); a smaller ceiling shrinks it.
-    mem_limit: 4g
+    # alone instead of the kernel picking PostgreSQL. Under 2g, Node.js sizes
+    # its heap at 1120 MB; crawling every public page five times in a row
+    # levelled off at 750 MB, with 120 MB of live heap (MIN-1222).
+    mem_limit: 2g
     # The deployment file also holds the upstream Supabase secrets, which the
     # application never reads. Its own file, rendered from the deployment file
     # by the installer and by minddyctl up, leaves them out (MIN-1143, MIN-1144).
@@ -137,11 +184,10 @@ services:
     labels:
       org.opencontainers.image.version: ${MINDDY_RELEASE:?Set MINDDY_RELEASE from the matching compatibility row.}
     healthcheck:
+      <<: *healthcheck-at-rest
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"]
-      interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 20s
 
   caddy:
     image: ${CADDY_IMAGE:?Set CADDY_IMAGE from the matching compatibility row.}
@@ -174,8 +220,8 @@ services:
       - edge
       - private
     healthcheck:
+      <<: *healthcheck-at-rest
       test: ["CMD", "caddy", "adapt", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
-      interval: 30s
       timeout: 5s
       retries: 3
 
@@ -195,8 +241,8 @@ services:
     networks:
       - private
     healthcheck:
+      <<: *healthcheck-at-rest
       test: ["CMD", "node", "-e", "process.kill(1, 0)"]
-      interval: 30s
       timeout: 5s
       retries: 3
 

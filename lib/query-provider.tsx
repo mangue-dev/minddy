@@ -12,6 +12,7 @@ import { retryTemporaryReadFailure } from "./backend-availability";
 import { navigationWorkingSetQueryHashes } from "./navigation-working-set";
 import { trackFetchStarts } from "./realtime-catch-up";
 import { discardServerSeeds } from "./server-seed";
+import { clientGcTime } from "./query-gc-time";
 
 /**
  * The cache is persisted as a server-sealed account envelope in localStorage.
@@ -204,7 +205,7 @@ export function AppQueryProvider({ children }: { children: ReactNode }) {
             // The coolness comes from the real-time bridge, not from the clock: since
             // MIN-89 it covers ALL my projects, plus aggregated caches.
             staleTime: 5 * 60_000,
-            gcTime: GC_TIME_MS,
+            gcTime: clientGcTime(GC_TIME_MS),
             // Healthy caches are kept fresh by realtime. Failed reads need a
             // recovery opportunity even after a brief window or tab switch.
             refetchOnWindowFocus: (query) => query.state.status === "error",

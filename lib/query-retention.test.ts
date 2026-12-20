@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+// The eviction it checks is a browser behavior: a server render keeps no timer.
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
 import { configurePayloadRetention, MEMORY_ONLY_PAYLOAD_PREFIXES, PAYLOAD_GC_TIME_MS } from "./query-retention";

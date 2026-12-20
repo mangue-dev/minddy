@@ -6,9 +6,10 @@ services:
     restart: unless-stopped
     # Memory ceilings, not reservations (MIN-654): several times the peak
     # measured on minddy Cloud's server, so a service that leaks is stopped
-    # alone instead of the kernel picking PostgreSQL. 4g leaves Node.js the
-    # heap it picks on a bare host (2240 MB); a smaller ceiling shrinks it.
-    mem_limit: 4g
+    # alone instead of the kernel picking PostgreSQL. Under 2g, Node.js sizes
+    # its heap at 1120 MB; crawling every public page five times in a row
+    # levelled off at 750 MB, with 120 MB of live heap (MIN-1222).
+    mem_limit: 2g
     # Rendered from the deployment file without the database URL the ops
     # service migrates with (MIN-1144).
     env_file:

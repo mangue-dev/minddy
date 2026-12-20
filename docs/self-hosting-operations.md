@@ -388,7 +388,7 @@ export TARGET_ENV_FILE=/etc/minddy/target.env
 install -m 0600 "$MINDDY_ENV_FILE" "$TARGET_ENV_FILE"
 # Edit the four deployment identity fields in TARGET_ENV_FILE as described above.
 # Review the release notes and the migration diff before proceeding.
-compose up -d --wait db database-access api-gw auth rest storage imgproxy
+compose up -d --wait db database-access api-gw auth rest storage
 cd "$TARGET_RELEASE_DIR"
 pnpm install --frozen-lockfile
 # Derive the loopback URL without putting a password in shell history or logs.
@@ -402,13 +402,14 @@ node -- scripts/bootstrap-supabase.mjs --db-url "$SUPABASE_DB_URL" \
 unset SUPABASE_DB_URL
 export CURRENT_RELEASE_DIR="$TARGET_RELEASE_DIR"
 export MINDDY_ENV_FILE="$TARGET_ENV_FILE"
-node -- scripts/prepare-self-hosted-functions.mjs --supabase-dir "$SUPABASE_DIR" \
-  --env-file "$MINDDY_ENV_FILE"
 compose pull minddy
 compose up -d --wait --remove-orphans minddy
 pnpm self-host:doctor -- --mode full --env-file "$MINDDY_ENV_FILE" \
   --supabase-compose "$SUPABASE_DIR/docker/docker-compose.yml" --skip-network --maintenance
 compose up -d --wait
+# Services the full profile no longer starts (MIN-1222); --remove-orphans keeps them.
+compose --profile studio --profile supabase-unused rm --stop --force \
+  studio meta supavisor imgproxy functions
 pnpm self-host:doctor -- --mode full --env-file "$MINDDY_ENV_FILE" \
   --supabase-compose "$SUPABASE_DIR/docker/docker-compose.yml"
 ```
@@ -555,10 +556,12 @@ The upstream gateway serves Studio on every path outside the Supabase APIs,
 behind the shared dashboard password, so a crafted link to the public Supabase
 origin reached it. `Caddyfile.full` now forwards only `/auth/v1`, `/rest/v1`,
 `/realtime/v1`, `/storage/v1`, `/functions/v1` and `/graphql/v1`, and answers
-404 elsewhere, Studio and postgres-meta (`/pg/`) included. To open Studio,
-tunnel the loopback maintenance port from your workstation with
-`ssh -L 8001:127.0.0.1:8001 <server>`, then browse to `http://127.0.0.1:8001`
-and sign in with `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`.
+404 elsewhere, Studio and postgres-meta (`/pg/`) included. Since MIN-1222,
+neither runs until you ask: `sudo minddyctl studio` starts both, then tunnel
+the loopback maintenance port from your workstation with
+`ssh -L 8001:127.0.0.1:8001 <server>`, browse to `http://127.0.0.1:8001` and
+sign in with `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`.
+`sudo minddyctl studio stop` closes them; `minddyctl up` closes them too.
 
 ### Storage signed-URL advisories
 
@@ -605,8 +608,9 @@ and sealed backup untouched.
    (`volumes: { db-config: { name: <new-volume-name> } }`).
 4. Restore the protected environment. Change its absolute deployment paths,
    public origins and Auth redirect values for the new host; preserve passwords,
-   JWT, Vault and application encryption keys. Compile the offline main function
-   into the new environment's `.functions` directory. Start only the database,
+   JWT, Vault and application encryption keys. For a release up to 0.50,
+   compile the offline main function into the new environment's `.functions`
+   directory; later releases leave Edge Functions off. Start only the database,
    loopback proxy and Supabase dependencies, using the same Compose files plus
    that volume override. Compare the database image ID before starting it.
 5. Start minddy with Caddy and the scheduler still stopped. Run
@@ -698,9 +702,12 @@ test "$(docker inspect "$(compose ps --all -q db)" --format '{{.Image}}')" = \
   "$BACKUP_HELPER_IMAGE"
 cd "$CURRENT_RELEASE_DIR"
 pnpm install --frozen-lockfile
-node -- scripts/prepare-self-hosted-functions.mjs --supabase-dir "$SUPABASE_DIR" \
-  --env-file "$MINDDY_ENV_FILE"
-compose up -d --wait db database-access api-gw auth rest storage imgproxy
+# Releases up to 0.50 run Edge Functions from a bundle they compile first.
+if [ -f scripts/prepare-self-hosted-functions.mjs ]; then
+  node -- scripts/prepare-self-hosted-functions.mjs --supabase-dir "$SUPABASE_DIR" \
+    --env-file "$MINDDY_ENV_FILE"
+fi
+compose up -d --wait db database-access api-gw auth rest storage
 compose up -d --wait minddy
 pnpm self-host:doctor -- --mode full --env-file "$MINDDY_ENV_FILE" \
   --supabase-compose "$SUPABASE_DIR/docker/docker-compose.yml" --skip-network --maintenance

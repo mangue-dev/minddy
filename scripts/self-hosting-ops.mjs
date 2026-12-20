@@ -6,7 +6,7 @@
  *
  * The image has Node, psql, the migrations and the pinned official Supabase
  * files, but never the Docker socket: every step that needs Docker (starting
- * the stack, compiling the Edge Functions bundle) stays in minddyctl.
+ * and stopping the stack) stays in minddyctl.
  */
 import { copyFileSync, cpSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -29,7 +29,6 @@ import {
   assertRestorable, createBackup, formatBytes, openArchive, pruneArchives, readPassphrase, remoteSettings,
   restoreDatabase, uploadArchive, verifyDatabase, writeJsonAtomic,
 } from "./self-hosting-backup.mjs";
-import { finishFunctionsBundle, stageFunctionsBundle } from "./prepare-self-hosted-functions.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 /** The pinned official Supabase checkout copied into the image at build time. */
@@ -311,21 +310,6 @@ export const COMMANDS = {
     ]));
   },
 
-  /** Stages the Edge Functions inputs; minddyctl compiles them with Docker on the host. */
-  async "functions-stage"(args) {
-    const [staging, supabaseDir = OPS_SUPABASE_DIR] = args;
-    if (!staging) fail("functions-stage needs a staging folder.");
-    const staged = stageFunctionsBundle({ supabaseDir, staging: resolve(staging) });
-    // minddyctl reads this one line.
-    console.log(`image=${staged.image}`);
-  },
-
-  async "functions-finish"(args, ctx) {
-    const [staging] = args;
-    if (!staging) fail("functions-finish needs the staging folder.");
-    console.log(`→ Edge Functions bundle written to ${finishFunctionsBundle({ staging: resolve(staging), envFile: ctx.envFile })}.`);
-  },
-
   /** A hot backup to --output (MIN-1145); its result also goes to --status-file for the administration. */
   async backup(args, ctx) {
     assertOptions(args, ["--output", "--storage", "--status-file", "--passphrase-file", "--run-id"]);
@@ -541,8 +525,6 @@ Commands:
   update-check --from <release>
                            Whether this release can update an instance on <release>.
   doctor [options]         Read-only diagnosis.
-  functions-stage <dir> [supabase-dir]
-  functions-finish <dir>   Edge Functions bundle steps around the host compiler.
   version                  Print the release.
 
 Environment: MINDDY_ENV_FILE (default /etc/minddy/minddy.env), MINDDY_MODE,

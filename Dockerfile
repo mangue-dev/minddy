@@ -34,6 +34,14 @@ ENV MINDDY_GIT_COMMIT_SHA=$MINDDY_GIT_COMMIT_SHA
 
 RUN pnpm run build
 
+# Two things in the standalone output the server never uses (MIN-1222): the
+# build trace files (*.nft.json, about 70 MB), which only list what the build
+# copied there, and sharp's musl builds (about 18 MB), which Next.js traces
+# beside the glibc ones this Debian image loads. The sharp check of the runtime
+# stage fails the build if the glibc build ever goes missing.
+RUN find .next/standalone -name '*.nft.json' -delete \
+    && find .next/standalone/node_modules -depth -name '*linuxmusl*' -exec rm -rf {} +
+
 # The newest migration this image was built with (MIN-1160): the desktop app
 # reads it before migrating and refuses an image older than its own kit.
 RUN ls supabase/migrations | grep '\.sql$' | sort | tail -n 1 | sed 's/\.sql$//' > /app/.minddy-schema \

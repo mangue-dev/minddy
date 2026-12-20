@@ -9,6 +9,7 @@ import {
 } from "./optimistic/issue-writes";
 import type { GlobalBoardResponse, Issue } from "./types";
 import { GLOBAL_BOARD_KEY, issuesKey } from "./query-keys";
+import { clientGcTime } from "./query-gc-time";
 
 /** Short-lived, non-persisted snapshot used to close missed-broadcast gaps. */
 export const GLOBAL_ISSUES_KEY = ["me", "board-issues"] as const;
@@ -368,7 +369,7 @@ export async function refreshGlobalIssueSnapshot(
     queryKey: GLOBAL_ISSUES_KEY,
     queryFn: globalIssuesQueryFn,
     staleTime: SNAPSHOT_STALE_MS,
-    gcTime: SNAPSHOT_GC_MS,
+    gcTime: clientGcTime(SNAPSHOT_GC_MS),
   });
   reconcileGlobalIssueSnapshot(queryClient, snapshot);
   return snapshot;

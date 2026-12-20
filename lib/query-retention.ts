@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { clientGcTime } from "./query-gc-time";
 
 export const PAYLOAD_GC_TIME_MS = 60_000;
 
@@ -9,7 +10,7 @@ export const MEMORY_ONLY_PAYLOAD_PREFIXES = [
 
 export function configurePayloadRetention(client: QueryClient) {
   for (const prefix of MEMORY_ONLY_PAYLOAD_PREFIXES) {
-    client.setQueryDefaults(prefix, { gcTime: PAYLOAD_GC_TIME_MS });
+    client.setQueryDefaults(prefix, { gcTime: clientGcTime(PAYLOAD_GC_TIME_MS) });
   }
 }
 

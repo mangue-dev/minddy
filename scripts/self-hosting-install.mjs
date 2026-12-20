@@ -12,7 +12,6 @@ import { createInterface } from "node:readline/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
-import { prepareFunctionsBundle } from "./prepare-self-hosted-functions.mjs";
 
 import { encryptionChoice, encryptionEnvironment } from "./self-hosting-encryption.mjs";
 
@@ -722,12 +721,6 @@ export async function main(argv = process.argv.slice(2)) {
   const compose = ["compose", "--env-file", options.envFile, ...files.flatMap((file) => ["-f", file])];
   if (options.pull !== false) command("docker", [...compose, "pull", "--quiet"], { dryRun: options.dryRun });
   recordCheckpoint(options.envFile, options.pull === false ? "images-local" : "images-pulled", options);
-  if (options.mode === "full") {
-    prepareFunctionsBundle(options);
-    // A previous process may still have the replaced bundle loaded. Recreate
-    // this stateless service before waiting for the rest of the stack.
-    command("docker", [...compose, "up", "-d", ...(options.pull === false ? ["--pull", "never"] : []), "--force-recreate", "--wait", "--wait-timeout", "120", "functions"], { dryRun: options.dryRun });
-  }
   // Resumed installations created before the code runner was removed still
   // have its container; --remove-orphans deletes services no profile defines.
   command("docker", [...compose, "up", "-d", ...(options.pull === false ? ["--pull", "never"] : []), "--remove-orphans", "--wait", "--wait-timeout", "120"], { dryRun: options.dryRun });

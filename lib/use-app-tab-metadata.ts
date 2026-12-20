@@ -9,6 +9,7 @@ import { APP_TAB_METADATA_BATCH_SIZE, appTabMetadataLocations, type AppTabMetada
 import { createPullRequestTabLabels } from "./pull-request-tab-labels";
 import { fetchRoutinesApi } from "./routines-api";
 import { issuesKey, objectivesKey } from "./query-keys";
+import { clientGcTime } from "./query-gc-time";
 
 const empty: AppTabMetadata = { pages: [], objectives: [], pullRequests: [], routines: [], issues: [] };
 
@@ -44,7 +45,7 @@ export function useAppTabMetadata(hrefs: string[]) {
     queryFn: ({ signal }) => fetchMetadata(locations, signal),
     enabled: !!user && locations.length > 0,
     staleTime: 30_000,
-    gcTime: 60_000,
+    gcTime: clientGcTime(60_000),
   });
   // Short codes expand as records load, the metadata response included.
   const registryVersion = useRefRegistryVersion();

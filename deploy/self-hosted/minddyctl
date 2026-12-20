@@ -181,38 +181,54 @@ render_app_env() {
   fi
 }
 
-# Compiles the official Edge Functions entry point offline (complete profile).
-build_functions() {
-  staging="$ENV_FILE.functions-build"
-  rm -rf "$staging"
-  mkdir -m 0700 "$staging"
-  image=$(compose --profile ops run --rm --no-deps -T ops functions-stage "$staging" "$SUPABASE_DIR" | sed -n 's/^image=//p')
-  case $image in
-    supabase/edge-runtime:v[0-9]*) ;;
-    *) rm -rf "$staging"; fail "the Edge Functions compiler image was not reported." ;;
-  esac
-  say "→ compile the official Supabase main function without network."
-  docker run --rm --pull never --network none --read-only --cap-drop ALL \
-    --user 0:0 --security-opt no-new-privileges:true --tmpfs /tmp \
-    --env DENO_DIR=/tmp/deno \
-    --mount "type=bind,src=$staging/input,dst=/input,readonly" \
-    --mount "type=bind,src=$staging/compiled,dst=/output" \
-    --entrypoint edge-runtime "$image" \
-    bundle --entrypoint /input/index.ts --output /output/main.eszip --checksum sha256 --timeout 60 \
-    || { rm -rf "$staging"; fail "the Edge Functions bundle did not compile; the previous one is unchanged."; }
-  compose --profile ops run --rm --no-deps -T ops functions-finish "$staging"
-  rm -rf "$staging"
+# Upstream services the complete profile starts only on request (profiles in
+# compose.full.yml, MIN-1222): Studio and postgres-meta through `minddyctl
+# studio`, the others never, since minddy does not call them.
+ON_DEMAND_SERVICES="studio meta supavisor imgproxy functions"
+
+# Stops every container of the installation, those of the on-demand services
+# included: one left running would keep the networks Compose removes.
+stop_stack() {
+  compose --profile studio --profile supabase-unused down
+}
+
+# `up` leaves the services of an inactive profile alone, so an installation
+# made before MIN-1222, or a Studio left open, keeps those containers running.
+# Remove them; their data folders and volumes stay.
+retire_on_demand_services() {
+  # shellcheck disable=SC2086 # One service name per word.
+  compose --profile studio --profile supabase-unused rm --stop --force $ON_DEMAND_SERVICES > /dev/null 2>&1 \
+    || say "! the containers of the on-demand services could not be removed; run minddyctl up again."
 }
 
 start_stack() {
   prepare_ops_dirs
   render_app_env
-  if [ "$MODE" = full ]; then
-    build_functions
-    # A running Edge Runtime keeps the replaced bundle loaded.
-    compose up -d --force-recreate --wait --wait-timeout 180 functions
-  fi
   compose up -d --remove-orphans --wait --wait-timeout 300
+  if [ "$MODE" = full ]; then retire_on_demand_services; fi
+}
+
+# Studio and postgres-meta, for an operator, through the loopback maintenance
+# port; the public Supabase origin never serves them (Caddyfile.full).
+cmd_studio() {
+  require_root studio
+  load_settings
+  [ "$MODE" = full ] || fail "Studio belongs to the complete profile; on the managed profile, open your Supabase project's dashboard."
+  case ${1:-start} in
+    start)
+      compose --profile studio up -d --no-deps --wait --wait-timeout 180 studio meta
+      port=$(read_value "$ENV_FILE" MINDDY_SUPABASE_MAINTENANCE_PORT)
+      say "✓ Studio runs. From your workstation, open a tunnel:"
+      say "    ssh -L 8001:127.0.0.1:${port:-8001} <server>"
+      say "  then browse to http://127.0.0.1:8001 and sign in with DASHBOARD_USERNAME and"
+      say "  DASHBOARD_PASSWORD from $ENV_FILE. Stop it with: minddyctl studio stop"
+      ;;
+    stop)
+      compose --profile studio rm --stop --force studio meta > /dev/null
+      say "✓ Studio stopped."
+      ;;
+    *) fail "usage: minddyctl studio [start|stop]" ;;
+  esac
 }
 
 cmd_install() {
@@ -617,7 +633,7 @@ cmd_restore() {
   fi
   [ "$MODE" = full ] || fail "the archive holds a database but this server runs the $MODE profile."
   say "→ stop minddy and move the current data aside."
-  compose down
+  stop_stack
   for part in db/data storage; do
     current="$SUPABASE_DIR/docker/volumes/$part"
     if [ -e "$current" ]; then mv "$current" "$current.before-restore-$id"; fi
@@ -625,7 +641,6 @@ cmd_restore() {
   say "→ start a new database and the Supabase services."
   prepare_ops_dirs
   render_app_env
-  build_functions
   services=$(compose config --services | grep -v -x -e minddy -e caddy -e scheduler -e ops)
   # shellcheck disable=SC2086 # One service name per word.
   compose up -d --wait --wait-timeout 300 $services
@@ -633,7 +648,7 @@ cmd_restore() {
   compose --profile ops run --rm -T --volume "$work/archive:$work/archive:ro" ops restore-database "$work/archive"
   ops bootstrap
   say "→ put the Storage files back."
-  compose stop storage imgproxy
+  compose stop storage
   rm -rf "$SUPABASE_DIR/docker/volumes/storage"
   if [ -d "$work/archive/storage" ]; then
     mv "$work/archive/storage" "$SUPABASE_DIR/docker/volumes/storage"
@@ -642,6 +657,7 @@ cmd_restore() {
   fi
   say "→ start minddy."
   compose up -d --remove-orphans --wait --wait-timeout 300
+  retire_on_demand_services
   ensure_backup_schedule
   ensure_agent
   say ""
@@ -1387,6 +1403,8 @@ Usage: minddyctl <command> [options]
   status [--json]      Show the containers and their health; --json prints the
                        state the admin dashboard reads.
   restart              Restart the application alone and wait until it answers.
+  studio [start|stop]  Open or close Supabase Studio on the loopback maintenance
+                       port (complete profile).
   doctor [options]     Check configuration, containers, database and network.
   logs [service…]      Show recent logs (add -f to follow).
   migrate [--status|--dry-run|--include-all]
@@ -1419,11 +1437,12 @@ case $command in
   install) cmd_install "$@" ;;
   adopt) cmd_adopt "$@" ;;
   up) require_root up; check_docker; load_settings; start_stack ;;
-  down) require_root down; load_settings; compose down ;;
+  down) require_root down; load_settings; stop_stack ;;
   status)
     load_settings
     if [ "${1:-}" = --json ]; then state_json; else compose ps; fi ;;
   restart) cmd_restart ;;
+  studio) cmd_studio "$@" ;;
   agent) cmd_agent "$@" ;;
   doctor) require_root doctor; load_settings; cmd_doctor "$@" ;;
   logs) load_settings; compose logs --tail 200 "$@" ;;
