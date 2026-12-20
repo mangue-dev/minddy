@@ -5,6 +5,7 @@ import { pageReadAccess } from "@/lib/server/pages";
 import { getServiceClient } from "@/lib/supabase-service";
 import { signedAttachmentUrl } from "@/lib/server/attachments";
 import { getPageFilePath } from "@/lib/server/page-files";
+import { requestOrigin } from "@/lib/server/same-origin";
 
 type RouteContext = { params: Promise<{ id: string; fileId: string }> };
 
@@ -45,7 +46,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
   const download = request.nextUrl.searchParams.get("download") === "1";
   if (!download && request.nextUrl.searchParams.get("preview") === "1") {
     // Reuse the response-level sandbox and CSV renderer after the page access checks.
-    const target = new URL("/api/attachments/file", request.nextUrl);
+    const target = new URL("/api/attachments/file", requestOrigin(request));
     target.searchParams.set("path", file.storage_path);
     target.searchParams.set("preview", "1");
     const theme = request.nextUrl.searchParams.get("theme");

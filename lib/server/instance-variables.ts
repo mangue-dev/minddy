@@ -27,9 +27,12 @@ import {
  * kept next to it (`instance_variable_history:<KEY>`) for the audit trail and
  * the rollback.
  *
- * The layer exists only on a self-hosted edition whose environment file sets
- * `MINDDY_CONFIG_OVERRIDES=1`. That switch, like every key absent from the
- * allowlist of `lib/instance-variables.ts`, is never read from the database.
+ * The layer exists wherever the environment file sets
+ * `MINDDY_CONFIG_OVERRIDES=1`: a self-hosted instance, and minddy Cloud since
+ * it runs on servers its operators manage (MIN-654). That switch, like every
+ * key absent from the allowlist of `lib/instance-variables.ts`, is never read
+ * from the database. On minddy Cloud the variables marked `selfHostedOnly`
+ * stay out of it: the Cloud ignores them.
  *
  * How it applies: `instrumentation.ts` snapshots the file values, then merges
  * the overrides into `process.env` and refreshes them every minute. The app
@@ -72,8 +75,16 @@ export type InstanceOverridesStatus = "enabled" | "disabled" | "cloud";
 
 /** Whether this instance lets the admin dashboard override its variables. */
 export function instanceOverridesStatus(): InstanceOverridesStatus {
-  if (getDeploymentEdition() === "cloud") return "cloud";
-  return process.env[CONFIG_OVERRIDES_SWITCH]?.trim() === "1" ? "enabled" : "disabled";
+  if (process.env[CONFIG_OVERRIDES_SWITCH]?.trim() === "1") return "enabled";
+  // Without the switch, minddy Cloud has no Variables tab at all, where a
+  // self-hosted instance explains how to turn editing on.
+  return getDeploymentEdition() === "cloud" ? "cloud" : "disabled";
+}
+
+/** Whether this edition reads the variable, and so may store an override of it. */
+function editableHere(key: string): boolean {
+  if (!isOverridableKey(key)) return false;
+  return !(getInstanceVariable(key)?.selfHostedOnly && getDeploymentEdition() === "cloud");
 }
 
 const valueKey = (key: string) => `${VALUE_PREFIX}${key}`;
@@ -81,7 +92,7 @@ const historyKey = (key: string) => `${HISTORY_PREFIX}${key}`;
 
 /** The stored overrides, by variable key. Only allowlisted keys are ever read. */
 async function readOverrides(): Promise<Map<string, string>> {
-  const keys = INSTANCE_VARIABLES.map((variable) => variable.key).filter(isOverridableKey);
+  const keys = INSTANCE_VARIABLES.map((variable) => variable.key).filter(editableHere);
   const values = await getAppConfigValues(keys.map(valueKey));
   const overrides = new Map<string, string>();
   for (const key of keys) {
@@ -212,7 +223,7 @@ export async function listInstanceVariables(): Promise<InstanceVariableView[]> {
     [...histories.values()].flat().map((entry) => entry.actorId).filter((id): id is string => !!id),
   ));
   return Promise.all(
-    INSTANCE_VARIABLES.filter((variable) => isOverridableKey(variable.key)).map(async (variable) => {
+    INSTANCE_VARIABLES.filter((variable) => editableHere(variable.key)).map(async (variable) => {
       const override = overrides.get(variable.key);
       const file = fileValues.get(variable.key);
       const history = histories.get(variable.key) ?? [];
@@ -267,7 +278,7 @@ async function record(key: string, entry: InstanceVariableHistoryEntry): Promise
 
 async function store(key: string, value: string | null, action: InstanceVariableHistoryEntry["action"], actor: InstanceVariableActor): Promise<InstanceVariableWrite> {
   if (instanceOverridesStatus() !== "enabled") return { ok: false, status: 409, reason: "disabled" };
-  if (!isOverridableKey(key)) return { ok: false, status: 400, reason: "not_overridable" };
+  if (!editableHere(key)) return { ok: false, status: 400, reason: "not_overridable" };
   const { fileValues } = processState();
   const previous = (await readOverrides()).get(key) ?? null;
 

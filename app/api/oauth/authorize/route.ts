@@ -10,6 +10,7 @@ import { ensureGrantWithActorKey } from "@/lib/server/oauth/grants";
 import { createAuthorizationCode } from "@/lib/server/oauth/codes";
 import { checkSessionRateLimit } from "@/lib/server/session-rate-limit";
 import { oauthAppOrigin } from "@/lib/server/app-origin";
+import { isSameOriginRequest } from "@/lib/server/same-origin";
 
 /**
  * Consent decision (POST of the /oauth/authorize form). Session
@@ -24,17 +25,11 @@ export async function POST(request: NextRequest) {
   const auth = await getAuthedUser(request);
   if (!auth.ok) return auth.response;
 
-  // CSRF: the POST comes from our own page — same host required.
-  const originHeader = request.headers.get("origin");
+  // CSRF: the POST comes from our own page — an Origin naming this host is
+  // required. The host is the `Host` header, not `nextUrl`: behind a
+  // self-hosted relay, `nextUrl` names the listening address (MIN-654).
   const fetchSite = request.headers.get("sec-fetch-site");
-  const sameHost = (() => {
-    if (!originHeader) return false;
-    try {
-      return new URL(originHeader).host === request.nextUrl.host;
-    } catch {
-      return false;
-    }
-  })();
+  const sameHost = request.headers.get("origin") !== null && isSameOriginRequest(request);
   if (!sameHost || (fetchSite && fetchSite !== "same-origin")) {
     return NextResponse.json(
       { error: "invalid_request", error_description: "Cross-origin form post rejected." },

@@ -28,6 +28,32 @@ function declaredOrigin(request: HeaderBag): string | null {
   return request.headers.get("origin") ?? request.headers.get("referer");
 }
 
+/**
+ * The origin the caller reached, for an answer to that same caller: a
+ * redirect, or a script it downloads. Behind a self-hosted relay, Next.js
+ * builds `request.url` and `nextUrl` in route handlers from the address the
+ * server listens on (`https://0.0.0.0:3000`), not from the public host; the
+ * `Host` header still names the public host (MIN-654). Without a usable
+ * `Host`, `nextUrl` is the answer. Never build a link for someone else on it
+ * (an email, a stored URL): the caller chooses `Host`, so such links use
+ * `canonicalAppOrigin()` (MIN-351).
+ */
+export function requestOrigin(request: HeaderBag & { nextUrl: URL }): string {
+  const fallback = request.nextUrl;
+  const host = expectedHost(request);
+  if (!host) return fallback.origin;
+  const forwarded = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+  const protocol = forwarded === "http" || forwarded === "https"
+    ? forwarded
+    : fallback.protocol.replace(/:$/, "");
+  try {
+    const url = new URL(`${protocol}://${host}`);
+    return url.host === host ? url.origin : fallback.origin;
+  } catch {
+    return fallback.origin;
+  }
+}
+
 /** Browser-only actions require an explicit, valid declaration. */
 export function isSameOriginRequest(request: HeaderBag): boolean {
   const host = expectedHost(request);

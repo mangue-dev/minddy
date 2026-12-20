@@ -19,15 +19,21 @@ export function useAdminCapabilities(options: { enabled?: boolean } = {}) {
     queryKey: ["admin-capabilities"],
     queryFn: async (): Promise<{
       capabilities: Partial<Record<CapabilityId, CapabilityStatus>>;
+      cloud: boolean;
       instanceOverrides: string | null;
     }> => {
       const res = await fetchSeeded("/api/admin/capabilities");
-      if (!res.ok) return { capabilities: {}, instanceOverrides: null };
+      if (!res.ok) return { capabilities: {}, cloud: false, instanceOverrides: null };
       const body = (await res.json()) as {
         capabilities?: Record<CapabilityId, CapabilityStatus>;
+        cloud?: boolean;
         instanceOverrides?: string;
       };
-      return { capabilities: body.capabilities ?? {}, instanceOverrides: body.instanceOverrides ?? null };
+      return {
+        capabilities: body.capabilities ?? {},
+        cloud: body.cloud === true,
+        instanceOverrides: body.instanceOverrides ?? null,
+      };
     },
     staleTime: 5 * 60 * 1000,
     enabled: options.enabled ?? true,
@@ -41,11 +47,12 @@ export function useAdminCapabilities(options: { enabled?: boolean } = {}) {
   /**
    * Whether the admin dashboard may edit the instance variables (MIN-847).
    * Unlike the capabilities, unknown reads as `false`: the variables are
-   * editable on few instances, and must not flash on all the others.
+   * editable on few instances, and must not flash on all the others. minddy
+   * Cloud may edit them too when its environment file turns it on (MIN-654).
    */
   const instanceOverrides = data?.instanceOverrides === "enabled";
   /** minddy Cloud: the instance runs no server an administrator operates. */
-  const cloud = data?.instanceOverrides === "cloud";
+  const cloud = data?.cloud === true;
   /**
    * Whether the instance shares an AI with every account (MIN-860): Minddy
    * Cloud's included AI or the instance AI. The Costs tab reads it; `null`
