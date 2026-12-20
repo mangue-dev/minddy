@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * The override layer of the instance variables (MIN-847): the database wins
- * over the file, only behind the file's switch and never on Minddy Cloud; a
- * failed read keeps the file values; an administrator cannot lock themselves
+ * over the file, only behind the file's switch (on Minddy Cloud too, without
+ * the self-hosted-only variables, MIN-654); a failed read keeps the file values; an administrator cannot lock themselves
  * out; every change is kept in a history that can be restored.
  */
 
@@ -78,13 +78,39 @@ describe("instance variable overrides", () => {
     expect(await layer.setInstanceVariable("RESEND_API_KEY", "x-aaaaaaaa", ACTOR)).toMatchObject({ ok: false, reason: "disabled" });
   });
 
-  it("never exists on Minddy Cloud, whatever the file says", async () => {
+  it("stays off on Minddy Cloud unless its file turns it on", async () => {
     vi.stubEnv("MINDDY_EDITION", "cloud");
+    vi.stubEnv("MINDDY_CONFIG_OVERRIDES", "");
     store.set("instance_variable:RESEND_API_KEY", "db-key");
     const layer = await load();
     expect(layer.instanceOverridesStatus()).toBe("cloud");
     await layer.hydrateInstanceVariables();
     expect(process.env.RESEND_API_KEY).toBe("file-key");
+  });
+
+  it("applies on Minddy Cloud when its file turns it on (MIN-654)", async () => {
+    vi.stubEnv("MINDDY_EDITION", "cloud");
+    store.set("instance_variable:RESEND_API_KEY", "db-key-aaaaaaaa6789");
+    const layer = await load();
+    expect(layer.instanceOverridesStatus()).toBe("enabled");
+    await layer.hydrateInstanceVariables();
+    expect(process.env.RESEND_API_KEY).toBe("db-key-aaaaaaaa6789");
+  });
+
+  it("leaves the self-hosted-only variables out on Minddy Cloud", async () => {
+    vi.stubEnv("MINDDY_EDITION", "cloud");
+    vi.stubEnv("MINDDY_FORGE_RELAY", "1");
+    store.set("instance_variable:MINDDY_FORGE_RELAY", "0");
+    const layer = await load();
+    await layer.hydrateInstanceVariables();
+    expect(process.env.MINDDY_FORGE_RELAY).toBe("1");
+    expect(await layer.setInstanceVariable("MINDDY_FORGE_RELAY", "0", ACTOR)).toMatchObject({ ok: false, reason: "not_overridable" });
+    expect(await layer.setInstanceVariable("MINDDY_PUBLISH_MODEL_CONFIG", "1", ACTOR)).toMatchObject({ ok: false, reason: "not_overridable" });
+    const keys = (await layer.listInstanceVariables()).map((variable) => variable.key);
+    expect(keys).toContain("RESEND_API_KEY");
+    expect(keys).not.toContain("MINDDY_FORGE_RELAY");
+    expect(keys).not.toContain("MINDDY_RECOMMENDED_MODELS_URL");
+    expect(keys).not.toContain("MINDDY_PUBLISH_MODEL_CONFIG");
   });
 
   it("keeps the file values when the database cannot be read", async () => {

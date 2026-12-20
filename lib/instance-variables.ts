@@ -56,6 +56,12 @@ export interface InstanceVariable {
    * stop the instance from starting again (MIN-1106).
    */
   minLength?: number;
+  /**
+   * Configures how a self-hosted instance talks to minddy Cloud. minddy Cloud
+   * ignores it (it is the relay and the source of the recommended models), so
+   * its Variables tab neither lists nor writes it.
+   */
+  selfHostedOnly?: true;
 }
 
 // `sensitive` also covers values that send a user, a credential or analytics
@@ -82,7 +88,7 @@ export const INSTANCE_VARIABLES: InstanceVariable[] = [
   { key: "GITLAB_OAUTH_CLIENT_SECRET", theme: "forges", kind: "secret", applies: "live", sensitive: true },
   { key: "GITLAB_WEBHOOK_SECRET", theme: "forges", kind: "secret", applies: "live", sensitive: true, minLength: 32 },
   // "1" turns the relay back on over a file that turns it off (MIN-854).
-  { key: "MINDDY_FORGE_RELAY", theme: "forges", kind: "choice", choices: ["0", "1"], applies: "live" },
+  { key: "MINDDY_FORGE_RELAY", theme: "forges", kind: "choice", choices: ["0", "1"], applies: "live", selfHostedOnly: true },
   { key: "POSTHOG_API_KEY", theme: "analytics", kind: "secret", applies: "restart", sensitive: true },
   { key: "POSTHOG_HOST", theme: "analytics", kind: "url", applies: "restart", sensitive: true },
   { key: "MINDDY_PUBLIC_POSTHOG_KEY", theme: "analytics", kind: "text", applies: "restart", sensitive: true },
@@ -91,8 +97,8 @@ export const INSTANCE_VARIABLES: InstanceVariable[] = [
   { key: "MINDDY_PUBLIC_CONTACT_EMAIL", theme: "site", kind: "email", applies: "restart" },
   // The one read of minddy Cloud a self-hosted instance makes (MIN-1184): it
   // decides where the server's requests go, hence `sensitive`.
-  { key: "MINDDY_RECOMMENDED_MODELS_URL", theme: "ai", kind: "url", acceptsOff: true, applies: "live", sensitive: true },
-  { key: "MINDDY_PUBLISH_MODEL_CONFIG", theme: "ai", kind: "boolean", applies: "live" },
+  { key: "MINDDY_RECOMMENDED_MODELS_URL", theme: "ai", kind: "url", acceptsOff: true, applies: "live", sensitive: true, selfHostedOnly: true },
+  { key: "MINDDY_PUBLISH_MODEL_CONFIG", theme: "ai", kind: "boolean", applies: "live", selfHostedOnly: true },
 ];
 
 /** The switch of this layer: set in the environment file only. */

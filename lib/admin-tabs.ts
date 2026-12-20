@@ -51,11 +51,17 @@ export function movedToVariablesTab(tab: AdminTabId | null, hash: string): boole
  * ledger, so an instance without shared AI (Minddy Cloud's included AI or
  * the instance AI, MIN-860) has nothing to show there and the tab disappears.
  */
-export function visibleAdminTabs(sharedAiConfigured: boolean | null, cloud: boolean | null = null): AdminTabId[] {
+export function visibleAdminTabs(
+  sharedAiConfigured: boolean | null,
+  cloud: boolean | null = null,
+  instanceOverrides = false,
+): AdminTabId[] {
   // The Instance tab shows the instance's health everywhere (MIN-1146). The
-  // Variables tab configures a self-hosted server, which minddy Cloud is not.
+  // Variables tab configures the server: minddy Cloud shows it only when its
+  // environment file turns editing on (MIN-654).
   return ADMIN_TABS.filter((tab) =>
-    (tab !== "costs" || sharedAiConfigured !== false) && (tab !== "variables" || cloud !== true));
+    (tab !== "costs" || sharedAiConfigured !== false) &&
+    (tab !== "variables" || cloud !== true || instanceOverrides));
 }
 
 /** Sections that act on the server itself, which minddy Cloud does not show. */

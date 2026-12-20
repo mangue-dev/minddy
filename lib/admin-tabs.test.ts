@@ -25,9 +25,15 @@ describe("visibleAdminTabs", () => {
 });
 
 describe("Instance and Variables tabs (MIN-847, MIN-1146, MIN-1185)", () => {
-  it("always shows the Instance tab, and the Variables tab on a self-hosted instance only", () => {
+  it("always shows the Instance tab, and the Variables tab on a self-hosted instance", () => {
     expect(visibleAdminTabs(true, false)).toEqual(["accounts", "costs", "ai", "instance", "variables"]);
     expect(visibleAdminTabs(true, true)).toEqual(["accounts", "costs", "ai", "instance"]);
+  });
+
+  it("shows the Variables tab on minddy Cloud once its file turns editing on (MIN-654)", () => {
+    expect(visibleAdminTabs(true, true, true)).toEqual(["accounts", "costs", "ai", "instance", "variables"]);
+    const variables = { id: "instance-variables", tab: "variables" as const };
+    expect(adminSectionVisible(variables, visibleAdminTabs(true, true, true), { cloud: true })).toBe(true);
   });
 
   it("lists the variables section on a self-hosted instance, overrides on or off", () => {

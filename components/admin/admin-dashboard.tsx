@@ -179,9 +179,10 @@ export function AdminDashboard() {
   const cloudInstance = capabilities.cloud;
   // Unknown until the capabilities arrive: the Variables tab stays meanwhile.
   const cloudKnown = capabilities.statuses ? cloudInstance : null;
+  const overridesEnabled = capabilities.instanceOverrides;
   const visibleTabs = useMemo(
-    () => visibleAdminTabs(openRouterLinked, cloudKnown),
-    [openRouterLinked, cloudKnown],
+    () => visibleAdminTabs(openRouterLinked, cloudKnown, overridesEnabled),
+    [openRouterLinked, cloudKnown, overridesEnabled],
   );
   const active: AdminTab = requested && visibleTabs.includes(requested) ? requested : DEFAULT_TAB;
 
