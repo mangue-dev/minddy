@@ -4,6 +4,7 @@ services:
   # Compile the unchanged upstream entrypoint before Compose starts. Its locked
   # dependencies are inside the eszip, so startup needs no registry connection.
   functions:
+    mem_limit: 1g
     command: ["start", "--main-service", "/opt/minddy-functions/main.eszip"]
     volumes:
       - ${MINDDY_ENV_FILE:?Set MINDDY_ENV_FILE to the protected deployment environment file.}.functions:/opt/minddy-functions:ro
@@ -12,9 +13,11 @@ services:
   # minddy services and removes all upstream host port publications.
   api-gw:
     ports: !reset []
+    mem_limit: 512m
 
   supavisor:
     ports: !reset []
+    mem_limit: 1g
 
   # Official releases up to self-hosted/v0.8.4 still ship supabase/postgres
   # 17.6.1.136, below PostgreSQL 17.12 (CVE-2026-6460). Same major, so the
@@ -24,6 +27,10 @@ services:
   db:
     image: supabase/postgres:17.12.0.000@sha256:8630950b489ecc70563300180287a98c192a4a48f5ae00b4febdaeea1abe85de
     ports: !reset []
+    # PostgreSQL has no memory ceiling and is the last process the kernel
+    # would stop. Parallel hash joins use /dev/shm, which Docker sizes at 64 MB.
+    oom_score_adj: -500
+    shm_size: 1g
 
   # minddy never uses the Storage S3 protocol. Storage up to 1.84.13 replays
   # signed S3 requests past their expiry (GHSA-2p28-q2vx-mw6w), so keep the
@@ -37,10 +44,24 @@ services:
     environment:
       S3_PROTOCOL_ENABLED: "false"
       JWT_JWKS: '{"keys":[]}'
+    mem_limit: 1g
+
+  # Memory ceilings of the other upstream services (see minddy below).
+  realtime:
+    mem_limit: 1g
+  imgproxy:
+    mem_limit: 1g
+  studio:
+    mem_limit: 1g
+  meta:
+    mem_limit: 512m
+  rest:
+    mem_limit: 512m
 
   database-access:
     image: ${SCHEDULER_IMAGE:?Set SCHEDULER_IMAGE from the matching compatibility row.}
     restart: unless-stopped
+    mem_limit: 256m
     read_only: true
     user: "node"
     command: ["node", "/maintenance/database-proxy.mjs"]
@@ -65,6 +86,7 @@ services:
       retries: 3
 
   auth:
+    mem_limit: 512m
     environment:
       GOTRUE_PASSWORD_MIN_LENGTH: "8"
       GOTRUE_PASSWORD_REQUIRED_CHARACTERS: "abcdefghijklmnopqrstuvwxyz:ABCDEFGHIJKLMNOPQRSTUVWXYZ:0123456789"
@@ -83,6 +105,11 @@ services:
   minddy:
     image: ${MINDDY_IMAGE:?Set MINDDY_IMAGE from the matching compatibility row.}
     restart: unless-stopped
+    # Memory ceilings, not reservations (MIN-654): several times the peak
+    # measured on minddy Cloud's server, so a service that leaks is stopped
+    # alone instead of the kernel picking PostgreSQL. 4g leaves Node.js the
+    # heap it picks on a bare host (2240 MB); a smaller ceiling shrinks it.
+    mem_limit: 4g
     # The deployment file also holds the upstream Supabase secrets, which the
     # application never reads. Its own file, rendered from the deployment file
     # by the installer and by minddyctl up, leaves them out (MIN-1143, MIN-1144).
@@ -119,6 +146,7 @@ services:
   caddy:
     image: ${CADDY_IMAGE:?Set CADDY_IMAGE from the matching compatibility row.}
     restart: unless-stopped
+    mem_limit: 512m
     depends_on:
       minddy:
         condition: service_healthy
@@ -134,6 +162,9 @@ services:
       SUPABASE_HOST: ${SUPABASE_HOST:?Set SUPABASE_HOST to the selected Supabase API host.}
       SUPABASE_SITE_ADDRESS: ${SUPABASE_SITE_ADDRESS:-${SUPABASE_HOST}}
       CADDY_EMAIL: ${CADDY_EMAIL:?Set CADDY_EMAIL for certificate notices.}
+      # Behind a CDN (MIN-654): see the Caddyfile's global options.
+      MINDDY_TRUSTED_PROXIES: ${MINDDY_TRUSTED_PROXIES:-192.0.2.255/32}
+      MINDDY_CLIENT_IP_HEADER: ${MINDDY_CLIENT_IP_HEADER:-X-Forwarded-For}
     volumes:
       - ${MINDDY_DEPLOY_DIR:?Set MINDDY_DEPLOY_DIR to this release directory.}/Caddyfile.full:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -151,6 +182,7 @@ services:
   scheduler:
     image: ${SCHEDULER_IMAGE:?Set SCHEDULER_IMAGE from the matching compatibility row.}
     restart: unless-stopped
+    mem_limit: 256m
     depends_on:
       minddy:
         condition: service_healthy

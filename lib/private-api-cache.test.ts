@@ -44,6 +44,14 @@ describe("private API cache policy", () => {
       });
   });
 
+  it("keeps every React Server Component answer out of a generic CDN, Next's _rsc redirect included", async () => {
+    const entry = (await nextConfig.headers!()).find(
+      (candidate) => candidate.has?.some((condition) => condition.type === "header" && condition.key === "rsc"),
+    );
+    expect(entry?.source).toBe("/:path*");
+    expect(entry?.headers).toEqual([{ key: "CDN-Cache-Control", value: "no-store" }]);
+  });
+
   it("lets browsers keep the unhashed manual and landing images", async () => {
     const entries = await nextConfig.headers!();
     for (const source of STATIC_ASSET_SOURCES) {

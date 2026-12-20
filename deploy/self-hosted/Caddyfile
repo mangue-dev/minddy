@@ -1,5 +1,15 @@
 {
   email {$CADDY_EMAIL}
+  # Behind a CDN or another proxy (MIN-654), set MINDDY_TRUSTED_PROXIES to its
+  # address ranges and MINDDY_CLIENT_IP_HEADER to the header that carries the
+  # visitor's address (CF-Connecting-IP for Cloudflare). Caddy reads that
+  # header only on a connection from those ranges. Unset, the default trusts a
+  # documentation address nobody connects from: every visitor is its own peer.
+  servers {
+    trusted_proxies static {$MINDDY_TRUSTED_PROXIES:192.0.2.255/32}
+    trusted_proxies_strict
+    client_ip_headers {$MINDDY_CLIENT_IP_HEADER:X-Forwarded-For}
+  }
 }
 
 {$MINDDY_SITE_ADDRESS} {
@@ -13,5 +23,10 @@
   request_body @database_import_plan {
     max_size 2MiB
   }
-  reverse_proxy minddy:3000
+  # The application counts its rate limits per address, from the last entry of
+  # X-Forwarded-For (lib/server/request-ip.ts). Replace the header with the
+  # visitor's address: neither a client nor the CDN in front picks the counter.
+  reverse_proxy minddy:3000 {
+    header_up X-Forwarded-For {client_ip}
+  }
 }
