@@ -13,6 +13,7 @@ import { BLOG_PATHS } from "@/lib/blog";
 import { getDeploymentEdition } from "@/lib/env";
 import { resolveChangelogVersionPath, type ChangelogVersionMatch } from "@/lib/changelog-routes";
 import { detectFromAcceptLanguage } from "@/lib/accept-language";
+import { sharedCacheOverrides } from "@/lib/shared-cache";
 import {
   PUBLIC_ROUTE_PATHS,
   localeForPublicPath,
@@ -377,6 +378,15 @@ export async function proxy(request: NextRequest) {
   if (nonce) REQUEST_NONCES.set(request, nonce);
   try {
     const response = await routeRequest(request);
+    // Behind a CDN the proxy runs after the cache: keep per-visitor answers
+    // out of it (lib/shared-cache.ts).
+    const cache = sharedCacheOverrides({
+      pathname: request.nextUrl.pathname,
+      searchParams: request.nextUrl.searchParams,
+      headers: request.headers,
+      prefersMarkdown: prefersDocumentationMarkdown(request.headers.get("accept")),
+    }, response.status);
+    for (const [name, value] of Object.entries(cache ?? {})) response.headers.set(name, value);
     response.headers.set("x-minddy-desktop-chrome", "1");
     // Report-only: browsers report what this policy would block, block
     // nothing, and the static enforced policy of next.config.mjs still applies.

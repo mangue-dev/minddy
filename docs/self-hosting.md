@@ -245,6 +245,12 @@ total installed capacity.
 | Dedicated server with Supabase on the same host | 8 GB RAM, 4 CPU cores, 60 GB SSD | 16 GB or more RAM, 6 CPU cores, 100 GB or more SSD |
 
 The same-host figures follow the [official Supabase Docker capacity guidance](https://supabase.com/docs/guides/self-hosting/docker).
+The reference Compose profiles set memory ceilings, not reservations: 4 GB for
+the application, at most 1 GB for each other service, and none for
+PostgreSQL, which also gets `oom_score_adj: -500` and a 1 GB `/dev/shm`. A
+leaking service is stopped alone instead of the kernel picking the database.
+The application's 4 GB keeps the Node.js heap it picks on a bare host; a lower
+ceiling shrinks it.
 The local estimate is lower because the supported minimal profile omits Studio,
 analytics, Edge Functions, image transformation, the pooler, and other unused
 containers. Database, attachments, and backup storage grow over time; keep

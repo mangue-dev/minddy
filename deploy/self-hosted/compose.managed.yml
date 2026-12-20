@@ -4,6 +4,11 @@ services:
   minddy:
     image: ${MINDDY_IMAGE:?Set MINDDY_IMAGE from the matching compatibility row.}
     restart: unless-stopped
+    # Memory ceilings, not reservations (MIN-654): several times the peak
+    # measured on minddy Cloud's server, so a service that leaks is stopped
+    # alone instead of the kernel picking PostgreSQL. 4g leaves Node.js the
+    # heap it picks on a bare host (2240 MB); a smaller ceiling shrinks it.
+    mem_limit: 4g
     # Rendered from the deployment file without the database URL the ops
     # service migrates with (MIN-1144).
     env_file:
@@ -34,6 +39,7 @@ services:
   caddy:
     image: ${CADDY_IMAGE:?Set CADDY_IMAGE from the matching compatibility row.}
     restart: unless-stopped
+    mem_limit: 512m
     depends_on:
       minddy:
         condition: service_healthy
@@ -44,6 +50,9 @@ services:
       MINDDY_HOST: ${MINDDY_HOST:?Set MINDDY_HOST to the public hostname.}
       MINDDY_SITE_ADDRESS: ${MINDDY_SITE_ADDRESS:-${MINDDY_HOST}}
       CADDY_EMAIL: ${CADDY_EMAIL:?Set CADDY_EMAIL for certificate notices.}
+      # Behind a CDN (MIN-654): see the Caddyfile's global options.
+      MINDDY_TRUSTED_PROXIES: ${MINDDY_TRUSTED_PROXIES:-192.0.2.255/32}
+      MINDDY_CLIENT_IP_HEADER: ${MINDDY_CLIENT_IP_HEADER:-X-Forwarded-For}
     volumes:
       - ${MINDDY_DEPLOY_DIR:?Set MINDDY_DEPLOY_DIR to this release directory.}/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -60,6 +69,7 @@ services:
   scheduler:
     image: ${SCHEDULER_IMAGE:?Set SCHEDULER_IMAGE from the matching compatibility row.}
     restart: unless-stopped
+    mem_limit: 256m
     depends_on:
       minddy:
         condition: service_healthy

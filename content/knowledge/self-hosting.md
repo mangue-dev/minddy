@@ -5,7 +5,7 @@ summary: Choose a supported topology, install minddy, configure its services, an
 category: deployment
 audience: both
 tags: [self-hosting, self host, deployment, docker, supabase, installation, local, server, numo]
-lastReviewed: 2026-12-12
+lastReviewed: 2026-12-20
 ---
 
 minddy is open source under the GNU AGPL v3.0 only. The only supported distribution is the public `mangue-dev/minddy` repository and its immutable tagged release assets. Do not use a moving branch, an unofficial deployment repository, or a third-party image. The exact release row in `deploy/self-hosted/compatibility.json` is the source of truth for the supported image tag, Supabase Compose revision, host architectures, and Docker minimums; the immutable image digest comes from the matching GitHub Release manifest.
@@ -162,7 +162,7 @@ pnpm self-host:install -- --non-interactive --mode managed \
 
 The two initial optional choices are `application-email` and `web-push`. GitHub and GitLab integrations connect by default through the managed forge relay described above and target `github.com` and `gitlab.com`, not GitHub Enterprise Server or self-managed GitLab. Stripe, PostHog/Vercel analytics, Minddy-managed AI, and APNs/WNS release credentials are intentionally not initial self-host choices.
 
-For a public server, configure DNS, ports 80/443, Caddy or another reverse proxy, and matching Auth Site URL and redirect URLs. For a trusted private IPv4 installation, use private HTTP, restrict access to the LAN, and never forward ports 80, 443, 8000, database ports, or container ports on the router. The complete profile exposes only the proxy publicly and binds PostgreSQL to loopback. Do not expose Studio, PostgreSQL, Supavisor, or internal services.
+For a public server, configure DNS, ports 80/443, Caddy or another reverse proxy, and matching Auth Site URL and redirect URLs. For a trusted private IPv4 installation, use private HTTP, restrict access to the LAN, and never forward ports 80, 443, 8000, database ports, or container ports on the router. The complete profile exposes only the proxy publicly and binds PostgreSQL to loopback. Do not expose Studio, PostgreSQL, Supavisor, or internal services. Behind a CDN or another proxy, `MINDDY_TRUSTED_PROXIES` lists its address ranges and `MINDDY_CLIENT_IP_HEADER` names the header that carries the visitor's address (`CF-Connecting-IP` for Cloudflare); Caddy then passes that address to the application and Supabase and ignores the header on other connections.
 
 After installation, run the read-only diagnostic and resolve every failure:
 

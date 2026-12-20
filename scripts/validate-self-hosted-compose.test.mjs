@@ -76,7 +76,7 @@ test("every full-profile route to Supabase targets the gateway service the overl
   assert.match(profile, new RegExp(`SUPABASE_INTERNAL_URL: http://${gateway}:8000\\n`));
   assert.equal([...profile.matchAll(/^      ([a-z-]+):\n        condition: service_healthy$/gm)]
     .filter((match) => match[1] === gateway).length, 2);
-  assert.match(caddy, new RegExp(`reverse_proxy ${gateway}:8000\\n`));
+  assert.match(caddy, new RegExp(`reverse_proxy ${gateway}:8000 \\{\\n`));
   assert.match(proxy, new RegExp(`host: "${gateway}", port: 8000`));
 });
 
@@ -85,7 +85,7 @@ test("the full profile turns off the Storage S3 protocol and refuses its public 
   const caddy = readFileSync(resolve(root, "deploy/self-hosted/Caddyfile.full"), "utf8");
   assert.match(profile, /^  storage:\n    environment:\n      S3_PROTOCOL_ENABLED: "false"$/m);
   // The refusal must precede the Supabase gateway proxy in the same site block.
-  assert.match(caddy, /\{\$SUPABASE_SITE_ADDRESS\}[\s\S]*?respond \/storage\/v1\/s3\* 404\n\s+reverse_proxy api-gw:8000/);
+  assert.match(caddy, /\{\$SUPABASE_SITE_ADDRESS\}[\s\S]*?respond \/storage\/v1\/s3\* 404\n(?:\s+#.*\n)*\s+reverse_proxy api-gw:8000/);
 });
 
 test("the full profile keeps the Storage key set empty while the pinned Storage predates the signed-URL fix", () => {
