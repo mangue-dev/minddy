@@ -49,9 +49,9 @@ export function sharedCacheOverrides(
     LANGUAGE_NEGOTIATED_PATHS.has(pathname) ||
     // The `.md` URLs are Markdown for everyone; elsewhere Markdown is negotiated.
     (request.prefersMarkdown && !pathname.endsWith(".md")) ||
-    // React Server Component requests share the page's URL. Next answers one
-    // without its `_rsc` key with a redirect, and a cached payload or redirect
-    // would replace the page for every visitor.
+    // React Server Component requests share the page's URL: a cached payload
+    // would replace the page for every visitor. Next redirects one without a
+    // valid `_rsc` key before the proxy runs; next.config.mjs covers that one.
     request.headers.has("rsc") ||
     request.searchParams.has("_rsc");
   return varies ? { "CDN-Cache-Control": "no-store" } : null;

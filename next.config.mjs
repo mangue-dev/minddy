@@ -711,6 +711,18 @@ const nextConfig = {
       })),
     );
 
+    // React Server Component requests share their page's URL (MIN-654). Next
+    // answers one without a valid `_rsc` key with a redirect, before the proxy
+    // runs, and that redirect inherits the page's cacheable headers above. A
+    // CDN that ignores `Vary` (Cloudflare) would then redirect every visitor;
+    // lib/shared-cache.ts covers the requests the proxy sees. Vercel ranks its
+    // own header first and varies on `rsc` itself.
+    headers.push({
+      source: "/:path*",
+      has: [{ type: "header", key: "rsc" }],
+      headers: [{ key: "CDN-Cache-Control", value: "no-store" }],
+    });
+
     // Preview and branch deploys: a complete, duplicate site that responded
     // so far `Allow: /` to `preview.minddy.app/robots.txt` (MIN-88). THE
     // robots.txt only protects DISCOVERY: a URL already known to a
