@@ -34,6 +34,18 @@ ENV MINDDY_GIT_COMMIT_SHA=$MINDDY_GIT_COMMIT_SHA
 
 RUN pnpm run build
 
+# Three things in the standalone output the image does not need (MIN-1222):
+# the build trace files (*.nft.json, about 70 MB), which only list what the
+# build copied there; sharp's musl builds (about 18 MB), which Next.js traces
+# beside the glibc ones this Debian image loads; and the traced copy of public/
+# (about 64 MB, traced because server code checks files there), which the
+# runtime stage copies whole on its own, so the image held it in two layers.
+# The sharp check of the runtime stage fails the build if the glibc build ever
+# goes missing.
+RUN find .next/standalone -name '*.nft.json' -delete \
+    && find .next/standalone/node_modules -depth -name '*linuxmusl*' -exec rm -rf {} + \
+    && rm -rf .next/standalone/public
+
 # The newest migration this image was built with (MIN-1160): the desktop app
 # reads it before migrating and refuses an image older than its own kit.
 RUN ls supabase/migrations | grep '\.sql$' | sort | tail -n 1 | sed 's/\.sql$//' > /app/.minddy-schema \
@@ -75,7 +87,9 @@ RUN node -e "require('sharp')({ create: { width: 1, height: 1, channels: 4, back
 
 EXPOSE 3000
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+# Same rhythm as the Compose profile and the desktop app (MIN-1222): once a
+# minute at rest, every 2 seconds while the server starts.
+HEALTHCHECK --interval=60s --timeout=5s --start-period=120s --start-interval=2s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:3000/api/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
 
 # Cookies are scoped to a host, not a port: an instance served on localhost

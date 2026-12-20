@@ -22,9 +22,38 @@ test("the release profile inventory includes both Compose paths and their runtim
     "deploy/self-hosted/Caddyfile.full",
     "deploy/self-hosted/scheduler.mjs",
     "deploy/self-hosted/database-proxy.mjs",
-    "deploy/self-hosted/functions-bundle.json",
     "deploy/self-hosted/.env.example",
   ]);
+});
+
+test("the full profile starts only the upstream services minddy calls (MIN-1222)", () => {
+  const profile = readFileSync(resolve(root, "deploy/self-hosted/compose.full.yml"), "utf8");
+  const service = (name) => new RegExp(`^  ${name}:\\n([\\s\\S]*?)(?=\\n  [a-z-]+:\\n|\\n\\S|(?![\\s\\S]))`, "m").exec(profile)?.[1] ?? "";
+  for (const name of ["studio", "meta"]) assert.match(service(name), /profiles: \["studio"\]/, name);
+  for (const name of ["supavisor", "imgproxy", "functions"]) assert.match(service(name), /profiles: \["supabase-unused"\]/, name);
+  for (const name of ["db", "auth", "rest", "realtime", "storage", "api-gw", "minddy", "caddy", "scheduler", "database-access"]) {
+    assert.doesNotMatch(service(name), /profiles:/, name);
+  }
+  // A started service cannot depend on one its profile leaves off.
+  assert.match(service("api-gw"), /depends_on: !reset \{\}/);
+  const storage = service("storage");
+  assert.match(storage, /ENABLE_IMAGE_TRANSFORMATION: "false"/);
+  assert.match(storage, /depends_on: !override\n\s+db:\n\s+condition: service_healthy\n\s+rest:\n\s+condition: service_started\n/);
+  assert.doesNotMatch(storage, /imgproxy/);
+});
+
+test("the full profile runs its health checks once a minute and keeps Realtime's upstream flag (MIN-1222)", () => {
+  const profile = readFileSync(resolve(root, "deploy/self-hosted/compose.full.yml"), "utf8");
+  const service = (name) => new RegExp(`^  ${name}:\\n([\\s\\S]*?)(?=\\n  [a-z-]+:\\n|\\n\\S|(?![\\s\\S]))`, "m").exec(profile)?.[1] ?? "";
+  assert.match(profile, /^x-healthcheck-at-rest: &healthcheck-at-rest\n {2}interval: 60s\n {2}start_period: 120s\n {2}start_interval: 2s\n/m);
+  for (const name of ["db", "auth", "rest", "realtime", "storage", "api-gw"]) {
+    assert.match(service(name), /(^|\n) {4}healthcheck: \*healthcheck-at-rest\n/, name);
+  }
+  for (const name of ["database-access", "minddy", "caddy", "scheduler"]) {
+    assert.match(service(name), /(^|\n) {4}healthcheck:\n {6}<<: \*healthcheck-at-rest\n/, name);
+  }
+  // Replacing ERL_AFLAGS drops the upstream value: TCP distribution must stay.
+  assert.match(service("realtime"), /ERL_AFLAGS: "-proto_dist inet_tcp /);
 });
 
 test("the full profile keeps application and Supabase traffic on internal networks", () => {

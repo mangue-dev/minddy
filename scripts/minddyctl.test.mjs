@@ -48,8 +48,7 @@ case "$*" in
   "compose version --short") echo 2.30.0 ;;
   "info --format"*) echo "${dir}" ;;
   *" install --image "*) cp "${join(dir, "settings")}" "${join(config, "minddyctl.conf")}" ;;
-  *" functions-stage "*) echo "image=supabase/edge-runtime:v1.77.9" ;;
-  *"config --services"*) printf 'db\\nauth\\nstorage\\nimgproxy\\nminddy\\ncaddy\\nscheduler\\n' ;;
+  *"config --services"*) printf 'db\\nauth\\nstorage\\nminddy\\ncaddy\\nscheduler\\n' ;;
   *"ps --all --format json"*) printf '%s\\n' '{"Service":"minddy","State":"running","Health":"healthy"}' '{"Service":"db","State":"exited","Health":""}' ;;
   *" ops doctor "*"--json"*) printf '{\\n  "findings": [{ "name": "Container health", "state": "pass", "detail": "all running" }]\\n}\\n' ;;
   *" backup-open "*) echo "✓ archive opened"; echo "scope=complete"; echo "mode=${mode}" ;;
@@ -122,7 +121,7 @@ test("settings with shell characters are refused, never evaluated", (t) => {
   assert.match(result.stderr, /MINDDY_ENV_FILE .* unexpected characters/);
 });
 
-test("up renders the application file, compiles the functions offline, then starts the stack", (t) => {
+test("up renders the application file, starts the stack, then retires the on-demand services", (t) => {
   const { run, calls, release, supabase } = sandbox(t);
   const result = run("up");
   assert.equal(result.status, 0, result.stderr);
@@ -134,14 +133,36 @@ test("up renders the application file, compiles the functions offline, then star
   const steps = calls().map((line) => line.split(" :: ")[1]);
   const index = (pattern) => steps.findIndex((step) => pattern.test(step));
   assert.ok(index(/run --rm --no-deps -T ops render-env|run --rm --no-deps ops render-env/) >= 0);
-  assert.ok(index(/ops functions-stage /) > index(/render-env/));
-  const compile = steps[index(/^run --rm --pull never --network none/)];
-  assert.match(compile, /--read-only --cap-drop ALL/);
-  assert.match(compile, /supabase\/edge-runtime:v1\.77\.9 bundle/);
-  assert.ok(index(/ops functions-finish /) > index(/^run --rm --pull never/));
-  assert.ok(index(/up -d --force-recreate .* functions$/) > index(/functions-finish/));
-  assert.ok(index(/up -d --remove-orphans/) > index(/--force-recreate/));
+  assert.ok(index(/up -d --remove-orphans/) > index(/render-env/));
+  // MIN-1222: no Edge Functions bundle any more, and the containers an older
+  // release or an open Studio left behind go once the stack is up.
+  assert.ok(!steps.some((step) => /functions-stage|edge-runtime|bundle --entrypoint/.test(step)));
+  assert.ok(index(/--profile studio --profile supabase-unused rm --stop --force studio meta supavisor imgproxy functions$/) > index(/up -d --remove-orphans/));
   assert.ok(steps.every((step) => !step.includes("docker.sock")));
+});
+
+test("studio starts and stops Studio and postgres-meta on request, on the complete profile only", (t) => {
+  const { run, calls } = sandbox(t);
+  const started = run("studio");
+  assert.equal(started.status, 0, started.stderr);
+  assert.match(started.stdout, /ssh -L 8001:127\.0\.0\.1:8001 <server>/);
+  const stopped = run("studio", "stop");
+  assert.equal(stopped.status, 0, stopped.stderr);
+  const steps = calls().map((line) => line.split(" :: ")[1]);
+  assert.ok(steps.some((step) => step.endsWith("compose.full.yml --profile studio up -d --no-deps --wait --wait-timeout 180 studio meta")));
+  assert.ok(steps.some((step) => step.endsWith("compose.full.yml --profile studio rm --stop --force studio meta")));
+  assert.notEqual(run("studio", "open").status, 0);
+
+  const managed = sandbox(t, { mode: "managed" }).run("studio");
+  assert.notEqual(managed.status, 0);
+  assert.match(managed.stderr, /Studio belongs to the complete profile/);
+});
+
+test("down also stops the on-demand services, so no container keeps the networks", (t) => {
+  const { run, calls } = sandbox(t);
+  const result = run("down");
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(calls().some((line) => line.endsWith("compose.full.yml --profile studio --profile supabase-unused down")));
 });
 
 test("install asks its questions in the ops image without network or socket, then bootstraps", (t) => {
@@ -277,13 +298,14 @@ test("restore opens the archive, moves the current data aside and rebuilds the i
   const order = [
     / backup-open \/srv\/minddy-archive\/minddy-20261212T033000Z-v0\.51\.0\.minddy-backup --into .* --same-owner$/,
     / restore-config /,
-    /compose\.full\.yml down$/,
+    /compose\.full\.yml --profile studio --profile supabase-unused down$/,
     /render-env/,
-    /up -d --wait --wait-timeout 300 db auth storage imgproxy$/,
+    /up -d --wait --wait-timeout 300 db auth storage$/,
     /ops restore-database /,
     /ops bootstrap$/,
-    /stop storage imgproxy$/,
+    /stop storage$/,
     /up -d --remove-orphans --wait/,
+    / rm --stop --force studio meta supavisor imgproxy functions$/,
   ];
   let position = -1;
   for (const pattern of order) {

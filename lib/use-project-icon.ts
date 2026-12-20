@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { clientGcTime } from "./query-gc-time";
 
 const ICON_CACHE_TIME_MS = 5 * 60_000;
 
@@ -28,7 +29,7 @@ export function useProjectIcon(url: string) {
       });
     },
     staleTime: ICON_CACHE_TIME_MS,
-    gcTime: ICON_CACHE_TIME_MS,
+    gcTime: clientGcTime(ICON_CACHE_TIME_MS),
     refetchOnWindowFocus: false,
     retry: false,
   });

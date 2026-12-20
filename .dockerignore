@@ -26,6 +26,9 @@ supabase/*
 .deepsec
 tools
 coverage
+# Run output (Playwright results, captures): Next.js traces the project folder
+# broadly, so a local build copied it into the server image.
+output
 *.log
 .env
 .env.*

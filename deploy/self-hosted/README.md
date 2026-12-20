@@ -78,7 +78,16 @@ docker compose --env-file "$MINDDY_ENV_FILE" \
 ```
 
 The full profile removes every upstream public host port, including the API
-gateway and Supavisor. Caddy is the only public service. PostgreSQL binds only to the host
+gateway's. Caddy is the only public service.
+
+The full profile starts the upstream services minddy calls: PostgreSQL, Auth,
+PostgREST, Realtime, Storage and the API gateway. minddy has no Edge Function,
+never asks Storage to transform an image and connects to PostgreSQL directly,
+so Compose profiles keep Edge Functions, imgproxy and Supavisor off
+(`supabase-unused`). Studio and postgres-meta, the operator's tools, start on
+request with `minddyctl studio` (profile `studio`). The upstream file stays
+unchanged; `minddyctl up` removes the containers of these services left by an
+earlier release. PostgreSQL binds only to the host
 loopback on `MINDDY_POSTGRES_BIND_PORT` for bootstrap and maintenance. Upstream
 PostgreSQL and Storage paths remain persistent exactly as defined by the
 official distribution; Caddy
@@ -105,8 +114,8 @@ to the internet.
 For public HTTPS, the complete profile also requires `SUPABASE_HOST`; Caddy
 terminates TLS for it and sends API traffic to the upstream `api-gw` service. For a
 private full stack, the installer derives the Supabase API address from the
-server IP and uses port 8000. PostgreSQL, Supavisor, and all other internal
-service ports are never published by the reference profile.
+server IP and uses port 8000. PostgreSQL and all other internal service ports
+are never published by the reference profile.
 
 ## Scheduled jobs and checks
 

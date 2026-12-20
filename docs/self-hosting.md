@@ -245,16 +245,21 @@ total installed capacity.
 | Dedicated server with Supabase on the same host | 8 GB RAM, 4 CPU cores, 60 GB SSD | 16 GB or more RAM, 6 CPU cores, 100 GB or more SSD |
 
 The same-host figures follow the [official Supabase Docker capacity guidance](https://supabase.com/docs/guides/self-hosting/docker).
-The reference Compose profiles set memory ceilings, not reservations: 4 GB for
+The reference Compose profiles set memory ceilings, not reservations: 2 GB for
 the application, at most 1 GB for each other service, and none for
 PostgreSQL, which also gets `oom_score_adj: -500` and a 1 GB `/dev/shm`. A
 leaking service is stopped alone instead of the kernel picking the database.
-The application's 4 GB keeps the Node.js heap it picks on a bare host; a lower
-ceiling shrinks it.
-The local estimate is lower because the supported minimal profile omits Studio,
-analytics, Edge Functions, image transformation, the pooler, and other unused
-containers. Database, attachments, and backup storage grow over time; keep
-restorable backups on separate storage.
+Under its 2 GB, Node.js sizes its heap at about 1.1 GB; crawling every public
+page five times in a row levelled off at 750 MB.
+The complete profile starts ten containers: PostgreSQL, Auth, PostgREST,
+Realtime, Storage, the API gateway, the loopback database proxy, minddy, Caddy
+and the scheduler. Like the local minimal stack, it leaves off Edge Functions,
+image transformation (imgproxy) and the pooler (Supavisor), which minddy never
+calls, and starts Studio and postgres-meta only through `minddyctl studio`
+(MIN-1222). Measured at rest on minddy Cloud's preview server, the same stack
+with the pooler, imgproxy and postgres-meta still running used about 1 GB.
+Database, attachments, and backup storage grow over time; keep restorable
+backups on separate storage.
 
 ### Storage quota
 
@@ -530,7 +535,8 @@ installation wizard and the manual show.
 | --- | --- |
 | `install` | Asks the questions in a networkless ops container, writes `/etc/minddy/minddy.env` (`0600`), `minddy.env.app` and `minddyctl.conf`, pulls the images, starts the stack and runs the bootstrap |
 | `adopt` | Takes over an instance installed from a clone, without changing it (`install.sh --adopt` places the release first) |
-| `up`, `down`, `status`, `logs` | Compose operations on the installed profile; `up` rewrites `minddy.env.app` and recompiles the Edge Functions bundle |
+| `up`, `down`, `status`, `logs` | Compose operations on the installed profile; `up` rewrites `minddy.env.app` and removes the containers of the on-demand services (complete profile) |
+| `studio`, `studio stop` | Starts or stops Supabase Studio and postgres-meta on the loopback maintenance port (complete profile) |
 | `migrate` | Applies pending migrations from the ops container |
 | `doctor` | Runs the doctor with the Compose state and Docker data-root facts the container cannot see |
 | `update` | Moves to the next published release: verified download, backup, new image pins, migrations, start and check, with an automatic return to the previous release on failure (`--check` only reports the next release) |
@@ -539,10 +545,7 @@ installation wizard and the manual show.
 
 The ops service never receives the Docker socket. `minddyctl` runs Compose on
 the host and starts the ops container on the `maintenance` network (full
-profile) or `app_egress` (managed profile). The Edge Functions compilation is
-split: the ops container stages the sources, the host runs the pinned
-`edge-runtime bundle` with no network, read-only and without capabilities, and
-the ops container checks and installs the result.
+profile) or `app_egress` (managed profile).
 
 Migrations run through `scripts/self-hosting-migrate.mjs` (`pnpm
 self-host:migrate`), which reads and writes

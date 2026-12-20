@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+// The release it checks is a browser behavior: a server render keeps no timer.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { PAGE_CONTENT_SEARCH_GC_MS, pageContentSearchQuery } from "./page-content-search-query";

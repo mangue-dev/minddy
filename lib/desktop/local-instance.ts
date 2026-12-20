@@ -285,10 +285,14 @@ export function appRunArguments(options: {
     envFile,
     "--health-cmd",
     `node -e "fetch('http://127.0.0.1:${CONTAINER_APP_PORT}/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"`,
+    // Once a minute at rest, every 2 seconds while it starts (MIN-1222): each
+    // check starts a Node.js process in the container.
     "--health-interval",
-    "30s",
+    "60s",
     "--health-start-period",
-    "20s",
+    "120s",
+    "--health-start-interval",
+    "2s",
     "--cap-drop",
     "ALL",
     "--security-opt",

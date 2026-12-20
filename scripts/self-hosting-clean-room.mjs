@@ -21,8 +21,6 @@ export const REQUIRED_RELEASE_PATHS = [
   "scripts/bootstrap-supabase.mjs",
   "scripts/self-hosting-install.mjs",
   "scripts/self-hosting-encryption.mjs",
-  "scripts/prepare-self-hosted-functions.mjs",
-  "deploy/self-hosted/functions-bundle.json",
   "deploy/self-hosted/database-proxy.mjs",
   "scripts/self-hosting-doctor.mjs",
   "scripts/self-hosting-maintenance.mjs",
