@@ -4,6 +4,7 @@ import {
   hasForeignOrigin,
   isMutatingMethod,
   isSameOriginRequest,
+  requestOrigin,
 } from "./same-origin";
 
 /**
@@ -97,5 +98,26 @@ describe("isMutatingMethod", () => {
       false,
       false,
     ]);
+  });
+});
+
+describe("requestOrigin", () => {
+  // What Next.js gives a route handler behind Caddy: the listening address.
+  const relayed = new URL("https://0.0.0.0:3000/runner/install.sh");
+
+  it("names the public host behind a self-hosted relay", () => {
+    const headers = new Headers({ host: "preview.minddy.app", "x-forwarded-proto": "https" });
+    expect(requestOrigin({ headers, nextUrl: relayed })).toBe("https://preview.minddy.app");
+  });
+
+  it("keeps the relay's protocol and the host's port", () => {
+    const headers = new Headers({ host: "minddy.test:8080", "x-forwarded-proto": "http" });
+    expect(requestOrigin({ headers, nextUrl: relayed })).toBe("http://minddy.test:8080");
+  });
+
+  it("falls back to the request URL without a usable Host", () => {
+    expect(requestOrigin({ headers: new Headers(), nextUrl: relayed })).toBe("https://0.0.0.0:3000");
+    const odd = new Headers({ host: "user@evil.example" });
+    expect(requestOrigin({ headers: odd, nextUrl: relayed })).toBe("https://0.0.0.0:3000");
   });
 });

@@ -17,6 +17,7 @@ import {
 } from "@/lib/server/page-guest";
 import { resolveShareGuest, shareGuestCookieName } from "@/lib/server/share-guests";
 import { shareUnlockedBy } from "@/lib/server/share-unlock";
+import { requestOrigin } from "@/lib/server/same-origin";
 import { findShareByToken } from "@/lib/server/view-shares";
 import { SHARE_HEADER, SHARE_LOCKED_CODE } from "@/lib/share-access";
 
@@ -106,7 +107,7 @@ function refererShareToken(request: NextRequest): string | null {
   if (!referer) return null;
   try {
     const url = new URL(referer);
-    if (url.origin !== request.nextUrl.origin) return null;
+    if (url.origin !== requestOrigin(request)) return null;
     const match = /^\/p\/([A-Za-z0-9_-]{16,128})(?:\/|$)/.exec(url.pathname);
     return match ? match[1] : null;
   } catch {

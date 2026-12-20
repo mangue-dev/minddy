@@ -11,6 +11,7 @@ import {
 import { consumeSsoToken } from "@/lib/server/feedback/sso-replay";
 import { checkSessionRateLimit } from "@/lib/server/session-rate-limit";
 import { getClientIp } from "@/lib/server/request-ip";
+import { requestOrigin } from "@/lib/server/same-origin";
 
 type RouteContext = { params: Promise<{ token: string }> };
 
@@ -27,7 +28,7 @@ type RouteContext = { params: Promise<{ token: string }> };
  */
 export async function GET(request: NextRequest, { params }: RouteContext) {
   const { token } = await params;
-  const boardUrl = new URL(`/f/${token}`, request.url);
+  const boardUrl = new URL(`/f/${token}`, requestOrigin(request));
   const failureUrl = new URL(boardUrl);
   failureUrl.searchParams.set("ssoError", "1");
 

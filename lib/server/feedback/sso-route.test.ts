@@ -91,6 +91,15 @@ describe("GET /f/<token>/sso", () => {
     expect(sessions).toHaveLength(1);
   });
 
+  it("sends the visitor to the public host behind a self-hosted relay", async () => {
+    // Behind Caddy, a route handler's URL names the listening address (MIN-654).
+    const jwt = encodeURIComponent(signFeedbackSsoJwt({ sub: "user-1" }, SECRET));
+    const response = await GET(new NextRequest(`https://0.0.0.0:3000/f/${BOARD_TOKEN}/sso?jwt=${jwt}`, {
+      headers: { host: "feedback.example.com", "x-forwarded-proto": "https" },
+    }), { params: Promise.resolve({ token: BOARD_TOKEN }) }) as unknown as Response;
+    expect(response.headers.get("location")).toBe(`https://feedback.example.com/f/${BOARD_TOKEN}`);
+  });
+
   it("refuses the SAME token a second time", async () => {
     const jwt = signFeedbackSsoJwt({ sub: "user-1" }, SECRET);
     expect(landedOnBoard(await call(jwt))).toBe(true);
