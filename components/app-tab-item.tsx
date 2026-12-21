@@ -4,7 +4,7 @@ import { Cancel01Icon, Edit04Icon, PinIcon, PinOffIcon } from "@hugeicons/core-f
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { APP_TAB_SHAPE, appTabTone } from "@/lib/app-tab-style";
+import { APP_TOP_BAR_TAB_SHAPE, appTopBarTabTone } from "@/lib/app-tab-style";
 import { MIN_HIT_AREA } from "@/components/ui/touch-target";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { IssueContextMenu } from "@/components/issue-context-menu";
@@ -39,9 +39,9 @@ export function AppTabItem({ tab, label, icon, active, focusable, busy, last, co
   }, [label, tab.pinned]);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   return <div role="presentation" data-active={active || undefined} className={cn(
-    "app-tab group relative", APP_TAB_SHAPE,
-    tab.pinned ? (compositeIcon ? "w-[52px]" : "w-[34px]") : "w-[200px]",
-    appTabTone(active),
+    "app-tab group relative", APP_TOP_BAR_TAB_SHAPE,
+    tab.pinned ? (compositeIcon ? "w-[52px]" : "w-10") : "w-[200px]",
+    appTopBarTabTone(active),
   )}
     style={width != null ? { width } : undefined}
     // Anchor the menu to the tab itself (left edge, bottom): a cursor-positioned
@@ -70,17 +70,15 @@ export function AppTabItem({ tab, label, icon, active, focusable, busy, last, co
           className={cn("flex h-full min-w-0 flex-1 items-center gap-2 rounded-md outline-none", tab.pinned ? "justify-center" : "pl-2.5 pr-7")}>
           {/* The badge sits ON the icon's top-right corner (half over the
               icon glyphs), so it works on the square pinned tabs too. Its
-              backing is exactly the tab's own background, muted so only the
-              number/dot reads. */}
+              backing is the surface behind it, the pane's on the active tab
+              and the chrome's on the others, so only the number/dot reads. */}
           <span className="relative flex shrink-0 items-center">
             {icon}
             {badge != null && (
               <span
                 className={cn(
                   "pointer-events-none absolute -top-1.5 right-0 flex translate-x-1/2 items-center justify-center rounded-full",
-                  active
-                    ? "bg-[var(--app-tab-active-background)]"
-                    : "bg-[var(--app-tab-background)]",
+                  active ? "bg-background" : "bg-sidebar",
                 )}
               >
                 {badge}

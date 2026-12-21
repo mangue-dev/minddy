@@ -132,9 +132,10 @@ it("stretches the tabs left on the rail up to the more-tabs menu when the tail o
     expect(shown).toHaveLength(3);
     expect(container.querySelector('[aria-label="moreTabs"]')).not.toBeNull();
     expect(container.querySelector('[aria-label="newTab"]')).not.toBeNull();
-    // (532 - 8 padding - 48 for the new-tab button and margin - 32 for the
-    // menu button - 2 gaps) / 3.
-    for (const tab of shown) expect(tab.dataset.width).toBe("145");
+    // (520 after the strip's side padding - 8 padding - 52 for the new-tab
+    // button, its offset and margin - 32 for the menu button - 2 gaps) / 3,
+    // rounded down.
+    for (const tab of shown) expect(tab.dataset.width).toBe("140");
   } finally {
     width.mockRestore();
     mocks.tabsValue = original;

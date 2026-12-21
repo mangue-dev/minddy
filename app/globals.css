@@ -775,6 +775,11 @@ button[data-variant="ghost"]:is(:active, [data-pressed]):not(:disabled) {
   --control-hover: oklch(0.298 0.006 264);
 }
 
+/* Shown only along the docked secondary sidebar on desktop (below). */
+.pane-divider-fade {
+  display: none;
+}
+
 /* ── Floating content pane (Linear-style shell, test) ────────────────────────
    The chrome — tab strip, sidebar, and the bands they leave at the bottom and
    on the right — fills the window with --sidebar and carries no borders: the
@@ -820,7 +825,14 @@ button[data-variant="ghost"]:is(:active, [data-pressed]):not(:disabled) {
        below itself (components/assistant-fab.tsx), and a band without it left
        Numo, the drafts and the notebook above the band, over the pane. */
     margin-bottom: calc(36px + env(safe-area-inset-bottom));
-    border-radius: var(--app-pane-radius);
+    /* The top corners give way to the active tab when it stands at the
+       pane's side; components/app-tab-active-shape.tsx sets them, frame by
+       frame while the tab moves. */
+    border-radius:
+      var(--app-pane-top-left-radius, var(--app-pane-radius))
+      var(--app-pane-top-right-radius, var(--app-pane-radius))
+      var(--app-pane-radius)
+      var(--app-pane-radius);
     /* Real 1px border on the card itself: children are clipped to the padding
        box, so the line can't be repainted or anti-aliased away by the
        scrolling content. box-shadow/outline variants sat under the pane's
@@ -851,13 +863,28 @@ button[data-variant="ghost"]:is(:active, [data-pressed]):not(:disabled) {
     border-right-color: var(--border);
   }
 
+  /* The top of that cut, under the active tab of the top bar, fades into the
+     pane's surface rather than ending dead against the tab's
+     (`--app-tab-divider-fade`, components/app-tab-active-shape.tsx). The
+     recalled panel's border is an edge of its own and stays whole. */
+  .sidebar-nav-panel[data-floating="false"] > .pane-divider-fade {
+    display: block;
+    position: absolute;
+    top: 0;
+    right: -1px;
+    width: 1px;
+    height: 24px;
+    background: linear-gradient(var(--background), transparent);
+    opacity: var(--app-tab-divider-fade, 0);
+    pointer-events: none;
+  }
+
   /* The rail's selected button wears the selected tab's own color, in every
-     theme and with or without the window material: the sidebar accent it
-     would otherwise take is a faint step from the gray chrome, while the
-     tab's color is set apart from it on purpose. The chrome shows one
-     selection. */
+     theme and with or without the window material: the pane's surface,
+     which the active tab of the top bar opens into (MIN-1226). The chrome
+     shows one selection. */
   [data-app-rail] .sidebar-row-active {
-    background-color: var(--app-tab-active-background);
+    background-color: var(--background);
   }
 
   /* Pane-mirroring modals (scratchpad notebook, project-creation wizard,
@@ -3775,11 +3802,11 @@ html[data-integrated-caption-controls] {
          dark outline that plain chrome never shows. */
       --app-tab-background: color-mix(in oklab, var(--foreground) 7%, transparent);
     }
-    /* Selected rows outside the pane take the selected tab's color, like
-       the rail's buttons (above); the secondary sidebar sits on the opaque
-       pane (MIN-1207) and keeps its plain colors. */
+    /* Selected rows outside the pane take the selected tab's color, the
+       pane's surface, like the rail's buttons (above); the secondary sidebar
+       sits on the opaque pane (MIN-1207) and keeps its plain colors. */
     & .app-workspace .sidebar-row-active:not(.app-pane-sidebar *) {
-      background-color: var(--app-tab-active-background);
+      background-color: var(--background);
     }
     /* One hover for every control of the transparent chrome (tabs, the new
        tab and window buttons, sidebar rows, Numo, the notebook): a share of
@@ -3799,10 +3826,6 @@ html[data-integrated-caption-controls] {
       }
       /* Pointer hovers only: a touch screen keeps no hover state. */
       @media (hover: hover) and (pointer: fine) {
-        & .app-tab:not([data-active]):hover {
-          background-color: var(--desktop-chrome-hover);
-          filter: none;
-        }
         & :is(.app-top-bar, [data-app-rail]) :is(button, a, [role="button"]):not(.app-tab *):not([data-sidebar-row] *):not(:is(button, a, [role="button"]) *):not(.sidebar-row-active):not([data-variant="default"]):not(:disabled):hover {
           background-color: var(--desktop-chrome-hover) !important;
         }
