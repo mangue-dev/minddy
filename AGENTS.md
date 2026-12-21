@@ -404,13 +404,15 @@ Preview (`main`, `preview.minddy.app`) and production (`production`,
 `www.minddy.app`) use two distinct databases; see
 [database environments](docs/database-environments.md).
 
-- Develop and verify against the preview database. The local `.env`, the
-  capture scripts and the test accounts point there, and pull request evidence
-  comes from it.
-- Apply a new migration to preview only: check that
-  `supabase/.temp/project-ref` is not the production ref, run
-  `supabase db push --dry-run`, confirm that only the new file is listed, then
-  `supabase db push`. State it in the pull request description.
+- Develop and verify against the preview database, which runs on the
+  preview server. The local `.env`, the capture scripts and the test accounts
+  point there, and pull request evidence comes from it.
+- Apply a new migration to preview only, through an SSH tunnel to the preview
+  server: set `MINDDY_DB_URL` from `MINDDY_PREVIEW_DB_URL` in the `.env`, run
+  `node scripts/self-hosting-migrate.mjs --dry-run`, confirm that only the new
+  file is listed, then run it without `--dry-run`. State it in the pull
+  request description. The deployment of `main` applies any migration still
+  pending there.
 - Never apply a migration, a reset or another write to the production database
   by hand. `Promote production` applies pending migrations at release time.
 - Keep each migration compatible with the previous release: add before use,
