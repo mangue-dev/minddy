@@ -83,7 +83,10 @@ date above:
      deploy key. The workflow receives the private half only after approval and
      GitHub removes it during post-job cleanup;
    - requires the reviewer to inspect the stable security-report reference,
-     residual risks, and pentest decision before approval.
+     residual risks, and pentest decision before approval;
+   - selects the production host with the `PRODUCTION_VPS` variable, unset while
+     production runs on Vercel. The secrets it then needs are listed in
+     [`docs/releases.md`](../docs/releases.md#promotion-to-the-production-server).
 4. Protect the `public-release` environment:
    - require approval from `mangue-dev`, allow self-review for the solo
      maintainer, and disallow administrator bypass;

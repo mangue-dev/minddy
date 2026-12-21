@@ -20,6 +20,18 @@ const BUILT_IN_SECRETS = new Set(["GITHUB_TOKEN"]);
 // Reserved for the dormant WNS implementation: desktop-release.yml documents
 // that both stay empty until it is activated.
 const OPTIONAL_VARIABLES = new Set(["WINDOWS_WNS_APP_ID", "WINDOWS_WNS_OBJECT_ID"]);
+// promote-production.yml reads these names only when the variable
+// PRODUCTION_VPS exists on cloud-production, that is once production has moved
+// to its own server (MIN-654).
+const PRODUCTION_VPS_SWITCH = "PRODUCTION_VPS";
+const PRODUCTION_VPS_NAMES = new Set([
+  PRODUCTION_VPS_SWITCH,
+  "PRODUCTION_VPS_SSH_KEY",
+  "PRODUCTION_VPS_KNOWN_HOSTS",
+  "PRODUCTION_VPS_TARGET",
+  "CLOUDFLARE_PURGE_TOKEN",
+  "CLOUDFLARE_ZONE_ID",
+]);
 
 export function workflowActionReferences(source) {
   const references = new Set();
@@ -86,9 +98,11 @@ export function findSettingsProblems({ workflows, actionsPolicy, configured }) {
     }
     for (const job of workflowJobs(source)) {
       const scopes = [configured.repository, configured.environments[job.environment]].filter(Boolean);
+      const serverDeployment = scopes.some((scope) => scope.variables.includes(PRODUCTION_VPS_SWITCH));
+      const unused = (name) => job.variables.includes(PRODUCTION_VPS_SWITCH) && !serverDeployment && PRODUCTION_VPS_NAMES.has(name);
       const missing = [
-        ...job.secrets.filter((name) => !scopes.some((scope) => scope.secrets.includes(name))).map((name) => `secret ${name}`),
-        ...job.variables.filter((name) => !scopes.some((scope) => scope.variables.includes(name))).map((name) => `variable ${name}`),
+        ...job.secrets.filter((name) => !unused(name) && !scopes.some((scope) => scope.secrets.includes(name))).map((name) => `secret ${name}`),
+        ...job.variables.filter((name) => !unused(name) && !scopes.some((scope) => scope.variables.includes(name))).map((name) => `variable ${name}`),
       ];
       if (missing.length === 0) continue;
       problems.push({

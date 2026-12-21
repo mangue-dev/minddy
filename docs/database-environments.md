@@ -63,6 +63,11 @@ the release.
    route to the direct database host). Vercel then builds the promoted SHA,
    whose preflight finds the new schema.
 
+   Once production runs on its own server, no migration leaves the GitHub
+   runner any more: the deployment command applies them on the server, after a
+   snapshot of the database and before the new application starts. See
+   [promotion to the production server](releases.md#promotion-to-the-production-server).
+
 Never run `supabase db push`, `supabase db reset` or a `--linked` write against
 production by hand, and never relink the local CLI to production to apply a
 migration.

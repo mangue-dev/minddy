@@ -164,6 +164,7 @@ test("release-surface workflows and Dockerfile satisfy the repository pinning po
     "ci.yml",
     "dco.yml",
     "desktop-release.yml",
+    "preview-deploy.yml",
     "promote-production.yml",
     "release-preflight.yml",
     "release.yml",
