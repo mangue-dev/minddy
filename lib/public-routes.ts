@@ -468,7 +468,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/aviso-legal",
     },
     namespace: "Legal",
-    lastModified: "2026-11-30",
+    lastModified: "2026-12-21",
     priority: 0.3,
   },
   {
@@ -496,7 +496,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/privacidad",
     },
     namespace: "Privacy",
-    lastModified: "2026-12-08",
+    lastModified: "2026-12-21",
     priority: 0.3,
   },
   {

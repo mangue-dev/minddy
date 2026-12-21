@@ -88,7 +88,12 @@ export async function PrivacyContent({ locale }: { locale: Locale }) {
         <P>{t("transfersText")}</P>
         <P>
           {t.rich("transfersProcessors", {
-            supabase: (c) => <ExternalLink href="https://supabase.com">{c}</ExternalLink>,
+            ovhcloud: (c) => (
+              <ExternalLink href="https://www.ovhcloud.com">{c}</ExternalLink>
+            ),
+            cloudflare: (c) => (
+              <ExternalLink href="https://www.cloudflare.com">{c}</ExternalLink>
+            ),
             vercel: (c) => <ExternalLink href="https://vercel.com">{c}</ExternalLink>,
             stripe: (c) => <ExternalLink href="https://stripe.com">{c}</ExternalLink>,
             openrouter: (c) => (
