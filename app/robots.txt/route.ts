@@ -75,6 +75,15 @@ function group(userAgent: string): string {
   return [`User-agent: ${userAgent}`, "Allow: /", ...DISALLOW.map((path) => `Disallow: ${path}`)].join("\n");
 }
 
+/**
+ * Rendered on each request: a handler that reads no request is otherwise
+ * prerendered at build, where an image has neither its environment
+ * (`MINDDY_APP_ENV`) nor its public origin, so a self-hosted or preview
+ * server served the production file with a `localhost` sitemap. The CDN still
+ * keeps the response for an hour (`s-maxage`).
+ */
+export const dynamic = "force-dynamic";
+
 export function GET(): Response {
   // Preview is a complete duplicate of the site, on Vercel or on its own
   // server (MIN-1235): nothing there belongs in an index.
