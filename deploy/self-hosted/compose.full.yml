@@ -11,6 +11,14 @@ x-healthcheck-at-rest: &healthcheck-at-rest
   start_period: 120s
   start_interval: 2s
 
+# No Linux capability and no privilege gain (MIN-654, security audit of the
+# Cloud's first host). Merged into each service that runs without the
+# PostgreSQL entrypoint, which needs root to hand the data directory over.
+x-unprivileged: &unprivileged
+  cap_drop: ["ALL"]
+  security_opt:
+    - no-new-privileges:true
+
 # Services of the upstream file that minddy never calls start only on request
 # (MIN-1222). minddy has no Edge Function, never asks Storage to transform an
 # image, and connects to PostgreSQL directly, never through Supavisor: the
@@ -44,6 +52,7 @@ services:
   # by name, re-resolved every 5 seconds, so it needs none of them to start.
   # The Studio and postgres-meta routes answer 503 until `minddyctl studio`.
   api-gw:
+    <<: *unprivileged
     ports: !reset []
     depends_on: !reset {}
     healthcheck: *healthcheck-at-rest
@@ -74,6 +83,10 @@ services:
   # Image transformation, the only reason for imgproxy, stays off (see the
   # top of this file).
   storage:
+    <<: *unprivileged
+    # Storage runs as root and writes into the upstream bind mount, which
+    # belongs to the operator's account (mode 775).
+    cap_add: ["DAC_OVERRIDE"]
     environment:
       S3_PROTOCOL_ENABLED: "false"
       JWT_JWKS: '{"keys":[]}'
@@ -88,6 +101,7 @@ services:
 
   # Memory ceilings of the other upstream services (see minddy below).
   realtime:
+    <<: *unprivileged
     healthcheck: *healthcheck-at-rest
     environment:
       # The upstream flag, plus two Erlang schedulers instead of one per CPU
@@ -96,6 +110,7 @@ services:
       ERL_AFLAGS: "-proto_dist inet_tcp +S 2:2 +SDcpu 2:2 +SDio 2"
     mem_limit: 1g
   rest:
+    <<: *unprivileged
     healthcheck: *healthcheck-at-rest
     mem_limit: 512m
 
@@ -127,6 +142,7 @@ services:
       retries: 3
 
   auth:
+    <<: *unprivileged
     mem_limit: 512m
     healthcheck: *healthcheck-at-rest
     environment:
@@ -140,8 +156,10 @@ services:
       GOTRUE_PASSWORD_HIBP_FAIL_CLOSED: "true"
       GOTRUE_SESSIONS_TIMEBOX: "8760h"
       GOTRUE_SESSIONS_INACTIVITY_TIMEOUT: "720h"
-      GOTRUE_MAILER_SUBJECTS_CONFIRMATION: '{{ if eq (printf "%v" (index .Data "locale")) "fr" }}Confirmez votre adresse e-mail{{ else }}Confirm your email{{ end }}'
-      GOTRUE_MAILER_SUBJECTS_RECOVERY: '{{ if eq (printf "%v" (index .Data "locale")) "fr" }}Réinitialisez votre mot de passe{{ else }}Reset your password{{ end }}'
+      # The subjects of lib/self-hosting-email-templates.ts, in the six locales;
+      # `$$` is Compose's escape for the template's `$`.
+      GOTRUE_MAILER_SUBJECTS_CONFIRMATION: '{{ $$locale := printf "%v" (index .Data "locale") }}{{ if eq $$locale "fr" }}Confirmez votre adresse e-mail{{ else if eq $$locale "de" }}Bestätige deine E-Mail-Adresse{{ else if eq $$locale "pt-BR" }}Confirme seu endereço de e-mail{{ else if eq $$locale "it" }}Conferma il tuo indirizzo email{{ else if eq $$locale "es" }}Confirma tu dirección de correo{{ else }}Confirm your email{{ end }}'
+      GOTRUE_MAILER_SUBJECTS_RECOVERY: '{{ $$locale := printf "%v" (index .Data "locale") }}{{ if eq $$locale "fr" }}Réinitialisez votre mot de passe{{ else if eq $$locale "de" }}Setze dein Passwort zurück{{ else if eq $$locale "pt-BR" }}Redefina sua senha{{ else if eq $$locale "it" }}Reimposta la password{{ else if eq $$locale "es" }}Restablece tu contraseña{{ else }}Reset your password{{ end }}'
       GOTRUE_MAILER_TEMPLATES_CONFIRMATION: http://minddy:3000/api/self-hosting/email-templates/confirm-signup
       GOTRUE_MAILER_TEMPLATES_RECOVERY: http://minddy:3000/api/self-hosting/email-templates/reset-password
     networks:
@@ -149,6 +167,7 @@ services:
       - auth_egress
 
   minddy:
+    <<: *unprivileged
     image: ${MINDDY_IMAGE:?Set MINDDY_IMAGE from the matching compatibility row.}
     restart: unless-stopped
     # Memory ceilings, not reservations (MIN-654): several times the peak
@@ -190,6 +209,10 @@ services:
       retries: 3
 
   caddy:
+    <<: *unprivileged
+    # Caddy runs as root in its image; it keeps only the right to listen on
+    # 80 and 443.
+    cap_add: ["NET_BIND_SERVICE"]
     image: ${CADDY_IMAGE:?Set CADDY_IMAGE from the matching compatibility row.}
     restart: unless-stopped
     mem_limit: 512m
@@ -226,9 +249,13 @@ services:
       retries: 3
 
   scheduler:
+    <<: *unprivileged
     image: ${SCHEDULER_IMAGE:?Set SCHEDULER_IMAGE from the matching compatibility row.}
     restart: unless-stopped
     mem_limit: 256m
+    # It only calls the application over HTTP.
+    user: "node"
+    read_only: true
     depends_on:
       minddy:
         condition: service_healthy

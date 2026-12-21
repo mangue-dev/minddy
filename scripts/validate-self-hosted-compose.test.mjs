@@ -100,7 +100,7 @@ test("every full-profile route to Supabase targets the gateway service the overl
   const caddy = readFileSync(resolve(root, "deploy/self-hosted/Caddyfile.full"), "utf8");
   const proxy = readFileSync(resolve(root, "deploy/self-hosted/database-proxy.mjs"), "utf8");
   // Upstream self-hosted/v0.8.3 renamed its gateway service from kong to api-gw.
-  const gateway = /^  ([a-z-]+):\n    ports: !reset \[\]\n/m.exec(profile)?.[1];
+  const gateway = /^  ([a-z-]+):\n(?:    (?:<<: |cap_add: |# ).*\n)*    ports: !reset \[\]\n/m.exec(profile)?.[1];
   assert.equal(gateway, "api-gw");
   assert.match(profile, new RegExp(`SUPABASE_INTERNAL_URL: http://${gateway}:8000\\n`));
   assert.equal([...profile.matchAll(/^      ([a-z-]+):\n        condition: service_healthy$/gm)]
@@ -109,10 +109,26 @@ test("every full-profile route to Supabase targets the gateway service the overl
   assert.match(proxy, new RegExp(`host: "${gateway}", port: 8000`));
 });
 
+test("full-profile services that do not need root's rights run without capabilities", () => {
+  const profile = readFileSync(resolve(root, "deploy/self-hosted/compose.full.yml"), "utf8");
+  assert.match(profile, /^x-unprivileged: &unprivileged\n  cap_drop: \["ALL"\]\n  security_opt:\n    - no-new-privileges:true\n/m);
+  for (const service of ["api-gw", "storage", "realtime", "rest", "auth", "minddy", "caddy", "scheduler"]) {
+    assert.match(profile, new RegExp(`^  ${service}:\\n    <<: \\*unprivileged\\n`, "m"), service);
+  }
+  // Only what a service cannot start without comes back.
+  assert.deepEqual([...profile.matchAll(/^    cap_add: (.*)$/gm)].map((match) => match[1]), [
+    '["DAC_OVERRIDE"]',
+    '["NET_BIND_SERVICE"]',
+  ]);
+  // The API host does not name the gateway's software (server: envoy).
+  const caddy = readFileSync(resolve(root, "deploy/self-hosted/Caddyfile.full"), "utf8");
+  assert.match(caddy, /reverse_proxy api-gw:8000 \{\n\s+header_up X-Forwarded-For \{client_ip\}\n\s+header_down -Server\n/);
+});
+
 test("the full profile turns off the Storage S3 protocol and refuses its public route", () => {
   const profile = readFileSync(resolve(root, "deploy/self-hosted/compose.full.yml"), "utf8");
   const caddy = readFileSync(resolve(root, "deploy/self-hosted/Caddyfile.full"), "utf8");
-  assert.match(profile, /^  storage:\n    environment:\n      S3_PROTOCOL_ENABLED: "false"$/m);
+  assert.match(profile, /^  storage:\n(?:    (?:<<: |cap_add: |# ).*\n)*    environment:\n      S3_PROTOCOL_ENABLED: "false"$/m);
   // The refusal must precede the Supabase gateway proxy in the same site block.
   assert.match(caddy, /\{\$SUPABASE_SITE_ADDRESS\}[\s\S]*?respond \/storage\/v1\/s3\* 404\n(?:\s+#.*\n)*\s+reverse_proxy api-gw:8000/);
 });

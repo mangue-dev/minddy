@@ -119,6 +119,19 @@ describe("self-hosting email subjects", () => {
       expect(localConfig.split(`$locale "${locale}"`).length - 1).toBe(2);
     }
   });
+
+  it("gives the complete self-hosted profile the same subjects", () => {
+    const compose = readFileSync(
+      path.join(__dirname, "..", "deploy", "self-hosted", "compose.full.yml"),
+      "utf8",
+    );
+    // Compose reads `$$` as a literal `$`.
+    const subject = (name: string) =>
+      new RegExp(`^\\s+${name}: '(.*)'$`, "m").exec(compose)?.[1]?.replaceAll("$$", "$");
+
+    expect(subject("GOTRUE_MAILER_SUBJECTS_CONFIRMATION")).toBe(SELF_HOSTING_EMAIL_SUBJECTS["confirm-signup"]);
+    expect(subject("GOTRUE_MAILER_SUBJECTS_RECOVERY")).toBe(SELF_HOSTING_EMAIL_SUBJECTS["reset-password"]);
+  });
 });
 
 
