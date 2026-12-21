@@ -174,6 +174,11 @@ export function SecondarySidebarDock({
         style={{ width: SECONDARY_SIDEBAR_WIDTH, translate: shown ? "0 0" : `-${SECONDARY_SIDEBAR_WIDTH}px 0` }}
       >
         {children}
+        {/* Under the active tab of the top bar, the hairline fades out at
+            its top instead of stopping dead against the tab's surface
+            (MIN-1226): the tab's shape sets how much, from 0 to 1, as it
+            moves (components/app-tab-active-shape.tsx). */}
+        <span aria-hidden className="pane-divider-fade" />
       </div>
     </div>
   );

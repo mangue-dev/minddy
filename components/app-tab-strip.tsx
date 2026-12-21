@@ -10,6 +10,7 @@ import {
   useSensor,
   useSensors,
   type CollisionDetection,
+  type Modifier,
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
@@ -26,6 +27,7 @@ import { useDragAnnouncements, useStripInstructions, dragAnnouncementHost } from
 import { useStableCallback } from "@/lib/use-stable-callback";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -55,6 +57,7 @@ import { useSmartAssignWarningsQuery } from "@/lib/use-smart-assign-warnings-que
 import { useTriageCountsQuery } from "@/lib/use-triage-counts-query";
 import { AppTabIcon } from "./app-tab-icon";
 import { AppTabItem } from "./app-tab-item";
+import { AppTabActiveShape } from "./app-tab-active-shape";
 import { AppTabSkeleton } from "./app-tab-skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 import { KbdSequence } from "./ui/kbd";
@@ -70,8 +73,20 @@ const routeLabels: Record<string, MessageKey<"Nav">> = {
 
 /** Right padding of the strip's outer container (`pr-2`) — never tab room. */
 const RAIL_PAD_RIGHT = 8;
+/** The strip's left padding: the room of the first tab's left curve, which
+ *  the strip's own clipping would otherwise cut when the tabs start after
+ *  the window's buttons and the sidebar toggle. A matching negative margin
+ *  keeps the tabs in place. */
+const RAIL_PAD_LEFT = 12;
 /** Slack the tab fit always keeps free before the "more tabs" menu takes over. */
 const RAIL_MARGIN = 16;
+/** Room the tab list keeps on each side for the curves at the active tab's
+ *  feet (`px-3`, MIN-1226), taken
+ *  back by an equal negative margin so the tabs stay where they were. */
+const FLARE_ROOM = 12;
+/** Extra space before the "+" (or the "more tabs" menu), on top of the tab
+ *  gap: as far from the last tab as from the pane below it (8px). */
+const NEW_TAB_OFFSET = 4;
 /** Module-level, so the sensors keep their identity across strip renders. */
 const MOUSE_SENSOR_OPTIONS = { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE } };
 
@@ -120,6 +135,20 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
     tabBadge(appTabIndicator({ section, projectId }, indicatorData), nav);
 
   const strip = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  // A dragged tab stays within the tab list's content box: never past the
+  // first tab's place on the left, never past the last one's on the right,
+  // before the "+" and the "more tabs" menu. The list clips anything wider,
+  // and its side padding is the room the active tab's curves need.
+  const dragModifiers = useMemo<Modifier[]>(() => [...HORIZONTAL_DRAG, ({ transform, draggingNodeRect }) => {
+    const element = list.current;
+    if (!element || !draggingNodeRect) return transform;
+    const box = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    const min = box.left + Number.parseFloat(style.paddingLeft) - draggingNodeRect.left;
+    const max = box.right - Number.parseFloat(style.paddingRight) - draggingNodeRect.right;
+    return { ...transform, x: Math.min(Math.max(transform.x, min), Math.max(max, min)) };
+  }], []);
   const sensors = useSensors(useSensor(MouseSensor, MOUSE_SENSOR_OPTIONS));
   const [dragged, setDragged] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
@@ -140,7 +169,7 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
     const measure = (entries: ResizeObserverEntry[]) => setAvailable(entries[0].contentRect.width);
     const observer = new ResizeObserver(measure);
     observer.observe(rail);
-    setAvailable(rail.clientWidth - RAIL_PAD_RIGHT);
+    setAvailable(rail.clientWidth - RAIL_PAD_LEFT - RAIL_PAD_RIGHT);
     return () => observer.disconnect();
   }, []);
   const focusId = focused && tabs.some((tab) => tab.id === focused) ? focused : activeId;
@@ -239,7 +268,9 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
     if (event.key === "ArrowRight" && index < group.length - 1) void session.move(tab.id, group[index + 2]?.id ?? null);
   });
   const PINNED_COMPOSITE_W = 52;
-  const PINNED_W = 34;
+  // A pinned tab with one icon is a square at least: as wide as the tab is
+  // tall, never taller than wide.
+  const PINNED_W = 40;
   // Regular tabs stop shrinking while the label still has a few words: below
   // this floor the tail hides behind the "more tabs" menu instead of robbing
   // the label down to a stray letter next to the two icons.
@@ -251,7 +282,7 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
   // buttons, when present) keep their room. Overflowing tabs add the "more
   // tabs" button before it, which the fit reserves only then.
   const BUTTON_W = 28;
-  const buttonReserve = BUTTON_W + TAB_GAP
+  const buttonReserve = BUTTON_W + TAB_GAP + NEW_TAB_OFFSET
     + ((loadError || error) ? BUTTON_W + TAB_GAP : 0)
     + (error === "destination_unavailable" ? BUTTON_W + TAB_GAP : 0)
     // Dynamic margin the fit never eats into: the measurement is not trusted
@@ -303,11 +334,16 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const visibleIds = useMemo(() => visibleKey ? visibleKey.split(" ") : [], [visibleKey]);
   return <>
-    <div ref={strip} className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden pr-2">
-      <div role="tablist" aria-label={t("label")} aria-busy={loading || busy}
-        className="flex min-w-0 items-center gap-1 overflow-hidden py-1"
+    {/* The tabs stand on the bar's bottom edge, where the content pane begins:
+        the active one opens into it (MIN-1226). The strip clips sideways
+        only, so that tab still covers the pane's top border below the bar;
+        the buttons after the tabs sit on the bar's midline, with the tabs'
+        icons and labels. */}
+    <div ref={strip} className="-ml-3 flex min-w-0 flex-1 items-end gap-1 self-stretch overflow-x-clip pr-2 pl-3">
+      <div ref={list} role="tablist" aria-label={t("label")} aria-busy={loading || busy}
+        className="relative -mx-3 flex min-w-0 items-end gap-1 self-stretch overflow-x-clip px-3"
         style={available > 0
-          ? { maxWidth: Math.max(available - buttonReserve - (hidden.length > 0 ? BUTTON_W + TAB_GAP : 0), 0) }
+          ? { maxWidth: Math.max(available - buttonReserve - (hidden.length > 0 ? BUTTON_W + TAB_GAP : 0), 0) + 2 * FLARE_ROOM }
           : undefined}
         onKeyDown={(event) => {
           const controls = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
@@ -321,7 +357,8 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
           else return;
           event.preventDefault(); controls[next]?.focus();
         }}>
-        <DndContext sensors={sensors} collisionDetection={collisionDetection} modifiers={HORIZONTAL_DRAG}
+        <AppTabActiveShape layoutKey={`${activeId} ${visibleKey} ${regularWidth} ${available}`} dragging={dragged != null} />
+        <DndContext sensors={sensors} collisionDetection={collisionDetection} modifiers={dragModifiers}
           accessibility={accessibility}
           onDragStart={startDrag}
           onDragCancel={cancelDrag} onDragEnd={finishDrag}>
@@ -342,12 +379,22 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
             session={session} onClose={close} onRename={rename} onFocusTab={setFocused} />;
         })}
         </SortableContext>
-        <DragOverlay dropAnimation={SETTLE_DROP_ANIMATION} modifiers={HORIZONTAL_DRAG}>
+        <DragOverlay dropAnimation={SETTLE_DROP_ANIMATION} modifiers={dragModifiers}>
           {draggedTab && (() => {
             const { section, projectId, project, objectiveId, objective, composite, label } = describe(draggedTab);
-            return <div className={draggedTab.pinned
-              ? `flex h-[34px] ${composite ? "w-[52px]" : "w-[34px]"} items-center justify-center rounded-md bg-sidebar-accent text-sidebar-foreground shadow-md`
-              : "flex h-[34px] items-center gap-2 rounded-md bg-sidebar-accent px-2.5 text-sm text-sidebar-foreground shadow-md"}
+            const activeCopy = draggedTab.id === activeId;
+            // The dragged tab looks like the tab itself, which its place in
+            // the row stops showing, and covers the tabs it passes over. The
+            // active one does it with its shape on the pane, which follows
+            // this copy and rises above the other tabs (AppTabActiveShape);
+            // another one with the solid chrome color, in the tab's outline.
+            return <div data-app-tab-drag-overlay data-active={activeCopy || undefined} className={cn(
+              "flex h-10 items-center pb-1 text-sm",
+              draggedTab.pinned ? `${composite ? "w-[52px]" : "w-10"} justify-center` : "gap-2 pr-7 pl-2.5",
+              activeCopy
+                ? "text-sidebar-foreground"
+                : "rounded-t-[14px] bg-[var(--desktop-sidebar-solid,var(--sidebar))] text-muted-foreground",
+            )}
               style={draggedTab.pinned ? undefined : { width: regularWidth }}>
               <AppTabIcon section={section} project={project} projectId={projectId}
                 objectiveColor={objectiveId ? objective?.color ?? null : undefined}
@@ -366,7 +413,7 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
           <AppTooltip label={t("moreTabs")}>
             <DropdownMenuTrigger asChild>
               <button type="button" aria-label={t("moreTabs")}
-                className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring">
+                className="mb-2 ml-1 flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring">
                 <HugeiconsIcon icon={MoreHorizontalIcon} className="size-4" aria-hidden />
               </button>
             </DropdownMenuTrigger>
@@ -413,18 +460,18 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
       ) : null}
       <Tooltip><TooltipTrigger asChild><button type="button" aria-label={t("newTab")} disabled={busy || loading || loadError}
           onClick={onNewTab} onMouseEnter={onNewTabWarm} onFocus={onNewTabWarm}
-          className="flex size-7 shrink-0 items-center justify-center rounded-md text-sidebar-foreground/65 outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:bg-sidebar-accent focus-visible:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40">
+          className={cn(hidden.length > 0 ? "" : "ml-1", "mb-2 flex size-7 shrink-0 items-center justify-center rounded-md text-sidebar-foreground/65 outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:bg-sidebar-accent focus-visible:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40")}>
           <HugeiconsIcon icon={Add01Icon} className="size-4" aria-hidden />
         </button></TooltipTrigger><TooltipContent side="bottom" className="flex items-center gap-2">
           <span>{t("newTab")}</span>
           <KbdSequence keys={[[modKey, "T"]]} size="sm" />
         </TooltipContent></Tooltip>
       {(loadError || error) && <Tooltip><TooltipTrigger asChild><button type="button" aria-label={t("retry")}
-        onClick={() => { reload(); void session.retry(); }} className="flex size-7 shrink-0 items-center justify-center text-destructive">
+        onClick={() => { reload(); void session.retry(); }} className="mb-2 flex size-7 shrink-0 items-center justify-center text-destructive">
         <HugeiconsIcon icon={AlertCircleIcon} className="size-4" aria-hidden /><span role="alert" className="sr-only">{t(errorKey)}</span>
       </button></TooltipTrigger><TooltipContent side="bottom">{t(errorKey)} {t("retry")}</TooltipContent></Tooltip>}
       {error === "destination_unavailable" && <Tooltip><TooltipTrigger asChild><button type="button" aria-label={nav("home")}
-        disabled={busy} onClick={() => { void session.goHome(); }} className="flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-sidebar-accent">
+        disabled={busy} onClick={() => { void session.goHome(); }} className="mb-2 flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-sidebar-accent">
         <HugeiconsIcon icon={Home01Icon} className="size-4" aria-hidden />
       </button></TooltipTrigger><TooltipContent side="bottom">{nav("home")}</TooltipContent></Tooltip>}
     </div>
@@ -519,7 +566,7 @@ const SortableAppTab = memo(function SortableAppTab({ disabled, onMoveKey, ...ta
   const { tab } = tabProps;
   const { setNodeRef, transform, transition, isDragging, listeners } = useSortable({ id: tab.id, disabled });
   return <div ref={setNodeRef} role="presentation" {...listeners} onKeyDown={(event) => onMoveKey(tab, event)}
-    className={isDragging ? "shrink-0 opacity-40" : "shrink-0"}
+    className={isDragging ? "shrink-0 opacity-0" : "shrink-0"}
     style={{ transform: CSS.Translate.toString(transform), transition, WebkitAppRegion: "no-drag" } as React.CSSProperties}>
     <StripTab {...tabProps} />
   </div>;

@@ -7,7 +7,7 @@ const PLACEHOLDER_WIDTHS = [200, 164, 140];
  * globals.css), so the bar keeps its shape instead of showing a spinner.
  */
 export function AppTabSkeleton({ label }: { label: string }) {
-  return <div role="status" aria-label={label} data-app-tab-skeleton className="flex items-center gap-1">
+  return <div role="status" aria-label={label} data-app-tab-skeleton className="mb-[5px] flex items-center gap-1">
     {PLACEHOLDER_WIDTHS.map((width) =>
       <div key={width} aria-hidden className="app-tab-skeleton h-[34px] shrink-0 rounded-md" style={{ width }} />)}
   </div>;

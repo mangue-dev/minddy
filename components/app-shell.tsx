@@ -152,7 +152,9 @@ export function AppShell({
       {rail ? (
         <div className="hidden h-full shrink-0 desktop:flex">{rail}</div>
       ) : null}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      {/* The content pane; the top bar's active tab measures itself against
+          it (`data-app-pane`, MIN-1226). */}
+      <div data-app-pane className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {header}
         <div className="flex min-h-0 min-w-0 flex-1">
           {sidebar ? (
