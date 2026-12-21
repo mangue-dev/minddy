@@ -56,7 +56,11 @@ Vercel Production deployment → `vX.Y.Z`
   key reaches one forced command; its three secrets live in the `preview-vps`
   environment, and without them the deployment step is skipped. Since
   2026-12-21 that server serves `preview.minddy.app`, and Vercel no longer
-  builds `main` (MIN-654).
+  builds `main` (MIN-654). The host sits behind the Cloudflare proxy, which
+  keeps public pages for a few minutes: after a successful deployment the
+  workflow purges the cache of `preview.minddy.app` alone, with the
+  `CLOUDFLARE_PURGE_TOKEN` secret (a token limited to cache purge) and the
+  `CLOUDFLARE_ZONE_ID` variable of the same environment.
 - `production` is an automation-only pointer to the exact SHA currently served
   by Minddy Cloud. Humans do not commit or merge into it. The protected
   `Promote production` workflow is its only writer and may only fast-forward it
