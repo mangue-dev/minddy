@@ -404,8 +404,11 @@ discarded.
 The following secrets belong to the GitHub environment
 `public-release`, not to an account or a personal keychain:
 
-- `PUBLIC_DESKTOP_FEED_URL` and `PUBLIC_DESKTOP_BLOB_READ_WRITE_TOKEN` for the
-  Generic stable electron-updater flow.
+- `PUBLIC_DESKTOP_FEED_URL` and the feed stores' write credentials
+  (`PUBLIC_DESKTOP_BLOB_READ_WRITE_TOKEN`; `PUBLIC_DESKTOP_R2_ACCESS_KEY_ID`,
+  `PUBLIC_DESKTOP_R2_SECRET_ACCESS_KEY` and the `PUBLIC_DESKTOP_R2_ENDPOINT`
+  variable) for the Generic stable electron-updater flow. See
+  [Feed stores](desktop-release.md#feed-stores-vercel-blob-and-cloudflare-r2).
 - `LINUX_GPG_PRIVATE_KEY` and `LINUX_GPG_PASSPHRASE`, plus the public
   `LINUX_GPG_FINGERPRINT`, for detached Linux package and metadata signatures.
 The `public-release` environment variables `WINDOWS_STORE_IDENTITY_NAME` and

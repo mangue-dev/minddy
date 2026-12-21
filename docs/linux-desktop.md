@@ -154,7 +154,9 @@ The release requires these protected environment values:
 | `LINUX_GPG_PASSPHRASE` | secret | Passphrase for the imported release key |
 | `LINUX_GPG_FINGERPRINT` | variable | Exact allowed signer fingerprint |
 | `PUBLIC_DESKTOP_FEED_URL` | secret | Generic HTTPS update-feed directory |
-| `PUBLIC_DESKTOP_BLOB_READ_WRITE_TOKEN` | secret | Permission to write the public feed |
+| `PUBLIC_DESKTOP_BLOB_READ_WRITE_TOKEN` | secret | Permission to write the Vercel Blob feed |
+| `PUBLIC_DESKTOP_R2_ACCESS_KEY_ID`, `PUBLIC_DESKTOP_R2_SECRET_ACCESS_KEY` | secret | Permission to write the Cloudflare R2 feed (downloads bucket only) |
+| `PUBLIC_DESKTOP_R2_ENDPOINT` | variable | The account's R2 S3 URL |
 
 ## Rotate the signing key
 
