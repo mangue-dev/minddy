@@ -157,3 +157,36 @@ jobs:
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$hosts" \
             -o ConnectTimeout=20 -o ServerAliveInterval=30 \
             "$TARGET" "deploy $APP $OPS $SHA"
+
+      # Cloudflare keeps the HTML of public pages for a few minutes, and that
+      # HTML names the previous build's scripts, which the new image no longer
+      # serves. Once the server confirmed the new SHA, purge the preview host
+      # only: the production host shares the zone and keeps its cache. The
+      # token can only purge this zone's cache.
+      - name: Purge the Cloudflare cache of the preview host
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
+          ZONE: ${{ vars.CLOUDFLARE_ZONE_ID }}
+          SSH_KEY: ${{ secrets.PREVIEW_DEPLOY_SSH_KEY }}
+        run: |
+          if [ -z "$SSH_KEY" ]; then
+            echo "::notice::No deployment ran: nothing to purge."
+            exit 0
+          fi
+          if [ -z "$TOKEN" ] || [ -z "$ZONE" ]; then
+            echo "::notice::The preview-vps environment has no Cloudflare purge token or zone: cache kept."
+            exit 0
+          fi
+          response=$(curl -sS --fail-with-body --max-time 30 -X POST \
+            "https://api.cloudflare.com/client/v4/zones/$ZONE/purge_cache" \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Content-Type: application/json" \
+            --data '{"hosts":["preview.minddy.app"]}') || {
+            echo "::error::Cloudflare refused the purge: $response"
+            exit 1
+          }
+          if [ "$(jq -r '.success' <<< "$response")" != true ]; then
+            echo "::error::Cloudflare refused the purge: $response"
+            exit 1
+          fi
+          echo "Cloudflare cache of preview.minddy.app purged."
