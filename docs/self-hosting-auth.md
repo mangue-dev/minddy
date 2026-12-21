@@ -13,6 +13,10 @@ lowercase/uppercase/digit requirements, and fail-closed compromised-password
 checks. Keep the overlay in every Compose command. These checks require Auth's
 documented outbound access to `api.pwnedpasswords.com`.
 
+The overlay also turns phone sign-up off, whatever `ENABLE_PHONE_SIGNUP` and
+`ENABLE_PHONE_AUTOCONFIRM` say: the upstream example enables both, which would
+create confirmed accounts for unverified numbers.
+
 In the protected environment, configure `SITE_URL`, `API_EXTERNAL_URL`,
 `SUPABASE_PUBLIC_URL` and `ADDITIONAL_REDIRECT_URLS` for your selected origins.
 The installer supplies the initial values. To send Auth mail, set
@@ -40,6 +44,8 @@ SMTP provider, copy both templates from `supabase/email-templates/`, and set
 password requirements as the application: eight characters with lowercase,
 uppercase and digits. Enable compromised-password protection where supported;
 record any provider limitation instead of claiming equivalent protection.
+
+Keep the phone provider disabled: minddy has no phone sign-in.
 
 Enable TOTP enrollment and verification. Review and record the provider's
 session lifetime, refresh-token rotation, revocation behavior and authentication
