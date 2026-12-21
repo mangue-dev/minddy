@@ -3171,3 +3171,15 @@ run on the preview database after the migration, and the table's schema
 record, written from the migration, matches that run; other records were left
 as they were. The migration is additive: the
 previous release neither writes nor reads the table or calls the functions.
+
+## Deletion of an account's own projects (MIN-1239)
+
+Migration `20270109200250` adds a `BEFORE DELETE` trigger on `auth.users` whose
+function, `delete_account_owned_projects()`, deletes the projects the account
+owns before the foreign keys clear its author columns. Those projects were
+already deleted by the cascade; only the order changes. The function is
+`SECURITY DEFINER` with a fixed `search_path` and no grant to a client role. It
+lists `projects` among its protected relations, but reads only `owner_id`. Its
+inventory record was computed on the preview database inside a rolled-back
+transaction, the way `scripts/encryption-schema-audit.sql` reads it; other
+records were left as they were.

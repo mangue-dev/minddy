@@ -5,6 +5,8 @@
  * every migration; the second starts the same stack without migrations, then
  * runs scripts/self-hosting-migrate.mjs. The public schema, the policies,
  * triggers and functions of every schema, and the recorded history must match.
+ * The first database also deletes an account that owns a project
+ * (test/account-deletion.sql), which only a fully migrated database can prove.
  *
  * Needs Docker and the Supabase CLI (SUPABASE_CLI, default
  * `npx --yes supabase@2.115.0`). With MINDDY_OPS_TEST_IMAGE set to a built
@@ -14,7 +16,7 @@
  */
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
@@ -52,6 +54,13 @@ function inDatabase(command, args) {
   return execFileSync("docker", ["exec", CONTAINER, command, "-U", "postgres", "-d", "postgres", ...args], {
     encoding: "utf8", maxBuffer: 256 * 1024 * 1024,
   });
+}
+
+/** Deletes an account the way GoTrue does, on the migrated database (MIN-1239). */
+function deleteOwningAccount() {
+  return spawnSync("docker", [
+    "exec", "-i", CONTAINER, "psql", "-X", "-At", "-h", "127.0.0.1", "-U", "supabase_admin", "-d", "postgres",
+  ], { encoding: "utf8", input: readFileSync(join(ROOT, "test/account-deletion.sql"), "utf8") });
 }
 
 const CATALOG_SQL = `
@@ -93,6 +102,7 @@ test("the runner applies every migration exactly as the Supabase CLI", { timeout
 
   supabase(ROOT, start);
   const cli = snapshot();
+  const deletion = deleteOwningAccount();
   supabase(ROOT, ["stop", "--no-backup"]);
 
   // Same configuration and templates, no migrations.
@@ -113,4 +123,6 @@ test("the runner applies every migration exactly as the Supabase CLI", { timeout
   const again = runMigrations();
   assert.equal(again.status, 0, again.stderr);
   assert.match(again.stdout, /up to date/);
+  // Asserted last, so that it never hides a difference between the two databases.
+  assert.equal(deletion.status, 0, `account deletion: ${deletion.stderr}`);
 });

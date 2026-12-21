@@ -2217,6 +2217,21 @@
       "protectedRelations": [],
       "functionReferences": []
     },
+    "delete_account_owned_projects()": {
+      "sha256": "52ed050daafa8d2bf71a7c670ed0c395e6113cde2fdd6204e5172b8c6e2acfc8",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "projects"
+      ],
+      "protectedRelations": [
+        "projects"
+      ],
+      "functionReferences": []
+    },
     "delete_user_ai_key(uuid,uuid)": {
       "sha256": "596e6af624b6f4aac5dff9c2fed19823be53204f078354ab86f8a1a0fc02f5f1",
       "securityDefiner": true,
