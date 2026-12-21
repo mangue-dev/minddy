@@ -36,7 +36,9 @@ import { revokeAppleAuthorizations } from "@/lib/server/apple-sign-in";
  * 2. the storage objects (LINES cascade, not FILES);
  * 3. the managed AI key and the Sign in with Apple authorization, held by
  *    third parties;
- * 4. the account itself, which take away the rest.
+ * 4. the account itself, which takes away the rest. In the same transaction, a
+ *    trigger on `auth.users` deletes the owned projects before the author
+ *    columns are cleared (MIN-1239, `delete_account_owned_projects`).
  */
 
 type Service = ReturnType<typeof getServiceClient>;
