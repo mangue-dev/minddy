@@ -168,30 +168,33 @@ switch renames the cookie to `sb-auth-auth-token`, signing out every web,
 desktop and iOS session, and the orphan sweep stops recognizing production's
 live AI keys. The variable pins both names (`lib/supabase-project-ref.ts`).
 
-## The preview branch
+## The preview server
 
-`preview.minddy.app` has its own Auth: the persistent `preview` branch of this
-project ([database environments](database-environments.md)). It inherited the
-settings recorded here when it was created and is checked with the same
-management API call, using the branch ref `dehkvxlygczjbnbubffn` instead of
-`cmzrlbnlytvgnomzgmqf`.
-Only its URLs differ:
+`preview.minddy.app` has its own Auth: the GoTrue service of the preview
+server's self-hosted stack, at `https://preview-auth.minddy.app`
+([database environments](database-environments.md)). Until 2026-12-21 it was
+the persistent `preview` branch of this project (`dehkvxlygczjbnbubffn`), whose
+settings and users were carried over. There is no management API: the
+settings are environment variables of the server's Auth container, kept in
+its environment files. They follow the policy recorded here, except for:
 
 | Setting | Preview value |
 | --- | --- |
-| `site_url` | `https://preview.minddy.app` |
-| `uri_allow_list` | `https://preview.minddy.app/auth/callback?**` |
+| `SITE_URL` | `https://preview.minddy.app` |
+| `ADDITIONAL_REDIRECT_URLS` | `https://preview.minddy.app/auth/callback?**` |
+| `DISABLE_SIGNUP` | `true` ([preview is for the team only](database-environments.md#preview-is-for-the-team-only)) |
+| `GOTRUE_EXTERNAL_GITHUB_ENABLED` | `false` |
 
 The `?**` suffix keeps the desktop's `desktop=1` and `turn` parameters, so
 desktop OAuth from a development shell pointed at preview
 (`MINDDY_DESKTOP_ORIGIN`) returns to the preview callback, which
 relays the code to `minddy://auth` without reading the system browser's
 session. Local and self-hosted desktop instances also use their own callback
-origins. Google and GitHub sign-in on preview also need the branch's
-`https://dehkvxlygczjbnbubffn.supabase.co/auth/v1/callback` in each provider app.
+origins. Provider sign-in on preview needs
+`https://preview-auth.minddy.app/auth/v1/callback` in each provider app.
 
-A setting changed on production is not copied to the branch: apply a policy
-change to both, and record it here.
+A setting changed on production is not copied to the preview server: apply a
+policy change to both, and record it here.
 
 ## Points looked at and left as is
 

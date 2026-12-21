@@ -4,10 +4,10 @@ import { pwaIcons } from "@/lib/pwa-icons";
 /**
  * The web app manifest, at the `/manifest.json` URL installed apps and
  * `proxy.ts` already know. A route rather than the static file so its icons
- * follow the environment (MIN-720); like the favicon, it is generated once
- * per build, with the environment baked in.
+ * follow the environment (MIN-720); like the favicon, it is rendered on each
+ * request, since the environment is only known at runtime (MIN-1235).
  */
-export const dynamic = "force-static";
+export const dynamic = "force-dynamic";
 
 export function GET() {
   const manifest = {
@@ -33,6 +33,6 @@ export function GET() {
     display: "standalone",
   };
   return Response.json(manifest, {
-    headers: { "Content-Type": "application/manifest+json" },
+    headers: { "Content-Type": "application/manifest+json", "Cache-Control": "public, max-age=3600" },
   });
 }

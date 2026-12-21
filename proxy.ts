@@ -10,7 +10,7 @@ import { documentationMarkdownPath, prefersDocumentationMarkdown, resolveDocumen
 import { publicMarkdownPath, resolvePublicMarkdownDelivery } from "@/lib/public-markdown-delivery";
 import { selfHostedPublicRedirect } from "@/lib/self-hosted-public-routes";
 import { BLOG_PATHS } from "@/lib/blog";
-import { getDeploymentEdition } from "@/lib/env";
+import { getAppEnv, getDeploymentEdition } from "@/lib/env";
 import { resolveChangelogVersionPath, type ChangelogVersionMatch } from "@/lib/changelog-routes";
 import { detectFromAcceptLanguage } from "@/lib/accept-language";
 import { sharedCacheOverrides } from "@/lib/shared-cache";
@@ -388,6 +388,11 @@ export async function proxy(request: NextRequest) {
     }, response.status);
     for (const [name, value] of Object.entries(cache ?? {})) response.headers.set(name, value);
     response.headers.set("x-minddy-desktop-chrome", "1");
+    // Preview is a complete duplicate of the site: robots.txt only stops
+    // discovery, so this keeps a URL a crawler already knows out of the
+    // index. `next.config.mjs` does the same at build time on Vercel; a
+    // preview server only knows its environment at runtime (MIN-1235).
+    if (getAppEnv() === "preview") response.headers.set("X-Robots-Tag", "noindex, nofollow");
     // Report-only: browsers report what this policy would block, block
     // nothing, and the static enforced policy of next.config.mjs still applies.
     response.headers.set("Content-Security-Policy-Report-Only", scriptPolicy(nonce));

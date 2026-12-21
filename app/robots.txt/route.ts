@@ -1,3 +1,4 @@
+import { getAppEnv } from "@/lib/env";
 import { PROTECTED_PREFIXES } from "@/lib/protected-prefixes";
 import { SITE_URL } from "@/lib/site";
 
@@ -75,10 +76,9 @@ function group(userAgent: string): string {
 }
 
 export function GET(): Response {
-  const isProduction = process.env.VERCEL_ENV === "production";
-  const isVercelNonProduction = !!process.env.VERCEL_ENV && !isProduction;
-
-  const body = isVercelNonProduction
+  // Preview is a complete duplicate of the site, on Vercel or on its own
+  // server (MIN-1235): nothing there belongs in an index.
+  const body = getAppEnv() === "preview"
     ? "User-agent: *\nDisallow: /\n"
     : [
         CONTENT_SIGNALS,

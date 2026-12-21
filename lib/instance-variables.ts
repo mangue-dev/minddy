@@ -118,6 +118,8 @@ const NEVER_OVERRIDABLE = [
   /^MINDDY_CONTENT_ENCRYPTION/,
   /SECRET$/,
   /^MINDDY_EDITION$/,
+  // Production or preview decides indexing and the demo forge (MIN-1235).
+  /^MINDDY_APP_ENV$/,
   /^MINDDY_PUBLIC_APP_URL$/,
   /^OAUTH_ISSUER$/,
   /^MINDDY_MANAGED_/,

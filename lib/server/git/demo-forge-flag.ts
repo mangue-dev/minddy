@@ -6,8 +6,9 @@ import "server-only";
  * tested without a real account, repository or pull request.
  *
  * It exists only where `MINDDY_DEMO_FORGE=true` is set (local development and
- * the Vercel Preview environment), and never on a Vercel production
- * deployment, whatever that variable says. Without both conditions the wizard
+ * the preview server), and never on a production deployment, whatever that
+ * variable says: Vercel production, or a server that declares
+ * `MINDDY_APP_ENV=production` (MIN-1235). Without both conditions the wizard
  * offers no demo connection, the demo routes answer 404, and a demo connection
  * already in the database is refused rather than treated as a real one.
  */
@@ -18,7 +19,11 @@ export const DEMO_CONNECTION_SOURCE = "demo";
 export function isDemoForgeEnabled(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): boolean {
-  return env.MINDDY_DEMO_FORGE?.trim() === "true" && env.VERCEL_ENV?.trim() !== "production";
+  return (
+    env.MINDDY_DEMO_FORGE?.trim() === "true" &&
+    env.VERCEL_ENV?.trim() !== "production" &&
+    env.MINDDY_APP_ENV?.trim() !== "production"
+  );
 }
 
 export function isDemoConnectionSource(source: string | null | undefined): boolean {

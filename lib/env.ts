@@ -2,18 +2,26 @@
  * Which deployment environment the app is running in, and the accent colors
  * used to make each one visually distinct (favicon + env badge).
  *
- * `VERCEL_ENV` is a server-only system var on Vercel, so `next.config.mjs`
- * bridges it into the public `NEXT_PUBLIC_VERCEL_ENV` — that lets client
- * components (the sidebar badge) read it too. Neither is set during local
- * `next dev`, so that case resolves to "development".
+ * A server outside Vercel declares it at runtime with `MINDDY_APP_ENV`
+ * (MIN-1235): one image serves preview and production, so the value cannot be
+ * baked in at build. The server reads it on each call, and the browser
+ * receives it through the runtime configuration (`setBrowserAppEnv`).
+ *
+ * Without it, `VERCEL_ENV` decides on Vercel: it is a server-only system var,
+ * so `next.config.mjs` bridges it into the public `NEXT_PUBLIC_VERCEL_ENV` for
+ * client code. Neither is set during local `next dev`, so that case resolves
+ * to "development", and any other Node production server to "production".
  *
  *   production  → neutral (no badge)   www.minddy.app
- *   preview     → blue                 preview.minddy.app + PR previews
+ *   preview     → blue                 preview.minddy.app
  *   development → pink                 localhost
  */
 export type AppEnv = "production" | "preview" | "development";
 
+const APP_ENVS: readonly AppEnv[] = ["production", "preview", "development"];
+
 export interface AppEnvironment {
+  MINDDY_APP_ENV?: string;
   NEXT_PUBLIC_VERCEL_ENV?: string;
   VERCEL_ENV?: string;
   NODE_ENV?: string;
@@ -72,8 +80,20 @@ export function legacyCloudProfileDiagnostic(
   return null;
 }
 
-/** Pure resolution: Vercel refines production/preview, Node covers any other host. */
+/**
+ * Pure resolution: an explicit `MINDDY_APP_ENV` wins, then Vercel refines
+ * production/preview, and Node covers any other host. An unknown explicit
+ * value throws, as `MINDDY_EDITION` does: the runtime configuration resolves
+ * it at startup, so a typo stops the instance before it serves anything.
+ */
 export function resolveAppEnv(env: AppEnvironment): AppEnv {
+  const explicit = env.MINDDY_APP_ENV?.trim();
+  if (explicit) {
+    if ((APP_ENVS as readonly string[]).includes(explicit)) return explicit as AppEnv;
+    throw new Error(
+      `Invalid MINDDY_APP_ENV=${JSON.stringify(explicit)}; expected production, preview or development.`,
+    );
+  }
   const v = env.NEXT_PUBLIC_VERCEL_ENV ?? env.VERCEL_ENV;
   if (v === "production") return "production";
   if (v === "preview") return "preview";
@@ -81,8 +101,22 @@ export function resolveAppEnv(env: AppEnvironment): AppEnv {
   return "development";
 }
 
+/**
+ * The environment the browser received from the server's runtime
+ * configuration. Client bundles cannot read `MINDDY_APP_ENV`, which is not a
+ * build-time variable; `RuntimeConfigProvider` stores it here before any
+ * descendant renders, so hydration reads the value the server rendered with.
+ */
+let browserAppEnv: AppEnv | null = null;
+
+export function setBrowserAppEnv(appEnv: AppEnv | undefined): void {
+  if (appEnv && (APP_ENVS as readonly string[]).includes(appEnv)) browserAppEnv = appEnv;
+}
+
 export function getAppEnv(): AppEnv {
+  if (typeof window !== "undefined" && browserAppEnv) return browserAppEnv;
   return resolveAppEnv({
+    MINDDY_APP_ENV: process.env.MINDDY_APP_ENV,
     NEXT_PUBLIC_VERCEL_ENV: process.env.NEXT_PUBLIC_VERCEL_ENV,
     VERCEL_ENV: process.env.VERCEL_ENV,
     NODE_ENV: process.env.NODE_ENV,
@@ -96,9 +130,9 @@ export function getAppEnv(): AppEnv {
 export const PRODUCTION_SITE_ORIGIN = "https://www.minddy.app";
 
 /**
- * Preview (preview.minddy.app and PR previews) is a team-only test environment
- * with its own database and closed sign-ups (MIN-766). The interface says so;
- * Supabase Auth's `disable_signup` remains the actual closure.
+ * Preview (preview.minddy.app) is a team-only test environment with its own
+ * database and closed sign-ups (MIN-766). The interface says so; Auth's
+ * `DISABLE_SIGNUP` remains the actual closure.
  */
 export function isPreviewEnv(): boolean {
   return getAppEnv() === "preview";

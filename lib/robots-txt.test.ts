@@ -26,4 +26,17 @@ describe("robots.txt", () => {
     vi.stubEnv("VERCEL_ENV", "preview");
     expect(await GET().text()).toBe("User-agent: *\nDisallow: /\n");
   });
+
+  it("blocks every crawler on a preview server outside Vercel", async () => {
+    vi.stubEnv("VERCEL_ENV", "");
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("MINDDY_APP_ENV", "preview");
+    expect(await GET().text()).toBe("User-agent: *\nDisallow: /\n");
+  });
+
+  it("keeps the full file on a production server outside Vercel", async () => {
+    vi.stubEnv("VERCEL_ENV", "");
+    vi.stubEnv("NODE_ENV", "production");
+    expect(await GET().text()).toContain(`Sitemap: ${SITE_URL}/sitemap.xml`);
+  });
 });
