@@ -436,6 +436,14 @@ upstream change then share one outage and one sealed backup. The PostgreSQL
 major version must stay the same; a major upgrade requires a separate logical
 migration.
 
+The full overlay drops every Linux capability from the services that do not
+need root's rights (the gateway, Auth, PostgREST, Realtime, Storage, the
+application, Caddy and the scheduler) and gives back only `DAC_OVERRIDE` to
+Storage and `NET_BIND_SERVICE` to Caddy. When a new upstream release changes a
+service's user or entrypoint, check on a test instance that every service of
+`compose ps` still reaches `healthy`, and that an upload to Storage succeeds,
+before moving the production instance.
+
 `self-hosted/v0.8.3` still ships Storage 1.81.0, affected by
 GHSA-2p28-q2vx-mw6w, so the full overlay turns off the Storage S3 protocol,
 which minddy does not use. On v0.20.1, add the same

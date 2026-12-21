@@ -43,8 +43,10 @@
   # The Storage S3 protocol is disabled in compose.full.yml; refuse its route
   # here too (GHSA-2p28-q2vx-mw6w).
   respond /storage/v1/s3* 404
-  # Supabase receives the visitor's address the same way.
+  # Supabase receives the visitor's address the same way. The gateway's own
+  # Server header (envoy) is not passed on.
   reverse_proxy api-gw:8000 {
     header_up X-Forwarded-For {client_ip}
+    header_down -Server
   }
 }
