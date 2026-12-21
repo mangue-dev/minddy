@@ -105,6 +105,25 @@ test("adopt keeps the deployment file and writes the application file and minddy
   assert.ok(logs.some((line) => /mounts the release files from \/opt\/minddy\/current/.test(line)));
 });
 
+test("render-env adds the session signing keys in the complete profile only", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "minddy-ops-render-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const envFile = join(dir, "minddy.env");
+  const deployment = "JWT_SECRET=test-secret\nJWT_KEYS=\nJWT_JWKS=\nMINDDY_PUBLIC_APP_URL=https://tickets.example.com\n";
+  const original = console.log;
+  console.log = () => {};
+  try {
+    writeFileSync(envFile, deployment, { mode: 0o600 });
+    await COMMANDS["render-env"]([], { envFile, mode: "managed" });
+    assert.equal(readFileSync(envFile, "utf8"), deployment, "the managed profile's Supabase is not this file's");
+    await COMMANDS["render-env"]([], { envFile, mode: "full" });
+  } finally {
+    console.log = original;
+  }
+  assert.match(readFileSync(envFile, "utf8"), /^JWT_KEYS=\[\{"kty":"EC"/m);
+  assert.doesNotMatch(readFileSync(`${envFile}.app`, "utf8"), /JWT_KEYS|JWT_JWKS/);
+});
+
 test("adopt refuses an incomplete deployment file without writing anything", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "minddy-ops-adopt-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

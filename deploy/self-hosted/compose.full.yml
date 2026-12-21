@@ -104,6 +104,8 @@ services:
     <<: *unprivileged
     healthcheck: *healthcheck-at-rest
     environment:
+      # Verifies the sessions Auth signs with its ES256 key (see auth below).
+      API_JWT_JWKS: ${JWT_JWKS:-{"keys":[]}}
       # The upstream flag, plus two Erlang schedulers instead of one per CPU
       # core: about 45 MB less at rest on a 4-core host (MIN-1222), ample for
       # one team's live updates.
@@ -146,6 +148,14 @@ services:
     mem_limit: 512m
     healthcheck: *healthcheck-at-rest
     environment:
+      # Session signing keys (MIN-654): Auth signs sessions with the P-256 key
+      # of JWT_KEYS, so the application verifies them locally against the
+      # public key Auth publishes, instead of asking Auth on every request.
+      # PostgREST reads JWT_JWKS through the upstream file, Realtime above;
+      # Storage keeps an empty set. The installer and `minddyctl up` add both
+      # values to a deployment file that has none; with none, Auth signs with
+      # JWT_SECRET as before.
+      GOTRUE_JWT_KEYS: ${JWT_KEYS:-[]}
       # The image keeps ten idle connections open for good (MIN-1222); two
       # stay ready, the others close after five idle minutes.
       GOTRUE_DB_MAX_IDLE_POOL_SIZE: "2"

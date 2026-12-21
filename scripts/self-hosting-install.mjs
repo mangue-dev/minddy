@@ -6,7 +6,7 @@
  * the operator. This script refuses to replace it; rerunning it resumes only
  * the phase commands that are safe to repeat.
  */
-import { createECDH, createHmac, randomBytes } from "node:crypto";
+import { createECDH, createHmac, generateKeyPairSync, randomBytes, randomUUID } from "node:crypto";
 import { accessSync, chmodSync, constants, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 import { dirname, resolve } from "node:path";
@@ -238,6 +238,61 @@ export function createSupabaseJwt(secret, role) {
   const payload = base64url(JSON.stringify({ role, iss: "supabase", iat: Math.floor(Date.now() / 1000), exp: 4102444800 }));
   const signature = createHmac("sha256", secret).update(`${header}.${payload}`).digest("base64url");
   return `${header}.${payload}.${signature}`;
+}
+
+/**
+ * Session signing keys of the complete profile (MIN-654), in the shape the
+ * official `utils/add-new-auth-keys.sh` writes. Auth signs sessions with a
+ * P-256 key (ES256), so the application verifies them against the public key
+ * Auth publishes instead of asking Auth on every request. The JWT secret stays
+ * in both sets: it signs the `anon` and `service_role` keys, and sessions
+ * signed before the change stay valid until they expire. `JWT_KEYS` holds the
+ * private key and reaches Auth alone; `JWT_JWKS` holds the public key, for
+ * PostgREST and Realtime. Storage keeps an empty set (compose.full.yml).
+ */
+export function createSigningKeys(jwtSecret) {
+  const { privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const { crv, x, y, d } = privateKey.export({ format: "jwk" });
+  const ec = { kty: "EC", kid: randomUUID(), use: "sig", alg: "ES256", ext: true, crv, x, y };
+  const secret = { kty: "oct", k: Buffer.from(jwtSecret).toString("base64url"), alg: "HS256" };
+  return {
+    JWT_KEYS: JSON.stringify([{ ...ec, key_ops: ["sign", "verify"], d }, secret]),
+    JWT_JWKS: JSON.stringify({ keys: [{ ...ec, key_ops: ["verify"] }, secret] }),
+  };
+}
+
+const unsetKeySet = (value) => !value || value === "[]" || value === '{"keys":[]}';
+
+/**
+ * Adds the session signing keys to a complete-profile deployment file that
+ * has none: a new installation, or one made before they existed. Keys an
+ * operator set are never replaced. The lines are written unquoted, as the
+ * upstream script writes them, and the file keeps its owner and mode.
+ * Returns whether the file changed.
+ */
+export function ensureSigningKeys(envFile, { dryRun = false, log = console.log } = {}) {
+  if (!existsSync(envFile)) return false;
+  const text = readFileSync(envFile, "utf8");
+  const values = parseEnvironment(text);
+  const keysUnset = unsetKeySet(values.JWT_KEYS);
+  const jwksUnset = unsetKeySet(values.JWT_JWKS);
+  if (!keysUnset && !jwksUnset) return false;
+  if (keysUnset !== jwksUnset) {
+    log(`! ${envFile} sets only one of JWT_KEYS and JWT_JWKS; the session signing keys were left as they are.`);
+    return false;
+  }
+  if (!values.JWT_SECRET) fail(`JWT_SECRET is missing from ${envFile}; the session signing keys cannot be added.`);
+  log(`→ ${dryRun ? "would add" : "add"} the session signing keys (ES256) to ${envFile}.`);
+  if (dryRun) return false;
+  const keys = createSigningKeys(values.JWT_SECRET);
+  const lines = text.replace(/\n*$/, "").split(/\r?\n/);
+  for (const [key, value] of Object.entries(keys)) {
+    const index = lines.findIndex((line) => new RegExp(`^\\s*${key}\\s*=`).test(line));
+    if (index >= 0) lines[index] = `${key}=${value}`;
+    else lines.push(`${key}=${value}`);
+  }
+  writeFileSync(envFile, `${lines.join("\n")}\n`, "utf8");
+  return true;
 }
 
 export function generatedValues(capabilities = new Set()) {
@@ -705,11 +760,12 @@ export async function main(argv = process.argv.slice(2)) {
   console.log(`This will ${hasExistingEnvironment ? "reuse" : "create"} ${options.envFile} (mode 0600), start the ${options.mode} Compose profile, and ${options.bootstrap ? "run" : "not run"} Supabase bootstrap.`);
   console.log(`Optional integrations: ${options.capabilities.size ? [...options.capabilities].join(", ") : "none"}. Scheduled routines are included.`);
   assertPrerequisites(options, values);
-  if (hasExistingEnvironment) console.log("→ existing environment file left unchanged; resuming safe Compose/bootstrap phases.");
+  if (hasExistingEnvironment) console.log("→ existing environment file kept; resuming safe Compose/bootstrap phases.");
   else if (options.dryRun) console.log("→ would create the protected environment file without replacing an existing file.");
   else {
     createEnvironmentFile(options.envFile, environment);
   }
+  if (options.mode === "full") ensureSigningKeys(options.envFile, options);
   recordCheckpoint(options.envFile, "configuration", options);
   writeAppEnvironment(options.envFile, options);
   if (options.ops) {
