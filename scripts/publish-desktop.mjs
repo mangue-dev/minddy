@@ -5,9 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
-import { put } from "@vercel/blob";
-
 import { computeDesktopFingerprint } from "./desktop-fingerprint.mjs";
+import { desktopFeedStores, publishToStores } from "./desktop-feed-stores.mjs";
 import { requireMacReleaseArtifacts, withMacMinimumSystemVersion } from "./macos-desktop-release.mjs";
 import { verifyMacProvisioningProfile } from "./macos-provisioning-profile.mjs";
 
@@ -15,12 +14,13 @@ import { verifyMacProvisioningProfile } from "./macos-provisioning-profile.mjs";
  * PUBLISH DESKTOP APP FLOW (MIN-292).
  *
  * electron-builder produced `desktop/release/` ; this script pushes the useful content
- * into Vercel Blob, under the prefix `desktop/`. This is all the “storage
- * any” of §5 of the framework: the update flow does not need anything
+ * under the prefix `desktop/` of every configured feed store (Vercel Blob and
+ * Cloudflare R2, see desktop-feed-stores.mjs). The update flow needs nothing
  * other than a folder served in HTTPS with stable names.
  *
- * MINDDY_DESKTOP_FEED_URL=https://…/desktop \
- * BLOB_READ_WRITE_TOKEN=… \
+ * MINDDY_DESKTOP_FEED_URL=https://downloads.minddy.app/desktop \
+ * BLOB_READ_WRITE_TOKEN=… MINDDY_DESKTOP_R2_ENDPOINT=… \
+ * MINDDY_DESKTOP_R2_ACCESS_KEY_ID=… MINDDY_DESKTOP_R2_SECRET_ACCESS_KEY=… \
  * node scripts/publish-desktop.mjs
  *
  * **`addRandomSuffix: false` is not a preference**: filenames
@@ -39,7 +39,6 @@ const exec = promisify(execFile);
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(dir, "..");
 const RELEASE_DIR = path.join(repo, "desktop", "release");
-const PREFIX = "desktop";
 
 /** What leaves: the binaries, their blockmaps (deltas) and the manifest. */
 const PUBLISHED = /\.(dmg|zip|blockmap)$|^latest-mac\.yml$/;
@@ -100,8 +99,15 @@ async function verifyMacArchive(archive) {
 }
 
 const verifyOnly = process.argv.includes("--verify-only");
-const token = process.env.BLOB_READ_WRITE_TOKEN?.trim();
-if (!verifyOnly && !token) fail("BLOB_READ_WRITE_TOKEN is missing — nothing to publish without a store.");
+let stores;
+try {
+  stores = desktopFeedStores();
+} catch (error) {
+  fail(error.message);
+}
+if (!verifyOnly && stores.length === 0) {
+  fail("no feed store configured (BLOB_READ_WRITE_TOKEN or MINDDY_DESKTOP_R2_*): nothing to publish to.");
+}
 
 const feedUrl = process.env.MINDDY_DESKTOP_FEED_URL?.trim();
 if (!feedUrl) {
@@ -263,19 +269,18 @@ if (verifyOnly) {
 
 await writeFile(path.join(RELEASE_DIR, "latest-mac.yml"), gatedManifest);
 
-for (const name of files) {
-  const body = await readFile(path.join(RELEASE_DIR, name));
-  const { url } = await put(`${PREFIX}/${name}`, body, {
-    access: "public",
-    token,
-    addRandomSuffix: false,
-    allowOverwrite: true,
+console.log(`[publish-desktop] stores: ${stores.map((store) => store.name).join(", ")}.`);
+try {
+  await publishToStores(stores, files, {
+    read: (name) => readFile(path.join(RELEASE_DIR, name)),
     // The manifest is reread at each check: cache it long
     // would make an outdated version live long after its replacement. Binaries,
     // they are immutable — their name bears their version.
-    cacheControlMaxAge: name === "latest-mac.yml" ? 60 : 31_536_000,
+    cacheControlMaxAge: (name) => (name === "latest-mac.yml" ? 60 : 31_536_000),
+    log: (line) => console.log(`[publish-desktop] ${line}`),
   });
-  console.log(`[publish-desktop] ${name} → ${url}`);
+} catch (error) {
+  fail(`${error.message} desktop/released.json is left unchanged: publish again once the store answers.`);
 }
 
 /**

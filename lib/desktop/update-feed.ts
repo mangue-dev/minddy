@@ -68,8 +68,8 @@ export interface LinuxDesktopRelease {
  * binaries, WITHOUT trailing slashes.
  *
  * It lives in the server environment rather than in the code: it is a storage URL
- * (Vercel Blob), it changes if the store changes, and it is only known after the store
- * is created. If it is absent, the download route says so plainly instead of redirecting
+ * (Vercel Blob, then Cloudflare R2 at downloads.minddy.app), it changes if the store
+ * changes, and it is only known after the store is created. If it is absent, the download route says so plainly instead of redirecting
  * to nowhere.
  */
 export function desktopFeedBaseUrl(): string | null {

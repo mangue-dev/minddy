@@ -169,9 +169,11 @@ macOS job. Publish macOS once the core release exists:
    `publish-desktop.mjs` refuses to publish it. A build never falls back on
    another release's image by tag (MIN-1160).
 3. Run `node scripts/publish-desktop.mjs --verify-only`, then the same command
-   without the flag and with `BLOB_READ_WRITE_TOKEN` set. It checks the
+   without the flag and with the feed stores' credentials set
+   (`BLOB_READ_WRITE_TOKEN`, `MINDDY_DESKTOP_R2_*`; see
+   [Feed stores](#feed-stores-vercel-blob-and-cloudflare-r2)). It checks the
    signature, the stapled ticket and the manifest before the first byte, and
-   writes `latest-mac.yml` last.
+   writes `latest-mac.yml` last in each store.
 4. Attach the `.dmg`, `.zip`, blockmaps, `latest-mac.yml` and a
    `SHA256SUMS-macOS` file to the release with `gh release upload`. Stage them
    outside the repository.
@@ -414,9 +416,10 @@ says — a quiet ceiling is a lie.
 | Developer ID certificate, `APPLE_KEYCHAIN_PROFILE` | macOS signature and notarization | the maintainer's keychain; never GitHub |
 | `WINDOWS_STORE_IDENTITY_NAME`, `WINDOWS_STORE_PUBLISHER` | immutable Partner Center package identity | GitHub environment variables on `public-release` |
 | `WINDOWS_WNS_APP_ID`, `WINDOWS_WNS_OBJECT_ID` | Reserved WNS COM class and channel registration identities | Currently unset; optional paired GitHub environment variables on `public-release` when WNS is activated |
-| `PUBLIC_DESKTOP_BLOB_READ_WRITE_TOKEN` | write public feed | GitHub-only workflow |
+| `PUBLIC_DESKTOP_BLOB_READ_WRITE_TOKEN` | write the Vercel Blob feed | GitHub-only workflow |
+| `PUBLIC_DESKTOP_R2_ACCESS_KEY_ID`, `PUBLIC_DESKTOP_R2_SECRET_ACCESS_KEY` (secrets), `PUBLIC_DESKTOP_R2_ENDPOINT` (variable) | write the Cloudflare R2 feed, with a token limited to the downloads bucket | GitHub-only workflow; the Mac reads them as `MINDDY_DESKTOP_R2_*` |
 
-The public value of the flow is also configured on Vercel for the route of
+The public value of the flow is also configured on the server for the route of
 download. The Linux signing key and the feed write token used by the workflow
 belong to the organization and are exposed only to the approved runner. The
 macOS signing identity and notarization profile are the exception: they live
@@ -424,6 +427,37 @@ in the maintainer's keychain, and the Mac reads the feed write token from its
 local environment when it publishes.
 
 **The trap to know**: the feed URL must be present **at
-moment of build**, not only on Vercel. It is in the packaging that it enters
+moment of build**, not only on the server. It is in the packaging that it enters
 in the `app-update.yml` of the bundle; the workflow provides it from
 `PUBLIC_DESKTOP_FEED_URL`, without `source .env`.
+
+## Feed stores: Vercel Blob and Cloudflare R2
+
+minddy Cloud leaves Vercel (MIN-654), and the feed moves from Vercel Blob to
+the R2 bucket `minddy-downloads`, served at
+`https://downloads.minddy.app/desktop`. An installed app only ever reads the
+URL it was built with, so the move goes through a gateway release:
+
+1. **Publish to both stores.** `publish-desktop.mjs` and
+   `publish-linux-desktop.mjs` write every file to each configured store
+   (`scripts/desktop-feed-stores.mjs`), Blob first, the manifests last in each
+   one. Both stores then announce the same version with the same files.
+2. **Gateway release.** The first build made with
+   `MINDDY_DESKTOP_FEED_URL=https://downloads.minddy.app/desktop` (the Mac's
+   environment and `PUBLIC_DESKTOP_FEED_URL`) is published to both stores.
+   Apps installed before it read Blob, update to it, and from then on read R2.
+   It ships with the 0.60 desktop release at the latest.
+3. **Download route.** The server's `MINDDY_DESKTOP_FEED_URL` switches to the
+   R2 URL in the same release, so `/download` and `/api/desktop/download`
+   serve the new store.
+4. **Drop Blob.** Keep publishing to both stores until the apps installed
+   before the gateway have updated (desktop sessions by version in PostHog),
+   then remove the Blob token from `public-release` and the Mac, and delete
+   the store with the rest of the Vercel account. An app that never updated by
+   then has to be reinstalled from `/download`: the release notes and the
+   download page say so.
+
+A half-configured R2 store (some `MINDDY_DESKTOP_R2_*` variables missing) stops
+the publication before the first byte rather than silently skipping the new
+feed. The Linux packages do not update themselves (see `docs/linux-desktop.md`),
+so for Linux the move only changes where `/download` points.
