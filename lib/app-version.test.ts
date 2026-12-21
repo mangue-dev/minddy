@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { commitsSinceVersion } from "@/scripts/commits-since-version.mjs";
+import { commitsSinceVersion, versionCommitsForBuild } from "@/scripts/commits-since-version.mjs";
 
 import { formatAppVersion } from "./app-version";
 
@@ -40,5 +40,20 @@ describe("commitsSinceVersion", () => {
 
   it("does not throw when the version is empty", () => {
     expect(commitsSinceVersion("")).toBe(0);
+  });
+});
+
+describe("versionCommitsForBuild", () => {
+  it("takes the count a Docker build receives from its workflow", () => {
+    expect(versionCommitsForBuild({ MINDDY_VERSION_COMMITS: "12" })).toBe(12);
+    expect(versionCommitsForBuild({ MINDDY_VERSION_COMMITS: " 0 " })).toBe(0);
+  });
+
+  it("measures the history itself without a usable count", () => {
+    const measured = commitsSinceVersion();
+    expect(versionCommitsForBuild({})).toBe(measured);
+    expect(versionCommitsForBuild({ MINDDY_VERSION_COMMITS: "" })).toBe(measured);
+    expect(versionCommitsForBuild({ MINDDY_VERSION_COMMITS: "-3" })).toBe(measured);
+    expect(versionCommitsForBuild({ MINDDY_VERSION_COMMITS: "abc" })).toBe(measured);
   });
 });
