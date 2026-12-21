@@ -91,8 +91,7 @@ with a version absent from `supabase/migrations/`.
   variables), replay the capture world (`captures/world/seed/`, see the
   `capture-world` skill), recreate the capture admin
   (`node captures/world/admin-account.mjs --apply --reset`), refresh the
-  saved sessions and reapply the preview crons (`npm run preview:crons --
-  apply`, see below): a reset drops their `pg_cron` jobs and Vault secret.
+  saved sessions.
 
 Preview never receives a copy of production data. A copy would make preview a
 production data store and would need the production encryption root key.
@@ -183,32 +182,19 @@ requests live in minddy's database.
 
 ## Scheduled jobs on preview
 
-Vercel runs the `crons` of `vercel.json` on production deployments only. On
-preview, `pg_cron` on the preview database runs the same list: each job calls
-the route on `https://preview.minddy.app` through `pg_net`, with the preview
-`CRON_SECRET` read from Supabase Vault (`preview_cron_secret`). Reminders,
-routines, background Numo, retries, key rotation, billing sync, FX rates and
-retention sweeps therefore run on preview as they do in production.
+Vercel runs the `crons` of `vercel.json` on production deployments only. The
+preview server runs the `scheduler` service of the full self-hosted profile
+instead, as any self-hosted instance does: every minute it asks
+`/api/cron/schedule` which jobs of `lib/scheduled-jobs.ts` are due, then calls
+each route with the preview `CRON_SECRET`. Reminders, routines, background
+Numo, retries, key rotation, billing sync, FX rates and retention sweeps
+therefore run on preview as they do in production. The `scheduler`
+container's log on the preview server lists every call with its HTTP status;
+a `401` means its `CRON_SECRET` no longer matches the application's.
 
-The jobs are not a migration, so production never gets them.
-`scripts/preview-crons.mjs` manages them, reading `CRON_SECRET` from the local
-`.env` (which points to preview) and refusing any linked project other than
-the preview branch:
-
-```bash
-npm run preview:crons -- apply    # (re)schedule from vercel.json and store the secret
-npm run preview:crons -- status   # each job's last run, and the last hour's HTTP statuses
-npm run preview:crons -- remove   # unschedule every job and delete the secret
-```
-
-Run `apply` again after a change to the `crons` of `vercel.json`, after
-rotating the preview `CRON_SECRET` on Vercel, and after a full refresh of the
-preview database. Each job is named `preview-cron:<route>`; the script touches
-no other job.
-
-A route call can last up to 300 seconds (`maxDuration`); `pg_net` waits as
-long. Jobs report their HTTP statuses in `net._http_response` for a few hours:
-a `401` means the Vault secret no longer matches the deployed `CRON_SECRET`.
+Until 2026-12-21, `pg_cron` jobs on the preview Supabase branch played this
+role. They were removed when the preview moved to its own server, so nothing
+schedules jobs in the preview branch any more.
 
 ## Preview is for the team only
 
