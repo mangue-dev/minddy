@@ -167,10 +167,10 @@ requests live in minddy's database.
   production deployment (`VERCEL_ENV=production`) ignores the variable. Set it
   in the preview server's environment file and in a local `.env`, never on
   production. A server that declares `MINDDY_APP_ENV=production` also
-  ignores it, so production keeps that guard once it leaves Vercel. Off, the wizard offers no demo connection, the demo actions of the
-  Git routes answer 404, and a demo connection already in the database is
-  refused rather than served by the real forge
-  (`lib/server/git/demo-forge-flag.ts`).
+  ignores it, so production keeps that guard once it leaves Vercel. Off,
+  the wizard offers no demo connection, the demo actions of the Git routes
+  answer 404, and a demo connection already in the database is refused
+  rather than served by the real forge (`lib/server/git/demo-forge-flag.ts`).
 - **What it is.** A `git_connections` row with `source = 'demo'` and no token
   or installation. Its account is `demo-<first 8 characters of the user id>`,
   with three repositories (`storefront`, `billing-api`, `design-system`).
