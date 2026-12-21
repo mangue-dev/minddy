@@ -25,7 +25,7 @@ import {
   parseEnvironment,
   writeAppEnvironment,
 } from "./self-hosting-install.mjs";
-import { listMigrationFiles, migrate, psqlDatabase } from "./self-hosting-migrate.mjs";
+import { listMigrationFiles, migrate, psqlDatabase, statusLines } from "./self-hosting-migrate.mjs";
 import {
   assertRestorable, createBackup, formatBytes, openArchive, pruneArchives, readPassphrase, remoteSettings,
   restoreDatabase, uploadArchive, verifyDatabase, writeJsonAtomic,
@@ -223,6 +223,16 @@ function withMaintenanceEnvironment(urls, run) {
   return Promise.resolve().then(run).finally(restore);
 }
 
+/**
+ * Whether this deployment accepts a database ahead of its release. The preview
+ * database receives migrations from branches before they merge, so another
+ * merge to `main` deploys a release that does not ship them yet. Everywhere
+ * else, such a database was migrated by a newer release: refuse it.
+ */
+export function acceptsMigrationsAhead(values) {
+  return values.MINDDY_APP_ENV?.trim() === "preview";
+}
+
 export const COMMANDS = {
   async install(args, ctx) {
     installHooks.beforeFullTemplate = (options) => ensureOfficialSupabase(options.supabaseDir);
@@ -286,13 +296,16 @@ export const COMMANDS = {
     const status = args.includes("--status");
     const database = psqlDatabase({ dbUrl });
     if (status) {
-      const { listMigrationFiles } = await import("./self-hosting-migrate.mjs");
-      const applied = new Set(database.appliedVersions());
-      for (const migration of listMigrationFiles()) console.log(`${applied.has(migration.version) ? "applied" : "pending"}  ${migration.file}`);
+      for (const line of statusLines(listMigrationFiles(), database.appliedVersions())) console.log(line);
       return;
     }
     for (const arg of args) if (!["--dry-run", "--include-all"].includes(arg)) fail(`unknown migrate option: ${arg}.`);
-    migrate({ database, dryRun: args.includes("--dry-run"), includeAll: args.includes("--include-all") });
+    migrate({
+      database,
+      dryRun: args.includes("--dry-run"),
+      includeAll: args.includes("--include-all"),
+      allowAhead: acceptsMigrationsAhead(values),
+    });
   },
 
   /** Migrations, Storage buckets and the database checks, as the source installer runs them. */
