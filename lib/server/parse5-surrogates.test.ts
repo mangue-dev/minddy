@@ -15,11 +15,13 @@ const TEXT = "a\uDC00\uDC00b \u{1F600}";
 const requireFromApp = createRequire(import.meta.url);
 const requireFromJsdom = createRequire(requireFromApp.resolve("jsdom"));
 
-type Parse5 = typeof import("parse5");
+/** The part of parse5 used here: it is not a direct dependency, so its types do not resolve. */
+interface Parse5 {
+  parseFragment(html: string): { childNodes: { value?: string }[] };
+}
 
 function parsedText(parse5: Parse5): string {
-  const [node] = parse5.parseFragment(TEXT).childNodes;
-  return node && "value" in node ? node.value : "";
+  return parse5.parseFragment(TEXT).childNodes[0]?.value ?? "";
 }
 
 describe("parse5 accepts consecutive low surrogates", () => {
