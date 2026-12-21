@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createPrivateKey, createPublicKey, sign, verify } from "node:crypto";
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -12,7 +13,9 @@ import {
   command,
   combineFullEnvironmentTemplates,
   createEnvironmentFile,
+  createSigningKeys,
   createSupabaseJwt,
+  ensureSigningKeys,
   environmentValues,
   fullBootstrapDatabaseUrl,
   generatedValues,
@@ -23,6 +26,7 @@ import {
   parseArgs as parseInstallArgs,
   parseEnvironment,
   recordCheckpoint,
+  renderAppEnvironment,
   renderEnvironment,
 } from "./self-hosting-install.mjs";
 import {
@@ -260,6 +264,57 @@ test("complete-stack credentials are internally paired", () => {
   const [header, payload, signature] = token.split(".");
   assert.ok(header && payload && signature);
   assert.match(Buffer.from(payload, "base64url").toString(), /service_role/);
+});
+
+test("session signing keys: Auth gets the private key, the verifiers only the public one", () => {
+  const { JWT_KEYS, JWT_JWKS } = createSigningKeys("test-secret");
+  const [ecPrivate, secret] = JSON.parse(JWT_KEYS);
+  const { keys } = JSON.parse(JWT_JWKS);
+  assert.equal(ecPrivate.alg, "ES256");
+  assert.deepEqual(ecPrivate.key_ops, ["sign", "verify"]);
+  assert.ok(ecPrivate.d, "Auth signs with the private key");
+  assert.equal(keys[0].kid, ecPrivate.kid);
+  assert.deepEqual(keys.map((key) => key.d), [undefined, undefined], "no private part in the verifiers' set");
+  // The JWT secret stays trusted: it signs the anon and service_role keys.
+  for (const key of [secret, keys[1]]) {
+    assert.deepEqual(key, { kty: "oct", k: Buffer.from("test-secret").toString("base64url"), alg: "HS256" });
+  }
+  const data = Buffer.from("header.payload");
+  const signature = sign("sha256", data, { key: createPrivateKey({ key: ecPrivate, format: "jwk" }), dsaEncoding: "ieee-p1363" });
+  assert.ok(verify("sha256", data, { key: createPublicKey({ key: keys[0], format: "jwk" }), dsaEncoding: "ieee-p1363" }, signature));
+  assert.notEqual(createSigningKeys("test-secret").JWT_KEYS, JWT_KEYS, "each installation draws its own key");
+});
+
+test("the signing keys are added once to a deployment file that has none, never replaced", (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "minddy-signing-keys-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const envFile = join(directory, "minddy.env");
+  const logs = [];
+  const log = (line) => logs.push(line);
+  writeFileSync(envFile, "JWT_SECRET=test-secret\nJWT_KEYS=\nPOSTGRES_PASSWORD=kept\n", { mode: 0o600 });
+
+  assert.equal(ensureSigningKeys(envFile, { dryRun: true, log }), false);
+  assert.doesNotMatch(readFileSync(envFile, "utf8"), /JWT_KEYS=\[/, "a dry run writes nothing");
+
+  assert.equal(ensureSigningKeys(envFile, { log }), true);
+  const written = readFileSync(envFile, "utf8");
+  const values = parseEnvironment(written);
+  assert.equal(JSON.parse(values.JWT_KEYS)[0].alg, "ES256", "the empty line is filled in place");
+  assert.equal(JSON.parse(values.JWT_JWKS).keys.length, 2, "the missing line is added");
+  assert.equal(values.POSTGRES_PASSWORD, "kept");
+  assert.equal(written.match(/^JWT_KEYS=/gm).length, 1);
+  assert.equal(statSync(envFile).mode & 0o777, 0o600);
+  assert.equal(ensureSigningKeys(envFile, { log }), false, "a second start changes nothing");
+  assert.equal(readFileSync(envFile, "utf8"), written);
+
+  const app = renderAppEnvironment(written);
+  assert.doesNotMatch(app, /JWT_KEYS|JWT_JWKS|"d":/, "the application file never holds the keys");
+
+  const operator = "JWT_SECRET=s\nJWT_KEYS=[]\nJWT_JWKS={\"keys\":[{\"kty\":\"RSA\"}]}\n";
+  writeFileSync(envFile, operator);
+  assert.equal(ensureSigningKeys(envFile, { log }), false);
+  assert.equal(readFileSync(envFile, "utf8"), operator, "a key set the operator wrote is kept");
+  assert.match(logs.at(-1), /sets only one of JWT_KEYS and JWT_JWKS/);
 });
 
 test("the complete profile includes upstream defaults and derives a loopback bootstrap URL", () => {

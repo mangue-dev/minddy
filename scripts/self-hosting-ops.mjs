@@ -18,6 +18,7 @@ import { main as doctorMain } from "./self-hosting-doctor.mjs";
 import {
   appEnvironmentPath,
   DEFAULT_ENV_FILE,
+  ensureSigningKeys,
   installHooks,
   main as installMain,
   OPS_SUPABASE_DIR,
@@ -268,8 +269,14 @@ export const COMMANDS = {
     }
   },
 
+  /**
+   * Runs before every start and update. In the complete profile it also adds
+   * the session signing keys to a deployment file made before they existed;
+   * a rollback puts back the file saved before the update, without them.
+   */
   async "render-env"(_args, ctx) {
     readValues(ctx.envFile);
+    if (ctx.mode === "full") ensureSigningKeys(ctx.envFile);
     writeAppEnvironment(ctx.envFile);
   },
 
@@ -511,7 +518,8 @@ Commands:
   install [options]        Ask three questions and write the configuration.
   adopt --mode managed|full [--supabase-dir <dir>]
                            Take over an installation made from a source clone.
-  render-env               Rewrite the application's environment file.
+  render-env               Rewrite the application's environment file; in the
+                           complete profile, add missing session signing keys.
   migrate [--status|--dry-run|--include-all]
                            Apply pending database migrations.
   bootstrap                Migrations, Storage buckets and database checks.

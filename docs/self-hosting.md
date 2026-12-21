@@ -106,6 +106,11 @@ the Storage API only and never S3 presigned URLs. An operator-run Supabase
 behind the managed profile needs Storage 1.105.1 or later, or a `JWT_JWKS` set
 whose private keys only the operator holds.
 
+Auth in the full profile signs sessions with its own P-256 key (ES256), kept
+in `JWT_KEYS`, and only `rest` and `realtime` receive the public half, in
+`JWT_JWKS`; `storage` keeps its empty set. The operations reference explains
+[the session signing keys](self-hosting-operations.md#session-signing-keys).
+
 PostgreSQL before 17.12 (and 14.25, 15.20, 16.16, 18.7 on the other majors)
 lets a database role that can create objects run code as the operating-system
 user of the server (CVE-2026-6460). Official releases up to

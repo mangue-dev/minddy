@@ -257,7 +257,9 @@ The steps, each recorded in `status/update.json` (`download`, `backup`,
    pins (`MINDDY_RELEASE`, `MINDDY_IMAGE`, `MINDDY_OPS_IMAGE`, `CADDY_IMAGE`,
    `SCHEDULER_IMAGE`) into `minddy.env`, point `/opt/minddy/current` at the
    target and pull the images;
-5. render the application environment and run the target's `bootstrap`
+5. render the application environment (which, in the full profile, also adds
+   the [session signing keys](#session-signing-keys) when the file has none)
+   and run the target's `bootstrap`
    (migrations), then start the stack and recreate the services that mount a
    file of the release through `/opt/minddy/current` (`caddy`, `scheduler`,
    and `database-access` in the full profile): their Compose configuration
@@ -570,6 +572,48 @@ the loopback maintenance port from your workstation with
 `ssh -L 8001:127.0.0.1:8001 <server>`, browse to `http://127.0.0.1:8001` and
 sign in with `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`.
 `sudo minddyctl studio stop` closes them; `minddyctl up` closes them too.
+
+### Session signing keys
+
+Since MIN-654, Auth in the full profile signs sessions with a P-256 key
+(ES256) instead of `JWT_SECRET`. The application then verifies a session
+locally against the public key set Auth publishes
+(`lib/server/auth-jwks.ts`, fetched through `SUPABASE_INTERNAL_URL`), instead of
+calling Auth's `/user` endpoint on every request (`lib/server/api-auth.ts`). The
+live session and MFA check stays. On the Cloud's production server, at 50
+simultaneous users, the 95th-percentile response time fell from 1.66 s to
+0.96 s, and Auth's CPU from 26 % of a core to 1 %.
+
+`ensureSigningKeys` in `scripts/self-hosting-install.mjs` writes two lines to
+the deployment file, in the shape of the official
+`utils/add-new-auth-keys.sh`:
+
+| Variable | Holds | Read by |
+| --- | --- | --- |
+| `JWT_KEYS` | the P-256 private key, then `JWT_SECRET` as an `oct` key | `auth` (`GOTRUE_JWT_KEYS`) |
+| `JWT_JWKS` | the P-256 public key, then `JWT_SECRET` as an `oct` key | `rest` (upstream `PGRST_JWT_SECRET`), `realtime` (`API_JWT_JWKS`) |
+
+The secret stays in both sets: it signs the `anon` and `service_role` keys, and
+the sessions signed before the change. Neither line reaches the application
+(`APP_EXCLUDED_KEYS`); Auth publishes only the public key at
+`/auth/v1/.well-known/jwks.json`. `storage` keeps its empty set (see
+[Storage signed-URL advisories](#storage-signed-url-advisories)): minddy
+reaches Storage with the `service_role` key alone, signed with the secret.
+
+The installer adds the keys to a new full-profile file, and `minddy-ops
+render-env` adds them before every `minddyctl up` and update to a file that
+has none. It never replaces a key set, and a file with only one of the two
+lines is left as it is, with a warning. Without the lines, `compose.full.yml`
+passes `[]` and `{"keys":[]}`, and the stack signs with `JWT_SECRET` as before.
+A rollback restores `minddy.env.before-update`, without the keys: access tokens
+signed with the P-256 key are then refused, and the browser renews its session
+once from its refresh token (`lib/session-revocation.ts`). Nothing rotates the
+key yet. Check a running stack:
+
+```bash
+compose exec auth printenv GOTRUE_JWT_KEYS | grep -c '"EC"'
+curl -fsS "$MINDDY_PUBLIC_SUPABASE_URL/auth/v1/.well-known/jwks.json"
+```
 
 ### Storage signed-URL advisories
 
