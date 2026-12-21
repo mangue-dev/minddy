@@ -1,24 +1,33 @@
 # Database environments
 
-Minddy Cloud runs two hosted databases. Preview and production never share
-one, so a migration under test cannot change production data.
+Minddy Cloud runs two databases. Preview and production never share one, so
+a migration under test cannot change production data.
 
 | Environment | Origin | Git branch | Supabase | Receives migrations |
 | --- | --- | --- | --- | --- |
 | Production | `www.minddy.app` | `production` | project `minddy` (`cmzrlbnlytvgnomzgmqf`) | only from the protected `Promote production` workflow, at release |
-| Preview | `preview.minddy.app` (and pull request previews) | `main` | persistent branch `preview` (`dehkvxlygczjbnbubffn`) of the `minddy` project | during development, by the author of the migration |
+| Preview | `preview.minddy.app` | `main` | the full self-hosted stack on the preview server, API at `preview-auth.minddy.app` | during development, by the author of the migration, and at each deployment of `main` |
 | Local | `localhost` | any | `supabase start` (Docker) | `npm run bootstrap:supabase` |
 
-The `preview` branch belongs to the `minddy` Supabase project but has its own
-ref, URL, API keys, Auth users and Storage. It was created without the
-Supabase GitHub integration. Keep that integration disabled: it would push
-migrations to production on every merge to `production`, outside the approval
-gate. `supabase branches list --project-ref cmzrlbnlytvgnomzgmqf` shows the
-branch and its state.
+Since 2026-12-21 the preview runs on its own server (MIN-654): the `cloud`
+edition of the application with the full self-hosted profile, including its
+own PostgreSQL, Auth, Storage, Realtime and `scheduler`. Each push to `main`
+deploys there ([releases](releases.md#branch-contract)). The persistent
+`preview` branch of the `minddy` Supabase project (`dehkvxlygczjbnbubffn`)
+served preview until then; its data was copied to the server, and it no
+longer receives migrations or traffic until it is deleted. Keep the Supabase
+GitHub integration disabled on the project: it would push migrations to
+production on every merge to `production`, outside the approval gate.
 
 Development, verification and pull request evidence use the preview
 database: a local `.env`, the capture scripts and the test accounts all point
-there. Production is read only to diagnose an incident, and is written only by
+there. The `.env` names the preview API (`https://preview-auth.minddy.app`,
+with `MINDDY_PUBLIC_SUPABASE_PROJECT_REF=dehkvxlygczjbnbubffn` so the session
+cookie keeps its name) and the preview server's keys. PostgreSQL is not exposed
+on the internet: it is reached through an SSH tunnel to the server's loopback
+database proxy (`database-access`, port 54322 on the server), with the
+database URL kept in the `.env` as `MINDDY_PREVIEW_DB_URL`. Pick a free local
+port for the tunnel: a local self-hosted instance already uses 54322. Production is read only to diagnose an incident, and is written only by
 the release.
 
 ## Moving a migration from preview to production
@@ -28,14 +37,23 @@ the release.
    `ls supabase/migrations | sed 's/_.*//' | sort | uniq -d` must print
    nothing (`lib/schema-guardrails.test.ts` enforces it). Two files sharing a
    version leave one of them pending forever without an error.
-2. **Apply it to preview.** The local Supabase CLI is linked to the preview
-   branch (check `cat supabase/.temp/project-ref`, which must not be the
-   production ref). Run `supabase db push --dry-run`, confirm that only the
-   new file is listed, then `supabase db push`. Verify the objects on preview.
+2. **Apply it to preview.** Open the tunnel, then run the migration runner
+   of the self-hosted edition with the preview URL, first as a dry run:
+
+   ```bash
+   ssh -f -N -L 55432:127.0.0.1:54322 <preview server>
+   export MINDDY_DB_URL="$(sed -n 's/^MINDDY_PREVIEW_DB_URL=//p' .env)"
+   node scripts/self-hosting-migrate.mjs --dry-run   # only the new file is listed
+   node scripts/self-hosting-migrate.mjs
+   ```
+
+   The runner records each file in `supabase_migrations.schema_migrations`,
+   as the Supabase CLI does. Verify the objects on preview. A migration not
+   applied by hand is applied by the deployment of the merge, before the new
+   application starts.
 3. **Open the pull request.** Its description states that the migration is
    applied to preview and how it was verified there. Merging into `main`
-   deploys preview against a database that already has the schema; the
-   deployment preflight below blocks a preview build whose database lacks it.
+   deploys preview against a database that already has the schema.
 4. **Release.** `Promote production` applies every pending migration after the
    `cloud-production` approval and before it fast-forwards `production`. The
    step checks for duplicate versions, records the `supabase db push
@@ -71,42 +89,40 @@ statements committed before the failure. Fix it with a new migration on
 ## Refreshing the preview database
 
 Preview drifts from production as abandoned migrations and test data
-accumulate. Before each release, compare the two histories:
-
-```bash
-supabase migration list                    # linked preview branch
-```
-
-and the job summary of the last `Promote production` run. Preview may be
-ahead by the migrations waiting for the next release, never behind and never
-with a version absent from `supabase/migrations/`.
+accumulate. Before each release, compare the two histories: the preview's
+(`node scripts/self-hosting-migrate.mjs --status` through the tunnel) and the
+job summary of the last `Promote production` run. Preview may be ahead by the
+migrations waiting for the next release, never behind and never with a version
+absent from `supabase/migrations/`.
 
 - **An abandoned migration** applied to preview but removed from the branch:
-  revert its objects on preview with SQL, then record it with
-  `supabase migration repair --status reverted <version>`.
-- **A full refresh** rebuilds preview from the repository. Confirm that the CLI
-  is linked to the preview ref, then run `supabase db reset --linked`, which
-  drops the preview database and replays every migration. Then reconcile the
-  Storage buckets (`node scripts/reconcile-storage-buckets.mjs` with the preview
-  variables), replay the capture world (`captures/world/seed/`, see the
-  `capture-world` skill), recreate the capture admin
-  (`node captures/world/admin-account.mjs --apply --reset`), refresh the
-  saved sessions.
+  revert its objects on preview with SQL, then delete its row from
+  `supabase_migrations.schema_migrations`.
+- **A full refresh** rebuilds preview from the repository: replace the preview
+  server's database with an empty bootstrap of the self-hosted edition, then
+  replay the capture world (`captures/world/seed/`, see the `capture-world`
+  skill), recreate the capture admin
+  (`node captures/world/admin-account.mjs --apply --reset`) and refresh the
+  saved sessions. The server's operations runbook, kept outside this
+  repository, holds the commands.
 
 Preview never receives a copy of production data. A copy would make preview a
 production data store and would need the production encryption root key.
 
 ## Deployment configuration
 
-Each Vercel environment has its own database variables. Preview values come
-from `supabase branches get preview --project-ref cmzrlbnlytvgnomzgmqf`.
+Vercel builds production only: `git.deploymentEnabled` in `vercel.json`
+enables Git deployments for the `production` branch alone, so pushes to `main`
+and pull requests no longer produce Vercel preview deployments. Production's
+variables stay on Vercel until production moves to its own server too.
 
-| Variable | Production | Preview |
+| Variable | Production (Vercel) | Preview (server) |
 | --- | --- | --- |
-| `MINDDY_PUBLIC_SUPABASE_URL`, `MINDDY_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | production project | preview branch |
-| `MINDDY_DATA_ROOT_KEY`, `AI_KEY_ENCRYPTION_SECRET`, `FEEDBACK_SSO_ENCRYPTION_SECRET`, `GIT_STATE_SECRET`, `GITLAB_TOKEN_ENCRYPTION_SECRET`, `CRON_SECRET` | production values | independent values |
-| `MINDDY_PRODUCTION_SUPABASE_URL` | production project URL | production project URL |
-| `MINDDY_PUBLIC_SUPABASE_PROJECT_REF` | `cmzrlbnlytvgnomzgmqf` (custom domain) | unset |
+| `MINDDY_PUBLIC_SUPABASE_URL`, `MINDDY_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | production project | the preview server's API and keys |
+| `MINDDY_DATA_ROOT_KEY`, `AI_KEY_ENCRYPTION_SECRET`, `FEEDBACK_SSO_ENCRYPTION_SECRET`, `GIT_STATE_SECRET`, `GITLAB_TOKEN_ENCRYPTION_SECRET`, `CRON_SECRET` | production values | independent values, carried over from the preview branch |
+| `MINDDY_PRODUCTION_SUPABASE_URL` | production project URL | unset |
+| `MINDDY_PUBLIC_SUPABASE_PROJECT_REF` | `cmzrlbnlytvgnomzgmqf` (custom domain) | `dehkvxlygczjbnbubffn` (keeps the session cookie name) |
+| `MINDDY_APP_ENV` | unset (`VERCEL_ENV` decides) | `preview` |
 
 Production's project URL is its custom domain, `https://auth.minddy.app`
 ([custom API domain](auth-supabase-config.md#custom-api-domain-production)),
@@ -116,22 +132,17 @@ The encryption secrets protect data stored in one database. Independent preview
 values keep a leaked preview variable from opening production data or backups.
 `MINDDY_PRODUCTION_SUPABASE_URL` declares which database is production:
 `npm run check:deployment-db` refuses a production build that targets another
-database and any other build that targets it. Compare
-`/api/runtime-config` on both origins after a change; their `supabaseUrl`
-values must differ.
+database. Compare `/api/runtime-config` on both origins after a change; their
+`supabaseUrl` values must differ.
 
-The preview branch inherits the parent project's Auth configuration (SMTP,
-email templates, password and session policy) when it is created. Its URL
-configuration differs: `site_url` is `https://preview.minddy.app`, and the
-redirect allowlist names `https://preview.minddy.app/auth/callback?**`. An
-OAuth provider (Google, GitHub) works on preview only once the provider app
-also lists the branch's `https://dehkvxlygczjbnbubffn.supabase.co/auth/v1/callback`.
-See [the Auth configuration record](auth-supabase-config.md).
+The preview server's Auth takes its settings from its environment files: SMTP,
+`SITE_URL` (`https://preview.minddy.app`), the redirect allowlist and the
+sign-in providers. See [the Auth configuration record](auth-supabase-config.md#the-preview-server).
 
 ## What preview does not run
 
 - **Vercel crons** run on production only. Preview runs the same list from its
-  own database instead (see [Scheduled jobs on preview](#scheduled-jobs-on-preview)).
+  `scheduler` service instead (see [Scheduled jobs on preview](#scheduled-jobs-on-preview)).
 - **Forge and Stripe webhooks** target production. Pull request
   synchronization, forge mentions and Stripe events reach preview only through
   a separately registered app or test-mode endpoint.
@@ -154,9 +165,10 @@ requests live in minddy's database.
 
 - **Where it exists.** `MINDDY_DEMO_FORGE=true` turns it on, and a Vercel
   production deployment (`VERCEL_ENV=production`) ignores the variable. Set it
-  on the Vercel Preview environment and in a local `.env`, never on
-  production. Off, the wizard offers no demo connection, the demo actions of
-  the Git routes answer 404, and a demo connection already in the database is
+  in the preview server's environment file and in a local `.env`, never on
+  production. A server that declares `MINDDY_APP_ENV=production` also
+  ignores it, so production keeps that guard once it leaves Vercel. Off, the wizard offers no demo connection, the demo actions of the
+  Git routes answer 404, and a demo connection already in the database is
   refused rather than served by the real forge
   (`lib/server/git/demo-forge-flag.ts`).
 - **What it is.** A `git_connections` row with `source = 'demo'` and no token
@@ -194,7 +206,7 @@ a `401` means its `CRON_SECRET` no longer matches the application's.
 
 Until 2026-12-21, `pg_cron` jobs on the preview Supabase branch played this
 role. They were removed when the preview moved to its own server, so nothing
-schedules jobs in the preview branch any more.
+schedules jobs on the former preview branch any more.
 
 ## Preview is for the team only
 
@@ -202,14 +214,12 @@ Preview is not a place for real work: its code has not been validated for
 production, its database can be reset, and the services listed above do not
 run there. Two layers keep visitors out.
 
-- **Sign-ups are closed in Supabase Auth.** The `preview` branch sets
-  `disable_signup: true` (production is unchanged). Email, Google and GitHub
-  sign-ups for a new account fail with `signup_disabled`; existing accounts
-  still sign in. Create a preview account from the Supabase dashboard
-  (branch `preview` → Authentication → Add user, with the email confirmed) or
-  through the admin API, as the capture seeds (`captures/world/seed/`) and
-  `captures/world/admin-account.mjs` do. Resend does not send confirmation
-  emails from preview, so a confirmed account is required.
+- **Sign-ups are closed in Auth.** The preview server's Auth runs with
+  `DISABLE_SIGNUP=true` (production is unchanged). Sign-ups for a new account
+  fail with `signup_disabled`; existing accounts still sign in. Create a
+  preview account through the admin API with the email confirmed, as the
+  capture seeds (`captures/world/seed/`) and
+  `captures/world/admin-account.mjs` do.
 - **The interface explains it** whenever `getAppEnv()` is `preview`
   (`lib/env.ts`). Vercel sets it through `VERCEL_ENV`; the preview server
   declares `MINDDY_APP_ENV=preview` at runtime, because one image serves both
@@ -226,7 +236,7 @@ run there. Two layers keep visitors out.
   resolve to `preview` and show none of this.
 
 The interface only explains the closure; Auth enforces it. Do not reopen
-sign-ups on the preview branch to test the sign-up journey: run it locally.
+sign-ups on the preview server to test the sign-up journey: run it locally.
 
 ## Deployment preflight
 
@@ -270,9 +280,11 @@ compare-and-set to preserve a concurrent new turn.
 1. Read the deployment's runtime errors and identify the missing function.
 2. Compare `/api/runtime-config` on preview and production, and verify that
    each deployment targets its own database.
-3. Inspect `supabase migration list` for the affected database without
-   changing it.
-4. On preview, apply the missing migration with `supabase db push` and redeploy.
+3. List the migrations applied to the affected database without changing
+   it: `node scripts/self-hosting-migrate.mjs --status` through the tunnel for
+   preview, `supabase migration list` for production.
+4. On preview, apply the missing migration with the migration runner and
+   redeploy.
    On production, restore the last compatible ready deployment, then ship the
    migration through `Promote production`; do not apply it by hand.
 5. After the fix, verify login, authenticated APIs, MFA, and private Realtime

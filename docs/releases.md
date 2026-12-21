@@ -54,8 +54,9 @@ Vercel Production deployment → `vX.Y.Z`
   them over SSH. That server applies the migrations, switches the application,
   checks that `/api/version` names the commit and rolls back otherwise. The
   key reaches one forced command; its three secrets live in the `preview-vps`
-  environment, and without them the deployment step is skipped. Until
-  `preview.minddy.app` points at that server (MIN-654), Vercel still serves it.
+  environment, and without them the deployment step is skipped. Since
+  2026-12-21 that server serves `preview.minddy.app`, and Vercel no longer
+  builds `main` (MIN-654).
 - `production` is an automation-only pointer to the exact SHA currently served
   by Minddy Cloud. Humans do not commit or merge into it. The protected
   `Promote production` workflow is its only writer and may only fast-forward it
@@ -64,8 +65,8 @@ Vercel Production deployment → `vX.Y.Z`
   after Vercel has reported a successful GitHub Deployment named `Production`.
 
 Each branch has its own database: `main` deploys preview against the
-Supabase `preview` branch, and `production` deploys Minddy Cloud against the
-production project. Migrations are applied to preview during development and
+preview server's own database, and `production` deploys Minddy Cloud against
+the production Supabase project. Migrations are applied to preview during development and
 reach production only through `Promote production`, which applies them after
 approval and before the fast-forward. See
 [database environments](database-environments.md) for the procedure and the
