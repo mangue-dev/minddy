@@ -33,14 +33,14 @@ export async function LegalContent({ locale }: { locale: Locale }) {
         <P>Clément Guérin</P>
       </Section>
 
+      {/* MIN-654: the Cloud runs on servers rented from OVHcloud in Roubaix.
+          Cloudflare (network, backups) and Vercel (desktop downloads until
+          the Blob feed is retired) are listed on the privacy page. */}
       <Section title={t("hostTitle")}>
         <Rows>
-          <Row label={t("company")} value="Vercel Inc." />
-          <Row
-            label={t("address")}
-            value="440 N Barranca Ave #4133, Covina, CA 91723, USA"
-          />
-          <Row label={t("website")} value="vercel.com" />
+          <Row label={t("company")} value="OVH SAS" />
+          <Row label={t("address")} value="2 rue Kellermann, 59100 Roubaix, France" />
+          <Row label={t("website")} value="ovhcloud.com" />
         </Rows>
       </Section>
 
