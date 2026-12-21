@@ -120,6 +120,7 @@
       "esbuild"
     ],
     "patchedDependencies": {
+      "parse5@7.3.0": "patches/parse5@7.3.0.patch",
       "web-push@3.6.7": "patches/web-push@3.6.7.patch"
     }
   },
