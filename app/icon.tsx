@@ -5,18 +5,18 @@
 // depends on the environment so a tab is never mistaken for another one:
 // production stays neutral, preview is blue, local dev is pink (see lib/env.ts).
 //
-// This is read at build time: Next generates the icon once per build and caches
-// it, and the env vars are baked in at build — the production build bakes the
-// neutral mark, the preview build the blue one, a local build the pink one.
+// Rendered on each request (MIN-1235): one image serves preview and
+// production, so the environment is only known at runtime (`MINDDY_APP_ENV`).
+// Browsers keep it for an hour.
 
 import { getAppEnv, FAVICON_COLORS } from "@/lib/env";
 import { MINDDY_LOGO_PATH, MINDDY_LOGO_VIEWBOX } from "@/lib/brand";
 
 export const contentType = "image/svg+xml";
-
-const { light: lightColor, dark: darkColor } = FAVICON_COLORS[getAppEnv()];
+export const dynamic = "force-dynamic";
 
 export default function Icon() {
+  const { light: lightColor, dark: darkColor } = FAVICON_COLORS[getAppEnv()];
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${MINDDY_LOGO_VIEWBOX}" role="img" aria-label="minddy">` +
     `<path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="${MINDDY_LOGO_PATH}"/>` +
@@ -24,6 +24,6 @@ export default function Icon() {
     `</svg>`;
 
   return new Response(svg, {
-    headers: { "Content-Type": "image/svg+xml" },
+    headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=3600" },
   });
 }

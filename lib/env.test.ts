@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  getAppEnv,
   legacyCloudProfileDiagnostic,
   resolveAppEnv,
+  setBrowserAppEnv,
   resolveDeploymentEdition,
   resolveSignupHref,
 } from "@/lib/env";
@@ -20,6 +22,37 @@ describe("resolveAppEnv", () => {
 
   it("keeps local development out of production", () => {
     expect(resolveAppEnv({ NODE_ENV: "development" })).toBe("development");
+  });
+
+  it("lets a server outside Vercel declare its environment at runtime", () => {
+    expect(resolveAppEnv({ NODE_ENV: "production", MINDDY_APP_ENV: "preview" })).toBe("preview");
+    expect(resolveAppEnv({ NODE_ENV: "production", MINDDY_APP_ENV: " production " })).toBe("production");
+    expect(resolveAppEnv({ NODE_ENV: "production", MINDDY_APP_ENV: "" })).toBe("production");
+  });
+
+  it("prefers the declared environment over the value baked in at build", () => {
+    expect(resolveAppEnv({
+      NODE_ENV: "production",
+      NEXT_PUBLIC_VERCEL_ENV: "development",
+      MINDDY_APP_ENV: "preview",
+    })).toBe("preview");
+  });
+
+  it("refuses an unknown declared environment", () => {
+    expect(() => resolveAppEnv({ NODE_ENV: "production", MINDDY_APP_ENV: "staging" }))
+      .toThrow("Invalid MINDDY_APP_ENV");
+  });
+});
+
+describe("getAppEnv in the browser", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("reads the environment the runtime configuration delivered", () => {
+    vi.stubGlobal("window", {});
+    setBrowserAppEnv("preview");
+    expect(getAppEnv()).toBe("preview");
+    setBrowserAppEnv(undefined);
+    expect(getAppEnv()).toBe("preview");
   });
 });
 

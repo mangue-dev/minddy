@@ -19,6 +19,17 @@ const baseEnvironment = {
 } as const;
 
 describe("resolveRuntimeConfig", () => {
+  it("tells the browser the environment the server resolved at runtime", () => {
+    expect(resolveRuntimeConfig({ ...baseEnvironment, NODE_ENV: "production" }).public.appEnv).toBe("production");
+    expect(resolveRuntimeConfig({
+      ...baseEnvironment,
+      NODE_ENV: "production",
+      MINDDY_APP_ENV: "preview",
+    }).public.appEnv).toBe("preview");
+    expect(() => resolveRuntimeConfig({ ...baseEnvironment, MINDDY_APP_ENV: "staging" }))
+      .toThrow("Invalid MINDDY_APP_ENV");
+  });
+
   it("exposes a declared Supabase project ref and rejects a malformed one", () => {
     expect(resolveRuntimeConfig(baseEnvironment).public.supabaseProjectRef).toBeNull();
     expect(resolveRuntimeConfig({

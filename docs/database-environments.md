@@ -211,7 +211,12 @@ run there. Two layers keep visitors out.
   `captures/world/admin-account.mjs` do. Resend does not send confirmation
   emails from preview, so a confirmed account is required.
 - **The interface explains it** whenever `getAppEnv()` is `preview`
-  (`lib/env.ts`), which includes pull request previews. A warning banner
+  (`lib/env.ts`). Vercel sets it through `VERCEL_ENV`; the preview server
+  declares `MINDDY_APP_ENV=preview` at runtime, because one image serves both
+  environments, and the browser receives it through the runtime
+  configuration. The same value closes `robots.txt`, adds
+  `X-Robots-Tag: noindex, nofollow` to every page and tags analytics events.
+  A warning banner
   (`components/preview-env-banner.tsx`) sits above the public navigation and
   on the auth screens; the app itself does not show it, since whoever is
   signed in there holds a test account. Sign-up calls to action point to

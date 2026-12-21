@@ -1,6 +1,6 @@
 import type { AiModelRole } from "@/lib/ai-surfaces";
 import type { PublicReachability } from "@/lib/capabilities";
-import type { DeploymentEdition } from "@/lib/env";
+import type { AppEnv, DeploymentEdition } from "@/lib/env";
 
 /** Public settings supplied by the running minddy instance to every browser. */
 export interface PublicRuntimeConfig {
@@ -10,6 +10,12 @@ export interface PublicRuntimeConfig {
    * the server they sign in to everywhere but on minddy Cloud.
    */
   edition: DeploymentEdition;
+  /**
+   * Production, preview or development, as the server resolved it at runtime
+   * (MIN-1235): client code cannot read `MINDDY_APP_ENV`. Absent from an
+   * older instance: the browser falls back to its build-time value.
+   */
+  appEnv?: AppEnv;
   supabaseUrl: string;
   supabaseAnonKey: string;
   /** Declared Supabase project ref for a custom API domain (MIN-960), or null. */

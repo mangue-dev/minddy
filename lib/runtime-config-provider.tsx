@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
+import { setBrowserAppEnv } from "@/lib/env";
 import type { PublicRuntimeConfig } from "@/lib/public-runtime-config";
 
 const RuntimeConfigContext = createContext<PublicRuntimeConfig | null>(null);
@@ -16,6 +17,7 @@ export function RuntimeConfigProvider({
   // This executes before descendants render, including AuthProvider which
   // creates the browser Supabase client during its first render.
   currentConfig = config;
+  setBrowserAppEnv(config.appEnv);
   return <RuntimeConfigContext.Provider value={config}>{children}</RuntimeConfigContext.Provider>;
 }
 

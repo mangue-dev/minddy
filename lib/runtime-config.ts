@@ -1,7 +1,7 @@
 import "server-only";
 
 import { resolveCapabilities, resolvePublicReachability } from "@/lib/capabilities";
-import { resolveDeploymentEdition } from "@/lib/env";
+import { resolveAppEnv, resolveDeploymentEdition } from "@/lib/env";
 import { resolveLocalOwnerAdmin } from "@/lib/local-owner-admin";
 import type { PublicRuntimeConfig } from "@/lib/public-runtime-config";
 import { resolveProductEmailEnabled } from "@/lib/product-email-config";
@@ -119,6 +119,7 @@ export function resolveRuntimeConfig(env: RuntimeConfigEnvironment): RuntimeConf
     public: {
       appUrl,
       edition: resolveDeploymentEdition(env),
+      appEnv: resolveAppEnv(env),
       supabaseUrl,
       supabaseAnonKey,
       supabaseProjectRef,
