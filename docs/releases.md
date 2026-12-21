@@ -61,6 +61,9 @@ Vercel Production deployment → `vX.Y.Z`
   workflow purges the cache of `preview.minddy.app` alone, with the
   `CLOUDFLARE_PURGE_TOKEN` secret (a token limited to cache purge) and the
   `CLOUDFLARE_ZONE_ID` variable of the same environment.
+  Each run also keeps the two digests in its `image-references` artifact, which
+  a promotion to the production server reads (see
+  [Promotion to the production server](#promotion-to-the-production-server)).
 - `production` is an automation-only pointer to the exact SHA currently served
   by Minddy Cloud. Humans do not commit or merge into it. The protected
   `Promote production` workflow is its only writer and may only fast-forward it
@@ -185,6 +188,49 @@ reach `success`. It uses no local Vercel token. After it publishes the
 changelog, it submits the sitemap URLs changed since the previous production
 release to IndexNow (`scripts/submit-indexnow.mjs`), which Bing and the other
 IndexNow engines read; a failed submission only adds a warning to the run.
+
+### Promotion to the production server
+
+Minddy Cloud is moving from Vercel to its own server (MIN-654). The variable
+`PRODUCTION_VPS` of the `cloud-production` environment chooses the host. Unset,
+`Promote production` works as described above. Set to `enabled`, it deploys to
+the server; any other value stops the run. It is set during the move, never
+before.
+
+With the server, the order after approval is:
+
+1. **Find the images.** The run takes the amd64 application and operations
+   images that `Deploy preview` built for the same SHA. It waits for that
+   workflow and refuses the promotion unless it succeeded.
+2. **Deploy over SSH.** The key reaches one forced command on the server, whose
+   host key is pinned. The command writes a logical snapshot of the database,
+   applies the pending migrations with the operations image, switches the
+   application and waits for `/api/health`. It then compares `/api/version`
+   with the SHA and returns to the previous images if a check fails.
+   Command output stays in the server's journal, because the Actions
+   logs are public.
+3. **Check the public address.** `https://www.minddy.app/api/version` must name
+   the SHA.
+4. **Fast-forward `production`**, purge the Cloudflare cache of
+   `www.minddy.app`, then publish the changelog and submit to IndexNow. A failed
+   deployment therefore leaves `production` on the commit still served.
+
+The image comes from `Deploy preview` for two reasons. Production runs the exact
+bytes that were migrated, started and checked on preview: an image holds no
+environment value, only its commit and version. And `Public core release` cannot
+provide it, since it tags a SHA that `production` already serves. That
+workflow is unchanged: it still builds, scans, signs and tags its own
+multi-architecture images after the promotion.
+
+If the preview server is down during an emergency, an operator can run the same
+command on the production server with the two digests from the build job's
+summary. If the artifact has expired (90 days), run `Deploy preview` again on
+`main` first.
+
+`cloud-production` then needs the secrets `PRODUCTION_VPS_SSH_KEY`,
+`PRODUCTION_VPS_KNOWN_HOSTS`, `PRODUCTION_VPS_TARGET` (`account@host`) and
+`CLOUDFLARE_PURGE_TOKEN`, and the variable `CLOUDFLARE_ZONE_ID`.
+`npm run release:preflight` asks for them once `PRODUCTION_VPS` exists.
 
 A core release involves this Cloud promotion: the public tag cannot be
 created only on a commit actually deployed. After promotion, the wizard launches

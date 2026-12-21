@@ -95,6 +95,25 @@ test("blocks on an action outside the allowlist and on a missing secret", () => 
   assert.match(problems[1].message, /release\.yml › build: secret BLOB_TOKEN, variable LINUX_GPG_FINGERPRINT not configured/);
 });
 
+test("asks for the production server's names only once production has moved to it", () => {
+  const promotion = readFileSync(new URL("../.github/workflows/promote-production.yml", import.meta.url), "utf8");
+  const vercelSecrets = [
+    "PRODUCTION_DEPLOY_KEY", "PRODUCTION_DATABASE_URL", "MINDDY_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY",
+  ];
+  const check = (variables) => findSettingsProblems({
+    workflows: { "promote-production.yml": promotion },
+    actionsPolicy: null,
+    configured: {
+      repository: { secrets: [], variables: [] },
+      environments: { "cloud-production": { secrets: vercelSecrets, variables } },
+    },
+  });
+  assert.deepEqual(check([]), []);
+  const [problem] = check(["PRODUCTION_VPS"]);
+  assert.match(problem.message, /secret PRODUCTION_VPS_SSH_KEY/);
+  assert.match(problem.message, /secret CLOUDFLARE_PURGE_TOKEN, variable CLOUDFLARE_ZONE_ID/);
+});
+
 const compatibility = JSON.parse(
   readFileSync(new URL("../deploy/self-hosted/compatibility.json", import.meta.url), "utf8"),
 );

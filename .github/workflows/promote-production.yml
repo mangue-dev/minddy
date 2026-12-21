@@ -99,9 +99,33 @@ jobs:
     name: Promote and verify ${{ inputs.sha }}
     needs: security-review
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     environment: cloud-production
     steps:
+      # Production still runs on Vercel and hosted Supabase. The variable
+      # PRODUCTION_VPS=enabled of cloud-production switches this workflow to the
+      # production server (MIN-654); it is set during the move and not before.
+      # Any other value stops here, so a typo never deploys to the wrong host.
+      - name: Select the production host
+        id: host
+        env:
+          PRODUCTION_VPS: ${{ vars.PRODUCTION_VPS }}
+          SSH_KEY: ${{ secrets.PRODUCTION_VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.PRODUCTION_VPS_KNOWN_HOSTS }}
+          TARGET: ${{ secrets.PRODUCTION_VPS_TARGET }}
+        run: |
+          case "$PRODUCTION_VPS" in
+            "") vps=false ;;
+            enabled) vps=true ;;
+            *) echo "::error::PRODUCTION_VPS must be unset or 'enabled'."; exit 1 ;;
+          esac
+          if [ "$vps" = true ]; then
+            for name in SSH_KEY KNOWN_HOSTS TARGET; do
+              test -n "${!name}" || { echo "::error::PRODUCTION_VPS_$name is not configured in cloud-production."; exit 1; }
+            done
+          fi
+          echo "vps=$vps" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.sha }}
@@ -161,6 +185,48 @@ jobs:
             echo "Updates and rollback: \`docs/releases.md\` and \`docs/self-hosting-operations.md\`."
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # Production runs the very images the preview server ran for this commit:
+      # built once by `Deploy preview`, migrated, started and checked there. The
+      # public release builds its own multi-architecture images afterwards.
+      - name: Find the images deployed to preview
+        id: images
+        if: steps.host.outputs.vps == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ inputs.sha }}
+        run: |
+          run=""
+          for attempt in $(seq 1 90); do
+            run=$(gh run list --workflow preview-deploy.yml --branch main --commit "$TARGET_SHA" --limit 1 \
+              --json databaseId,status,conclusion \
+              --jq '.[0] // empty | "\(.databaseId) \(.status) \(.conclusion)"') || run=""
+            case "$run" in *" completed "*) break ;; esac
+            sleep 10
+          done
+          read -r run_id status conclusion <<< "$run" || true
+          if [ "${status:-}" != completed ] || [ "${conclusion:-}" != success ]; then
+            echo "::error::Deploy preview has not succeeded for $TARGET_SHA (${conclusion:-${status:-no run}}). Fix it or run it again on main, then promote."
+            exit 1
+          fi
+          gh run download "$run_id" --name image-references --dir "$RUNNER_TEMP/image-references"
+          references="$RUNNER_TEMP/image-references/images.json"
+          app=$(jq -r .app "$references")
+          ops=$(jq -r .ops "$references")
+          test "$(jq -r .commit "$references")" = "$TARGET_SHA" || { echo "::error::The image references name another commit."; exit 1; }
+          repository="ghcr.io/$(tr '[:upper:]' '[:lower:]' <<< "$GITHUB_REPOSITORY_OWNER")"
+          digest='@sha256:[0-9a-f]{64}$'
+          [[ "$app" =~ ^"$repository"/minddy$digest ]] || { echo "::error::Unexpected application image reference."; exit 1; }
+          [[ "$ops" =~ ^"$repository"/minddy-ops$digest ]] || { echo "::error::Unexpected operations image reference."; exit 1; }
+          {
+            echo "app=$app"
+            echo "ops=$ops"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "### Images (from Deploy preview run $run_id)"
+            echo "- application: \`$app\`"
+            echo "- operations: \`$ops\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
@@ -173,12 +239,13 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node scripts/changelog-publish.mjs --check "$TARGET_SHA"
 
-      # Production receives migrations here and nowhere else: after approval,
+      # On Vercel, production receives migrations here and nowhere else: after approval,
       # before Vercel builds the promoted SHA, so the deployment preflight finds
       # the schema the candidate needs. The code still serving production runs
       # against the new schema until the deployment completes, so migrations
       # must stay backward compatible (see docs/database-environments.md).
       - name: Apply production database migrations
+        if: steps.host.outputs.vps != 'true'
         env:
           PRODUCTION_DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
           SUPABASE_CLI_VERSION: "2.115.0"
@@ -197,6 +264,53 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           supabase db push --db-url "$PRODUCTION_DATABASE_URL" --yes
 
+      # On the production server, one forced command does the whole deployment:
+      # database snapshot, migrations, switch to the images, /api/health, the
+      # commit of /api/version, and the return to the previous images if one of
+      # them fails. The key can run nothing else. `production` only moves once
+      # the server answers with this commit. Error details stay in the server's
+      # journal, because these logs are public.
+      - name: Deploy to the production server
+        if: steps.host.outputs.vps == 'true'
+        env:
+          SSH_KEY: ${{ secrets.PRODUCTION_VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.PRODUCTION_VPS_KNOWN_HOSTS }}
+          TARGET: ${{ secrets.PRODUCTION_VPS_TARGET }}
+          APP: ${{ steps.images.outputs.app }}
+          OPS: ${{ steps.images.outputs.ops }}
+          TARGET_SHA: ${{ inputs.sha }}
+        run: |
+          umask 077
+          key="$RUNNER_TEMP/deploy-key"
+          hosts="$RUNNER_TEMP/known-hosts"
+          printf '%s\n' "$SSH_KEY" > "$key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$hosts"
+          trap 'rm -f "$key" "$hosts"' EXIT
+          ssh -i "$key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$hosts" \
+            -o ConnectTimeout=20 -o ServerAliveInterval=30 \
+            "$TARGET" "deploy $APP $OPS $TARGET_SHA"
+
+      # The server checked itself; this checks what visitors reach, so a DNS
+      # record or proxy still pointing elsewhere stops the promotion.
+      - name: Check the commit served at www.minddy.app
+        if: steps.host.outputs.vps == 'true'
+        env:
+          TARGET_SHA: ${{ inputs.sha }}
+        run: |
+          served=""
+          for attempt in $(seq 1 12); do
+            served=$(curl -fsS --max-time 10 https://www.minddy.app/api/version | jq -r '.commit // empty') || served=""
+            [ "$served" = "$TARGET_SHA" ] && break
+            sleep 5
+          done
+          test "$served" = "$TARGET_SHA" || { echo "::error::www.minddy.app serves ${served:-no commit}, not $TARGET_SHA."; exit 1; }
+          {
+            echo "### Minddy Cloud deployed"
+            echo "- SHA: \`$TARGET_SHA\`"
+            echo "- Host: production server"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Fast-forward production
         id: fast-forward
         env:
@@ -209,6 +323,7 @@ jobs:
 
       # Vercel records a Production deployment. Publish content only after its success.
       - name: Verify Vercel production deployment
+        if: steps.host.outputs.vps != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TARGET_SHA: ${{ inputs.sha }}
@@ -237,6 +352,27 @@ jobs:
             echo "- SHA: \`$TARGET_SHA\`"
             echo "- Vercel deployment: ${deployment_url:-GitHub Deployment $deployment_id}"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # Cached public pages name the previous build's scripts, which the new
+      # image no longer serves (see preview-deploy.yml). They expire on their own
+      # within minutes, so a refused purge warns without failing a deployment
+      # that already succeeded.
+      - name: Purge the Cloudflare cache of the production host
+        if: steps.host.outputs.vps == 'true'
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
+          ZONE: ${{ vars.CLOUDFLARE_ZONE_ID }}
+        run: |
+          response=$(curl -sS --max-time 30 -X POST \
+            "https://api.cloudflare.com/client/v4/zones/$ZONE/purge_cache" \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Content-Type: application/json" \
+            --data '{"hosts":["www.minddy.app"]}') || response=""
+          if [ "$(jq -r '.success' <<< "$response" 2>/dev/null)" = true ]; then
+            echo "Cloudflare cache of www.minddy.app purged."
+          else
+            echo "::warning::Cloudflare did not purge www.minddy.app: $response"
+          fi
 
       - name: Publish changelog after verified production deployment
         env:
