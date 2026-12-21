@@ -170,6 +170,14 @@ test("the full profile enforces the application password policy and leaked-passw
   assert.match(profile, /GOTRUE_SESSIONS_INACTIVITY_TIMEOUT: "720h"/);
 });
 
+test("the full profile closes the phone sign-up the upstream example opens", () => {
+  const profile = readFileSync(resolve(root, "deploy/self-hosted/compose.full.yml"), "utf8");
+  // Literal values: ENABLE_PHONE_SIGNUP=true in an existing protected file
+  // must not open it again.
+  assert.match(profile, /GOTRUE_EXTERNAL_PHONE_ENABLED: "false"/);
+  assert.match(profile, /GOTRUE_SMS_AUTOCONFIRM: "false"/);
+});
+
 test("every public self-hosted endpoint receives a one-year HSTS policy", () => {
   const managed = readFileSync(resolve(root, "deploy/self-hosted/Caddyfile"), "utf8");
   const full = readFileSync(resolve(root, "deploy/self-hosted/Caddyfile.full"), "utf8");

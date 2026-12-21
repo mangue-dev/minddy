@@ -160,6 +160,12 @@ services:
       # stay ready, the others close after five idle minutes.
       GOTRUE_DB_MAX_IDLE_POOL_SIZE: "2"
       GOTRUE_DB_CONN_MAX_IDLE_TIME: 5m
+      # minddy has no phone sign-in, but the upstream example file opens phone
+      # sign-up and confirms it without a code: anyone could create an account
+      # for an invented number, past the e-mail confirmation. Closed here
+      # rather than through the protected file, so existing deployments get it.
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
+      GOTRUE_SMS_AUTOCONFIRM: "false"
       GOTRUE_PASSWORD_MIN_LENGTH: "8"
       GOTRUE_PASSWORD_REQUIRED_CHARACTERS: "abcdefghijklmnopqrstuvwxyz:ABCDEFGHIJKLMNOPQRSTUVWXYZ:0123456789"
       GOTRUE_PASSWORD_HIBP_ENABLED: "true"
