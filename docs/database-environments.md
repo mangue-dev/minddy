@@ -122,6 +122,7 @@ variables stay on Vercel until production moves to its own server too.
 | `MINDDY_DATA_ROOT_KEY`, `AI_KEY_ENCRYPTION_SECRET`, `FEEDBACK_SSO_ENCRYPTION_SECRET`, `GIT_STATE_SECRET`, `GITLAB_TOKEN_ENCRYPTION_SECRET`, `CRON_SECRET` | production values | independent values, carried over from the preview branch |
 | `MINDDY_PRODUCTION_SUPABASE_URL` | production project URL | unset |
 | `MINDDY_PUBLIC_SUPABASE_PROJECT_REF` | `cmzrlbnlytvgnomzgmqf` (custom domain) | `dehkvxlygczjbnbubffn` (keeps the session cookie name) |
+| `MINDDY_APP_ENV` | unset (`VERCEL_ENV` decides) | `preview` |
 
 Production's project URL is its custom domain, `https://auth.minddy.app`
 ([custom API domain](auth-supabase-config.md#custom-api-domain-production)),
@@ -165,12 +166,11 @@ requests live in minddy's database.
 - **Where it exists.** `MINDDY_DEMO_FORGE=true` turns it on, and a Vercel
   production deployment (`VERCEL_ENV=production`) ignores the variable. Set it
   in the preview server's environment file and in a local `.env`, never on
-  production. That guard reads Vercel's variable: once production runs on its
-  own server, only the absence of the variable keeps the demo forge off
-  there. Off, the wizard offers no demo connection, the demo actions of the
-  Git routes answer 404, and a demo connection already in the database is
-  refused rather than served by the real forge
-  (`lib/server/git/demo-forge-flag.ts`).
+  production. A server that declares `MINDDY_APP_ENV=production` also
+  ignores it, so production keeps that guard once it leaves Vercel. Off,
+  the wizard offers no demo connection, the demo actions of the Git routes
+  answer 404, and a demo connection already in the database is refused
+  rather than served by the real forge (`lib/server/git/demo-forge-flag.ts`).
 - **What it is.** A `git_connections` row with `source = 'demo'` and no token
   or installation. Its account is `demo-<first 8 characters of the user id>`,
   with three repositories (`storefront`, `billing-api`, `design-system`).
@@ -221,10 +221,12 @@ run there. Two layers keep visitors out.
   capture seeds (`captures/world/seed/`) and
   `captures/world/admin-account.mjs` do.
 - **The interface explains it** whenever `getAppEnv()` is `preview`
-  (`lib/env.ts`). That function reads Vercel's `VERCEL_ENV`, so the preview
-  server resolves to `production` until it gets an explicit environment
-  (MIN-1235); until then the banner, the blue logo, the closed `robots.txt`
-  and the `noindex` header are missing there. A warning banner
+  (`lib/env.ts`). Vercel sets it through `VERCEL_ENV`; the preview server
+  declares `MINDDY_APP_ENV=preview` at runtime, because one image serves both
+  environments, and the browser receives it through the runtime
+  configuration. The same value closes `robots.txt`, adds
+  `X-Robots-Tag: noindex, nofollow` to every page and tags analytics events.
+  A warning banner
   (`components/preview-env-banner.tsx`) sits above the public navigation and
   on the auth screens; the app itself does not show it, since whoever is
   signed in there holds a test account. Sign-up calls to action point to

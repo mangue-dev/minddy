@@ -26,6 +26,13 @@ describe("application host routing", () => {
     },
   );
 
+  it("keeps a preview server's pages out of search indexes", async () => {
+    vi.stubEnv("MINDDY_APP_ENV", "preview");
+    const response = await proxy(request("tickets.example.test", "/docs"));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+
   it.each(["/", "/f/board-token", "/share/view-token", "/p/page-token"])(
     "rejects an unconfigured host at %s without a database lookup or rewrite",
     async (path) => {

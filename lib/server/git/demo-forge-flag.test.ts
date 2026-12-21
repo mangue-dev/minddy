@@ -10,6 +10,11 @@ describe("isDemoForgeEnabled", () => {
     expect(isDemoForgeEnabled({ MINDDY_DEMO_FORGE: undefined, VERCEL_ENV: "production" })).toBe(false);
   });
 
+  it("stays off on a server that declares production", () => {
+    expect(isDemoForgeEnabled({ MINDDY_DEMO_FORGE: "true", MINDDY_APP_ENV: "production" })).toBe(false);
+    expect(isDemoForgeEnabled({ MINDDY_DEMO_FORGE: "true", MINDDY_APP_ENV: "preview" })).toBe(true);
+  });
+
   it("accepts only the exact value true", () => {
     expect(isDemoForgeEnabled({ MINDDY_DEMO_FORGE: "1" })).toBe(false);
     expect(isDemoForgeEnabled({ MINDDY_DEMO_FORGE: "TRUE" })).toBe(false);
