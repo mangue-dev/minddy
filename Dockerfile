@@ -31,6 +31,10 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # open tabs compare it with their own to offer a reload after an update.
 ARG MINDDY_GIT_COMMIT_SHA=""
 ENV MINDDY_GIT_COMMIT_SHA=$MINDDY_GIT_COMMIT_SHA
+# Commits since the release tag, shown after the version (0.50.0-3). The build
+# context has no .git, so the workflow measures it on its checkout.
+ARG MINDDY_VERSION_COMMITS=""
+ENV MINDDY_VERSION_COMMITS=$MINDDY_VERSION_COMMITS
 
 RUN pnpm run build
 

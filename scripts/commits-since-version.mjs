@@ -69,3 +69,19 @@ export function commitsSinceVersion(version) {
   const parsed = Number(count);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : 0;
 }
+
+/**
+ * The count the build inlines. A Docker build has no `.git` (`.dockerignore`),
+ * so the workflow that builds an image measures the count on its checkout and
+ * passes it as `MINDDY_VERSION_COMMITS`. Without it, the build measures its
+ * own history.
+ *
+ * @param {Record<string, string | undefined>} [env]
+ * @param {string} [version]
+ * @returns {number}
+ */
+export function versionCommitsForBuild(env = process.env, version) {
+  const declared = env.MINDDY_VERSION_COMMITS?.trim();
+  if (declared && /^\d+$/.test(declared)) return Number(declared);
+  return commitsSinceVersion(version);
+}

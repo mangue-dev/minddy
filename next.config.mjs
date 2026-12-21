@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import createNextIntlPlugin from "next-intl/plugin";
-import { commitsSinceVersion } from "./scripts/commits-since-version.mjs";
+import { versionCommitsForBuild } from "./scripts/commits-since-version.mjs";
 import { documentationRoots } from "./lib/documentation-core.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -496,8 +496,9 @@ const nextConfig = {
     // built — the number displayed behind the version number (0.8.9-3).
     // Measured HERE because this is the only time the repository is there: runtime
     // Vercel sees neither `.git` nor the history. See the module for measurement,
-    // and for the `VERCEL_DEEP_CLONE=1` that she requests from Vercel.
-    NEXT_PUBLIC_VERSION_COMMITS: String(commitsSinceVersion(appVersion)),
+    // and for the `VERCEL_DEEP_CLONE=1` that she requests from Vercel. A Docker
+    // build has no history: its workflow passes MINDDY_VERSION_COMMITS.
+    NEXT_PUBLIC_VERSION_COMMITS: String(versionCommitsForBuild(process.env, appVersion)),
     // Only the version string reaches client code: importing package.json from
     // a client module would serialize the whole manifest into its chunk.
     NEXT_PUBLIC_APP_VERSION: appVersion,
