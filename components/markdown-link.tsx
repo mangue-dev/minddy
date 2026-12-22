@@ -138,7 +138,7 @@ function MarkdownAnchor({
  */
 export function MarkdownLink({ node: _node, ...props }: MarkdownLinkProps) {
   const pagePanel = useOptionalPagePanelActions();
-  // Only the signed-in app has a page panel and pull requests to open.
+  // Without a page panel (marketing, public board), nothing opens in the app.
   if (!pagePanel) return <MarkdownAnchor {...props} openInApp={null} />;
   if (pullRequestLinkRef(props.href)) {
     return (
