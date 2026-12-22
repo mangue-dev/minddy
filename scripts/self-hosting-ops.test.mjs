@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
+import { listMigrationFiles } from "./self-hosting-migrate.mjs";
 import { COMMANDS, ensureOfficialSupabase, maintenanceUrls, renderCtlConfig } from "./self-hosting-ops.mjs";
 
 const quiet = () => {};
@@ -45,6 +46,31 @@ test("the ops image reaches the full stack through the maintenance proxy", () =>
   });
   assert.throws(() => maintenanceUrls({}, "managed"), /MINDDY_DB_URL is missing/);
   assert.throws(() => maintenanceUrls({}, "full"), /POSTGRES_PASSWORD is missing/);
+});
+
+test("only a preview deployment accepts a database ahead of its release", async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "minddy-ops-ahead-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const versions = [...listMigrationFiles().map((migration) => migration.version), "29990101000000"];
+  writeFileSync(join(directory, "versions"), `${versions.join("\n")}\n`);
+  const psql = join(directory, "psql");
+  writeFileSync(psql, `#!/bin/sh\ncat > /dev/null\ncat "${join(directory, "versions")}"\n`);
+  chmodSync(psql, 0o755);
+  const previous = process.env.MINDDY_PSQL;
+  process.env.MINDDY_PSQL = psql;
+  t.after(() => { if (previous === undefined) delete process.env.MINDDY_PSQL; else process.env.MINDDY_PSQL = previous; });
+  const logs = [];
+  t.mock.method(console, "log", (line) => logs.push(line));
+  const run = (appEnv) => {
+    const envFile = join(directory, "minddy.env");
+    writeFileSync(envFile, `POSTGRES_PASSWORD=test\n${appEnv === undefined ? "" : `MINDDY_APP_ENV=${appEnv}\n`}`);
+    return COMMANDS.migrate([], { envFile, mode: "full" });
+  };
+  for (const appEnv of [undefined, "", "production", "development"]) {
+    await assert.rejects(run(appEnv), /does not ship \(29990101000000\)/);
+  }
+  await run("preview");
+  assert.ok(logs.some((line) => /ahead of this release: 29990101000000/.test(line)));
 });
 
 test("the official Supabase files are copied once and an existing data folder is kept", (t) => {

@@ -13,7 +13,7 @@ import type { CodeSessionDetail } from "./sessions";
  * chat would, with the same queue and the same turn rules:
  *
  * - a start (MIN-1212) starts the CLI of a conversation another device
- *   created for this machine, in its worktree, and sends its first message;
+ *   created for this machine and sends its first message;
  * - a message while no turn runs starts the CLI if needed and is sent;
  * - during a turn, it goes into the turn when the CLI takes that, waits for
  *   the end of the turn when asked to, and otherwise stops the turn and goes
@@ -64,7 +64,9 @@ export async function runCodeCommand(command: CodeCommand, deps: CodeCommandDeps
       // A conversation another device created for this machine; a repeated start goes in as a message.
       const outcome = await sendToCodeSession(deps.bridge, recorder, () => deps.read(session.id), {
         text: command.text, attachments, choices,
-        workspace: { branch: command.branch ?? null, fromFork: command.fromFork === true },
+        workspace: {
+          branch: command.branch ?? null, fromFork: command.fromFork === true, worktree: command.worktree === true,
+        },
       }, deps.readFiles);
       return outcome.ok ? { status: "done" } : { status: "failed", reason: outcome.reason };
     }

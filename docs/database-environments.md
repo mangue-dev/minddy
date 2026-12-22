@@ -51,6 +51,13 @@ the release.
    as the Supabase CLI does. Verify the objects on preview. A migration not
    applied by hand is applied by the deployment of the merge, before the new
    application starts.
+
+   Until the pull request merges, `main` does not ship the migration. The
+   preview server (`MINDDY_APP_ENV=preview`) accepts this: its deployments name
+   the versions ahead in their log, leave them applied and continue. Any other
+   server refuses to deploy a release older than its database. The runner
+   refuses too when run from a branch that lacks a version applied from
+   another: bring that branch up to date once the other one has merged.
 3. **Open the pull request.** Its description states that the migration is
    applied to preview and how it was verified there. Merging into `main`
    deploys preview against a database that already has the schema.
@@ -97,8 +104,9 @@ Preview drifts from production as abandoned migrations and test data
 accumulate. Before each release, compare the two histories: the preview's
 (`node scripts/self-hosting-migrate.mjs --status` through the tunnel) and the
 job summary of the last `Promote production` run. Preview may be ahead by the
-migrations waiting for the next release, never behind and never with a version
-absent from `supabase/migrations/`.
+migrations waiting for the next release, never behind. `--status` lists as
+`ahead` each applied version absent from `supabase/migrations/`: it belongs to
+an open pull request, or it is an abandoned migration to clean up.
 
 - **An abandoned migration** applied to preview but removed from the branch:
   revert its objects on preview with SQL, then delete its row from

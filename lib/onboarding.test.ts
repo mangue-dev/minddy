@@ -168,6 +168,43 @@ describe("resolveOnboardingState", () => {
       expect(state.steps.map((step) => step.id)).not.toContain("instance");
     });
   });
+
+  describe("the two-factor step (MIN-1223)", () => {
+    const ids = (state: ReturnType<typeof resolveOnboardingState>) => state.steps.map((step) => step.id);
+
+    it("comes right before the instance step for an administrator without a second factor", () => {
+      const state = resolveOnboardingState({ ...FRESH, instanceSetup: "pending", needsTwoFactor: true });
+      expect(ids(state)).toEqual(["twoFactor", "instance", "project", "tickets", "invite", "numo", "mcp"]);
+      expect(state.currentStepId).toBe("twoFactor");
+    });
+
+    it("is left out where no second factor is missing", () => {
+      expect(ids(resolveOnboardingState({ ...FRESH, instanceSetup: "pending" }))).not.toContain("twoFactor");
+      expect(ids(resolveOnboardingState(FRESH))).not.toContain("twoFactor");
+    });
+
+    it("leads to the instance step once two-factor authentication is on", () => {
+      const state = resolve(["twoFactor"], { instanceSetup: "pending", needsTwoFactor: false });
+      expect(completed(state)).toEqual(["twoFactor"]);
+      expect(state.currentStepId).toBe("instance");
+    });
+
+    it("skips the instance step, which nothing could be changed in, once it is put off", () => {
+      const state = resolve(["twoFactor"], { instanceSetup: "pending", needsTwoFactor: true });
+      expect(ids(state)).not.toContain("instance");
+      expect(state.currentStepId).toBe("project");
+    });
+
+    it("is offered to an administrator joining an instance already set up", () => {
+      const state = resolveOnboardingState({ ...FRESH, instanceSetup: "done", needsTwoFactor: true });
+      expect(ids(state)).toEqual(["twoFactor", "project", "tickets", "invite", "numo", "mcp"]);
+    });
+
+    it("does not send an account already working in projects back to it", () => {
+      const state = resolve(["project"], { projectCount: 1, instanceSetup: "pending", needsTwoFactor: true });
+      expect(ids(state)).not.toContain("twoFactor");
+    });
+  });
 });
 
 describe("withAcknowledgedStep", () => {

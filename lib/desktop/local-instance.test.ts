@@ -130,6 +130,9 @@ describe("containers", () => {
     expect(args[index - 1]).toBe("--env");
     expect(args).toContain(`MINDDY_SCHEDULER_URL=http://${containerName(state, "app")}:3000`);
     expect(args.slice(-4)).toEqual(["node", "--input-type=module", "--eval", "console.log(1)"]);
+    // Without an init, Node.js ignores the stop signal as process 1.
+    expect(args.indexOf("--init")).toBeLessThan(args.indexOf("node:24"));
+    expect(args).toContain("--init");
   });
 
   it("adopts a server left running at the right image, and replaces anything else", () => {

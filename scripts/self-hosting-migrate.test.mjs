@@ -15,6 +15,7 @@ import {
   psqlDatabase,
   commentsOnly,
   splitStatements,
+  statusLines,
 } from "./self-hosting-migrate.mjs";
 
 // Fixture file names are assembled: lib/sql-migration-references.test.ts reads
@@ -117,6 +118,29 @@ test("a database ahead of the release is refused before anything runs", (t) => {
   const ahead = fakeDatabase(["20270101000000", "20270109000000"]);
   assert.throws(() => migrate({ database: ahead, directory, log: quiet }), /does not ship \(20270109000000\).*Nothing was changed/s);
   assert.deepEqual(ahead.state.calls, []);
+});
+
+test("a preview database ahead of the release still receives the release's own migrations", (t) => {
+  const directory = migrationsDir({ [sql("20270101000000", "first")]: "select 1;", [sql("20270102000000", "second")]: "select 2;" });
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const ahead = fakeDatabase(["20270101000000", "20270109000000"]);
+  const logs = [];
+  migrate({ database: ahead, directory, allowAhead: true, log: (line) => logs.push(line) });
+  assert.deepEqual([...ahead.state.applied].sort(), ["20270101000000", "20270102000000", "20270109000000"]);
+  assert.ok(logs.some((line) => /ahead of this release: 20270109000000/.test(line)));
+  assert.deepEqual(statusLines(listMigrationFiles(directory), ["20270101000000", "20270109000000"]), [
+    "applied  20270101000000_first.sql",
+    "pending  20270102000000_second.sql",
+    "ahead    20270109000000 (applied, not in this release)",
+  ]);
+});
+
+test("a version ahead does not hide a late migration of the release", () => {
+  const migrations = ["20270101000000", "20270102000000", "20270103000000"].map((version) => ({ version, file: sql(version, "a") }));
+  assert.throws(
+    () => planMigrations(migrations, ["20270101000000", "20270103000000", "20270109000000"], { allowAhead: true }),
+    /20270102000000_a\.sql is older than the newest applied migration \(20270103000000\)/,
+  );
 });
 
 test("a pending migration older than the newest applied one needs --include-all", () => {

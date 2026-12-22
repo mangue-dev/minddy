@@ -178,6 +178,23 @@ test("the full profile closes the phone sign-up the upstream example opens", () 
   assert.match(profile, /GOTRUE_SMS_AUTOCONFIRM: "false"/);
 });
 
+test("Auth keeps no database connection long enough to outlive a database restart", () => {
+  const profile = readFileSync(resolve(root, "deploy/self-hosted/compose.full.yml"), "utf8");
+  // Auth answers one 500 for each idle connection PostgreSQL has closed.
+  assert.match(profile, /GOTRUE_DB_CONN_MAX_IDLE_TIME: 1s\n/);
+});
+
+test("services that run a plain Node.js script stop on SIGTERM", () => {
+  // Node.js as process 1 ignores the signal, and the whole stop waits for it.
+  for (const file of ["compose.full.yml", "compose.managed.yml"]) {
+    const profile = readFileSync(resolve(root, `deploy/self-hosted/${file}`), "utf8");
+    const scripts = profile.split(/\n(?=  [a-z-]+:\n)/)
+      .filter((service) => /^    command: \["node", /m.test(service));
+    assert.equal(scripts.length, file === "compose.full.yml" ? 2 : 1, file);
+    for (const service of scripts) assert.match(service, /^    init: true$/m, service.trim().split("\n")[0]);
+  }
+});
+
 test("every public self-hosted endpoint receives a one-year HSTS policy", () => {
   const managed = readFileSync(resolve(root, "deploy/self-hosted/Caddyfile"), "utf8");
   const full = readFileSync(resolve(root, "deploy/self-hosted/Caddyfile.full"), "utf8");

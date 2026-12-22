@@ -10,8 +10,10 @@ import type { Project } from "./types";
 // tickets: a project with work in it is worth sharing.
 // Setting up the instance comes first, for the administrator of a self-hosted
 // instance only (MIN-1167): what they connect there (an AI, Git) shapes the
-// steps after it.
-export const ONBOARDING_STEPS = ["instance", "project", "tickets", "invite", "numo", "mcp"] as const;
+// steps after it. Two-factor authentication comes before it where the
+// instance requires it of its administrators (MIN-1223): without it they
+// cannot change any of those settings.
+export const ONBOARDING_STEPS = ["twoFactor", "instance", "project", "tickets", "invite", "numo", "mcp"] as const;
 export type OnboardingStepId = (typeof ONBOARDING_STEPS)[number];
 
 export const ONBOARDING_STEPS_META_KEY = "onboarding_steps";
@@ -49,6 +51,11 @@ export interface OnboardingSignals {
    * once an administrator closed it, it is `done` for every one of them.
    */
   instanceSetup?: "pending" | "done" | null;
+  /**
+   * Whether the account administers the instance but still has to turn on the
+   * second factor the instance requires for it (MIN-1223).
+   */
+  needsTwoFactor?: boolean;
 }
 
 export interface OnboardingStep {
@@ -117,13 +124,22 @@ const CONTRIBUTOR_STEPS: readonly OnboardingStepId[] = ["tickets", "invite", "mc
 
 export function resolveOnboardingState({
   meta, projectCount, issueCount, canContribute = true, hasAi = true, canInvite = true, instanceSetup = null,
+  needsTwoFactor = false,
 }: OnboardingSignals & { meta: Record<string, unknown> | null | undefined }): OnboardingState {
   const acknowledged = readAcknowledgedSteps(meta);
+  // An administrator turns on two-factor authentication before their first
+  // project, even when another one already set up the instance.
+  const offersTwoFactor = acknowledged.has("twoFactor") || (needsTwoFactor && projectCount === 0);
   // The instance step joins the journey of the administrator who closes it,
   // before their first project. Another administrator arriving once it is
-  // closed, or an account already working in projects, never sees it.
-  const offersInstanceSetup = acknowledged.has("instance") || (instanceSetup === "pending" && projectCount === 0);
+  // closed, or an account already working in projects, never sees it. Nor
+  // does one who put two-factor authentication off: they could change nothing
+  // there, and it stays open for whoever can.
+  const putOffTwoFactor = needsTwoFactor && acknowledged.has("twoFactor");
+  const offersInstanceSetup = acknowledged.has("instance") ||
+    (instanceSetup === "pending" && projectCount === 0 && !putOffTwoFactor);
   const completed: Record<OnboardingStepId, boolean> = {
+    twoFactor: acknowledged.has("twoFactor"),
     instance: acknowledged.has("instance") || instanceSetup === "done",
     project: acknowledged.has("project") || projectCount > 0,
     tickets: acknowledged.has("tickets") || issueCount > 0,
@@ -141,6 +157,7 @@ export function resolveOnboardingState({
   }
 
   const steps = ONBOARDING_STEPS
+    .filter((id) => offersTwoFactor || id !== "twoFactor")
     .filter((id) => offersInstanceSetup || id !== "instance")
     .filter((id) => canContribute || !CONTRIBUTOR_STEPS.includes(id))
     .filter((id) => hasAi || id !== "numo")

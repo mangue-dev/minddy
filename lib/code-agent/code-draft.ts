@@ -24,15 +24,15 @@ export interface CodeDraft {
   turnKind: CodeTurnKind | null;
   /**
    * Starts the conversation as soon as the composer can send `message`. An
-   * agent of the person's already at work in the same worktree gets the
-   * message in its composer instead: two agents would edit the same files.
+   * agent of the person's already at work on the same record gets the
+   * message in its composer instead: two agents would do the same work.
    */
   autoSend?: boolean;
   /** Files sent with an `autoSend` message, as the composer they were attached in had them. */
   attachments?: ResourceInput[];
 }
 
-/** On an issue, in the worktree its conversations share. */
+/** On an issue. */
 export function issueCodeDraft(
   { issueId, projectId, branch }: { issueId: string; projectId: string; branch: string },
   message: string,
@@ -44,7 +44,7 @@ export function issueCodeDraft(
   };
 }
 
-/** On a pull request: on its head branch, in its issue's worktree when it has one. */
+/** On a pull request, and its issue when it has one. */
 export function pullRequestCodeDraft(target: CodePullRequestTarget, message: string,
   turnKind: CodeTurnKind | null = null): CodeDraft {
   return {
@@ -54,7 +54,7 @@ export function pullRequestCodeDraft(target: CodePullRequestTarget, message: str
   };
 }
 
-/** On a project's code alone, in a worktree of its own. */
+/** On a project's code alone. */
 export function freeCodeDraft(projectId: string, message: string): CodeDraft {
   return {
     key: "free", projectId, origin: "free", issueId: null, pullRequestId: null, branch: null, fromFork: false, message,

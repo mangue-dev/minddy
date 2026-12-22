@@ -256,15 +256,19 @@ export function CodeModelPicker({
 }
 
 /** A labeled row of a composer popover: the label on the left, its control on the right. */
-export function CodePickerRow({ label, hint, children }: {
+export function CodePickerRow({ label, htmlFor, hint, children }: {
   label: string;
+  /** The control a click on the label works, for one without a name of its own. */
+  htmlFor?: string;
   /** An ⓘ after the label, for what the row's choice implies. */
   hint?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div className="flex min-h-9 items-center justify-between gap-3 pl-1 text-sm">
-      <span className="flex shrink-0 items-center gap-1.5 text-muted-foreground">{label}{hint}</span>
+      <span className="flex shrink-0 items-center gap-1.5 text-muted-foreground">
+        {htmlFor ? <label htmlFor={htmlFor}>{label}</label> : label}{hint}
+      </span>
       {children}
     </div>
   );

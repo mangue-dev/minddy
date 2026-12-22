@@ -193,12 +193,11 @@ describe("InstanceSetupStep (MIN-1167)", () => {
     expect(rows()[2]).toContain("Not set up");
   });
 
-  it("asks for two-factor authentication before anything can be changed", async () => {
+  it("changes nothing without administrator access", async () => {
     state.access = "needsTwoFactor";
     await render();
     expect(buttons()).toEqual([]);
     expect(relay()).toBeNull();
     expect(rows().every((row) => row.includes("Not set up"))).toBe(true);
-    expect(container.textContent).toContain("Turn on two-factor authentication");
   });
 });
