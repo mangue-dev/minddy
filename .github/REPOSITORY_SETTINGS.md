@@ -4,7 +4,7 @@ This file is the reproducible reference for settings that cannot be versioned.
 After changing either provider, a maintainer must verify the corresponding API
 or settings page and update the date and status below.
 
-Last checked: September 1, 2026.
+Last checked: September 1, 2026. The `main` ruleset and CodeQL: December 22, 2026.
 
 ## Delivery topology
 
@@ -35,7 +35,9 @@ date above:
 - GitHub Actions requires full commit SHA pins, gives workflow tokens read-only
   permissions by default, prevents them from approving pull requests, and
   requires approval before workflows from every external contributor run.
-- CodeQL default setup scans Actions, C/C++, and JavaScript/TypeScript.
+- CodeQL runs from versioned workflows: `codeql.yml` scans Actions, C/C++, and
+  JavaScript/TypeScript, `codeql-swift.yml` the iOS shell. Default setup is off.
+- Auto-merge is allowed. It waits for every rule of the `main` ruleset.
 - Dependabot alerts, security updates, and automated security fixes are enabled.
 - Every Actions artifact upload declares its retention explicitly: CI security
   evidence is kept for 7 days, cross-job intermediates for 1 day, and public
@@ -62,10 +64,17 @@ date above:
 
 1. The `main` ruleset applies to administrators and has no bypass actor. It:
    - requires every change to arrive through a squash-merged pull request;
-   - requires resolved conversations and current successful
-     `Tests & typecheck`, `Dependencies audit`,
-     `Developer Certificate of Origin`, and CodeQL analyses for Actions, C/C++,
-     and JavaScript/TypeScript from GitHub Actions;
+   - requires resolved conversations and successful `Tests & typecheck`,
+     `Dependencies audit` and `Developer Certificate of Origin` checks from
+     GitHub Actions;
+   - requires CodeQL results, and rejects a pull request that adds an alert of
+     high or critical severity;
+   - does not require the branch to be up to date with `main`. Two pull requests
+     that each pass can therefore break `main` together. CI runs completely for
+     every commit of `main`, and neither `Deploy preview` nor `Promote
+     production` deploys a commit whose run has not succeeded. A merge queue
+     would test the combination before the merge, but GitHub reserves it for
+     repositories owned by an organization;
    - requires linear history and prohibits deletion and force-pushes.
    The approving-review count is zero because this is a solo-maintained
    repository; the pull request, checks, DCO, and conversation trail remain
@@ -99,8 +108,8 @@ date above:
    workflows use.
 5. In Actions → General, require approval for all external contributors. Never
    use `pull_request_target` to execute pull request code.
-6. Keep CodeQL default setup enabled for Actions, C/C++, and
-   JavaScript/TypeScript. Triage its alerts together with Dependabot and secret
+6. Keep CodeQL default setup off: GitHub rejects the results of the versioned
+   workflows while it is on. Triage CodeQL alerts together with Dependabot and secret
    scanning; never dismiss a real credential as a test fixture.
 
 ## Reproduce and audit the GitHub controls
@@ -108,7 +117,7 @@ date above:
 The repository settings script is the executable reference for the controls
 above. It requires an authenticated GitHub CLI session with repository
 administration and security-event access. To converge the security, Actions,
-CodeQL, and `public-release` settings, then verify the complete policy:
+and `public-release` settings, then verify the complete policy:
 
 ```bash
 npm run check:github-settings -- --apply mangue-dev/minddy
@@ -126,7 +135,7 @@ npm run check:github-settings
 The audit verifies repository visibility and merge policy, secret scanning and
 push protection, private vulnerability reporting, Dependabot security updates
 and automated fixes, Actions allowlisting and SHA enforcement, read-only
-workflow tokens, external-contributor approval, CodeQL coverage, the two branch
+workflow tokens, external-contributor approval, CodeQL enforcement, the two branch
 rulesets without exclusions, the sole verified writable production deploy key,
 the solo-compatible release approval, release ref restrictions, bounded
 artifact retention, and the absence of open secret or high/critical dependency

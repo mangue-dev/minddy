@@ -3,8 +3,9 @@ name: Deploy preview
 # Each merge on main reaches the minddy Cloud preview server (MIN-654). This
 # workflow builds the amd64 application and operations images and pushes them
 # by digest only: no tag is created, so self-hosted operators never see them
-# as a release. The server then pulls both digests, applies the migrations,
-# switches the application and checks /api/version, rolling back on failure.
+# as a release. Once CI has passed for the same commit, the server pulls both
+# digests, applies the migrations, switches the application and checks
+# /api/version, rolling back on failure.
 # The SSH key reaches one forced command on the server and nothing else.
 
 on:
@@ -132,9 +133,41 @@ jobs:
           overwrite: true
           retention-days: 90
 
+  # A pull request may merge without being up to date with main, so the merged
+  # commit can be a combination no run has tested. It reaches the server, and
+  # its migrations reach the database, only after CI passed for this commit.
+  # The images build meanwhile, which costs little time.
+  tested:
+    name: Wait for CI on this commit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      actions: read
+    steps:
+      - name: Require a successful CI run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          deadline=$((SECONDS + 40 * 60))
+          run=""
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            run=$(gh run list --workflow ci.yml --branch main --event push --commit "$SHA" --limit 1 \
+              --json status,conclusion,url \
+              --jq '.[0] // empty | "\(.status) \(.conclusion) \(.url)"') || run=""
+            case "$run" in
+              "completed success "*) echo "CI passed: ${run##* }"; exit 0 ;;
+              "completed "*) break ;;
+            esac
+            sleep 15
+          done
+          echo "::error::CI has not succeeded for $SHA (${run:-no run found}). Nothing was deployed. Fix main, or run the failed CI jobs again and then this job."
+          exit 1
+
   deploy:
     name: Deploy to the preview server
-    needs: build
+    needs: [build, tested]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions: {}

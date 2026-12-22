@@ -6,14 +6,10 @@ const DEFAULT_REPOSITORY = "mangue-dev/minddy";
 const DEFAULT_REVIEWER = "mangue-dev";
 const PRODUCTION_DEPLOY_KEY = "Minddy production promotion";
 const REQUIRED_CHECKS = new Set([
-  "Analyze (actions)",
-  "Analyze (c-cpp)",
-  "Analyze (javascript-typescript)",
   "Dependencies audit",
   "Developer Certificate of Origin",
   "Tests & typecheck",
 ]);
-const CODEQL_LANGUAGES = new Set(["actions", "c-cpp", "javascript-typescript"]);
 
 function fail(message) {
   throw new Error(`GitHub repository policy mismatch: ${message}`);
@@ -25,10 +21,6 @@ function assert(condition, message) {
 
 function sameSet(actual, expected) {
   return actual.size === expected.size && [...expected].every((item) => actual.has(item));
-}
-
-function containsSet(actual, expected) {
-  return [...expected].every((item) => actual.has(item));
 }
 
 function api(repository, endpoint, { method = "GET", body, paginate = false } = {}) {
@@ -101,23 +93,6 @@ function apply(repository, reviewer) {
     },
   });
   ensureReleasePolicies(repository);
-  const codeql = api(repository, "repos/{repository}/code-scanning/default-setup");
-  if (
-    codeql.state !== "configured"
-    || codeql.query_suite !== "default"
-    || !containsSet(new Set(codeql.languages), CODEQL_LANGUAGES)
-  ) {
-    api(repository, "repos/{repository}/code-scanning/default-setup", {
-      method: "PATCH",
-      body: {
-        state: "configured",
-        runner_type: "standard",
-        query_suite: "default",
-        threat_model: "remote",
-        languages: [...CODEQL_LANGUAGES],
-      },
-    });
-  }
 }
 
 function verifyRulesets(repository) {
@@ -136,7 +111,7 @@ function verifyRulesets(repository) {
   assert(main.conditions.ref_name.exclude.length === 0, "main is excluded from its ruleset");
   assert(main.bypass_actors.length === 0, "main has a bypass actor");
   const mainRules = new Map(main.rules.map((rule) => [rule.type, rule]));
-  for (const type of ["deletion", "required_linear_history", "pull_request", "required_status_checks", "non_fast_forward"]) {
+  for (const type of ["deletion", "required_linear_history", "pull_request", "required_status_checks", "code_scanning", "non_fast_forward"]) {
     assert(mainRules.has(type), `main is missing the ${type} rule`);
   }
   const pullRequest = mainRules.get("pull_request").parameters;
@@ -147,9 +122,14 @@ function verifyRulesets(repository) {
     mainRules.get("required_status_checks").parameters.required_status_checks.map((check) => check.context),
   );
   assert(sameSet(checks, REQUIRED_CHECKS), "main required checks differ from the documented set");
+  // Branches need not be up to date with main: `Deploy preview` and
+  // `Promote production` both require a successful CI run of the merged commit.
+  const codeql = mainRules.get("code_scanning").parameters.code_scanning_tools
+    .find((tool) => tool.tool === "CodeQL");
+  assert(codeql, "main does not require CodeQL results");
   assert(
-    mainRules.get("required_status_checks").parameters.strict_required_status_checks_policy,
-    "main does not require an up-to-date branch",
+    ["high_or_higher", "medium_or_higher", "all"].includes(codeql.security_alerts_threshold),
+    "main accepts a pull request that adds a high or critical CodeQL alert",
   );
 
   assert(production?.enforcement === "active", "the Protect production ruleset is not active");
@@ -244,13 +224,10 @@ function verify(repository, reviewer) {
     "public-release ref policies differ from production and v* tags",
   );
 
-  const codeql = api(repository, "repos/{repository}/code-scanning/default-setup");
-  assert(codeql.state === "configured", "CodeQL default setup is not configured");
-  assert(codeql.query_suite === "default", "CodeQL does not use the documented query suite");
-  assert(
-    containsSet(new Set(codeql.languages), CODEQL_LANGUAGES),
-    "CodeQL does not cover Actions, C/C++, and JavaScript/TypeScript",
-  );
+  // GitHub rejects the results of codeql.yml and codeql-swift.yml while its
+  // default setup is on.
+  const codeqlDefault = api(repository, "repos/{repository}/code-scanning/default-setup");
+  assert(codeqlDefault.state === "not-configured", "CodeQL default setup conflicts with the versioned workflows");
 
   verifyRulesets(repository);
 

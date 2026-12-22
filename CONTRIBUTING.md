@@ -78,37 +78,27 @@ code-owner approval is required, and authors do not approve their own pull
 requests. Maintainers may decline changes that are out of scope, unsafe,
 insufficiently tested, or too costly to maintain.
 
-## Maintainer workflow shortcuts
+## Maintainer workflow
 
-The repository includes a three-command workflow for maintainers who commit
-from the VS Code Source Control view:
+Install the pre-push hook once per clone. It scans the commits of every push,
+worktrees included, and stops the push when it finds a secret:
 
 ```bash
-npm run work:start -- "short work name"
-# Edit files, generate the commit message, and commit in VS Code.
-npm run work:pr -- "Short title" -m "Complete description"
-# Commit any review fixes, then push them to the same pull request.
-npm run work:pr
-# Merge the pull request on GitHub after its checks pass.
-npm run work:done
+npm run hooks:install
 ```
 
-The start command creates a short-lived branch from the latest `origin/main`.
-The pull-request command pushes that branch, adds any missing DCO sign-offs,
-and creates its pull request with the given title and description; repeat
-`-m` for several description paragraphs. On a pull request that already
-exists, the command only pushes the new commits and keeps the title and
-description, including manual edits. Supplying another title or description
-succeeds without changing either field. A deliberate rewrite needs the
-explicit `--replace` flag; only supplied fields are replaced. The description
-must be a real, complete text — what was done, why, and anything a reviewer
-needs to know — never a bare `Signed-off-by` trailer: the sign-off belongs to
-the commits. Run without
-arguments when creating a pull request, the command falls back to filling it
-from the commit messages. The done command refuses to run until
-the pull request is merged, then synchronizes local `main` and removes the work
-branch. Repository VS Code settings add the required DCO sign-off to commits
-created from the Source Control view.
+It needs `gitleaks` (`brew install gitleaks`) or a running Docker, and always
+runs the script of `origin/main`, so a checked-out external branch cannot
+change what it executes. `npm run check:secrets` runs the same scan by hand.
+
+Work starts from the latest `origin/main`, on its own branch, and several pull
+requests can be open at once, each in its own worktree. The
+[Git workflow](AGENTS.md#git-workflow-this-repository-only) section of
+`AGENTS.md` has the commands, the rules for auto-merge and those for worktrees.
+A pull request description states what was done, why, and anything a reviewer
+needs to know, never a bare `Signed-off-by` trailer: the sign-off belongs to
+the commits. Repository VS Code settings add it to commits created from the
+Source Control view.
 
 Run `npm run deploy` separately from a clean, synchronized `main` only when the
 merged changes should reach production.
