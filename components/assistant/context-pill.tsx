@@ -73,10 +73,11 @@ const STYLES: Record<
     icon: ROUTINE_ICON,
     tint: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
   },
-  // An agent conversation: the figure of the Agents page.
+  // An agent conversation: the figure of the Agents page, in ink rather than
+  // one more hue.
   code_session: {
     icon: AGENTS_ICON,
-    tint: "bg-orange-500/12 text-orange-600 dark:text-orange-400",
+    tint: "bg-foreground/10 text-foreground",
   },
   inbox: {
     icon: InboxIcon,
