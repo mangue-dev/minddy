@@ -34,6 +34,7 @@ const mocks = vi.hoisted(() => ({
   },
   instanceSetup: {
     step: null as "pending" | "done" | null,
+    needsTwoFactor: false,
     loading: false,
     complete: vi.fn().mockResolvedValue(undefined),
   },
@@ -85,6 +86,7 @@ describe("useOnboarding", () => {
     mocks.analytics.setPersonProperties.mockClear();
     mocks.ai.loading = false;
     mocks.instanceSetup.step = null;
+    mocks.instanceSetup.needsTwoFactor = false;
     mocks.instanceSetup.loading = false;
     mocks.instanceSetup.complete.mockReset().mockResolvedValue(undefined);
     latest = null;
@@ -294,6 +296,18 @@ describe("useOnboarding", () => {
     expect(mocks.auth.updateUserMetadata).toHaveBeenCalledWith(expect.objectContaining({
       onboarding_steps: ["instance"],
     }));
+    expect(latest!.currentStepId).toBe("project");
+  });
+
+  it("leaves the instance open for the other administrators when two-factor authentication is put off (MIN-1223)", async () => {
+    mocks.projects.loading = false;
+    mocks.summary.loading = false;
+    mocks.instanceSetup.step = "pending";
+    mocks.instanceSetup.needsTwoFactor = true;
+    renderHook();
+    expect(latest!.currentStepId).toBe("twoFactor");
+    await act(async () => { await latest!.acknowledgeStep("twoFactor"); });
+    expect(mocks.instanceSetup.complete).not.toHaveBeenCalled();
     expect(latest!.currentStepId).toBe("project");
   });
 

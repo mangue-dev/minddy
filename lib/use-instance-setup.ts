@@ -1,19 +1,38 @@
 "use client";
 
 import { useCallback } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useAuth } from "./auth-context";
 import { useOptionalRuntimeConfig } from "./runtime-config-provider";
 
-export type InstanceSetupStep = "pending" | "done" | null;
+/** Mirrors `InstanceSetup` in `lib/server/instance-setup.ts`. */
+export interface InstanceSetup {
+  step: "pending" | "done" | null;
+  needsTwoFactor: boolean;
+}
 
-export const instanceSetupQueryKey = (userId: string | null) => ["instance-setup", userId] as const;
+const NO_INSTANCE_SETUP: InstanceSetup = { step: null, needsTwoFactor: false };
+
+// Not "instance-setup": the persisted cache of an earlier release may hold
+// that key with the step alone.
+const INSTANCE_SETUP_KEY = "instance-setup-steps";
+export const instanceSetupQueryKey = (userId: string | null) => [INSTANCE_SETUP_KEY, userId] as const;
+
+/** Shows at once that the account turned on two-factor authentication. */
+export function markTwoFactorEnabled(queryClient: QueryClient): void {
+  queryClient.setQueriesData<InstanceSetup>(
+    { queryKey: [INSTANCE_SETUP_KEY] },
+    (current) => current && { ...current, needsTwoFactor: false },
+  );
+}
 
 /**
- * Whether the onboarding offers this account the "Set up your instance" step
- * (MIN-1167), from `GET /api/me/instance-setup`. Never asked on minddy Cloud,
- * nor when `enabled` is false (a tour already closed): `step` is then `null`
- * at once. A failed read leaves the step out rather than hold the tour.
+ * Whether the onboarding offers this account the administrator's steps, from
+ * `GET /api/me/instance-setup`: "Set up your instance" (MIN-1167), after
+ * two-factor authentication where the instance requires it (MIN-1223). Never
+ * asked on minddy Cloud, nor when `enabled` is false (a tour already closed):
+ * `step` is then `null` at once. A failed read leaves the steps out rather
+ * than hold the tour.
  */
 export function useInstanceSetup({ enabled = true }: { enabled?: boolean } = {}) {
   const { user } = useAuth();
@@ -26,10 +45,10 @@ export function useInstanceSetup({ enabled = true }: { enabled?: boolean } = {})
     enabled: asked,
     staleTime: 5 * 60_000,
     retry: 1,
-    queryFn: async (): Promise<InstanceSetupStep> => {
+    queryFn: async (): Promise<InstanceSetup> => {
       const res = await fetch("/api/me/instance-setup", { cache: "no-store" });
-      if (!res.ok) return null;
-      return ((await res.json()) as { step?: InstanceSetupStep }).step ?? null;
+      if (!res.ok) return NO_INSTANCE_SETUP;
+      return { ...NO_INSTANCE_SETUP, ...((await res.json()) as Partial<InstanceSetup>) };
     },
   });
 
@@ -38,13 +57,18 @@ export function useInstanceSetup({ enabled = true }: { enabled?: boolean } = {})
    * a failed write brings the step back on a later load.
    */
   const complete = useCallback(async () => {
-    queryClient.setQueryData(instanceSetupQueryKey(userId), "done");
+    queryClient.setQueryData<InstanceSetup>(
+      instanceSetupQueryKey(userId),
+      (current) => ({ ...NO_INSTANCE_SETUP, ...current, step: "done" }),
+    );
     const res = await fetch("/api/me/instance-setup", { method: "POST" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
   }, [queryClient, userId]);
 
+  const { step, needsTwoFactor } = (asked && query.data) || NO_INSTANCE_SETUP;
   return {
-    step: asked ? query.data ?? null : null,
+    step,
+    needsTwoFactor,
     loading: asked && query.isPending,
     complete,
   };
