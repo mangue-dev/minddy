@@ -82,6 +82,15 @@ describe("runCodeCommand", () => {
     expect(release).toHaveBeenCalledOnce();
   });
 
+  it("starts a new conversation where the other device asked: the folder, or a worktree (MIN-1233)", async () => {
+    for (const worktree of [undefined, true]) {
+      setUp([], false);
+      expect(await runCodeCommand(message({ kind: "start", branch: "min-42", worktree }), deps)).toEqual({ status: "done" });
+      const [{ workspace }] = bridge.start.mock.calls[0];
+      expect(workspace.worktree === true).toBe(worktree === true);
+    }
+  });
+
   it("joins the running turn when the CLI takes it", async () => {
     setUp(working, true, true);
     expect(await runCodeCommand(message(), deps)).toEqual({ status: "done" });

@@ -12,6 +12,7 @@ import {
 } from "@/lib/code-agent/capabilities";
 import {
   defaultCodeCli, writeCodeCliPreference, writeCodeModelPreference, writeCodePermissionPreference,
+  writeCodeWorktreePreference,
 } from "@/lib/code-agent/cli-preference";
 import { codeDefaultEffort, codeModelOf, restoreCodeChoice } from "@/lib/code-agent/model-options";
 import type { CodeCliStatus } from "@/lib/code-agent/desktop";
@@ -61,9 +62,11 @@ function declaredStatuses(device: CodeDevice): CodeCliStatus[] {
  * the standard reasoning). The first message an entry point may prefill.
  *
  * Once sent, the message shows at once with the agent thinking under it, and
- * the project and the CLI are fixed. The CLI starts in the worktree of the
- * issue, of the pull request's branch or of the conversation alone; `branch`
- * names the branch that worktree gets the first time. Once the CLI took the
+ * the project and the CLI are fixed. The CLI starts in the project's
+ * repository folder, or with the Worktree switch (MIN-1233), as last left, in
+ * the worktree of the issue, of the pull request's branch or of the
+ * conversation alone; `branch` names the branch that worktree gets the first
+ * time. Once the CLI took the
  * message, `onStarted` hands the session to the chat. A CLI missing or signed
  * out, or a project without its repository folder here, says so and offers
  * the fix. With no computer of the account able to run it, the composer
@@ -80,7 +83,6 @@ export function CodeNewSession({
   fromFork = false,
   initialMessage,
   initialTurnKind = null,
-  initialProblem = null,
   autoSend = false,
   initialAttachments,
   memoryKey = null,
@@ -103,8 +105,6 @@ export function CodeNewSession({
   initialMessage?: string;
   /** What Build's message asks of the agent (MIN-1216); a message of the person's own is work. */
   initialTurnKind?: CodeTurnKind | null;
-  /** Why a start the entry point tried on its own did not work. */
-  initialProblem?: CodeStartProblemState | null;
   /** Sends `initialMessage` as soon as it can, instead of leaving it to send. */
   autoSend?: boolean;
   /** The files `autoSend` sends with it. */
@@ -143,7 +143,7 @@ export function CodeNewSession({
   const repoLoaded = local ? localRepoLoaded : true;
   const repoReady = local ? repo !== null : remoteDevice !== null && canRunCodeProject(remoteDevice, projectId);
   const preferences = useCodePreferences();
-  const [problem, setProblem] = useState<CodeStartProblemState | null>(initialProblem);
+  const [problem, setProblem] = useState<CodeStartProblemState | null>(null);
   // A failed start says nothing about the project picked after it.
   const [problemProject, setProblemProject] = useState(projectId);
   if (problemProject !== projectId) {
@@ -198,11 +198,14 @@ export function CodeNewSession({
   // The kind of mode last picked on this computer, in this CLI's words.
   const permissionMode = pending ? pending.permissionMode
     : preferences.permission ? codePermissionModeForKind(capabilities, preferences.permission)?.id ?? null : null;
+  const worktree = preferences.worktree === true;
   // The same "@" as Numo's composer: the CLI reads each mention's id (cli-message.ts).
   const mentions = useNumoMentionables(projectId);
 
   const blocked = !cli ? null
-    : selected?.signedIn === false ? "signed_out" : repoLoaded && !repoReady ? "no_repo" : null;
+    : selected?.signedIn === false ? "signed_out" : repoLoaded && !repoReady ? "no_repo"
+    // A fork's branch is not in this repository: only its folder can take the conversation.
+    : fromFork && worktree ? "fork" : null;
   const shownProblem: { reason: CodeCommandFailure | "signed_out"; message?: string } | null =
     blocked ? { reason: blocked } : problem;
   const starting = pending !== null;
@@ -220,7 +223,7 @@ export function CodeNewSession({
     setPending({ ...sent, cli, choice: chosen, permissionMode });
     setProblem(null);
     const request = {
-      projectId, origin, issueId, pullRequestId, branch, fromFork, cli,
+      projectId, origin, issueId, pullRequestId, branch, fromFork, worktree, cli,
       cliVersion: selected?.version ?? null,
       model: chosen.model,
       effort: chosen.effort,
@@ -329,6 +332,7 @@ export function CodeNewSession({
           disabled={starting}
           sendDisabled={blocked !== null}
           sendDisabledTooltip={blocked === "no_repo" ? (local ? t("repoMissing") : t("remoteRepoMissing"))
+            : blocked === "fork" ? t("worktreeFork")
             : t("cliSignedOut", { cli: CODE_AGENT_CLI_LABELS[cli] })}
           beam={starting}
         />
@@ -347,6 +351,11 @@ export function CodeNewSession({
                 setProblem(null);
               }}
               onAddMachine={() => setAdding(true)}
+              worktree={worktree}
+              onWorktreeChange={(next) => {
+                writeCodeWorktreePreference(next);
+                setProblem(null);
+              }}
               disabled={starting}
             />
           )}

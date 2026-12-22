@@ -29,10 +29,12 @@ export interface CodeSessionStart {
   origin: CodeSessionOrigin;
   issueId?: string | null;
   pullRequestId?: string | null;
-  /** The issue's suggested branch, or the pull request's head: the branch its worktree gets the first time. */
+  /** The issue's suggested branch, or the pull request's head: the branch a worktree gets the first time. */
   branch?: string | null;
   /** The pull request's head is in a fork. */
   fromFork?: boolean;
+  /** Works in a git worktree rather than in the repository folder (MIN-1233). */
+  worktree?: boolean;
   cli: CodeAgentCli;
   cliVersion: string | null;
   model: string | null;
@@ -54,7 +56,7 @@ export type CodeSessionStartResult =
 
 /**
  * Starts a code agent conversation on this computer (MIN-1132): creates the
- * session, starts its CLI in its worktree and hands it the first message.
+ * session, starts its CLI and hands it the first message.
  * When the message never reached the CLI, the empty conversation goes away
  * with no trace.
  */
@@ -83,7 +85,9 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
     created = session.id;
     const result = await bridge.start({
       sessionId: session.id, projectId, cli, model, effort, fast: fastMode, resumeId: null, nextSeq: 0,
-      workspace: codeWorkspaceRequest(session, { branch: start.branch, fromFork: start.fromFork }),
+      workspace: codeWorkspaceRequest(session, {
+        branch: start.branch, fromFork: start.fromFork, worktree: start.worktree,
+      }),
     });
     if (!result.ok) return fail(result.reason, result.message);
     const attachments = await codeSendAttachments(start.attachments ?? []);
@@ -101,8 +105,8 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
 /**
  * Starts a code agent conversation on another machine of the account
  * (MIN-1212), from any device: creates the session for that machine, then
- * asks it, by a `start` command, to start its CLI in the worktree and hand it
- * the first message. Waits until the machine reports; a machine that took the
+ * asks it, by a `start` command, to start its CLI and hand it the first
+ * message. Waits until the machine reports; a machine that took the
  * command but is still starting its CLI after the wait counts as started.
  * When the machine refused or never took it, the empty conversation goes away.
  */
@@ -127,7 +131,7 @@ export async function startCodeSessionOn(deviceId: string,
     const files = start.attachments ?? [];
     const sent = await sendCodeCommandApi(session.id, {
       kind: "start", text: message, model, effort, fastMode, permissionMode,
-      branch: start.branch ?? null, fromFork: start.fromFork === true,
+      branch: start.branch ?? null, fromFork: start.fromFork === true, worktree: start.worktree === true,
       ...(files.length ? {
         attachments: files.map(({ storage_path, file_name, mime_type, size_bytes }) => ({
           storage_path, file_name, mime_type, size_bytes,

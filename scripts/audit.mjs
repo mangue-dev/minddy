@@ -54,7 +54,8 @@ export const AUDIT_RESULT = {
 
 /**
  * High or critical advisories accepted for a limited time, by GHSA id. Add one
- * only when no patched version exists, record why the risk is acceptable, and
+ * only when no patched version exists or can be loaded, record why the risk is
+ * acceptable (a backported fix names its patch and its test), and
  * keep `expires` close: once it passes, the gate fails again and the decision
  * has to be made again.
  */
@@ -67,6 +68,16 @@ export const AUDIT_EXCEPTIONS = [
       "ReDoS through repeated extglobs; every published picomatch version is affected (no patch as of " +
       "2026-11-17). It is reached only through build and test tooling (vitest, electron-builder, node-gyp) " +
       "matching patterns written in this repository, never through user input.",
+  },
+  {
+    id: "GHSA-wp8c-jm64-5g84",
+    package: "parse5",
+    expires: "2027-01-31",
+    reason:
+      "Two low surrogates in a row crash the parser. The fix exists only in parse5 8, which is ESM-only, while " +
+      "jsdom 26 loads parse5 with require() and Vercel functions run without require(ESM). The upstream fix is " +
+      "backported by the parse5 patch in patches/ and covered by lib/server/parse5-surrogates.test.ts; every other " +
+      "user resolves to 8.1.1. Remove this with jsdom 26, once the Cloud no longer runs on Vercel.",
   },
 ];
 

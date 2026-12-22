@@ -69,8 +69,8 @@ const EMAIL_KEYS = ["RESEND_API_KEY", "INVITATION_EMAIL_FROM", "FEEDBACK_EMAIL_F
  *
  * Git and email are written as instance variables, so they change here only
  * where those can be overridden; elsewhere the row only says where it stands.
- * An administrator who has not enabled two-factor authentication yet cannot
- * change anything (MIN-857).
+ * An administrator without the second factor the instance requires turns it
+ * on in the step before (MIN-1223), or never gets here.
  */
 export function InstanceSetupStep({ navigation }: {
   /** The tour's back and skip buttons; the skip reads "Continue" once every item is ready. */
@@ -184,7 +184,7 @@ export function InstanceSetupStep({ navigation }: {
         })}
       </ul>
       <p className="text-center text-xs text-muted-foreground">
-        {canEdit ? t("instanceLaterHint") : t("instanceNeedsTwoFactor")}
+        {t("instanceLaterHint")}
       </p>
       {navigation(items.every(ready))}
 

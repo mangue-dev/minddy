@@ -129,13 +129,11 @@ describe("a conversation Build prepares (MIN-1206)", () => {
     expect(h.list).toHaveBeenCalledTimes(looked);
   });
 
-  it("says a fork's branch is not in the repository", async () => {
+  it("prepares a fork's pull request like any other: the composer knows whether it can start (MIN-1233)", async () => {
     h.bridge = {};
     await mount();
-    const looked = h.list.mock.calls.length;
-    await run(pullRequestCodeDraft(target({ fromFork: true }), ""));
-    expect(current.view).toMatchObject({ kind: "new", draft: { problem: { reason: "fork" } } });
-    expect(h.list).toHaveBeenCalledTimes(looked);
+    await run({ ...pullRequestCodeDraft(target({ fromFork: true }), "Fix the checks."), autoSend: true });
+    expect(current.view).toMatchObject({ kind: "new", draft: { autoSend: true, draft: { fromFork: true } } });
   });
 
   it("leaves alone the conversation opened while it looked for one at work", async () => {

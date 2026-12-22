@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { usePathname, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -45,6 +45,13 @@ import { NextIcon } from "@hugeicons/core-free-icons";
 // administrator of a self-hosted instance loads them.
 const InstanceSetupStep = dynamic(
   () => import("@/components/first-run/instance-setup-step").then((m) => m.InstanceSetupStep),
+  { ssr: false },
+);
+
+// Two-factor authentication comes before it, where the instance requires it
+// (MIN-1223).
+const TwoFactorStep = dynamic(
+  () => import("@/components/first-run/two-factor-step").then((m) => m.TwoFactorStep),
   { ssr: false },
 );
 
@@ -108,11 +115,14 @@ export function OnboardingScreen() {
   };
 
   const titles: Record<OnboardingStepId, string> = {
-    instance: t("instanceTitle"), project: t("projectTitle"), tickets: t("ticketsTitle"), invite: t("inviteTitle"),
+    twoFactor: t("twoFactorTitle"), instance: t("instanceTitle"), project: t("projectTitle"), tickets: t("ticketsTitle"), invite: t("inviteTitle"),
     numo: t("numoTitle"), mcp: t("mcpTitle"),
   };
   // The instance step says it all in its list (MIN-1167).
-  const descriptions: Partial<Record<OnboardingStepId, string>> = {
+  const descriptions: Partial<Record<OnboardingStepId, ReactNode>> = {
+    twoFactor: t.rich("twoFactorDesc", {
+      required: (chunks) => <strong className="font-medium text-foreground">{chunks}</strong>,
+    }),
     project: t("projectDesc"), tickets: t("ticketsDesc"), invite: t("inviteDesc"),
     numo: t("numoDesc"), mcp: t("mcpDesc"),
   };
@@ -124,7 +134,13 @@ export function OnboardingScreen() {
    */
   const [viewing, setViewing] = useState<OnboardingStepId | null>(null);
   const [editingProfile, setEditingProfile] = useState(false);
-  const step = viewing ?? onboarding.currentStepId;
+  /**
+   * Two-factor authentication was just turned on and its recovery codes are
+   * on screen, for the only time: the tour stays there until they are saved
+   * (MIN-1223).
+   */
+  const [savingCodes, setSavingCodes] = useState(false);
+  const step = savingCodes ? "twoFactor" : viewing ?? onboarding.currentStepId;
   const stepIndex = step ? onboarding.steps.findIndex((item) => item.id === step) : -1;
   // Importing writes into a project of one's own; a computer has the CSV.
   const canImport = !mobile && projects.some((project) => project.owner_id === user?.id);
@@ -220,8 +236,8 @@ export function OnboardingScreen() {
     </ol>
   );
 
-  /* Back and skip, under every step. The instance step's skip reads "Later"
-     until everything is set up (MIN-1167). */
+  /* Back and skip, under every step. An administrator's steps read "Later"
+     until they are done (MIN-1167, MIN-1223). */
   const navigation = (skipLabel: string) => (
     <div className="grid grid-cols-2 gap-3 pt-1">
       <Button variant="outline" className="h-12 rounded-full" disabled={busy} onClick={goBack}>
@@ -286,7 +302,7 @@ export function OnboardingScreen() {
   return (
     <FirstRunLayer
       label={t("checklistTitle")}
-      footer={
+      footer={savingCodes ? null : (
         <button
           type="button"
           disabled={busy}
@@ -295,13 +311,13 @@ export function OnboardingScreen() {
         >
           {t("skip")}
         </button>
-      }
+      )}
     >
       <div className="space-y-8">
         {progress}
         <div className="space-y-2 text-center">
           <h1 className="font-display text-2xl font-semibold tracking-tight">{titles[step]}</h1>
-          {descriptions[step] ? <p className="text-sm leading-relaxed text-muted-foreground">{descriptions[step]}</p> : null}
+          {descriptions[step] && !savingCodes ? <p className="text-sm leading-relaxed text-muted-foreground">{descriptions[step]}</p> : null}
           {step === "tickets" && projects.length === 0 && (
             <p className="text-sm text-muted-foreground">{t("ticketsNeedProject")}</p>
           )}
@@ -350,7 +366,17 @@ export function OnboardingScreen() {
             void onboarding.acknowledgeStep("numo");
           })}
           {step === "mcp" && primary(t("mcpCta"), () => setMcpOpen(true))}
-          {step === "instance"
+          {step === "twoFactor" ? (
+            <TwoFactorStep
+              onEnabled={() => {
+                setSavingCodes(true);
+                setViewing(null);
+                void onboarding.acknowledgeStep("twoFactor");
+              }}
+              onDone={() => setSavingCodes(false)}
+              navigation={(enabled) => navigation(enabled ? tCommon("continue") : t("instanceLater"))}
+            />
+          ) : step === "instance"
             ? <InstanceSetupStep navigation={(allReady) => navigation(allReady ? tCommon("continue") : t("instanceLater"))} />
             : navigation(tCommon("skip"))}
         </div>

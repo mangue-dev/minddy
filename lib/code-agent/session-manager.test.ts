@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { CodeSessionManager, type CodeSessionManagerDeps } from "./engine/session-manager";
 import type { CodeAdapterStartOptions, CodeAgentAdapter } from "./engine/adapter";
+import type { CodeGitHead } from "./engine/git-state";
 import type { CodeAgentCapabilities } from "./capabilities";
 import type { CodeEventMessage } from "./desktop";
 import type { GitFileStat } from "./git-changes";
@@ -18,6 +19,10 @@ const CAPABILITIES: CodeAgentCapabilities = {
 };
 
 const MCP = { url: "https://minddy.example/api/mcp", token: "mdyat_test" };
+const WORKTREE = "/repo/.minddy/worktrees/min-42";
+
+/** A folder's HEAD on a branch, as git-state.ts reads it. */
+const at = (branch: string, commit = "c1", pushed = false): CodeGitHead => ({ branch, commit, pushed });
 
 function setup(overrides: Partial<CodeSessionManagerDeps> = {}) {
   const delivered: CodeEventMessage[] = [];
@@ -85,7 +90,7 @@ describe("code session manager", () => {
 
   it("tells the CLI where it runs: the issue's worktree, the branch it starts on, minddy's tools (MIN-1205)", async () => {
     const issue = "6363a0c6-4bc6-4965-8065-ccf587534012";
-    const harness = setup({ git: { branch: async () => "min-42-dark-theme", uncommitted: async () => [] } });
+    const harness = setup({ workspace: async () => WORKTREE, git: { head: async () => at("min-42-dark-theme"), uncommitted: async () => [] } });
     await harness.start({ workspace: { kind: "issue", issueId: issue, branch: "min-42-dark-theme" } });
     const instructions = harness.options().instructions ?? "";
     expect(instructions).toContain("on the branch min-42-dark-theme");
@@ -212,12 +217,12 @@ describe("code session manager", () => {
 
   it("reports a branch switch and, when the CLI said nothing, the files a turn changed", async () => {
     const git = {
-      branch: vi.fn(async () => "main"),
+      head: vi.fn(async () => at("main")),
       uncommitted: vi.fn(async () => [{ path: "old.md", change: "modified" as const, additions: 1, deletions: 0 }]),
     };
-    const { start, delivered, options } = setup({ git });
+    const { start, delivered, options } = setup({ git, workspace: async () => WORKTREE });
     await start();
-    git.branch.mockResolvedValue("min-42-login");
+    git.head.mockResolvedValue(at("min-42-login"));
     git.uncommitted.mockResolvedValue([
       { path: "old.md", change: "modified", additions: 1, deletions: 0 },
       { path: "math.js", change: "modified", additions: 3, deletions: 1 },
@@ -236,7 +241,7 @@ describe("code session manager", () => {
     let release = () => {};
     const before = new Promise<string>((resolve) => { release = () => resolve("tree-before"); });
     const git = {
-      branch: vi.fn(async () => "main"),
+      head: vi.fn(async () => at("main")),
       uncommitted: vi.fn(async (): Promise<GitFileStat[]> => []),
       snapshot: vi.fn().mockReturnValueOnce(before).mockResolvedValueOnce("tree-after"),
       diff: vi.fn(async (_cwd: string, _from: string, _to: string, keep: (entries: CodeDiffEntry[]) => CodeDiffEntry[]) =>
@@ -271,7 +276,7 @@ describe("code session manager", () => {
     let release = () => {};
     const after = new Promise<string>((resolve) => { release = () => resolve("tree-2"); });
     const git = {
-      branch: vi.fn(async () => "main"),
+      head: vi.fn(async () => at("main")),
       uncommitted: vi.fn(async (): Promise<GitFileStat[]> => []),
       snapshot: vi.fn().mockResolvedValueOnce("tree-1").mockReturnValueOnce(after).mockResolvedValue("tree-3"),
       diff: vi.fn(async () => []),
@@ -304,7 +309,7 @@ describe("code session manager", () => {
     };
     const kept: string[][] = [];
     const git = {
-      branch: vi.fn(async () => "min-42"),
+      head: vi.fn(async () => at("min-42")),
       uncommitted: vi.fn(async (): Promise<GitFileStat[]> => []),
       snapshot: vi.fn(async () => `tree-${git.snapshot.mock.calls.length}`),
       diff: vi.fn(async (_cwd: string, _from: string, _to: string, keep: (entries: CodeDiffEntry[]) => CodeDiffEntry[]) => {
@@ -330,7 +335,7 @@ describe("code session manager", () => {
   });
 
   it("trusts the files the CLI reported during the turn", async () => {
-    const git = { branch: vi.fn(async () => "main"), uncommitted: vi.fn(async (): Promise<GitFileStat[]> => []) };
+    const git = { head: vi.fn(async () => at("main")), uncommitted: vi.fn(async (): Promise<GitFileStat[]> => []) };
     const { start, delivered, options } = setup({ git });
     await start();
     git.uncommitted.mockResolvedValue([{ path: "math.js", change: "modified", additions: 9, deletions: 9 }]);
@@ -344,7 +349,7 @@ describe("code session manager", () => {
 
   it("asks for the worktree the page requests, and records the branch a new conversation starts on", async () => {
     const workspace = vi.fn(async () => "/repo/.minddy/worktrees/min-42-login");
-    const git = { branch: vi.fn(async () => "min-42-login"), uncommitted: vi.fn(async (): Promise<GitFileStat[]> => []) };
+    const git = { head: vi.fn(async () => at("min-42-login")), uncommitted: vi.fn(async (): Promise<GitFileStat[]> => []) };
     const { start, delivered, options } = setup({ workspace, git });
     const request = { kind: "issue" as const, issueId: PROJECT, branch: "min-42-login" };
     await start({ workspace: request });
@@ -375,10 +380,50 @@ describe("code session manager", () => {
   });
 
   it("records the branch another conversation left a resumed one's worktree on", async () => {
-    const git = { branch: vi.fn(async () => "fix-logout"), uncommitted: vi.fn(async () => []) };
-    const { start, delivered } = setup({ git });
+    const git = { head: vi.fn(async () => at("fix-logout")), uncommitted: vi.fn(async () => []) };
+    const { start, delivered } = setup({ git, workspace: async () => WORKTREE });
     await start({ resumeId: "native-1" });
     expect(delivered.flatMap((message) => message.events).at(-1)).toMatchObject({ type: "branch", branch: "fix-logout" });
+  });
+
+  describe("in the repository folder (MIN-1233)", () => {
+    const branches = (delivered: CodeEventMessage[]) => delivered.flatMap((message) => message.events)
+      .flatMap((event) => (event.type === "branch" ? [event.branch] : []));
+    /** Runs one turn that finds the folder at `before` and leaves it at `after`. */
+    async function turn(before: CodeGitHead, after: CodeGitHead) {
+      const git = { head: vi.fn(async () => before), uncommitted: vi.fn(async (): Promise<GitFileStat[]> => []) };
+      const { start, delivered, options } = setup({ git });
+      await start({ workspace: { kind: "issue", issueId: PROJECT, branch: "min-42" } });
+      const atStart = branches(delivered);
+      options().emit({ type: "turn_started", turnId: "t1" });
+      git.head.mockResolvedValue(after);
+      options().emit({ type: "turn_finished", turnId: "t1", reason: "done" });
+      await vi.waitFor(() => expect(git.uncommitted).toHaveBeenCalledTimes(2));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return { atStart, all: branches(delivered) };
+    }
+
+    it("does not take the branch another conversation left there as its own", async () => {
+      expect(await turn(at("min-7"), at("min-7"))).toEqual({ atStart: [], all: [] });
+      // Someone else's push of that branch, fetched meanwhile, is not this turn's either.
+      expect((await turn(at("min-7", "c1", true), at("min-7"))).all).toEqual([]);
+    });
+
+    it("records the branch a turn switched to, committed on or pushed", async () => {
+      expect((await turn(at("main"), at("fix-login"))).all).toEqual(["fix-login"]);
+      expect((await turn(at("min-7"), at("min-7", "c2"))).all).toEqual(["min-7"]);
+      expect((await turn(at("min-7"), at("min-7", "c1", true))).all).toEqual(["min-7"]);
+    });
+
+    it("records at once the branch the conversation is for", async () => {
+      expect(await turn(at("min-42"), at("min-42", "c2"))).toEqual({ atStart: ["min-42"], all: ["min-42"] });
+    });
+
+    it("tells the CLI the folder is the person's", async () => {
+      const { start, options } = setup();
+      await start();
+      expect(options().instructions).toContain("the person's own copy of the repository");
+    });
   });
 
   it("saves the files sent with a message, records them on it and gives the CLI their paths", async () => {
