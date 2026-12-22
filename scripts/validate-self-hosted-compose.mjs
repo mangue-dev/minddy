@@ -8,6 +8,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  assertAuthOAuthServerMitigation,
   assertOfficialSupabaseImages,
   assertOfficialSupabaseRelease,
   assertPostgresPatched,
@@ -142,6 +143,7 @@ export async function validate({ checkPlatforms = true } = {}) {
     const overlayCompose = await readFile(join(deployDirectory, "compose.full.yml"), "utf8");
     assertStorageS3ProtocolMitigation(upstreamCompose, overlayCompose);
     assertStorageSignedUrlMitigation(upstreamCompose, overlayCompose);
+    assertAuthOAuthServerMitigation(upstreamCompose, overlayCompose);
     assertPostgresPatched(upstreamCompose, overlayCompose);
     assertStudioPatched(upstreamCompose, overlayCompose);
     const upstreamDirectory = join(temporaryDirectory, "supabase/docker");

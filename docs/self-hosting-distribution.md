@@ -114,7 +114,10 @@ pinned Storage image below `STORAGE_S3_PROTOCOL_PATCHED` unless the overlay
 sets `S3_PROTOCOL_ENABLED: "false"` on `storage`, and
 `assertStorageSignedUrlMitigation` for GHSA-96wh-5j83-x95c: it refuses a pinned
 Storage image below `STORAGE_SIGNED_URL_PATCHED` unless the overlay gives
-`storage` an empty `JWT_JWKS` set. A fix that only a newer
+`storage` an empty `JWT_JWKS` set. `assertAuthOAuthServerMitigation` does the
+same for GHSA-3vm6-7667-4q5h: it refuses a pinned Auth image below
+`AUTH_OAUTH_TOKENS_PATCHED` unless the overlay sets
+`GOTRUE_OAUTH_SERVER_ENABLED: "false"` on `auth`. A fix that only a newer
 image of one service carries is pinned by digest on that service in the
 overlay instead: `assertPostgresPatched` refuses an effective `db` image (the
 overlay's, else upstream's) below the PostgreSQL minor of

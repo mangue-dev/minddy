@@ -41,6 +41,12 @@ max_enrolled_factors = 10
 enroll_enabled = true
 verify_enabled = true
 
+# Auth's own OAuth 2.1 server, which minddy never uses. The Auth image of the
+# pinned CLI predates 2.200.0 and accepts that server's tokens on endpoints
+# meant for the user's session (GHSA-3vm6-7667-4q5h).
+[auth.oauth_server]
+enabled = false
+
 [auth.email]
 enable_signup = true
 double_confirm_changes = true

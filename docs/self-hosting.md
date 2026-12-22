@@ -106,6 +106,21 @@ the Storage API only and never S3 presigned URLs. An operator-run Supabase
 behind the managed profile needs Storage 1.105.1 or later, or a `JWT_JWKS` set
 whose private keys only the operator holds.
 
+Auth before 2.200.0 accepts the tokens of its own OAuth 2.1 server on endpoints
+meant for the user's session (GHSA-3vm6-7667-4q5h): an application the user
+authorized could change their account data, including the password when Auth
+does not ask to sign in again. `self-hosted/v0.8.7` is the first official
+release with the fix; `self-hosted/v0.8.4` ships 2.197.0. Only an Auth service
+whose OAuth server is on issues such tokens. It is off by default, and minddy
+never uses it: the OAuth server of its MCP endpoint is the application's own.
+The full profile pins `GOTRUE_OAUTH_SERVER_ENABLED: "false"` on `auth`, and
+`validate-self-hosted-compose` refuses a pinned Auth image below
+`AUTH_OAUTH_TOKENS_PATCHED` without that setting
+(`assertAuthOAuthServerMitigation`). The local instance gets the same setting
+from `[auth.oauth_server]` in `supabase/config.toml`. An operator-run Supabase
+behind the managed profile needs Auth 2.200.0 or later, or its OAuth server
+off.
+
 Auth in the full profile signs sessions with its own P-256 key (ES256), kept
 in `JWT_KEYS`, and only `rest` and `realtime` receive the public half, in
 `JWT_JWKS`; `storage` keeps its empty set. The operations reference explains

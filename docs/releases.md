@@ -285,7 +285,10 @@ promotion and another approval. Two checks run earlier.
 
 The **`Release preflight` workflow** builds the container image on both
 architectures without publishing it and applies the release's vulnerability
-threshold. When the manifests declare a version that has no tag yet, it also
+threshold. Trivy compares version numbers, so a fix backported through
+`patches/` still fails the scan: `.trivyignore.yaml` accepts it for the exact
+package version, until the date its exception in `scripts/audit.mjs` expires.
+When the manifests declare a version that has no tag yet, it also
 builds the release artifacts; a published version's compatibility row is frozen
 and is not checked again. It runs on every pull request that changes
 the `Dockerfile`, a version manifest, the compatibility matrix, or the release
