@@ -3196,3 +3196,16 @@ not carry the new columns. The table's schema record was written from the
 migration and compared with the preview database once it was applied there;
 other records were left as they were. The migration is additive:
 the previous release neither reads nor writes the columns.
+
+## Several pull requests per issue (MIN-1227)
+
+Migration `20270109200252` replaces `link_pull_request_to_issue_atomic(uuid, uuid)`
+and `upsert_pull_request_monotonic(jsonb)` with versions that no longer refuse,
+or remove, a link because the issue has another open or draft pull request. It
+adds no table, column, trigger or policy. Both functions keep their
+`SECURITY DEFINER` mode, fixed `search_path` and `service_role` as their only
+grantee, and still store the title they receive as is, already sealed by the
+server. Their inventory records come from the preview database once the
+migration was applied there; other records were left as they were. The previous
+release works with the new functions: it only stops receiving the
+`issue_already_linked` result.

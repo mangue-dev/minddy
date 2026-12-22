@@ -40,3 +40,20 @@ export function issueStatusForPrState(
       return null;
   }
 }
+
+/**
+ * The status a pull request implies for its ticket once every other pull
+ * request linked to that ticket is counted (MIN-1227). While one of them is
+ * open the ticket is in review, while one is a draft it is in progress, and
+ * only when none is live does the state of this one decide: a merge completes
+ * a ticket only once nothing else is under way on it.
+ */
+export function issueStatusForLinkedPr(
+  prState: PullRequestState,
+  otherStates: readonly PullRequestState[],
+): SyncableIssueStatus | null {
+  const states = [prState, ...otherStates];
+  if (states.includes("open")) return issueStatusForPrState("open");
+  if (states.includes("draft")) return issueStatusForPrState("draft");
+  return issueStatusForPrState(prState);
+}

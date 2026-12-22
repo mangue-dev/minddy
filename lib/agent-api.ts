@@ -1,7 +1,7 @@
 "use client";
 
 import type { IssueCodeWork } from "@/lib/issue-code-work";
-import type { IssuePr } from "@/lib/issue-pr";
+import type { IssuePr, LinkedIssuePr } from "@/lib/issue-pr";
 import { fetchClientRead } from "./client-read";
 
 import type { RepoProviderId } from "@/lib/repo-providers";
@@ -101,11 +101,11 @@ async function parseJson<T>(response: Response): Promise<T> {
 
 // The issue's pull request lives in a pure module, so the card face can read
 // it without this API client.
-export { isPrWorthShowing, type IssuePr } from "@/lib/issue-pr";
+export { isPrWorthShowing, type IssuePr, type LinkedIssuePr } from "@/lib/issue-pr";
 
 export async function fetchIssuePullRequestApi(
   issueId: string,
-): Promise<{ pullRequest: IssuePr | null }> {
+): Promise<{ pullRequest: IssuePr | null; pullRequests: LinkedIssuePr[] }> {
   return parseJson(await fetchClientRead(`/api/issues/${issueId}/pull-request`));
 }
 

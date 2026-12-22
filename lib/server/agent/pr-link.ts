@@ -1,12 +1,12 @@
 import "server-only";
 
-import { issueStatusForPrState, type SyncableIssueStatus } from "@/lib/pr-issue-status";
+import type { IssueStatus } from "@/lib/issue-constants";
 import { resolveLinkedRepositoryForRepo } from "./repo-access";
 import { parsePullRequestRef } from "./pr-ingest-core";
 import { afterOrNow } from "@/lib/server/after-safe";
 import { broadcastPrChanged } from "./pr-live";
 import { backfillPendingPrComments } from "./pr-comment-sync";
-import { syncIssueStatusFromPr } from "./issue-status-sync";
+import { readIssueStatus, syncIssueStatusFromPr } from "./issue-status-sync";
 import {
   findPullRequestByNumber,
   projectsForRepo,
@@ -22,8 +22,6 @@ import {
 export type PrLinkRefusal =
   /** The PR disappeared or the atomic write could not complete. */
   | "pr_already_linked"
-  /** The ticket already has a LIVING PR (draft or open). */
-  | "issue_already_linked"
   /** The ticket project does not bind the filing of this PR. */
   | "issue_outside_repo";
 
@@ -33,16 +31,17 @@ export type PrLinkResult =
       /** True when the PR ALREADY pointed to this ticket: nothing was written. */
       already: boolean;
       /**
-       * Status where the attachment has issued the ticket. `null` stays in type
-       * (`issueStatusForPrState` makes it in an unknown state) but not in
-       * facts: the four states in a `pull_requests` line all imply a
-       * status.
+       * Status of the issue once linked. Read back rather than derived from
+       * this PR: another live PR of the same issue may hold it (MIN-1227).
        */
-      status: SyncableIssueStatus | null;
+      status: IssueStatus | null;
     }
   | { ok: false; code: PrLinkRefusal };
 
-/** Append an association; repeating the same link succeeds without changing issue status. */
+/**
+ * Append an association; repeating the same link succeeds without changing
+ * issue status. An issue can carry several PRs, live or not (MIN-1227).
+ */
 export async function linkPullRequestToIssue(opts: {
   pr: PullRequestRow;
   /** Ticket already authorized by the caller (existing, visible, not in the trash). */
@@ -50,7 +49,6 @@ export async function linkPullRequestToIssue(opts: {
   actorId: string;
 }): Promise<PrLinkResult> {
   const { pr, issue, actorId } = opts;
-  const status = issueStatusForPrState(pr.state);
 
   // The exact perimeter of the conventional route (`resolveIssueForPr`): a
   // ticket only attaches to a PR of a repository that its project links.
@@ -59,13 +57,11 @@ export async function linkPullRequestToIssue(opts: {
     return { ok: false, code: "issue_outside_repo" };
   }
 
-  // The database locks the target issue and PR together. This closes both
-  // races: another request attaching this PR and another live PR winning this
-  // issue between the preflight reads and the write.
+  // The database locks the target issue and PR together, so concurrent links
+  // to the same PR or the same issue are all kept.
   const linked = await setPullRequestIssue(pr.id, issue.id);
-  if (linked === "already") return { ok: true, already: true, status };
-  if (linked === "issue_already_linked") {
-    return { ok: false, code: "issue_already_linked" };
+  if (linked === "already") {
+    return { ok: true, already: true, status: await readIssueStatus(issue.id) };
   }
   if (linked !== "linked") return { ok: false, code: "pr_already_linked" };
 
@@ -85,7 +81,7 @@ export async function linkPullRequestToIssue(opts: {
   // forge reads are best effort and the link stands without them.
   afterOrNow(() => backfillPendingPrComments(pr));
 
-  return { ok: true, already: false, status };
+  return { ok: true, already: false, status: await readIssueStatus(issue.id) };
 }
 
 export type PrResolveFailure =

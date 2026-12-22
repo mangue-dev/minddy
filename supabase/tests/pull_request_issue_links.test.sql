@@ -19,15 +19,15 @@ BEGIN
   IF public.link_pull_request_to_issue_atomic('62500000-0000-4000-8000-000000000030', '62500000-0000-4000-8000-000000000021') <> 'already' THEN
     RAISE EXCEPTION 'Repeating a secondary association must be idempotent';
   END IF;
-  IF public.link_pull_request_to_issue_atomic('62500000-0000-4000-8000-000000000031', '62500000-0000-4000-8000-000000000021') <> 'issue_already_linked' THEN
-    RAISE EXCEPTION 'A secondary association must prevent a second live PR';
+  IF public.link_pull_request_to_issue_atomic('62500000-0000-4000-8000-000000000031', '62500000-0000-4000-8000-000000000021') <> 'linked' THEN
+    RAISE EXCEPTION 'An issue must accept a second live PR';
   END IF;
   PERFORM public.upsert_pull_request_monotonic(jsonb_build_object(
-    'provider', 'github', 'repo_full_name', 'example/pr-links', 'number', 2,
+    'provider', 'github', 'repo_full_name', 'example/pr-links', 'number', 3,
     'state', 'open', 'issue_id', '62500000-0000-4000-8000-000000000021'
   ));
-  IF EXISTS (SELECT 1 FROM public.pull_request_issues WHERE pull_request_id = '62500000-0000-4000-8000-000000000031') THEN
-    RAISE EXCEPTION 'Automatic discovery must honor secondary live associations';
+  IF (SELECT count(*) FROM public.pull_request_issues WHERE issue_id = '62500000-0000-4000-8000-000000000021') <> 3 THEN
+    RAISE EXCEPTION 'Automatic discovery must link another live PR to the issue';
   END IF;
   IF (SELECT issue_id FROM public.pull_requests WHERE id = '62500000-0000-4000-8000-000000000030') <> '62500000-0000-4000-8000-000000000020' THEN
     RAISE EXCEPTION 'Appending must preserve the primary issue link';

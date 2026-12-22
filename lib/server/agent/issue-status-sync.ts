@@ -85,6 +85,13 @@ export async function syncIssueStatusFromPr(opts: {
   });
 }
 
+/** The status of an issue as stored now, after a sync that may have moved it. */
+export async function readIssueStatus(issueId: string): Promise<IssueStatus | null> {
+  const { data } = await issueStore(getServiceClient()).select("status")
+    .eq("id", issueId).maybeSingle();
+  return (data as { status?: IssueStatus } | null)?.status ?? null;
+}
+
 /**
  * Whether an issue is done because its code work delivered it: a merged pull
  * request, or a commit that closes it on the default branch (MIN-1067).

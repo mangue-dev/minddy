@@ -16,7 +16,8 @@ import { usePalettePicker, type PalettePickerRequest } from "@/lib/palette-picke
 import { globalBoardQueryFn } from "@/lib/global-board-api";
 import { GLOBAL_BOARD_KEY } from "@/lib/query-keys";
 import { issueIdentifier } from "@/lib/issue-constants";
-import { issueStatusForPrState } from "@/lib/pr-issue-status";
+import { issueStatusForLinkedPr } from "@/lib/pr-issue-status";
+import { useIssuePullRequestsQuery } from "@/lib/use-pull-request-queries";
 import { linkPullRequestIssueApi } from "@/lib/agent-api";
 import type { PullRequestListItem } from "@/lib/agent-api";
 import type { GlobalBoardResponse } from "@/lib/types";
@@ -103,7 +104,9 @@ export function PrLinkIssue({
   }, [open, prId, candidates, projectKey, projectId, isPending, t]);
   usePalettePicker(request);
 
-  const nextStatus = issueStatusForPrState(prState);
+  // Another pull request of the picked issue may hold its status (MIN-1227).
+  const issuePullRequests = useIssuePullRequestsQuery(pending?.id ?? null);
+  const nextStatus = issueStatusForLinkedPr(prState, issuePullRequests.map((pr) => pr.state));
 
   const confirm = async () => {
     if (!pending || linking) return;
@@ -114,8 +117,7 @@ export function PrLinkIssue({
       setPending(null);
       onLinked();
     } catch (err) {
-      // Message already translated by the server (PR already attached, ticket which carries
-      // already a living PR): we show it as is.
+      // The server's message is already translated: shown as is.
       toast.error((err as Error).message);
     } finally {
       setLinking(false);

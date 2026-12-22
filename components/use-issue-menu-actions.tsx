@@ -230,9 +230,9 @@ export function useIssueMenuActionsWithNavigation(navigate: (href: string) => vo
         ...trashAction(selection.onDelete),
       ];
     }
-    // An issue keeps at most one live pull request (the server refuses a
-    // second), so linking is offered only while it has none.
-    const linkPr: ContextMenuAction[] = onLinkPullRequest && !(pr && (pr.state === "open" || pr.state === "draft")) ? [{
+    // An issue can have several pull requests (MIN-1227): linking stays offered
+    // beside the one shown, and the caller withholds it when none is left.
+    const linkPr: ContextMenuAction[] = onLinkPullRequest ? [{
       id: "link-pr",
       label: tPr("linkToPullRequest"),
       keywords: ["link", "lier", "pull request", "pr", "merge request"],

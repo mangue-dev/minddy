@@ -4216,19 +4216,17 @@
       "functionReferences": []
     },
     "upsert_pull_request_monotonic(jsonb)": {
-      "sha256": "82cac9df09cce9ef58ec0fc13e2f99dba4239bc50f906dfd85b863f7812123e1",
+      "sha256": "6bee41eab3e66b1593e875e42552d6b692f9e4d7266cc6cdf5d3fbd74c5d07fc",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
       ],
       "acl": "{postgres=X/postgres,service_role=X/postgres}",
       "relations": [
-        "issues",
         "pull_requests",
         "pull_request_issues"
       ],
       "protectedRelations": [
-        "issues",
         "pull_requests"
       ],
       "functionReferences": []
@@ -5477,7 +5475,7 @@
       "functionReferences": []
     },
     "link_pull_request_to_issue_atomic(uuid,uuid)": {
-      "sha256": "0ab6e6829ff69302bb0fdb670d1af0a170e62c10151bc58bb8ff493ca2a3087b",
+      "sha256": "95c3e3d328b075cef4f3b3f37bbb83433a9a25297c6f29e1b527276b58788f9b",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""

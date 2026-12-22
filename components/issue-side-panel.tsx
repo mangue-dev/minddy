@@ -81,6 +81,7 @@ import { CommentFollowUpButton } from "@/components/comment-follow-up-button";
 import { commentFollowUp } from "@/lib/comment-follow-up";
 import { IssueResourcesSection } from "@/components/issue-resources-section";
 import { IssueCodeWorkSection } from "@/components/issue-code-work-section";
+import { IssuePullRequestsSection } from "@/components/issue-pull-requests-section";
 import { LinkCommitDialog } from "@/components/link-commit-dialog";
 import { FeatureTutorial, type FeatureTutorialAction } from "@/components/tutorials/feature-tutorial";
 import { useProjectGitLinkQuery } from "@/lib/use-project-git-link-query";
@@ -1280,6 +1281,15 @@ export function IssueSidePanel({
                   <IssueResourcesSection
                     issueId={issue.id}
                     projectId={issue.project_id}
+                    readOnly={readOnly}
+                  />
+                  )}
+
+                  {!guest && (
+                  <IssuePullRequestsSection
+                    issueId={issue.id}
+                    projectId={issue.project_id}
+                    identifier={identifier}
                     readOnly={readOnly}
                   />
                   )}

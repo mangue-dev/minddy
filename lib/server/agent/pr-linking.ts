@@ -15,7 +15,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** A translated linking refusal, with its `code` for the caller. */
 async function linkRefusal(
-  code: "prAlreadyLinked" | "issueAlreadyLinked" | "issueOutsideRepo",
+  code: "prAlreadyLinked" | "issueOutsideRepo",
   status: number,
 ): Promise<NextResponse> {
   const t = await getTranslations("ApiErrors");
@@ -25,7 +25,6 @@ async function linkRefusal(
 /** Refusal of the shared linking rule → the message key shown on screen. */
 const LINK_REFUSAL_KEYS = {
   pr_already_linked: "prAlreadyLinked",
-  issue_already_linked: "issueAlreadyLinked",
   issue_outside_repo: "issueOutsideRepo",
 } as const satisfies Record<PrLinkRefusal, string>;
 

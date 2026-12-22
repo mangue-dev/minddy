@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   issuePullRequestsForBindings,
+  listIssuePullRequestItems,
   pickIssuePullRequests,
   type IssuePrRow,
   type ScopedIssuePrRow,
@@ -16,6 +17,21 @@ function prRow(over: Partial<IssuePrRow> = {}): IssuePrRow {
     ...over,
   };
 }
+
+describe("listIssuePullRequestItems", () => {
+  it("lists every PR of the issue with its title, live ones first", () => {
+    const rows = [
+      prRow({ id: "pr-3", number: 9, state: "merged", updated_at: "2026-07-17T10:00:00Z" }),
+      prRow({ id: "pr-2", number: 8, state: "draft", updated_at: "2026-07-16T10:00:00Z" }),
+      prRow(),
+    ];
+    expect(listIssuePullRequestItems(rows, new Map([["pr-1", "First"], ["pr-2", "Second"]]))).toEqual([
+      { prId: "pr-2", prNumber: 8, state: "draft", title: "Second" },
+      { prId: "pr-1", prNumber: 7, state: "open", title: "First" },
+      { prId: "pr-3", prNumber: 9, state: "merged", title: null },
+    ]);
+  });
+});
 
 describe("pickIssuePullRequests", () => {
   it("exposes the PR linked to an issue", () => {

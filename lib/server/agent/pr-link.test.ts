@@ -134,13 +134,6 @@ vi.mock("@/lib/supabase-service", () => {
     if (pr.issue_id === args.p_issue_id || world.associations.some((link) => link.prId === pr.id && link.issueId === args.p_issue_id)) {
       return { data: "already", error: null };
     }
-    const occupied = world.prs.some(
-      (row) =>
-        row.id !== pr.id &&
-        (row.issue_id === args.p_issue_id || world.associations.some((link) => link.prId === row.id && link.issueId === args.p_issue_id)) &&
-        (row.state === "draft" || row.state === "open"),
-    );
-    if (occupied) return { data: "issue_already_linked", error: null };
     world.associations.push({ prId: pr.id, issueId: args.p_issue_id as string });
     pr.issue_id ??= args.p_issue_id as string;
     return { data: "linked", error: null };
@@ -152,8 +145,10 @@ const broadcast = vi.fn();
 vi.mock("./pr-live", () => ({ broadcastPrChanged: (...a: unknown[]) => broadcast(...a) }));
 
 const syncStatus = vi.fn();
+const readStatus = vi.fn(async () => "in_review");
 vi.mock("./issue-status-sync", () => ({
   syncIssueStatusFromPr: (...a: unknown[]) => syncStatus(...a),
+  readIssueStatus: (...a: unknown[]) => readStatus(...(a as [])),
 }));
 
 const linkedRepository = vi.fn(async () => null as { token: string } | null);
@@ -176,6 +171,8 @@ beforeEach(() => {
   world.associations = [];
   broadcast.mockClear();
   syncStatus.mockClear();
+  readStatus.mockClear();
+  readStatus.mockResolvedValue("in_review");
   linkedRepository.mockClear();
   linkedRepository.mockResolvedValue(null);
 });
@@ -201,15 +198,14 @@ describe("linkPullRequestToIssue", () => {
     });
   });
 
-  it("maps each PR state to the expected issue status", async () => {
-    for (const [state, status] of [
-      ["draft", "in_progress"],
-      ["merged", "done"],
-      ["closed", "todo"],
-    ] as const) {
-      world.prs = [makePr({ state })];
-      await expect(link()).resolves.toMatchObject({ ok: true, status });
-    }
+  it("reports the status the issue really has, not the one this PR implies", async () => {
+    // Merged, but another PR of the issue is still open and holds it in review.
+    world.prs = [makePr({ state: "merged" })];
+    readStatus.mockResolvedValue("in_review");
+    await expect(link()).resolves.toMatchObject({ ok: true, status: "in_review" });
+    expect(syncStatus).toHaveBeenCalledWith(expect.objectContaining({ prState: "merged" }));
+    expect(syncStatus.mock.invocationCallOrder[0])
+      .toBeLessThan(readStatus.mock.invocationCallOrder[0]);
   });
 
   it("replaying the same association succeeds without rewriting status", async () => {
@@ -246,12 +242,6 @@ describe("linkPullRequestToIssue", () => {
     expect(world.associations).toHaveLength(2);
   });
 
-  it("detects another live PR through a secondary association", async () => {
-    world.prs.push(makePr({ id: "pr-2", issue_id: OTHER_ISSUE_ID }));
-    world.associations.push({ prId: "pr-2", issueId: ISSUE_ID });
-    await expect(link()).resolves.toEqual({ ok: false, code: "issue_already_linked" });
-  });
-
   it("rejects issues from projects that do not link the repository", async () => {
     await expect(link({ projectId: FOREIGN_PROJECT_ID })).resolves.toEqual({
       ok: false,
@@ -260,41 +250,20 @@ describe("linkPullRequestToIssue", () => {
     expect(world.prs[0].issue_id).toBeNull();
   });
 
-  it("rejects an issue that already has a live PR", async () => {
+  it("links a second PR to an issue that already has a live one (MIN-1227)", async () => {
     world.prs = [makePr(), makePr({ id: "pr-2", number: 7, state: "draft", issue_id: ISSUE_ID })];
 
-    await expect(link({ pr: world.prs[0] })).resolves.toEqual({
-      ok: false,
-      code: "issue_already_linked",
-    });
+    await expect(link({ pr: world.prs[0] })).resolves.toMatchObject({ ok: true, already: false });
+    expect(world.prs.map((pr) => pr.issue_id)).toEqual([ISSUE_ID, ISSUE_ID]);
   });
 
-  it("accepts an issue whose previous PRs are terminal", async () => {
-    // A ticket that Numo has taken up several times legitimately has a string of PRs:
-    // it’s the uniqueness of “a LIVING PR”, not “a PR”.
-    world.prs = [makePr(), makePr({ id: "pr-2", number: 7, state: "merged", issue_id: ISSUE_ID })];
-
-    await expect(link({ pr: world.prs[0] })).resolves.toMatchObject({ ok: true });
-  });
-
-  it("allows exactly one concurrent live PR link to win for an issue", async () => {
+  it("keeps both links when two live PRs reach the issue at once", async () => {
     world.prs = [makePr(), makePr({ id: "pr-2", number: 7 })];
 
-    const outcomes = await Promise.all(
-      world.prs.map((pr) => link({ pr })),
-    );
+    const outcomes = await Promise.all(world.prs.map((pr) => link({ pr })));
 
-    expect(outcomes.filter((outcome) => outcome.ok)).toHaveLength(1);
-    expect(outcomes.filter((outcome) => !outcome.ok)).toEqual([
-      { ok: false, code: "issue_already_linked" },
-    ]);
-    expect(
-      world.prs.filter(
-        (pr) =>
-          pr.issue_id === ISSUE_ID &&
-          (pr.state === "draft" || pr.state === "open"),
-      ),
-    ).toHaveLength(1);
+    expect(outcomes.every((outcome) => outcome.ok)).toBe(true);
+    expect(world.associations).toHaveLength(2);
   });
 });
 

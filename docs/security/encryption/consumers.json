@@ -2103,7 +2103,7 @@
     "file": "lib/server/agent/pr-linking.ts",
     "operation": "rpc",
     "resource": "unlink_pull_request_from_issue_atomic",
-    "line": 109,
+    "line": 108,
     "storage": false
   },
   {
@@ -2236,98 +2236,84 @@
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "rpc",
     "resource": "link_pull_request_to_issue_atomic",
-    "line": 423,
+    "line": 422,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_request_issues",
-    "line": 452,
+    "line": 454,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
-    "resource": "pull_request_issues",
-    "line": 477,
-    "storage": false
-  },
-  {
-    "file": "lib/server/agent/pull-requests.ts",
-    "operation": "from",
-    "resource": "pull_request_issues",
+    "resource": "project_git_links",
     "line": 505,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
-    "resource": "project_git_links",
-    "line": 541,
+    "resource": "pull_request_syncs",
+    "line": 639,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_request_syncs",
-    "line": 675,
-    "storage": false
-  },
-  {
-    "file": "lib/server/agent/pull-requests.ts",
-    "operation": "from",
-    "resource": "pull_request_syncs",
-    "line": 718,
+    "line": 682,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_requests",
-    "line": 775,
+    "line": 739,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_request_syncs",
-    "line": 942,
+    "line": 906,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 1001,
+    "line": 964,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_request_issues",
-    "line": 1048,
+    "line": 1011,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_request_issues",
-    "line": 1074,
+    "line": 1037,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_requests",
-    "line": 1103,
+    "line": 1066,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_requests",
-    "line": 1155,
+    "line": 1118,
     "storage": false
   },
   {
@@ -7332,28 +7318,28 @@
     "file": "lib/server/git/commit-link.ts",
     "operation": "from",
     "resource": "issue_commits",
-    "line": 196,
+    "line": 190,
     "storage": false
   },
   {
     "file": "lib/server/git/commit-link.ts",
     "operation": "from",
     "resource": "issue_commits",
-    "line": 252,
+    "line": 246,
     "storage": false
   },
   {
     "file": "lib/server/git/commit-link.ts",
     "operation": "from",
     "resource": "issue_commits",
-    "line": 289,
+    "line": 283,
     "storage": false
   },
   {
     "file": "lib/server/git/commit-link.ts",
     "operation": "from",
     "resource": "issue_commits",
-    "line": 309,
+    "line": 303,
     "storage": false
   },
   {
@@ -8809,35 +8795,35 @@
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 861,
+    "line": 863,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 1349,
+    "line": 1351,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 1359,
+    "line": 1361,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "rpc",
     "resource": "objective_issue_tally",
-    "line": 2080,
+    "line": 2113,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 3543,
+    "line": 3576,
     "storage": false
   },
   {

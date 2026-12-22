@@ -9,8 +9,10 @@ import { signReviewBody } from "@/lib/server/agent/review-signature";
 import { getGithubAppSlug } from "@/lib/server/git/github-app";
 import { broadcastPrChanged } from "@/lib/server/agent/pr-live";
 import {
+  currentPullRequest,
   findPullRequest,
-  findPullRequestForIssue,
+  isLivePullRequest,
+  listPullRequestsForIssues,
   rowProvider,
   upsertPullRequest,
   type PullRequestRow,
@@ -86,6 +88,9 @@ type Resolved = {
  * MIN-143 — then the project's repo target, refusing a PR that does not
  * belong to it. `read_pull_request` reuses it so the two surfaces never drift
  * apart.
+ *
+ * An issue with several live PRs (MIN-1227) names none of them: the call is
+ * refused with their list, so a merge never lands on a guess.
  */
 export async function resolvePullRequest(
   ctx: PullRequestWriteContext,
@@ -115,6 +120,11 @@ export async function resolvePullRequest(
     if (!scoped.ok) return { error: scoped.error };
   }
 
+  const target = await resolveLinkedRepository(ctx.projectId);
+  if (!target) {
+    return { error: "This project has no linked repository." };
+  }
+
   let row: PullRequestRow | null;
   if (ref !== null) {
     const found = await resolveProjectPullRequest({
@@ -135,14 +145,24 @@ export async function resolvePullRequest(
       };
     }
     row = found.pr;
+  } else if (pullRequestId) {
+    row = await findPullRequest(pullRequestId);
   } else {
-    row = pullRequestId
-      ? await findPullRequest(pullRequestId)
-      : await findPullRequestForIssue(issueId);
-  }
-  const target = await resolveLinkedRepository(ctx.projectId);
-  if (!target) {
-    return { error: "This project has no linked repository." };
+    const linked = (await listPullRequestsForIssues([issueId])).get(issueId) ?? [];
+    // A project that changed repository keeps its older links: those cannot be
+    // what the call means, nor make it ambiguous.
+    const current = linked.filter((pr) =>
+      rowProvider(pr) === target.provider && pr.repo_full_name === target.repoFullName);
+    const live = current.filter(isLivePullRequest);
+    if (live.length > 1) {
+      return {
+        error:
+          "This issue has several pull requests under way: " +
+          live.map((pr) => `#${pr.number} (${pr.state}) ${pr.title ?? ""}`.trim()).join("; ") +
+          ". Call again with pull_request set to the number of the one you mean.",
+      };
+    }
+    row = currentPullRequest(current.length > 0 ? current : linked);
   }
   if (
     row &&

@@ -27,6 +27,7 @@ import {
   type PullRequestStateFilter,
 } from "./agent-api";
 import { EMPTY_ISSUE_CODE_WORK } from "./issue-code-work";
+import type { LinkedIssuePr } from "./issue-pr";
 import { refetchOnRevealWhenStale } from "./reveal-freshness";
 import {
   PULL_REQUEST_SETTLED_POLL_MS,
@@ -52,9 +53,18 @@ export function useIssueCodeWorkQuery(issueId: string | null) {
   return data ?? EMPTY_ISSUE_CODE_WORK;
 }
 
-/** Cache key for the pull request of an issue (side panel). */
+/** Cache key for the pull requests of an issue (side panel). */
 export function issuePullRequestQueryKey(issueId: string) {
   return ["issue-pull-request", issueId] as const;
+}
+
+function issuePullRequestsQueryOptions(issueId: string | null) {
+  return {
+    queryKey: issuePullRequestQueryKey(issueId ?? ""),
+    queryFn: () => fetchIssuePullRequestApi(issueId as string),
+    enabled: !!issueId,
+    refetchOnMount: refetchOnRevealWhenStale,
+  };
 }
 
 /**
@@ -64,13 +74,20 @@ export function issuePullRequestQueryKey(issueId: string) {
  * write, so no polling.
  */
 export function useIssuePullRequestQuery(issueId: string | null) {
-  const { data } = useQuery({
-    queryKey: issuePullRequestQueryKey(issueId ?? ""),
-    queryFn: () => fetchIssuePullRequestApi(issueId as string),
-    enabled: !!issueId,
-    refetchOnMount: refetchOnRevealWhenStale,
-  });
+  const { data } = useQuery(issuePullRequestsQueryOptions(issueId));
   return data?.pullRequest ?? null;
+}
+
+/** One reference for "none", so consumers can depend on the identity. */
+const NO_LINKED_PULL_REQUESTS: LinkedIssuePr[] = [];
+
+/**
+ * Every pull request linked to the issue, live ones first (MIN-1227): the same
+ * read as `useIssuePullRequestQuery`, which keeps only the one to show.
+ */
+export function useIssuePullRequestsQuery(issueId: string | null) {
+  const { data } = useQuery(issuePullRequestsQueryOptions(issueId));
+  return data?.pullRequests ?? NO_LINKED_PULL_REQUESTS;
 }
 
 /**
