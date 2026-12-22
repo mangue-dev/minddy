@@ -11,10 +11,12 @@ import {
 } from "@/lib/code-agent/worktree-git";
 
 /**
- * The worktree each code agent session works in (MIN-1132), made by minddy
- * with `git worktree add` rather than by a CLI's own worktree option: one
- * issue, one branch, one worktree, shared by every conversation of the issue
- * and of its pull requests; a pull request without an issue works on its
+ * The folder each code agent session works in: the project's repository
+ * itself, which minddy leaves as it is, unless the person asked for a
+ * worktree (MIN-1233). minddy makes those (MIN-1132) with `git worktree add`
+ * rather than by a CLI's own worktree option: one issue, one branch, one
+ * worktree, shared by every conversation of the issue and of its pull
+ * requests that asked for it; a pull request without an issue works on its
  * head branch; a free conversation gets its own `minddy-<code>` branch.
  *
  * A worktree this computer already made for the same key is reopened as it
@@ -95,8 +97,15 @@ export class CodeWorktrees {
 
   constructor(private readonly deps: CodeWorktreesDeps) {}
 
-  /** The worktree a session starts in: the one it used before, an existing one for its key, or a new one. */
+  /**
+   * The folder a session starts in: the worktree it used before, else the
+   * repository unless it asks for a worktree: an existing one for its key, or
+   * a new one.
+   */
   async ensure(input: Pick<CodeStartInput, "sessionId" | "projectId" | "workspace">): Promise<CodeWorkspace> {
+    const repo = this.deps.repository(input.projectId);
+    if (!repo) return { reason: "no_repo" };
+    if (!this.own(input) && !input.workspace?.worktree) return { cwd: repo };
     const before = this.preparing.get(input.projectId) ?? Promise.resolve();
     const prepared = before.then(() => this.prepare(input));
     const settled = prepared.catch(() => {});
@@ -108,13 +117,18 @@ export class CodeWorktrees {
     }
   }
 
+  /** The worktree the session started in, if it did in one of this project. */
+  private own(input: Pick<CodeStartInput, "sessionId" | "projectId">): SessionWorktree | null {
+    const remembered = this.deps.store.sessionWorktree(input.sessionId);
+    return remembered?.projectId === input.projectId ? remembered : null;
+  }
+
   private async prepare(input: Pick<CodeStartInput, "sessionId" | "projectId" | "workspace">): Promise<CodeWorkspace> {
     const { git, store } = this.deps;
     const repo = this.deps.repository(input.projectId);
     if (!repo) return { reason: "no_repo" };
 
-    const remembered = store.sessionWorktree(input.sessionId);
-    const own = remembered?.projectId === input.projectId ? remembered : null;
+    const own = this.own(input);
     const request = input.workspace;
     if (!own && request?.kind === "pull_request" && request.fromFork) return { reason: "fork" };
     const key = own?.key ?? worktreeKey(request, input.sessionId);

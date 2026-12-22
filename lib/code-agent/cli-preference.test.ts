@@ -4,12 +4,14 @@ import {
   applyCodePreferences,
   CODE_CLI_PREFERENCE_KEY,
   CODE_MODEL_PREFERENCE_KEY,
+  hasCodePreferences,
   parseCodePreferences,
   readCodePreferences,
   subscribeCodePreferences,
   writeCodeCliPreference,
   writeCodeModelPreference,
   writeCodePermissionPreference,
+  writeCodeWorktreePreference,
 } from "./cli-preference";
 
 afterEach(() => window.localStorage.clear());
@@ -22,7 +24,7 @@ describe("code agent preferences", () => {
     writeCodeModelPreference("claude", { model: "opus", effort: "high" });
     expect(heard).toHaveBeenCalledTimes(2);
     expect(readCodePreferences()).toEqual({ cli: "claude", models: { claude: { model: "opus", effort: "high" } },
-      permission: null });
+      permission: null, worktree: null });
 
     writeCodeCliPreference("claude");
     writeCodeModelPreference("claude", { model: "opus", effort: "high" });
@@ -53,6 +55,16 @@ describe("code agent preferences", () => {
     stop();
   });
 
+  it("asks for no worktree until the switch is on, and remembers it turned off again (MIN-1233)", () => {
+    expect(readCodePreferences().worktree).toBeNull();
+    writeCodeWorktreePreference(true);
+    expect(readCodePreferences().worktree).toBe(true);
+    writeCodeWorktreePreference(false);
+    // Off is a pick too: the account hears of it even when it is the only one.
+    expect(readCodePreferences().worktree).toBe(false);
+    expect(hasCodePreferences(readCodePreferences())).toBe(true);
+  });
+
   it("follows a pick made in another window", () => {
     const heard = vi.fn();
     const stop = subscribeCodePreferences(heard);
@@ -71,7 +83,9 @@ describe("code agent preferences", () => {
       cli: "codex",
       models: { codex: { model: "gpt-5.6", effort: "high" }, other: { model: "x" } },
       permission: "bypassPermissions",
-    })).toEqual({ cli: "codex", models: { codex: { model: "gpt-5.6", effort: "high" } }, permission: null });
+    })).toEqual({ cli: "codex", models: { codex: { model: "gpt-5.6", effort: "high" } }, permission: null, worktree: null });
+    expect(parseCodePreferences({ worktree: false })?.worktree).toBe(false);
+    expect(parseCodePreferences({ worktree: "yes" })?.worktree).toBeNull();
   });
 
   it("replaces this computer's picks with the account's, and tells subscribers once", () => {
@@ -79,10 +93,10 @@ describe("code agent preferences", () => {
     writeCodeModelPreference("claude", { model: "opus", effort: "high" });
     const heard = vi.fn();
     const stop = subscribeCodePreferences(heard);
-    applyCodePreferences({ cli: "opencode", models: {}, permission: "auto" });
-    expect(readCodePreferences()).toEqual({ cli: "opencode", models: {}, permission: "auto" });
+    applyCodePreferences({ cli: "opencode", models: {}, permission: "auto", worktree: true });
+    expect(readCodePreferences()).toEqual({ cli: "opencode", models: {}, permission: "auto", worktree: true });
     expect(window.localStorage.getItem(CODE_MODEL_PREFERENCE_KEY)).toBeNull();
-    applyCodePreferences({ cli: "opencode", models: {}, permission: "auto" });
+    applyCodePreferences({ cli: "opencode", models: {}, permission: "auto", worktree: true });
     expect(heard).toHaveBeenCalledTimes(1);
     stop();
   });

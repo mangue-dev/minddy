@@ -58,7 +58,7 @@ services:
     healthcheck: *healthcheck-at-rest
     mem_limit: 512m
 
-  # Official releases up to self-hosted/v0.8.4 still ship supabase/postgres
+  # Official releases up to self-hosted/v0.8.7 still ship supabase/postgres
   # 17.6.1.136, below PostgreSQL 17.12 (CVE-2026-6460). Same major, so the
   # existing data directory starts as is; validate-self-hosted-compose refuses
   # an effective db image below the patched minor. Drop this line once the
@@ -78,8 +78,9 @@ services:
   # below the patched version without this setting.
   # Storage before 1.105.1 accepts a signed URL signed by any key of JWT_JWKS
   # (GHSA-96wh-5j83-x95c), so keep that set empty: Storage then trusts the JWT
-  # secret alone, as upstream does by default. Drop the line once the pinned
-  # upstream release ships Storage 1.105.1 or later.
+  # secret alone, as upstream does by default. self-hosted/v0.8.7 ships the
+  # fix; the set stays empty all the same, because the application reaches
+  # Storage with the service key only, never with a session.
   # Image transformation, the only reason for imgproxy, stays off (see the
   # top of this file).
   storage:
@@ -119,6 +120,9 @@ services:
   database-access:
     image: ${SCHEDULER_IMAGE:?Set SCHEDULER_IMAGE from the matching compatibility row.}
     restart: unless-stopped
+    # Node.js as process 1 ignores SIGTERM: every stop waited for the grace
+    # period to end. Docker's init passes the signal on.
+    init: true
     mem_limit: 256m
     read_only: true
     user: "node"
@@ -156,10 +160,12 @@ services:
       # values to a deployment file that has none; with none, Auth signs with
       # JWT_SECRET as before.
       GOTRUE_JWT_KEYS: ${JWT_KEYS:-[]}
-      # The image keeps ten idle connections open for good (MIN-1222); two
-      # stay ready, the others close after five idle minutes.
+      # The image keeps ten idle connections open for good (MIN-1222); at most
+      # two stay ready, for one second. Auth does not notice a connection
+      # PostgreSQL closed: each one kept across a database restart failed one
+      # request. Upstream sets the same second from self-hosted/v0.8.7.
       GOTRUE_DB_MAX_IDLE_POOL_SIZE: "2"
-      GOTRUE_DB_CONN_MAX_IDLE_TIME: 5m
+      GOTRUE_DB_CONN_MAX_IDLE_TIME: 1s
       # minddy has no phone sign-in, but the upstream example file opens phone
       # sign-up and confirms it without a code: anyone could create an account
       # for an invented number, past the e-mail confirmation. Closed here
@@ -268,6 +274,8 @@ services:
     <<: *unprivileged
     image: ${SCHEDULER_IMAGE:?Set SCHEDULER_IMAGE from the matching compatibility row.}
     restart: unless-stopped
+    # Stops at once (see database-access).
+    init: true
     mem_limit: 256m
     # It only calls the application over HTTP.
     user: "node"

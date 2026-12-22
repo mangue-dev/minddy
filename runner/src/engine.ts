@@ -5,7 +5,7 @@ import { claudeAdapter } from "@/lib/code-agent/engine/claude";
 import { codexAdapter } from "@/lib/code-agent/engine/codex";
 import { detectCodeClis } from "@/lib/code-agent/engine/detect";
 import { codeFilesStore } from "@/lib/code-agent/engine/files";
-import { currentBranch, runGit, snapshotTree, treeDiff, uncommittedFiles } from "@/lib/code-agent/engine/git-state";
+import { gitHead, runGit, snapshotTree, treeDiff, uncommittedFiles } from "@/lib/code-agent/engine/git-state";
 import { plainCodeImagePreview } from "@/lib/code-agent/engine/image-preview-plain";
 import { CodeMcpAccess, type CodeMcpTeammate } from "@/lib/code-agent/engine/mcp-session";
 import { opencodeAdapter } from "@/lib/code-agent/engine/opencode";
@@ -87,7 +87,7 @@ export function createRunnerMachine({ config, api }: { config: string; api: Runn
       return teammate === "unknown" ? null : mcp.server(api.origin, input.cli, teammate);
     },
     mcpAlone: async (input) => (await teammateOf(input)) !== null,
-    git: { branch: currentBranch, uncommitted: uncommittedFiles, snapshot: snapshotTree, diff: treeDiff },
+    git: { head: gitHead, uncommitted: uncommittedFiles, snapshot: snapshotTree, diff: treeDiff },
     files: codeFilesStore(() => path.join(config, "code-attachments")),
     preview: plainCodeImagePreview,
     deliver: (message) => {

@@ -53,7 +53,7 @@ function CodeSessionsView({ state, projectId }: { state: MyCodeSessionsState; pr
   }
   const prepared = view.draft;
   if (prepared && prepared.draft.origin !== "free") {
-    const { draft, seed, problem } = prepared;
+    const { draft, seed } = prepared;
     return (
       <CodeNewSession
         key={`${draft.key}:${seed}`}
@@ -66,7 +66,6 @@ function CodeSessionsView({ state, projectId }: { state: MyCodeSessionsState; pr
         fromFork={draft.fromFork}
         initialMessage={draft.message || undefined}
         initialTurnKind={draft.turnKind}
-        initialProblem={problem}
         autoSend={prepared.autoSend}
         initialAttachments={draft.attachments}
         memoryKey={`new:${draft.key}`}
@@ -88,7 +87,7 @@ function CodeSessionsView({ state, projectId }: { state: MyCodeSessionsState; pr
   return null;
 }
 
-/** A conversation on a project's code alone, in a worktree of its own. */
+/** A conversation on a project's code alone. */
 function NewFreeSession({ state, projectId, initialMessage, autoSend }: {
   state: MyCodeSessionsState;
   projectId: string | null;

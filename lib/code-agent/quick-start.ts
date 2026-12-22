@@ -7,7 +7,7 @@ function isWorking(session: CodeSession, now: number): boolean {
 
 /**
  * The conversation of `userId`'s already at work among `sessions`, if any:
- * Build opens it rather than a second agent in the same worktree.
+ * Build opens it rather than a second agent on the same work.
  */
 export function workingCodeSession(sessions: readonly CodeSession[], userId: string | null): CodeSession | null {
   const now = Date.now();

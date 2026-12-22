@@ -23,11 +23,29 @@ export async function runGit(args: string[], cwd: string): Promise<{ ok: boolean
   return { ok: result.ok, stdout: result.stdout, output: result.output };
 }
 
-export async function currentBranch(cwd: string): Promise<string | null> {
-  const result = await runTool(["git", "rev-parse", "--abbrev-ref", "HEAD"], { cwd, timeoutMs: GIT_TIMEOUT_MS });
-  const branch = result.ok ? result.stdout.trim() : "";
-  // A detached HEAD has no branch to follow.
-  return branch && branch !== "HEAD" ? branch : null;
+/** Where a folder's HEAD is: enough to tell whether a turn committed or pushed on its branch. */
+export interface CodeGitHead {
+  /** Null on a detached HEAD, which has no branch to follow. */
+  branch: string | null;
+  /** Null in a repository without a commit yet. */
+  commit: string | null;
+  /** A remote has this branch at this commit. */
+  pushed: boolean;
+}
+
+export async function gitHead(cwd: string): Promise<CodeGitHead> {
+  const git = async (...args: string[]) => {
+    const result = await runTool(["git", ...args], { cwd, timeoutMs: GIT_TIMEOUT_MS });
+    return result.ok ? result.stdout.trim() : "";
+  };
+  const [name, commit, remote] = await Promise.all([
+    git("rev-parse", "--abbrev-ref", "HEAD"),
+    git("rev-parse", "--verify", "HEAD"),
+    // `refs/remotes/origin/feature/x` read as `feature/x`.
+    git("for-each-ref", "--points-at", "HEAD", "--format=%(refname:lstrip=3)", "refs/remotes"),
+  ]);
+  const branch = name && name !== "HEAD" ? name : null;
+  return { branch, commit: commit || null, pushed: branch !== null && remote.split("\n").includes(branch) };
 }
 
 export async function uncommittedFiles(cwd: string): Promise<GitFileStat[]> {

@@ -92,7 +92,8 @@ export function useOnboarding(): UseOnboardingResult {
   const hasAi = !ai.loading && ai.runs("llm");
   // Nobody else reaches a local instance: no invite step (MIN-1166).
   const canInvite = useCanInvite();
-  // The administrator of a self-hosted instance sets it up first (MIN-1167).
+  // The administrator of a self-hosted instance sets it up first (MIN-1167),
+  // once two-factor authentication is on where it is required (MIN-1223).
   // Not asked once the tour is closed for good.
   const instanceSetup = useInstanceSetup({ enabled: effectiveMeta?.[ONBOARDING_DISMISSED_META_KEY] !== true });
   const completeInstanceSetup = instanceSetup.complete;
@@ -111,8 +112,9 @@ export function useOnboarding(): UseOnboardingResult {
         hasAi,
         canInvite,
         instanceSetup: instanceSetup.step,
+        needsTwoFactor: instanceSetup.needsTwoFactor,
       }),
-    [effectiveMeta, projects.length, counts.created, canContribute, hasAi, canInvite, instanceSetup.step],
+    [effectiveMeta, projects.length, counts.created, canContribute, hasAi, canInvite, instanceSetup.step, instanceSetup.needsTwoFactor],
   );
 
   const loading = !user || projectsLoading || summaryLoading || ai.loading || instanceSetup.loading;

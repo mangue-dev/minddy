@@ -13,21 +13,28 @@ import type { User } from "@supabase/supabase-js";
  */
 export const INSTANCE_SETUP_CONFIG_KEY = "instance_setup_completed_at";
 
-/**
- * Where this account stands with the step: `null` when it does not concern
- * it (minddy Cloud, or not an administrator). An administrator who still has
- * to enable two-factor authentication sees the step too: the step tells them
- * to enable it before changing the settings.
- */
-export type InstanceSetupStep = "pending" | "done";
+export interface InstanceSetup {
+  /** `null` when the step does not concern the account: minddy Cloud, or not an administrator. */
+  step: "pending" | "done" | null;
+  /**
+   * The account administers this instance but has no second factor yet, and
+   * the instance requires one: the onboarding asks for it first (MIN-1223).
+   */
+  needsTwoFactor: boolean;
+}
 
-export async function instanceSetupStepFor(
+/** Where this account stands with the administrator's onboarding steps. */
+export async function instanceSetupFor(
   user: Pick<User, "id"> | null | undefined,
   claims: Record<string, unknown> | null | undefined,
-): Promise<InstanceSetupStep | null> {
-  if (getDeploymentEdition() === "cloud") return null;
-  if ((await getAdminAccess(user, claims)) === "none") return null;
-  return (await getAppConfigValue(INSTANCE_SETUP_CONFIG_KEY)) ? "done" : "pending";
+): Promise<InstanceSetup> {
+  if (getDeploymentEdition() === "cloud") return { step: null, needsTwoFactor: false };
+  const access = await getAdminAccess(user, claims);
+  if (access === "none") return { step: null, needsTwoFactor: false };
+  return {
+    step: (await getAppConfigValue(INSTANCE_SETUP_CONFIG_KEY)) ? "done" : "pending",
+    needsTwoFactor: access === "needsTwoFactor",
+  };
 }
 
 /** Closes the step for the whole instance; the first stamp is kept. */

@@ -82,7 +82,7 @@ export function useIssueBuild({
 
   const issueId = issue?.id ?? null;
   const projectId = issue?.project_id ?? null;
-  // The branch the issue's worktree gets the first time.
+  // The branch a worktree of the issue gets the first time.
   const branch = issue ? suggestedBranchName(issueIdentifier(projectKey, issue.number), issue.title) : "";
   const agent = useMemo(() => (
     machines.available && assistant && canWrite && issueId && projectId

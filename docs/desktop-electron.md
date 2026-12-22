@@ -168,19 +168,32 @@ argument names a file: a project's repository folder is picked in a native
 dialog and kept in `code-repos.json` under the app's data folder, and the page
 only learns the folder's name. The main process chooses the CLI's executable,
 its arguments and the folder it runs in; the page sends ids, a model and effort
-that the CLI declared, and bounded text. Each session runs in a worktree the
+that the CLI declared, and bounded text. A session runs in the project's
+repository folder as it is, and minddy runs no git command that changes it.
+With the **Worktree** switch of the composer's place popover (MIN-1233), off until
+someone turns it on and then kept with the other composer preferences
+(`minddy.code-agent.worktree`), a new session runs in a worktree the
 main process makes with `git worktree add` under `.minddy/worktrees/` in that
 repository (excluded through `.git/info/exclude`): one per issue, shared by the
-issue's conversations and those of its pull requests, one per pull request
-branch without an issue, and one per free conversation. A pull request's head
-is checked out from the remote and never made from the default branch; one in a
-fork is refused, because the repository's remote does not have it. The page names an
+issue's conversations and those of its pull requests that asked for one, one per
+pull request branch without an issue, and one per free conversation. A session
+that started in a worktree goes back to it, whatever the switch says since. A pull
+request's head is checked out from the remote and never made from the default
+branch; a worktree for one in a fork is refused, because the repository's remote
+does not have it. The page names an
 issue id, a branch name that both the parser and `git check-ref-format` accept,
-and a kind; the worktree paths, and the one each session uses, stay in
+a kind and whether a worktree is wanted; the worktree paths, and the one each session uses, stay in
 `code-repos.json`. The same file holds a random id for
 the installation, which each session stores: a session's CLI runs only on the
 device that started it. Its owner drives it from any other device while that
 one is online; everyone else reads it.
+
+minddy finds a conversation's pull request by the branch its CLI reports. In a
+worktree that is the branch checked out there. The repository folder may sit on
+the branch of someone else's work, so its branch counts only when it is the one
+the conversation is for, or once a turn switched to it, committed on it or
+pushed it (`workedOn` in
+[session-manager.ts](../lib/code-agent/engine/session-manager.ts)).
 
 Nobody removes a worktree by hand. A minute or two after the app starts, then
 every six hours, the session keeper lists the worktrees under
@@ -251,13 +264,13 @@ silent for 30 days by the retention job; a runner stays listed until its owner
 removes it.
 
 On an open pull request, "Start an agent" opens the assistant's composer on
-its worktree, filled with a first message that asks the CLI to read the pull
+it, filled with a first message that asks the CLI to read the pull
 request and report before changing anything
 ([pull-request-target.ts](../lib/code-agent/pull-request-target.ts)); nothing
 starts until the person sends it. With a linked issue the agent reads it
 through `minddy_get_pull_request`, which takes an issue; without one, through
 git and the forge's own command line tool. Like Build, it shows the person's
-agent already at work in that worktree instead of a second composer. The
+agent already at work on it instead of a second composer. A
 worktree checks out the pull request's head from `origin`, so a head that is
 not there (deleted after a merge, or a pull request of the demo forge) stops
 with git's own message.
@@ -327,8 +340,9 @@ closed.
 Each session's CLI is told where it runs, in a short text added to its own
 system prompt and never shown in the conversation
 ([agent-context.ts](../lib/code-agent/agent-context.ts)): that it runs in
-minddy, whose person may read it from another device; the worktree and the
-branch it starts on; the issue it is about and minddy's MCP tools to read it,
+minddy, whose person may read it from another device; whether its folder is a
+worktree or the person's own repository folder, whose uncommitted changes it
+leaves alone, and the branch it starts on; the issue it is about and minddy's MCP tools to read it,
 when that server is connected; and that minddy finds the pull request opened
 from its branch. Claude Code takes it with `--append-system-prompt`, Codex as
 the thread's `developerInstructions`, OpenCode 1 as each message's `system`,
@@ -480,7 +494,7 @@ tool returned (Claude Code's image blocks, Codex's `imageView` items and MCP
 image content, OpenCode's `file` parts); a read of an image file that returned
 none previews the file it read. A text's local references (`![…](path)`,
 `<img src>`, a link to an image file) are previewed too, and keep the address
-the agent wrote in `src`. Only a file inside the session's worktree or its
+the agent wrote in `src`. Only a file inside the session's folder or its
 attachments folder is read, and its name is shown relative to that folder. A
 text may also cite an image outside them that the agent read during the
 session or that the person named by its absolute path in a message: the CLI
@@ -1141,7 +1155,7 @@ rights. The boundary that holds it:
 
 | What the page cannot do | What holds it |
 | --- | --- |
-| Name a program, or a folder for the agent | The page names folders only to minddy's folder browser (MIN-1212): `minddy:code:folders:list` lists a folder's subfolders (names, and whether each is a git repository) and `minddy:code:repo:link` links a folder's repository to a project. The main process checks `git rev-parse --show-toplevel` and records the top of the repository; a start or a send never carries a path, and the agent runs only in a linked repository's worktree. An app without these channels uses `dialog.showOpenDialog` (`minddy:code:repo:choose`). Worktree removals name `<projectId>/<folder name>` ids that the parser checks. |
+| Name a program, or a folder for the agent | The page names folders only to minddy's folder browser (MIN-1212): `minddy:code:folders:list` lists a folder's subfolders (names, and whether each is a git repository) and `minddy:code:repo:link` links a folder's repository to a project. The main process checks `git rev-parse --show-toplevel` and records the top of the repository; a start or a send never carries a path, and the agent runs only in a linked repository or a worktree of it. An app without these channels uses `dialog.showOpenDialog` (`minddy:code:repo:choose`). Worktree removals name `<projectId>/<folder name>` ids that the parser checks. |
 | Choose the executable or its arguments | The main process finds the CLI on the login shell's PATH or in its installer's folder and builds every argument. The page sends a session id, a CLI name from a fixed list, a model, a reasoning level and a permission mode that the CLI itself declared, and bounded text. |
 | Run git with its own arguments | Branch names pass the IPC parser and `git check-ref-format`; git runs without a shell. Once the worktree exists, minddy only reads it (status, the changes of a turn) and removes it when its work is over, never with uncommitted changes. |
 | Reach another person's computer | A session's CLI runs only on the installation that started it (`device_id`). Another device sends commands through the server, accepted from the session's owner only and only while that installation is online; each command is claimed once and one nobody took within a minute is dropped. |
@@ -1149,7 +1163,7 @@ rights. The boundary that holds it:
 | Hand minddy's token to a command | The MCP token stays in the main process's memory and reaches the CLI in the message that configures it, never as an argument, an environment variable or a file that the agent's commands could read. |
 
 What the shell does not provide is confinement. A CLI in full access mode runs
-any command, inside or outside its worktree, exactly as it would in a terminal;
+any command, inside or outside its folder, exactly as it would in a terminal;
 in the other modes, its own approval prompts are the only gate, and they appear
 as cards in the conversation. The interface says which mode a session runs in,
 and the CLI reports it on every turn.
