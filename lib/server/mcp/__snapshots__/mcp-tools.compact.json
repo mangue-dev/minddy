@@ -1086,6 +1086,75 @@
     }
   },
   {
+    "name": "minddy_list_agent_conversations",
+    "title": "List agent conversations",
+    "description": "List the conversations members hold with their code agents (Claude Code, Codex, OpenCode) in minddy, for an issue or a project, latest activity first. With `issue`: those of the issue and of its linked pull requests; without it, every member's in `project_id`. Read-only; does not change Minddy data. Returns JSON text; failures use { error: { code, message } }.",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "project_id": {
+          "description": "Project UUID. Required without `issue`, or with a bare issue number.",
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "issue": {
+          "description": "Issue reference: UUID, identifier like 'MIND-42', or bare issue number.",
+          "type": "string"
+        },
+        "mine": {
+          "description": "true: only the conversations you started.",
+          "type": "boolean"
+        },
+        "limit": {
+          "description": "Default 20.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "minddy_get_agent_conversation",
+    "title": "Get agent conversation",
+    "description": "Read a conversation between a member and their code agent: what was asked, what the agent answered, and its questions. `entries` holds the latest page in the order it happened; when `next_before` is not null, pass it as `before` for what came earlier. The agent's last message usually says what it did. Read-only; does not change Minddy data. Returns JSON text; failures use { error: { code, message } }.",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "Conversation UUID, from minddy_list_agent_conversations."
+        },
+        "before": {
+          "description": "The `next_before` of the previous page. Omit for the latest page.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "include_work": {
+          "description": "true: also what the agent did between its messages. Default false.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "conversation_id"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "minddy_get_setup_guide",
     "title": "Get setup guide",
     "description": "Return the setup that makes minddy the shared memory of the user's projects for you: a `guide` to follow with them now, and a versioned `memory_block` of standing instructions to save in your persistent instructions, so you read and update their pages and issues as you work. Read-only; does not change Minddy data. Returns JSON text; failures use { error: { code, message } }.",

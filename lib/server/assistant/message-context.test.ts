@@ -58,6 +58,17 @@ describe("per-message context authorization", () => {
     expect(await validateMessageContext(client(new Set(["a", "issue-a"])), { issueId: "issue-a" }, []))
       .toMatchObject({ context: { issueId: "issue-a", projectId: "a" } });
   });
+  it("binds an open agent conversation to its project, and refuses one the user cannot see", async () => {
+    const context = { codeSessionId: "session-a", codeSessionTitle: "Fix the login form" };
+    const result = await validateMessageContext(client(new Set(["a", "session-a"])), context, []);
+    expect(result).toMatchObject({ context: { codeSessionId: "session-a", projectId: "a" } });
+    const block = buildPageContextBlock(result!.context!);
+    expect(block).toContain('read_agent_conversation { conversation_id: "session-a" }');
+    expect(block).toContain("in project (id: a)");
+    expect(await validateMessageContext(client(new Set(["a"])), context, [])).toBeNull();
+    expect(await validateMessageContext(client(new Set(["a", "b", "session-a"])),
+      { ...context, projectId: "b" }, [])).toBeNull();
+  });
   it("retains each project's provenance in a cross-project issue selection", async () => {
     const result = await validateMessageContext(client(new Set(["a", "b", "issue-a", "issue-b"])), { issueIds: ["issue-a", "issue-b"] }, []);
     expect(result?.context?.issueProjectIds).toEqual(["a", "b"]);

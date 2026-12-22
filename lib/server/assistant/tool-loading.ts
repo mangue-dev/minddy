@@ -40,6 +40,7 @@ export const CORE_TOOL_NAMES: ReadonlySet<NumoToolName> = new Set<NumoToolName>(
   "list_mcp_tools", "call_mcp_tool",
   "get_scratchpad", "add_scratchpad_tasks",
   "read_pull_request", "link_pull_request", "list_pull_requests",
+  "list_agent_conversations", "read_agent_conversation",
   "move_to_trash",
   "remember", "forget", "search_conversations", "read_conversation",
   "notify_me",

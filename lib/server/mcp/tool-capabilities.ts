@@ -56,6 +56,8 @@ export const MCP_TOOL_CAPABILITIES = {
   minddy_list_issues: "read",
   minddy_get_issue: "read",
   minddy_get_pull_request: "read",
+  minddy_list_agent_conversations: "read",
+  minddy_get_agent_conversation: "read",
   minddy_list_members: "read",
   minddy_get_project_stats: "read",
   minddy_list_categories: "read",

@@ -28,7 +28,7 @@ import {
 import { ObjectiveIconBadge } from "@/components/objective-icon";
 import { ProjectOrb } from "@/components/project-orb";
 import { UserAvatar } from "@/components/user-avatar";
-import { BOARD_ICON, ROUTINE_ICON } from "@/components/feature-icons";
+import { AGENTS_ICON, BOARD_ICON, ROUTINE_ICON } from "@/components/feature-icons";
 import type {
   AssistantContextChip,
   AssistantContextKind,
@@ -72,6 +72,12 @@ const STYLES: Record<
   routine: {
     icon: ROUTINE_ICON,
     tint: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
+  },
+  // An agent conversation: the figure of the Agents page, in ink rather than
+  // one more hue.
+  code_session: {
+    icon: AGENTS_ICON,
+    tint: "bg-foreground/10 text-foreground",
   },
   inbox: {
     icon: InboxIcon,

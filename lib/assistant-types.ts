@@ -253,6 +253,9 @@ export interface AssistantPageContext {
   /** The routine open in the Agents page's Routines tab, when any (MIN-185). */
   routineId?: string;
   routineTitle?: string;
+  /** The code agent conversation open on the Agents page, when any (MIN-1253). */
+  codeSessionId?: string;
+  codeSessionTitle?: string;
   /**
    * Sent from the routines home composer (MIN-983): the user describes a
    * routine to set up, not a task to do once.

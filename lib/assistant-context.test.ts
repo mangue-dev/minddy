@@ -45,6 +45,8 @@ const everything: AssistantPageContext = {
   feedbackTitle: "Un retour",
   routineId: "r1",
   routineTitle: "Audit sécurité",
+  codeSessionId: "s1",
+  codeSessionTitle: "Fix the login form",
   viewId: "v1",
   viewName: "Une vue",
   cycleId: "c1",
@@ -76,6 +78,22 @@ describe("contextChips — routine", () => {
   it("does not add a routine chip without an open routine", () => {
     const chips = contextChips({ projectId: "p1" }, { t });
     expect(chips.some((c) => c.key === "routine")).toBe(false);
+  });
+});
+
+describe("agent conversation pill (MIN-1253)", () => {
+  it("names the open conversation, or says what it is when it has no title", () => {
+    const chip = (codeSessionTitle?: string) =>
+      contextChips({ codeSessionId: "s1", codeSessionTitle }, { t }).find((c) => c.key === "code_session");
+    expect(chip("Fix the login form")).toMatchObject({ kind: "code_session", label: "Fix the login form" });
+    expect(chip()?.label).toBe("contextCodeSession");
+  });
+
+  it("leaves the sent context when its pill is turned off", () => {
+    const sent = applyContextSelection(everything, new Set(["code_session"]));
+    expect(sent?.codeSessionId).toBeUndefined();
+    expect(sent?.codeSessionTitle).toBeUndefined();
+    expect(sent?.issueId).toBe("i1");
   });
 });
 

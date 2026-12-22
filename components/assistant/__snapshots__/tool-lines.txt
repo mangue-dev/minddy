@@ -535,6 +535,19 @@ link_pull_request — icon GitPullRequestIcon — summary "1 update"
   success: Pull request attached to the issue
   failure: Could not attach the pull request
 
+list_agent_conversations — icon AGENTS_ICON — summary "1 lookup"
+  running: Looking for agent conversations…
+  success: Done
+  success args=none result=r1: 3 agent conversations found
+  success args=none result=r2: No agent conversations found
+  success args=a result=r1: 3 agent conversations found
+  success args=a result=r2: No agent conversations found
+  success args=b result=r1: 3 agent conversations found
+  success args=b result=r2: No agent conversations found
+  success args=c result=r1: 3 agent conversations found
+  success args=c result=r2: No agent conversations found
+  failure: Couldn't list the agent conversations
+
 list_categories — icon TagsIcon — summary "1 lookup"
   running: Loading categories…
   success: Done
@@ -823,6 +836,11 @@ propose_backlog — icon SparklesIcon — summary "1 action"
   success args=c result=r1: 0 issues proposed
   success args=c result=r2: 7 issues proposed
   failure: Couldn't break the project down
+
+read_agent_conversation — icon AGENTS_ICON — summary "1 lookup"
+  running: Reading an agent conversation…
+  success: Agent conversation read
+  failure: Couldn't read the agent conversation
 
 read_conversation — icon MessageMultiple01Icon — summary "1 lookup"
   running: Reading a past conversation…

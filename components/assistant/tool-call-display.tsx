@@ -24,8 +24,8 @@ import {
   type ToolCallLabelResolver,
 } from "@/lib/tool-call-view";
 import { useToolCallPresenter, type ToolCallPresenter } from "./tool-call-presenter";
-import { ROUTINE_ICON } from "@/components/feature-icons";
-import { issueHref, objectiveHref, pagePath, projectHref, pullRequestHref, recordRef, routineHref, withQuery } from "@/lib/app-urls";
+import { AGENTS_ICON, ROUTINE_ICON } from "@/components/feature-icons";
+import { agentSessionHref, issueHref, objectiveHref, pagePath, projectHref, pullRequestHref, recordRef, routineHref, withQuery } from "@/lib/app-urls";
 import { McpServiceLogo } from "@/components/mcp-service-logo";
 import { useAuthOptional } from "@/lib/auth-context";
 import { mcpServiceForUrl } from "@/lib/mcp-catalog";
@@ -565,6 +565,8 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
   list_routine_runs: { icon: ROUTINE_ICON, running: "loadingRoutineRuns", success: "foundRoutineRuns", count: { list: "runs" } },
   read_routine_occurrence: { icon: ROUTINE_ICON, running: "loadingRoutineOccurrence", success: "routineOccurrenceLoaded", failure: "routineOccurrenceNotFound" },
   list_pull_requests: { icon: GitPullRequestIcon, running: "loadingPullRequests", success: "foundPullRequests", failure: "listPullRequestsFailed", count: { list: "pull_requests" } },
+  list_agent_conversations: { icon: AGENTS_ICON, running: "loadingAgentConversations", success: "foundAgentConversations", failure: "listAgentConversationsFailed", count: { list: "conversations" } },
+  read_agent_conversation: { icon: AGENTS_ICON, running: "readingAgentConversation", success: "agentConversationRead", failure: "readAgentConversationFailed" },
   read_pull_request: {
     icon: GitPullRequestIcon,
     getLabel: (_args, result, success, status, t) => {
@@ -885,6 +887,10 @@ export function toolCallTarget(item: ToolCallItem): string | null {
   if (item.name === "read_pull_request") {
     const pullRequestId = stringField(result, "id");
     return pullRequestId ? pullRequestHref(pullRequestId) : null;
+  }
+  if (item.name === "read_agent_conversation") {
+    const conversationId = stringField(resultObject(result, "conversation"), "id");
+    return conversationId ? agentSessionHref(conversationId) : null;
   }
   if (item.name === "create_view") {
     const viewId = stringField(resultObject(result, "view"), "id");

@@ -260,6 +260,7 @@ import { createAgentUpload, discardAgentUpload, readAgentUpload } from "@/lib/se
 import { MCP_IMAGES_IN_MARKDOWN, MCP_MENTIONS_IN_MARKDOWN } from "./instructions";
 import { registerPageTools } from "@/lib/server/mcp/page-tools";
 import { registerTrashTools } from "@/lib/server/mcp/trash-tools";
+import { registerAgentConversationTools } from "@/lib/server/mcp/agent-conversation-tools";
 import { agentSetupGuide } from "@/lib/server/mcp/setup-guide";
 import { captureServerEventAfter } from "@/lib/server/posthog";
 import { analyticsAgentForKey } from "@/lib/server/api-key-usage";
@@ -1299,11 +1300,12 @@ export function registerMinddyTools(
 ): void {
   const server = withMinddyToolEdge(rawServer, options.descriptions);
 
-  // Page (MIN-273) and trash tools live in their own modules but register
-  // through this server, which gives them the same edge and their place in
+  // Page (MIN-273), trash and agent conversation tools live in their own
+  // modules but register through this server, which gives them the same edge and their place in
   // the public catalog (lib/server/mcp/catalog.ts).
   registerPageTools(server);
   registerTrashTools(server);
+  registerAgentConversationTools(server);
 
   // ── Reads ─────────────────────────────────────────────────────────────
 

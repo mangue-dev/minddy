@@ -117,6 +117,8 @@ export async function startNumoPrReview(input: {
       executeInBackground: false,
       triggerSource: "mention",
       readOnlyProject: input.readOnlyProject === true,
+      // The destination above: whoever reads the pull request reads the answer.
+      repliesOnForge: true,
     });
     await bindNumoSurfaceEvent({ service, eventId, turnId: started.turnId });
     afterOrNow(async () => {

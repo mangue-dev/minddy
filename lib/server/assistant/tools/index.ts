@@ -24,6 +24,7 @@ import { FEEDBACK_NUMO_TOOLS } from "./feedback";
 import { INTEGRATIONS_NUMO_TOOLS } from "./integrations";
 import { COMMITS_NUMO_TOOLS } from "./commits";
 import { PULL_REQUESTS_NUMO_TOOLS } from "./pull-requests";
+import { AGENT_CONVERSATIONS_NUMO_TOOLS } from "./agent-conversations";
 import { PROJECT_SETTINGS_NUMO_TOOLS } from "./project-settings";
 
 /**
@@ -85,6 +86,7 @@ export const NUMO_TOOL_REGISTRY = numoToolRegistry(
     ...INTEGRATIONS_NUMO_TOOLS,
     ...COMMITS_NUMO_TOOLS,
     ...PULL_REQUESTS_NUMO_TOOLS,
+    ...AGENT_CONVERSATIONS_NUMO_TOOLS,
     ...PROJECT_SETTINGS_NUMO_TOOLS,
   ],
   ASSISTANT_TOOL_ORDER,
