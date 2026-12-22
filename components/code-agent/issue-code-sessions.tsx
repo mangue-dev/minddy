@@ -27,7 +27,7 @@ export default function IssueCodeSessions({ state, projectId, issueId, branch }:
   state: IssueCodeSessionsState;
   projectId: string;
   issueId: string;
-  /** The branch the issue's worktree gets the first time. */
+  /** The branch a worktree of the issue gets the first time. */
   branch: string;
 }) {
   const t = useTranslations("CodeAgent");

@@ -14,10 +14,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 1,
-  "sourceRevision": 1,
+  "revision": 2,
+  "sourceRevision": 2,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-19",
+  "updatedAt": "2026-12-22",
   "compatibility": {
     "version": "MIN-1212 (unreleased)",
     "editions": [
@@ -52,10 +52,10 @@
     ]
   },
   "review": {
-    "revision": 1,
-    "fact": "agent:claude-code (MIN-1219: written from the runner's install scripts, service, credentials, paths and API client, the instance's machine removal and MCP token routes, and the Computers settings listed in compatibility.evidence; quoted labels checked against messages/en.json; the outgoing-only connection, the account the runner runs as, the token file and its mode, the 15-minute single-use pairing code, the unsupported 32-bit processors and the MCP apps kept after removal checked in the code; the operating-system commands (adduser, ufw, unattended-upgrades, loginctl) are standard Ubuntu and Debian commands, not run for this article; no walkthrough on a real VPS or home computer; no figure)",
-    "language": "agent:claude-code (en self-written with catalog UI labels; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-19"
+    "revision": 2,
+    "fact": "agent:claude-code (MIN-1233: conversations on one repository share its folder unless **Worktree** is on; checked against lib/code-agent/engine/worktree.ts and components/code-agent/code-place-picker.tsx; rest of the article unchanged; no figure); agent:claude-code (MIN-1219: written from the runner's install scripts, service, credentials, paths and API client, the instance's machine removal and MCP token routes, and the Computers settings listed in compatibility.evidence; quoted labels checked against messages/en.json; the outgoing-only connection, the account the runner runs as, the token file and its mode, the 15-minute single-use pairing code, the unsupported 32-bit processors and the MCP apps kept after removal checked in the code; the operating-system commands (adduser, ufw, unattended-upgrades, loginctl) are standard Ubuntu and Debian commands, not run for this article; no walkthrough on a real VPS or home computer; no figure)",
+    "language": "agent:claude-code (en MIN-1233 passages self-written with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en self-written with catalog UI labels; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-22"
   },
   "related": [
     "code-agent",
@@ -78,7 +78,7 @@ A runner is a computer that runs minddy's code agent without the desktop app: Cl
 
 ## Choose a computer {#runner-choose-computer}
 
-The runner works on macOS, Linux and Windows and needs git. On macOS and Linux, its install command needs a 64-bit Intel, AMD or ARM processor and downloads Node.js 24 when it is missing; on Windows, install Node.js 24 or later first. The runner runs several conversations at once, each in its own git worktree, so give it the disk space of the repositories it clones and the memory of the tests the agent will run.
+The runner works on macOS, Linux and Windows and needs git. On macOS and Linux, its install command needs a 64-bit Intel, AMD or ARM processor and downloads Node.js 24 when it is missing; on Windows, install Node.js 24 or later first. The runner runs several conversations at once, so give it the disk space of the repositories it clones and the memory of the tests the agent will run. Conversations on the same repository share its folder unless they start with [Worktree](/docs/code-agent#code-agent-worktrees) on.
 
 | | Server you rent (VPS) | Computer at home |
 | --- | --- | --- |

@@ -13,8 +13,8 @@ import { stepFromAccount, stepFromDevice, type CodePreferencesStep } from "@/lib
 const PUSH_DELAY_MS = 400;
 
 /**
- * Keeps the code agent picks (CLI, model and thinking level, permission mode)
- * on the account, so a sign-in finds them again, on this computer or another.
+ * Keeps the code agent picks (CLI, model and thinking level, permission mode,
+ * worktree) on the account, so a sign-in finds them again, on this computer or another.
  * Mounted once per signed-in account in the desktop app (`DesktopCodeSessions`,
  * keyed by the account), where the code agent runs.
  *

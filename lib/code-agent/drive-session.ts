@@ -17,13 +17,15 @@ import { codeWorkspaceRequest } from "./workspace-request";
 export type CodeDriveOutcome = { ok: true } | { ok: false; reason: CodeStartFailure; message?: string };
 
 /**
- * What an entry point knows to make a new conversation's worktree (MIN-1212):
- * the issue's suggested branch or the pull request's head, and whether that
- * head is in a fork. A conversation that already started ignores them.
+ * Where a new conversation works (MIN-1212): in a worktree when the person
+ * asked for one, and what the entry point knows to make it, the issue's
+ * suggested branch or the pull request's head, and whether that head is in a
+ * fork. A conversation that already started stays where it is.
  */
 export interface CodeWorkspaceHints {
   branch?: string | null;
   fromFork?: boolean;
+  worktree?: boolean;
 }
 
 type Bridge = Pick<DesktopCodeBridge, "start" | "send">;
@@ -49,7 +51,7 @@ export async function ensureCodeSessionRunning(bridge: Bridge, recorder: CodeSes
     fast: session.fastMode,
     resumeId: session.nativeSessionId,
     nextSeq: recorder.nextSeq,
-    // The machine reopens the worktree the session started in; the hints make it the first time.
+    // The machine reopens the worktree the session started in, if any; the hints decide the first time.
     workspace: codeWorkspaceRequest(session, workspace),
   });
   if (!result.ok) return { ok: false, reason: result.reason, ...(result.message ? { message: result.message } : {}) };
