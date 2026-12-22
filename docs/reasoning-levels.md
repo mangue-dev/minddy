@@ -140,7 +140,7 @@ See the [MIN-674 incident review](audits/min-674-smart-fill.md).
 When that LLM fallback fails after a low-confidence decision-model answer,
 Smart Fill keeps the answers whose own confidence meets `jev_confidence_floor` and
 fills only those fields. The runner offers this through the opt-in
-`keepConfidentModelAnswers` input; Smart Assign and Feedback Review still
+`keepConfidentModelAnswers` input; issue assignment and Feedback Review still
 receive `null`. The runner logs `llm_failed` with the fallback reason, run ID
 and kept field names, and Smart Fill logs its outcome (`no_decision`,
 `model_partial` or an empty patch) and gate skips (`platform_disabled`,
@@ -363,7 +363,7 @@ whatever the model (MIN-1001):
   OpenAI, whose web search tool refuses `minimal`.
 - **Output ceilings fit the answer, reasoning included.** Only generated
   tokens are billed, so a ceiling never costs on a short reply, but a cut
-  reply is paid and thrown away: Smart Assign's fallback allows 1,024 tokens
+  reply is paid and thrown away: issue assignment's fallback allows 1,024 tokens
   and Feedback Review 2,048 (its verdict shares the output with the post's
   translation). A Numo round starts at 4,096 plus the level's headroom; when a
   reply is cut off or its tool call arguments are not valid JSON, the

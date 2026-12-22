@@ -13,7 +13,7 @@ import {
 import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { AppIcon } from "@/components/icon";
-import { DATE_ICON, SMART_ASSIGN_ICON } from "@/components/feature-icons";
+import { DATE_ICON, SMART_FILL_ICON } from "@/components/feature-icons";
 import {
   EffortIndicator,
   PriorityIndicator,
@@ -165,7 +165,7 @@ export function IssueCardAssigneeAvatar({
     <Tooltip>
       <TooltipTrigger asChild>
         <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed border-muted-foreground/40 text-muted-foreground/60">
-          <HugeiconsIcon icon={smartAssign ? SMART_ASSIGN_ICON : UserIcon} className="size-3.5" />
+          <HugeiconsIcon icon={smartAssign ? SMART_FILL_ICON : UserIcon} className="size-3.5" />
         </span>
       </TooltipTrigger>
       <TooltipContent>{emptyLabel}</TooltipContent>
@@ -187,7 +187,7 @@ function IssueCardAssignee({
   createdAt: string | undefined;
 }) {
   const tField = useTranslations("Field");
-  // The project's Smart Assign fills an empty assignee (MIN-811): the empty
+  // The project lets Smart Fill pick the assignee (MIN-811): the empty
   // state names it, as in the issue panel.
   const smartAssign = useSmartAssignFillsEmpty(projectId, { status, assigneeId, createdAt });
   return (

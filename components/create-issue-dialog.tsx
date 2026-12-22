@@ -670,7 +670,7 @@ export function CreateIssueDialog({
     (p) => p.id === projectId || capabilitiesForProject(p, user?.id).canWrite
   );
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? null;
-  // The Smart Assign tutorial (MIN-1034) turns the feature on for its owner.
+  // The assignment tutorial (MIN-1034) turns it on for its owner.
   const projectsContext = useOptionalProjects();
   const smartAssignOn = activeProject?.smart_assign_enabled === true;
   const ownsActiveProject = !!activeProject && !!user && activeProject.owner_id === user.id && !!projectsContext;
@@ -977,7 +977,7 @@ export function CreateIssueDialog({
                 )}
                   <FeatureTutorial
                     id="smart-assign"
-                    // Shown where Smart Assign is at work, or to the owner
+                    // Shown where Smart Fill assigns issues, or to the owner
                     // who can turn it on; never without AI (MIN-851).
                     enabled={open && aiAvailable && !!activeProject && (smartAssignOn || ownsActiveProject)}
                     // Behind Smart Fill's, when this dialog shows that one.

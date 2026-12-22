@@ -21,7 +21,7 @@ import { resolveIssueIndexing } from "@/lib/smart-fill";
  * On a project with Smart Assign on, an objective is never left without a
  * lead, as an active issue is never left without an assignee: the lead is
  * chosen when an objective is created without one, and again when someone
- * clears it. The pickers say so: their empty entry reads "Smart Assign"
+ * clears it. The pickers say so: their empty entry reads "Smart Fill"
  * instead of "No lead".
  *
  * The choice reads the WORK, not a prompt: the issues closest to the
@@ -129,7 +129,7 @@ async function vectorNeighbours(
     billedUserId: ownerId,
     record: { billTo: { userId: ownerId }, projectId },
     dimensions: "any",
-    xTitle: "Smart Assign objective lead",
+    xTitle: "Smart Fill objective lead",
   });
   const query = batch?.vectors[0];
   if (!batch || !query) return [];
@@ -215,7 +215,7 @@ export async function suggestObjectiveLead({
 
 /**
  * The lead event. No actor, as for an issue Smart Assign assigns: the gesture
- * is automated, and the flags make the timeline name Smart Assign.
+ * is automated, and the flags make the timeline name Smart Fill.
  */
 export function objectiveLeadEvent(objectiveId: string, choice: ObjectiveLeadChoice) {
   return {

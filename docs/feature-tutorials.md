@@ -45,7 +45,7 @@ opens for someone who creates an issue and opens it straight away.
 **Sequences.** A wrapper with `after="<id>"` continues another tutorial on the
 same screen: it waits until the account has seen that one, then opens as soon
 as the person closes it, without the pause. The issue creation dialog shows
-Smart Fill, then Smart Assign this way, and the issue panel the plan, then git.
+Smart Fill, then automatic assignment this way, and the issue panel the plan, then git.
 
 **Closing.** The action button, **Got it**, Esc and a click outside all close
 the tutorial and record it as seen. The popover never takes the focus, so a

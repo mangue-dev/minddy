@@ -170,7 +170,7 @@ function AssigneePick({
   createdAt: string | undefined;
 }) {
   const tField = useTranslations("Field");
-  // The project's Smart Assign fills an empty assignee (MIN-811): the empty
+  // The project lets Smart Fill pick the assignee (MIN-811): the empty
   // state and the picker's clear option name it, as in the issue panel.
   const smartAssign = useSmartAssignFillsEmpty(projectId, { status, assigneeId, createdAt });
   if (!onChange) {

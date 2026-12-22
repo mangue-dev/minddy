@@ -847,7 +847,7 @@ export async function updateIssueFields({
   // model restarts as `after()` (see the header of lib/server/smart-assign.ts).
   //
   // Clearing the assignee of an issue past triage hands it back to Smart
-  // Assign (MIN-811): with the toggle on, the pickers offer "Smart Assign"
+  // Assign (MIN-811): with the toggle on, the pickers offer "Smart Fill"
   // instead of "Unassigned", and the run picks someone again.
   //
   // A project may assign from todo instead of backlog (MIN-957): an

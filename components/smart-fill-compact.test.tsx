@@ -106,6 +106,29 @@ describe("SmartFillCompact split button (MIN-809)", () => {
     expect(onChange).toHaveBeenCalledWith(false);
   });
 
+  it("says the project still assigns the issue when Smart Fill is off (MIN-1251)", () => {
+    const tooltip = (fields: SmartFillManualFields) => {
+      render(<SmartFillCompact value={false} onChange={vi.fn()} manual={fields} />);
+      vi.useFakeTimers();
+      act(() => {
+        host.querySelector("[aria-pressed]")!.dispatchEvent(new MouseEvent("pointermove", { bubbles: true }));
+        vi.advanceTimersByTime(1_000);
+      });
+      vi.useRealTimers();
+      const text = document.querySelector('[role="tooltip"]')?.textContent ?? "";
+      act(() => root.unmount());
+      root = createRoot(host);
+      return text;
+    };
+    const { smartFillOffHint: off, smartFillAssignHint: assigns } = en.IssueUI;
+    expect(tooltip(manualFields({ smartAssign: true }))).toContain(`${off} ${assigns}`);
+    // Someone is already chosen, or the project does not assign.
+    expect(tooltip(manualFields({ smartAssign: true, assigneeId: camille.user_id }))).not.toContain(assigns);
+    const plain = tooltip(manualFields());
+    expect(plain).toContain(off);
+    expect(plain).not.toContain(assigns);
+  });
+
   it("is a toggle alone without values to set by hand", () => {
     render(<SmartFillCompact value onChange={vi.fn()} />);
     expect(host.querySelector(`[aria-label="${en.IssueUI.smartFillManualAria}"]`)).toBeNull();
@@ -225,7 +248,7 @@ describe("SmartFillCompact split button (MIN-809)", () => {
     expect(fields.onStatusChange).toHaveBeenCalledWith("in_progress");
   });
 
-  it("assigns a member or hands the ticket back to Smart Assign, and hides the assignee without members", async () => {
+  it("assigns a member or hands the ticket back to Smart Fill, and hides the assignee without members", async () => {
     const fields = manualFields({ assigneeId: null, members: [camille], onAssigneeChange: vi.fn() });
     render(<SmartFillCompact value onChange={vi.fn()} manual={fields} />);
     openSubmenu(en.Field.assignee);

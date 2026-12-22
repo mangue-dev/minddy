@@ -187,8 +187,7 @@ export const PROJECT_TAB_COVERAGE: Readonly<Record<string, TabCoverage>> = {
     humanOnly: "Transferring ownership hands the project to someone else.",
   },
   recurrences: { tools: ["update_issues"] },
-  "smart-assign": { tools: ["update_project"] },
-  "ai-instructions": { tools: ["update_project"] },
+  "smart-fill": { tools: ["update_project"] },
   feedback: { tools: ["update_project", "configure_feedback_board"] },
   git: {
     tools: [],

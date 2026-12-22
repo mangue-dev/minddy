@@ -66,7 +66,7 @@ const UserCircleSceneIcon = ({
   />
 );
 
-/** Project-level Smart Assign preferences (MIN-31): the opt-in switch and, on
+/** Project-level assignment by Smart Fill (MIN-31): the opt-in switch and, on
  multi-member projects, one free-text assignment rule per member (owner
  included — the AI ​​matches new issues against these rules). Owner-only;
  members see a disabled, read-only state.
@@ -75,7 +75,7 @@ const UserCircleSceneIcon = ({
  by default, or todo for teams that only assign committed work (MIN-957).
 
  Turning it on does not reach the issues that were already open with no
- assignee: the owner is asked once whether Smart Assign should assign them,
+ assignee: the owner is asked once whether Smart Fill should assign them,
  and a row keeps the offer for later (MIN-903).
 
  The rules remain in VERTICAL rows: a free text of 500 characters
@@ -196,7 +196,7 @@ export function SmartAssignSection({
     try {
       queryClient.setQueryData(backfillKey, await startSmartAssignBackfillApi(project.id));
       setOfferedCount(null);
-      // The project now carries the request: empty assignees read "Smart Assign".
+      // The project now carries the request: empty assignees read "Smart Fill".
       void refetchProjects();
     } catch (e) {
       toast.error((e as Error).message);
@@ -244,7 +244,7 @@ export function SmartAssignSection({
   );
 
   // What is missing, read on the SAVED rules and not on the draft: it is
-  // the state that Smart Assign uses, and this is the one that the dashboard
+  // the state that Smart Fill uses, and this is the one that the dashboard
   // signal. A text typed but not yet saved therefore does not
   // disappear the mark — the registration, yes.
   const missingRuleIds = new Set(
@@ -282,7 +282,7 @@ export function SmartAssignSection({
     <form onSubmit={saveRules}>
       <SettingsGroup
         anchor={SETTINGS_SECTIONS.projectSmartAssign}
-        title={t("smartAssignTab")}
+        title={t("smartAssignTitle")}
         action={
           <Switch
             id="smart-assign-enabled"
@@ -301,7 +301,7 @@ export function SmartAssignSection({
           ) : undefined
         }
       >
-        {/* Alone in the project: Smart Assign is armed but has no one between
+        {/* Alone in the project: assignment is on but has no one between
  who can decide. The scene says so, and offers the gesture that fulfills it —
  inviting someone, which only the owner can do. */}
         {enabled && !loading && members.length <= 1 && (
@@ -386,7 +386,7 @@ export function SmartAssignSection({
             hint={t("smartAssignRulesDesc")}
           >
             {/* What's missing, said in plain English: otherwise an empty field looks like
- an optional field, and Smart Assign looks like it sorts while it
+ an optional field, and Smart Fill looks like it sorts while it
  returns everything to the owner. */}
             {incomplete && (
               <p className="flex items-start gap-2 text-xs leading-relaxed text-warning-strong">

@@ -55,7 +55,7 @@ const LLM_PASSES: Record<DecisionSpec["useCase"], LlmPassProfile> = {
   smart_assign: {
     modelKey: "smart_assign_model",
     feature: "smart_assign",
-    xTitle: "Smart Assign (minddy)",
+    xTitle: "Smart Fill assignment (minddy)",
     logPrefix: "[smart-assign]",
     // One member id, but a model that must reason counts its reasoning in
     // this ceiling: at 256 a low effort could still cut the call and waste

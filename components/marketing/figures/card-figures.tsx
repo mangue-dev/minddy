@@ -38,7 +38,7 @@ import { McpServiceLogo } from "@/components/mcp-service-logo";
 import { ModelLogo } from "@/components/model-logo";
 import { MentionChip } from "@/components/mention-chip";
 import { ProjectOrb } from "@/components/project-orb";
-import { SmartAssignAvatar, SmartFillAvatar } from "@/components/actor-avatars";
+import { SmartFillAvatar } from "@/components/actor-avatars";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
@@ -80,7 +80,7 @@ function Surface({ children, className }: { children: ReactNode; className?: str
   );
 }
 
-/** Smart Assign as the issue's activity says it, under the issue's creation and Smart Fill. */
+/** Smart Fill as the issue's activity says it: the properties it filled, then the assignee it picked. */
 export function SmartAssignActivity() {
   const t = useTranslations("Activity");
   const rows: { avatar: ReactNode; name: string; text: string }[] = [
@@ -91,8 +91,8 @@ export function SmartAssignActivity() {
     },
     { avatar: <SmartFillAvatar />, name: "Smart Fill", text: t("smartFilled", { fields: t("smartFillProperties") }) },
     {
-      avatar: <SmartAssignAvatar />,
-      name: "Smart Assign",
+      avatar: <SmartFillAvatar />,
+      name: "Smart Fill",
       text: t("smartAssignedByRules", { to: FIGURE_MEMBERS.camille.full_name ?? "" }),
     },
   ];
@@ -100,7 +100,7 @@ export function SmartAssignActivity() {
     <Surface>
       <ul className="flex flex-col gap-3.5">
         {rows.map((row) => (
-          <li key={row.name} className="flex items-center gap-2.5 whitespace-nowrap">
+          <li key={row.text} className="flex items-center gap-2.5 whitespace-nowrap">
             {row.avatar}
             <span className="font-medium text-foreground">{row.name}</span>
             <span className="text-muted-foreground">{row.text}</span>

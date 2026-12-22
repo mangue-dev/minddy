@@ -3,11 +3,11 @@ import { WorkflowCircle01Icon } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
 import { NumoFace } from "@/components/numo-face";
 import { McpAgentLogo } from "@/components/mcp-agent-logo";
-import { SMART_ASSIGN_ICON, SMART_FILL_ICON } from "@/components/feature-icons";
+import { SMART_FILL_ICON } from "@/components/feature-icons";
 
 /**
  * Portraits of actors WHO ARE NOT PEOPLE: Numo, an agent
- * connected to the MCP server, Smart Assign, project automation. A
+ * connected to the MCP server, Smart Fill, project automation. A
  * account has its generated brand (components/user-avatar.tsx); these have the
  * them, and it must be the same everywhere — the timeline of a ticket and the inbox
  * tell the same action.
@@ -82,9 +82,9 @@ export function AutomationAvatar({
   );
 }
 
-/** Ticket filled by Smart-fill (MIN-260) — functionality takes place
- of actor, never the person who wrote the ticket: she did not set these
- properties. */
+/** What Smart Fill wrote on an issue or an objective, assignee included
+ * (MIN-260, MIN-1251): the feature takes the place of the actor, never the
+ * person who wrote the issue or moved it out of triage. */
 export function SmartFillAvatar({
   className,
   iconClassName,
@@ -95,22 +95,6 @@ export function SmartFillAvatar({
   return (
     <span aria-hidden className={disc(className)}>
       <HugeiconsIcon icon={SMART_FILL_ICON} className={cn("size-3", iconClassName)} />
-    </span>
-  );
-}
-
-/** Assignment made by Smart Assign — the functionality takes the place of an actor,
- never the user who took the ticket out of triage. */
-export function SmartAssignAvatar({
-  className,
-  iconClassName,
-}: {
-  className?: string;
-  iconClassName?: string;
-}) {
-  return (
-    <span aria-hidden className={disc(className)}>
-      <HugeiconsIcon icon={SMART_ASSIGN_ICON} className={cn("size-3", iconClassName)} />
     </span>
   );
 }

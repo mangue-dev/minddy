@@ -68,7 +68,7 @@ user, it is reported without blocking.
 6. **Confirmation required.** Nothing is written without the user having seen,
 in French, the list of what will change and why.
 7. **Never the app's HTTP API.** We write in base directly, which
-short-circuits the routes and therefore the Smart Assign, notifications,
+short-circuits the routes and therefore automatic assignment, notifications,
 PostHog events, Resend emails and billing.
 
 The only destructive operation of the folder is `deleteDemoWorld()`, which deletes

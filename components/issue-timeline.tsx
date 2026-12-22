@@ -36,7 +36,6 @@ import {
   AutomationAvatar,
   McpAvatar,
   NumoAvatar,
-  SmartAssignAvatar,
   SmartFillAvatar,
 } from "@/components/actor-avatars";
 import { isForgePrEvent, forgePrActor, type ForgeProvider } from "@/lib/pr-events";
@@ -385,24 +384,22 @@ function EventRow({
   const tCommon = useTranslations("Common");
   const tr = useEventTranslators();
   const now = useLiveNow();
-  const viaSmartAssign = !!item.event.via_smart_assign;
-  // Smart-fill (MIN-260): same rules as Smart Assign — functionality
-  // takes the place of an actor. Tested BEFORE `via_assistant` and company for the same
-  // reason: the writing bears the id of the author of the ticket, which has nothing
-  // made of these four properties.
-  const viaSmartFill = !viaSmartAssign && !!item.event.via_smart_fill;
+  // Smart Fill (MIN-260) takes the place of the actor for the properties it
+  // sets and for the assignee it picks, which keeps its own stored flag
+  // (`via_smart_assign`, MIN-31). Tested BEFORE `via_assistant` and company:
+  // the event carries the id of the issue's author, who set none of this.
+  const viaSmartFill = !!item.event.via_smart_fill || !!item.event.via_smart_assign;
   // Project automation (MIN-147): the run leaves under the account of the assignee
   // — it’s from him that the key, the quota and the language come — but NO ONE
   // didn't click. Without this flag the timeline wrote “<assignee> launched the agent
   // Numo”, a gesture that this person did not make. Actor apart and not
   // “Numo”: the sentence already names the agent launched, it is the RULE which launched it.
-  const viaAutomation = !viaSmartAssign && !viaSmartFill && !!item.event.via_automation;
+  const viaAutomation = !viaSmartFill && !!item.event.via_automation;
   const viaNumo =
-    !viaSmartAssign && !viaSmartFill && !viaAutomation && !!item.event.via_assistant;
+    !viaSmartFill && !viaAutomation && !!item.event.via_assistant;
   const viaMcp =
-    !viaSmartAssign && !viaSmartFill && !viaAutomation && !viaNumo && !!item.event.via_mcp;
+    !viaSmartFill && !viaAutomation && !viaNumo && !!item.event.via_mcp;
   const viaIntegration =
-    !viaSmartAssign &&
     !viaSmartFill &&
     !viaAutomation &&
     !viaNumo &&
@@ -437,10 +434,8 @@ function EventRow({
     (guest) => tCommon("guestName", { name: guest }));
   const name = forgeSync
     ? forgeSync.displayName
-    : viaSmartAssign
-    ? "Smart Assign"
     : viaSmartFill
-    ? "Smart-fill"
+    ? "Smart Fill"
     : viaAutomation
       ? t("automationActor")
       : viaNumo
@@ -457,7 +452,7 @@ function EventRow({
               ? boardAuthor?.label ?? t("boardActor")
               : actor;
   // A person did it, rather than an agent, a feature or the forge.
-  const human = !forgeSync && !viaSmartAssign && !viaSmartFill && !viaAutomation && !viaNumo &&
+  const human = !forgeSync && !viaSmartFill && !viaAutomation && !viaNumo &&
     !forgeActor && !viaMcp && !viaIntegration && !viaBoard;
   const summary =
     entity === "feedback"
@@ -471,8 +466,6 @@ function EventRow({
     <li className="flex items-center gap-2.5">
       {forgeSync ? (
         <ForgeAvatar provider={forgeSync.id} />
-      ) : viaSmartAssign ? (
-        <SmartAssignAvatar />
       ) : viaSmartFill ? (
         <SmartFillAvatar />
       ) : viaAutomation ? (

@@ -15,10 +15,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 26,
-  "sourceRevision": 26,
+  "revision": 27,
+  "sourceRevision": 27,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-17",
+  "updatedAt": "2026-12-22",
   "compatibility": {
     "version": "0.50.0 (MIN-1096 release review)",
     "editions": [
@@ -72,10 +72,10 @@
     ]
   },
   "review": {
-    "revision": 26,
-    "fact": "agent:claude-code (MIN-977: Numo's get_objective now returns the estimated finish date from the same server forecast as the Momentum panel; one sentence added to the estimated finish date paragraph); agent:claude-code (MIN-673: summary lengthened for the page description from facts stated in the article sections; body unchanged; no screenshot in scope); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (fr translation of the changed sentence, reviewed against en revision 25; agent review, not human acceptance); agent:claude-code (fr MIN-673 summary translated from the English revision with the locale glossary and register; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-11"
+    "revision": 27,
+    "fact": "agent:claude-code (MIN-1251: Smart Assign is no longer a feature of its own; the passages that named it say Smart Fill or automatic assignment, checked against components/objective-dialog.tsx and lib/smart-assign-config.ts and messages/fr.json); agent:claude-code (MIN-977: Numo's get_objective now returns the estimated finish date from the same server forecast as the Momentum panel; one sentence added to the estimated finish date paragraph); agent:claude-code (MIN-673: summary lengthened for the page description from facts stated in the article sections; body unchanged; no screenshot in scope); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (fr MIN-1251 passages written from the English source with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (fr translation of the changed sentence, reviewed against en revision 25; agent review, not human acceptance); agent:claude-code (fr MIN-673 summary translated from the English revision with the locale glossary and register; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-22"
   },
   "related": [
     "issues",
@@ -96,7 +96,7 @@
       "src": "/documentation/fr/reader-objectives.webp",
       "alt": "Dialogue de création d’objectif non envoyé dans le projet Aurora, avec un nom de résultat d’exemple et le bouton Créer l’objectif.",
       "caption": "Nommez le résultat avant de choisir le responsable, la date cible et l’état. Ce dialogue n’a pas créé un deuxième objectif.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -128,11 +128,11 @@ Dans les propriétés de chaque ticket concerné, choisissez l’objectif, ou ut
 
 Sur la page des objectifs, maintenez Maj et cliquez sur des objectifs pour en sélectionner plusieurs ; un clic dans l’espace vide de la liste vide la sélection. **Actions** dans la barre flottante, ou Command+K sur macOS ou Ctrl+K ailleurs, propose **Changer le statut**, **Changer le responsable**, **Changer la couleur** et **Déplacer vers la corbeille**, qui demande d’abord une confirmation. **Demander à Numo** ouvre Numo avec tous les objectifs sélectionnés dans son contexte.
 
-### Laisser Smart Fill et Smart Assign compléter un objectif {#objective-smart-fill}
+### Laisser Smart Fill compléter un objectif {#objective-smart-fill}
 
 Lorsque Smart Fill est activé pour votre compte, le formulaire **Nouvel objectif** affiche le bouton **Smart Fill**, comme celui d’un nouveau ticket ; **Remplir les objectifs créés**, dans **Paramètres du compte** → **Smart Fill**, décide s’il démarre activé. Tant qu’il est activé, décrivez l’objectif : Smart Fill choisit sa couleur d’après le sens des couleurs, pose sa date cible quand le nom ou la description en donne une, par exemple « livraison fin janvier », avec son heure quand le texte en donne une, par exemple « le 30 novembre à 19 h 30 », et, avec **Rédiger les noms manquants** activé, écrit un nom court si vous laissez le nom vide, en gardant ce qui identifie l’objectif, comme un nom de version ou un identifiant technique. La couleur et la date cible quittent la ligne du formulaire. Pour en fixer une vous-même, ouvrez la flèche à côté du bouton et choisissez-la ; **Titre**, dans le même menu, fait revenir le champ du nom. Sur ordinateur, Commande/Ctrl+Maj+F ouvre ce menu. Smart Fill ne remplit que ce que vous avez laissé vide, ne pose jamais une date que le texte ne donne pas et vous laisse l’état. L’objectif apparaît une fois rempli, et son activité nomme Smart Fill. Ce passage compte dans votre part **Automatisations**. Si votre budget est épuisé ou si le fournisseur échoue, l’objectif est créé tel que vous l’avez écrit, nommé d’après la première ligne de sa description si vous avez laissé le nom vide. Désactiver Smart Fill pour l’objectif fait revenir tous les champs. Les objectifs créés depuis un brief ne sont pas remplis.
 
-Lorsque le Smart Assign du projet est activé, les sélecteurs de responsable affichent **Smart Assign** à la place d’un responsable vide : dans le formulaire de création, le panneau de l’objectif, le menu de l’objectif dans la liste et **Changer le responsable**. Un objectif créé sans responsable en reçoit un : le membre dont les tickets attribués sont les plus proches de son nom et de sa description, ou le propriétaire du projet si aucun ticket ne correspond. Choisir **Smart Assign** pour un objectif existant retire son responsable et laisse Smart Assign en choisir un de nouveau. Les objectifs **Terminé** et **Annulé** gardent **Sans responsable**. L’activité nomme Smart Assign. La recherche des tickets les plus proches compte dans la part **Automatisations** du propriétaire du projet et utilise l’index des tickets lorsque celui-ci l’autorise ; sinon, elle compare les mots, sans coût.
+Lorsque le projet assigne automatiquement, les sélecteurs de responsable affichent **Smart Fill** à la place d’un responsable vide : dans le formulaire de création, le panneau de l’objectif, le menu de l’objectif dans la liste et **Changer le responsable**. Un objectif créé sans responsable en reçoit un : le membre dont les tickets attribués sont les plus proches de son nom et de sa description, ou le propriétaire du projet si aucun ticket ne correspond. Choisir **Smart Fill** pour un objectif existant retire son responsable et laisse Smart Fill en choisir un de nouveau. Les objectifs **Terminé** et **Annulé** gardent **Sans responsable**. L’activité nomme Smart Fill. La recherche des tickets les plus proches compte dans la part **Automatisations** du propriétaire du projet et utilise l’index des tickets lorsque celui-ci l’autorise ; sinon, elle compare les mots, sans coût.
 
 ### Lire le progrès avant de clôturer {#objective-progress}
 

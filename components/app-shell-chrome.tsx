@@ -547,7 +547,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
   // problem that MIN-143 closes — a screen that shows half of the repository.
   const openPrCount = useOpenPullRequestCountQuery();
 
-  // Smart Assign active but without rules on one of my projects (MIN-31): the
+  // Automatic assignment on but without rules on one of my projects (MIN-31): the
   // sidebar bears the mark, and it is the welcome which explains it — the entrance
   // “Home” therefore carries it, in both modes of the sidebar.
   // A project I hid (MIN-692) does not raise this mark either (MIN-751).
@@ -596,7 +596,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
       </span>
     ) : undefined, [smartAssignBadge, toSortEverywhere, t]);
   // The back rows wear the same numbers on their chevron: Home's aggregate
-  // (amber while Smart Assign is incomplete), or a project's own total.
+  // (amber while assignment rules are missing), or a project's own total.
   const smartAssignAlert = smartAssignWarnings.length > 0;
   const homeBackBadge = useMemo<SidebarBackBadge | undefined>(
     () => toSortEverywhere > 0 || smartAssignAlert
@@ -1098,7 +1098,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
       ?? (pathname === "/settings" ? settingsPanel() : pathname === "/trash" || pathname === "/library" || pathname === "/admin" ? { key: pathname, title: t(pathname === "/trash" ? "trash" : pathname === "/library" ? "library" : "adminDashboard"), sidebarRoute: pathname, backBadge: homeBackBadge } : undefined);
     return { sections: root, projects: switcherProjects, homeBadge, homeBadgeLabel, inboxCount, inboxBadgeLabel: t("inboxBadge", { count: inboxCount }), initialPanels: projectPanel ? [projectPanel, ...(resourcePanel ? [resourcePanel] : [])] : globalPanel ? [globalPanel] : [] };
     // `homeBadge` is a fresh element each render; `toSortEverywhere` and the
-    // Smart Assign warnings it is built from are the real dependencies.
+    // assignment warnings it is built from are the real dependencies.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projects, switcherProjects, homeMobileSections, inboxCount, currentProject, pathname, navLocation, triageCounts, projectContext.tabActions, agentsAllowed, hasAi, t, projectBackBadge, homeBackBadge, homeBadgeLabel, toSortEverywhere, smartAssignWarnings.length]);
 

@@ -128,7 +128,7 @@ describe("describeObjectiveEvent — Smart Fill re-evaluation (MIN-750)", () => 
   });
 });
 
-describe("describeObjectiveEvent — Smart Fill and Smart Assign (MIN-919)", () => {
+describe("describeObjectiveEvent — Smart Fill and its lead (MIN-919)", () => {
   const objectiveEvent = (fields: Partial<IssueEvent>): IssueEvent =>
     ({ ...smartFillEvent(null), issue_id: null, objective_id: "o1", ...fields }) as unknown as IssueEvent;
 
@@ -141,7 +141,7 @@ describe("describeObjectiveEvent — Smart Fill and Smart Assign (MIN-919)", () 
     ).toBe("a rempli la couleur, la date cible");
   });
 
-  it("says Smart Assign chose the lead, and whether the work decided", () => {
+  it("says Smart Fill chose the lead, and whether the work decided", () => {
     const lead = (ai: boolean) =>
       objectiveEvent({
         field: "lead_user_id",

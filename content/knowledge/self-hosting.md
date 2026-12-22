@@ -116,7 +116,7 @@ data; `--instance <name> --destroy` deletes the instance and its data after the
 name is typed to confirm.
 
 A local instance runs its scheduled jobs (routines, Numo's background work,
-page rewriting, Smart Fill, Smart Assign, search indexing, file cleanup) only
+page rewriting, Smart Fill, automatic assignment, search indexing, file cleanup) only
 while it runs: the launcher starts the scheduler with the app and stops it with
 the app. When the computer sleeps or the app is closed, nothing runs; on the
 next start each job that missed its time runs once, and a routine run that

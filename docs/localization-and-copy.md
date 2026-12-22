@@ -31,7 +31,9 @@ glossary below.
   problem or an error: write "problem" or "error", or translators will render it
   as the product term.
 - Product names stay as written and are never translated: minddy (lowercase),
-  Numo, Smart Assign, Smart Fill, minddy Cloud, MCP.
+  Numo, Smart Fill, minddy Cloud, MCP. Smart Fill includes the automatic choice of
+  assignees and leads; "Smart Assign" was its name until MIN-1251 and is not used
+  in copy anymore (the code and the database keep `smart_assign`).
 - The plans are Free and Cloud, untranslated. "minddy Cloud" names the hosted
   service, as opposed to a self-hosted instance; "Cloud" alone names its paid
   plan. Never call the plan "minddy Cloud".

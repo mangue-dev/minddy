@@ -40,7 +40,7 @@
         "query": {
           "type": "string",
           "minLength": 1,
-          "description": "The words to look for, as you would type them in a search box. Quotes force a phrase (\"smart assign\"), a leading - excludes a word. Prefer the distinctive nouns of the subject over a whole question: every word must appear in the page for it to match."
+          "description": "The words to look for, as you would type them in a search box. Quotes force a phrase (\"smart fill\"), a leading - excludes a word. Prefer the distinctive nouns of the subject over a whole question: every word must appear in the page for it to match."
         },
         "limit": {
           "description": "How many pages to return, 1–50 (default 20).",

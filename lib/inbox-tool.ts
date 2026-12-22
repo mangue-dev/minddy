@@ -15,7 +15,7 @@ export interface InboxToolOptions {
 function actorLabel(notification: MyNotification): string {
   if (notification.from_numo) return "Numo";
   if (notification.via_automation) return "Automation";
-  if (notification.via_smart_assign) return "Smart Assign";
+  if (notification.via_smart_assign) return "Smart Fill";
   if (notification.via_mcp) {
     return (
       notification.api_key_name ?? notification.api_key_agent ?? "MCP agent"

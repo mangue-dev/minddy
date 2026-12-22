@@ -460,7 +460,7 @@ Until the answer is "granted", a request from the app starts no AI work
 
 - the routes that start AI work on request (Numo's messages and turns,
   transcription, the dictations, the home brief, the manual's answers, a
-  routine run, Smart Assign's backfill) answer 403 with the
+  routine run, automatic assignment's backfill) answer 403 with the
   `x-minddy-ai-consent: required` header, and the app shows the sheet again;
 - underneath, `fetchAiProvider`, the web search and `beginNumoTurn` refuse, so
   the work a request starts on the side (Smart Fill on a new issue, semantic
@@ -474,7 +474,7 @@ refused.
 Cron jobs have no app to ask, so they follow the account's last answer: an
 account that declined gets no AI run on its behalf; one that allowed, or was
 never asked, does. The crons that run AI wrap that work in
-`runAsBackgroundAiWork()` (Smart Assign, Smart Fill's re-evaluation, the issue
+`runAsBackgroundAiWork()` (automatic assignment, Smart Fill's re-evaluation, the issue
 index, the feedback review, the routines clock, Numo's wakes and reminders),
 and the places that pick the paying account check it: `resolveAiRuntime`,
 `forcedToolCall`, the decision model, `requestEmbeddings` and

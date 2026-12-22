@@ -11,7 +11,7 @@ import {
 /**
  * {@link smartAssignFillsEmptyAssignee} for an issue of a project the viewer
  * belongs to, read from the project list: whether its empty assignee reads
- * "Smart Assign" rather than "Unassigned" (MIN-811). `false` outside the
+ * "Smart Fill" rather than "Unassigned" (MIN-811). `false` outside the
  * project list provider.
  */
 export function useSmartAssignFillsEmpty(
@@ -24,7 +24,7 @@ export function useSmartAssignFillsEmpty(
 
 /**
  * The objective twin (MIN-919): whether an objective's empty lead reads
- * "Smart Assign" rather than "No lead", because the project's Smart Assign
+ * "Smart Fill" rather than "No lead", because Smart Fill
  * chooses one for it.
  */
 export function useObjectiveSmartAssignFillsEmpty(

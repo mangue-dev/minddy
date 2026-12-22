@@ -245,8 +245,8 @@ export function describeEvent(
           to: effortLabel(e.to_value, t),
         });
       case "assignee_id":
-        // Smart Assign writes a dedicated sentence — the actor line already
-        // reads "Smart Assign", so "reassigned: — → X" would be redundant.
+        // An assignment by Smart Fill has its own sentence — the actor line already
+        // reads "Smart Fill", so "reassigned: — → X" would be redundant.
         // Two sentences, because the two gestures are not the same: or the
         // model has read the attribution rules, or no one has read them and the
         // ticket reverted to the default owner.
@@ -328,7 +328,7 @@ export function describeObjectiveEvent(
           to: e.to_value ? objStatus(e.to_value) : emptyDash,
         });
       case "lead_user_id":
-        // Smart Assign's lead (MIN-919): the actor line already names it.
+        // The lead Smart Fill picked (MIN-919): the actor line already names it.
         if (e.via_smart_assign)
           return e.smart_assign_ai
             ? t("objectiveSmartLeadByWork", { to: memberName(ctx, tr, e.to_value) })

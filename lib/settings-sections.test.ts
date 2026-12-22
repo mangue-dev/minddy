@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  PROJECT_SETTINGS_TAB_ALIASES,
   canOpenProjectSettingsTab,
   isSettingsTabShown,
   projectSectionAudience,
@@ -11,8 +12,7 @@ const PROJECT_TABS: ProjectSettingsTab[] = [
   "categories",
   "members",
   "recurrences",
-  "smart-assign",
-  "ai-instructions",
+  "smart-fill",
   "feedback",
   "git",
   "import",
@@ -46,9 +46,16 @@ describe("project settings access (MIN-962)", () => {
   });
 });
 
+describe("the project Smart Fill tab (MIN-1251)", () => {
+  it("opens for links to the two tabs it replaced", () => {
+    expect(PROJECT_SETTINGS_TAB_ALIASES["smart-assign"]).toBe("smart-fill");
+    expect(PROJECT_SETTINGS_TAB_ALIASES["ai-instructions"]).toBe("smart-fill");
+  });
+});
+
 describe("AI settings tabs without AI (MIN-851)", () => {
   it("hides the tabs of AI features from an account without AI", () => {
-    for (const tab of ["smart-fill", "numo", "smart-assign", "ai-instructions"] as const) {
+    for (const tab of ["smart-fill", "numo"] as const) {
       expect(isSettingsTabShown(tab, false)).toBe(false);
       expect(isSettingsTabShown(tab, true)).toBe(true);
     }

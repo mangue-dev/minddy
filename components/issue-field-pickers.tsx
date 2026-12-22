@@ -26,7 +26,7 @@ import { IssueCardAssigneeAvatar, IssueCardCategories, IssueCardEffort } from "@
 import { KEY_FOR_FIELD, type ShortcutField } from "@/components/issue-field-shortcuts";
 import { MentionHover } from "@/components/mention-hover";
 import { OBJECTIVE_PILL_TRIGGER, ObjectivePill } from "@/components/objective-label";
-import { SMART_ASSIGN_ICON } from "@/components/feature-icons";
+import { SMART_FILL_ICON } from "@/components/feature-icons";
 import { UserAvatar } from "@/components/user-avatar";
 import {
   categoryFieldOptions,
@@ -231,8 +231,8 @@ export const EffortPicker = memo(function EffortPicker({
   );
 });
 
-const SMART_ASSIGN_GLYPH = (
-  <HugeiconsIcon icon={SMART_ASSIGN_ICON} strokeWidth={1.75} className="size-[18px] shrink-0 text-muted-foreground" />
+const SMART_FILL_GLYPH = (
+  <HugeiconsIcon icon={SMART_FILL_ICON} strokeWidth={1.75} className="size-[18px] shrink-0 text-muted-foreground" />
 );
 
 export const AssigneePicker = memo(function AssigneePicker({
@@ -251,8 +251,8 @@ export const AssigneePicker = memo(function AssigneePicker({
   value: string | null;
   members: Member[];
   onChange: (v: string | null) => void;
-  /** The project's Smart Assign fills an empty assignee (MIN-811): the empty
-      state and the "clear" option read "Smart Assign". */
+  /** The project lets Smart Fill pick the assignee (MIN-811): the empty
+      state and the "clear" option read "Smart Fill". */
   smartAssign?: boolean;
   /** Overrides the "clear" option's label (e.g. "No lead" for objectives). */
   noneLabel?: string;
@@ -275,7 +275,7 @@ export const AssigneePicker = memo(function AssigneePicker({
       </>
     ) : smartAssign ? (
       <>
-        {SMART_ASSIGN_GLYPH}
+        {SMART_FILL_GLYPH}
         <span className="truncate text-muted-foreground">{emptyLabel}</span>
       </>
     ) : (
@@ -287,7 +287,7 @@ export const AssigneePicker = memo(function AssigneePicker({
         {current ? (
           <UserAvatar seed={current.avatar_seed} className="size-5" />
         ) : smartAssign ? (
-          SMART_ASSIGN_GLYPH
+          SMART_FILL_GLYPH
         ) : (
           <HugeiconsIcon icon={UserCircleIcon} strokeWidth={1.75} className="size-[18px] shrink-0 text-muted-foreground" />
         )}
@@ -301,7 +301,7 @@ export const AssigneePicker = memo(function AssigneePicker({
       value={value}
       onChange={onChange}
       options={options}
-      noneOption={{ label: emptyLabel, icon: smartAssign ? SMART_ASSIGN_GLYPH : undefined }}
+      noneOption={{ label: emptyLabel, icon: smartAssign ? SMART_FILL_GLYPH : undefined }}
       tooltip={tField("assignee")}
       open={open}
       onOpenChange={onOpenChange}

@@ -53,7 +53,7 @@ describe("field picker variants", () => {
     expect(host.querySelector("button")?.getAttribute("aria-label")).toBe("Effort: Not set");
   });
 
-  it.each(VARIANTS)("names the Smart Assign empty state on the %s", (variant) => {
+  it.each(VARIANTS)("names the Smart Fill empty state on the %s", (variant) => {
     render(<AssigneePicker variant={variant} value={null} members={[] as Member[]} onChange={() => {}} smartAssign />);
     expect(host.querySelector("button")?.getAttribute("aria-label")).toBe(`Assignee: ${en.Field.smartAssign}`);
   });

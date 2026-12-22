@@ -130,11 +130,11 @@ describe("buildPushPayload", () => {
     expect(buildPushPayload(anon, issueRow("mention"), "fr")!.title).toBe(fr.Inbox.someone);
   });
 
-  it("names Smart Assign, the MCP agent and Numo rather than the account", () => {
+  it("names Smart Fill, the MCP agent and Numo rather than the account", () => {
     const ctx = ctxWithIssue("");
     ctx.apiKeyActors.set("k1", { name: "Claude Code (mcp)", agent: "claude" });
     expect(buildPushPayload(ctx, issueRow("assigned", { actor_id: null, via_smart_assign: true }), "fr")!.title)
-      .toBe("Smart Assign");
+      .toBe("Smart Fill");
     expect(buildPushPayload(ctx, issueRow("comment", { actor_id: null, via_mcp: true, api_key_id: "k1" }), "fr")!.title)
       .toContain("Claude");
     // MIN-278: a mention Numo wrote in a page is Numo's, not the account's.
@@ -177,7 +177,7 @@ describe("buildPushPayload", () => {
   it("pushes a backfill as one line with its count and project", () => {
     const ctx = fullCtx();
     expect(buildPushPayload(ctx, rowOf("smart_assign_batch"), "en")).toMatchObject({
-      title: "Smart Assign",
+      title: "Smart Fill",
       body: "Assigned you 3 issues in Aurora",
       url: `/projects/${PROJECT.slice(0, 8)}`,
     });

@@ -77,13 +77,13 @@ export const SETTINGS_ERROR_MESSAGES = {
   webhookInvalidConfig: "The webhook events or scope are invalid.",
   projectAutomationsRetired: "Project automations were replaced by routines. Configure a routine instead.",
   smartAssignNotAllowed:
-    "Smart Assign is not included in the owner's plan, so it cannot be turned on. Relay this meaning in the user's language.",
+    "Automatic assignment (Smart Fill) is not included in the owner's plan, so it cannot be turned on. Relay this meaning in the user's language.",
   webhookIssuesOnly:
     "That is a 'feedback' key: it creates no issue, so it has no webhook. Only an 'issues' key can have one.",
   invalidRequest: "The request is not valid for this project. Check the arguments and the current state before trying again.",
   objectiveNotFound: "Objective not found in this project.",
   invalidSmartAssignFromStatus:
-    "Unknown start status for Smart Assign: pass backlog or todo.",
+    "Unknown start status for automatic assignment: pass backlog or todo.",
   invalidSmartTriageMode: "Unknown Smart triage mode: the only mode is 'rules'.",
   localInstanceCannotInvite:
     "This minddy instance runs on this computer only: nobody else can open it, so nobody can be invited. Relay this meaning in the user's language.",

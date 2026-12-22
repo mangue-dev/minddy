@@ -207,10 +207,10 @@ export function CreateProjectWizard({
   const [csvLost, setCsvLost] = useState(false);
   const csvInputRef = useRef<HTMLInputElement>(null);
 
-  // “Finishing” stage. Smart Assign is proposed ENABLED: this is the setting
+  // “Finishing” stage. Automatic assignment is proposed ENABLED: this is the setting
   // that we want by default on a new project, and unchecking it remains one click away.
   const [smartAssignChoice, setSmartAssignEnabled] = useState(true);
-  // Without AI (MIN-851) the switch is not offered and Smart Assign stays off.
+  // Without AI (MIN-851) the switch is not offered and assignment stays manual.
   const aiAvailable = useAiRoleAvailable("llm");
   const smartAssignEnabled = aiAvailable && smartAssignChoice;
 

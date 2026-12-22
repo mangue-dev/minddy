@@ -91,7 +91,7 @@ export function BulkIssueActions({
   cycle?: BulkCycleActions;
   objectives?: Objective[];
   onLink?: () => void;
-  /** The selected tickets, for the pull request links and Smart Assign.
+  /** The selected tickets, for the pull request links and Smart Fill.
       Absent: no pull request link offered. */
   issues?: ReadonlyArray<{
     id: string;
@@ -131,7 +131,7 @@ export function BulkIssueActions({
     });
   }, [members]);
 
-  // The palette's clear option names Smart Assign only when it fills every
+  // The palette's clear option names Smart Fill only when it fills every
   // selected ticket's empty assignee — the card's rule, applied to each.
   const projects = useContext(ProjectsContext)?.projects;
   const smartAssign =
