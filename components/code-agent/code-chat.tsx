@@ -55,7 +55,8 @@ import { useShellComposerSlot } from "@/components/assistant/shell-composer-slot
 import { useKeptCodeDraft } from "./code-composer-memory";
 import { CodeApprovalCard } from "./code-approval-card";
 import { CodeFileChanges } from "./code-file-changes";
-import { CODE_COLUMN, CodeComposerBar, CodeProjectChip, pendingUserMessage, useCodeAttachProps } from "./code-composer";
+import { CODE_COLUMN } from "./code-column";
+import { CodeComposerBar, CodeProjectChip, pendingUserMessage, useCodeAttachProps } from "./code-composer";
 import { CodeContextMeter } from "./code-context-meter";
 import { useComposerCommands } from "./use-composer-commands";
 import { CodeTodoList, showsCodeTodos } from "./code-todo-list";

@@ -3,7 +3,7 @@
 import type { ComponentProps } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { CODE_COLUMN } from "./code-composer";
+import { CODE_COLUMN } from "./code-column";
 import { CodeModelPicker } from "./code-model-picker";
 import { CodePlacePicker } from "./code-place-picker";
 

@@ -1,7 +1,7 @@
 import { AppContentHeader } from "@/components/app-content-header";
 import { RowsSkeleton } from "@/components/loading-skeletons";
 import { SecondarySidebar } from "@/components/secondary-sidebar";
-import { CODE_COLUMN } from "./code-composer";
+import { CODE_COLUMN } from "./code-column";
 import { cn } from "@/lib/utils";
 
 /** The conversation rows of the Agents page while they load. */
