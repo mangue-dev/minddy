@@ -736,7 +736,15 @@ export function AuthProvider({
   }, []);
 
   const enrollTotp = useCallback(async (friendlyName: string) => {
-    const { data, error } = await getSupabase().auth.mfa.enroll({
+    const { mfa } = getSupabase().auth;
+    // An enrollment left halfway (a reload, the onboarding's Back or Later)
+    // keeps its unverified factor for a few minutes, and GoTrue refuses a
+    // second one of the same name meanwhile (MIN-1223).
+    const { data: listed } = await mfa.listFactors();
+    for (const factor of listed?.all ?? []) {
+      if (factor.status === "unverified") await mfa.unenroll({ factorId: factor.id });
+    }
+    const { data, error } = await mfa.enroll({
       factorType: "totp",
       friendlyName,
     });
