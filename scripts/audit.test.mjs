@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
@@ -239,5 +240,26 @@ test("every exception is dated and explained", () => {
     assert.match(exception.expires, /^\d{4}-\d{2}-\d{2}$/);
     assert.ok(exception.package && exception.reason.length > 40, `${exception.id} needs a package and a reason`);
     assert.equal(activeException(exception.id, { now: new Date(`${exception.expires}T00:00:00Z`) }), exception);
+  }
+});
+
+test("the image scans accept only what a dated audit exception already covers", () => {
+  const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+  const entries = read(".trivyignore.yaml").split(/^  - id: /m).slice(1);
+  assert.ok(entries.length > 0);
+  for (const entry of entries) {
+    const exception = AUDIT_EXCEPTIONS.find(({ id }) => entry.includes(id));
+    assert.ok(exception, `no audit exception for ${entry}`);
+    // Without an exact package version, the entry would also hide an unpatched copy.
+    const purls = [...entry.matchAll(/"pkg:npm\/([^"]+)@(\d+\.\d+\.\d+)"/g)];
+    assert.ok(purls.length > 0, `${exception.id} needs an exact package version`);
+    for (const [, name, version] of purls) {
+      assert.equal(name, exception.package);
+      assert.ok(read("package.json").includes(`"${name}@${version}": "patches/${name}@${version}.patch"`));
+    }
+    assert.equal(/^    expired_at: (\S+)$/m.exec(entry)?.[1], exception.expires);
+  }
+  for (const workflow of ["release-preflight.yml", "release.yml"]) {
+    assert.match(read(`.github/workflows/${workflow}`), /^ {10}trivyignores: \.trivyignore\.yaml$/m);
   }
 });

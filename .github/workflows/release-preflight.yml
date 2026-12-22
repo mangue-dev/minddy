@@ -11,6 +11,7 @@ on:
     paths:
       - Dockerfile
       - .dockerignore
+      - .trivyignore.yaml
       # The release preparation bumps this manifest, so the pull request that
       # freezes a candidate always runs the preflight.
       - desktop/package.json
@@ -119,6 +120,7 @@ jobs:
           vuln-type: os,library
           severity: CRITICAL,HIGH
           scanners: vuln
+          trivyignores: .trivyignore.yaml
 
       - name: Build the operations image without publishing it
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0

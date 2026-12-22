@@ -320,6 +320,7 @@ jobs:
           vuln-type: os,library
           severity: CRITICAL,HIGH
           scanners: vuln
+          trivyignores: .trivyignore.yaml
 
       - name: Attest OCI image provenance
         if: github.event.repository.visibility == 'public'
