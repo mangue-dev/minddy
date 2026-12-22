@@ -181,7 +181,7 @@ export const AppRail = memo(function AppRail({
   inbox: AppNavItem;
   /** The Code review entry: its route, plan lock and open count. */
   codeReview: { disabled: boolean; tooltip?: string; badge?: SidebarBackBadge };
-  /** What waits at Home: the to-sort total, amber while Smart Assign is incomplete. */
+  /** What waits at Home: the to-sort total, amber while assignment rules are missing. */
   homeBadge?: SidebarBackBadge;
   onSearch: () => void;
   onSearchWarm?: () => void;

@@ -161,7 +161,7 @@ export function registerPageTools(server: McpServer): void {
           .min(1)
           .describe(
             "The words to look for, as you would type them in a search box. " +
-              'Quotes force a phrase ("smart assign"), a leading - excludes a ' +
+              'Quotes force a phrase ("smart fill"), a leading - excludes a ' +
               "word. Prefer the distinctive nouns of the subject over a whole " +
               "question: every word must appear in the page for it to match."
           ),

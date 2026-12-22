@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AutoTextarea } from "@/components/auto-textarea";
-import { SMART_ASSIGN_ICON, SMART_FILL_ICON } from "@/components/feature-icons";
+import { SMART_FILL_ICON } from "@/components/feature-icons";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { AI_INSTRUCTION_MAX_LENGTH } from "@/lib/ai-instructions";
@@ -19,7 +19,7 @@ import {
 
 /**
  * An instruction minddy proposes after people repeatedly corrected what
- * Smart Fill or Smart Assign set (MIN-988). The card says what was noticed,
+ * Smart Fill set (MIN-988). The card says what was noticed,
  * shows the instruction in a field the owner can edit, and writes nothing
  * until they add it. Dismissing sets it aside; the server keeps that use
  * case quiet for thirty days.
@@ -36,7 +36,6 @@ export function AiInstructionProposalCard({
   const queryClient = useQueryClient();
   const [text, setText] = useState(proposal.instruction);
   const [pending, setPending] = useState<"accept" | "dismiss" | null>(null);
-  const automation = proposal.use_case === "assign" ? "Smart Assign" : "Smart Fill";
   const fieldId = `ai-proposal-${proposal.id}`;
 
   const answer = async (action: "accept" | "dismiss") => {
@@ -47,7 +46,7 @@ export function AiInstructionProposalCard({
         action === "accept" ? { action, instruction: text.trim() } : { action },
       );
       toast.success(
-        action === "accept" ? t("aiProposalAccepted", { automation }) : t("aiProposalDismissed"),
+        action === "accept" ? t("aiProposalAccepted") : t("aiProposalDismissed"),
       );
     } catch (e) {
       toast.error((e as Error).message);
@@ -67,11 +66,11 @@ export function AiInstructionProposalCard({
       <div className="flex flex-col gap-0.5">
         <p className="flex items-center gap-1.5 font-medium">
           <HugeiconsIcon
-            icon={proposal.use_case === "assign" ? SMART_ASSIGN_ICON : SMART_FILL_ICON}
+            icon={SMART_FILL_ICON}
             className="size-4 shrink-0 text-muted-foreground"
             aria-hidden
           />
-          {t("aiProposalTitle", { automation })}
+          {t("aiProposalTitle")}
         </p>
         <p className="leading-relaxed">{proposal.observation}</p>
       </div>

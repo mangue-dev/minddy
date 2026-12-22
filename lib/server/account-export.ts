@@ -213,7 +213,7 @@ export async function buildAccountExport(userId: string): Promise<AccountExport>
     const plain = await decodeProject(row, userId);
     return {
       ...Object.fromEntries(projectFields.map((field) => [field, plain[field]])),
-      // What the owner told Smart Fill and Smart Assign (MIN-988), kept in
+      // What the owner told Smart Fill (MIN-988), kept in
       // its own sealed row.
       ai_instructions: await readAiInstructions(service, row.id as string, userId),
     };

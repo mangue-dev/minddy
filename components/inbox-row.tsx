@@ -23,7 +23,7 @@ import {
   AutomationAvatar,
   McpAvatar,
   NumoAvatar,
-  SmartAssignAvatar,
+  SmartFillAvatar,
 } from "@/components/actor-avatars";
 import { UserAvatar } from "@/components/user-avatar";
 import { TypedMentionChip } from "@/components/typed-mention-chip";
@@ -89,8 +89,8 @@ function ActorAvatar({
   switch (actor.kind) {
     case "numo":
       return <NumoAvatar className={NEUTRAL_DISC} iconClassName="size-5" />;
-    case "smart_assign":
-      return <SmartAssignAvatar className={NEUTRAL_DISC} iconClassName="size-[18px]" />;
+    case "smart_fill":
+      return <SmartFillAvatar className={NEUTRAL_DISC} iconClassName="size-[18px]" />;
     case "automation":
       return <AutomationAvatar className={NEUTRAL_DISC} iconClassName="size-[18px]" />;
     case "mcp":

@@ -252,14 +252,14 @@ const FIELD_WORDS: Record<AiCorrectionField, { automation: string; what: string 
   effort: { automation: "Smart Fill", what: "the effort" },
   categories: { automation: "Smart Fill", what: "the categories" },
   objective_id: { automation: "Smart Fill", what: "the objective" },
-  assignee_id: { automation: "Smart Assign", what: "the assignee" },
+  assignee_id: { automation: "Smart Fill", what: "the assignee" },
 };
 
 const USE_CASE_WORDS: Record<AiInstructionUseCase, string> = {
   title: "how Smart Fill titles issues",
   properties: "how Smart Fill sets priority, effort and categories",
   objectives: "how Smart Fill attaches issues to objectives",
-  assign: "how Smart Assign chooses an assignee",
+  assign: "how Smart Fill chooses an assignee",
 };
 
 export function buildProposalPrompt(input: {

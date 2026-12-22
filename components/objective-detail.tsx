@@ -467,7 +467,7 @@ export function ObjectiveDetail({
   );
 
   const setStatus = useStableCallback((status: ObjectiveUpdateInput["status"]) => void patch({ status }));
-  // With Smart Assign on, an empty lead is chosen for you (MIN-919).
+  // Smart Fill picks an empty lead (MIN-919).
   const leadSmartAssign = useObjectiveSmartAssignFillsEmpty(projectId, objective.status);
   const setLead = useStableCallback((lead_user_id: ObjectiveUpdateInput["lead_user_id"]) => void patch({ lead_user_id }));
   const setTargetDate = useStableCallback((target_date: ObjectiveUpdateInput["target_date"]) => void patch({ target_date }));

@@ -39,7 +39,7 @@ de tout détruire et de tout recréer pour une correction.
   aucune migration rejouée, aucun script de reseed global.
 - Aucun SQL arbitraire, aucun accès psql, aucune RPC hors liste blanche.
 - Aucun appel à l'API HTTP de l'app pour créer de la donnée. Passer par
-  `/api/...` déclencherait le Smart Assign (un appel IA facturé), les
+  `/api/...` déclencherait l'attribution automatique de Smart Fill (un appel IA facturé), les
   notifications, les events PostHog et les emails Resend. On écrit en base.
 - Aucune écriture qui rattacherait quoi que ce soit à un utilisateur réel ou à
   un projet réel.

@@ -679,6 +679,9 @@ export function ObjectiveDialog({
     },
   ];
 
+  // The project lets Smart Fill pick an empty lead (MIN-919).
+  const leadSmartAssign = objectiveSmartAssignEligible(activeProject?.smart_assign_enabled, form.status);
+
   // The property buttons, as on a desktop: in the form there, on a phone a
   // carousel above the create button, Smart Fill first (as for an issue).
   const smartFillButton = (
@@ -696,7 +699,10 @@ export function ObjectiveDialog({
                       on: resolveSmartFillObjectiveName(user?.user_metadata)
                         ? t("smartFillOnNameHint")
                         : t("smartFillOnHint"),
-                      off: t("smartFillOffHint"),
+                      // The lead belongs to the project, not to this button (MIN-1251).
+                      off: leadSmartAssign && !form.lead_user_id
+                        ? `${t("smartFillOffHint")} ${t("smartFillLeadHint")}`
+                        : t("smartFillOffHint"),
                     }}
                     // Sets one property by hand without turning Smart Fill
                     // off: the value wins and its field returns (MIN-809).
@@ -718,8 +724,7 @@ export function ObjectiveDialog({
                     onChange={(lead_user_id) => setForm((f) => ({ ...f, lead_user_id }))}
                     members={scopedMembers}
                     noneLabel={t("noLead")}
-                    // With Smart Assign on, an empty lead is chosen (MIN-919).
-                    smartAssign={objectiveSmartAssignEligible(activeProject?.smart_assign_enabled, form.status)}
+                    smartAssign={leadSmartAssign}
                     {...pickerControl("lead")}
                   />
                 {/* Relations sit between the lead and the target date: the

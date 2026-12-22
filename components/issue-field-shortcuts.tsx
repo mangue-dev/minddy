@@ -20,7 +20,7 @@
 
 import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { SMART_ASSIGN_ICON } from "@/components/feature-icons";
+import { SMART_FILL_ICON } from "@/components/feature-icons";
 import { smartAssignFillsEmptyAssignee } from "@/lib/smart-assign-config";
 import { ProjectsContext } from "@/lib/projects-context-store";
 import { useTranslations } from "next-intl";
@@ -358,7 +358,7 @@ export function IssueShortcutMenu({
   onSetCategories: (ids: string[], issueId: string) => void;
 }) {
   const writeTargets = targets ?? [issue];
-  // Clearing the assignee lets Smart Assign choose when it fills every
+  // Clearing the assignee lets Smart Fill choose when it fills every
   // target's empty assignee (MIN-811): the row then names it.
   const project = React.useContext(ProjectsContext)?.projects.find((item) => item.id === issue.project_id);
   const smartAssign = writeTargets.every(
@@ -501,7 +501,7 @@ export function IssueShortcutMenu({
             {...all((target) => target.assignee_id, null)}
           >
             {smartAssign && (
-              <HugeiconsIcon icon={SMART_ASSIGN_ICON} className="size-4 text-muted-foreground" />
+              <HugeiconsIcon icon={SMART_FILL_ICON} className="size-4 text-muted-foreground" />
             )}
             <span className="truncate text-muted-foreground">
               {tField(smartAssign ? "smartAssign" : "unassigned")}

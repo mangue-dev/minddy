@@ -25,10 +25,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 60,
-  "sourceRevision": 60,
+  "revision": 61,
+  "sourceRevision": 61,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-19",
+  "updatedAt": "2026-12-22",
   "compatibility": {
     "version": "0.50.0 (MIN-1096 release review)",
     "editions": [
@@ -150,10 +150,10 @@
     ]
   },
   "review": {
-    "revision": 60,
-    "fact": "agent:claude-code (UI refinements branch: #copy-issue-prompt now names **Launch the agent on** one of your computers online rather than the desktop app only (any computer online since MIN-1212, components/agent/use-issue-build.tsx), says the prompt is sent at once (lib/code-agent/code-draft.ts autoSend) and adds Shift+P and Shift+A on a hovered card, checked against components/issue-card.tsx, components/agent/build-actions.tsx and messages/en.json; rest of the article unchanged; no figure recaptured, none shows the Agent menu); agent:claude-code (MIN-1206 Agent button: the Build button renamed Agent and turned into a menu with no direct action, the issue panel actions menu without its destinations, and the destinations of the pull request right-click menu, written from components/agent/build-button.tsx, components/issue-side-panel.tsx and components/pull-requests/pr-context-actions.tsx); agent:claude-code (MIN-1206: the Build button and its destinations in #copy-issue-prompt and the selection menu sentence, checked against components/agent/build-actions.tsx, components/agent/use-issue-build.tsx, components/use-issue-menu-actions.tsx and messages/en.json; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1099: Previous file and Next file in the file reader, and the Left and Right arrow keys, moving through the previewable resources in their order without wrap-around, checked against components/image-viewer.tsx, components/file-viewer.tsx, components/resources.tsx, lib/preview-collection.ts and messages/en.json; no screenshot recaptured, the existing figure shows a single file; agent review, not human acceptance); agent:claude-code (MIN-1088: recurrence every N days, weeks, months or years through Custom, the settings list replacing a custom step with a preset, the next due date one step later with the series' own day kept, and the new typed date or rhythm field, checked against lib/recurrence.ts, lib/recurrence-query.ts, lib/server/recurrence.ts, lib/server/update-issue.ts, components/date-time-picker.tsx, components/typed-date-field.tsx, components/settings/project-recurrences-section.tsx and messages/en.json; every quoted example run through the parser; figure recurring-issues-steps (issue-date-recurrence.png) recaptured with the typed field on a local candidate against the preview database, its alt text updated); agent:claude-code (MIN-1030: images pasted or dropped into issue, objective and page comments land in the text and open in the viewer, a feedback thread keeps them as attachments; checked against components/editor/comment-editor.tsx, components/issue-timeline.tsx and components/markdown.tsx; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (selection shortcuts without hover: the sentence on picker keys reaching the first selected card on screen, checked against components/issue-field-shortcuts.tsx and components/issue-field-shortcuts-selection.test.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (en UI refinements sentences self-written with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en Agent button sentences self-written in English; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1206 sentences written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1099 reader navigation sentence written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1088 recurrence step and typed date passages, self-written in English with catalog UI labels and examples checked against the parser; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1030 sentences written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (en sentence written from the code; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-19"
+    "revision": 61,
+    "fact": "agent:claude-code (MIN-1251: Smart Assign is no longer a feature of its own; the passages that named it say Smart Fill or automatic assignment, checked against components/issue-compact-fields.tsx, components/settings/smart-assign-section.tsx and lib/smart-assign-config.ts and messages/en.json); agent:claude-code (UI refinements branch: #copy-issue-prompt now names **Launch the agent on** one of your computers online rather than the desktop app only (any computer online since MIN-1212, components/agent/use-issue-build.tsx), says the prompt is sent at once (lib/code-agent/code-draft.ts autoSend) and adds Shift+P and Shift+A on a hovered card, checked against components/issue-card.tsx, components/agent/build-actions.tsx and messages/en.json; rest of the article unchanged; no figure recaptured, none shows the Agent menu); agent:claude-code (MIN-1206 Agent button: the Build button renamed Agent and turned into a menu with no direct action, the issue panel actions menu without its destinations, and the destinations of the pull request right-click menu, written from components/agent/build-button.tsx, components/issue-side-panel.tsx and components/pull-requests/pr-context-actions.tsx); agent:claude-code (MIN-1206: the Build button and its destinations in #copy-issue-prompt and the selection menu sentence, checked against components/agent/build-actions.tsx, components/agent/use-issue-build.tsx, components/use-issue-menu-actions.tsx and messages/en.json; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1099: Previous file and Next file in the file reader, and the Left and Right arrow keys, moving through the previewable resources in their order without wrap-around, checked against components/image-viewer.tsx, components/file-viewer.tsx, components/resources.tsx, lib/preview-collection.ts and messages/en.json; no screenshot recaptured, the existing figure shows a single file; agent review, not human acceptance); agent:claude-code (MIN-1088: recurrence every N days, weeks, months or years through Custom, the settings list replacing a custom step with a preset, the next due date one step later with the series' own day kept, and the new typed date or rhythm field, checked against lib/recurrence.ts, lib/recurrence-query.ts, lib/server/recurrence.ts, lib/server/update-issue.ts, components/date-time-picker.tsx, components/typed-date-field.tsx, components/settings/project-recurrences-section.tsx and messages/en.json; every quoted example run through the parser; figure recurring-issues-steps (issue-date-recurrence.png) recaptured with the typed field on a local candidate against the preview database, its alt text updated); agent:claude-code (MIN-1030: images pasted or dropped into issue, objective and page comments land in the text and open in the viewer, a feedback thread keeps them as attachments; checked against components/editor/comment-editor.tsx, components/issue-timeline.tsx and components/markdown.tsx; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (selection shortcuts without hover: the sentence on picker keys reaching the first selected card on screen, checked against components/issue-field-shortcuts.tsx and components/issue-field-shortcuts-selection.test.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (en MIN-1251 passages written in English with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en UI refinements sentences self-written with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en Agent button sentences self-written in English; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1206 sentences written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1099 reader navigation sentence written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1088 recurrence step and typed date passages, self-written in English with catalog UI labels and examples checked against the parser; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1030 sentences written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (en sentence written from the code; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-22"
   },
   "related": [
     "feedback",
@@ -198,7 +198,7 @@
       "src": "/documentation/en/new-issue.webp",
       "alt": "Unsent issue draft in the Aurora project with a localized title and description, manually available properties and the Create AUR-21 button.",
       "caption": "Describe the expected result, then choose the useful properties before creating the issue.",
-      "revision": 60,
+      "revision": 61,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -214,7 +214,7 @@
       "src": "/documentation/en/triage-incoming.webp",
       "alt": "Incoming demonstration issue AUR-19 with its report, properties and duplicate, Decline and Accept controls.",
       "caption": "Read the incoming report before accepting it, declining it or linking a duplicate.",
-      "revision": 60,
+      "revision": 61,
       "reviewed": true,
       "capturedAt": "2026-12-07",
       "viewport": [
@@ -231,7 +231,7 @@
       "src": "/documentation/en/issue-statuses.webp",
       "alt": "Eight issue statuses in the picker, with backlog currently selected.",
       "caption": "The check marks the current status. Choose the status that reflects the work’s actual state.",
-      "revision": 60,
+      "revision": 61,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -248,7 +248,7 @@
       "src": "/documentation/en/work-resources.webp",
       "alt": "Add-link dialog with an example contact URL.",
       "caption": "Review the destination before adding a resource. This example link has not been submitted.",
-      "revision": 60,
+      "revision": 61,
       "reviewed": true,
       "capturedAt": "2026-12-15",
       "viewport": [
@@ -265,7 +265,7 @@
       "src": "/documentation/en/work-dependencies.webp",
       "alt": "The command palette lists the issues that can block this one, with the relation's question in its search field.",
       "caption": "Choose the relation direction before selecting its endpoint. The picker is shown without submitting a relation.",
-      "revision": 60,
+      "revision": 61,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -282,7 +282,7 @@
       "src": "/documentation/en/work-sub-issues.webp",
       "alt": "Sub-issues section of a demonstration parent issue, with the Create a sub-issue button and its options chevron.",
       "caption": "Create a sub-issue opens the creation dialog with this issue as parent; a child keeps its own status and discussion.",
-      "revision": 60,
+      "revision": 61,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -299,7 +299,7 @@
       "src": "/documentation/en/work-implementation-plan.webp",
       "alt": "Demonstration plan showing two of six work tasks complete.",
       "caption": "The saved demonstration plan separates completed, active and pending steps. Its progress does not prove the fictional code task was executed.",
-      "revision": 60,
+      "revision": 61,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -316,7 +316,7 @@
       "src": "/documentation/en/issue-date-recurrence.webp",
       "alt": "Due-date picker in recurring mode, with the field to type a date above a weekly Sunday preview and optional time.",
       "caption": "Recurring mode previews the weekly cadence. Confirm the first due date before creating the issue.",
-      "revision": 60,
+      "revision": 61,
       "reviewed": true,
       "capturedAt": "2026-12-08",
       "viewport": [
@@ -333,7 +333,7 @@
       "src": "/documentation/en/import-issues-preview-workflow.webp",
       "alt": "CSV preview with two localized demonstration rows and detected column mappings.",
       "caption": "CSV preview with two localized demonstration rows and detected column mappings. No import was submitted; optional AI planning was blocked for the capture.",
-      "revision": 60,
+      "revision": 61,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -350,7 +350,7 @@
       "src": "/documentation/en/file-preview.webp",
       "alt": "Full-window CSV reader with sample project tasks, a large Close button and a File actions menu offering Download, Rename and Remove.",
       "caption": "The shared file reader keeps Close below the preview. The File actions menu offers Download and, when permitted, Rename and Remove.",
-      "revision": 60,
+      "revision": 61,
       "reviewed": true,
       "capturedAt": "2026-10-19",
       "viewport": [
@@ -383,15 +383,15 @@ An issue tracks a piece of work within a project, from its initial report to com
 
 You need to be the owner or a Member of the destination project; readers can open issues but not create or edit them. Open the project and its new-issue control. Enter a title that names the work, then add the context, expected result and constraints in the description. The title and description work as one text: on a computer, the Down arrow on the title's last line moves to the description's first line, the Up arrow comes back, and the cursor keeps about the same place across the line. Shift+Enter in the title moves to the description; Enter does too, unless you chose Enter as your send shortcut, in which case it creates the issue. Command/Ctrl+Enter creates it from either field. The same arrows and Enter link the title and description of an open issue, objective, page or feedback request. The form opens on the current project; choose another one in **Create in**, at the top left of the form (next to the **New issue** title on a phone), especially when creating from a personal or cross-project view. On a computer, Command/Ctrl+Shift+P opens that menu, even while you type the title or description; once you choose a project or close the menu, the cursor returns exactly where it was. The pill shows this shortcut, which exists only when more than one project can be chosen; a phone shows no shortcut hint. Changing it clears the categories, objective and relations picked for the previous project. The create button names the identifier the issue will receive, such as `MIN-42`, and follows issues created meanwhile; its menu creates the issue and copies that identifier.
 
-For manual creation, switch Smart Fill off if its button is shown and enabled. This reveals the priority, effort, category, objective and relations controls for you to set. To set only some of these properties, keep Smart Fill on and open the arrow next to its button: choose a property, then its value. **Relations** there lists the relation types; choosing one opens the command palette on its possible targets. The same menu also sets the **Status** and the **Assignee**, and **Due date** opens the calendar; these three stay in the form row whether Smart Fill is on or off. Outside the title and description, the property's key opens its picker directly: P for priority, E for effort, L for categories or O for objective. On a computer, while Smart Fill is on for the issue, Command/Ctrl+Shift+F opens that arrow menu, even while you type the title or description; once you choose a value or close the menu, the cursor returns exactly where you were typing, as with Command/Ctrl+Shift+P for **Create in**. The value you choose stays visible in the form. Smart Fill only infers the properties you left empty. The new card appears on the board at once with those properties empty; when Smart Fill is done, a colored band sweeps down the card and shows what it filled in. The switch applies to this issue; reopening the creation form restores its account preference. It is independent of Smart Assign and routines. While Smart Fill is on, it also [links the issue to related issues](#smart-fill-relations) once it is saved, so the relations picker is hidden; R still opens it. Relations you already chose stay visible as pills in the property row, between the assignee and the due date, and are created with the issue.
+For manual creation, switch Smart Fill off if its button is shown and enabled. This reveals the priority, effort, category, objective and relations controls for you to set. To set only some of these properties, keep Smart Fill on and open the arrow next to its button: choose a property, then its value. **Relations** there lists the relation types; choosing one opens the command palette on its possible targets. The same menu also sets the **Status** and the **Assignee**, and **Due date** opens the calendar; these three stay in the form row whether Smart Fill is on or off. Outside the title and description, the property's key opens its picker directly: P for priority, E for effort, L for categories or O for objective. On a computer, while Smart Fill is on for the issue, Command/Ctrl+Shift+F opens that arrow menu, even while you type the title or description; once you choose a value or close the menu, the cursor returns exactly where you were typing, as with Command/Ctrl+Shift+P for **Create in**. The value you choose stays visible in the form. Smart Fill only infers the properties you left empty. The new card appears on the board at once with those properties empty; when Smart Fill is done, a colored band sweeps down the card and shows what it filled in. The switch applies to this issue; reopening the creation form restores its account preference. It does not turn off the project's automatic assignment, which the button's tooltip mentions when both apply, and it does not affect routines. While Smart Fill is on, it also [links the issue to related issues](#smart-fill-relations) once it is saved, so the relations picker is hidden; R still opens it. Relations you already chose stay visible as pills in the property row, between the assignee and the due date, and are created with the issue.
 
 Set the useful properties before confirming: status, priority, effort, assignee, objective, categories, due date and recurrence. An assignee is the project owner or a Member, never a reader; an objective groups issues around a project outcome. You can leave optional properties unset instead of guessing. Priority is **Not set** or ranges from low through medium and high to urgent; effort is **Not set** or uses XS, S, M, L, XL and XXL. Effort is the size of the work, not its impact: a few hours of work stays an L at most, however much it matters, and its importance goes into the priority. Keep XXL for work that takes several days, such as an overhaul or a new subsystem.
 
-When the project's Smart Assign is on, the assignee picker shows **Smart Assign** instead of **Unassigned** wherever Smart Assign is going to choose: in the creation form, on an issue in triage, and on an issue that has an assignee, where choosing **Smart Assign** removes that assignee and lets Smart Assign choose again. Issue cards and the command palette follow the same rule, and a card waiting for Smart Assign shows its icon. An issue that was already open with no assignee when Smart Assign was turned on keeps **Unassigned**, because nothing assigns it on its own. **Canceled** and **Duplicate** issues keep **Unassigned** as well.
+When the project assigns issues automatically, the assignee picker shows **Smart Fill** instead of **Unassigned** wherever Smart Fill is going to choose: in the creation form, on an issue in triage, and on an issue that has an assignee, where choosing **Smart Fill** removes that assignee and lets Smart Fill choose again. Issue cards and the command palette follow the same rule, and a card waiting for Smart Fill shows its icon. An issue that was already open with no assignee when automatic assignment was turned on keeps **Unassigned**, because nothing assigns it on its own. **Canceled** and **Duplicate** issues keep **Unassigned** as well.
 
-By default, Smart Assign assigns an issue as soon as it leaves triage. In the project's **Smart Assign** settings, the owner can set **Assign from** to **Todo**: an issue in triage or in **Backlog** then keeps **Unassigned**, and Smart Assign assigns it when it moves to **Todo** or a later status. To choose between members whose assignment rules fit an issue, Smart Assign also considers the issues each of them already has in **Todo**, **In progress** and **In review**, weighted by effort, who leads the issue's objective, and who is assigned to its parent, to its related issues and to recently completed issues of the same categories. These only break ties: a member whose rule is the only one that fits gets the issue, however many they already have.
+By default, Smart Fill assigns an issue as soon as it leaves triage. Under **Assignment** in the project's **Smart Fill** settings, the owner can set **Assign from** to **Todo**: an issue in triage or in **Backlog** then keeps **Unassigned**, and Smart Fill assigns it when it moves to **Todo** or a later status. To choose between members whose assignment rules fit an issue, Smart Fill also considers the issues each of them already has in **Todo**, **In progress** and **In review**, weighted by effort, who leads the issue's objective, and who is assigned to its parent, to its related issues and to recently completed issues of the same categories. These only break ties: a member whose rule is the only one that fits gets the issue, however many they already have.
 
-Turning Smart Assign on does not assign the issues that were already waiting. When the project has **Backlog** or **Todo** issues that were never assigned, the owner sees **Assign open issues?** with their number. With **Assign from** set to **Todo**, only **Todo** issues are counted and assigned. **Assign issues** assigns them in the background; a large backlog takes several minutes. **Not now** changes nothing, and the **Open issues with no assignee** row of the project's **Smart Assign** settings offers the same action later. On a project with several members, the action stays unavailable until every member has an assignment rule, and the question is not asked. Issues that have an assignee, issues in another status and issues someone unassigned by hand are left as they are. Each person receives a single notification with the number of issues assigned to them; the owner who started it receives none. If the owner's AI budget runs out, the remaining issues stay unassigned.
+Turning automatic assignment on does not assign the issues that were already waiting. When the project has **Backlog** or **Todo** issues that were never assigned, the owner sees **Assign open issues?** with their number. With **Assign from** set to **Todo**, only **Todo** issues are counted and assigned. **Assign issues** assigns them in the background; a large backlog takes several minutes. **Not now** changes nothing, and the **Open issues with no assignee** row of the project's **Smart Fill** settings offers the same action later. On a project with several members, the action stays unavailable until every member has an assignment rule, and the question is not asked. Issues that have an assignee, issues in another status and issues someone unassigned by hand are left as they are. Each person receives a single notification with the number of issues assigned to them; the owner who started it receives none. If the owner's AI budget runs out, the remaining issues stay unassigned.
 
 Confirm creation and open the new issue. Check its identifier and project. Reopen its property pickers to change values as the task becomes clearer. The description explains the work; an implementation plan is maintained separately in the Plan tab.
 
@@ -432,7 +432,7 @@ Each change appears in the issue's activity with Smart Fill as its author, and a
 
 With **Write missing titles** on, you create an issue by describing it. It is on by default and depends on **Enable Smart Fill**. While Smart Fill is on for the issue, the creation form shows only the description, with the cursor in it. Describe the work and create the issue. To write the title yourself, open the arrow next to the Smart Fill button and choose **Set manually** → **Title**: the title field appears above the description, and a title you type is kept as written. If you leave the field empty and move elsewhere, it disappears again. Switching Smart Fill off for the issue also brings the title back. This applies to the creation form; Numo, the MCP server and CSV imports write their own titles.
 
-Smart Fill writes a short title that summarizes the description and tells the issue apart from similar ones, in the language of the description, or in the project's working language when its owner set one. The owner can also give Smart Fill instructions for titles, properties and objectives in the project's [**AI instructions**](/docs/projects#ai-instructions) tab. Until then, the card shows the first line of the description; the written title appears with the filled properties, and the issue's activity names Smart Fill. If no title can be written, because the provider fails or your **Automations** budget is exhausted, the issue takes the first line of its description instead. A description that contains only an image still needs a title.
+Smart Fill writes a short title that summarizes the description and tells the issue apart from similar ones, in the language of the description, or in the project's working language when its owner set one. The owner can also give Smart Fill instructions for titles, properties and objectives in the project's [**Smart Fill**](/docs/projects#ai-instructions) settings. Until then, the card shows the first line of the description; the written title appears with the filled properties, and the issue's activity names Smart Fill. If no title can be written, because the provider fails or your **Automations** budget is exhausted, the issue takes the first line of its description instead. A description that contains only an image still needs a title.
 
 A title written this way stays Smart Fill's until someone changes it. With **Re-evaluate edited issues** on, a later [reading](#smart-fill-reevaluation) can replace it when the description now describes other work, and keeps it while it still fits. That pass rewrites the title only when the person who made the latest edit has not turned off **Write missing titles**. As soon as you, Numo or a connected agent edits the title, Smart Fill leaves it alone for good.
 

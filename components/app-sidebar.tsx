@@ -1415,7 +1415,7 @@ export function SidebarBackRow({ label, onBack, ariaLabel, badge, trailing }: {
           {shown && (
             // The inbox's pill geometry, in a neutral tone: red stays the
             // inbox's own call for attention. It starts at the glyph's tip,
-            // which only fills the left half of its 18 px box. Amber marks the Smart Assign
+            // which only fills the left half of its 18 px box. Amber marks the assignment
             // alert, as the triangle does on Home's row.
             <span data-sidebar-back-badge aria-label={shown.label}
               className={cn("absolute left-3 -top-2.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[0.625rem] font-semibold leading-none tabular-nums ring-2 ring-sidebar",

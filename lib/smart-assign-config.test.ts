@@ -25,16 +25,16 @@ describe("smartAssignFillsEmptyAssignee", () => {
     expect(smartAssignFillsEmptyAssignee(undefined, empty("todo", AFTER))).toBe(false);
   });
 
-  it("keeps Unassigned for issues Smart Assign never assigns", () => {
+  it("keeps Unassigned for issues Smart Fill never assigns", () => {
     expect(smartAssignFillsEmptyAssignee(filling, empty("canceled", AFTER))).toBe(false);
     expect(smartAssignFillsEmptyAssignee(filling, empty("duplicate", AFTER))).toBe(false);
   });
 
-  it("names Smart Assign for an issue in triage, whatever its age", () => {
+  it("names Smart Fill for an issue in triage, whatever its age", () => {
     expect(smartAssignFillsEmptyAssignee(on, empty("triage", BEFORE))).toBe(true);
   });
 
-  it("names Smart Assign for an open issue created after it was turned on", () => {
+  it("names Smart Fill for an open issue created after it was turned on", () => {
     expect(smartAssignFillsEmptyAssignee(on, empty("todo", AFTER))).toBe(true);
     expect(smartAssignFillsEmptyAssignee(on, empty("in_progress", AFTER))).toBe(true);
   });
@@ -52,15 +52,15 @@ describe("smartAssignFillsEmptyAssignee", () => {
     ).toBe(false);
   });
 
-  it("names Smart Assign on the issues a running backfill will fill, and only those", () => {
+  it("names Smart Fill on the issues a running backfill will fill, and only those", () => {
     expect(smartAssignFillsEmptyAssignee(filling, empty("backlog", BEFORE))).toBe(true);
     expect(smartAssignFillsEmptyAssignee(filling, empty("todo", BEFORE))).toBe(true);
     expect(smartAssignFillsEmptyAssignee(filling, empty("in_progress", BEFORE))).toBe(false);
     expect(smartAssignFillsEmptyAssignee(filling, empty("done", BEFORE))).toBe(false);
   });
 
-  it("names Smart Assign as the empty option when emptying the field makes it choose", () => {
-    // An issue that has an assignee: clearing it triggers Smart Assign.
+  it("names Smart Fill as the empty option when emptying the field makes it choose", () => {
+    // An issue that has an assignee: clearing it makes Smart Fill choose again.
     expect(
       smartAssignFillsEmptyAssignee(on, { status: "done", assigneeId: "user-1", createdAt: BEFORE })
     ).toBe(true);
@@ -87,7 +87,7 @@ describe("smartAssignFillsEmptyAssignee — assign from todo (MIN-957)", () => {
     ).toBe(false);
   });
 
-  it("names Smart Assign from the start status on", () => {
+  it("names Smart Fill from the start status on", () => {
     expect(smartAssignFillsEmptyAssignee(fromTodo, empty("todo", null))).toBe(true);
     expect(smartAssignFillsEmptyAssignee(fromTodo, empty("todo", AFTER))).toBe(true);
     expect(smartAssignFillsEmptyAssignee(fromTodo, empty("in_progress", AFTER))).toBe(true);

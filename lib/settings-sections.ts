@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { useDesktopWindowMaterial } from "@/lib/desktop/use-window-material";
 import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
 import { useRuntimeConfig } from "@/lib/runtime-config-provider";
-import { SMART_ASSIGN_ICON, SMART_FILL_ICON } from "@/components/feature-icons";
+import { SMART_FILL_ICON } from "@/components/feature-icons";
 
 /**
  * The catalog of settings sections — the table that the ⌘K palette reads and
@@ -64,13 +64,21 @@ export type ProjectSettingsTab =
   | "categories"
   | "members"
   | "recurrences"
-  | "smart-assign"
-  | "ai-instructions"
+  | "smart-fill"
   | "feedback"
   | "git"
   | "import"
   | "integrations"
   | "shares";
+
+/**
+ * Former project `?tab=` values (MIN-1251): assignment and the AI
+ * instructions had a tab each before Smart Fill gathered them.
+ */
+export const PROJECT_SETTINGS_TAB_ALIASES: Readonly<Record<string, ProjectSettingsTab>> = {
+  "smart-assign": "smart-fill",
+  "ai-instructions": "smart-fill",
+};
 
 /**
  * The project settings tabs a member or reader can open (MIN-962). Settings
@@ -88,7 +96,7 @@ export const PROJECT_SETTINGS_MEMBER_TABS: readonly ProjectSettingsTab[] = [
  * always stays.
  */
 export const AI_ACCOUNT_SETTINGS_TABS: readonly AccountSettingsTab[] = ["smart-fill", "numo"];
-export const AI_PROJECT_SETTINGS_TABS: readonly ProjectSettingsTab[] = ["smart-assign", "ai-instructions"];
+export const AI_PROJECT_SETTINGS_TABS: readonly ProjectSettingsTab[] = ["smart-fill"];
 
 /** Sections of AI features on tabs that stay: feedback's review and translation. */
 const AI_SETTINGS_SECTIONS: readonly SettingsSectionId[] = [
@@ -313,8 +321,7 @@ export function useSettingsSections(): SettingsSection[] {
       categories: tSettings("categoriesTab"),
       members: tSettings("membersTab"),
       recurrences: tSettings("recurrencesTab"),
-      "smart-assign": tSettings("smartAssignTab"),
-      "ai-instructions": tSettings("aiInstructionsTab"),
+      "smart-fill": tSettings("smartFillTab"),
       feedback: tSettings("feedbackTab"),
       git: tSettings("gitTab"),
       import: tSettings("importTab"),
@@ -978,22 +985,23 @@ export function useSettingsSections(): SettingsSection[] {
       }),
       project({
         id: SETTINGS_SECTIONS.projectSmartAssign,
-        tab: "smart-assign",
-        icon: SMART_ASSIGN_ICON,
-        title: tSettings("smartAssignTab"),
+        tab: "smart-fill",
+        icon: SMART_FILL_ICON,
+        title: tSettings("smartAssignTitle"),
+        // "smart assign" was the feature's name until MIN-1251: people still type it.
         keywords: [
-          "smart assign", "assignation", "assignment", "assigné", "assigne",
+          "smart fill", "smart-fill", "smart assign", "assignation", "assignment", "assigné", "assigne",
           "assignee", "règles", "regles", "rules", "répartition",
           "repartition", "automatique", "automatic",
         ],
       }),
       project({
         id: SETTINGS_SECTIONS.projectAiInstructions,
-        tab: "ai-instructions",
+        tab: "smart-fill",
         icon: SMART_FILL_ICON,
         title: tSettings("aiInstructionsTab"),
         keywords: [
-          "smart fill", "smart assign", "instructions", "consignes",
+          "smart fill", "smart-fill", "instructions", "consignes",
           "langue", "language", "titres", "titles", "priorité", "priorite",
           "priority", "ia", "ai",
         ],

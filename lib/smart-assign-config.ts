@@ -1,5 +1,7 @@
 /**
- * What a *written* assignment rule is, for Smart Assign (MIN-31).
+ * What a *written* assignment rule is, for automatic assignment (MIN-31):
+ * the part of Smart Fill that picks an assignee, named `smart_assign` in the
+ * code and the database (MIN-1251).
  *
  * Three places ask the same question and must answer it the same: the
  * runner which chooses an assignee (lib/server/smart-assign.ts), the warning
@@ -26,7 +28,7 @@ export function hasAnyRule(
 }
 
 /**
- * "Assign from" (MIN-957): the status from which Smart Assign may assign an
+ * "Assign from" (MIN-957): the status from which Smart Fill may assign an
  * issue, set per project by its owner. `backlog` assigns every issue past
  * triage; `todo` waits until the issue is committed. `in_progress` is not
  * offered: an issue gets there because someone starts it, and that person
@@ -96,18 +98,18 @@ export interface SmartAssignIssueState {
 }
 
 /**
- * Whether an empty assignee means "Smart Assign will choose" rather than
+ * Whether an empty assignee means "Smart Fill will choose" rather than
  * "nobody" (MIN-811), so the assignee pickers name it instead of offering
- * "Unassigned". The label follows what Smart Assign really does (MIN-903):
+ * "Unassigned". The label follows what Smart Fill really does (MIN-903):
  *
  * - canceled and duplicate issues are never assigned by it;
  * - an issue below the project's start status is not assigned yet (MIN-957).
- *   Triage reads "Smart Assign" only when the start status is backlog, the
+ *   Triage reads "Smart Fill" only when the start status is backlog, the
  *   status the issue enters when it leaves triage;
  * - an issue that has an assignee, or does not exist yet: emptying the field
- *   makes Smart Assign choose, so the empty option names it;
+ *   makes Smart Fill choose, so the empty option names it;
  * - an open issue with no assignee is filled only if it was created after
- *   Smart Assign started covering its status, or while a backfill is filling
+ *   Smart Fill started covering its status, or while a backfill is filling
  *   the backlog. Otherwise nothing will assign it, and it reads "Unassigned".
  */
 export function smartAssignFillsEmptyAssignee(
@@ -133,7 +135,7 @@ export function smartAssignFillsEmptyAssignee(
 }
 
 /**
- * Whether an empty objective lead means "Smart Assign will choose" (MIN-919):
+ * Whether an empty objective lead means "Smart Fill will choose" (MIN-919):
  * the project has Smart Assign on and the objective is still open. A done or
  * canceled objective keeps "No lead", as a canceled issue keeps "Unassigned".
  */

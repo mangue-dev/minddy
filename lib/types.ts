@@ -236,7 +236,7 @@ export type NotificationType =
   /** Someone commented on a page I wrote, or a thread I participated in
       (MIN-282) — the exact counterpart of `comment` on a ticket. */
   | "page_comment"
-  /** Smart Assign filled several open issues for me in one backfill
+  /** Smart Fill assigned several open issues for me in one backfill
       (MIN-903): one line with their count, not one per issue. */
   | "smart_assign_batch"
   /** A note Numo wrote for the user it works for (MIN-914): its own title and
@@ -515,7 +515,7 @@ export interface IssueEvent {
   integration_id?: string | null;
   integration_name?: string | null;
   /** True when the assignment was made by Smart Assign — the timeline shows
-      "Smart Assign" as the actor. */
+      "Smart Fill" as the actor. */
   via_smart_assign?: boolean;
   /** The model chose this assignee according to the assignment rules. False
  when Smart Assign has decided without AI (solo project, no written rule,

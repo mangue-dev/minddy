@@ -9,7 +9,7 @@ const data: AppTabIndicatorData = {
 };
 
 describe("appTabIndicator", () => {
-  it("gives the Home tab the Smart Assign warning, and nothing without it", () => {
+  it("gives the Home tab the missing assignment rules warning, and nothing without it", () => {
     expect(appTabIndicator({ section: "home" }, data)).toEqual({ kind: "alert" });
     expect(appTabIndicator({ section: "home" }, { ...data, smartAssignWarning: false })).toBeNull();
   });

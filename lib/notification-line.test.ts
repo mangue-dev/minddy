@@ -72,7 +72,7 @@ const plain = (n: MyNotification) =>
 describe("notificationActor", () => {
   it("names the automated actors instead of the account behind them", () => {
     expect(notificationActor(notification({ via_smart_assign: true }), LABELS))
-      .toEqual({ kind: "smart_assign", name: "Smart Assign" });
+      .toEqual({ kind: "smart_fill", name: "Smart Fill" });
     expect(notificationActor(notification({ via_mcp: true, api_key_agent: "claude" }), LABELS).kind)
       .toBe("mcp");
     expect(notificationActor(notification({ from_numo: true, actor_name: "Numo" }), LABELS))

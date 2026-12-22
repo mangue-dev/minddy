@@ -268,7 +268,7 @@ Where the skill and this repository disagree, the repository wins:
 - The register is set per locale by
   [docs/localization-and-copy.md](docs/localization-and-copy.md): formal in
   French, informal in the other languages.
-- Product names (minddy, Numo, Smart Fill, Smart Assign) keep their casing.
+- Product names (minddy, Numo, Smart Fill) keep their casing.
 
 ## Interface copy and translations
 
@@ -283,8 +283,8 @@ changing `messages/*.json`, `lib/command-palette/i18n.ts` or quoted labels in
   ship unreviewed machine translation. Check meaning, grammar, register and the
   glossary, and keep the ICU structure exactly.
 - Use one term per concept per locale (issue → ticket, Ticket, incidencia,
-  ticket, ticket) and never translate product names (minddy, Numo, Smart
-  Assign, Smart Fill). Forge objects keep their own names.
+  ticket, ticket) and never translate product names (minddy, Numo,
+  Smart Fill). Forge objects keep their own names.
 - Address the user in the register the guide sets for each locale (formal
   in French, informal in the other languages), in the UI and the manual alike.
 - When a label changes, update it in all six catalogs, then every article that

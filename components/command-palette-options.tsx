@@ -13,7 +13,7 @@ import { Dot } from "@/components/ui/color-dot";
 import { ObjectiveStatusIndicator, StatusIndicator } from "@/components/issue-indicators";
 import { FEEDBACK_POST_STATUSES, FEEDBACK_TO_ISSUE_STATUS, type FeedbackPostStatus } from "@/lib/feedback/types";
 import { OBJECTIVE_STATUSES } from "@/lib/objective-constants";
-import { SMART_ASSIGN_ICON } from "@/components/feature-icons";
+import { SMART_FILL_ICON } from "@/components/feature-icons";
 import {
   EFFORT_OPTION_ICON,
   categoryFieldOptions,
@@ -77,8 +77,8 @@ export function effortOptions(
   ];
 }
 
-/** Members with their avatar; the clear option carries the Smart Assign glyph
-    when Smart Assign fills an empty assignee (MIN-811). */
+/** Members with their avatar; the clear option carries the Smart Fill glyph
+    when Smart Fill fills an empty assignee (MIN-811). */
 export function assigneeOptions(
   members: readonly Member[],
   none: { label: string; smartAssign?: boolean },
@@ -89,7 +89,7 @@ export function assigneeOptions(
       value: PALETTE_NONE,
       label: none.label,
       icon: none.smartAssign ? (
-        <HugeiconsIcon icon={SMART_ASSIGN_ICON} strokeWidth={1.75} className="size-4" />
+        <HugeiconsIcon icon={SMART_FILL_ICON} strokeWidth={1.75} className="size-4" />
       ) : (
         <HugeiconsIcon icon={UserCircleIcon} className="size-4 opacity-60" />
       ),

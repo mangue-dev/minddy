@@ -22,7 +22,7 @@ import { DATE_ICON, SMART_FILL_ICON } from "@/components/feature-icons";
 import { IssueCardAssigneeAvatar, IssueCardFace } from "@/components/issue-card-face";
 import { SmartFillSweep } from "@/components/smart-fill-sweep";
 import { ProjectOrb } from "@/components/project-orb";
-import { SmartAssignAvatar, SmartFillAvatar } from "@/components/actor-avatars";
+import { SmartFillAvatar } from "@/components/actor-avatars";
 import type { IssueCardIssue } from "@/lib/types";
 import { ActorPill, FRESH_CARD } from "./actor-pill";
 import { FIGURE_CATEGORIES, FIGURE_MEMBERS, FIGURE_PROJECT_KEY, FIGURE_PROJECT_ORB, figureIssue, useFigureMaps } from "./figure-world";
@@ -30,11 +30,11 @@ import { FIGURE_CATEGORIES, FIGURE_MEMBERS, FIGURE_PROJECT_KEY, FIGURE_PROJECT_O
 /**
  * The AI chapter's figure, on a loop: someone types a problem in the issue
  * composer, the issue is created empty, Smart Fill writes its title and
- * properties under the app's own sweep (MIN-1032), then Smart Assign picks
+ * properties under the app's own sweep (MIN-1032), then picks
  * who takes it. The card leaves, and the composer comes back with the next of
  * five examples. The composer is drawn after the app's own
  * `create-issue-dialog.tsx`; the card is the app's `IssueCardFace`, its empty
- * assignee showing Smart Assign as the app does when the project has it on.
+ * assignee showing Smart Fill as the app does when the project assigns automatically.
  */
 
 type Text =
@@ -95,7 +95,7 @@ const EXAMPLES: readonly Example[] = [
   },
 ];
 
-/** typing → created (empty card, Smart Fill at work) → filled (the sweep) → assigned (Smart Assign) → leaving. */
+/** typing → created (empty card, Smart Fill at work) → filled (the sweep) → assigned → leaving. */
 type Phase = "typing" | "created" | "filled" | "assigned" | "leaving";
 
 const CHAR_MS = 32;
@@ -205,10 +205,10 @@ export function Composer({ text, typed, number }: { text: string; typed: number;
 }
 
 /**
- * The assignee Smart Assign just set: it fades in where it is, without moving.
+ * The assignee Smart Fill just set: it fades in where it is, without moving.
  * The empty state (`value` "none") does not fade: the card's face remounts
  * when the Smart Fill sweep starts and ends, and a fade there would make the
- * Smart Assign icon flicker.
+ * Smart Fill icon flicker.
  */
 export function Landed({ value, children }: { value: string; children: ReactNode }) {
   return (
@@ -321,8 +321,8 @@ export function SmartFillFlow() {
         Smart Fill
       </ActorPill>
     ) : shown === "assigned" ? (
-      <ActorPill key="assign" avatar={<SmartAssignAvatar className="size-5" />}>
-        {`Smart Assign → ${FIGURE_MEMBERS[example.assignee].full_name?.split(" ")[0]}`}
+      <ActorPill key="assign" avatar={<SmartFillAvatar className="size-5" />}>
+        {`Smart Fill → ${FIGURE_MEMBERS[example.assignee].full_name?.split(" ")[0]}`}
       </ActorPill>
     ) : null;
 

@@ -11,7 +11,7 @@ vi.mock("@/components/user-avatar", () => ({ UserAvatar: () => null }));
 vi.mock("@/components/markdown", () => ({ Markdown: () => null }));
 vi.mock("@/components/editor/comment-editor", () => ({ CommentEditor: () => null, extractMentions: () => [] }));
 vi.mock("@/components/assistant/tool-call-display", () => ({ toolRunningLabel: () => "" }));
-vi.mock("@/components/actor-avatars", () => ({ AutomationAvatar: () => null, McpAvatar: () => null, NumoAvatar: () => null, SmartAssignAvatar: () => null, SmartFillAvatar: () => null }));
+vi.mock("@/components/actor-avatars", () => ({ AutomationAvatar: () => null, McpAvatar: () => null, NumoAvatar: () => null, SmartFillAvatar: () => null }));
 vi.mock("@/components/resources", () => ({}));
 vi.mock("@/components/one-line", () => ({ OneLine: ({ children }: { children: import("react").ReactNode }) => createElement("p", null, children) }));
 vi.mock("@/components/ui/skeleton", async (importOriginal) => ({

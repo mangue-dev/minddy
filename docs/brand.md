@@ -100,7 +100,7 @@ font.
 - **minddy**, always lowercase, even at the start of a sentence or a title.
   Never "Minddy", "MINDDY" or "minddy.app" as the name.
 - Product names are written as is and never translated: **Numo**,
-  **Smart Assign**, **Smart Fill**, **minddy Cloud**, **MCP**.
+  **Smart Fill**, **minddy Cloud**, **MCP**.
 - Third parties cite minddy by its name and its mark from the files above,
   without implying an endorsement.
 

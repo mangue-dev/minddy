@@ -7,7 +7,7 @@ import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
 /**
- * The two Smart Assign modes read differently in the activity of a
+ * The two ways Smart Fill assigns read differently in the activity of a
  * ticket (MIN-31). The `smart_assign_ai` flag is the only observable witness to
  * the difference: without it, a solo project automatically assigned to the owner and a
  * real choice of model rendered the same sentence, and only the latency distinguished them.
@@ -58,7 +58,7 @@ function assignment(smartAssignAi: boolean | undefined): IssueEvent {
   } as unknown as IssueEvent;
 }
 
-describe("describeEvent — les deux modes de Smart Assign", () => {
+describe("describeEvent: the two ways Smart Fill assigns", () => {
   it("automatic mode: the sentence does not claim to have chosen", () => {
     expect(describeEvent(assignment(false), ctx, translators("fr"))).toBe(
       "a assigné le ticket à Bob"
