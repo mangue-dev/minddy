@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   onOpen: vi.fn(),
   members: [] as never[],
   viewsReady: true,
+  loading: false,
 }));
 
 // Three entries in manual order; each cell editor only counts its renders,
@@ -22,6 +23,7 @@ vi.mock("@/lib/use-media-query", () => ({ useMediaQuery: () => false }));
 vi.mock("@/lib/use-pages-query", () => ({
   usePagesQuery: () => ({
     pages: h.pages,
+    loading: h.loading,
     createPage: vi.fn(),
     duplicatePage: vi.fn(),
     trashPage: vi.fn(),
@@ -75,6 +77,7 @@ beforeEach(() => {
   h.cellRenders.clear();
   h.onOpen.mockClear();
   h.viewsReady = true;
+  h.loading = false;
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -152,4 +155,23 @@ it("shows no entry before the saved views, with their filters, arrive (MIN-1035)
   await render();
   expect(host.querySelectorAll("tr[data-entry-id]")).toHaveLength(0);
   expect(host.textContent).not.toContain(t.noResults);
+  expect(host.querySelectorAll("tr[data-loading-row]").length).toBeGreaterThan(0);
+});
+
+it("shows placeholder rows until the entries arrive, never an empty table", async () => {
+  const pages = h.pages;
+  h.pages = [];
+  h.loading = true;
+  await render();
+  expect(host.querySelector("table")!.getAttribute("aria-busy")).toBe("true");
+  expect(host.querySelectorAll("tr[data-loading-row]").length).toBeGreaterThan(0);
+  expect(host.querySelector('[role="status"]')!.textContent).toBe(en.Common.loading);
+  await act(() => root.unmount());
+
+  h.pages = pages;
+  h.loading = false;
+  root = createRoot(host);
+  await render();
+  expect(host.querySelectorAll("tr[data-loading-row]")).toHaveLength(0);
+  expect(host.querySelectorAll("tr[data-entry-id]")).toHaveLength(3);
 });

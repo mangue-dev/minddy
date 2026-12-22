@@ -1,6 +1,7 @@
 "use client";
 
 import { HugeiconsIcon } from "@hugeicons/react";
+import { GROUP_SURFACE } from "@/components/ui/card";
 import { Download01Icon, Undo02Icon, Video01Icon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 import type { NodeViewRenderer } from "@tiptap/core";
@@ -84,7 +85,8 @@ export function VideoView({ node }: NodeViewProps) {
   return (
     <NodeViewWrapper
       as="div"
-      className="my-1 flex items-center gap-3 rounded-lg border border-border px-3 py-2"
+      {...GROUP_SURFACE}
+      className="my-1 flex items-center gap-3 rounded-lg bg-control px-3 py-2"
       contentEditable={false}
     >
       <HugeiconsIcon icon={Video01Icon} className={cx("size-4 shrink-0", !src && "opacity-60")} />

@@ -2,8 +2,7 @@ import { expandParam } from "./ref-registry";
 import { resolveIssueRef } from "./app-urls";
 import { prepareAppTabSurface, isAppTabSurfaceReady } from "./app-tab-surfaces";
 import { feedbackDestinationSourceKeys, feedbackFiltersForDestination, feedbackQueryOptions } from "./feedback-query";
-import { fetchPagesApi } from "./pages-api";
-import { pagesKey, pageKey, fetchPageNavigationData } from "./use-pages-query";
+import { pagesKey, pageKey, fetchPageList, fetchPageNavigationData } from "./use-pages-query";
 import { issuesQueryFn } from "./issues-api";
 import type { FetchQueryOptions, QueryClient, QueryFunction, QueryKey } from "@tanstack/react-query";
 
@@ -80,7 +79,7 @@ export function prefetchAppTabDestination(
 
   const route = appTabRoute(href);
   if (route.projectId && route.section === "pages") {
-    void queryClient.prefetchQuery({ queryKey: pagesKey(route.projectId), queryFn: ({ signal }) => fetchPagesApi(route.projectId!, signal) });
+    void queryClient.prefetchQuery({ queryKey: pagesKey(route.projectId), queryFn: ({ signal }) => fetchPageList(route.projectId!, signal) });
     if (route.pageId) prefetchPageNavigation(queryClient, route.projectId, route.pageId);
     return;
   }
@@ -178,7 +177,7 @@ export function appTabPreparationQuery(client: QueryClient, href: string) {
   if (route.section === "agents") return { queryKey: MY_CODE_SESSIONS_KEY, queryFn: fetchMyCodeSessions };
   if (route.projectId && route.section === "pages") {
     if (route.pageId) return { queryKey: pageKey(route.pageId), queryFn: ({ signal }: { signal: AbortSignal }) => fetchPageNavigationData(client, route.projectId!, route.pageId!, signal) };
-    return { queryKey: pagesKey(route.projectId), queryFn: ({ signal }: { signal: AbortSignal }) => fetchPagesApi(route.projectId!, signal) };
+    return { queryKey: pagesKey(route.projectId), queryFn: ({ signal }: { signal: AbortSignal }) => fetchPageList(route.projectId!, signal) };
   }
   if (route.projectId && route.section === "feedback") return feedbackQueryOptions(route.projectId, feedbackFiltersForDestination(client, route.projectId, href));
   if (route.projectId && ["tickets", "triage"].includes(route.section)) return { queryKey: issuesKey(route.projectId), queryFn: issuesQueryFn(route.projectId) };
@@ -277,7 +276,7 @@ export function appTabPendingIssueSelection(client: QueryClient, href: string): 
 export function appTabPreparationQueries(client: QueryClient, href: string): FetchQueryOptions<unknown>[] {
   const route = appTabRoute(href);
   const params = new URL(href, "https://minddy.invalid").searchParams;
-  const tree = route.projectId ? { queryKey: pagesKey(route.projectId), queryFn: ({ signal }: { signal: AbortSignal }) => fetchPagesApi(route.projectId!, signal) } : null;
+  const tree = route.projectId ? { queryKey: pagesKey(route.projectId), queryFn: ({ signal }: { signal: AbortSignal }) => fetchPageList(route.projectId!, signal) } : null;
   if (route.projectId && ["tickets", "triage"].includes(route.section)) {
     const queries = projectPreparationQueries(client, route.projectId);
     if (route.section === "triage") {
@@ -317,7 +316,7 @@ export function appTabPreparationQueries(client: QueryClient, href: string): Fet
   const options: FetchQueryOptions<unknown>[] = [{ queryKey: primary.queryKey, queryFn: primary.queryFn }];
   if (route.prId && route.section === "pull-requests") options.push(allPullRequestsQueryOptions("open", PULL_REQUESTS_PAGE, { pr: route.prId }));
   if (route.projectId && route.section === "pages" && route.pageId) {
-    options.push({ queryKey: pagesKey(route.projectId), queryFn: ({ signal }) => fetchPagesApi(route.projectId!, signal) },
+    options.push({ queryKey: pagesKey(route.projectId), queryFn: ({ signal }) => fetchPageList(route.projectId!, signal) },
       ...projectPreparationQueries(client, route.projectId).filter((option) => ["issues", "members", "objectives"].includes(String(option.queryKey[0]))));
   }
   if (route.section === "all") {

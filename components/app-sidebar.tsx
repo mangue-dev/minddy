@@ -97,6 +97,8 @@ import {
   SIDEBAR_COMPACT_CONTROL_CLASS,
   SIDEBAR_ROW_SELECTED_CLASS,
   SIDEBAR_TOOLTIP_DELAY_MS,
+  SIDEBAR_ROW_INDENT_CLASS,
+  SIDEBAR_SECTION_LABEL_CLASS,
 } from "@/lib/sidebar-control-styles";
 import {
   Tooltip,
@@ -141,7 +143,7 @@ import { DragCursor } from "@/components/drag-cursor";
 /** Nav, foot and brand line gutter. */
 const GUTTER = "px-2.5";
 /** Removing a line: 18 px icon. */
-const ROW_PL = "pl-[9px]";
+const ROW_PL = SIDEBAR_ROW_INDENT_CLASS;
 /** Same for the account avatar, wider by 4 px. */
 const AVATAR_PL = "pl-[7px]";
 /**
@@ -383,7 +385,7 @@ export function SidebarRows({ sections, renderItem }: { sections: AppNavSection[
       </motion.li>;
     })}</ul>;
     return <section key={section.key ?? index} className={cn(index > 0 && "mt-4")}>
-      {section.label && <motion.h2 variants={panelRowVariants} custom={reduce ? -1 : row} className={cn("truncate pt-1 pr-3 pb-1 text-[0.6875rem] font-medium tracking-wide text-sidebar-foreground/45", ROW_PL)}>{section.label}</motion.h2>}
+      {section.label && <motion.h2 variants={panelRowVariants} custom={reduce ? -1 : row} className={cn("pt-1", SIDEBAR_ROW_INDENT_CLASS, SIDEBAR_SECTION_LABEL_CLASS)}>{section.label}</motion.h2>}
       {reorder ? <ReorderableSidebarList items={section.items} reorder={reorder}>{list}</ReorderableSidebarList> : list}
     </section>;
   })}</>;
@@ -1331,13 +1333,16 @@ function SidebarTopBand({ secondary = false, headerRef }: {
 }) {
   return (
       <div
+        data-secondary={secondary || undefined}
         className={cn(
           "sidebar-brand-row relative flex h-[var(--app-content-header-height)] shrink-0 items-center",
           // Level 2/3: the teleported filter strip carries its own gutter, so
           // the band's px-2.5 must not wrap it a second time. On the desktop
           // layout, New issue sits 9 px from the pane's top and left edges,
           // concentric with its corner (SIDEBAR_HEADER_ACTION_CLASS).
-          !secondary && cn(GUTTER, "app-desktop:px-[9px]"),
+          // Its line is the filter strip's own (`--app-pane-cut` in
+          // app/globals.css draws both on the docked panel).
+          !secondary && cn(GUTTER, "border-b border-border app-desktop:px-[9px]"),
         )}
       >
         {/* Desktop: hung from the top rather than centered, so the 36 px

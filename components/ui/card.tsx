@@ -2,17 +2,33 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
+/**
+ * The surface of a card inside the app: the comment composer's gray, without
+ * an outer edge. Spread it on the element that paints `bg-control`: the
+ * controls inside take the next shade down, and a high-contrast palette gives
+ * the card an edge back (app/globals.css, app/theme-presets.css).
+ */
+const GROUP_SURFACE = { "data-group-surface": "" } as const
+
+/**
+ * `outlined` is the standalone card of the sign-in and consent pages; `group`
+ * is the card of an app screen.
+ */
 function Card({
   className,
   size = "default",
+  surface = "outlined",
   ...props
-}: React.ComponentProps<"div"> & { size?: "default" | "sm" }) {
+}: React.ComponentProps<"div"> & { size?: "default" | "sm"; surface?: "outlined" | "group" }) {
   return (
     <div
       data-slot="card"
       data-size={size}
+      {...(surface === "group" ? GROUP_SURFACE : undefined)}
       className={cn(
-        "group/card flex flex-col gap-5 overflow-hidden rounded-xl bg-card py-6 text-sm text-card-foreground ring-1 ring-border has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:gap-4 data-[size=sm]:py-4 data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
+        "group/card flex flex-col gap-5 overflow-hidden rounded-xl py-6 text-sm text-card-foreground",
+        surface === "group" ? "bg-control" : "bg-card ring-1 ring-border",
+        "has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:gap-4 data-[size=sm]:py-4 data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
         className
       )}
       {...props}
@@ -93,6 +109,7 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 export {
+  GROUP_SURFACE,
   Card,
   CardHeader,
   CardFooter,

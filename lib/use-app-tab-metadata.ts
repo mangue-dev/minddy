@@ -12,6 +12,7 @@ import { fetchMyCodeSessions } from "./code-sessions-api";
 import { fetchRoutinesApi } from "./routines-api";
 import { CODE_SESSION_LISTS_KEY, MY_CODE_SESSIONS_KEY, issuesKey, objectivesKey } from "./query-keys";
 import { clientGcTime } from "./query-gc-time";
+import { recentPagePreview } from "./page-previews";
 
 const empty: AppTabMetadata = { pages: [], objectives: [], pullRequests: [], routines: [], issues: [], sessions: [] };
 
@@ -120,6 +121,12 @@ export function useAppTabMetadata(hrefs: string[]) {
     for (const [id, page] of pageById) if (page.project_id === pageProjects[index]) pageById.delete(id);
     for (const page of query.data) pageById.set(page.id, page);
   });
+  // A metadata read can win over an invalidated list and still predate the last
+  // letters typed: the tab keeps the title its page shows.
+  for (const [id, page] of pageById) {
+    const preview = recentPagePreview(id);
+    if (preview) pageById.set(id, { ...page, ...preview });
+  }
   objectiveQueries.forEach((query, index) => {
     if (!query.data || superseded(objectivesKey(objectiveProjects[index]))) return;
     for (const [id, objective] of objectiveById) if (objective.project_id === objectiveProjects[index]) objectiveById.delete(id);

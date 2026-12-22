@@ -42,8 +42,6 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("@tanstack/react-query", () => ({ useQueries: () => [], useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
-// The other computers' usage reads the account's machines (MIN-1212).
-vi.mock("@/lib/code-agent/use-code-machines", () => ({ useCodeMachines: () => ({ all: [] }) }));
 vi.mock("@/lib/use-billing-query", () => ({
   billingStatusQueryKey: ["billing", "status"],
   billingUsageQueryKey: ["billing", "usage"],

@@ -20,7 +20,7 @@ function createDatabase() {
   };
   const defaults: Record<string, () => Row> = {
     code_sessions: () => ({ status: "idle", heartbeat_at: null, archived_at: null, native_session_id: null,
-      auto_fix_pull_request_id: null, auto_fix_attempts: 0, auto_fix_head_sha: null, auto_fix_command_id: null,
+      auto_fix_pull_request_id: null, auto_fix_attempts: 0, auto_fix_head_sha: null, auto_fix_command_id: null, pinned_at: null,
       created_at: new Date().toISOString(), updated_at: new Date().toISOString() }),
     code_session_events: () => ({ created_at: new Date().toISOString() }),
     code_devices: () => ({ capabilities: {}, created_at: new Date().toISOString() }),
@@ -474,6 +474,27 @@ describe("code session routes", () => {
     expect(ownerMine.body.sessions.map((session) => session.id)).toEqual([fromIssue]);
   });
 
+  it("pins a conversation for its owner alone, without counting it as activity", async () => {
+    const id = (await createSession(OWNER, { origin: "issue", issueId: ISSUE })).body.session.id;
+    const pin = (actor: string, pinned: boolean) => as<SessionBody>(actor, () =>
+      sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", { pinned }), context(id)));
+    const stored = () => state.db.tables.code_sessions.find((row) => row.id === id)!;
+    const before = stored().updated_at;
+
+    expect((await pin(MEMBER, true)).status).toBe(403);
+    expect(stored().pinned_at).toBeNull();
+    state.runner = DEVICE;
+    expect((await pin(OWNER, true)).status).toBe(403);
+    state.runner = null;
+
+    expect((await pin(OWNER, true)).body.session.pinnedAt).toEqual(expect.any(String));
+    expect(stored().updated_at).toBe(before);
+    const read = await as<SessionBody>(MEMBER, () => sessionRoute.GET(request(`/api/code-sessions/${id}`), context(id)));
+    expect(read.body.session.pinnedAt).toBeNull();
+
+    expect((await pin(OWNER, false)).body.session.pinnedAt).toBeNull();
+  });
+
   it("shows the agents at work on the issues of the caller's projects, until their computer goes silent", async () => {
     state.db.tables.pull_request_issues.push({ issue_id: OTHER_ISSUE, pull_request_id: PULL_REQUEST });
     const start = async (actor: string, input: Record<string, unknown>, status: string) => {
@@ -726,7 +747,7 @@ describe("choosing a runner's folder from another device (MIN-1212)", () => {
   const OTHER_DEVICE_OF_READER = "eeeeeeee-0000-4000-8000-000000000005";
   const machine = (id: string, userId: string, kind: "runner" | "desktop", seenAt = new Date().toISOString()) => ({
     id, user_id: userId, kind, platform: "linux", name: null, icon: null, version: "0.1.0", clis: ["claude"],
-    capabilities: {}, usage: {}, repo_projects: [], clones: kind === "runner", seen_at: seenAt, offline_at: null,
+    capabilities: {}, repo_projects: [], clones: kind === "runner", seen_at: seenAt, offline_at: null,
   });
   const ask = (actor: string, device: string, body: unknown) => {
     state.runner = null;
@@ -861,7 +882,7 @@ describe("sharing a runner with a project's team (MIN-1215)", () => {
 
     const seen = (await devices(MEMBER)).body.devices;
     expect(seen).toEqual([expect.objectContaining({
-      id: RUNNER, kind: "runner", clis: ["claude"], name: null, usage: {}, repoFolders: {}, repoPaths: {},
+      id: RUNNER, kind: "runner", clis: ["claude"], name: null, repoFolders: {}, repoPaths: {},
       owner: expect.objectContaining({ id: OWNER, name: "Name 1" }), sharedProjectIds: [PROJECT],
     })]);
     expect(JSON.stringify(seen)).not.toContain("Office Mac mini");

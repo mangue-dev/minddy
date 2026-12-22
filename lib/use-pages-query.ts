@@ -59,6 +59,7 @@ import {
   trackPageCreation,
   waitForPageCreation,
 } from "./page-creation-settlement";
+import { forgetPagePreview, pagePreview, recordPagePreview, withPagePreview, withRecentPagePreview, type PagePreview } from "./page-previews";
 
 export const pagesKey = (projectId: string) => ["pages", projectId] as const;
 
@@ -258,7 +259,7 @@ export function usePrefetchPages() {
       if (!projectId) return;
       void queryClient.prefetchQuery({
         queryKey: pagesKey(projectId),
-        queryFn: () => fetchPagesApi(projectId),
+        queryFn: () => fetchPageList(projectId),
       });
     },
     [queryClient],
@@ -304,39 +305,9 @@ function writePages(
   queryClient.setQueryData(pagesKey(projectId), next);
 }
 
-/**
- * What we TYPED but which the server has not yet returned — per page.
- *
- * The writing is grouped (one second after the last keystroke): between the
- * two, the sidebar, the breadcrumbs and the subpage block read this cache, and the
- * only thing that can give them the title being typed is an immediate WRITTEN
- * LOCAL (`previewPage`). It must then be protected from the response of the
- * previous PATCH, part with the title BEFORE the last letters: it
- * arrives after, and without this table it would put the old title back in the tree
- * — the title we are typing was seen going back.
- *
- * The entry withdraws itself as soon as the server RETURNS what we typed:
- * at that moment there is nothing more to protect, and the server data takes over
- * (a renaming by a teammate must be able to pass).
- *
- * At the module level, and not in a React state: `updatePage` should read it
- * as a continuation of a promise, long after the renderer that created it.
- */
-type PagePreview = { title?: string; icon?: string | null };
-const previews = new Map<string, PagePreview>();
-
-/** The server line, covered with what we are typing. */
-function withPreview(summary: PageSummary): PageSummary {
-  const preview = previews.get(summary.id);
-  if (!preview) return summary;
-  const echoed =
-    (preview.title === undefined || preview.title === summary.title) &&
-    (preview.icon === undefined || preview.icon === summary.icon);
-  if (echoed) {
-    previews.delete(summary.id);
-    return summary;
-  }
-  return { ...summary, ...preview };
+/** Every reader of the list cache goes through here, prefetches included. */
+export async function fetchPageList(projectId: string, signal?: AbortSignal): Promise<PageSummary[]> {
+  return (await fetchPagesApi(projectId, signal)).map(withRecentPagePreview);
 }
 
 export interface UsePagesResult {
@@ -436,7 +407,7 @@ export async function createProjectPage(
   void request
     .then((page) => {
       const { content: _serverContent, ...serverSummary } = page;
-      const visibleSummary = withPreview(serverSummary);
+      const visibleSummary = withPagePreview(serverSummary);
       finishPresence(true, [visibleSummary]);
       if (needsListRefresh) {
         void queryClient.invalidateQueries({ queryKey: pagesKey(pid) });
@@ -471,7 +442,7 @@ export function usePagesQuery(projectId: string | null): UsePagesResult {
 
   const { data, isPending, isFetching, error } = useQuery({
     queryKey: pagesKey(projectId ?? ""),
-    queryFn: () => fetchPagesApi(projectId as string),
+    queryFn: () => fetchPageList(projectId as string),
     enabled,
   });
 
@@ -498,7 +469,7 @@ export function usePagesQuery(projectId: string | null): UsePagesResult {
   const previewPage = useCallback(
     (pageId: string, patch: PagePreview) => {
       const pid = projectId as string;
-      previews.set(pageId, { ...previews.get(pageId), ...patch });
+      recordPagePreview(pageId, patch);
       const current = readPages(queryClient, pid);
       if (!current) return;
       writePages(
@@ -525,7 +496,7 @@ export function usePagesQuery(projectId: string | null): UsePagesResult {
             pid,
             cached,
             Object.keys(visible) as (keyof Page)[],
-            (row) => ({ ...row, ...visible, ...previews.get(pageId) }),
+            (row) => ({ ...row, ...visible, ...pagePreview(pageId) }),
             { preserveNewerPageRead: true },
           )
         : null;
@@ -555,7 +526,7 @@ export function usePagesQuery(projectId: string | null): UsePagesResult {
           queryClient.setQueryData<PageSummary[]>(pagesKey(pid), (rows) =>
             rows?.map((row) =>
               row.id === pageId
-                ? withPreview({
+                ? withPagePreview({
                     ...row,
                     ...confirmed,
                     version: summary.version,
@@ -732,7 +703,7 @@ export function usePagesQuery(projectId: string | null): UsePagesResult {
           before.filter((page) => page.id !== pageId)
         );
       }
-      previews.delete(pageId);
+      forgetPagePreview(pageId);
       try {
         await discardPageApi(pid, pageId);
         queryClient.removeQueries({ queryKey: pageKey(pageId) });

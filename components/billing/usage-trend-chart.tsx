@@ -214,7 +214,7 @@ export function BudgetTrendChart() {
   const runsOutAt = forecast?.runsOutAt ? Date.parse(forecast.runsOutAt) : null;
 
   return (
-    <Card size="sm" className="min-w-0">
+    <Card surface="group" size="sm" className="min-w-0">
       <CardHeader>
         <h2 className="text-sm font-semibold">{t("trendTitle")}</h2>
         {data ? (
@@ -466,7 +466,7 @@ export function DailyUsageChart() {
   }, [data, budget]);
 
   return (
-    <Card size="sm" className="min-w-0">
+    <Card surface="group" size="sm" className="min-w-0">
       <CardHeader>
         <h2 className="text-sm font-semibold">{t("dailyTitle")}</h2>
         <CardDescription className="mt-1 text-xs">

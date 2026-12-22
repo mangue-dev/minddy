@@ -7,7 +7,7 @@ import { useMobileCollectionState } from "@/lib/mobile-collection-state";
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon, FilterIcon, GitPullRequestIcon, Link02Icon, UserGroupIcon, TaskDone01Icon } from "@hugeicons/core-free-icons";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { loadPullRequestDetailSurface, preparedPullRequestDetailSurface } from "@/lib/app-tab-surfaces";
 import { useOptionalAppTabNavigation } from "@/lib/app-tab-navigation-context";
@@ -49,12 +49,6 @@ import { CollectionSidebar, type SidebarBrowseTarget } from "@/components/second
 import { usePrContextActions } from "@/components/pull-requests/pr-context-actions";
 import { matchesFilter } from "@/components/sidebar-filter-field";
 import {
-  PROJECT_GROUP_INDENT,
-  PROJECT_GROUP_LIMIT,
-  SidebarProjectGroup,
-  toggledSet,
-} from "@/components/sidebar-project-group";
-import {
   PULL_REQUESTS_PAGE,
   useAllPullRequestsQuery,
   useCompletedPullRequestsQuery,
@@ -65,7 +59,10 @@ import { usePublishCurrentView } from "@/lib/current-view-context";
 import { useProjects } from "@/lib/projects-context";
 import { issueIdentifier } from "@/lib/issue-constants";
 import { prIdentifier } from "@/lib/repo-providers";
-import { SIDEBAR_HEADER_ACTION_CLASS, SIDEBAR_ROW_HOVER_CLASS, SIDEBAR_ROW_SELECTED_CLASS } from "@/lib/sidebar-control-styles";
+import {
+  SIDEBAR_HEADER_ACTION_CLASS, SIDEBAR_ROW_HOVER_CLASS, SIDEBAR_ROW_INDENT_CLASS, SIDEBAR_ROW_SELECTED_CLASS,
+  SIDEBAR_SECTION_LABEL_CLASS,
+} from "@/lib/sidebar-control-styles";
 import type { MessageKey } from "@/lib/i18n-keys";
 import type {
   PullRequestDetailResponse,
@@ -109,13 +106,6 @@ const SECTION_LABELS: Record<PullRequestSection, MessageKey<"PullRequests">> = {
   review: "sectionMyReview",
   team: "sectionTeamReview",
   completed: "sectionCompleted",
-};
-/** The line an empty section shows under its header, one per section. */
-const SECTION_EMPTY_LABELS: Record<PullRequestSection, MessageKey<"PullRequests">> = {
-  created: "emptySectionCreated",
-  review: "emptySectionReview",
-  team: "emptySectionTeam",
-  completed: "emptySectionCompleted",
 };
 const SECTION_ICONS = {
   review: GitPullRequestIcon,
@@ -245,7 +235,7 @@ function PrRow({
       aria-current={selected ? "true" : undefined}
       className={cn(
         "flex flex-col gap-1 rounded-lg py-2 pr-2 text-left outline-none transition-colors",
-        PROJECT_GROUP_INDENT,
+        SIDEBAR_ROW_INDENT_CLASS,
         selected ? SIDEBAR_ROW_SELECTED_CLASS : SIDEBAR_ROW_HOVER_CLASS,
       )}
     >
@@ -298,19 +288,25 @@ function PrRow({
   );
 }
 
-/** A review queue, using the same accordion shell as the other sidebars. */
+/** Rows shown per section before "Show more". */
+const SECTION_LIMIT = 5;
+
+/** Adds or removes a key from a set, without mutating it. */
+function toggledSet(set: ReadonlySet<string>, key: string): Set<string> {
+  const next = new Set(set);
+  if (!next.delete(key)) next.add(key);
+  return next;
+}
+
+/** A review queue under its label, as the main sidebar labels its projects. */
 function PrGroupRows({
   group,
   readinessByPrId,
   unavailablePrIds,
   readinessError,
-  open,
   showAll,
-  collapsible,
-  searching,
   selectedId,
   fmtDay,
-  onToggle,
   onShowAll,
   onSelect,
   hasNextPage,
@@ -323,14 +319,9 @@ function PrGroupRows({
   readinessByPrId: Record<string, NonNullable<PullRequestDetailResponse["readiness"]>>;
   unavailablePrIds: ReadonlySet<string>;
   readinessError: boolean;
-  open: boolean;
   showAll: boolean;
-  collapsible: boolean;
-  /** A text search is narrowing the list. */
-  searching: boolean;
   selectedId: string | null;
   fmtDay: (at: string) => string;
-  onToggle: () => void;
   onShowAll: () => void;
   onSelect: (prId: string) => void;
   hasNextPage: boolean;
@@ -342,40 +333,19 @@ function PrGroupRows({
   const tCommon = useTranslations("Common");
   const t = useTranslations("PullRequests");
   const prs = group.items;
-  // A checked section with nothing in it says so in a muted line under its
-  // header, as an empty routine group does. During a search, every section
-  // shows: an empty one stays a bare header rather than repeating "nothing
-  // matches" under each.
-  const empty = prs.length === 0 && !(group.key === "completed" && loadingInitialPage);
-  const bare = empty && searching;
-
   // The OPEN PR remains visible: if it is beyond the first five, the
   // cut goes down to it rather than hiding it.
   const selectedIndex = prs.findIndex((p) => p.prId === selectedId);
   const shown = showAll || group.key === "completed"
     ? prs
-    : prs.slice(0, Math.max(PROJECT_GROUP_LIMIT, selectedIndex + 1));
+    : prs.slice(0, Math.max(SECTION_LIMIT, selectedIndex + 1));
+
+  const hiddenCount = prs.length - shown.length;
+  const labelId = useId();
 
   return (
-    <SidebarProjectGroup
-      project={null}
-      fallbackLabel={t(SECTION_LABELS[group.key])}
-      headerIcon={<PrSectionIcon section={group.key} />}
-      open={open && !bare}
-      collapsible={collapsible && !bare}
-      onToggle={onToggle}
-      hiddenCount={prs.length - shown.length}
-      onShowAll={onShowAll}
-      showMoreLabel={tCommon("showMore")}
-    >
-      {empty ? (
-        <p
-          className={cn("py-1.5 pr-2 text-xs text-muted-foreground", PROJECT_GROUP_INDENT)}
-          data-testid="pr-section-empty"
-        >
-          {t(SECTION_EMPTY_LABELS[group.key])}
-        </p>
-      ) : null}
+    <section aria-labelledby={labelId} className="flex flex-col gap-1">
+      <h2 id={labelId} className={cn("pt-1", SIDEBAR_ROW_INDENT_CLASS, SIDEBAR_SECTION_LABEL_CLASS)}>{t(SECTION_LABELS[group.key])}</h2>
       {shown.map((pr) => (
         <PrRow
           key={pr.prId}
@@ -387,13 +357,25 @@ function PrGroupRows({
           onSelect={() => onSelect(pr.prId)}
         />
       ))}
+      {hiddenCount > 0 ? (
+        <button
+          type="button"
+          onClick={onShowAll}
+          className={cn(
+            "rounded-md py-1.5 pr-2 text-left text-xs text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:text-foreground",
+            SIDEBAR_ROW_INDENT_CLASS,
+          )}
+        >
+          {tCommon("showMore")}
+        </button>
+      ) : null}
       {group.key === "completed" && (loadingInitialPage || fetchingNextPage) ? (
         <div aria-busy="true" data-testid="pr-sidebar-loading">
           <PrListSkeleton rows={COMPLETED_PULL_REQUESTS_PAGE} showHeading={false} />
         </div>
       ) : null}
       {group.key === "completed" && hasNextPage ? (
-        <Button variant="ghost" size="sm" className="self-start ml-8" disabled={fetchingNextPage}
+        <Button variant="ghost" size="sm" className="self-start" disabled={fetchingNextPage}
           onClick={onLoadNextPage} data-testid="pr-completed-load-more">
           {tCommon("showMore")}
         </Button>
@@ -402,9 +384,9 @@ function PrGroupRows({
           pagination can only hide the OLDEST completed ones: say it where
           they would appear, once every page is on screen. */}
       {group.key === "completed" && truncated && !hasNextPage && !loadingInitialPage && !fetchingNextPage ? (
-        <p className="px-3 pt-2 text-xs text-muted-foreground" data-testid="pr-list-truncated">{t("listTruncated")}</p>
+        <p className={cn("pt-2 pr-3 text-xs text-muted-foreground", SIDEBAR_ROW_INDENT_CLASS)} data-testid="pr-list-truncated">{t("listTruncated")}</p>
       ) : null}
-    </SidebarProjectGroup>
+    </section>
   );
 }
 
@@ -467,22 +449,9 @@ function PullRequestsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
   // Stays mounted, closed, while the panel slides out (MIN-774).
   const shownPanel = useRetainedWhileClosing(panel);
   useAppTabChange(() => setPanel(null));
-  // Sections start expanded; each keeps its own collapse and show-more state.
-  const [collapsedGroups, setCollapsedGroups] = useMobileCollectionState<ReadonlySet<string>>("/pull-requests", "collapsedGroups",
-    () => new Set(),
-  );
   const [expandedGroups, setExpandedGroups] = useMobileCollectionState<ReadonlySet<string>>("/pull-requests", "expandedGroups",
     () => new Set(),
   );
-
-  /** Collapsing a section resets its list to the first five PRs. */
-  const toggleGroup = (key: string) => {
-    const wasOpen = !collapsedGroups.has(key);
-    setCollapsedGroups((prev) => toggledSet(prev, key));
-    if (wasOpen && expandedGroups.has(key)) {
-      setExpandedGroups((prev) => toggledSet(prev, key));
-    }
-  };
 
   // The deep-link is PINED on the server side: the targeted PR enters the response
   // even if it falls off the page (a PR from six months ago). Without that, the
@@ -860,20 +829,21 @@ function PullRequestsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
     () => groupPullRequestsBySection(visible, lensSections),
     [visible, lensSections],
   );
-  // A filter in progress UNFOLDS everything and lifts the cup of five: searching is
-  // ask to see what fits, not to know where it is stored.
+  // A checked section with nothing in it is not listed at all. The completed
+  // one stays while its first page loads: its skeleton holds the place.
+  const listedGroups = groups.filter((group) =>
+    group.items.length > 0 || (group.key === "completed" && completed.isPending));
+  // A search lifts the limit of five: it asks for everything that matches.
   const filtering = searching;
 
   const readinessPrIds = useMemo(() => {
     const ids: string[] = [];
     for (const group of groups) {
-      const open = filtering || !collapsedGroups.has(group.key);
-      if (!open) continue;
       const selectedIndex = group.items.findIndex((p) => p.prId === selectedId);
       const showAll = filtering || expandedGroups.has(group.key);
       const shown = showAll
         ? group.items
-        : group.items.slice(0, Math.max(PROJECT_GROUP_LIMIT, selectedIndex + 1));
+        : group.items.slice(0, Math.max(SECTION_LIMIT, selectedIndex + 1));
       ids.push(
         ...shown
           .filter((pr) => shouldShowPullRequestReadiness(pr.pr_state))
@@ -881,7 +851,7 @@ function PullRequestsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
       );
     }
     return ids;
-  }, [collapsedGroups, expandedGroups, filtering, groups, selectedId]);
+  }, [expandedGroups, filtering, groups, selectedId]);
   const {
     readinessByPrId,
     unavailablePrIds,
@@ -961,7 +931,7 @@ function PullRequestsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
           </div>
         ) : readFailed ? (
           <PrListReadFailed error={active.readError} onRetry={() => void active.refetch()} />
-        ) : groups.length === 0 || !anyPr || (query.trim() && visible.length === 0) ? (
+        ) : (listedGroups.length === 0 && !active.loadingMore) || !anyPr || (query.trim() && visible.length === 0) ? (
           <EmptyScene
             size="compact"
             icon={GitPullRequestIcon}
@@ -991,18 +961,15 @@ function PullRequestsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
             )}
           </EmptyScene>
         ) : (
-          <div className="flex flex-col gap-2 pt-2 pb-4">
-            {groups.map((g) => (
+          <div className="flex flex-col gap-4 pt-2 pb-4">
+            {listedGroups.map((g) => (
               <PrGroupRows
                 key={g.key}
                 group={g}
                 readinessByPrId={readinessByPrId}
                 unavailablePrIds={unavailablePrIds}
                 readinessError={readinessError}
-                open={filtering || !collapsedGroups.has(g.key)}
                 showAll={filtering || expandedGroups.has(g.key)}
-                collapsible={!filtering}
-                searching={filtering}
                 selectedId={selectedId}
                 fmtDay={fmtDay}
                 hasNextPage={completed.hasNextPage}
@@ -1010,7 +977,6 @@ function PullRequestsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
                 loadingInitialPage={completed.isPending}
                 truncated={completedTruncated}
                 onLoadNextPage={() => void completed.fetchNextPage()}
-                onToggle={() => toggleGroup(g.key)}
                 onShowAll={() => setExpandedGroups((prev) => toggledSet(prev, g.key))}
                 onSelect={selectPr}
               />

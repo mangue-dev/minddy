@@ -6,7 +6,7 @@ This document is the content and routing inventory for Minddy's indexable produc
 
 The primary product description is the landing page's metadata title in `messages/en.json` (`Landing.metaTitle`):
 
-> minddy: open-source project management for software teams
+> minddy - open-source project management for software teams
 
 Public copy may expand that statement with issues, objectives, cycles, feedback, wiki pages, Numo, connected coding agents, minddy Cloud, and self-hosting, but it must not obscure or contradict the primary description. Change it in the catalogs, not in this document.
 

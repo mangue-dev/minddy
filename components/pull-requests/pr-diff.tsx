@@ -17,6 +17,7 @@ import { flushSync } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { GROUP_SURFACE } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { toast } from "sonner";
@@ -773,7 +774,8 @@ const PrDiffFile = memo(function PrDiffFile({
     <div
       ref={setCardRef}
       id={fileAnchorId(file.filename)}
-      className="overflow-clip rounded-md border border-border"
+      {...GROUP_SURFACE}
+      className="overflow-clip rounded-xl bg-control"
     >
       <div
         className={cn(
@@ -788,7 +790,7 @@ const PrDiffFile = memo(function PrDiffFile({
           // arriving. This is the intended behavior, and it's free — especially
           // don't make a single floating header on top of the list.
           "sticky top-0 z-10 flex w-full items-stretch bg-card",
-          // The diff has the SAME background as the map (`--diffs-light-bg: var(--card)`):
+          // The diff has the SAME background as the card (`--minddy-diff-bg`):
           // without this trait, the pasted header would float in the middle of the code without
           // let's see where it starts.
           collapsed ? null : "border-b border-border",
@@ -1160,7 +1162,7 @@ export function PrDiff({
             />
           ))}
           {orphanThreads.length > 0 ? (
-            <div className="overflow-hidden rounded-md border border-border">
+            <div {...GROUP_SURFACE} className="overflow-hidden rounded-xl bg-control">
               <StaleThreads
                 threads={orphanThreads}
                 replies={orphanReplies}

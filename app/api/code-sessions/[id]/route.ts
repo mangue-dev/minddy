@@ -55,6 +55,8 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 
   const parsed = updateCodeSessionSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
+  // A pin is the person's own arrangement, never something their machine records.
+  if (actor.kind === "runner" && parsed.data.pinned !== undefined) return denied(403);
 
   const access = await authorizeCodeSession(actor.userId, id, recordingAccess(actor));
   if (!access.ok) return denied(access.status);

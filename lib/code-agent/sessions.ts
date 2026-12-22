@@ -93,6 +93,8 @@ export interface CodeSession {
   heartbeatAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** When the reader pinned it; null for a conversation that is not theirs. */
+  pinnedAt: string | null;
   owner: CodeSessionOwner;
 }
 
@@ -159,6 +161,8 @@ export const updateCodeSessionSchema = z.object({
   turnKind: z.enum(CODE_TURN_KINDS).optional(),
   /** Stamp `heartbeatAt` now; the device sends it while a turn runs. */
   heartbeat: z.literal(true).optional(),
+  /** Keep it at the top of its owner's lists; a runner never sets it. */
+  pinned: z.boolean().optional(),
 }).strict().refine((patch) => Object.keys(patch).length > 0, { message: "Nothing to update" });
 export type UpdateCodeSessionInput = z.infer<typeof updateCodeSessionSchema>;
 

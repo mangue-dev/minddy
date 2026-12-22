@@ -531,7 +531,7 @@ html.dark[data-theme-dark="high-contrast-dark"] {
   [data-slot="dialog-content"],
   [data-slot="sheet-content"],
   [data-slot="side-panel-content"],
-  [data-slot="settings-group"],
+  [data-group-surface],
   [data-floating-surface],
   [role="menu"],
   .desktop-palette-surface

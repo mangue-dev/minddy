@@ -88,7 +88,8 @@ describe("tab destination prefetch", () => {
   });
 
   it("makes a hovered Feedback destination prepared once every prerequisite resolves", async () => {
-    fetchMock.mockImplementation(async () => response({ posts: [], board_enabled: false }));
+    fetchMock.mockImplementation(async (input) =>
+      response(String(input).endsWith("/pages") ? [] : { posts: [], board_enabled: false }));
     const href = "/projects/p/feedback";
     expect(isPreparedAppTabDestination(client, href)).toBe(false);
     prefetchAppTabDestination(client, href, new Set());

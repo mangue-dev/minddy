@@ -78,7 +78,7 @@ function LocationPill({ location }: { location: LibraryLocation }) {
   const t = useTranslations("Library");
   const assistant = useOptionalAssistantPanelActions();
   if (MENTION_KINDS.has(location.kind)) {
-    return <TypedMentionChip type={location.kind as "issue"} id={location.id} />;
+    return <TypedMentionChip type={location.kind as "issue"} id={location.id} showIssueTitle={false} />;
   }
   if (location.kind === "conversation") {
     return (

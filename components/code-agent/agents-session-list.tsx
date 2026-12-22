@@ -7,13 +7,15 @@ import { CodeSessionRow } from "@/components/code-agent/code-session-row";
 import { AgentsListSkeleton } from "@/components/code-agent/agents-loading-skeleton";
 import { agentSessionHref } from "@/lib/app-urls";
 import {
-  cappedCodeSessions, groupCodeSessions, groupCodeSessionsByDate, groupCodeSessionsByProject,
+  cappedCodeSessions, groupCodeSessions, groupCodeSessionsByDate, groupCodeSessionsByProject, splitPinnedCodeSessions,
   type CodeSessionArrangement, type CodeSessionGroupKey,
 } from "@/lib/code-agent/session-groups";
 import type { CodeSession } from "@/lib/code-agent/sessions";
 import type { MessageKey } from "@/lib/i18n-keys";
 import type { Project } from "@/lib/types";
+import { SIDEBAR_SECTION_LABEL_CLASS } from "@/lib/sidebar-control-styles";
 import { useLiveNow } from "@/lib/use-live-now";
+import { cn } from "@/lib/utils";
 
 const GROUP_LABELS: Record<CodeSessionGroupKey, MessageKey<"AgentsPage">> = {
   waiting: "groupWaiting",
@@ -21,11 +23,14 @@ const GROUP_LABELS: Record<CodeSessionGroupKey, MessageKey<"AgentsPage">> = {
   earlier: "groupEarlier",
 };
 
+const PINNED_GROUP = "pinned";
+
 /**
  * The conversations of the Agents page's sidebar (MIN-1234), latest first
  * under each heading: by state (those waiting for the person, those at work,
- * then the others), by date or by project. A long group stops at its first
- * ones until "Show more"; a text in the filter shows every match.
+ * then the others), by date or by project. The pinned ones come before all of
+ * these, whole. A long group stops at its first ones until "Show more"; a text
+ * in the filter shows every match.
  */
 export function AgentsSessionList({ sessions, arrangement, failed, filtered, projects, activeId, onOpen }: {
   /** The conversations the filter kept; undefined while they load. */
@@ -56,21 +61,25 @@ export function AgentsSessionList({ sessions, arrangement, failed, filtered, pro
       </p>
     );
   }
-  const groups = arrangement === "date"
-    ? groupCodeSessionsByDate(sessions, now.getTime()).map((group) => ({ ...group, label: tAssistant(`group.${group.key}`) }))
+  const { pinned, others } = splitPinnedCodeSessions(sessions);
+  const arranged = arrangement === "date"
+    ? groupCodeSessionsByDate(others, now.getTime()).map((group) => ({ ...group, label: tAssistant(`group.${group.key}`) }))
     : arrangement === "project"
-      ? groupCodeSessionsByProject(sessions).map((group) => ({
+      ? groupCodeSessionsByProject(others).map((group) => ({
         ...group, label: projects.find((project) => project.id === group.key)?.name ?? tTabs("unavailableProject"),
       }))
-      : groupCodeSessions(sessions, now.getTime()).map((group) => ({ ...group, label: t(GROUP_LABELS[group.key]) }));
+      : groupCodeSessions(others, now.getTime()).map((group) => ({ ...group, label: t(GROUP_LABELS[group.key]) }));
+  const groups = pinned.length > 0
+    ? [{ key: PINNED_GROUP, sessions: pinned, label: tAssistant("pinnedConversations") }, ...arranged]
+    : arranged;
   return (
     <div className="flex flex-col gap-4 pt-2 pb-4">
       {groups.map((group) => {
         const id = `${arrangement}:${group.key}`;
-        const shown = filtered || expanded.has(id) ? group.sessions : cappedCodeSessions(group.sessions, activeId);
+        const shown = filtered || group.key === PINNED_GROUP || expanded.has(id) ? group.sessions : cappedCodeSessions(group.sessions, activeId);
         return (
           <section key={group.key} aria-labelledby={`agents-group-${group.key}`}>
-            <h2 id={`agents-group-${group.key}`} className="truncate px-2.5 pb-1 text-xs font-medium text-muted-foreground">
+            <h2 id={`agents-group-${group.key}`} className={cn("pl-2.5", SIDEBAR_SECTION_LABEL_CLASS)}>
               {group.label}
             </h2>
             <ul className="flex flex-col gap-0.5">

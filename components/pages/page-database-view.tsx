@@ -59,6 +59,8 @@ import {
   selectDatabaseRows,
 } from "@/lib/page-database-rows";
 import { AppTooltip } from "@/components/ui/app-tooltip";
+import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingRegion } from "@/components/loading-skeletons";
 import { usePagesQuery } from "@/lib/use-pages-query";
 import { useShare } from "@/lib/share-context";
 import { DatabaseCellPresence } from "./database-cell-presence";
@@ -556,6 +558,31 @@ const NO_MENU_ACTIONS: ContextMenuAction[] = [];
 /** Rows in the first paint of a database (more than a screen holds), then per step. */
 const FIRST_PAINT_ROWS = 40;
 
+/** Name widths of the placeholder rows: they vary so the table does not read as a block. */
+const LOADING_ROW_WIDTHS = ["w-2/3", "w-1/2", "w-3/4", "w-2/5", "w-3/5"];
+
+/** The rows of a database while its entries load, on the grid of the real ones. */
+function LoadingRows({ mobile, columns }: { mobile: boolean; columns: number }) {
+  return LOADING_ROW_WIDTHS.map((width) => (
+    <tr key={width} aria-hidden data-loading-row className="h-10 pointer-coarse:h-12">
+      {!mobile && <td />}
+      {!mobile && <td />}
+      <td className="border-b border-border/40 px-2 py-0">
+        <div className="flex items-center gap-2">
+          <Skeleton className="size-4 shrink-0 rounded-sm" />
+          <Skeleton className={cn("h-3.5", width)} />
+        </div>
+      </td>
+      {Array.from({ length: columns }, (_, index) => (
+        <td key={index} className="border-b border-l border-border/30 px-2 py-0">
+          <Skeleton className="h-3.5 w-1/2" />
+        </td>
+      ))}
+      <td className="border-b border-l border-border/30 p-0" />
+    </tr>
+  ));
+}
+
 // Memoized: the page and the retained pages view around it re-render for
 // route and query changes that leave the database as it is (MIN-875).
 export const PageDatabaseView = memo(function PageDatabaseView({
@@ -590,6 +617,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
   const canWrite = useDatabaseWritable(projectId);
   const {
     pages,
+    loading: pagesLoading,
     createPage,
     duplicatePage,
     trashPage,
@@ -679,6 +707,8 @@ export const PageDatabaseView = memo(function PageDatabaseView({
   // No rows before the saved views arrive: the default view would show every
   // entry for a moment, then the view's filters would hide some (MIN-1035).
   const viewsReady = databaseViews.ready;
+  // A database that waits for its entries must not look like an empty one.
+  const entriesLoading = pagesLoading || !viewsReady;
   // "This week" in a filter starts on the viewer's own first day of the week.
   const weekStart = useWeekStart();
   const rows = useMemo(() => !viewsReady ? [] : entries
@@ -1381,6 +1411,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
       <SortableContext items={visible.map((property) => property.id)} strategy={horizontalListSortingStrategy}>
       <DatabaseTableScroll panel={compact}>
         <table
+          aria-busy={entriesLoading || undefined}
           className="w-full table-fixed border-separate border-spacing-0 text-sm"
           style={{ minWidth: contentWidth + chromeWidth }}
         >
@@ -1460,6 +1491,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
             </tr>
           </thead>
           <tbody>
+            {entriesLoading && <LoadingRows mobile={mobile} columns={visible.length} />}
             {shownRows.map((entry) => {
               const checked = selected.includes(entry.id);
               return (
@@ -1571,7 +1603,8 @@ export const PageDatabaseView = memo(function PageDatabaseView({
               </tr>
           </tfoot>
         </table>
-        {viewsReady && !rows.length && entries.length > 0 && (
+        {entriesLoading && <LoadingRegion className="sr-only">{null}</LoadingRegion>}
+        {!entriesLoading && !rows.length && entries.length > 0 && (
           <div className="px-6 py-10 text-center">
             <p className="text-sm text-muted-foreground">{t("noResults")}</p>
           </div>

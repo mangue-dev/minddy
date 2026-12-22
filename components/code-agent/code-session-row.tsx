@@ -1,6 +1,8 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { PinIcon } from "@hugeicons/core-free-icons";
 import { McpAgentLogo } from "@/components/mcp-agent-logo";
 import { MentionHover } from "@/components/mention-hover";
 import { ProjectOrb } from "@/components/project-orb";
@@ -43,6 +45,7 @@ export function CodeSessionRow({ session, project, active = false, href, onOpen 
 }) {
   const t = useTranslations("CodeAgent");
   const tAgent = useTranslations("Agent");
+  const tAssistant = useTranslations("Assistant");
   const locale = useLocale();
   const timeAgo = useTimeAgo();
   const now = useLiveNow();
@@ -84,6 +87,13 @@ export function CodeSessionRow({ session, project, active = false, href, onOpen 
       )}
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex min-w-0 items-baseline gap-3">
+          {/* In the assistant's list alone: the sidebar says it in the group's heading. */}
+          {session.pinnedAt && project && !href ? (
+            <span className="-mr-1.5 shrink-0 self-center text-muted-foreground">
+              <HugeiconsIcon icon={PinIcon} aria-hidden className="size-3" />
+              <span className="sr-only">{tAssistant("pinnedConversations")}</span>
+            </span>
+          ) : null}
           <TruncatedText text={session.title ?? cli} className={cn("min-w-0 flex-1 text-sm font-medium", href ? "line-clamp-2" : "truncate")} />
           <span
             className={cn("shrink-0 text-xs text-muted-foreground",

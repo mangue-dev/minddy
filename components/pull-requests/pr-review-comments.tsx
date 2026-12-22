@@ -781,7 +781,7 @@ export function StaleThreads({
                   outdated={thread.resolution?.outdated ?? thread.root.line == null}
                   resolved={thread.resolution?.resolved}
                   diffHunk={thread.root.diff_hunk}
-                  className="rounded-md border border-border"
+                  className="rounded-lg bg-control"
                 />
                 <ReviewThreadCard
                   thread={thread}

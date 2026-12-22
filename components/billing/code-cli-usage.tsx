@@ -14,9 +14,7 @@ import {
   useCodeUsagePreferences,
   writeCodeUsagePreferences,
 } from "@/lib/code-agent/use-cli-usage";
-import { useCodeBridge, useCodeDeviceId } from "@/lib/code-agent/use-code-desktop";
-import { useCodeMachines } from "@/lib/code-agent/use-code-machines";
-import { CodeMachineGlyph, CodeMachineStatusDot, useCodeMachineName } from "@/components/code-agent/code-machine";
+import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
 import { cn } from "@/lib/utils";
 
 const PERIOD_KEYS = {
@@ -115,7 +113,7 @@ export function CodeCliUsageSection() {
   });
 
   return (
-    <Card size="sm" className="min-w-0">
+    <Card surface="group" size="sm" className="min-w-0">
       <CardHeader className="flex flex-row items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <h2 className="text-sm font-semibold">{t("cliUsageTitle")}</h2>
@@ -144,57 +142,6 @@ export function CodeCliUsageSection() {
           })}
         </CardContent>
       ) : null}
-    </Card>
-  );
-}
-
-/**
- * Usage & billing's section for the coding agents of the account's other
- * computers (MIN-1212), on any device: each reports its agents' plans with
- * its heartbeat. An agent hidden from the display stays hidden here.
- */
-export function CodeMachinesUsageSection() {
-  const t = useTranslations("Billing");
-  const name = useCodeMachineName();
-  const localId = useCodeDeviceId();
-  const preferences = useCodeUsagePreferences();
-  const { all } = useCodeMachines();
-  if (!preferences.shown) return null;
-  const now = Date.now();
-  const machines = all
-    .filter((device) => device.id !== localId)
-    .map((device) => ({
-      device,
-      usages: Object.values(device.usage ?? {})
-        .filter((usage): usage is CodeCliUsage => !!usage && usage.windows.length > 0
-          && !preferences.hidden.includes(usage.cli)),
-    }))
-    .filter((machine) => machine.usages.length > 0);
-  if (machines.length === 0) return null;
-
-  return (
-    <Card size="sm" className="min-w-0">
-      <CardHeader className="space-y-1">
-        <h2 className="text-sm font-semibold">{t("cliUsageMachinesTitle")}</h2>
-        <CardDescription className="text-xs">{t("cliUsageMachinesHint")}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        {machines.map(({ device, usages }) => (
-          <section key={device.id} className="space-y-4">
-            <div className="flex min-w-0 items-center gap-2 text-sm font-medium">
-              <CodeMachineGlyph device={device} className="size-4 shrink-0" />
-              <span className="truncate">{name(device)}</span>
-              <CodeMachineStatusDot device={device} now={now} />
-            </div>
-            {usages.map((usage) => (
-              <section key={usage.cli} className="space-y-2.5 pl-6">
-                <AgentName cli={usage.cli} />
-                <AgentUsage usage={usage} />
-              </section>
-            ))}
-          </section>
-        ))}
-      </CardContent>
     </Card>
   );
 }

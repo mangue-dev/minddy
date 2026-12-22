@@ -1025,7 +1025,9 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
                 .filter((item) => !RAIL_ITEM_KEYS.has(item.key))
                 .sort((a, b) => Number(b.key === "home") - Number(a.key === "home")),
             }
-          : { ...section, key: "projects", label: t("projects") },
+          : { ...section, key: "projects", label: t("projectsSection", {
+              count: section.items.filter((item) => item.key !== "new-project").length,
+            }) },
       ),
     [homeSections, t],
   );

@@ -9,7 +9,6 @@ import {
   type CodeCommandInput, type CodeCommandResult, type CodeCommandState, type CodeCommandStatus,
   type CodeDevice, type CodeHeartbeat, type CodeMachineCommand, type CodeMachineKind, type CodeMachinePlatform,
 } from "@/lib/code-agent/remote";
-import type { CodeCliUsage } from "@/lib/code-agent/usage";
 import { getServiceClient } from "@/lib/supabase-service";
 import {
   decodeCodeCommandPayload, decodeCodeMachineName, decodeCodeRepoFolders, encodeCodeCommandPayload, encodeCodeMachineName,
@@ -36,7 +35,7 @@ const service = () => getServiceClient();
 
 const since = (ms: number) => new Date(Date.now() - ms).toISOString();
 
-const DEVICE_COLUMNS = "id, user_id, kind, platform, name, icon, version, clis, capabilities, usage, repo_projects, repo_folders, clones, seen_at, offline_at";
+const DEVICE_COLUMNS = "id, user_id, kind, platform, name, icon, version, clis, capabilities, repo_projects, repo_folders, clones, seen_at, offline_at";
 
 interface DeviceRow {
   id: string;
@@ -48,7 +47,6 @@ interface DeviceRow {
   version: string | null;
   clis: string[];
   capabilities: Record<string, unknown> | null;
-  usage: Record<string, unknown> | null;
   repo_projects: string[] | null;
   repo_folders: string | null;
   clones: boolean;
@@ -62,10 +60,6 @@ async function toDevice(row: DeviceRow, actorId: string, sharedProjectIds: strin
   for (const [cli, declared] of Object.entries(row.capabilities ?? {})) {
     // Stored from a validated heartbeat; a CLI no longer ready is left out.
     if (isCodeAgentCli(cli) && clis.includes(cli)) capabilities[cli] = declared as CodeDevice["capabilities"][CodeAgentCli];
-  }
-  const usage: CodeDevice["usage"] = {};
-  for (const [cli, read] of Object.entries(row.usage ?? {})) {
-    if (isCodeAgentCli(cli) && clis.includes(cli)) usage[cli] = read as CodeCliUsage;
   }
   let name: string | null = null;
   try {
@@ -84,7 +78,6 @@ async function toDevice(row: DeviceRow, actorId: string, sharedProjectIds: strin
     version: row.version,
     clis,
     capabilities,
-    usage,
     repoProjects,
     repoFolders: folders.names,
     repoPaths: folders.paths,
@@ -113,8 +106,7 @@ async function readRepoFolders(row: DeviceRow, projectIds: readonly string[], ac
 /**
  * Someone else's runner as a teammate sees it (MIN-1215): what it can run,
  * whether it is online, and where the folders of the projects it serves them
- * in are (MIN-1234). Its name, its other folders and its plan usage stay its
- * owner's.
+ * in are (MIN-1234). Its name and its other folders stay its owner's.
  */
 async function toSharedDevice(row: DeviceRow, owner: NonNullable<CodeDevice["owner"]>, projectIds: string[],
   actorId: string): Promise<CodeDevice> {
@@ -133,7 +125,6 @@ async function toSharedDevice(row: DeviceRow, owner: NonNullable<CodeDevice["own
     version: row.version,
     clis,
     capabilities,
-    usage: {},
     repoProjects,
     repoFolders: {},
     repoPaths: (await readRepoFolders(row, repoProjects, actorId)).paths,
@@ -173,7 +164,6 @@ export async function heartbeatCodeDevice(userId: string, deviceId: string, inpu
     ...(input.capabilities ? { capabilities: input.capabilities } : {}),
     ...(input.platform ? { platform: input.platform } : {}),
     ...(input.version ? { version: input.version } : {}),
-    ...(input.usage ? { usage: input.usage } : {}),
     ...(input.repoProjects ? { repo_projects: [...new Set(input.repoProjects.map((id) => id.toLowerCase()))] } : {}),
     ...(repoFolders ? { repo_folders: await encodeCodeRepoFolders(deviceId, userId, repoFolders) } : {}),
     ...(input.clones === undefined ? {} : { clones: input.clones }),

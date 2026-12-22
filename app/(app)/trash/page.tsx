@@ -5,6 +5,7 @@ import { CircleIcon, DatabaseIcon, Delete02Icon, File02Icon, MessageMultiple01Ic
 import { useMemo, useState, type SVGProps } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { GROUP_SURFACE } from "@/components/ui/card";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import {
   DropdownMenu,
@@ -98,7 +99,7 @@ function TrashRow({
   const actorName = displayName(item.deleted_by, t("someone"));
 
   return (
-    <li className="rounded-xl border border-border bg-card p-4 text-card-foreground">
+    <li {...GROUP_SURFACE} className="rounded-xl bg-control p-4 text-card-foreground">
       <div className="flex items-start gap-3">
         {item.type === "project" ? (
           <ProjectOrb

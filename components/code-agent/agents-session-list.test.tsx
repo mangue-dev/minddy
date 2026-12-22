@@ -53,6 +53,20 @@ it.each<[CodeSessionArrangement, [string, string[]][]]>([
   ])).toEqual(expected);
 });
 
+it("puts every pinned conversation above the groups, out of its own", async () => {
+  const pinned = Array.from({ length: 7 }, (_, index) =>
+    ({ ...session(`Pin ${index}`, "p1", "idle", 90 * DAY), pinnedAt: new Date().toISOString() }));
+  await act(async () => root.render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <AgentsSessionList sessions={[...sessions, ...pinned]} arrangement="status" failed={false} filtered={false}
+        projects={projects} activeId={null} onOpen={() => {}} />
+    </NextIntlClientProvider>,
+  ));
+  expect([...host.querySelectorAll("section")].map((group) => [
+    group.querySelector("h2")!.textContent, group.querySelectorAll("li").length,
+  ])).toEqual([["Pinned", 7], ["Running", 1], ["Earlier", 2]]);
+});
+
 it("shows six conversations of a group until the rest is asked for, and every match of a filter", async () => {
   const many = Array.from({ length: 9 }, (_, index) => session(`Chat ${index}`, "p1", "idle", 0));
   const show = (filtered: boolean, arrangement: CodeSessionArrangement) => act(async () => root.render(

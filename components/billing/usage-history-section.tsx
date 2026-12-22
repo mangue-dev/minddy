@@ -11,6 +11,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { GROUP_SURFACE } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   Select,
@@ -86,7 +87,8 @@ export function UsageHistorySection() {
     <Collapsible
       open={open}
       onOpenChange={setOpen}
-      className="rounded-xl border border-border bg-card"
+      {...GROUP_SURFACE}
+      className="rounded-xl bg-control"
     >
       <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">

@@ -71,7 +71,7 @@ export function CodeFileDiff({ path, patches, omitted }: {
       <PrDiffWorkers>
         {/* `.pr-diff-view` gives the renderer the pull request view's colors, from
             which it derives each added and removed line's background. */}
-        <div className="pr-diff-view diff-selectable flex flex-col divide-y divide-border">
+        <div className="pr-diff-view pr-diff-view-floating diff-selectable flex flex-col divide-y divide-border">
           {files.map((file) => <FileDiff key={file.cacheKey} fileDiff={file} options={options} />)}
         </div>
       </PrDiffWorkers>

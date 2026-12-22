@@ -284,13 +284,21 @@ html.dark:not([data-theme-dark="high-contrast-dark"]) :is(
    for Shift+C (lib/comment-focus.ts): styling that one shaded every card and
    comment field inside a panel a step darker than the Numo composer. */
 [data-comment-shade],
-[data-slot="settings-group"] {
+[data-group-surface] {
   --muted-foreground: var(--floating-muted-foreground);
 }
-/* A settings group (MIN-1210) sits on the same gray: its fields, selects,
-   switches and segmented controls take the same next shade down. */
+/* A halo or a translucent button cut out of the card it sits on (a chart's
+   dot, the issue graph) follows the card's gray. Settings groups are left out:
+   some nest real cards. */
+[data-group-surface]:not([data-slot="settings-group"]) {
+  --card: var(--control);
+}
+/* A group card (a settings group, a billing or statistics card, a trash row)
+   sits on the same gray: its fields, selects, switches and segmented controls
+   take the same next shade down. The attribute comes from GROUP_SURFACE
+   (components/ui/card.tsx). */
 [data-comment-shade] > *,
-[data-slot="settings-group"] > * {
+[data-group-surface] > * {
   --control: var(--floating-control);
   --control-hover: var(--floating-control-hover);
   --accent: var(--floating-control);
@@ -654,15 +662,15 @@ button[data-variant="ghost"]:is(:active, [data-pressed]):not(:disabled) {
    redefines), and the force component `color-scheme` according to the resolved theme of
    minddy. The branch that `light-dark()` chooses is therefore already the right one. */
 .pr-diff-view {
-  --minddy-diff-bg: var(--card);
+  --minddy-diff-bg: var(--control);
   --diffs-font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   --diffs-font-size: 0.8125rem;
   --diffs-line-height: 20px;
 
   /* Background and text: those of the card which bears the diff, not a white/black one
      part — the diff is IN the file map. */
-  --diffs-light-bg: var(--card);
-  --diffs-dark-bg: var(--card);
+  --diffs-light-bg: var(--control);
+  --diffs-dark-bg: var(--control);
   --diffs-light: var(--foreground);
   --diffs-dark: var(--foreground);
 
@@ -672,7 +680,7 @@ button[data-variant="ghost"]:is(:active, [data-pressed]):not(:disabled) {
      green/red, word-for-word highlighting) is DERIVED by the three-color lib
      below: we do not fix them one by one. */
   --diffs-fg-number-override: var(--muted-foreground);
-  --diffs-bg-separator-override: var(--muted);
+  --diffs-bg-separator-override: var(--control-hover);
 
   /* Green added, red removed, blue mark for selection and “+” for
      comment. The first two are the already proven values ​​of sight
@@ -695,6 +703,14 @@ button[data-variant="ghost"]:is(:active, [data-pressed]):not(:disabled) {
   --minddy-diff-bg: var(--background);
   --diffs-light-bg: var(--background);
   --diffs-dark-bg: var(--background);
+}
+
+/* The diff of a file in a popover or a phone sheet takes that surface's gray:
+   `--control` is one shade darker there. */
+.pr-diff-view-floating {
+  --minddy-diff-bg: var(--popover);
+  --diffs-light-bg: var(--popover);
+  --diffs-dark-bg: var(--popover);
 }
 
 /* Checkerboard of the diff image panels: a transparent image must be seen
@@ -859,8 +875,40 @@ button[data-variant="ghost"]:is(:active, [data-pressed]):not(:disabled) {
   /* In dark mode the chrome sits one step below the page (MIN-1211), too
      close for a 1px cut through the pane to read: the cut is the pane's
      own hairline there, the color of its outline. */
-  &.dark .sidebar-nav-panel[data-floating="false"] {
-    border-right-color: var(--border);
+  --app-pane-cut: transparent;
+  &.dark {
+    --app-pane-cut: var(--border);
+  }
+  .sidebar-nav-panel[data-floating="false"] {
+    border-right-color: var(--app-pane-cut);
+  }
+
+  /* The line under the sidebar's top band (New issue, or the filter strip of
+     a list such as pull requests and agents) is the same cut, across the
+     sidebar: a border with nothing painted under it, so it has the width, the
+     color and the see-through of the one beside it. The sidebar gives up its
+     single surface for two, the band's and the list's. The recalled panel
+     floats over the content and keeps its hairline. */
+  .sidebar-nav-panel[data-floating="false"] [data-sidebar-navigation]:has(> .sidebar-brand-row:not([data-secondary]), > .sidebar-brand-row .secondary-sidebar-header) {
+    position: relative;
+    isolation: isolate;
+    background: transparent;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: var(--app-content-header-height) 0 0;
+      z-index: -1;
+      background: var(--sidebar);
+    }
+    > .sidebar-brand-row {
+      border-bottom: 1px solid var(--app-pane-cut);
+      background: var(--sidebar) padding-box;
+    }
+    .secondary-sidebar-header {
+      height: calc(var(--app-content-header-height) - 1px);
+      border-bottom-width: 0;
+    }
   }
 
   /* The top of that cut, under the active tab of the top bar, fades into the

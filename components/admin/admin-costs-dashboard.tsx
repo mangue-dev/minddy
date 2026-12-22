@@ -1,6 +1,7 @@
 "use client";
 
 import { AppTooltip } from "@/components/ui/app-tooltip";
+import { GROUP_SURFACE } from "@/components/ui/card";
 import { PageHeading } from "@/components/page-heading";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon, ArrowLeft01Icon, ArrowRight01Icon, Download01Icon, FilterIcon, Globe02Icon, SparklesIcon, WorkHistoryIcon } from "@hugeicons/core-free-icons";
@@ -578,7 +579,7 @@ function KpiCard({
   return (
     // A size container: below 16rem the sparkline moves under the value
     // instead of squeezing the label into one word per line.
-    <div className="@container flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-card p-4">
+    <div {...GROUP_SURFACE} className="@container flex min-w-0 flex-col gap-2 rounded-xl bg-control p-4">
       <div className="flex flex-col gap-2 @[16rem]:flex-row @[16rem]:items-start @[16rem]:justify-between @[16rem]:gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <span className="text-sm text-muted-foreground">{label}</span>
@@ -595,7 +596,7 @@ function KpiCard({
 
 function ChartCard({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
   return (
-    <section id={id} className="flex scroll-mt-20 flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+    <section id={id} {...GROUP_SURFACE} className="flex scroll-mt-20 flex-col gap-4 rounded-xl bg-control p-4 sm:p-5">
       <h3 className="text-sm font-semibold">{title}</h3>
       {children}
     </section>
@@ -625,7 +626,7 @@ function RankCard({
 }) {
   const format = useFormatter();
   return (
-    <section id={id} className="flex scroll-mt-20 flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:p-5">
+    <section id={id} {...GROUP_SURFACE} className="flex scroll-mt-20 flex-col gap-3 rounded-xl bg-control p-4 sm:p-5">
       <div className="flex flex-col gap-0.5">
         <h3 className="text-sm font-semibold">{title}</h3>
         {subtitle ? <p className="text-xs text-muted-foreground">{subtitle}</p> : null}
@@ -696,7 +697,8 @@ function RoutingCard({
   return (
     <section
       id={adminSectionAnchor(ADMIN_SECTIONS.costsRouting)}
-      className="flex scroll-mt-20 flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-5"
+      {...GROUP_SURFACE}
+      className="flex scroll-mt-20 flex-col gap-4 rounded-xl bg-control p-4 sm:p-5"
     >
       <div className="flex flex-col gap-0.5">
         <h3 className="text-sm font-semibold">{t("costs.routing.title")}</h3>
@@ -815,7 +817,8 @@ function RecentRuns({
       id={adminSectionAnchor(ADMIN_SECTIONS.costsLogs)}
       open={open}
       onOpenChange={setOpen}
-      className="scroll-mt-20 rounded-xl border border-border bg-card"
+      {...GROUP_SURFACE}
+      className="scroll-mt-20 rounded-xl bg-control"
     >
       <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">

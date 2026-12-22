@@ -3,7 +3,6 @@ import { CODE_FOLDER_PATH_MAX, type CodeStartFailure } from "./desktop";
 import type { CodeCommandInput } from "./remote-schemas";
 import { compareVersions } from "./runner-version";
 import type { CodeSessionOwner } from "./sessions";
-import type { CodeCliUsage } from "./usage";
 
 /**
  * Driving a code agent conversation from another device of its owner
@@ -64,8 +63,6 @@ export interface CodeDevice {
   clis: CodeAgentCli[];
   /** What each of them declares, for a model picker on a device that does not have them. */
   capabilities: Partial<Record<CodeAgentCli, CodeAgentCapabilities>>;
-  /** How much of each CLI's plan is used, as the machine last read it. */
-  usage: Partial<Record<CodeAgentCli, CodeCliUsage>>;
   /** The projects whose repository is ready on the machine. */
   repoProjects: string[];
   /** The name of each of those projects' repository folders, as the machine last reported it. */
@@ -80,8 +77,8 @@ export interface CodeDevice {
   /**
    * Who owns it when someone else shared it with the caller's projects
    * (MIN-1215); null for the caller's own machines. A shared machine carries
-   * no name, folder name nor plan usage: those stay its owner's. It carries
-   * the folder paths of the projects it is shared with (MIN-1234).
+   * no name nor folder name: those stay its owner's. It carries the folder
+   * paths of the projects it is shared with (MIN-1234).
    */
   owner: CodeSessionOwner | null;
   /**

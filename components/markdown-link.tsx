@@ -6,13 +6,17 @@ import {
   useState,
   type ComponentPropsWithoutRef,
   type CSSProperties,
+  type ReactNode,
 } from "react";
+import { useRouter } from "next/navigation";
 import type { ExtraProps } from "react-markdown";
 import { cn } from "@/lib/utils";
 import { isPlainNavigationClick } from "@/components/editor-node-link";
 import { LinkPreviewHover } from "@/components/link-preview-card";
 import { pageLinkTarget } from "@/lib/page-link";
 import { useOptionalPagePanelActions } from "@/lib/page-panel-context";
+import { pullRequestLinkRef } from "@/lib/pull-request-link";
+import { usePullRequestLink } from "@/lib/use-pull-request-link";
 import {
   emailLinkAddress,
   isVercelAgentReviewUrl,
@@ -69,20 +73,38 @@ function VercelAgentReviewLink({
   );
 }
 
-/**
- * The common visual treatment for links rendered from Markdown. A link to a
- * page of the app (a comment, a Numo answer) opens it in the page panel on a
- * plain click (MIN-777); a modified click keeps the browser's behavior.
- */
-export function MarkdownLink({
-  node: _node,
+/** Opens the link in the app; `false` leaves it to the browser. */
+type OpenInApp = () => boolean;
+
+function useOpenPullRequestLink(href: string | undefined): OpenInApp | null {
+  const router = useRouter();
+  const target = usePullRequestLink(href);
+  if (!target) return null;
+  return () => {
+    router.push(target);
+    return true;
+  };
+}
+
+/** Renders `children` with the way to open a forge link in the app, once known. */
+function PullRequestLinkTarget({
+  href,
+  children,
+}: {
+  href: string | undefined;
+  children: (open: OpenInApp | null) => ReactNode;
+}) {
+  return children(useOpenPullRequestLink(href));
+}
+
+function MarkdownAnchor({
   href,
   className,
   style,
   onClick,
+  openInApp,
   ...props
-}: MarkdownLinkProps) {
-  const pagePanel = useOptionalPagePanelActions();
+}: Omit<MarkdownLinkProps, "node"> & { openInApp: OpenInApp | null }) {
   const iconUrl = markdownLinkIconUrl(href);
   const iconStyle = iconUrl
     ? ({ "--markdown-link-icon": `url(${JSON.stringify(iconUrl)})` } as CSSProperties)
@@ -99,15 +121,41 @@ export function MarkdownLink({
         style={{ ...style, ...iconStyle }}
         onClick={(event) => {
           onClick?.(event);
-          if (event.defaultPrevented || !pagePanel || !isPlainNavigationClick(event)) return;
-          const page = pageLinkTarget(href, window.location.origin);
-          if (!page) return;
-          event.preventDefault();
-          pagePanel.openPage(page.projectId, page.pageId);
+          if (event.defaultPrevented || !openInApp || !isPlainNavigationClick(event)) return;
+          if (openInApp()) event.preventDefault();
         }}
         {...props}
       />
     </LinkPreviewHover>
+  );
+}
+
+/**
+ * The common visual treatment for links rendered from Markdown. On a plain
+ * click, a link to a page of the app (a comment, a Numo answer) opens it in
+ * the page panel (MIN-777), and a link to a pull request minddy holds opens
+ * its review; a modified click keeps the browser's behavior.
+ */
+export function MarkdownLink({ node: _node, ...props }: MarkdownLinkProps) {
+  const pagePanel = useOptionalPagePanelActions();
+  // Only the signed-in app has a page panel and pull requests to open.
+  if (!pagePanel) return <MarkdownAnchor {...props} openInApp={null} />;
+  if (pullRequestLinkRef(props.href)) {
+    return (
+      <PullRequestLinkTarget href={props.href}>
+        {(open) => <MarkdownAnchor {...props} openInApp={open} />}
+      </PullRequestLinkTarget>
+    );
+  }
+  return (
+    <MarkdownAnchor
+      {...props}
+      openInApp={() => {
+        const page = pageLinkTarget(props.href, window.location.origin);
+        if (page) pagePanel.openPage(page.projectId, page.pageId);
+        return page !== null;
+      }}
+    />
   );
 }
 
@@ -117,13 +165,16 @@ export function PlainMarkdownLink({
   href,
   className,
   children,
+  onClick,
   ...props
 }: MarkdownLinkProps) {
+  const pagePanel = useOptionalPagePanelActions();
   if (isVercelAgentReviewUrl(href)) {
     return (
       <VercelAgentReviewLink
         href={href}
         className={className}
+        onClick={onClick}
         {...props}
       >
         {children}
@@ -131,15 +182,25 @@ export function PlainMarkdownLink({
     );
   }
 
-  return (
-    <a
-      href={href}
-      className={cn("text-primary underline underline-offset-2", className)}
-      {...props}
-    >
-      {children}
-    </a>
+  const link = (open: OpenInApp | null) => (
+    <LinkPreviewHover href={href}>
+      <a
+        href={href}
+        className={cn("text-primary underline underline-offset-2", className)}
+        {...props}
+        onClick={(event) => {
+          onClick?.(event);
+          if (event.defaultPrevented || !open || !isPlainNavigationClick(event)) return;
+          if (open()) event.preventDefault();
+        }}
+      >
+        {children}
+      </a>
+    </LinkPreviewHover>
   );
+  return pagePanel && pullRequestLinkRef(href)
+    ? <PullRequestLinkTarget href={href}>{link}</PullRequestLinkTarget>
+    : link(null);
 }
 
 export const MARKDOWN_LINK_COMPONENTS = { a: MarkdownLink };

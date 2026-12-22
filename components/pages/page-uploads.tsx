@@ -42,6 +42,7 @@ import {
 import type { Editor } from "@tiptap/core";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { findUploadNode, insertUploadBlock, placeCaretAfterBlock, selectsUploadBlock } from "./insert-upload-block";
 import { sendableUpload } from "@/lib/mobile/upload-body";
 import {
   MAX_PAGE_FILE_BYTES,
@@ -104,20 +105,6 @@ export function usePageUploadsContext(): PageUploads | null {
 }
 
 /* ── The engine ─────────────────────────────── ─────────────────────────────── */
-
-/** The node that carries this `uploadId`, if it is still in the document. */
-function findUploadNode(editor: Editor, uploadId: string): number | null {
-  let found: number | null = null;
-  editor.state.doc.descendants((node, pos) => {
-    if (found !== null) return false;
-    if (node.attrs?.uploadId === uploadId) {
-      found = pos;
-      return false;
-    }
-    return true;
-  });
-  return found;
-}
 
 /**
  * The sending itself, in `XMLHttpRequest` and not in `fetch`.
@@ -390,16 +377,15 @@ export function useEditorUploads(
                 mime: file.type || null,
               },
             };
-        const chain = editor.chain().focus();
-        if (at === undefined) chain.insertContent(attrs);
-        else chain.insertContentAt(at, attrs);
-        chain.run();
-        // The files of the same release follow each other, in the order in which we have them
-        // taken — otherwise, they would all pile up in the same position, so at
-        // l'envers.
-        if (at !== undefined) at = editor.state.selection.to;
+        // The files of one drop or paste follow each other, in the order taken.
+        const end = insertUploadBlock(editor, attrs, uploadId, at);
+        if (end !== null) at = end;
 
         send(uploadId, file);
+      }
+      // A drop leaves the caret alone, unless its line became the block.
+      if (at !== undefined && at !== options.at && (options.at === undefined || selectsUploadBlock(editor))) {
+        placeCaretAfterBlock(editor, at);
       }
     },
     [editorRef, send, t, mediaOnly, maxBytes]

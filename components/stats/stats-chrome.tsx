@@ -9,6 +9,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { GROUP_SURFACE } from "@/components/ui/card";
 
 /**
  * Shared Chrome of the statistics page (MIN-85).
@@ -110,8 +111,9 @@ export function StatsCard({
   return (
     <div
       id={id}
+      {...GROUP_SURFACE}
       className={cn(
-        "rounded-xl border border-border bg-card p-5 text-card-foreground",
+        "rounded-xl bg-control p-5 text-card-foreground",
         id && "scroll-mt-20",
         className,
       )}
@@ -213,8 +215,9 @@ export function StatsFigureStrip({
 }) {
   return (
     <dl
+      {...GROUP_SURFACE}
       className={cn(
-        "divide-y divide-border rounded-2xl border border-border bg-card sm:grid sm:divide-x sm:divide-y-0",
+        "divide-y divide-border rounded-xl bg-control sm:grid sm:divide-x sm:divide-y-0",
         STRIP_COLUMNS[columns],
       )}
     >

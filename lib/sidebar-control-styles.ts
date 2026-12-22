@@ -33,10 +33,9 @@ export const SIDEBAR_ROW_HOVER_CLASS =
 
 /**
  * The hover of a row that holds several controls (a page with its chevron
- * and actions, a project group header with its "+"): the whole line hovers
- * while the pointer or the focus is anywhere in it. Such a row carries
- * `data-sidebar-row`, which the desktop window material styles as one
- * surface (app/globals.css).
+ * and actions): the whole line hovers while the pointer or the focus is
+ * anywhere in it. Such a row carries `data-sidebar-row`, which the desktop
+ * window material styles as one surface (app/globals.css).
  */
 export const SIDEBAR_COMPOSITE_ROW_HOVER_CLASS =
   "hover:bg-sidebar-accent/60 focus-within:bg-sidebar-accent/60";
@@ -48,3 +47,14 @@ export const SIDEBAR_COMPOSITE_ROW_HOVER_CLASS =
  */
 export const RAIL_BUTTON_CLASS =
   "relative flex size-9 shrink-0 items-center justify-center rounded-lg text-sidebar-foreground/65 outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:bg-sidebar-accent focus-visible:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring";
+
+/** Where a row's icon, and the text of a row without one, starts. */
+export const SIDEBAR_ROW_INDENT_CLASS = "pl-[9px]";
+
+/**
+ * The quiet label above a group of rows, the same in every sidebar: the
+ * projects, the review queues, the agents' conversations. The caller aligns it
+ * with its rows (SIDEBAR_ROW_INDENT_CLASS in the navigation).
+ */
+export const SIDEBAR_SECTION_LABEL_CLASS =
+  "truncate pr-3 pb-1 text-xs font-medium text-muted-foreground";

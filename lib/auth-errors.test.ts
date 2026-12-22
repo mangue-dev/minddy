@@ -6,7 +6,7 @@ const authError = (code: string | undefined, message: string) =>
   Object.assign(new Error(message), code ? { code } : {});
 
 describe("authErrorKey", () => {
-  it("traduit par le code", () => {
+  it("translates by the code", () => {
     expect(
       authErrorKey(
         authError(
@@ -34,7 +34,7 @@ describe("authErrorKey", () => {
     );
   });
 
-  it("le code l'emporte sur le message", () => {
+  it("prefers the code over the message", () => {
     expect(
       authErrorKey(authError("email_not_confirmed", "User already registered"))
     ).toBe("errorEmailNotConfirmed");
@@ -47,6 +47,28 @@ describe("authErrorKey", () => {
     expect(authErrorKey(new DOMException("Request timed out", "TimeoutError"))).toBe("errorNetwork");
   });
 
+  // auth-js wraps every 5xx in an AuthRetryableFetchError, code dropped.
+  const serverError = (status: number, message: string) =>
+    Object.assign(new Error(message), { name: "AuthRetryableFetchError", status });
+
+  it("does not call an answered 5xx a network failure (MIN-1224)", () => {
+    expect(authErrorKey(serverError(500, "Database error finding user"))).toBe("errorUnexpected");
+    expect(authErrorKey(serverError(503, "{}"))).toBe("errorUnexpected");
+  });
+
+  it("says when the email could not be sent", () => {
+    expect(authErrorKey(serverError(500, "Error sending recovery email"))).toBe("errorEmailNotSent");
+    expect(authErrorKey(serverError(500, "Error sending confirmation email"))).toBe("errorEmailNotSent");
+    // The same failure, from a client that keeps the code.
+    expect(authErrorKey(authError("unexpected_failure", "Error sending recovery email"))).toBe("errorEmailNotSent");
+  });
+
+  it("keeps the timeout message when no answer came", () => {
+    expect(authErrorKey(serverError(0, "Failed to fetch"))).toBe("errorNetwork");
+    expect(authErrorKey(serverError(504, "Gateway Timeout"))).toBe("errorNetwork");
+    expect(authErrorKey(new DOMException("Aborted", "AbortError"))).toBe("errorNetwork");
+  });
+
   it("returns null for what it does not know", () => {
     expect(authErrorKey(new Error("Unexpected token"))).toBeNull();
     expect(authErrorKey(authError("some_new_code", "Something new"))).toBeNull();
@@ -56,24 +78,24 @@ describe("authErrorKey", () => {
 });
 
 describe("authErrorMessage", () => {
-  const translate = (key: string) => `traduit:${key}`;
+  const translate = (key: string) => `translated:${key}`;
 
-  it("traduit ce qu'il connaît", () => {
+  it("translates what it knows", () => {
     expect(authErrorMessage(authError("weak_password", "…"), translate)).toBe(
-      "traduit:errorWeakPassword"
+      "translated:errorWeakPassword"
     );
   });
 
   it("never shows a message that says nothing — the « {} » seen in reality", () => {
     // supabase-js copies `msg` from the response body; without it, it stringifies
     // the body. An error response to the empty body therefore gave “{}” under the
-    // formulaire d'inscription.
-    expect(authErrorMessage(new Error("{}"), translate)).toBe("traduit:errorUnexpected");
-    expect(authErrorMessage(new Error("   "), translate)).toBe("traduit:errorUnexpected");
-    expect(authErrorMessage(new Error('{"":""}'), translate)).toBe("traduit:errorUnexpected");
+    // sign-up form.
+    expect(authErrorMessage(new Error("{}"), translate)).toBe("translated:errorUnexpected");
+    expect(authErrorMessage(new Error("   "), translate)).toBe("translated:errorUnexpected");
+    expect(authErrorMessage(new Error('{"":""}'), translate)).toBe("translated:errorUnexpected");
   });
 
-  it("garde le message d'origine sur un refus inconnu", () => {
+  it("keeps the original message on an unknown refusal", () => {
     // An EXACT English sentence is better than an invented French sentence:
     // the hole remains visible, therefore fillable.
     expect(authErrorMessage(new Error("Database error saving new user"), translate)).toBe(
@@ -82,7 +104,7 @@ describe("authErrorMessage", () => {
   });
 
   it("always says something, even without a usable error", () => {
-    expect(authErrorMessage({}, translate)).toBe("traduit:errorUnexpected");
-    expect(authErrorMessage(undefined, translate)).toBe("traduit:errorUnexpected");
+    expect(authErrorMessage({}, translate)).toBe("translated:errorUnexpected");
+    expect(authErrorMessage(undefined, translate)).toBe("translated:errorUnexpected");
   });
 });

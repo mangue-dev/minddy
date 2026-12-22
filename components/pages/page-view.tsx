@@ -527,6 +527,16 @@ function PageSurface({
   // (MIN-704), so a later rename from elsewhere reaches this header.
   const [edited, setEdited] = useLocalPageMetadata(autosave);
   const title = liveTitle?.value ?? edited.title ?? summary?.title ?? page?.title ?? "";
+  // The sidebar row and the app tab follow the live title as it changes, from
+  // this keyboard or a teammate's. The value read on opening is the server's.
+  const liveTitleValue = active ? liveTitle?.value ?? null : null;
+  const shownLiveTitle = useRef<string | null>(null);
+  useEffect(() => {
+    const previous = shownLiveTitle.current;
+    shownLiveTitle.current = liveTitleValue;
+    if (liveTitleValue === null || previous === null || previous === liveTitleValue) return;
+    previewPage(pageId, { title: liveTitleValue });
+  }, [liveTitleValue, pageId, previewPage]);
   const icon =
     // The list line when there is one, even without an icon: falling back to
     // the loaded page would keep an icon someone else just removed.
@@ -1268,9 +1278,9 @@ function PageSurface({
               // of the LIST: without this local writing, they only moved one
               // second later, at group recording — we typed a title
               // looking at the old one in the left column.
-              previewPage(pageId, { title: next });
-              // A live title already travels as steps.
+              // A live title travels as steps and previews itself above.
               if (liveTitle) return;
+              previewPage(pageId, { title: next });
               setEdited((current) => ({ ...current, title: next }));
               schedule({ title: next });
             }}

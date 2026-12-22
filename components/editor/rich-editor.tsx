@@ -109,6 +109,7 @@ import {
   type PagesLookup,
 } from "@/components/pages/pages-lookup";
 import { TitleBridge } from "@/components/pages/title-bridge";
+import { EditorLinkPreview } from "@/components/editor/link-preview";
 import { MarkdownLinkMenu } from "@/components/markdown-link-menu";
 import { MathEditMenu } from "@/components/editor/math-edit-menu";
 import { setMathLabels } from "@/components/pages/blocks/math";
@@ -904,6 +905,7 @@ export function RichEditor({
       {editor && hasFind && <FindBar editor={editor} editable={canEdit} />}
       <EditorContent editor={editor} className={contentClassName} />
       <MarkdownLinkMenu editor={editor} />
+      <EditorLinkPreview editor={editor} />
       {/* The LaTeX editor of an equation, opened by a click on it (blocks/math.ts). */}
       {editor && canEdit && <MathEditMenu editor={editor} />}
       {/* The RESERVE at the bottom: around ten empty lines under the last

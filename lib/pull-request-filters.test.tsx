@@ -301,8 +301,8 @@ describe("Pull Requests completed filter", () => {
     await flush();
     await openFilters();
     expectCompleted(false);
-    // Checked sections always show, empty or not: the empty state only
-    // appears once the reader unchecks every section.
+    // The three checked sections are empty, so none is listed: the empty state
+    // stands in for them, and still does once every section is unchecked.
     expect(container.querySelector<HTMLButtonElement>("button")).not.toBeNull();
     for (const label of [en.PullRequests.sectionCreatedByMe, en.PullRequests.sectionMyReview, en.PullRequests.sectionTeamReview]) {
       await toggle(label);
@@ -412,7 +412,7 @@ describe("Pull Requests sections follow the filter (MIN-817)", () => {
     return [...container.querySelectorAll("[data-dynamic-detail] button")].map((button) => button.textContent);
   }
   function headers() {
-    return [...container.querySelectorAll("aside span.flex-1.font-medium")].map((node) => node.textContent);
+    return [...container.querySelectorAll("aside section > h2")].map((node) => node.textContent);
   }
   async function until(assertion: () => void) {
     await vi.waitFor(async () => {
@@ -420,15 +420,12 @@ describe("Pull Requests sections follow the filter (MIN-817)", () => {
       assertion();
     });
   }
-  const activeHeaders = [en.PullRequests.sectionCreatedByMe, en.PullRequests.sectionMyReview, en.PullRequests.sectionTeamReview];
 
-  it("shows every checked section, empty ones with a line naming what is missing", async () => {
+  it("lists the checked sections that hold a pull request and leaves out the empty ones", async () => {
     search = "";
     await render();
     await flush();
-    await until(() => expect(headers()).toEqual(activeHeaders));
-    const lines = [...container.querySelectorAll('[data-testid="pr-section-empty"]')].map((node) => node.textContent);
-    expect(lines).toContain(en.PullRequests.emptySectionTeam);
+    await until(() => expect(headers()).toEqual([en.PullRequests.sectionCreatedByMe]));
     expect(container.querySelector('[data-navigation-href="/pull-requests?pr=pr"]')).not.toBeNull();
   });
 
@@ -448,8 +445,7 @@ describe("Pull Requests sections follow the filter (MIN-817)", () => {
     await act(async () => { confirm(); });
     await refetch();
     await until(() => expect(shown()).toEqual([]));
-    expect(headers()).toEqual(activeHeaders);
-    expect(headers()).not.toContain(en.PullRequests.sectionCompleted);
+    expect(headers()).toEqual([]);
     expect(container.querySelector('[data-testid="pull-requests-home"]')?.textContent).toContain(en.PullRequests.emptySections);
 
     // The next pull request entering the filter is picked, not the merged one.

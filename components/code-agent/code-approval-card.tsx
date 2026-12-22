@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { SecurityCheckIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
+import { GROUP_SURFACE } from "@/components/ui/card";
 import type { CodeOpenApproval } from "@/lib/code-agent/session-state";
 
 /**
@@ -34,7 +35,8 @@ export function CodeApprovalCard({
   return (
     <section
       aria-label={t("approvalTitle", { tool: approval.tool })}
-      className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4"
+      {...GROUP_SURFACE}
+      className="flex flex-col gap-3 rounded-2xl bg-control p-4"
     >
       <div className="flex items-center gap-2 text-sm font-medium">
         <HugeiconsIcon icon={SecurityCheckIcon} className="size-4 shrink-0 text-muted-foreground" />

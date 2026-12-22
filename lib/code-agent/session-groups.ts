@@ -14,6 +14,14 @@ export function resolveCodeSessionArrangement(meta: Record<string, unknown> | nu
   return CODE_SESSION_ARRANGEMENTS.find((arrangement) => arrangement === value) ?? "status";
 }
 
+/** The conversations the person pinned, shown above every group, and the others; each keeps its order. */
+export function splitPinnedCodeSessions(sessions: readonly CodeSession[]): { pinned: CodeSession[]; others: CodeSession[] } {
+  return {
+    pinned: sessions.filter((session) => session.pinnedAt),
+    others: sessions.filter((session) => !session.pinnedAt),
+  };
+}
+
 /** What a conversation expects of its owner now, in the order the list shows it (MIN-1234). */
 export const CODE_SESSION_GROUPS = ["waiting", "running", "earlier"] as const;
 export type CodeSessionGroupKey = (typeof CODE_SESSION_GROUPS)[number];

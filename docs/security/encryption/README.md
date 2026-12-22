@@ -3209,3 +3209,13 @@ server. Their inventory records come from the preview database once the
 migration was applied there; other records were left as they were. The previous
 release works with the new functions: it only stops receiving the
 `issue_already_linked` result.
+
+## Pinned code agent conversations
+
+Migration `20270109200253` adds one clear column to `code_sessions`:
+`pinned_at`, when the owner pinned the conversation. The API returns it to that
+owner only. No function, trigger or policy changes; the broadcast of
+`code_sessions` does not carry the column. The table's schema record was
+written from the migration and compared with the preview database once it was
+applied there; other records were left as they were. The migration is additive:
+the previous release neither reads nor writes the column.
