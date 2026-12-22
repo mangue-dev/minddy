@@ -16,6 +16,7 @@ const loading = () => <div className="flex flex-col gap-2 pt-2" aria-busy="true"
   {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-14 rounded-lg" />)}
 </div>;
 const PullRequests = dynamic(() => import("./pull-requests/pull-requests-page").then((module) => module.PullRequestsPage), { loading, ssr: false });
+const Agents = dynamic(() => import("./code-agent/agents-page").then((module) => module.AgentsPage), { loading, ssr: false });
 const Routines = dynamic(() => import("./routines/routines-panel").then((module) => module.RoutinesPanel), { loading, ssr: false });
 const Objectives = dynamic(() => import("./objectives/objectives-page").then((module) => module.ObjectivesCollection), { loading, ssr: false });
 const Triage = dynamic(() => import("./triage/triage-page").then((module) => module.TriagePage), { loading, ssr: false });
@@ -47,6 +48,10 @@ function BrowseCollection({ href, navigation, children }: {
 
 export function MobilePullRequestsMenu(navigation: MobileMenuNavigation) {
   return <BrowseCollection href="/pull-requests" navigation={navigation}>{(browse) => <AgentsPlanGate><PullRequests browse={browse} /></AgentsPlanGate>}</BrowseCollection>;
+}
+
+export function MobileAgentsMenu(navigation: MobileMenuNavigation) {
+  return <BrowseCollection href="/agents" navigation={navigation}>{(browse) => <Agents browse={browse} />}</BrowseCollection>;
 }
 
 export function MobileProjectMenu({ projectId, kind, ...navigation }: {

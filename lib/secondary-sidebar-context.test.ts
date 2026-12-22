@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 describe("routeHasSecondaryNav", () => {
   it("reserves the secondary sidebar while the trash route hydrates", () => {
     expect(routeHasSecondaryNav("/trash")).toBe(true);
+    expect(routeHasSecondaryNav("/agents")).toBe(true);
   });
 
   it("hosts the objectives bar on an objective's board, not on the plain board", () => {

@@ -2,8 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { AnimatePresence, motion } from "framer-motion";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { CodeSimpleIcon } from "@hugeicons/core-free-icons";
+import { AGENTS_ICON as AgentsIcon } from "@/components/feature-icons";
 import { cn } from "@/lib/utils";
 import { Kbd, KbdSequence } from "@/components/ui/kbd";
 import { LauncherUnreadDot, NumoLauncherIcon } from "@/components/assistant/numo-launcher-icon";
@@ -119,7 +118,7 @@ export function AssistantFab() {
  already passes through the `AgentBeam` above. */}
                     {codeOnly ? (
                       <span className="relative inline-flex size-4 shrink-0">
-                        <HugeiconsIcon icon={CodeSimpleIcon} className="size-full" aria-hidden />
+                        <AgentsIcon className="size-full" />
                         {unread ? <LauncherUnreadDot question={question} /> : null}
                       </span>
                     ) : <NumoLauncherIcon unread={unread} question={question} className="size-4" />}

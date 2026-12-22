@@ -70,7 +70,7 @@ function useCodeDevicePresence(bridge: DesktopCodeBridge, deviceId: string | nul
         const repoProjects = await bridge.repoProjects?.().catch(() => null);
         if (repoProjects) {
           heartbeat.repoProjects = repoProjects;
-          heartbeat.repoFolders = await readCodeRepoFolders((projectId) => bridge.repo(projectId), repoProjects);
+          Object.assign(heartbeat, await readCodeRepoFolders((projectId) => bridge.repo(projectId), repoProjects));
         }
         if (bridge.usage && Date.now() - usageAt >= USAGE_EVERY_MS) {
           usageAt = Date.now();

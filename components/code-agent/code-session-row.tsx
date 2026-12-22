@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { McpAgentLogo } from "@/components/mcp-agent-logo";
 import { MentionHover } from "@/components/mention-hover";
 import { ProjectOrb } from "@/components/project-orb";
@@ -13,8 +13,10 @@ import { shownCodeStatus } from "@/lib/code-agent/running-agents";
 import type { CodeSession } from "@/lib/code-agent/sessions";
 import { useCodeCapabilities } from "@/lib/code-agent/use-code-desktop";
 import { projectOrbSeed } from "@/lib/project-orb-colors";
+import { SIDEBAR_ROW_HOVER_CLASS, SIDEBAR_ROW_SELECTED_CLASS } from "@/lib/sidebar-control-styles";
 import { codeEffortLabel } from "@/lib/reasoning-labels";
 import type { Project } from "@/lib/types";
+import { compactAge } from "@/lib/compact-age";
 import { useLiveNow, useTimeAgo } from "@/lib/use-live-now";
 import { cn } from "@/lib/utils";
 import { CodePullRequestRef } from "./code-pull-request-ref";
@@ -25,27 +27,36 @@ import { CodePullRequestRef } from "./code-pull-request-ref";
  * reasoning. An issue's list mixes members: a row leads with its owner's
  * avatar, whose card names them. The assistant's holds only the viewer's own
  * across projects, so it leads with the `project`'s orb instead.
+ *
+ * With its `href`, it is a row of the Agents page's sidebar (MIN-1234): its
+ * title runs over two lines, its state is said in a word under the group that
+ * explains it, and it names its pull request or its issue by reference alone.
  */
-export function CodeSessionRow({ session, project, active = false, onOpen }: {
+export function CodeSessionRow({ session, project, active = false, href, onOpen }: {
   session: CodeSession;
   project?: Project | null;
   /** The conversation on screen. */
   active?: boolean;
+  /** The conversation's address, for the sidebar's right-click menu. */
+  href?: string;
   onOpen: () => void;
 }) {
   const t = useTranslations("CodeAgent");
   const tAgent = useTranslations("Agent");
+  const locale = useLocale();
   const timeAgo = useTimeAgo();
   const now = useLiveNow();
   const capabilities = useCodeCapabilities(session.cli, null);
   const status = shownCodeStatus(session, now.getTime());
   const cli = CODE_AGENT_CLI_LABELS[session.cli];
-  const model = codeModelFullName(capabilities, session.model) ?? t("modelDefault");
+  const model = codeModelFullName(capabilities, session.model);
   return (
     <div
       role="button"
       tabIndex={0}
       data-sidebar-filter-result
+      data-navigation-href={href}
+      data-code-session={session.id}
       onClick={(event) => {
         // The owner's card renders in a portal: a click in it is not a click on the row.
         if (event.currentTarget.contains(event.target as Node)) onOpen();
@@ -56,9 +67,11 @@ export function CodeSessionRow({ session, project, active = false, onOpen }: {
         onOpen();
       }}
       aria-current={active ? "true" : undefined}
-      className={cn("flex w-full min-w-0 cursor-pointer items-start gap-3 rounded-lg px-3 py-2.5 text-left outline-hidden",
-        "transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring",
-        active && "bg-foreground/5")}
+      className={cn("flex w-full min-w-0 items-start gap-3 rounded-lg text-left outline-hidden transition-colors",
+        href
+          ? cn("px-2.5 py-2", active ? SIDEBAR_ROW_SELECTED_CLASS : SIDEBAR_ROW_HOVER_CLASS)
+          : cn("cursor-pointer px-3 py-2.5 hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring",
+            active && "bg-foreground/5"))}
     >
       {project ? (
         <ProjectOrb seed={projectOrbSeed(project)} iconUrl={project.icon_url} className="mt-0.5 size-6 shrink-0" />
@@ -71,22 +84,28 @@ export function CodeSessionRow({ session, project, active = false, onOpen }: {
       )}
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex min-w-0 items-baseline gap-3">
-          <TruncatedText text={session.title ?? cli} className="min-w-0 flex-1 truncate text-sm font-medium" />
+          <TruncatedText text={session.title ?? cli} className={cn("min-w-0 flex-1 text-sm font-medium", href ? "line-clamp-2" : "truncate")} />
           <span
             className={cn("shrink-0 text-xs text-muted-foreground",
               status === "waiting_input" && "text-warning-strong", status === "error" && "text-destructive")}
           >
             {status === "running" ? <span className="text-shimmer">{t("statusWorking")}</span>
-              : status === "waiting_input" ? t("statusWaiting")
+              : status === "waiting_input" ? (href ? t("statusWaitingShort") : t("statusWaiting"))
               : status === "error" ? t("statusFailed")
-              : timeAgo(session.updatedAt)}
+              : href ? (
+                <>
+                  <span aria-hidden>{compactAge(now.getTime() - Date.parse(session.updatedAt), locale)}</span>
+                  <span className="sr-only">{timeAgo(session.updatedAt)}</span>
+                </>
+              ) : timeAgo(session.updatedAt)}
           </span>
         </span>
         <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
           <McpAgentLogo agent={session.cli} size={12} />
           <MetaList
             className="min-w-0"
-            items={[cli, session.pullRequestId ? <CodePullRequestRef reference={session.pullRequestRef} /> : null]}
+            items={[cli, href ? session.pullRequestRef ?? session.issueRef
+              : session.pullRequestId ? <CodePullRequestRef reference={session.pullRequestRef} /> : null]}
           />
         </span>
         <MetaList

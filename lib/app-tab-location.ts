@@ -3,7 +3,7 @@ import { expandProjectSegment, expandRef } from "./ref-registry";
 
 /** Persist only authenticated destinations and repeatable selection state. */
 const ROUTES = new Set([
-  "home", "all", "inbox", "routines", "pull-requests",
+  "home", "all", "inbox", "routines", "pull-requests", "agents",
   "library", "trash", "settings", "billing", "admin",
 ]);
 /** Retired screens whose content moved elsewhere: restored tabs follow it. */
@@ -15,6 +15,14 @@ const PROJECT_SECTIONS = new Set(["feedback", "objectives", "pages", "routines",
 const SELECTION_PARAMS = new Set([
   "view", "objective", "family", "tab", "open", "post", "routine", "pr", "entry",
 ]);
+/**
+ * Selections of one route alone. Elsewhere the same name is a one-shot
+ * instruction: `?session=` keeps the Agents page's conversation, but opens
+ * the assistant on Home and in an issue's panel.
+ */
+const ROUTE_SELECTION_PARAMS: Readonly<Record<string, ReadonlySet<string>>> = {
+  agents: new Set(["session"]),
+};
 export const APP_TAB_MAX_HREF = 2000;
 
 /** Match the whole destination, including parameters persistence does not keep. */
@@ -28,6 +36,9 @@ export function sameAppTabDestination(left: string, right: string): boolean {
   const destination = canonical(left);
   return destination !== null && destination === canonical(right);
 }
+
+const isSelectionParam = (root: string, key: string) =>
+  SELECTION_PARAMS.has(key) || ROUTE_SELECTION_PARAMS[root]?.has(key) === true;
 
 export function normalizeAppTabLocation(raw: unknown): string | null {
   if (typeof raw !== "string" || !raw.startsWith("/") || raw.startsWith("//") ||
@@ -47,7 +58,7 @@ export function normalizeAppTabLocation(raw: unknown): string | null {
     if (segments.length === 4 && section !== "pages") return null;
   } else if (!ROUTES.has(root) || segments.length !== 1) return null;
   const params = new URLSearchParams();
-  for (const key of SELECTION_PARAMS) {
+  for (const key of [...SELECTION_PARAMS, ...(ROUTE_SELECTION_PARAMS[root] ?? [])]) {
     const value = url.searchParams.get(key);
     if (value) params.set(key, value);
   }
@@ -64,14 +75,15 @@ export function normalizeAppTabLocation(raw: unknown): string | null {
  */
 export function withOneShotParams(destination: string, address: string): string {
   const target = new URL(destination, "https://minddy.invalid");
+  const root = target.pathname.split("/")[1];
   for (const [key, value] of new URL(address, "https://minddy.invalid").searchParams) {
-    if (!SELECTION_PARAMS.has(key)) target.searchParams.set(key, value);
+    if (!isSelectionParam(root, key)) target.searchParams.set(key, value);
   }
   return target.pathname + target.search + target.hash;
 }
 
 /** Record parameters a destination may carry as a full id or as its short code. */
-const RECORD_PARAMS = ["issue", "objective", "open", "post", "routine", "pr", "family", "view", "entry"];
+const RECORD_PARAMS = ["issue", "objective", "open", "post", "routine", "pr", "family", "view", "entry", "session"];
 
 /**
  * The destination a location names, for comparing a tab's stored href with the

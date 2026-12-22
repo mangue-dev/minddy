@@ -13,7 +13,7 @@ import type { CodeCliUsage } from "@/lib/code-agent/usage";
 import { getServiceClient } from "@/lib/supabase-service";
 import {
   decodeCodeCommandPayload, decodeCodeMachineName, decodeCodeRepoFolders, encodeCodeCommandPayload, encodeCodeMachineName,
-  encodeCodeRepoFolders,
+  encodeCodeRepoFolders, type CodeRepoFolders,
 } from "./code-session-content";
 import type { CodeSessionRow } from "./repository";
 import { codeMachineOwners, isCodeDeviceShared, readOwnCodeDeviceShares, sharedCodeDevicesFor } from "./sharing";
@@ -74,14 +74,7 @@ async function toDevice(row: DeviceRow, actorId: string, sharedProjectIds: strin
     // A name that no longer opens shows the default one.
   }
   const repoProjects = row.repo_projects ?? [];
-  const repoFolders: Record<string, string> = {};
-  try {
-    const folders = await decodeCodeRepoFolders(row.id, row.user_id, row.repo_folders, actorId);
-    // Only the folders still linked: a name outlives its link until the next heartbeat.
-    for (const projectId of repoProjects) if (folders[projectId]) repoFolders[projectId] = folders[projectId];
-  } catch {
-    // Folder names that no longer open are not shown.
-  }
+  const folders = await readRepoFolders(row, repoProjects, actorId);
   return {
     id: row.id,
     kind: row.kind === "runner" ? "runner" : "desktop",
@@ -93,7 +86,8 @@ async function toDevice(row: DeviceRow, actorId: string, sharedProjectIds: strin
     capabilities,
     usage,
     repoProjects,
-    repoFolders,
+    repoFolders: folders.names,
+    repoPaths: folders.paths,
     clones: row.clones,
     seenAt: row.seen_at,
     offlineAt: row.offline_at,
@@ -102,12 +96,29 @@ async function toDevice(row: DeviceRow, actorId: string, sharedProjectIds: strin
   };
 }
 
+/** The folders of `projectIds` on a machine. Those that no longer open are not shown. */
+async function readRepoFolders(row: DeviceRow, projectIds: readonly string[], actorId: string): Promise<CodeRepoFolders> {
+  try {
+    const { names, paths } = await decodeCodeRepoFolders(row.id, row.user_id, row.repo_folders, actorId);
+    // Only the folders still linked: a name outlives its link until the next heartbeat.
+    const linked = (folders: Record<string, string>) => Object.fromEntries(
+      projectIds.flatMap((projectId) => folders[projectId] ? [[projectId, folders[projectId]]] : []),
+    );
+    return { names: linked(names), paths: linked(paths) };
+  } catch {
+    return { names: {}, paths: {} };
+  }
+}
+
 /**
- * Someone else's runner as a teammate sees it (MIN-1215): what it can run and
- * whether it is online, for the projects it serves them in. Its name, its
- * folders' names and its plan usage stay its owner's.
+ * Someone else's runner as a teammate sees it (MIN-1215): what it can run,
+ * whether it is online, and where the folders of the projects it serves them
+ * in are (MIN-1234). Its name, its other folders and its plan usage stay its
+ * owner's.
  */
-function toSharedDevice(row: DeviceRow, owner: NonNullable<CodeDevice["owner"]>, projectIds: string[]): CodeDevice {
+async function toSharedDevice(row: DeviceRow, owner: NonNullable<CodeDevice["owner"]>, projectIds: string[],
+  actorId: string): Promise<CodeDevice> {
+  const repoProjects = (row.repo_projects ?? []).filter((projectId) => projectIds.includes(projectId));
   const clis = row.clis.filter(isCodeAgentCli);
   const capabilities: CodeDevice["capabilities"] = {};
   for (const [cli, declared] of Object.entries(row.capabilities ?? {})) {
@@ -123,8 +134,9 @@ function toSharedDevice(row: DeviceRow, owner: NonNullable<CodeDevice["owner"]>,
     clis,
     capabilities,
     usage: {},
-    repoProjects: (row.repo_projects ?? []).filter((projectId) => projectIds.includes(projectId)),
+    repoProjects,
     repoFolders: {},
+    repoPaths: (await readRepoFolders(row, repoProjects, actorId)).paths,
     clones: row.clones,
     seenAt: row.seen_at,
     offlineAt: row.offline_at,
@@ -140,9 +152,12 @@ function toSharedDevice(row: DeviceRow, owner: NonNullable<CodeDevice["owner"]>,
  */
 export async function heartbeatCodeDevice(userId: string, deviceId: string, input: CodeHeartbeat,
   kind: CodeMachineKind = "desktop"): Promise<void> {
-  const repoFolders = input.repoFolders ? Object.fromEntries(
-    Object.entries(input.repoFolders).map(([projectId, name]) => [projectId.toLowerCase(), name]),
-  ) : null;
+  const byProject = (folders: Record<string, string> = {}) => Object.fromEntries(
+    Object.entries(folders).map(([projectId, value]) => [projectId.toLowerCase(), value]),
+  );
+  const repoFolders = input.repoFolders
+    ? { names: byProject(input.repoFolders), paths: byProject(input.repoPaths) }
+    : null;
   const { error } = await service().from("code_devices").upsert({
     id: deviceId,
     user_id: userId,
@@ -215,11 +230,11 @@ export async function listCodeDevices(userId: string): Promise<CodeDevice[]> {
   if (error) throw new Error("Unable to list the code devices");
   const own = await Promise.all(((data ?? []) as DeviceRow[])
     .map((row) => toDevice(row, userId, shares.get(row.id) ?? [])));
-  return [...own, ...await listSharedCodeDevices(shared, new Set(own.map((device) => device.id)))];
+  return [...own, ...await listSharedCodeDevices(shared, new Set(own.map((device) => device.id)), userId)];
 }
 
 async function listSharedCodeDevices(shared: Awaited<ReturnType<typeof sharedCodeDevicesFor>>,
-  ownIds: ReadonlySet<string>): Promise<CodeDevice[]> {
+  ownIds: ReadonlySet<string>, actorId: string): Promise<CodeDevice[]> {
   // A device id names one installation: the caller's own one with that id wins.
   const wanted = shared.filter((machine) => !ownIds.has(machine.deviceId));
   if (wanted.length === 0) return [];
@@ -228,11 +243,12 @@ async function listSharedCodeDevices(shared: Awaited<ReturnType<typeof sharedCod
   if (error) throw new Error("Unable to list the shared code devices");
   const rows = new Map(((data ?? []) as DeviceRow[]).map((row) => [`${row.user_id}:${row.id}`, row]));
   const owners = await codeMachineOwners(wanted.map((machine) => machine.ownerId));
-  return wanted.flatMap((machine) => {
+  const devices = await Promise.all(wanted.flatMap((machine) => {
     const row = rows.get(`${machine.ownerId}:${machine.deviceId}`);
     const owner = owners.get(machine.ownerId);
-    return row && owner ? [toSharedDevice(row, owner, machine.projectIds)] : [];
-  }).sort((a, b) => b.seenAt.localeCompare(a.seenAt));
+    return row && owner ? [toSharedDevice(row, owner, machine.projectIds, actorId)] : [];
+  }));
+  return devices.sort((a, b) => b.seenAt.localeCompare(a.seenAt));
 }
 
 /** One machine of the caller, or null. */

@@ -110,14 +110,6 @@ export interface CodeAgentCapabilities {
   commands?: CodeAgentCommand[];
 }
 
-/** A model's label, or its raw id when the CLI no longer declares it. */
-export function codeModelLabel(capabilities: Pick<CodeAgentCapabilities, "models"> | null | undefined,
-  modelId: string | null | undefined): string | null {
-  if (!modelId) return null;
-  return capabilities?.models.find((model) => model.id === modelId)?.label ??
-    capabilities?.models.find((model) => model.resolvedId === modelId)?.label ?? modelId;
-}
-
 /** The declared mode a CLI reports or takes under `id`; null when it declares none such. */
 export function codePermissionModeOf(capabilities: Pick<CodeAgentCapabilities, "permissionModes"> | null | undefined,
   id: string | null | undefined): CodeAgentPermissionMode | null {

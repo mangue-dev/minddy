@@ -75,7 +75,7 @@ function thisComputer(id: string): CodeDevice {
     id, kind: "desktop", name: null, icon: null, version: null, clis: [], capabilities: {}, usage: {},
     platform: platform && (CODE_MACHINE_PLATFORMS as readonly string[]).includes(platform)
       ? platform as CodeMachinePlatform : null,
-    repoProjects: [], repoFolders: {}, clones: false, seenAt: new Date().toISOString(), offlineAt: null,
+    repoProjects: [], repoFolders: {}, repoPaths: {}, clones: false, seenAt: new Date().toISOString(), offlineAt: null,
     owner: null, sharedProjectIds: [],
   };
 }

@@ -111,3 +111,15 @@ it("opens straight on the models without a provider choice", async () => {
   await click(options().find((option) => option.textContent?.includes("DeepSeek V4 Flash") && !option.textContent.includes("Default"))!);
   expect(onChange).toHaveBeenCalledWith("deepseek/deepseek-v4-flash");
 });
+
+it("names no default outside the catalog when it may not offer one (MIN-1234)", async () => {
+  await render({ defaultModelId: "vendor/unlisted" });
+  await open();
+  expect(options()[0]!.textContent).toContain("Default");
+  await act(() => root.unmount());
+  root = createRoot(host);
+  await render({ defaultModelId: "vendor/unlisted", allowDefault: false });
+  await open();
+  expect(options().length).toBeGreaterThan(0);
+  expect(options().some((option) => option.textContent?.includes("Default"))).toBe(false);
+});

@@ -43,6 +43,7 @@ export const CHEATSHEET: CheatsheetSection[] = [
         labelKey: "navPullRequests",
         keys: [["G"], ["R"]],
       },
+      { id: "nav.agentsPage", labelKey: "navAgentsPage", keys: [["G"], ["C"]] },
       { id: "nav.agents", labelKey: "navAgents", keys: [["G"], ["J"]] },
       { id: "nav.assistant", labelKey: "navAssistant", keys: [["G"], ["A"]] },
       {

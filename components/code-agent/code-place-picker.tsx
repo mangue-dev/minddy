@@ -21,8 +21,9 @@ import { isVisibleOverlay } from "@/lib/visible-overlays";
 import { HelpHint } from "@/components/settings/help-hint";
 import { cn } from "@/lib/utils";
 import { CodeFolderBrowser, useHereRepoFolderChooser } from "./code-folder-browser";
+import { CodeFolderName } from "./code-folder-name";
 import { CodeMachineGlyph, CodeMachineStatusDot, useCodeMachineName } from "./code-machine";
-import { CODE_COMPOSER_PILL_CLASS, CodePickerRow, PICKER_SELECT_CLASS } from "./code-model-picker";
+import { CODE_COMPOSER_PILL_CLASS, CODE_INLINE_PICKER_CLASS, CodePickerRow, PICKER_SELECT_CLASS } from "./code-model-picker";
 
 /** The computer list's last entry, which adds a computer rather than choosing one. */
 const ADD_MACHINE = "__add_machine__";
@@ -37,6 +38,9 @@ const ADD_MACHINE = "__add_machine__";
  * a worktree of it instead of the folder itself (MIN-1233). ⌘⇧P opens it while it shows,
  * as the creation dialogs open their project. Once the conversation started
  * (no `onProjectChange` nor `onMachineChange`), it only names both.
+ *
+ * `inline`, it is the computer or the project written in the start screen's
+ * sentence (MIN-1234), which opens the same popover.
  */
 export function CodePlacePicker({
   project,
@@ -51,6 +55,7 @@ export function CodePlacePicker({
   worktree = false,
   onWorktreeChange,
   disabled = false,
+  inline,
 }: {
   project: Project | null | undefined;
   /** The projects a new conversation can start in. */
@@ -68,6 +73,8 @@ export function CodePlacePicker({
   worktree?: boolean;
   onWorktreeChange?: (worktree: boolean) => void;
   disabled?: boolean;
+  /** Within the start screen's sentence: what the trigger names. */
+  inline?: "machine" | "project";
 }) {
   const t = useTranslations("CodeMachines");
   const name = useCodeMachineName();
@@ -82,7 +89,8 @@ export function CodePlacePicker({
   const here = useHereRepoFolderChooser(project?.id ?? "");
 
   useEffect(() => {
-    if (!interactive) return;
+    // The composer's own picker answers the shortcut.
+    if (!interactive || inline) return;
     const onKey = (event: KeyboardEvent) => {
       const button = trigger.current;
       if (event.defaultPrevented || !isProjectSwitchShortcut(event) || !button || !isVisibleOverlay(button)) return;
@@ -94,42 +102,43 @@ export function CodePlacePicker({
     };
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
-  }, [interactive]);
+  }, [interactive, inline]);
 
   if (!project) return null;
   const machineText = chosen ? label(chosen) : t("noMachine");
   const pill = (
     <>
-      <ProjectOrb seed={projectOrbSeed(project)} iconUrl={project.icon_url} className="size-4 shrink-0" />
-      {chosen ? <CodeMachineGlyph device={chosen} className="size-3.5" /> : null}
-      <span className="min-w-0 truncate">{machineText}</span>
+      {inline === "machine" ? null
+        : <ProjectOrb seed={projectOrbSeed(project)} iconUrl={project.icon_url} className="size-4 shrink-0" />}
+      {chosen && inline !== "project" ? <CodeMachineGlyph device={chosen} className={inline ? "size-4" : "size-3.5"} /> : null}
+      <span className="min-w-0 truncate">{inline === "project" ? project.name : machineText}</span>
     </>
   );
   const ariaLabel = t("placeAria", { project: project.name, machine: machineText });
+  const triggerClass = inline ? cn(CODE_INLINE_PICKER_CLASS, "px-2.5 py-1 leading-5 font-medium") : CODE_COMPOSER_PILL_CLASS;
 
   if (!interactive) {
     return (
-      <span className={cn(CODE_COMPOSER_PILL_CLASS, "inline-flex items-center hover:bg-transparent")} aria-label={ariaLabel}
+      <span className={cn(triggerClass, "inline-flex items-center hover:bg-transparent")} aria-label={ariaLabel}
         role="img">
         {pill}
       </span>
     );
   }
 
-  const now = Date.now();
   return (
     <>
       <ResponsivePopover open={open} onOpenChange={setOpen}>
         <ResponsivePopoverTrigger asChild>
-          <Button ref={trigger} type="button" variant="ghost" role="combobox" aria-expanded={open} aria-label={ariaLabel}
-            className={CODE_COMPOSER_PILL_CLASS}>
+          <Button ref={trigger} type="button" variant={inline ? "outline" : "ghost"} role="combobox" aria-expanded={open}
+            aria-label={ariaLabel} className={triggerClass}>
             {pill}
             <HugeiconsIcon icon={ArrowDown01Icon} className="size-3.5 shrink-0 text-muted-foreground" />
           </Button>
         </ResponsivePopoverTrigger>
         <ResponsivePopoverContent
           mobileTitle={t("placeTitle")}
-          align="start"
+          align={inline ? "center" : "start"}
           sideOffset={8}
           className="w-[min(22rem,calc(100vw-2rem))] rounded-xl p-3"
         >
@@ -138,44 +147,19 @@ export function CodePlacePicker({
               // What working on a teammate's computer means, said once here rather than in the conversation (MIN-1215).
               <HelpHint label={t("sharedInfoLabel")}>{t("sharedInfo", { owner: chosen.owner.name })}</HelpHint>
             ) : null}>
-              <Select
-                value={chosenId ?? undefined}
-                disabled={!onMachineChange}
-                onValueChange={(next) => {
-                  if (next !== ADD_MACHINE) {
-                    onMachineChange?.(next);
-                    return;
-                  }
+              <CodeMachineSelect
+                machines={machines}
+                chosenId={chosenId}
+                localId={localId}
+                onChange={onMachineChange}
+                onAddMachine={onAddMachine ? () => {
                   setOpen(false);
-                  onAddMachine?.();
-                }}
-              >
-                <SelectTrigger size="sm" aria-label={t("placeComputer")} className={PICKER_SELECT_CLASS}>
-                  <SelectValue placeholder={t("noMachine")} />
-                </SelectTrigger>
-                <SelectContent align="end">
-                  {machines.map((device) => (
-                    <SelectItem key={device.id} value={device.id}
-                      disabled={device.id !== localId && !isCodeMachineAvailable(device, now)}>
-                      <CodeMachineGlyph device={device} />
-                      <span className="min-w-0 truncate">{label(device)}</span>
-                      <CodeMachineStatusDot device={device} now={now} />
-                    </SelectItem>
-                  ))}
-                  {onAddMachine ? (
-                    <>
-                      {machines.length > 0 ? <SelectSeparator /> : null}
-                      <SelectItem value={ADD_MACHINE}>
-                        <HugeiconsIcon icon={Add01Icon} className="size-4 shrink-0" />
-                        {t("addMachine")}
-                      </SelectItem>
-                    </>
-                  ) : null}
-                </SelectContent>
-              </Select>
+                  onAddMachine();
+                } : undefined}
+              />
             </CodePickerRow>
             <CodePickerRow label={t("placeProject")}>
-              <PlaceProjectSelect project={project} projects={projects} onChange={onProjectChange} />
+              <CodeProjectSelect project={project} projects={projects} onChange={onProjectChange} />
             </CodePickerRow>
           </div>
           {chosen ? (
@@ -216,8 +200,64 @@ export function CodePlacePicker({
   );
 }
 
-/** The project select of the popover: a pill like the others, its list searchable. */
-function PlaceProjectSelect({ project, projects, onChange }: {
+/** The computer a conversation starts on: those of the account, then the way to add one. */
+function CodeMachineSelect({ machines, chosenId, localId, onChange, onAddMachine }: {
+  machines: readonly CodeDevice[];
+  chosenId: string | null;
+  /** This computer's installation, named as such. */
+  localId: string | null;
+  onChange?: (deviceId: string) => void;
+  onAddMachine?: () => void;
+}) {
+  const t = useTranslations("CodeMachines");
+  const name = useCodeMachineName();
+  const now = Date.now();
+  const chosen = machines.find((device) => device.id === chosenId);
+  const label = (device: CodeDevice) => (
+    <>
+      <CodeMachineGlyph device={device} />
+      <span className="min-w-0 truncate">
+        {device.id === localId ? t("thisComputer", { name: name(device) }) : name(device)}
+      </span>
+    </>
+  );
+  return (
+    <Select
+      value={chosenId ?? undefined}
+      disabled={!onChange}
+      onValueChange={(next) => {
+        if (next === ADD_MACHINE) onAddMachine?.();
+        else onChange?.(next);
+      }}
+    >
+      <SelectTrigger size="sm" aria-label={t("placeComputer")} className={PICKER_SELECT_CLASS}>
+        {/* The computer alone: whether it is online belongs to the list. */}
+        <SelectValue placeholder={t("noMachine")}>{chosen ? label(chosen) : null}</SelectValue>
+      </SelectTrigger>
+      <SelectContent align="end">
+        {machines.map((device) => (
+          <SelectItem key={device.id} value={device.id}
+            disabled={device.id !== localId && !isCodeMachineAvailable(device, now)}>
+            {label(device)}
+            <CodeMachineStatusDot device={device} now={now} />
+          </SelectItem>
+        ))}
+        {onAddMachine ? (
+          <>
+            {machines.length > 0 ? <SelectSeparator /> : null}
+            <SelectItem value={ADD_MACHINE}>
+              <HugeiconsIcon icon={Add01Icon} className="size-4 shrink-0" />
+              {t("addMachine")}
+            </SelectItem>
+          </>
+        ) : null}
+      </SelectContent>
+    </Select>
+  );
+}
+
+/** The project a conversation starts in: a pill like the other selects, its list searchable. */
+function CodeProjectSelect({ project, projects, onChange }: {
   project: Project;
   projects?: readonly Project[];
   onChange?: (projectId: string) => void;
@@ -254,8 +294,8 @@ function PlaceProjectSelect({ project, projects, onChange }: {
 }
 
 /**
- * The project's repository folder on the chosen computer: its name, and how
- * to choose it there. This computer and a runner open minddy's folder
+ * The project's repository folder on the chosen computer: its name, its full
+ * path on hover, and how to choose it there. This computer and a runner open minddy's folder
  * browser; another computer's desktop app links it on that computer. On a
  * runner a teammate shared (MIN-1215), the folder is theirs to choose.
  */
@@ -272,6 +312,7 @@ function PlaceFolderRow({ device, machineName, local, projectId, choosing, onBro
   const { repo } = useCodeRepo(projectId);
 
   const folder = local ? repo?.folderName ?? null : device.repoFolders[projectId] ?? null;
+  const path = local ? repo?.path : device.repoPaths[projectId];
   // A machine that predates folder names says only that one is linked.
   const linked = local ? folder !== null : device.repoProjects.includes(projectId);
   const text = device.owner && !local ? t("folderShared", { owner: device.owner.name })
@@ -282,7 +323,7 @@ function PlaceFolderRow({ device, machineName, local, projectId, choosing, onBro
   return (
     <CodePickerRow label={t("placeFolder")}>
       <span className="flex min-w-0 items-center gap-2">
-        <span className="min-w-0 truncate text-muted-foreground">{text}</span>
+        <CodeFolderName name={text} path={path} className="text-muted-foreground" />
         {canChoose ? (
           <Button type="button" variant="outline" size="sm" className="h-7 shrink-0 rounded-full px-3"
             disabled={choosing || (!local && !isCodeMachineAvailable(device))} onClick={onBrowse}>

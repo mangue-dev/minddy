@@ -1470,6 +1470,7 @@ function secondaryNavBackTarget(
   if (pathname.startsWith("/library")) return { label: t("library"), href: "/home" };
   if (pathname.startsWith("/trash")) return { label: t("trash"), href: "/home" };
   if (pathname.startsWith("/pull-requests")) return { label: t("pullRequests"), href: "/home" };
+  if (/^\/agents(?:\/|$)/.test(pathname)) return { label: t("agentsPage"), href: "/home" };
   if (pathname.startsWith("/settings")) return { label: t("accountSettings"), href: "/home" };
   if (pathname.startsWith("/admin")) return { label: t("adminDashboard"), href: "/home" };
   return null;

@@ -3,7 +3,7 @@
  *
  * For which capture: `workflowAgent` — “Numo gathers the project context and
  * delegates repository work to a code worker… Follow the work in the
- * conversation”. The dedicated `/agents` page is RETIRED: a run now lives in
+ * conversation”. The `/agents` page lists code conversations, not these runs: a run lives in
  * a Numo conversation as delegated work — a `launch_code_agent` tool call in
  * the parent thread renders the delegated-work card, and the worker's own
  * thread stays one "View" click away. The seed therefore builds both halves:

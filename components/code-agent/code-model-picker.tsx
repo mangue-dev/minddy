@@ -20,13 +20,17 @@ import {
   type CodeAgentCapabilities, type CodeAgentCli, type CodeAgentModel, type CodePermissionKind,
 } from "@/lib/code-agent/capabilities";
 import type { MessageKey } from "@/lib/i18n-keys";
-import { codeDefaultEffort, codeEffortFor, codeModelOf, groupCodeModels } from "@/lib/code-agent/model-options";
+import { codeDefaultEffort, codeEffortFor, codeModelOf, codePickableModels, groupCodeModels, needsCodeModel } from "@/lib/code-agent/model-options";
 import { codeEffortLabel } from "@/lib/reasoning-labels";
 import { cn } from "@/lib/utils";
 
 /** A pill under the composer: the project on the left, the agent on the right. */
 export const CODE_COMPOSER_PILL_CLASS =
   "h-8 max-w-full shrink gap-1.5 rounded-full border border-transparent bg-transparent px-2 text-xs font-medium text-foreground/80 hover:bg-muted/50";
+
+/** A picker written into a sentence of the start screen: a filled pill at the text's own size. */
+export const CODE_INLINE_PICKER_CLASS =
+  "inline-flex h-auto max-w-full gap-1.5 rounded-full border-0 bg-control align-middle text-foreground hover:bg-control-hover aria-expanded:bg-control-hover";
 
 /** The popover's selects: pills, like the composer's. */
 export const PICKER_SELECT_CLASS = "max-w-48 rounded-full px-3 data-[size=sm]:rounded-full";
@@ -65,6 +69,7 @@ export function CodeModelPicker({
   onPermissionModeChange,
   disabled,
   readOnly = false,
+  inline = false,
 }: {
   cli: CodeAgentCli;
   /** The CLIs installed on this computer; omitted once the conversation started. */
@@ -85,6 +90,8 @@ export function CodeModelPicker({
   disabled?: boolean;
   /** Opens to read the settings; nothing can be changed. */
   readOnly?: boolean;
+  /** Within the start screen's title: the model alone, or the CLI until one is known. */
+  inline?: boolean;
 }) {
   const t = useTranslations("CodeAgent");
   const tAgent = useTranslations("Agent");
@@ -92,7 +99,9 @@ export function CodeModelPicker({
   const current = codeModelOf(capabilities, model);
   const efforts = current?.efforts ?? [];
   const shownEffort = effort ?? codeDefaultEffort(current);
-  const modelText = current?.label ?? model ?? t("modelDefault");
+  // Never "default": the model in effect, a model to choose, or the CLI while its models are unknown.
+  const modelText = current?.label ?? model
+    ?? (!readOnly && needsCodeModel(capabilities, model) ? tAgent("modelChoose") : CODE_AGENT_CLI_LABELS[cli]);
   const offersFast = current?.fast === true;
   const fastOn = offersFast && fast;
   const cliOptions = clis && clis.length > 0 ? clis : [cli];
@@ -104,9 +113,7 @@ export function CodeModelPicker({
   const canPickMode = Boolean(onPermissionModeChange) && !readOnly && kinds.length > 0;
 
   const pickModel = (next: CodeAgentModel) => {
-    // The CLI's own default is followed rather than pinned.
-    const id = next.id === capabilities?.defaultModel ? null : next.id;
-    onChange(id, codeEffortFor(next, effort));
+    onChange(next.id, codeEffortFor(next, effort));
   };
 
   const [open, setOpen] = useState(false);
@@ -117,7 +124,7 @@ export function CodeModelPicker({
       <ResponsivePopoverTrigger asChild>
         <Button
           type="button"
-          variant="ghost"
+          variant={inline ? "outline" : "ghost"}
           role="combobox"
           aria-expanded={open}
           aria-label={[
@@ -127,18 +134,18 @@ export function CodeModelPicker({
             ...(fastOn ? [t("fastModeLabel")] : []),
           ].join(", ")}
           disabled={disabled}
-          className={CODE_COMPOSER_PILL_CLASS}
+          className={inline ? cn(CODE_INLINE_PICKER_CLASS, "gap-2 px-3 py-1 text-[length:inherit] leading-snug font-semibold") : CODE_COMPOSER_PILL_CLASS}
         >
-          <McpAgentLogo agent={cli} size={14} />
+          <McpAgentLogo agent={cli} size={14} className={inline ? "size-[1em]" : undefined} />
           <span className="min-w-0 truncate">{modelText}</span>
-          {fastOn ? <HugeiconsIcon icon={FlashIcon} aria-hidden className="size-3.5 shrink-0 text-muted-foreground" /> : null}
-          {reasoning ? <span className="shrink-0 text-muted-foreground">{reasoning}</span> : null}
+          {inline ? null : fastOn ? <HugeiconsIcon icon={FlashIcon} aria-hidden className="size-3.5 shrink-0 text-muted-foreground" /> : null}
+          {reasoning && !inline ? <span className="shrink-0 text-muted-foreground">{reasoning}</span> : null}
           <HugeiconsIcon icon={ArrowDown01Icon} className="size-3.5 shrink-0 text-muted-foreground" />
         </Button>
       </ResponsivePopoverTrigger>
       <ResponsivePopoverContent
         mobileTitle={t("modelPickerLabel")}
-        align="end"
+        align={inline ? "center" : "end"}
         sideOffset={8}
         className="w-[min(22rem,calc(100vw-2rem))] rounded-xl p-3"
       >
@@ -298,7 +305,7 @@ function CodeModelSearch({ cli, capabilities, current, text, disabled, onSelect 
   const tAgent = useTranslations("Agent");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const groups = useMemo(() => groupCodeModels(capabilities?.models ?? [], query), [capabilities, query]);
+  const groups = useMemo(() => groupCodeModels(codePickableModels(capabilities?.models ?? []), query), [capabilities, query]);
 
   const row = (candidate: CodeAgentModel) => (
     <CommandItem

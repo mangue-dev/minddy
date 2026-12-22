@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appTabDestinationKey, appTabRoute, normalizeAppTabLocation, sameAppTabDestination } from "./app-tab-location";
+import { appTabDestinationKey, appTabRoute, normalizeAppTabLocation, sameAppTabDestination, withOneShotParams } from "./app-tab-location";
 
 describe("application tab destinations", () => {
   it("matches equivalent query ordering without dropping destination details", () => {
@@ -38,8 +38,18 @@ describe("application tab destinations", () => {
     expect(normalizeAppTabLocation("/statistics")).toBe("/settings");
     expect(normalizeAppTabLocation("/statistics/")).toBe("/settings");
   });
-  it("rejects the retired Numo routes (the FAB has no URL)", () => {
-    expect(normalizeAppTabLocation("/agents?run=a")).toBeNull();
+  it("keeps the Agents page's conversation, and drops a retired run link's parameter (MIN-1234)", () => {
+    expect(normalizeAppTabLocation("/agents?session=8b1e04aa")).toBe("/agents?session=8b1e04aa");
+    expect(normalizeAppTabLocation("/agents?run=a")).toBe("/agents");
+    expect(appTabDestinationKey("/agents?session=8b1e04aa-0000-4000-8000-000000000001")).toBe("/agents?session=8b1e04aa");
+  });
+  it("leaves a conversation link one-shot everywhere else", () => {
+    expect(normalizeAppTabLocation("/home?session=8b1e04aa")).toBe("/home");
+    expect(normalizeAppTabLocation("/projects/p?issue=MIN-1&session=8b1e04aa")).toBe("/projects/p");
+    expect(withOneShotParams("/home", "/home?session=8b1e04aa")).toBe("/home?session=8b1e04aa");
+    expect(withOneShotParams("/agents", "/agents?session=8b1e04aa&x=1")).toBe("/agents?x=1");
+  });
+  it("rejects the retired Numo route (the FAB has no URL)", () => {
     expect(normalizeAppTabLocation("/numo?conversation=a")).toBeNull();
   });
   it("canonicalizes ordering and resolves project sections", () => {

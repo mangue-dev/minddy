@@ -35,8 +35,8 @@ authenticated actor and transactional access checks. Read cursors advance
 monotonically.
 
 The active-conversation table references the common identity and checks current
-access. Retired `/agents?run=` links open the Numo panel on the live thread; they
-no longer resolve to a conversation.
+access. Retired `/agents?run=` links open the Agents page, and no longer resolve to a
+conversation.
 
 ## Verification
 

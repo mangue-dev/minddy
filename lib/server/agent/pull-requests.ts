@@ -261,13 +261,14 @@ export async function findPullRequestsWithProjects(
 export async function readPullRequestReferences(
   ids: readonly string[],
   service: SupabaseClient = getServiceClient(),
-): Promise<Map<string, string>> {
+): Promise<Map<string, { reference: string; state: PullRequestState }>> {
   const unique = [...new Set(ids)];
   if (unique.length === 0) return new Map();
-  const { data, error } = await service.from("pull_requests").select("id, provider, number").in("id", unique);
+  const { data, error } = await service.from("pull_requests").select("id, provider, number, state").in("id", unique);
   if (error) throw new Error("Unable to read pull request references");
-  const rows = (data ?? []) as Array<{ id: string; provider: string; number: number }>;
-  return new Map(rows.map((row) => [row.id, prIdentifier(rowProvider(row), row.number)]));
+  const rows = (data ?? []) as Array<{ id: string; provider: string; number: number; state: PullRequestState }>;
+  return new Map(rows.map((row) =>
+    [row.id, { reference: prIdentifier(rowProvider(row), row.number), state: row.state }]));
 }
 
 /**

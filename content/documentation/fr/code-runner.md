@@ -14,8 +14,8 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 2,
-  "sourceRevision": 2,
+  "revision": 3,
+  "sourceRevision": 3,
   "owner": "@mangue-dev",
   "updatedAt": "2026-12-22",
   "compatibility": {
@@ -42,6 +42,7 @@
       "runner/src/repos.ts",
       "runner/src/single-instance.ts",
       "lib/code-agent/engine/opencode.ts",
+      "components/code-agent/code-folder-name.tsx",
       "lib/server/code-sessions/remote.ts",
       "app/api/code-sessions/mcp-token/route.ts",
       "components/code-agent/add-machine-wizard.tsx",
@@ -52,9 +53,9 @@
     ]
   },
   "review": {
-    "revision": 2,
-    "fact": "agent:claude-code (MIN-1233: conversations on one repository share its folder unless **Worktree** is on; checked against lib/code-agent/engine/worktree.ts and components/code-agent/code-place-picker.tsx; rest of the article unchanged; no figure); agent:claude-code (MIN-1219: translated from en revision 1; facts as reviewed in en; no figure)",
-    "language": "agent:claude-code (fr MIN-1233 passages translated from en revision 2, formal register, labels taken from messages/fr.json; self-reviewed; agent review, not human acceptance); agent:claude-code (fr translated from en revision 1, formal (vous) register and locale glossary, labels taken from messages/fr.json and the fr code-agent article; self-reviewed; agent review, not human acceptance)",
+    "revision": 3,
+    "fact": "agent:claude-code (MIN-1234: minddy keeps the path of a computer's repository folders as well as their names; checked against components/code-agent/code-folder-name.tsx, lib/code-agent/remote.ts and lib/server/code-sessions/remote.ts; covered by unit and route tests; no figure); agent:claude-code (MIN-1233: conversations on one repository share its folder unless **Worktree** is on; checked against lib/code-agent/engine/worktree.ts and components/code-agent/code-place-picker.tsx; rest of the article unchanged; no figure); agent:claude-code (MIN-1219: translated from en revision 1; facts as reviewed in en; no figure)",
+    "language": "agent:claude-code (fr MIN-1234 sentence self-written; self-reviewed; agent review, not human acceptance); agent:claude-code (fr MIN-1233 passages translated from en revision 2, formal register, labels taken from messages/fr.json; self-reviewed; agent review, not human acceptance); agent:claude-code (fr translated from en revision 1, formal (vous) register and locale glossary, labels taken from messages/fr.json and the fr code-agent article; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-22"
   },
   "related": [
@@ -96,7 +97,7 @@ Dans les deux cas, utilisez un ordinateur, ou au moins un compte utilisateur, qu
 - **Compte.** Il s’exécute comme un service du compte utilisateur qui l’a installé, et les commandes de l’agent s’exécutent avec les droits de ce compte. En **Accès complet**, l’agent les lance sans demander ; avec **Demander avant** et **Auto**, il vous demande d’abord votre accord, comme décrit dans [Démarrer une conversation](/docs/code-agent#start-code-conversation).
 - **Jeton.** L’appairage enregistre un jeton de machine dans `~/.config/minddy-runner/credentials.json` (`%APPDATA%\minddy-runner` sous Windows), lisible par ce compte seulement. Le code d’appairage de la commande d’installation ne sert qu’une fois, pendant 15 minutes ; rien d’autre dans la commande n’est secret. Dès que vous retirez l’ordinateur dans minddy, son jeton est refusé.
 - **Accès à minddy.** Dans vos conversations, l’agent utilise minddy par ses outils MCP, avec votre propre accès. Chaque ordinateur et chaque CLI apparaissent dans **Paramètres du compte → MCP → Applications connectées**, où vous pouvez les révoquer. Dans la conversation d’un membre avec qui vous avez partagé l’ordinateur, l’agent a l’accès de ce membre, dans ce projet seulement.
-- **Dépôts.** Le runner clone un dépôt avec l’accès git propre à l’ordinateur, dans le dossier `minddy` du dossier personnel du compte. minddy affiche les noms des dossiers de cet ordinateur, jamais ses fichiers.
+- **Dépôts.** Le runner clone un dépôt avec l’accès git propre à l’ordinateur, dans le dossier `minddy` du dossier personnel du compte. minddy affiche les noms et les chemins des dossiers de cet ordinateur, jamais ses fichiers.
 
 ## Préparer un serveur que vous louez {#runner-vps}
 

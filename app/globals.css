@@ -5394,6 +5394,25 @@ html[data-dragging] * {
   --smart-fill-band-opacity: 0.8;
   --smart-fill-band-blend: screen;
 }
+/* A title that arrives in a header already on screen writes itself from left
+   to right: a mask uncovers it behind a 48px soft edge. The mask is twice the
+   text plus that edge, so the sweep starts right before the first letter and
+   ends right after the last, whatever the length. */
+@keyframes title-write {
+  from {
+    mask-position: 100% 0;
+  }
+  to {
+    mask-position: 0 0;
+  }
+}
+.title-write {
+  mask-image: linear-gradient(to right, #000 calc(50% - 24px), transparent calc(50% + 24px));
+  mask-size: calc(200% + 48px) 100%;
+  mask-repeat: no-repeat;
+  animation: title-write 900ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
 /* The height settles before the end, so removing the frame moves nothing. */
 .smart-fill-sweep[data-smart-fill="revealing"] {
   transition: height 1125ms var(--smart-fill-ease);

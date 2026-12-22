@@ -145,26 +145,39 @@ export async function decodeCodeMachineName(table: CodeMachineTable, rowId: stri
   return open(table, "name", rowId, { kind: "user", id: userId }, stored, actorId);
 }
 
+/** A machine's repository folders by project id: their names, and where they are. */
+export interface CodeRepoFolders {
+  names: Record<string, string>;
+  paths: Record<string, string>;
+}
+
+/** Holds the paths among the names; no project id reads like it, and a release that predates it skips it. */
+const REPO_PATHS_KEY = "paths";
+
 /**
- * The names of a machine's repository folders (MIN-1212), by project id:
+ * A machine's repository folders, names (MIN-1212) and paths (MIN-1234):
  * sealed under its owner's user key, like the machine's name.
  */
-export async function encodeCodeRepoFolders(deviceId: string, userId: string, folders: Record<string, string>,
+export async function encodeCodeRepoFolders(deviceId: string, userId: string, folders: CodeRepoFolders,
   sealed = shouldSealCodeSessionContent()): Promise<string> {
-  const json = JSON.stringify(folders);
+  const json = JSON.stringify({ ...folders.names, [REPO_PATHS_KEY]: folders.paths });
   return sealed ? seal("code_devices", "repo_folders", deviceId, { kind: "user", id: userId }, json) : json;
 }
 
 export async function decodeCodeRepoFolders(deviceId: string, userId: string, stored: string | null,
-  actorId: string | null): Promise<Record<string, string>> {
-  if (!stored) return {};
+  actorId: string | null): Promise<CodeRepoFolders> {
+  if (!stored) return { names: {}, paths: {} };
   const json = await open("code_devices", "repo_folders", deviceId, { kind: "user", id: userId }, stored, actorId);
   const parsed: unknown = JSON.parse(json ?? "null");
-  const folders: Record<string, string> = {};
-  if (parsed && typeof parsed === "object") {
-    for (const [projectId, name] of Object.entries(parsed)) if (typeof name === "string") folders[projectId] = name;
-  }
-  return folders;
+  const names = stringEntries(parsed);
+  // Absent from what a machine that predates the paths reported.
+  const paths = stringEntries((parsed as Record<string, unknown> | null)?.[REPO_PATHS_KEY]);
+  return { names, paths };
+}
+
+function stringEntries(value: unknown): Record<string, string> {
+  if (!value || typeof value !== "object") return {};
+  return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
 }
 
 /**

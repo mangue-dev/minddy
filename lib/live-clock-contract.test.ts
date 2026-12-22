@@ -10,13 +10,6 @@ import { expect, it } from "vitest";
  */
 const ROOT = resolve(import.meta.dirname, "..");
 const CLOCK_MODULE = "lib/use-live-now.ts";
-/** Files allowed to read next-intl's `useNow`, with the reason. */
-const USE_NOW_EXCEPTIONS: Record<string, string> = {
-  // A one-second stopwatch while a step runs; it measures a duration from its
-  // own start, never the age of a stored event.
-  "components/assistant/work-accordion.tsx": "stopwatch",
-};
-
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -41,7 +34,6 @@ function violations(): string[] {
         && node.importClause?.namedBindings
         && ts.isNamedImports(node.importClause.namedBindings)
         && node.importClause.namedBindings.elements.some((element) => element.name.text === "useNow")
-        && !(file in USE_NOW_EXCEPTIONS)
       ) {
         found.push(`${file}: imports useNow from next-intl`);
       }

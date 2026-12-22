@@ -20,7 +20,8 @@ import { assistantMessageReasoning } from "@/lib/assistant-reasoning";
 import { answersAskUser, buildAssistantBlocks, copyableMessageIds } from "@/lib/assistant-turns";
 import type { AssistantMessage } from "@/lib/assistant-types";
 import type { AttachmentInput, Project } from "@/lib/types";
-import { CODE_AGENT_CLI_LABELS, codeModelLabel } from "@/lib/code-agent/capabilities";
+import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
+import { codeModelLabel } from "@/lib/code-agent/model-options";
 import type { CodeEvent, CodeImage } from "@/lib/code-agent/events";
 import type { CodeTurnKind } from "@/lib/code-agent/sessions";
 import { codeCommandOf } from "@/lib/code-agent/commands";
@@ -607,7 +608,6 @@ export function CodeChat({
             )}
             agent={(
               <>
-                {context ? <CodeContextMeter usage={context} /> : null}
                 <CodeModelPicker
                   cli={session.cli}
                   capabilities={capabilities}
@@ -621,6 +621,7 @@ export function CodeChat({
                   // Everyone can read the agent's settings; its owner changes them between turns.
                   readOnly={readOnly !== null || working}
                 />
+                {context ? <CodeContextMeter usage={context} /> : null}
               </>
             )}
           />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
@@ -14,7 +14,7 @@ import {
   defaultCodeCli, writeCodeCliPreference, writeCodeModelPreference, writeCodePermissionPreference,
   writeCodeWorktreePreference,
 } from "@/lib/code-agent/cli-preference";
-import { codeDefaultEffort, codeModelOf, restoreCodeChoice } from "@/lib/code-agent/model-options";
+import { codeDefaultEffort, codeModelOf, needsCodeModel, restoreCodeChoice } from "@/lib/code-agent/model-options";
 import type { CodeCliStatus } from "@/lib/code-agent/desktop";
 import { canRunCodeProject, type CodeCommandFailure, type CodeDevice } from "@/lib/code-agent/remote";
 import type { CodeStartingMemory } from "@/lib/code-agent/composer-memory";
@@ -34,6 +34,7 @@ import { AddMachineWizard } from "./add-machine-wizard";
 import { useCodeMachineName } from "./code-machine";
 import { CodeNoMachine } from "./code-no-machine";
 import { CodePlacePicker } from "./code-place-picker";
+import { CodeStartIntro } from "./code-start-intro";
 import { CodeModelPicker } from "./code-model-picker";
 import { CODE_AGENTS_SETTINGS_HREF, CodeRepoMissing, CodeStartProblem } from "./code-start-problem";
 import { MentionLinksProvider } from "@/components/mention-links";
@@ -88,6 +89,7 @@ export function CodeNewSession({
   memoryKey = null,
   onSend,
   onStarted,
+  intro = false,
   children,
   className,
 }: {
@@ -120,6 +122,8 @@ export function CodeNewSession({
    */
   memoryKey?: string | null;
   onStarted: (session: CodeSession, pending: CodePendingMessage) => void;
+  /** Opens on the start screen's sentence, its model, computer and project picked in place (MIN-1234). */
+  intro?: boolean;
   /**
    * What shows above the composer until a message is sent; a function hears
    * whether the folder's empty state shows above it.
@@ -128,6 +132,7 @@ export function CodeNewSession({
   className?: string;
 }) {
   const t = useTranslations("CodeAgent");
+  const tAgent = useTranslations("Agent");
   const attachProps = useCodeAttachProps();
   const client = useQueryClient();
   const { projects: allProjects } = useProjects();
@@ -205,9 +210,11 @@ export function CodeNewSession({
   const blocked = !cli ? null
     : selected?.signedIn === false ? "signed_out" : repoLoaded && !repoReady ? "no_repo"
     // A fork's branch is not in this repository: only its folder can take the conversation.
-    : fromFork && worktree ? "fork" : null;
+    : fromFork && worktree ? "fork"
+    : needsCodeModel(capabilities, choice.model) ? "no_model" : null;
   const shownProblem: { reason: CodeCommandFailure | "signed_out"; message?: string } | null =
-    blocked ? { reason: blocked } : problem;
+    // A model to choose is said by the picker itself.
+    blocked && blocked !== "no_model" ? { reason: blocked } : problem;
   const starting = pending !== null;
   // Without its folder here, the project says so in the app's empty state, above what the view lists.
   const repoMissing = local && !starting && shownProblem?.reason === "no_repo";
@@ -291,7 +298,12 @@ export function CodeNewSession({
     );
   }
 
+  const chooseMachine = (deviceId: string) => {
+    machine.choose(deviceId);
+    setProblem(null);
+  };
   let dock: ReactNode;
+  let startIntro: ReactNode = null;
   if (!statuses) {
     dock = <RowsSkeleton rows={2} className="gap-3 py-2" />;
   } else if (installed.length === 0 || !cli) {
@@ -304,6 +316,51 @@ export function CodeNewSession({
       </div>
     );
   } else {
+    const agentPicker: ComponentProps<typeof CodeModelPicker> = {
+      cli,
+      clis: starting ? undefined : installed.map((status) => status.cli),
+      onCliChange: starting ? undefined : (next) => {
+        writeCodeCliPreference(next);
+        setProblem(null);
+      },
+      capabilities,
+      model: choice.model,
+      effort: choice.effort,
+      onChange: (model, effort) => writeCodeModelPreference(cli, { model, effort, fast }),
+      fast,
+      onFastChange: starting ? undefined : (next) =>
+        writeCodeModelPreference(cli, { model: choice.model, effort: choice.effort, fast: next }),
+      // Until one is picked, the mode the CLI starts in.
+      permissionMode: permissionMode ?? capabilities?.defaultPermissionMode ?? null,
+      onPermissionModeChange: starting ? undefined : (mode) => {
+        const kind = codePermissionModeOf(capabilities, mode)?.kind;
+        if (kind) writeCodePermissionPreference(kind);
+      },
+      disabled: starting,
+    };
+    const placePicker: ComponentProps<typeof CodePlacePicker> = {
+      project,
+      projects,
+      onProjectChange,
+      machines: machine.machines,
+      chosenId: machine.chosenId,
+      localId: machine.localId,
+      local,
+      onMachineChange: chooseMachine,
+      onAddMachine: () => setAdding(true),
+      worktree,
+      onWorktreeChange: (next) => {
+        writeCodeWorktreePreference(next);
+        setProblem(null);
+      },
+      disabled: starting,
+    };
+    // Without the project's folder here, its empty state takes the place of the sentence.
+    if (intro && project && !repoMissing) {
+      startIntro = (
+        <CodeStartIntro agent={agentPicker} place={placePicker} />
+      );
+    }
     dock = (
       <>
         {shownProblem && !starting && !repoMissing ? (
@@ -333,55 +390,16 @@ export function CodeNewSession({
           sendDisabled={blocked !== null}
           sendDisabledTooltip={blocked === "no_repo" ? (local ? t("repoMissing") : t("remoteRepoMissing"))
             : blocked === "fork" ? t("worktreeFork")
+            : blocked === "no_model" ? tAgent("modelChoose")
             : t("cliSignedOut", { cli: CODE_AGENT_CLI_LABELS[cli] })}
           beam={starting}
         />
         <CodeComposerBar
           project={(
-            <CodePlacePicker
-              project={project}
-              projects={projects}
-              onProjectChange={onProjectChange}
-              machines={machine.machines}
-              chosenId={machine.chosenId}
-              localId={machine.localId}
-              local={local}
-              onMachineChange={(deviceId) => {
-                machine.choose(deviceId);
-                setProblem(null);
-              }}
-              onAddMachine={() => setAdding(true)}
-              worktree={worktree}
-              onWorktreeChange={(next) => {
-                writeCodeWorktreePreference(next);
-                setProblem(null);
-              }}
-              disabled={starting}
-            />
+            <CodePlacePicker {...placePicker} />
           )}
           agent={(
-            <CodeModelPicker
-              cli={cli}
-              clis={starting ? undefined : installed.map((status) => status.cli)}
-              onCliChange={starting ? undefined : (next) => {
-                writeCodeCliPreference(next);
-                setProblem(null);
-              }}
-              capabilities={capabilities}
-              model={choice.model}
-              effort={choice.effort}
-              onChange={(model, effort) => writeCodeModelPreference(cli, { model, effort, fast })}
-              fast={fast}
-              onFastChange={starting ? undefined : (next) =>
-                writeCodeModelPreference(cli, { model: choice.model, effort: choice.effort, fast: next })}
-              // Until one is picked, the mode the CLI starts in.
-              permissionMode={permissionMode ?? capabilities?.defaultPermissionMode ?? null}
-              onPermissionModeChange={starting ? undefined : (mode) => {
-                const kind = codePermissionModeOf(capabilities, mode)?.kind;
-                if (kind) writeCodePermissionPreference(kind);
-              }}
-              disabled={starting}
-            />
+            <CodeModelPicker {...agentPicker} />
           )}
         />
       </>
@@ -400,6 +418,7 @@ export function CodeNewSession({
                 className={children ? undefined : "h-full justify-center"}
               />
             ) : null}
+            {startIntro}
             {typeof children === "function" ? children(repoMissing) : children}
           </div>
         )}

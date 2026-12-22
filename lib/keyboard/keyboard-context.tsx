@@ -175,6 +175,9 @@ export function KeyboardProvider({ children }: { children: ReactNode }) {
         case "r":
           go("/pull-requests");
           return true;
+        case "c":
+          go("/agents");
+          return true;
         case "j":
           // The code agent: the assistant in Code mode (G A stays Numo).
           toggleCodeRef.current();

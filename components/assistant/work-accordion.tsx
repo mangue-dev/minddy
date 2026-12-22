@@ -2,9 +2,28 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useNow, useTranslations } from "next-intl";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+
+/**
+ * This device's clock, every second while `running`. It is right from the
+ * first render: next-intl's `useNow` starts each mount from the instant the
+ * page was served, so a timer mounted again mid-turn (the message sent, then
+ * its echo) read one second until the next tick.
+ */
+function useSecondsClock(running: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+  // Before the paint: a turn that resumes never shows the instant it paused at.
+  useLayoutEffect(() => {
+    if (!running) return;
+    const tick = () => setNow(Date.now());
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [running]);
+  return now;
+}
 
 /**
  * Shared turn accordion for the assistant and agent feeds. Active turns stay open
@@ -43,16 +62,16 @@ export function WorkAccordion({
   }, [active, revealKey]);
 
   // Chrono: live count (1 s tick) while active, otherwise fixed duration.
-  const now = useNow({ updateInterval: active ? 1000 : undefined });
+  const now = useSecondsClock(active);
   const startMs = Date.parse(startedAt);
   // The count never goes back: a start that moves later (a message echoed
   // after it was shown) keeps the earliest one this turn had.
   const [earliest, setEarliest] = useState(startMs);
   if (!Number.isNaN(startMs) && !(earliest <= startMs)) setEarliest(startMs);
   const known = Number.isNaN(earliest) ? startMs : Math.min(earliest, startMs);
-  const safeStart = Number.isNaN(known) ? now.getTime() : known;
+  const safeStart = Number.isNaN(known) ? now : known;
   const ms = active
-    ? Math.max(0, now.getTime() - safeStart)
+    ? Math.max(0, now - safeStart)
     : Math.max(0, Date.parse(endedAt ?? startedAt) - safeStart);
   const totalSec = Math.max(1, Math.round(ms / 1000));
   const minutes = Math.floor(totalSec / 60);

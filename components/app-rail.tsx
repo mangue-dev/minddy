@@ -7,6 +7,7 @@ import { GitPullRequestIcon, Home01Icon, Search01Icon } from "@hugeicons/core-fr
 
 import Link from "@/components/app-link";
 import { AppRailFooter, BACK_BADGE_ALERT_CLASS, type AppNavItem, type SidebarBackBadge } from "@/components/app-sidebar";
+import { AGENTS_ICON } from "@/components/feature-icons";
 import { AppIcon } from "@/components/icon";
 import { countLabel } from "@/components/nav-badge";
 import { Kbd, KbdSequence } from "@/components/ui/kbd";
@@ -24,8 +25,9 @@ import {
 import { cn } from "@/lib/utils";
 
 /** The section a route belongs to, for the rail's selected button. */
-export function railSectionForPath(pathname: string): "home" | "code-review" | null {
+export function railSectionForPath(pathname: string): "home" | "code-review" | "agents" | null {
   if (pathname.startsWith("/pull-requests")) return "code-review";
+  if (/^\/agents(?:\/|$)/.test(pathname)) return "agents";
   // Account settings, billing and the admin dashboard belong to the account
   // menu at the rail's foot, not to a section.
   if (/^\/(settings|billing|admin)(?:\/|$)/.test(pathname)) return null;
@@ -164,7 +166,7 @@ function RailButton({
  * layout and never folded; the toggle above it, in the top bar's first cell,
  * folds the secondary sidebar instead.
  *
- * Home and Code review open their section; the inbox opens its popover and
+ * Home, Code review and Agents open their section; the inbox opens its popover and
  * Search the command palette. Help, the AI budget ring and the account menu
  * sit at its foot.
  */
@@ -239,6 +241,17 @@ export const AppRail = memo(function AppRail({
             shortcut={chord("R")}
             chordKey="R"
             badge={codeReview.badge ? <RailBadge badge={codeReview.badge} /> : undefined}
+          />
+        </li>
+        <li>
+          <RailButton
+            icon={AGENTS_ICON}
+            label={t("agentsPage")}
+            href="/agents"
+            active={section === "agents"}
+            onClick={() => resetBack("/agents")}
+            shortcut={chord("C")}
+            chordKey="C"
           />
         </li>
         <li>

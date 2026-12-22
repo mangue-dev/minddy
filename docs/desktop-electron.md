@@ -166,8 +166,8 @@ Every policy requires the main window's top frame, then:
 The code agent's channels (`minddy:code:*`, MIN-1132) follow the rule that no
 argument names a file: a project's repository folder is picked in a native
 dialog and kept in `code-repos.json` under the app's data folder, and the page
-only learns the folder's name. The main process chooses the CLI's executable,
-its arguments and the folder it runs in; the page sends ids, a model and effort
+only learns the folder's name and path, to show them. The main process chooses
+the CLI's executable, its arguments and the folder it runs in; the page sends ids, a model and effort
 that the CLI declared, and bounded text. A session runs in the project's
 repository folder as it is, and minddy runs no git command that changes it.
 With the **Worktree** switch of the composer's place popover (MIN-1233), off until
@@ -431,12 +431,13 @@ Every conversation opens in the assistant's Code mode. An issue's Code tab
 lists every member's conversations on that issue, over the composer that
 starts a new one; a click, a link or a start from that composer opens the
 conversation in the assistant. The conversations popover of Code mode lists
-all of the person's own, issue conversations included. Code mode opens on a
-composer, and the app also offers it to an account without AI: it uses the
+all of the person's own, issue conversations included. The Agents page
+(`/agents`) lists them too, grouped by what they wait for, with its own open
+conversation and drafts. Code mode opens on a composer, and the app also offers it to an account without AI: it uses the
 person's own CLI. A browser shows the mode only with a conversation to read.
 `codeSessionHref` builds a conversation's link: the project board with
 `?issue=&session=` for an issue, where the panel hands it to the assistant,
-`/home?session=` otherwise.
+`/agents?session=` otherwise.
 
 The code composer offers the same "@" mentions as Numo's. A mention is stored
 as a link without a name, which the chat shows as a live pill; the main
@@ -1249,8 +1250,11 @@ day. On the computer that runs the desktop app, the same browser lists folders
 through `minddy:code:folders:list` and `minddy:code:repo:link` (§4.5) rather
 than through the server. The desktop app takes no requests from other devices:
 its folder is chosen on that computer. The heartbeat of both carries the name
-of each linked repository folder (`repoFolders`, never a path), sealed in
-`code_devices.repo_folders`, so the popover shows it from any device.
+of each linked repository folder (`repoFolders`) and its full path
+(`repoPaths`, MIN-1234), sealed together in `code_devices.repo_folders`, so the
+popover shows the name from any device and the path on hover
+(`code-folder-name.tsx`). A member a runner is shared with reads the paths of
+the projects it is shared for, and no folder name.
 
 An `update` command waits
 until no turn runs, installs the instance's version with npm and exits for the

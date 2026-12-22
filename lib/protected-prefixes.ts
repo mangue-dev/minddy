@@ -27,6 +27,7 @@ export const PROTECTED_PREFIXES = [
   "/admin",
   "/routines",
   "/pull-requests",
+  "/agents",
   "/statistics",
   "/library",
   "/trash",
@@ -35,10 +36,9 @@ export const PROTECTED_PREFIXES = [
   "/invitations",
   // A project's invite link (`app/(app)/join/[token]/`, MIN-1105).
   "/join",
-  // Retired pages kept as compat surfaces (components/assistant/
-  // numo-compat-redirect.tsx): their links are already in circulation and
+  // Retired page kept as a compat surface (components/assistant/
+  // numo-compat-redirect.tsx): its links are already in circulation and
   // open the Numo panel instead of 404ing. Still authenticated-only.
-  "/agents",
   "/numo",
   // Forge-relay claim interstitial (`app/(app)/connect/github/`): polls the
   // authenticated claim endpoint, so it requires a session like the settings

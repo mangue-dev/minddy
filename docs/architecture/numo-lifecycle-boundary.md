@@ -20,8 +20,8 @@ The explicit next-cycle action remains a Numo tool operation.
 Historical assistant conversations stay readable through the unified Numo
 history and resolver documented in [numo-persistence.md](numo-persistence.md).
 Worker histories from before MIN-721 remain in their original tables as dormant
-retained data. The retired `/agents` page is a compatibility redirect: old
-`?run=` links open the Numo panel instead of a 404. The `/api/agent-runs`,
+retained data. Their page, `/agents`, now holds the code agent's
+conversations: an old `?run=` link opens it without a conversation. The `/api/agent-runs`,
 `/api/issues/:id/agent` and desktop-local diff surfaces have been removed.
 
 ## Compatibility and recovery

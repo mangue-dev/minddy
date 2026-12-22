@@ -10,7 +10,7 @@ import type { Project } from "@/lib/types";
 import { CodePlacePicker } from "./code-place-picker";
 
 vi.mock("@/lib/code-agent/use-code-desktop", () => ({
-  useCodeRepo: () => ({ repo: { folderName: "website" }, loaded: true }),
+  useCodeRepo: () => ({ repo: { folderName: "website", path: "/Users/lea/dev/website" }, loaded: true }),
 }));
 vi.mock("./code-folder-browser", () => ({
   CodeFolderBrowser: () => null,
@@ -21,14 +21,14 @@ vi.mock("@/components/project-orb", () => ({ ProjectOrb: () => null }));
 const PROJECT = { id: "p1", name: "Website", key: "WEB", icon_url: null } as Project;
 const LAPTOP = {
   id: "here", kind: "desktop", platform: "darwin", name: "Laptop", icon: null, clis: ["claude"], repoProjects: ["p1"],
-  repoFolders: { p1: "website" }, seenAt: new Date().toISOString(), offlineAt: null,
+  repoFolders: { p1: "website" }, repoPaths: { p1: "/Users/lea/dev/website" }, seenAt: new Date().toISOString(), offlineAt: null,
 } as unknown as CodeDevice;
 
 let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 const chosen = vi.fn();
 
-function Picker({ started = false }: { started?: boolean }) {
+function Picker({ started = false, inline }: { started?: boolean; inline?: "machine" | "project" }) {
   const [worktree, setWorktree] = useState(false);
   return (
     <CodePlacePicker
@@ -44,13 +44,14 @@ function Picker({ started = false }: { started?: boolean }) {
         setWorktree(next);
       }}
       disabled={started}
+      inline={inline}
     />
   );
 }
 
-const render = (started: boolean) => act(async () => root.render(
+const render = (started: boolean, inline?: "machine" | "project") => act(async () => root.render(
   <NextIntlClientProvider locale="en" timeZone="UTC" messages={messages}>
-    <TooltipProvider><Picker started={started} /></TooltipProvider>
+    <TooltipProvider><Picker started={started} inline={inline} /></TooltipProvider>
   </NextIntlClientProvider>,
 ));
 
@@ -86,4 +87,39 @@ it("offers a worktree as a switch, off at first, which its label works too (MIN-
 it("offers nothing to choose once the conversation starts", async () => {
   await render(true);
   expect(host.querySelector("button")).toBeNull();
+});
+
+it.each([
+  ["machine", "Laptop (this computer)"],
+  ["project", "Website"],
+] as const)("opens the whole popover from the %s in the start screen's sentence (MIN-1234)", async (inline, text) => {
+  await render(false, inline);
+  const trigger = host.querySelector<HTMLButtonElement>("button");
+  expect(trigger?.textContent).toBe(text);
+  await act(async () => trigger?.click());
+  const labels = messages.CodeMachines;
+  for (const row of [labels.placeComputer, labels.placeProject, labels.placeFolder, labels.placeWorktree]) {
+    expect(document.querySelector('[data-slot="popover-content"]')?.textContent).toContain(row);
+  }
+});
+
+it("says whether the computer is online in the list, not on the select itself", async () => {
+  await render(false);
+  await act(async () => host.querySelector<HTMLButtonElement>('button[role="combobox"]')?.click());
+  const select = document.querySelector(`button[aria-label="${messages.CodeMachines.placeComputer}"]`);
+  expect(select?.textContent).toContain("Laptop");
+  expect(select?.querySelector(`[aria-label="${messages.CodeMachines.online}"]`)).toBeNull();
+});
+
+it("shows the folder's full path on hover (MIN-1234)", async () => {
+  await render(false);
+  await act(async () => host.querySelector<HTMLButtonElement>('button[role="combobox"]')?.click());
+  const folder = [...document.querySelectorAll<HTMLElement>("span[tabindex]")].find((item) => item.textContent === "website");
+  vi.useFakeTimers();
+  await act(async () => {
+    folder?.dispatchEvent(new MouseEvent("pointermove", { bubbles: true }));
+    vi.advanceTimersByTime(1_000);
+  });
+  vi.useRealTimers();
+  expect(document.querySelector('[role="tooltip"]')?.textContent).toBe("/Users/lea/dev/website");
 });
