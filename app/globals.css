@@ -4977,32 +4977,39 @@ html[data-integrated-caption-controls] {
     flex-direction: column;
   }
   .creation-description-area { flex: 1 0 auto; }
-  /* The property buttons, a carousel above the create button: the row
-     scrolls sideways under a finger, each button its desktop self. The child
-     of a `display: contents` wrapper (Smart Fill's tutorial anchor) is the
-     flex item: left free to shrink, Smart Fill's box narrowed and its buttons
-     overflowed across the gap onto the status button. */
-  .creation-carousel > *,
-  .creation-carousel > .contents > *,
-  .creation-carousel button {
-    flex-shrink: 0;
-  }
-  /* A carousel as the editor's toolbar is: each button snaps to the start.
-     A `display: contents` wrapper (Smart Fill's tutorial anchor) has no box
-     to snap: its child snaps in its place. Without it the first snap point
-     was the second button, and mandatory snapping opened the row scrolled. */
-  .creation-carousel > *,
-  .creation-carousel > .contents > * {
-    scroll-snap-align: start;
-  }
-  .creation-carousel button {
-    min-height: 40px;
+  /* A new issue's or objective's properties (MIN-1250): pills that wrap above the create
+     button, at a finger's size. */
+  .creation-pills > button,
+  .creation-pills > .contents > :is(button, span) {
+    height: 40px;
+    gap: 0.5rem;
     font-size: 1rem;
   }
-  /* Their icons read at arm's length: 22px, the avatar and status dot alike. */
-  .creation-carousel button :is(svg, img, [data-slot="avatar"]) {
+  .creation-pills > button,
+  .creation-pills > .contents > span {
+    padding-inline: 12px 14px;
+  }
+  .creation-pills > button.aspect-square { padding: 0; }
+  .creation-pills > button :is(svg, img, [data-slot="avatar"]) {
     width: 22px;
     height: 22px;
+  }
+  /* The keyboard leaves little room: one line that scrolls sideways, so the
+     text and the create button stay in view. It wraps again once closed. */
+  &[data-mobile-keyboard] .creation-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  &[data-mobile-keyboard] :is(.creation-pills > *, .creation-pills > .contents > *) { flex-shrink: 0; }
+  .creation-smart-fill {
+    height: 44px;
+    font-size: 1rem;
+  }
+  .creation-smart-fill svg {
+    width: 20px;
+    height: 20px;
   }
   .creation-form-footer {
     flex-shrink: 0;

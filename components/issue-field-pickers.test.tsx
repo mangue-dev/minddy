@@ -23,9 +23,9 @@ vi.mock("@/components/search-select", () => ({
 vi.mock("@/components/user-avatar", () => ({ UserAvatar: () => null }));
 vi.mock("@/lib/use-picker-create", () => ({ useCategoryCreateOption: () => undefined, useObjectiveCreateOption: () => undefined }));
 
-import { AssigneePicker, EffortPicker, StatusPicker, type FieldPickerVariant } from "@/components/issue-field-pickers";
+import { AssigneePicker, EffortPicker, PriorityPicker, StatusPicker, type FieldPickerVariant } from "@/components/issue-field-pickers";
 
-const VARIANTS: FieldPickerVariant[] = ["card", "row", "compact"];
+const VARIANTS: FieldPickerVariant[] = ["card", "row", "pill"];
 
 let host: HTMLDivElement;
 let root: Root;
@@ -61,7 +61,7 @@ describe("field picker variants", () => {
   it.each([
     ["card", false],
     ["row", true],
-    ["compact", true],
+    ["pill", true],
   ] as const)("on the %s, a click on the trigger reaches the surrounding surface: %s", (variant, bubbles) => {
     const onSurfaceClick = vi.fn();
     const onSurfacePointerDown = vi.fn();
@@ -79,10 +79,12 @@ describe("field picker variants", () => {
     expect(onSurfacePointerDown).toHaveBeenCalledTimes(bubbles ? 1 : 0);
   });
 
-  it("shows the value's name beside the indicator only when the compact tile asks", () => {
-    render(<StatusPicker variant="compact" value="todo" onChange={() => {}} showValue />);
-    expect(host.textContent).toContain(en.Status.todo);
-    render(<StatusPicker variant="compact" value="todo" onChange={() => {}} />);
-    expect(host.textContent).not.toContain(en.Status.todo);
+  it("writes the value in a pill, or the property's name while it has none (MIN-1250)", () => {
+    render(<PriorityPicker variant="pill" value="high" onChange={() => {}} />);
+    expect(host.textContent).toBe(en.Priority.high);
+    render(<PriorityPicker variant="pill" value="none" onChange={() => {}} />);
+    expect(host.textContent).toBe(en.Field.priority);
+    render(<StatusPicker variant="pill" value="todo" onChange={() => {}} />);
+    expect(host.textContent).toBe(en.Status.todo);
   });
 });

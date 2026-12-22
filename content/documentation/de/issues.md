@@ -25,8 +25,8 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 61,
-  "sourceRevision": 61,
+  "revision": 62,
+  "sourceRevision": 62,
   "owner": "@mangue-dev",
   "updatedAt": "2026-12-22",
   "compatibility": {
@@ -45,11 +45,11 @@
       "components/agent/build-actions.tsx",
       "content/knowledge/core-tracker.md",
       "components/create-issue-dialog.tsx",
-      "components/issue-compact-fields.tsx",
+      "components/creation-properties.tsx",
       "lib/smart-fill.ts",
       "lib/server/smart-fill.ts",
       "lib/issue-constants.ts",
-      "lib/smart-fill-fields.ts",
+      "lib/creation-properties.ts",
       "lib/server/smart-fill-reevaluation.ts",
       "lib/server/smart-fill-ownership.ts",
       "lib/server/smart-fill-title.ts",
@@ -150,9 +150,9 @@
     ]
   },
   "review": {
-    "revision": 61,
-    "fact": "agent:claude-code (MIN-1251: Smart Assign is no longer a feature of its own; the passages that named it say Smart Fill or automatic assignment, checked against components/issue-compact-fields.tsx, components/settings/smart-assign-section.tsx and lib/smart-assign-config.ts and messages/de.json); agent:claude-code (UI refinements branch: de text updated from the English revision 60, same changed passages and sources; labels checked against messages/de.json; facts as reviewed in en); agent:claude-code (MIN-1206 Agent button: the Build button renamed Agent and turned into a menu with no direct action, the issue panel actions menu without its destinations, and the destinations of the pull request right-click menu, written from components/agent/build-button.tsx, components/issue-side-panel.tsx and components/pull-requests/pr-context-actions.tsx); agent:claude-code (MIN-1206: the Build button and its destinations in #copy-issue-prompt and the selection menu sentence, checked against components/agent/build-actions.tsx, components/agent/use-issue-build.tsx, components/use-issue-menu-actions.tsx and messages/en.json; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1099: Previous file and Next file in the file reader, and the Left and Right arrow keys, moving through the previewable resources in their order without wrap-around, checked against components/image-viewer.tsx, components/file-viewer.tsx, components/resources.tsx, lib/preview-collection.ts and messages/en.json; no screenshot recaptured, the existing figure shows a single file; agent review, not human acceptance); agent:claude-code (MIN-1088: recurrence every N days, weeks, months or years through Custom, the settings list replacing a custom step with a preset, the next due date one step later with the series' own day kept, and the new typed date or rhythm field, checked against lib/recurrence.ts, lib/recurrence-query.ts, lib/server/recurrence.ts, lib/server/update-issue.ts, components/date-time-picker.tsx, components/typed-date-field.tsx, components/settings/project-recurrences-section.tsx and messages/de.json; every quoted example run through the parser; figure recurring-issues-steps (issue-date-recurrence.png) recaptured with the typed field on a local candidate against the preview database, its alt text updated); agent:claude-code (MIN-1030: images pasted or dropped into issue, objective and page comments land in the text and open in the viewer, a feedback thread keeps them as attachments; checked against components/editor/comment-editor.tsx, components/issue-timeline.tsx and components/markdown.tsx; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (selection shortcuts without hover: the sentence on picker keys reaching the first selected card on screen, checked against components/issue-field-shortcuts.tsx and components/issue-field-shortcuts-selection.test.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (de MIN-1251 passages written from the English source with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de UI refinements passages translated from the English revision 60 in the informal register and glossary, labels taken from messages/de.json; self-reviewed; agent review, not human acceptance); agent:claude-code (de Agent button sentences translated from en, labels taken from messages/de.json; agent review, not human acceptance); agent:claude-code (de MIN-1206 Build button passages translated from the English revision, in the locale's register and glossary with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1099 reader navigation sentence translated from en with the locale register, glossary and catalog labels; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1088 recurrence step and typed date passages, translated from the English revision, in the locale's register and glossary, with catalog UI labels and examples checked against the parser; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1030 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de sentence translated from en with the locale register and catalog UI labels; self-reviewed; agent review, not human acceptance)",
+    "revision": 62,
+    "fact": "agent:claude-code (MIN-1250: the creation form shows set properties as pills, with an Add property menu and a Smart Fill switch; checked against components/creation-properties.tsx, components/create-issue-dialog.tsx, lib/creation-properties.ts and messages/de.json, and in a browser on desktop and phone sizes); agent:claude-code (MIN-1251: Smart Assign is no longer a feature of its own; the passages that named it say Smart Fill or automatic assignment, checked against components/issue-compact-fields.tsx, components/settings/smart-assign-section.tsx and lib/smart-assign-config.ts and messages/de.json); agent:claude-code (UI refinements branch: de text updated from the English revision 60, same changed passages and sources; labels checked against messages/de.json; facts as reviewed in en); agent:claude-code (MIN-1206 Agent button: the Build button renamed Agent and turned into a menu with no direct action, the issue panel actions menu without its destinations, and the destinations of the pull request right-click menu, written from components/agent/build-button.tsx, components/issue-side-panel.tsx and components/pull-requests/pr-context-actions.tsx); agent:claude-code (MIN-1206: the Build button and its destinations in #copy-issue-prompt and the selection menu sentence, checked against components/agent/build-actions.tsx, components/agent/use-issue-build.tsx, components/use-issue-menu-actions.tsx and messages/en.json; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1099: Previous file and Next file in the file reader, and the Left and Right arrow keys, moving through the previewable resources in their order without wrap-around, checked against components/image-viewer.tsx, components/file-viewer.tsx, components/resources.tsx, lib/preview-collection.ts and messages/en.json; no screenshot recaptured, the existing figure shows a single file; agent review, not human acceptance); agent:claude-code (MIN-1088: recurrence every N days, weeks, months or years through Custom, the settings list replacing a custom step with a preset, the next due date one step later with the series' own day kept, and the new typed date or rhythm field, checked against lib/recurrence.ts, lib/recurrence-query.ts, lib/server/recurrence.ts, lib/server/update-issue.ts, components/date-time-picker.tsx, components/typed-date-field.tsx, components/settings/project-recurrences-section.tsx and messages/de.json; every quoted example run through the parser; figure recurring-issues-steps (issue-date-recurrence.png) recaptured with the typed field on a local candidate against the preview database, its alt text updated); agent:claude-code (MIN-1030: images pasted or dropped into issue, objective and page comments land in the text and open in the viewer, a feedback thread keeps them as attachments; checked against components/editor/comment-editor.tsx, components/issue-timeline.tsx and components/markdown.tsx; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (selection shortcuts without hover: the sentence on picker keys reaching the first selected card on screen, checked against components/issue-field-shortcuts.tsx and components/issue-field-shortcuts-selection.test.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (de MIN-1250 passages written from the English source with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1251 passages written from the English source with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de UI refinements passages translated from the English revision 60 in the informal register and glossary, labels taken from messages/de.json; self-reviewed; agent review, not human acceptance); agent:claude-code (de Agent button sentences translated from en, labels taken from messages/de.json; agent review, not human acceptance); agent:claude-code (de MIN-1206 Build button passages translated from the English revision, in the locale's register and glossary with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1099 reader navigation sentence translated from en with the locale register, glossary and catalog labels; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1088 recurrence step and typed date passages, translated from the English revision, in the locale's register and glossary, with catalog UI labels and examples checked against the parser; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1030 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de sentence translated from en with the locale register and catalog UI labels; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-22"
   },
   "related": [
@@ -196,14 +196,14 @@
       "id": "create-an-issue-steps",
       "kind": "screenshot",
       "src": "/documentation/de/new-issue.webp",
-      "alt": "Noch nicht abgesendeter Ticketentwurf im Projekt Aurora mit Titel, Beschreibung, manuell wählbaren Eigenschaften und der Schaltfläche AUR-21 erstellen.",
+      "alt": "Noch nicht abgesendeter Ticketentwurf im Projekt Aurora mit Titel, Beschreibung, dem Status Backlog, der Schaltfläche Eigenschaft hinzufügen, ausgeschaltetem Smart Fill und der Schaltfläche AUR-27 erstellen.",
       "caption": "Beschreibe das erwartete Ergebnis und wähle vor der Erstellung die passenden Eigenschaften.",
-      "revision": 61,
+      "revision": 62,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-22",
       "viewport": [
         720,
-        380
+        342
       ],
       "theme": "light",
       "padding": 24,
@@ -215,7 +215,7 @@
       "src": "/documentation/de/triage-incoming.webp",
       "alt": "Eingegangenes Demoticket AUR-19 mit Bericht, Eigenschaften und Funktionen für Duplikat, Ablehnen und Akzeptieren.",
       "caption": "Lies den eingegangenen Bericht, bevor du ihn akzeptierst, ablehnst oder mit einem Duplikat verknüpfst.",
-      "revision": 61,
+      "revision": 62,
       "reviewed": true,
       "capturedAt": "2026-12-07",
       "viewport": [
@@ -232,7 +232,7 @@
       "src": "/documentation/de/issue-statuses.webp",
       "alt": "Die acht Ticketstatus im Auswahlmenü, mit ausgewähltem Backlog-Status.",
       "caption": "Das Häkchen zeigt den aktuellen Status. Wähle den Status, der dem tatsächlichen Arbeitsstand entspricht.",
-      "revision": 61,
+      "revision": 62,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -249,7 +249,7 @@
       "src": "/documentation/de/work-resources.webp",
       "alt": "Dialog zum Hinzufügen eines Links mit einer Beispiel-Kontaktadresse.",
       "caption": "Prüfe das Ziel, bevor du die Ressource hinzufügst. Dieser Beispiellink wurde nicht gesendet.",
-      "revision": 61,
+      "revision": 62,
       "reviewed": true,
       "capturedAt": "2026-12-15",
       "viewport": [
@@ -266,7 +266,7 @@
       "src": "/documentation/de/work-dependencies.webp",
       "alt": "Die Befehlspalette zeigt die Tickets, die dieses blockieren können, mit der Frage der Beziehung im Suchfeld.",
       "caption": "Wähle zuerst die Richtung der Beziehung und dann ihr Ziel. Hier wurde keine Beziehung gespeichert.",
-      "revision": 61,
+      "revision": 62,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -283,7 +283,7 @@
       "src": "/documentation/de/work-sub-issues.webp",
       "alt": "Unterticket-Bereich eines Demo-Elterntickets mit der Schaltfläche „Unterticket erstellen“ und ihrem Optionspfeil.",
       "caption": "„Unterticket erstellen“ öffnet die Erstellung mit diesem Ticket als Elternticket; jedes Kind behält seinen eigenen Status und Diskussionsverlauf.",
-      "revision": 61,
+      "revision": 62,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -300,7 +300,7 @@
       "src": "/documentation/de/work-implementation-plan.webp",
       "alt": "Demo-Plan mit zwei von sechs abgeschlossenen Arbeitsschritten.",
       "caption": "Der gespeicherte Demo-Plan unterscheidet abgeschlossene, laufende und ausstehende Schritte. Der Fortschritt belegt nicht, dass die fiktive Codeaufgabe ausgeführt wurde.",
-      "revision": 61,
+      "revision": 62,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -317,7 +317,7 @@
       "src": "/documentation/de/issue-date-recurrence.webp",
       "alt": "Fälligkeitsauswahl im wiederkehrenden Modus, mit dem Feld zum Eingeben eines Datums über einer Sonntagsvorschau und optionaler Uhrzeit.",
       "caption": "Der wiederkehrende Modus zeigt die wöchentliche Folge. Bestätige die erste Fälligkeit vor der Ticketerstellung.",
-      "revision": 61,
+      "revision": 62,
       "reviewed": true,
       "capturedAt": "2026-12-08",
       "viewport": [
@@ -334,7 +334,7 @@
       "src": "/documentation/de/import-issues-preview-workflow.webp",
       "alt": "CSV-Vorschau mit zwei übersetzten Demonstrationszeilen und erkannten Spaltenzuordnungen.",
       "caption": "CSV-Vorschau mit zwei übersetzten Demonstrationszeilen und erkannten Spaltenzuordnungen. Es wurde nichts importiert; die optionale KI-Planung war für die Aufnahme gesperrt.",
-      "revision": 61,
+      "revision": 62,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -351,7 +351,7 @@
       "src": "/documentation/de/file-preview.webp",
       "alt": "Fensterfüllender CSV-Betrachter mit Beispielaufgaben, großer Schaltfläche Schließen und dem Menü Dateiaktionen mit Herunterladen, Umbenennen und Entfernen.",
       "caption": "Der gemeinsame Dateibetrachter zeigt Schließen unter der Vorschau. Das Menü Dateiaktionen bietet Herunterladen und bei entsprechender Berechtigung Umbenennen und Entfernen.",
-      "revision": 61,
+      "revision": 62,
       "reviewed": true,
       "capturedAt": "2026-10-19",
       "viewport": [
@@ -384,7 +384,13 @@ Ein Ticket erfasst eine Arbeitseinheit im Projekt, von der ersten Anfrage bis zu
 
 Du musst Eigentümer oder Mitglied des Zielprojekts sein; Leser können Tickets öffnen, aber weder erstellen noch bearbeiten. Öffne das Projekt und seine Funktion zum Erstellen eines Tickets. Gib einen Titel ein, der die Arbeit benennt, und ergänze Kontext, erwartetes Ergebnis und Einschränkungen in der Beschreibung. Titel und Beschreibung verhalten sich wie ein einziger Text: Am Computer wechselt die Abwärtspfeiltaste in der letzten Zeile des Titels in die erste Zeile der Beschreibung, die Aufwärtspfeiltaste zurück, und der Cursor behält ungefähr seine Position in der Zeile. Umschalt+Eingabetaste im Titel wechselt zur Beschreibung; die Eingabetaste ebenfalls, außer du hast die Eingabetaste als Sendekürzel gewählt – dann erstellt sie das Ticket. Command/Strg+Eingabetaste erstellt es aus beiden Feldern. Dieselben Pfeiltasten und die Eingabetaste verbinden auch Titel und Beschreibung eines geöffneten Tickets, Ziels, einer Seite oder eines Feedbacks. Das Formular öffnet sich im aktuellen Projekt; wähle unter **Erstellen in** oben links im Formular (auf dem Telefon neben dem Titel **Neues Ticket**) ein anderes, besonders wenn du aus einer persönlichen oder projektübergreifenden Ansicht erstellst. Am Computer öffnet Command/Strg+Umschalt+P dieses Menü, auch während du Titel oder Beschreibung eingibst; sobald du ein Projekt wählst oder das Menü schließt, steht der Cursor wieder genau dort, wo er war. Die Schaltfläche zeigt dieses Kürzel an, das es nur gibt, wenn mehr als ein Projekt zur Wahl steht; auf dem Telefon wird kein Kürzel angezeigt. Ein Projektwechsel entfernt die für das vorherige Projekt gewählten Kategorien, das Ziel und die Beziehungen. Die Erstellen-Schaltfläche nennt die Kennung, die das Ticket erhält, etwa `MIN-42`, und berücksichtigt zwischenzeitlich erstellte Tickets; ihr Menü erstellt das Ticket und kopiert diese Kennung.
 
-Schalte für eine manuelle Erstellung Smart Fill aus, wenn die Schaltfläche angezeigt wird und aktiviert ist. Dadurch kannst du Priorität, Aufwand, Kategorien, Ziel und Beziehungen selbst festlegen. Um nur einige dieser Eigenschaften festzulegen, lass Smart Fill eingeschaltet und öffne den Pfeil neben seiner Schaltfläche: Wähle eine Eigenschaft und dann ihren Wert. **Beziehungen** listet dort die Beziehungsarten auf; wählst du eine, öffnet sich die Befehlspalette mit ihren möglichen Zielen. Dasselbe Menü legt auch **Status** und **Zuständig** fest, und **Fälligkeitsdatum** öffnet den Kalender; diese drei Eigenschaften bleiben in der Zeile des Formulars, ob Smart Fill an ist oder nicht. Außerhalb von Titel und Beschreibung öffnet die Taste der Eigenschaft ihre Auswahl direkt: P für Priorität, E für Aufwand, L für Kategorien oder O für Ziel. Am Computer öffnet Command/Strg+Umschalt+F dieses Pfeilmenü, solange Smart Fill für das Ticket eingeschaltet ist, auch während du Titel oder Beschreibung eingibst; sobald du einen Wert wählst oder das Menü schließt, steht der Cursor wieder genau dort, wo du geschrieben hast, wie bei Command/Strg+Umschalt+P für **Erstellen in**. Der gewählte Wert bleibt im Formular sichtbar. Smart Fill ergänzt nur die Eigenschaften, die du leer gelassen hast. Die neue Karte erscheint sofort auf dem Board, diese Eigenschaften noch leer; sobald Smart Fill fertig ist, läuft ein farbiges Band über die Karte nach unten und zeigt, was es ausgefüllt hat. Die Auswahl gilt für dieses Ticket; beim erneuten Öffnen des Erstellungsformulars wird die Kontoeinstellung wiederhergestellt. Sie schaltet die automatische Zuweisung des Projekts nicht aus, worauf der Tooltip der Schaltfläche hinweist, wenn beides zutrifft, und wirkt sich nicht auf Routinen aus. Solange Smart Fill eingeschaltet ist, [verknüpft es das Ticket nach dem Speichern auch mit verwandten Tickets](#smart-fill-relations), deshalb ist die Beziehungsauswahl ausgeblendet; R öffnet sie trotzdem. Bereits gewählte Beziehungen bleiben als Chips in der Eigenschaftszeile sichtbar, zwischen der zuständigen Person und dem Fälligkeitsdatum, und werden mit dem Ticket angelegt.
+Das Erstellungsformular beginnt mit dem **Status** und **Eigenschaft hinzufügen**. Öffne **Eigenschaft hinzufügen**, wähle eine Eigenschaft und dann ihren Wert. Die Eigenschaft erscheint danach im Formular als Chip mit ihrem Wert, zum Beispiel **Hoch**, und verschwindet aus dem Menü. Klicke auf den Chip, um den Wert zu ändern oder zu entfernen; eine geleerte Eigenschaft kehrt ins Menü zurück. Das Suchfeld findet eine Eigenschaft oder einen Wert direkt, etwa eine Priorität oder den Namen eines Mitglieds. **Fälligkeitsdatum** öffnet den Kalender, und **Beziehungen** listet die Beziehungsarten auf: Wählst du eine, öffnet sich die Befehlspalette mit ihren möglichen Zielen. Werte, die das Formular schon kennt, etwa aus einem gefilterten Board, einem Entwurf oder einem übergeordneten Ticket, erscheinen von Anfang an als Chips.
+
+Solange der Schalter **Smart Fill** neben den Eigenschaften eingeschaltet ist, zeigt er **Smart Fill füllt den Rest aus**, und das Menü hat zwei Gruppen. **Du legst fest** enthält, was Smart Fill dir überlässt, etwa das Fälligkeitsdatum. **Smart Fill, außer du legst sie fest** enthält, was es ausfüllt, wenn du es nicht tust; die zuständige Person gehört auch dazu, wenn das Projekt Tickets automatisch zuweist. Ein Wert, den du selbst festlegst, bleibt erhalten. Schalte Smart Fill für eine manuelle Erstellung aus, wenn sein Schalter angezeigt wird: Das Titelfeld erscheint, und das Menü wird zu einer einzigen Liste.
+
+Am Computer öffnet Command/Strg+Umschalt+F **Eigenschaft hinzufügen**, ob Smart Fill an ist oder nicht, auch während du Titel oder Beschreibung eingibst; sobald du einen Wert wählst oder das Menü schließt, steht der Cursor wieder genau dort, wo du geschrieben hast, wie bei Command/Strg+Umschalt+P für **Erstellen in**. Außerhalb von Titel und Beschreibung öffnet die Taste einer Eigenschaft ihre Auswahl direkt: S für Status, P für Priorität, E für Aufwand, A für die zuständige Person, L für Kategorien, R für Beziehungen, D für das Fälligkeitsdatum oder O für Ziel. Auf dem Smartphone öffnet **Eigenschaft hinzufügen** ein Blatt über dem Formular; schließt du es, bist du wieder bei dem Ticket, das du gerade schreibst.
+
+Die neue Karte erscheint sofort auf dem Board, diese Eigenschaften noch leer; sobald Smart Fill fertig ist, läuft ein farbiges Band über die Karte nach unten und zeigt, was es ausgefüllt hat. Die Auswahl gilt für dieses Ticket; beim erneuten Öffnen des Erstellungsformulars wird die Kontoeinstellung wiederhergestellt. Sie schaltet die automatische Zuweisung des Projekts nicht aus, worauf der Tooltip des Schalters hinweist, wenn beides zutrifft, und wirkt sich nicht auf Routinen aus. Solange Smart Fill eingeschaltet ist, [verknüpft es das Ticket nach dem Speichern auch mit verwandten Tickets](#smart-fill-relations). Beziehungen, die du selbst wählst, erscheinen als Chips und werden mit dem Ticket angelegt.
 
 Setze vor der Bestätigung die hilfreichen Eigenschaften: Status, Priorität, Aufwand, zuständige Person, Ziel, Kategorien, Fälligkeitsdatum und Wiederholung. Zuständig ist der Projekteigentümer oder ein Mitglied, nie ein Leser; ein Ziel bündelt Tickets zu einem Projektergebnis. Optionale Eigenschaften kannst du offenlassen, statt Werte zu erraten. Die Priorität ist **Nicht festgelegt** oder reicht von niedrig über mittel und hoch bis dringend; der Aufwand ist **Nicht festgelegt** oder verwendet XS, S, M, L, XL und XXL. Der Aufwand misst den Umfang der Arbeit, nicht ihre Wirkung: Eine Arbeit von wenigen Stunden bleibt höchstens ein L, egal wie wichtig sie ist; ihre Bedeutung drückst du über die Priorität aus. Verwende XXL nur für Arbeiten, die mehrere Tage dauern, etwa eine grundlegende Überarbeitung oder ein neues Teilsystem.
 
@@ -399,7 +405,7 @@ Bestätige die Erstellung und öffne das neue Ticket. Prüfe Kennung und Projekt
 Wenn du das Formular schließt, bleibt das Geschriebene erhalten: Öffne es wieder, um dort weiterzumachen, wo du aufgehört hast. Nur ein Titel, eine Beschreibung oder ein Anhang zählen: Ein Formular, das nur Eigenschaften oder Beziehungen enthält, beginnt wieder leer. Öffnest du es nicht innerhalb von zwei Minuten wieder, wird sein Inhalt als Entwurf gespeichert und das nächste Formular beginnt leer; bis dahin existiert er nur in diesem Fenster, und Neuladen oder Schließen des Fensters verwirft ihn. Wenn du einen Entwurf oder ein von anderer Stelle vorausgefülltes Formular öffnest, wird das Zurückgelassene zuerst als Entwurf gespeichert. Um selbst zu speichern, öffne das Menü neben der Erstellen-Schaltfläche und wähle **Als Entwurf speichern**. Gespeicherte Entwürfe von Tickets und Zielen sammeln sich unter **Entwürfe**, unten rechts im Fenster zwischen Numo und dem Aufgabennotizbuch; die Schaltfläche erscheint nur, solange du einen Entwurf hast, und zeigt deren Anzahl. Ihre Liste zeigt Titel und erste Beschreibungszeile jedes Entwurfs. Wähle einen Entwurf, um ihn in seinem Erstellungsformular wieder zu öffnen und fertigzustellen; das Erstellen des Tickets entfernt den Entwurf. Die Löschschaltfläche neben einem Entwurf fragt zuerst nach einer Bestätigung, und das Löschen lässt sich nicht rückgängig machen. Auf einem Telefon öffne die Befehlspalette und suche nach dem Titel des Entwurfs. Entwürfe bleiben 30 Tage auf diesem Gerät, höchstens zehn je Art; die Liste zeigt nur Entwürfe aus Projekten, in denen du noch Tickets erstellen kannst.
 
 
-![Noch nicht abgesendeter Ticketentwurf im Projekt Aurora mit Titel, Beschreibung, manuell wählbaren Eigenschaften und der Schaltfläche AUR-21 erstellen.](/documentation/de/new-issue.webp)
+![Noch nicht abgesendeter Ticketentwurf im Projekt Aurora mit Titel, Beschreibung, dem Status Backlog, der Schaltfläche Eigenschaft hinzufügen, ausgeschaltetem Smart Fill und der Schaltfläche AUR-27 erstellen.](/documentation/de/new-issue.webp)
 
 Beschreibung, Kommentare und der Dialog für neue Tickets verwenden denselben Editor wie Projektseiten, nur ohne Blockgriffe. Tippe `/`, um eine Überschrift, Liste, Aufgabe, ein Zitat, einen **Hinweis**, einen Codeblock, ein Element **Aufklappbarer Bereich** oder einen Teiler einzufügen, und `@`, um eine Person, ein Ticket, ein Ziel, eine Seite, einen Pull Request, eine Routine, einen Zyklus, einen Skill, einen verbundenen MCP-Server, das Aufgabennotizbuch oder ein Datum zu erwähnen ([Seiten-Leitfaden](/docs/pages#page-editor)). Das `@`-Menü listet auch die Ressourcen dessen auf, woran du schreibst: das Ticket oder Ziel für seine Beschreibung und seinen Plan, ein Kommentar für seine eigenen Dateien oder ein Erstellungsdialog für die dort hinzugefügten Dateien. Eine Erwähnung einer Ressource von anderswo erscheint als **Nicht verfügbar**. Mehrere Personen können dieselbe Beschreibung gleichzeitig bearbeiten: Der Cursor jeder Person erscheint mit ihrem Namen und ihrer Farbe, und Änderungen von Numo oder einem verbundenen Agenten erscheinen, sobald sie gespeichert sind. Numo, verbundene Agenten und CSV-Exporte lesen den Text als Markdown, das wenige Sekunden nach dem Ende der Eingabe folgt. Markiere Text, um ihn fett, kursiv, durchgestrichen oder als Code zu formatieren oder einen Link hinzuzufügen. Füge ein Bild oder ein Video ein, ziehe es hinein oder wähle **Bild** oder **Video** im `/`-Menü, um es in die Beschreibung oder einen Kommentar einzufügen; andere Dateitypen gehören zu den Ressourcen des Tickets. Ein MP4-, WebM- oder QuickTime-Video (`.mov`) mit bis zu 20 MB wird direkt mit den Steuerelementen des Browsers abgespielt und startet nie von selbst. Eine Erwähnung verweist auf ihr Ziel, nicht auf dessen Namen: Sie folgt einer Umbenennung und übersteht Bearbeitungen sowie Kopieren und Einfügen in eine andere Beschreibung, einen Kommentar, eine Seite oder den Numo-Eingabebereich. Wer das Ziel nicht öffnen kann, sieht eine Erwähnung **Nicht verfügbar**, ohne Namen oder Projekt. Auf dem Smartphone ersetzt die Leiste über der Tastatur die Auswahlleiste und das getippte `@`-Menü; die [Seitenanleitung](/de/dokumentation/pages#editor-formatting) beschreibt sie.
 
@@ -431,7 +437,7 @@ Jede Änderung erscheint in der Aktivität des Tickets mit Smart Fill als Urhebe
 
 ### Smart Fill den Titel schreiben lassen {#smart-fill-title}
 
-Mit eingeschaltetem **Fehlende Titel schreiben** erstellst du ein Ticket, indem du es beschreibst. Die Option ist standardmäßig eingeschaltet und hängt von **Smart Fill aktivieren** ab. Solange Smart Fill für das Ticket aktiv ist, zeigt das Erstellungsformular nur die Beschreibung, mit dem Cursor darin. Beschreibe die Arbeit und erstelle das Ticket. Um den Titel selbst zu schreiben, öffne den Pfeil neben der Schaltfläche von Smart Fill und wähle **Manuell festlegen** → **Titel**: Das Titelfeld erscheint über der Beschreibung, und ein Titel, den du eingibst, wird unverändert übernommen. Lässt du das Feld leer und wechselst woandershin, verschwindet es wieder. Schaltest du Smart Fill für das Ticket aus, kehrt der Titel ebenfalls zurück. Das gilt für das Erstellungsformular; Numo, der MCP-Server und der CSV-Import schreiben ihre eigenen Titel.
+Mit eingeschaltetem **Fehlende Titel schreiben** erstellst du ein Ticket, indem du es beschreibst. Die Option ist standardmäßig eingeschaltet und hängt von **Smart Fill aktivieren** ab. Solange Smart Fill für das Ticket aktiv ist, zeigt das Erstellungsformular nur die Beschreibung, mit dem Cursor darin. Beschreibe die Arbeit und erstelle das Ticket. Um den Titel selbst zu schreiben, öffne **Eigenschaft hinzufügen** und wähle **Titel**: Das Titelfeld erscheint über der Beschreibung, und ein Titel, den du eingibst, wird unverändert übernommen. Lässt du das Feld leer und wechselst woandershin, verschwindet es wieder. Schaltest du Smart Fill für das Ticket aus, kehrt der Titel ebenfalls zurück. Das gilt für das Erstellungsformular; Numo, der MCP-Server und der CSV-Import schreiben ihre eigenen Titel.
 
 Smart Fill schreibt einen kurzen Titel, der die Beschreibung zusammenfasst und das Ticket von ähnlichen unterscheidet, in der Sprache der Beschreibung oder in der Arbeitssprache des Projekts, wenn der Owner eine festgelegt hat. Der Owner kann Smart Fill in den [**Smart Fill**](/docs/projects#ai-instructions)-Einstellungen des Projekts außerdem Anweisungen für Titel, Eigenschaften und Ziele geben. Bis dahin zeigt die Karte die erste Zeile der Beschreibung; der geschriebene Titel erscheint zusammen mit den ausgefüllten Eigenschaften, und die Aktivität des Tickets nennt Smart Fill. Kann kein Titel geschrieben werden, weil der Anbieter ausfällt oder dein Budget für **Automatisierungen** aufgebraucht ist, erhält das Ticket stattdessen die erste Zeile seiner Beschreibung. Eine Beschreibung, die nur ein Bild enthält, braucht weiterhin einen Titel.
 

@@ -20,6 +20,9 @@ const HEX_BY_NAME = new Map(
   CATEGORY_COLORS.map((hex) => [CATEGORY_COLOR_NAMES[hex] as string, hex as string]),
 );
 
+/** The hex of an option's value; null for a name outside the palette. */
+export const colorOfOption = (name: string) => HEX_BY_NAME.get(name) ?? null;
+
 /** The dot of a palette color, at the size the menu shows it. */
 function ColorDot({ color }: { color: string }) {
   return (
@@ -40,7 +43,7 @@ function capitalize(name: string, locale: string) {
 /** The palette as picker options, searchable by translated name. Each option's
  *  value is the color's English name, not its hex: cmdk searches the value too,
  *  and "bl" would otherwise match teal's `#14b8a6`. */
-function useColorOptions(): PickerOption[] {
+export function useColorOptions(): PickerOption[] {
   const tColors = useTranslations("Categories.colors");
   const locale = useLocale();
   return CATEGORY_COLORS.map((hex) => {
@@ -100,7 +103,7 @@ export function ColorSelect({
   return (
     <SearchSelect
       value={value ? (CATEGORY_COLOR_NAMES[value.toLowerCase()] ?? value) : null}
-      onChange={(name) => onChange(name ? (HEX_BY_NAME.get(name) ?? null) : null)}
+      onChange={(name) => onChange(name ? colorOfOption(name) : null)}
       options={options}
       noneOption={
         noneLabel

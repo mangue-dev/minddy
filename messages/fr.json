@@ -2171,9 +2171,12 @@
     "changeDueDateAria": "Changer l'échéance",
     "changeObjectiveAria": "Changer l'objectif",
     "issueCreatedToast": "Ticket créé.",
+    "addProperty": "Ajouter une propriété",
+    "addPropertySearch": "Propriété ou valeur…",
+    "addPropertyManualGroup": "À vous de choisir",
+    "addPropertySmartFillGroup": "Smart Fill, sauf si vous les définissez",
     "smartFillChip": "Smart Fill",
-    "smartFillManualAria": "Définir une propriété manuellement",
-    "smartFillManualLabel": "Définir manuellement",
+    "smartFillRest": "Smart Fill remplit le reste",
     "smartFillOffHint": "Désactivé pour ce ticket : vous renseignez ses propriétés et ses relations vous-même. Réactivez-le pour laisser Smart Fill s'en charger.",
     "smartFillAssignHint": "Ce projet assigne ses tickets automatiquement, même quand Smart Fill est désactivé ici.",
     "smartFillOnHint": "Actif : Smart Fill lit le ticket, pose sa priorité, son effort, ses catégories et son objectif, puis le relie aux tickets liés une fois enregistré. Coupez pour les renseigner vous-même.",
@@ -8246,7 +8249,7 @@
     "configured": "Configuré et authentifié"
   },
   "PageDatabase": {
-    "searchPropertyTypes": "Rechercher un type de colonne",
+    "searchPropertyTypes": "Rechercher un type",
     "optionNamesUnique": "Utilisez un nom différent pour chaque option.",
     "number": "Nombre",
     "select": "Sélection",

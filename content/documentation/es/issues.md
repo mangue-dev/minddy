@@ -25,8 +25,8 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 61,
-  "sourceRevision": 61,
+  "revision": 62,
+  "sourceRevision": 62,
   "owner": "@mangue-dev",
   "updatedAt": "2026-12-22",
   "compatibility": {
@@ -45,11 +45,11 @@
       "components/agent/build-actions.tsx",
       "content/knowledge/core-tracker.md",
       "components/create-issue-dialog.tsx",
-      "components/issue-compact-fields.tsx",
+      "components/creation-properties.tsx",
       "lib/smart-fill.ts",
       "lib/server/smart-fill.ts",
       "lib/issue-constants.ts",
-      "lib/smart-fill-fields.ts",
+      "lib/creation-properties.ts",
       "lib/server/smart-fill-reevaluation.ts",
       "lib/server/smart-fill-ownership.ts",
       "lib/server/smart-fill-title.ts",
@@ -150,9 +150,9 @@
     ]
   },
   "review": {
-    "revision": 61,
-    "fact": "agent:claude-code (MIN-1251: Smart Assign is no longer a feature of its own; the passages that named it say Smart Fill or automatic assignment, checked against components/issue-compact-fields.tsx, components/settings/smart-assign-section.tsx and lib/smart-assign-config.ts and messages/es.json); agent:claude-code (UI refinements branch: es text updated from the English revision 60 (Launch the agent on one of your computers, the prompt sent at once, Shift+P and Shift+A on a hovered card); facts as reviewed in en); agent:claude-code (MIN-1206 Agent button: the Build button renamed Agent and turned into a menu with no direct action, the issue panel actions menu without its destinations, and the destinations of the pull request right-click menu, written from components/agent/build-button.tsx, components/issue-side-panel.tsx and components/pull-requests/pr-context-actions.tsx); agent:claude-code (MIN-1206: the Build button and its destinations in #copy-issue-prompt and the selection menu sentence, checked against components/agent/build-actions.tsx, components/agent/use-issue-build.tsx, components/use-issue-menu-actions.tsx and messages/en.json; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1099: Previous file and Next file in the file reader, and the Left and Right arrow keys, moving through the previewable resources in their order without wrap-around, checked against components/image-viewer.tsx, components/file-viewer.tsx, components/resources.tsx, lib/preview-collection.ts and messages/en.json; no screenshot recaptured, the existing figure shows a single file; agent review, not human acceptance); agent:claude-code (MIN-1088: recurrence every N days, weeks, months or years through Custom, the settings list replacing a custom step with a preset, the next due date one step later with the series' own day kept, and the new typed date or rhythm field, checked against lib/recurrence.ts, lib/recurrence-query.ts, lib/server/recurrence.ts, lib/server/update-issue.ts, components/date-time-picker.tsx, components/typed-date-field.tsx, components/settings/project-recurrences-section.tsx and messages/es.json; every quoted example run through the parser; figure recurring-issues-steps (issue-date-recurrence.png) recaptured with the typed field on a local candidate against the preview database, its alt text updated); agent:claude-code (MIN-1030: images pasted or dropped into issue, objective and page comments land in the text and open in the viewer, a feedback thread keeps them as attachments; checked against components/editor/comment-editor.tsx, components/issue-timeline.tsx and components/markdown.tsx; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (selection shortcuts without hover: the sentence on picker keys reaching the first selected card on screen, checked against components/issue-field-shortcuts.tsx and components/issue-field-shortcuts-selection.test.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (es MIN-1251 passages written from the English source with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (es UI refinements passages translated from en revision 60, informal register and locale glossary, labels taken from messages/es.json; self-reviewed; agent review, not human acceptance); agent:claude-code (es Agent button sentences translated from en, labels taken from messages/es.json; agent review, not human acceptance); agent:claude-code (es MIN-1206 Build button passages translated from the English revision, in the locale's register and glossary with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1099 reader navigation sentence translated from en with the locale register, glossary and catalog labels; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1088 recurrence step and typed date passages, translated from the English revision, in the locale's register and glossary, with catalog UI labels and examples checked against the parser; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1030 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (es sentence translated from en with the locale register and catalog UI labels; self-reviewed; agent review, not human acceptance)",
+    "revision": 62,
+    "fact": "agent:claude-code (MIN-1250: the creation form shows set properties as pills, with an Add property menu and a Smart Fill switch; checked against components/creation-properties.tsx, components/create-issue-dialog.tsx, lib/creation-properties.ts and messages/es.json, and in a browser on desktop and phone sizes); agent:claude-code (MIN-1251: Smart Assign is no longer a feature of its own; the passages that named it say Smart Fill or automatic assignment, checked against components/issue-compact-fields.tsx, components/settings/smart-assign-section.tsx and lib/smart-assign-config.ts and messages/es.json); agent:claude-code (UI refinements branch: es text updated from the English revision 60 (Launch the agent on one of your computers, the prompt sent at once, Shift+P and Shift+A on a hovered card); facts as reviewed in en); agent:claude-code (MIN-1206 Agent button: the Build button renamed Agent and turned into a menu with no direct action, the issue panel actions menu without its destinations, and the destinations of the pull request right-click menu, written from components/agent/build-button.tsx, components/issue-side-panel.tsx and components/pull-requests/pr-context-actions.tsx); agent:claude-code (MIN-1206: the Build button and its destinations in #copy-issue-prompt and the selection menu sentence, checked against components/agent/build-actions.tsx, components/agent/use-issue-build.tsx, components/use-issue-menu-actions.tsx and messages/en.json; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1099: Previous file and Next file in the file reader, and the Left and Right arrow keys, moving through the previewable resources in their order without wrap-around, checked against components/image-viewer.tsx, components/file-viewer.tsx, components/resources.tsx, lib/preview-collection.ts and messages/en.json; no screenshot recaptured, the existing figure shows a single file; agent review, not human acceptance); agent:claude-code (MIN-1088: recurrence every N days, weeks, months or years through Custom, the settings list replacing a custom step with a preset, the next due date one step later with the series' own day kept, and the new typed date or rhythm field, checked against lib/recurrence.ts, lib/recurrence-query.ts, lib/server/recurrence.ts, lib/server/update-issue.ts, components/date-time-picker.tsx, components/typed-date-field.tsx, components/settings/project-recurrences-section.tsx and messages/es.json; every quoted example run through the parser; figure recurring-issues-steps (issue-date-recurrence.png) recaptured with the typed field on a local candidate against the preview database, its alt text updated); agent:claude-code (MIN-1030: images pasted or dropped into issue, objective and page comments land in the text and open in the viewer, a feedback thread keeps them as attachments; checked against components/editor/comment-editor.tsx, components/issue-timeline.tsx and components/markdown.tsx; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (selection shortcuts without hover: the sentence on picker keys reaching the first selected card on screen, checked against components/issue-field-shortcuts.tsx and components/issue-field-shortcuts-selection.test.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (es MIN-1250 passages written from the English source with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1251 passages written from the English source with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (es UI refinements passages translated from en revision 60, informal register and locale glossary, labels taken from messages/es.json; self-reviewed; agent review, not human acceptance); agent:claude-code (es Agent button sentences translated from en, labels taken from messages/es.json; agent review, not human acceptance); agent:claude-code (es MIN-1206 Build button passages translated from the English revision, in the locale's register and glossary with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1099 reader navigation sentence translated from en with the locale register, glossary and catalog labels; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1088 recurrence step and typed date passages, translated from the English revision, in the locale's register and glossary, with catalog UI labels and examples checked against the parser; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1030 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (es sentence translated from en with the locale register and catalog UI labels; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-22"
   },
   "related": [
@@ -196,14 +196,14 @@
       "id": "create-an-issue-steps",
       "kind": "screenshot",
       "src": "/documentation/es/new-issue.webp",
-      "alt": "Borrador sin enviar en el proyecto Aurora con título, descripción, propiedades que se pueden elegir manualmente y el botón Crear AUR-21.",
+      "alt": "Borrador sin enviar en el proyecto Aurora con título, descripción, el estado Backlog, el botón Añadir propiedad, el interruptor Smart Fill desactivado y el botón Crear AUR-27.",
       "caption": "Describe el resultado esperado y elige las propiedades útiles antes de crear el ticket.",
-      "revision": 61,
+      "revision": 62,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-22",
       "viewport": [
         720,
-        380
+        342
       ],
       "theme": "light",
       "padding": 24,
@@ -215,7 +215,7 @@
       "src": "/documentation/es/triage-incoming.webp",
       "alt": "Incidencia entrante de demostración AUR-19 con informe, propiedades y controles de duplicado, Rechazar y Aceptar.",
       "caption": "Lee el informe recibido antes de aceptarlo, rechazarlo o enlazar un duplicado.",
-      "revision": 61,
+      "revision": 62,
       "reviewed": true,
       "capturedAt": "2026-12-07",
       "viewport": [
@@ -232,7 +232,7 @@
       "src": "/documentation/es/issue-statuses.webp",
       "alt": "Los ocho estados del ticket en el selector, con el estado de backlog seleccionado.",
       "caption": "La marca indica el estado actual. Elige el que corresponda al estado real del trabajo.",
-      "revision": 61,
+      "revision": 62,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -249,7 +249,7 @@
       "src": "/documentation/es/work-resources.webp",
       "alt": "Diálogo para añadir un enlace con una dirección de contacto de ejemplo.",
       "caption": "Revisa el destino antes de añadir el recurso. Este enlace de ejemplo no se ha enviado.",
-      "revision": 61,
+      "revision": 62,
       "reviewed": true,
       "capturedAt": "2026-12-15",
       "viewport": [
@@ -266,7 +266,7 @@
       "src": "/documentation/es/work-dependencies.webp",
       "alt": "La paleta de comandos muestra las incidencias que pueden bloquear esta, con la pregunta de la relación en su campo de búsqueda.",
       "caption": "Elige el sentido de la relación antes de su destino. El selector se muestra sin enviar la relación.",
-      "revision": 61,
+      "revision": 62,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -283,7 +283,7 @@
       "src": "/documentation/es/work-sub-issues.webp",
       "alt": "Sección de subincidencias de una incidencia principal de demostración, con el botón Crear una subincidencia y su flecha de opciones.",
       "caption": "Crear una subincidencia abre la creación con esta incidencia como principal; cada hija conserva su estado y conversación.",
-      "revision": 61,
+      "revision": 62,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -300,7 +300,7 @@
       "src": "/documentation/es/work-implementation-plan.webp",
       "alt": "Plan de demostración con dos tareas de trabajo completadas de seis.",
       "caption": "El plan guardado distingue pasos completados, activos y pendientes. Su progreso no demuestra que se ejecutara la tarea de código ficticia.",
-      "revision": 61,
+      "revision": 62,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -317,7 +317,7 @@
       "src": "/documentation/es/issue-date-recurrence.webp",
       "alt": "Selector de fecha en modo recurrente, con el campo para escribir una fecha sobre una vista previa semanal los domingos y hora opcional.",
       "caption": "El modo recurrente muestra la frecuencia semanal. Confirma la primera fecha antes de crear el ticket.",
-      "revision": 61,
+      "revision": 62,
       "reviewed": true,
       "capturedAt": "2026-12-08",
       "viewport": [
@@ -334,7 +334,7 @@
       "src": "/documentation/es/import-issues-preview-workflow.webp",
       "alt": "Vista previa CSV de dos filas de demostración traducidas y las columnas detectadas.",
       "caption": "Vista previa CSV de dos filas de demostración traducidas y las columnas detectadas. No se envió la importación; la planificación opcional con IA se bloqueó para la captura.",
-      "revision": 61,
+      "revision": 62,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -351,7 +351,7 @@
       "src": "/documentation/es/file-preview.webp",
       "alt": "Visor CSV a toda ventana con tareas de ejemplo, un botón Cerrar grande y el menú Acciones del archivo con Descargar, Cambiar nombre y Eliminar.",
       "caption": "El visor compartido coloca Cerrar debajo de la vista previa. El menú Acciones del archivo ofrece Descargar y, con los permisos necesarios, Cambiar nombre y Eliminar.",
-      "revision": 61,
+      "revision": 62,
       "reviewed": true,
       "capturedAt": "2026-10-19",
       "viewport": [
@@ -384,7 +384,13 @@ Una incidencia registra una unidad de trabajo del proyecto, desde la solicitud i
 
 Debes ser el propietario o un Miembro del proyecto de destino; los lectores pueden abrir incidencias, pero no crearlas ni editarlas. Abre el proyecto y su control para crear una incidencia. Escribe un título que identifique el trabajo y añade contexto, resultado esperado y restricciones en la descripción. El título y la descripción funcionan como un solo texto: en un ordenador, la flecha abajo en la última línea del título pasa a la primera línea de la descripción, la flecha arriba vuelve, y el cursor conserva más o menos su posición en la línea. Mayús+Intro en el título pasa a la descripción; Intro también, salvo si elegiste Intro como atajo de envío, en cuyo caso crea la incidencia. Command/Ctrl+Intro la crea desde cualquiera de los dos campos. Las mismas flechas e Intro enlazan el título y la descripción de una incidencia, un objetivo, una página o una solicitud abiertos. El formulario se abre en el proyecto actual; elige otro en **Crear en**, arriba a la izquierda del formulario (junto al título **Nueva incidencia** en el teléfono), sobre todo cuando crees desde una vista personal o entre proyectos. En un ordenador, Command/Ctrl+Mayús+P abre ese menú incluso mientras escribes el título o la descripción; al elegir un proyecto o cerrar el menú, el cursor vuelve exactamente donde estaba. La píldora muestra este atajo, que solo existe cuando se puede elegir más de un proyecto; en el teléfono no se muestra ningún atajo. Cambiar de proyecto borra las categorías, el objetivo y las relaciones elegidos para el anterior. El botón de creación muestra el identificador que recibirá la incidencia, como `MIN-42`, y tiene en cuenta las incidencias creadas mientras tanto; su menú crea la incidencia y copia ese identificador.
 
-Para crear la incidencia manualmente, desactiva Smart Fill si el botón aparece y está activado. Esto muestra los controles de prioridad, esfuerzo, categorías, objetivo y relaciones para que los establezcas. Para fijar solo algunas de estas propiedades, deja Smart Fill activado y abre la flecha junto a su botón: elige una propiedad y luego su valor. Allí, **Relaciones** enumera los tipos de relación; elegir uno abre la paleta de comandos con sus destinos posibles. El mismo menú también fija el **Estado** y el **Responsable**, y **Fecha límite** abre el calendario; estas tres propiedades siguen en la fila del formulario, esté Smart Fill activado o no. Fuera del título y la descripción, la tecla de la propiedad abre directamente su selector: P para la prioridad, E para el esfuerzo, L para las categorías u O para el objetivo. En un ordenador, mientras Smart Fill está activado para la incidencia, Command/Ctrl+Mayús+F abre ese menú de la flecha incluso mientras escribes el título o la descripción; al elegir un valor o cerrar el menú, el cursor vuelve exactamente donde escribías, como con Command/Ctrl+Mayús+P para **Crear en**. El valor que elijas sigue visible en el formulario. Smart Fill solo deduce las propiedades que dejaste vacías. La nueva tarjeta aparece enseguida en el tablero, con esas propiedades vacías; cuando Smart Fill termina, una franja de color recorre la tarjeta de arriba abajo y muestra lo que ha completado. La elección se aplica a esta incidencia; al volver a abrir el formulario de creación se restablece la preferencia de la cuenta. No desactiva la asignación automática del proyecto, que la información del botón recuerda cuando ambas cosas se aplican, y no afecta a las rutinas. Mientras Smart Fill está activado, también [vincula la incidencia con incidencias relacionadas](#smart-fill-relations) una vez guardada, por lo que el selector de relaciones queda oculto; R lo abre de todos modos. Las relaciones que ya elegiste siguen visibles como píldoras en la fila de propiedades, entre el responsable y la fecha límite, y se crean con la incidencia.
+El formulario de creación empieza con el **Estado** y **Añadir propiedad**. Abre **Añadir propiedad**, elige una propiedad y luego su valor. La propiedad aparece entonces en el formulario como una píldora con su valor, por ejemplo **Alta**, y sale del menú. Haz clic en la píldora para cambiar el valor o quitarlo; una propiedad sin valor vuelve al menú. El campo de búsqueda encuentra directamente una propiedad o un valor, como una prioridad o el nombre de un miembro. **Fecha límite** abre el calendario, y **Relaciones** enumera los tipos de relación: elegir uno abre la paleta de comandos con sus destinos posibles. Los valores que el formulario ya conoce, de un tablero filtrado, un borrador o una incidencia principal, aparecen como píldoras desde el principio.
+
+Mientras el interruptor **Smart Fill**, junto a las propiedades, está activado, muestra **Smart Fill completa el resto** y el menú tiene dos grupos. **Lo decides tú** reúne lo que Smart Fill te deja a ti, como la fecha límite. **Smart Fill, salvo que las definas tú** reúne lo que completa si tú no lo haces; el responsable pasa a este grupo cuando el proyecto asigna las incidencias automáticamente. Un valor que fijas tú se conserva. Para crear la incidencia manualmente, desactiva Smart Fill si su interruptor aparece: se muestra el campo del título y el menú pasa a ser una sola lista.
+
+En un ordenador, Command/Ctrl+Mayús+F abre **Añadir propiedad**, esté Smart Fill activado o no, incluso mientras escribes el título o la descripción; al elegir un valor o cerrar el menú, el cursor vuelve exactamente donde escribías, como con Command/Ctrl+Mayús+P para **Crear en**. Fuera del título y la descripción, la tecla de una propiedad abre directamente su selector: S para el estado, P para la prioridad, E para el esfuerzo, A para el responsable, L para las categorías, R para las relaciones, D para la fecha límite u O para el objetivo. En un teléfono, **Añadir propiedad** abre un panel sobre el formulario; al cerrarlo, vuelves a la incidencia que estás escribiendo.
+
+La nueva tarjeta aparece enseguida en el tablero, con esas propiedades vacías; cuando Smart Fill termina, una franja de color recorre la tarjeta de arriba abajo y muestra lo que ha completado. La elección se aplica a esta incidencia; al volver a abrir el formulario de creación se restablece la preferencia de la cuenta. No desactiva la asignación automática del proyecto, que la información del interruptor recuerda cuando ambas cosas se aplican, y no afecta a las rutinas. Mientras Smart Fill está activado, también [vincula la incidencia con incidencias relacionadas](#smart-fill-relations) una vez guardada. Las relaciones que eliges tú aparecen como píldoras y se crean con la incidencia.
 
 Configura las propiedades útiles antes de confirmar: estado, prioridad, esfuerzo, responsable, objetivo, categorías, fecha límite y recurrencia. La persona responsable es el propietario del proyecto o un Miembro, nunca un lector; un objetivo agrupa incidencias alrededor de un resultado del proyecto. Puedes dejar las propiedades opcionales sin valor en lugar de adivinar. La prioridad queda **Sin definir** o va de baja a urgente, pasando por media y alta; el esfuerzo queda **Sin definir** o utiliza XS, S, M, L, XL y XXL. El esfuerzo mide el tamaño del trabajo, no su impacto: un trabajo de unas horas sigue siendo como máximo un L, por importante que sea, y su importancia se refleja en la prioridad. Reserva XXL para trabajos de varios días, como un rediseño completo o un subsistema nuevo.
 
@@ -399,7 +405,7 @@ Confirma la creación y abre la nueva incidencia. Comprueba su identificador y p
 Al cerrar el formulario se conserva lo que escribiste: vuelve a abrirlo para seguir donde lo dejaste. Solo cuentan un título, una descripción o un adjunto: un formulario que solo contiene propiedades o relaciones vuelve a empezar vacío. Si no lo reabres en dos minutos, su contenido se guarda como borrador y el siguiente formulario empieza vacío; hasta entonces solo existe en esta ventana, así que recargar o cerrar la ventana lo pierde. Abrir un borrador o un formulario rellenado desde otro lugar guarda antes como borrador lo que habías dejado. Para guardarlo tú mismo, abre el menú junto al botón de crear y elige **Guardar como borrador**. Los borradores guardados de incidencias y objetivos se reúnen en **Borradores**, abajo a la derecha de la ventana, entre Numo y el cuaderno de tareas; el botón solo aparece mientras tienes un borrador e indica cuántos hay. Su lista muestra el título y la primera línea de la descripción de cada borrador. Elige un borrador para reabrirlo en su formulario de creación y terminarlo; crear la incidencia elimina el borrador. El botón de eliminar junto a un borrador pide confirmación antes, y la eliminación no se puede deshacer. En un teléfono, abre la paleta de comandos y busca el título del borrador. Los borradores se guardan en este dispositivo durante 30 días, diez de cada tipo como máximo; la lista solo muestra los de proyectos en los que todavía puedes crear incidencias.
 
 
-![Borrador sin enviar en el proyecto Aurora con título, descripción, propiedades que se pueden elegir manualmente y el botón Crear AUR-21.](/documentation/es/new-issue.webp)
+![Borrador sin enviar en el proyecto Aurora con título, descripción, el estado Backlog, el botón Añadir propiedad, el interruptor Smart Fill desactivado y el botón Crear AUR-27.](/documentation/es/new-issue.webp)
 
 La descripción, los comentarios y el diálogo de nueva incidencia usan el mismo editor que las páginas del proyecto, sin los controles de bloque. Escribe `/` para insertar un encabezado, una lista, una tarea, una cita, un **Destacado**, un bloque de código, un **Desplegable** o un divisor, y `@` para mencionar a una persona, una incidencia, un objetivo, una página, una pull request, una rutina, un ciclo, una skill, un servidor MCP conectado, el cuaderno de tareas o una fecha ([guía de páginas](/docs/pages#page-editor)). El menú `@` también muestra los recursos adjuntos a lo que escribes: la incidencia o el objetivo para su descripción y su plan, un comentario para sus propios archivos o un diálogo de creación para los archivos añadidos en él. Una mención de un recurso adjunto en otro lugar aparece como **No disponible**. Varias personas pueden editar la misma descripción a la vez: el cursor de cada una aparece con su nombre y su color, y los cambios de Numo o de un agente conectado aparecen en cuanto se guardan. Numo, los agentes conectados y las exportaciones CSV leen el texto en Markdown, que se actualiza unos segundos después de dejar de escribir. Selecciona texto para ponerlo en negrita, cursiva, tachado o código, o para añadir un enlace. Pega o suelta una imagen o un vídeo, o elige **Imagen** o **Vídeo** en el menú `/`, para insertarlo en la descripción o en un comentario; los demás tipos de archivo van en los recursos de la incidencia. Un vídeo MP4, WebM o QuickTime (`.mov`) de hasta 20 MB se reproduce en el sitio con los controles del navegador y nunca empieza solo. Una mención apunta a su destino, no a su nombre: sigue un cambio de nombre y resiste las ediciones y el copiar y pegar en otra descripción, un comentario, una página o el compositor de Numo. Quien no puede abrir el destino ve una mención **No disponible**, sin su nombre ni su proyecto. En un teléfono, la barra encima del teclado sustituye a la barra de selección y al menú `@` al escribir; la [guía de páginas](/es/documentacion/pages#editor-formatting) la describe.
 
@@ -431,7 +437,7 @@ Cada cambio aparece en la actividad de la incidencia con Smart Fill como autor, 
 
 ### Dejar que Smart Fill escriba el título {#smart-fill-title}
 
-Con **Escribir los títulos que falten** activado, creas una incidencia describiéndola. Está activado por defecto y depende de **Activar Smart Fill**. Mientras Smart Fill esté activo para la incidencia, el formulario de creación muestra solo la descripción, con el cursor en ella. Describe el trabajo y crea la incidencia. Para escribir el título tú, abre la flecha junto al botón de Smart Fill y elige **Definir manualmente** → **Título**: el campo del título aparece encima de la descripción, y un título que escribas se conserva tal cual. Si dejas el campo vacío y pasas a otra cosa, vuelve a desaparecer. Desactivar Smart Fill para la incidencia también hace volver el título. Esto se aplica al formulario de creación; Numo, el servidor MCP y la importación CSV escriben sus propios títulos.
+Con **Escribir los títulos que falten** activado, creas una incidencia describiéndola. Está activado por defecto y depende de **Activar Smart Fill**. Mientras Smart Fill esté activo para la incidencia, el formulario de creación muestra solo la descripción, con el cursor en ella. Describe el trabajo y crea la incidencia. Para escribir el título tú, abre **Añadir propiedad** y elige **Título**: el campo del título aparece encima de la descripción, y un título que escribas se conserva tal cual. Si dejas el campo vacío y pasas a otra cosa, vuelve a desaparecer. Desactivar Smart Fill para la incidencia también hace volver el título. Esto se aplica al formulario de creación; Numo, el servidor MCP y la importación CSV escriben sus propios títulos.
 
 Smart Fill escribe un título corto que resume la descripción y distingue la incidencia de otras parecidas, en el idioma de la descripción, o en el idioma de trabajo del proyecto cuando su propietario ha fijado uno. El propietario también puede dar a Smart Fill instrucciones para los títulos, las propiedades y los objetivos en los ajustes de [**Smart Fill**](/docs/projects#ai-instructions) del proyecto. Mientras tanto, la tarjeta muestra la primera línea de la descripción; el título escrito aparece con las propiedades completadas, y la actividad de la incidencia nombra a Smart Fill. Si no se puede escribir ningún título, porque el proveedor falla o tu presupuesto de **Automatizaciones** está agotado, la incidencia toma en su lugar la primera línea de su descripción. Una descripción que solo contiene una imagen sigue necesitando un título.
 

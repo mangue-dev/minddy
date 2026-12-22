@@ -32,7 +32,7 @@ import { useDescriptionMentions } from "@/lib/use-mention-sources";
 import { useResourceMentions } from "@/lib/use-resource-mentions";
 import { useArrowField } from "@/lib/use-arrow-field";
 import { useTitleBodyLink } from "@/lib/use-title-body-link";
-import { CreationCarousel, CreationDictation } from "@/components/creation-form-layout";
+import { CreationDictation } from "@/components/creation-form-layout";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 import { useDescriptionArea } from "@/components/use-description-area";
 import { announceIssueSubmitted } from "@/lib/issue-submitted-event";
@@ -53,16 +53,16 @@ import { useCategoriesQuery } from "@/lib/use-categories-query";
 import { useObjectivesQuery } from "@/lib/use-objectives-query";
 import { capabilitiesForProject } from "@/lib/use-project-capabilities";
 import { nextIssueIdentifier } from "@/lib/issue-constants";
+import { AddPropertyMenu, SmartFillSwitch, useAddPropertyFocus } from "@/components/creation-properties";
 import {
-  AssigneeCompact,
-  CategoriesCompact,
-  DueDateCompact,
-  EffortCompact,
-  ObjectiveCompact,
-  SmartFillCompact,
-  PriorityCompact,
-  StatusCompact,
-} from "@/components/issue-compact-fields";
+  AssigneePicker,
+  CategoriesPicker,
+  DueDatePicker,
+  EffortPicker,
+  ObjectivePicker,
+  PriorityPicker,
+  StatusPicker,
+} from "@/components/issue-field-pickers";
 import {
   KEY_FOR_FIELD,
   RELATION_SHORTCUT_HINT,
@@ -93,7 +93,12 @@ import {
   resolveSmartFillScope,
   resolveSmartFillTitle,
 } from "@/lib/smart-fill";
-import { smartFillFieldVisible, type SmartFillField } from "@/lib/smart-fill-fields";
+import {
+  creationMenuGroups,
+  creationPropertyIsSet,
+  type CreationProperty,
+  type CreationPropertyValues,
+} from "@/lib/creation-properties";
 import { smartAssignFillsEmptyAssignee } from "@/lib/smart-assign-config";
 import type { RecurrenceCadence } from "@/lib/recurrence";
 import type {
@@ -244,7 +249,7 @@ export function CreateIssueDialog({
   const scopedCategories = inHomeProject ? categories : foreignCategories;
   const scopedObjectives = inHomeProject ? objectives : foreignObjectives;
   const [title, setTitle] = useState("");
-  /** The author asked for the title field from the Smart Fill menu (MIN-813). */
+  /** The author asked for the title field from the "Add property" menu (MIN-813). */
   const [titleRequested, setTitleRequested] = useState(false);
   const [description, setDescription] = useState("");
   /** The editor document of `description`, as last committed (MIN-728);
@@ -283,9 +288,9 @@ export function CreateIssueDialog({
   }, [open, subIssueOfId, activeProjectId, resuming]);
   const [createMore, setCreateMore] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  // Which field picker a keyboard shortcut (S/P/E/A/L/D/O) has opened, if any.
-  // A field picker, or the relations picker that R opens (MIN-749).
-  const [openPicker, setOpenPicker] = useState<ShortcutField | "relation" | null>(null);
+  // The one property surface open: a field's picker (S/P/E/A/L/D/O or its
+  // pill), the relations picker (R, MIN-749), or the "Add property" menu.
+  const [openPicker, setOpenPicker] = useState<ShortcutField | "relation" | "menu" | null>(null);
   // Id of the draft currently loaded in the form (MIN-41): set when a draft is
   // recovered or saved, so saving again updates it in place rather than
   // spawning a copy, and a successful create removes exactly that draft.
@@ -333,12 +338,10 @@ export function CreateIssueDialog({
    * — cutting Smart-fill on one ticket does not cut it for the next one, it is a
    * one-off gesture, not a disguised adjustment.
    *
-   * When active, the row only keeps the three properties that
-   * Smart-fill does not touch — status, assigned, due date. The other four
-   * are not grayed out but REMOVED: a visible and empty field, on a form
-   * where something is going to fill it, reads like an oversight. One comes
-   * back while its shortcut has its picker open, and stays once it holds a
-   * value set by hand, which Smart-fill then leaves alone (MIN-746).
+   * The row shows what is set, in pills, whatever this switch says. What it
+   * changes is the "Add property" menu: with Smart Fill on, the properties it
+   * fills form a group of their own, and one set by hand keeps its value
+   * (MIN-746, MIN-1250).
    */
   // Without AI (MIN-851) the toggle does not exist and Smart Fill stays off.
   const aiAvailable = useAiRoleAvailable("llm");
@@ -358,7 +361,7 @@ export function CreateIssueDialog({
    * Smart Fill is on for this issue, the title may stay empty and the server
    * writes it from the description. The form then shows the description
    * alone, with the caret in it, and Create works with a description alone.
-   * "Set manually" → Title in the Smart Fill menu brings the title field back
+   * Title in the "Add property" menu brings the title field back
    * (MIN-813); it leaves again when it loses focus while empty. A title
    * already there, typed or resumed from a draft, keeps the field shown.
    */
@@ -366,17 +369,24 @@ export function CreateIssueDialog({
   const showsTitle = !writesTitle || titleRequested || title !== "";
   const hasDescription = description.trim() !== "";
   const canSubmitText = title.trim() !== "" || (writesTitle && hasDescription);
-  const showsField = (field: SmartFillField) =>
-    smartFillFieldVisible(field, {
-      smartFill,
-      openPicker,
-      values: {
-        priority: fields.priority,
-        effort: fields.effort,
-        categoryIds,
-        objectiveId: fields.objective_id,
-      },
-    });
+  const propertyValues: CreationPropertyValues = {
+    assigneeId: fields.assignee_id,
+    dueDate: fields.due_date,
+    priority: fields.priority,
+    effort: fields.effort,
+    categoryIds,
+    relationCount: relations.length,
+    objectiveId: fields.objective_id,
+  };
+  // The menu stays open while categories are ticked: their pill waits for it
+  // to close, or it would push the menu's button away under the pointer.
+  const categorizedRef = useRef(false);
+  if (openPicker !== "menu") categorizedRef.current = categoryIds.length > 0;
+  /** A property has its pill once set, and while a shortcut has its picker open. */
+  const showsPill = (property: CreationProperty) =>
+    openPicker === property ||
+    (creationPropertyIsSet(property, propertyValues) &&
+      (property !== "category" || categorizedRef.current));
   useEffect(() => {
     if (open && !resuming.current) {
       smartFillTouchedRef.current = false;
@@ -547,13 +557,14 @@ export function CreateIssueDialog({
     onOpenChange(false);
   };
 
-  const showsRelationPicker = !(smartFill && smartFillLinksRelations) || openPicker === "relation";
-  // A type chosen in Smart Fill's menu opens its targets directly; any other
+  // A type chosen in the "Add property" menu opens its targets directly; any other
   // way into the picker starts from the type dropdown.
   const [relationStartStep, setRelationStartStep] = useState<RelationMenuKind | null>(null);
   useEffect(() => {
     if (openPicker !== "relation") setRelationStartStep(null);
   }, [openPicker]);
+
+  useAddPropertyFocus(openPicker, contentRef);
 
   // Typed text or a finished upload is worth keeping — a pristine (or
   // still-uploading-only) form is not. Relations, like the other pickers, are
@@ -858,221 +869,194 @@ export function CreateIssueDialog({
   // A draft keeps finished uploads only, so it waits for those in flight.
   const saveDraftDisabled = submitting || numoBusy || uploads.uploading || !draftHasContent();
 
-  // The property buttons, as on a desktop: in the form there, on a phone a
-  // carousel above the create button, Smart Fill first.
-  const smartFillButton = (
-    <>
-                {smartFillAvailable && (
-                  <FeatureTutorial
-                    id="smart-fill"
-                    enabled={open}
-                    side="top"
-                    // Smart Fill is on unless the account turned it off for
-                    // this kind of issue: only then is there something to do.
-                    action={
-                      smartFill
-                        ? undefined
-                        : { label: tTutorials("smartFillTurnOn"), run: () => setSmartFill(true) }
-                    }
-                  >
-                  <SmartFillCompact
-                      fullWidth={false}
-                      shortcut
-                      writesTitle={resolveSmartFillTitle(user?.user_metadata)}
-                      value={smartFill}
-                      onChange={(value) => {
-                        smartFillTouchedRef.current = true;
-                        setSmartFill(value);
-                      }}
-                      // Sets one property by hand without turning Smart Fill
-                      // off: the value wins and its field returns (MIN-809).
-                      manual={{
-                        // Always in the row too; here so ⌘⇧F reaches them.
-                        status: fields.status,
-                        onStatusChange: (status) => setFields((f) => ({ ...f, status })),
-                        assigneeId: fields.assignee_id,
-                        members: scopedMembers,
-                        onAssigneeChange: (assignee_id) =>
-                          setFields((f) => ({ ...f, assignee_id })),
-                        smartAssign: smartAssignFillsEmptyAssignee(
-                          activeProject,
-                          { status: fields.status, assigneeId: fields.assignee_id, createdAt: null },
-                        ),
-                        onDueDateRequest: () => setOpenPicker("dueDate"),
-                        priority: fields.priority,
-                        onPriorityChange: (priority) => setFields((f) => ({ ...f, priority })),
-                        effort: fields.effort,
-                        onEffortChange: (effort) => setFields((f) => ({ ...f, effort })),
-                        categories: scopedCategories,
-                        categoryIds,
-                        onCategoryIdsChange: setCategoryIds,
-                        objectives: scopedObjectives,
-                        objectiveId: fields.objective_id,
-                        onObjectiveChange: (objective_id) =>
-                          setFields((f) => ({ ...f, objective_id })),
-                        // The relations Smart Fill would link, picked as R does.
-                        ...(!showsRelationPicker && {
-                          relations: {
-                            kinds: creationRelationKinds(relations, true),
-                            onRequest: (kind) => {
-                              setRelationStartStep(kind);
-                              setOpenPicker("relation");
-                            },
-                          },
-                        }),
-                        // The title Smart Fill would write (MIN-813).
-                        ...(writesTitle && {
-                          onTitleRequest: () => setTitleRequested(true),
-                          onTitleFocus: () => titleRef.current?.focus(),
-                        }),
-                      }}
-                    />
-                  </FeatureTutorial>
-                )}
-    </>
+  const assigns = smartAssignFillsEmptyAssignee(
+    activeProject,
+    { status: fields.status, assigneeId: fields.assignee_id, createdAt: null },
   );
-  const propertyButtons = (
-    <>
-                  <StatusCompact
-                    showValue={false}
-                    value={fields.status}
-                    onChange={(status) => setFields((f) => ({ ...f, status }))}
-                    open={openPicker === "status"}
-                    onOpenChange={(o) => setOpenPicker(o ? "status" : null)}
-                    shortcutHint={KEY_FOR_FIELD.status}
-                  />
-                {/* Smart Fill provides these values when enabled, unless one
-                    is set by hand: its shortcut opens the picker (MIN-746). */}
-                {showsField("priority") && (
-                    <PriorityCompact
-                      showValue={false}
-                      value={fields.priority}
-                      onChange={(priority) => setFields((f) => ({ ...f, priority }))}
-                      open={openPicker === "priority"}
-                      onOpenChange={(o) => setOpenPicker(o ? "priority" : null)}
-                      shortcutHint={KEY_FOR_FIELD.priority}
-                    />
-                )}
-                {showsField("effort") && (
-                    <EffortCompact
-                      showValue={false}
-                      value={fields.effort}
-                      onChange={(effort) => setFields((f) => ({ ...f, effort }))}
-                      open={openPicker === "effort"}
-                      onOpenChange={(o) => setOpenPicker(o ? "effort" : null)}
-                      shortcutHint={KEY_FOR_FIELD.effort}
-                    />
-                )}
-                {showsField("category") && (
-                    <CategoriesCompact
-                      showValue={false}
-                      categories={scopedCategories}
-                      projectId={activeProjectId}
-                      value={categoryIds}
-                      onChange={setCategoryIds}
-                      open={openPicker === "category"}
-                      onOpenChange={(o) => setOpenPicker(o ? "category" : null)}
-                      shortcutHint={KEY_FOR_FIELD.category}
-                    />
-                )}
-                  <FeatureTutorial
-                    id="smart-assign"
-                    // Shown where Smart Fill assigns issues, or to the owner
-                    // who can turn it on; never without AI (MIN-851).
-                    enabled={open && aiAvailable && !!activeProject && (smartAssignOn || ownsActiveProject)}
-                    // Behind Smart Fill's, when this dialog shows that one.
-                    after={smartFillAvailable ? "smart-fill" : undefined}
-                    side="top"
-                    action={
-                      smartAssignOn || !ownsActiveProject || !activeProject
-                        ? undefined
-                        : {
-                            label: tSettings("smartAssignToggleLabel"),
-                            run: () =>
-                              void projectsContext
-                                ?.updateProject(activeProject.id, { smart_assign_enabled: true })
-                                .then(
-                                  () => toast.success(tSettings("smartAssignEnabledToast")),
-                                  (e: Error) => toast.error(e.message),
-                                ),
-                          }
-                    }
-                  >
-                  <AssigneeCompact
-                    showValue={false}
-                    value={fields.assignee_id}
-                    onChange={(assignee_id) =>
-                      setFields((f) => ({ ...f, assignee_id }))
-                    }
-                    members={scopedMembers}
-                    smartAssign={smartAssignFillsEmptyAssignee(
-                      activeProject,
-                      { status: fields.status, assigneeId: fields.assignee_id, createdAt: null },
-                    )}
-                    open={openPicker === "assignee"}
-                    onOpenChange={(o) => setOpenPicker(o ? "assignee" : null)}
-                    shortcutHint={KEY_FOR_FIELD.assignee}
-                  />
-                  </FeatureTutorial>
-                {/* Relations sit between the assignee and the due date: the
-                    picker, then the chosen ones as pills. Smart Fill also links
-                    related issues after the save (MIN-717), so the picker leaves
-                    with the other inferred fields, unless the account turned
-                    relation linking off or R opened it; chosen pills stay. */}
-                {(showsRelationPicker || relations.length > 0) && (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {showsRelationPicker && (
-                        <CreationRelationsCompact
-                          projectId={activeProjectId}
-                          projectKey={activeProject?.key ?? ""}
-                          active={open}
-                          value={relations}
-                          onChange={setRelations}
-                          disabled={submitting}
-                          open={openPicker === "relation"}
-                          onOpenChange={(o) => setOpenPicker(o ? "relation" : null)}
-                          shortcutHint={RELATION_SHORTCUT_HINT}
-                          hierarchy
-                          startStep={relationStartStep}
-                        />
-                      )}
-                      <CreationRelationPills
-                        projectId={activeProjectId}
-                        projectKey={activeProject?.key ?? ""}
-                        active={open}
-                        value={relations}
-                        onChange={setRelations}
-                        disabled={submitting}
-                        className="contents"
-                      />
-                    </div>
-                )}
-                  <DueDateCompact
-                    value={fields.due_date}
-                    onChange={(due_date) => setFields((f) => ({ ...f, due_date }))}
-                    recurrence={fields.recurrence}
-                    recurrenceInterval={fields.recurrence_interval}
-                    onRecurrenceChange={(next) => setFields((f) => ({ ...f, ...next }))}
-                    open={openPicker === "dueDate"}
-                    onOpenChange={(o) => setOpenPicker(o ? "dueDate" : null)}
-                    shortcutHint={KEY_FOR_FIELD.dueDate}
-                  />
-                {/* Smart Fill also chooses the objective, unless one is set. */}
-                {showsField("objective") && (
-                    <ObjectiveCompact
-                      showValue={false}
-                      value={fields.objective_id}
-                      onChange={(objective_id) =>
-                        setFields((f) => ({ ...f, objective_id }))
-                      }
-                      objectives={scopedObjectives}
-                      projectId={activeProjectId}
-                      open={openPicker === "objective"}
-                      onOpenChange={(o) => setOpenPicker(o ? "objective" : null)}
-                      shortcutHint={KEY_FOR_FIELD.objective}
-                    />
-                )}
-    </>
+  const smartFillSwitch = smartFillAvailable && (
+    <FeatureTutorial
+      id="smart-fill"
+      enabled={open}
+      side="top"
+      align="end"
+      // Smart Fill is on unless the account turned it off for this kind of
+      // issue: only then is there something to do.
+      action={
+        smartFill
+          ? undefined
+          : { label: tTutorials("smartFillTurnOn"), run: () => setSmartFill(true) }
+      }
+    >
+      <SmartFillSwitch
+        value={smartFill}
+        onChange={(value) => {
+          smartFillTouchedRef.current = true;
+          setSmartFill(value);
+        }}
+        className={mobile ? "creation-smart-fill" : undefined}
+        hint={
+          smartFill
+            ? resolveSmartFillTitle(user?.user_metadata) ? t("smartFillOnTitleHint") : t("smartFillOnHint")
+            // Assignment belongs to the project, not to this switch (MIN-1251).
+            : assigns && !fields.assignee_id
+              ? `${t("smartFillOffHint")} ${t("smartFillAssignHint")}`
+              : t("smartFillOffHint")
+        }
+      />
+    </FeatureTutorial>
+  );
+  const pickerControl = (field: ShortcutField) => ({
+    open: openPicker === field,
+    onOpenChange: (next: boolean) => setOpenPicker(next ? field : null),
+    shortcutHint: KEY_FOR_FIELD[field],
+  });
+  // What the issue has, one pill each, then the menu of what it does not
+  // have yet (MIN-1250). The status alone always has a value.
+  const properties = (
+    <div className="creation-pills flex min-w-0 flex-1 flex-wrap items-center gap-2">
+      <StatusPicker
+        variant="pill"
+        value={fields.status}
+        onChange={(status) => setFields((f) => ({ ...f, status }))}
+        {...pickerControl("status")}
+      />
+      {showsPill("priority") && (
+        <PriorityPicker
+          variant="pill"
+          value={fields.priority}
+          onChange={(priority) => setFields((f) => ({ ...f, priority }))}
+          {...pickerControl("priority")}
+        />
+      )}
+      {showsPill("effort") && (
+        <EffortPicker
+          variant="pill"
+          value={fields.effort}
+          onChange={(effort) => setFields((f) => ({ ...f, effort }))}
+          {...pickerControl("effort")}
+        />
+      )}
+      {showsPill("category") && (
+        <CategoriesPicker
+          variant="pill"
+          categories={scopedCategories}
+          projectId={activeProjectId}
+          value={categoryIds}
+          onChange={setCategoryIds}
+          {...pickerControl("category")}
+        />
+      )}
+      {showsPill("assignee") && (
+        <AssigneePicker
+          variant="pill"
+          value={fields.assignee_id}
+          onChange={(assignee_id) => setFields((f) => ({ ...f, assignee_id }))}
+          members={scopedMembers}
+          smartAssign={assigns}
+          {...pickerControl("assignee")}
+        />
+      )}
+      {/* An issue can have several relations: a pill each, then the button
+          that adds the next one, where R opens its picker. */}
+      {showsPill("relation") && (
+        <>
+          <CreationRelationPills
+            projectId={activeProjectId}
+            projectKey={activeProject?.key ?? ""}
+            active={open}
+            value={relations}
+            onChange={setRelations}
+            disabled={submitting}
+          />
+          <CreationRelationsCompact
+            projectId={activeProjectId}
+            projectKey={activeProject?.key ?? ""}
+            active={open}
+            value={relations}
+            onChange={setRelations}
+            disabled={submitting}
+            open={openPicker === "relation"}
+            onOpenChange={(o) => setOpenPicker(o ? "relation" : null)}
+            shortcutHint={RELATION_SHORTCUT_HINT}
+            hierarchy
+            startStep={relationStartStep}
+          />
+        </>
+      )}
+      {showsPill("dueDate") && (
+        <DueDatePicker
+          variant="pill"
+          value={fields.due_date}
+          onChange={(due_date) => setFields((f) => ({ ...f, due_date }))}
+          recurrence={fields.recurrence}
+          recurrenceInterval={fields.recurrence_interval}
+          onRecurrenceChange={(next) => setFields((f) => ({ ...f, ...next }))}
+          {...pickerControl("dueDate")}
+        />
+      )}
+      {showsPill("objective") && (
+        <ObjectivePicker
+          variant="pill"
+          value={fields.objective_id}
+          onChange={(objective_id) => setFields((f) => ({ ...f, objective_id }))}
+          objectives={scopedObjectives}
+          projectId={activeProjectId}
+          {...pickerControl("objective")}
+        />
+      )}
+      <FeatureTutorial
+        id="smart-assign"
+        // Shown where Smart Fill assigns issues, or to the owner who can turn
+        // it on; never without AI (MIN-851).
+        enabled={open && aiAvailable && !!activeProject && (smartAssignOn || ownsActiveProject)}
+        // Behind Smart Fill's, when this dialog shows that one.
+        after={smartFillAvailable ? "smart-fill" : undefined}
+        side="top"
+        action={
+          smartAssignOn || !ownsActiveProject || !activeProject
+            ? undefined
+            : {
+                label: tSettings("smartAssignToggleLabel"),
+                run: () =>
+                  void projectsContext
+                    ?.updateProject(activeProject.id, { smart_assign_enabled: true })
+                    .then(
+                      () => toast.success(tSettings("smartAssignEnabledToast")),
+                      (e: Error) => toast.error(e.message),
+                    ),
+              }
+        }
+      >
+        <AddPropertyMenu
+          open={openPicker === "menu"}
+          onOpenChange={(o) => setOpenPicker(o ? "menu" : null)}
+          groups={creationMenuGroups(propertyValues, {
+            smartFill,
+            linksRelations: smartFillLinksRelations,
+            assigns,
+            hidesTitle: writesTitle && !showsTitle,
+          })}
+          onOpenPicker={setOpenPicker}
+          projectId={activeProjectId}
+          members={scopedMembers}
+          onAssigneeChange={(assignee_id) => setFields((f) => ({ ...f, assignee_id }))}
+          onPriorityChange={(priority) => setFields((f) => ({ ...f, priority }))}
+          onEffortChange={(effort) => setFields((f) => ({ ...f, effort }))}
+          categories={scopedCategories}
+          categoryIds={categoryIds}
+          onCategoryIdsChange={setCategoryIds}
+          objectives={scopedObjectives}
+          onObjectiveChange={(objective_id) => setFields((f) => ({ ...f, objective_id }))}
+          relationKinds={creationRelationKinds(relations, true)}
+          onRelationRequest={(kind) => {
+            setRelationStartStep(kind);
+            setOpenPicker("relation");
+          }}
+          onTitleRequest={() => setTitleRequested(true)}
+          onTitleFocus={() => titleRef.current?.focus()}
+        />
+      </FeatureTutorial>
+    </div>
   );
 
   const dictationControl = <CreationDictation mobile={mobile} busy={numoBusy} busyLabel={t("numoWorking")}
@@ -1186,20 +1170,22 @@ export function CreateIssueDialog({
               </div>
 
               {!mobile && (
-                <div className="creation-properties mt-4 flex flex-wrap items-center gap-x-2 gap-y-1.5 app-desktop:-ml-1.5">
-                  {propertyButtons}
-                  {smartFillButton}
+                // The pills' icons start on the text column; the switch ends
+                // where the create button does.
+                <div className="creation-properties mt-4 -mx-2.5 flex items-start gap-4">
+                  {properties}
+                  {smartFillSwitch}
                 </div>
               )}
 
             </MobileSheetScrollArea>
             {/* Submission stays visible while the mobile form body scrolls. */}
             {mobile ? (
-              <div className="creation-form-footer flex flex-col gap-2">
-                <CreationCarousel>
-                  {smartFillButton}
-                  {propertyButtons}
-                </CreationCarousel>
+              <div className="creation-form-footer flex flex-col">
+                <div className="mb-1 flex flex-col gap-3">
+                  {properties}
+                  {smartFillSwitch}
+                </div>
                 {/* Resources, then the action, then dictation: one row, and
                     on a phone creating only creates (no copy, no draft). */}
                 <div className="creation-submit flex items-center gap-2">

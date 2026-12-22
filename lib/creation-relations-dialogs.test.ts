@@ -157,25 +157,43 @@ vi.mock("@/components/editor/document-editor-lazy", () => ({ LazyDocumentEditor:
   return React.createElement("div", { className }, React.createElement("div", { contentEditable: true, suppressContentEditableWarning: true, tabIndex: 0 }, ""));
 }, useIdleDocumentEditorPreload: vi.fn() }));
 vi.mock("@/components/resources", () => ({ AddResourceButton: () => null, ResourcePills: () => null, ComposerResourcePills: () => null, DropOverlay: () => null, pasteFileHandler: () => undefined, useFileDrop: () => ({ handlers: {} }) }));
-vi.mock("@/components/issue-compact-fields", () => ({
-  // The assignee (an objective's lead) and the due date mark the property row
-  // around the relations.
-  AssigneeCompact: () => React.createElement("span", { "data-field": "assignee" }), CategoriesCompact: () => null,
-  DueDateCompact: () => React.createElement("span", { "data-field": "date" }),
-  ObjectiveCompact: () => null, StatusCompact: () => null,
-  // Priority and effort keep a trigger and one option, enough to see Smart Fill
-  // hide them and a shortcut bring one back (MIN-746).
-  PriorityCompact: ({ open, onChange, onOpenChange }: { open: boolean; onChange: (value: string) => void; onOpenChange: (open: boolean) => void }) =>
-    React.createElement("div", null, React.createElement("button", { type: "button", "aria-label": "Change priority" }),
-      open && React.createElement("button", { type: "button", onClick: () => { onChange("high"); onOpenChange(false); } }, "High")),
-  EffortCompact: ({ open, onChange, onOpenChange }: { open: boolean; onChange: (value: string) => void; onOpenChange: (open: boolean) => void }) =>
-    React.createElement("div", null, React.createElement("button", { type: "button", "aria-label": "Change effort" }),
-      open && React.createElement("button", { type: "button", onClick: () => { onChange("m"); onOpenChange(false); } }, "M")),
-  // The "Set manually" → Title entry, when offered, is one button (MIN-813).
-  SmartFillCompact: ({ value, onChange, manual }: { value: boolean; onChange: (value: boolean) => void; manual?: { onTitleRequest?: () => void; onTitleFocus?: () => void } }) =>
-    React.createElement(React.Fragment, null,
-      React.createElement("button", { type: "button", onClick: () => onChange(!value) }, "Smart Fill"),
-      manual?.onTitleRequest && React.createElement("button", { type: "button", onClick: () => { manual.onTitleRequest!(); queueMicrotask(() => manual.onTitleFocus?.()); } }, "Set title manually")),
+vi.mock("@/components/issue-field-pickers", () => {
+  // Priority and effort keep a trigger and one option, enough to see a
+  // shortcut open an unset property and the value chosen keep it (MIN-746).
+  const picker = (label: string, value: string, name: string) =>
+    ({ open, onChange, onOpenChange }: { open: boolean; onChange: (value: string) => void; onOpenChange: (open: boolean) => void }) =>
+      React.createElement("div", null, React.createElement("button", { type: "button", "aria-label": label }),
+        open && React.createElement("button", { type: "button", onClick: () => { onChange(value); onOpenChange(false); } }, name));
+  return {
+    AssigneePicker: () => React.createElement("span", { "data-field": "assignee" }), CategoriesPicker: () => null,
+    DueDatePicker: () => React.createElement("span", { "data-field": "date" }),
+    ObjectivePicker: () => null, StatusPicker: () => React.createElement("span", { "data-field": "status" }),
+    PriorityPicker: picker("Change priority", "high", "High"), EffortPicker: picker("Change effort", "m", "M"),
+  };
+});
+const smartFillToggle = vi.hoisted(() => ({ value, onChange }: { value: boolean; onChange: (value: boolean) => void }) =>
+  React.createElement("button", { type: "button", onClick: () => onChange(!value) }, "Smart Fill"));
+// The menus have their own suites (components/creation-properties.test.tsx and
+// components/objective-creation-properties.test.tsx): here, what they list, and
+// their Title entry as one button (MIN-813).
+type ListedGroups = { manual: string[]; smartFill: string[] };
+const listedMenu = vi.hoisted(() => (groups: ListedGroups, onRequest: () => void, onFocus: () => void) =>
+  React.createElement("div", { "data-add-property": true, "data-manual": groups.manual.join(" "), "data-smart-fill": groups.smartFill.join(" ") },
+    groups.smartFill.includes("title") && React.createElement("button", { type: "button", onClick: () => { onRequest(); queueMicrotask(onFocus); } }, "Set title manually")));
+vi.mock("@/components/creation-properties", () => ({
+  SmartFillSwitch: smartFillToggle,
+  useAddPropertyFocus: () => {},
+  AddPropertyMenu: ({ groups, onTitleRequest, onTitleFocus }: { groups: ListedGroups; onTitleRequest: () => void; onTitleFocus: () => void }) =>
+    listedMenu(groups, onTitleRequest, onTitleFocus),
+}));
+vi.mock("@/components/objective-creation-properties", () => ({
+  ObjectiveStatusPill: () => React.createElement("span", { "data-field": "status" }),
+  // Its trigger, and one color while it is open.
+  ObjectiveColorPill: ({ open, onChange, onOpenChange }: { open: boolean; onChange: (value: string) => void; onOpenChange: (open: boolean) => void }) =>
+    React.createElement("span", { "data-field": "color" },
+      open && React.createElement("button", { type: "button", onClick: () => { onChange("#22c55e"); onOpenChange(false); } }, "Green")),
+  AddObjectivePropertyMenu: ({ groups, onNameRequest, onNameFocus }: { groups: ListedGroups; onNameRequest: () => void; onNameFocus: () => void }) =>
+    listedMenu(groups, onNameRequest, onNameFocus),
 }));
 vi.mock("@/components/issue-indicators", () => ({ RelationIcon: () => null, StatusIndicator: () => null, ObjectiveStatusIndicator: () => null }));
 vi.mock("@/components/date-time-picker", () => ({ DateTimePicker: () => React.createElement("span", { "data-field": "date" }) }));
@@ -231,8 +249,18 @@ async function typeTitle(value: string) {
     textarea.dispatchEvent(new Event("input", { bubbles: true }));
   });
 }
+/** The picker's button, or its key while the form has no relation yet. */
+async function openRelations() {
+  if (host.querySelector(`[aria-label="${en.Relations.addRelationAria}"]`)) return click(en.Relations.addRelationAria);
+  await act(() => { document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "r", bubbles: true })); });
+}
+/** What the "Add property" menu lists. */
+function addable() {
+  const menu = host.querySelector<HTMLElement>("[data-add-property]")!;
+  return { manual: menu.dataset.manual!.split(" ").filter(Boolean), smartFill: menu.dataset.smartFill!.split(" ").filter(Boolean) };
+}
 async function addRelation(type: PendingRelationInput["type"], target: "issue" | "objective") {
-  await click(en.Relations.addRelationAria);
+  await openRelations();
   await click(en.Relations[type]);
   // A closed issue stays linkable (listed last); a closed objective does not.
   expect(document.body.textContent).toContain("Closed issue");
@@ -297,11 +325,9 @@ describe("creation relation controls", () => {
   });
 
   it.each(["issue", "objective"] as const)("portals the modal %s relation type menu outside the clipping dialog, then picks the target in the palette, after reopening", async (kind) => {
-    // Smart Fill owns relations while it is on (MIN-717): pick them by hand.
-    if (kind === "issue") fixture.smartFillCreated = false;
     const dialog = await mountDialog(kind);
     for (let opening = 0; opening < 2; opening++) {
-      await click(en.Relations.addRelationAria);
+      await openRelations();
       const input = document.querySelector('[aria-label="Search relations"]')!;
       expect(input).not.toBeNull();
       expect(input.closest("[data-dialog-content]")).toBeNull();
@@ -320,24 +346,31 @@ describe("creation relation controls", () => {
     }
   });
 
-  it("places relations last on the objective page and uses its project key without a project menu", async () => {
+  it("uses the objective page's project key without a project menu", async () => {
     await mountDialog("objective", false);
-    const picker = host.querySelector("[data-picker]")!;
-    expect(picker.parentElement!.lastElementChild).toBe(picker);
     await addRelation("blocks", "issue");
     expect(host.textContent).toContain("MIN-12");
     expect(host.textContent).not.toContain("Target issue");
   });
 
-  it("shows relations when the account disables Smart Fill", async () => {
+  it("has no switch and a single list when the account disables Smart Fill", async () => {
     fixture.smartFill = false;
     await mountDialog("issue");
     expect(host.textContent).not.toContain("Smart Fill");
+    expect(addable()).toEqual({ manual: ["assignee", "dueDate", "priority", "effort", "category", "relation", "objective"], smartFill: [] });
     await addRelation("related", "objective");
     expect(host.textContent).toContain("Target objective");
+    expect(addable().manual).not.toContain("relation");
   });
 
-  it("opens a property hidden by Smart Fill from its shortcut and keeps the value set by hand", async () => {
+  it("opens on the status alone, with everything else in the menu (MIN-1250)", async () => {
+    await mountDialog("issue");
+    const row = host.querySelector(".creation-pills")!;
+    expect([...row.querySelectorAll("[data-field], [aria-label]")].map((element) => element.getAttribute("data-field") ?? element.getAttribute("aria-label"))).toEqual(["status"]);
+    expect(addable()).toEqual({ manual: ["assignee", "dueDate"], smartFill: ["priority", "effort", "category", "relation", "objective"] });
+  });
+
+  it("opens an unset property from its shortcut and keeps the value set by hand", async () => {
     const dialog = await mountDialog("issue");
     const effortTrigger = () => host.querySelector('button[aria-label="Change effort"]');
     expect(effortTrigger()).toBeNull();
@@ -346,6 +379,7 @@ describe("creation relation controls", () => {
     await click("M");
     // The picker closed, but the effort chosen by hand stays on the form.
     expect(effortTrigger()).not.toBeNull();
+    expect(addable().smartFill).not.toContain("effort");
     expect(host.querySelector('button[aria-label="Change priority"]')).toBeNull();
     expect(host.textContent).toContain("Smart Fill");
     await typeTitle("Issue with a chosen effort");
@@ -353,7 +387,7 @@ describe("creation relation controls", () => {
     expect(dialog.create).toHaveBeenCalledWith(expect.objectContaining({ effort: "m", priority: "none", smart_fill: true }));
   });
 
-  it("opens the relations picker hidden by Smart Fill from R and keeps the relation chosen (MIN-749)", async () => {
+  it("opens the relations picker from R and keeps the relation chosen (MIN-749)", async () => {
     const dialog = await mountDialog("issue");
     const relationButton = () => host.querySelector(`[aria-label="${en.Relations.addRelationAria}"]`);
     expect(relationButton()).toBeNull();
@@ -362,8 +396,8 @@ describe("creation relation controls", () => {
     expect(document.querySelector('input[aria-label="Search relations"]')).not.toBeNull();
     await click(en.Relations.related);
     await click("Target objective");
-    // The picker leaves again with Smart Fill on; the chosen relation stays.
-    expect(relationButton()).toBeNull();
+    // The relation stays as a pill, followed by the button that adds another.
+    expect(relationButton()).not.toBeNull();
     expect(host.textContent).toContain("Target objective");
     await typeTitle("Issue with a chosen relation");
     await act(async () => { host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
@@ -371,9 +405,8 @@ describe("creation relation controls", () => {
   });
 
   it("offers Parent of and Sub-issue of in the new-issue form only, with one parent at most (MIN-844)", async () => {
-    fixture.smartFillCreated = false;
     const dialog = await mountDialog("issue");
-    await click(en.Relations.addRelationAria);
+    await openRelations();
     expect(document.body.textContent).toContain(en.Relations.parent_of);
     await click(en.Relations.sub_issue_of);
     // Issues only: an objective is never a parent.
@@ -392,13 +425,26 @@ describe("creation relation controls", () => {
     }));
   });
 
-  it("sends the objective's Smart Fill choice and hides what it fills (MIN-919)", async () => {
+  it("opens the objective form on its status alone, with everything else in the menu (MIN-1250)", async () => {
     const dialog = await mountDialog("objective");
-    // Smart Fill fills the target date and the color: they leave the row.
-    expect(host.querySelector("[data-field=date]")).toBeNull();
+    const row = host.querySelector(".creation-pills")!;
+    expect([...row.querySelectorAll("[data-field], [aria-label]")].map((element) => element.getAttribute("data-field") ?? element.getAttribute("aria-label"))).toEqual(["status"]);
+    expect(addable()).toEqual({ manual: ["lead", "relation"], smartFill: ["targetDate", "color"] });
     await typeTitle("Onboarding redesign");
     await act(async () => { host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
     expect(dialog.create).toHaveBeenLastCalledWith(expect.objectContaining({ name: "Onboarding redesign", smart_fill: true }));
+  });
+
+  it("opens an objective's unset property from its shortcut and keeps the value set by hand", async () => {
+    const dialog = await mountDialog("objective");
+    expect(host.querySelector("[data-field=color]")).toBeNull();
+    await act(() => { document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "c", bubbles: true })); });
+    await click("Green");
+    expect(host.querySelector("[data-field=color]")).not.toBeNull();
+    expect(addable().smartFill).toEqual(["targetDate"]);
+    await typeTitle("Green objective");
+    await act(async () => { host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
+    expect(dialog.create).toHaveBeenCalledWith(expect.objectContaining({ color: "#22c55e", smart_fill: true }));
   });
 
   it("leaves the objective's name to Smart Fill by its own switch, not the issue title's (MIN-919)", async () => {
@@ -414,10 +460,10 @@ describe("creation relation controls", () => {
     expect(host.querySelector(".creation-title")).toBeNull();
   });
 
-  it("brings the objective's fields back when Smart Fill is off for it (MIN-919)", async () => {
+  it("lists the objective's properties together when Smart Fill is off for it (MIN-919)", async () => {
     const dialog = await mountDialog("objective");
     await click("Smart Fill");
-    expect(host.querySelector("[data-field=date]")).not.toBeNull();
+    expect(addable()).toEqual({ manual: ["lead", "relation", "targetDate", "color"], smartFill: [] });
     await typeTitle("Onboarding redesign");
     await act(async () => { host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
     expect(dialog.create).toHaveBeenLastCalledWith(expect.objectContaining({ smart_fill: false }));
@@ -425,14 +471,13 @@ describe("creation relation controls", () => {
 
   it("keeps the hierarchy entries out of the new-objective form", async () => {
     await mountDialog("objective");
-    await click(en.Relations.addRelationAria);
+    await openRelations();
+    expect(document.body.textContent).toContain(en.Relations.blocks);
     expect(document.body.textContent).not.toContain(en.Relations.parent_of);
     expect(document.body.textContent).not.toContain(en.Relations.sub_issue_of);
   });
 
   it.each(["issue", "objective"] as const)("keeps %s selections when creation is rejected", async (kind) => {
-    // Smart Fill owns relations while it is on (MIN-717): pick them by hand.
-    if (kind === "issue") fixture.smartFillCreated = false;
     const dialog = await mountDialog(kind);
     dialog.create.mockRejectedValueOnce(new Error("Creation rejected"));
     await addRelation("blocks", "objective");
@@ -443,17 +488,11 @@ describe("creation relation controls", () => {
   });
 
   it.each(["issue", "objective"] as const)("submits removable %s pills with the keyboard shortcut", async (kind) => {
-    // Smart Fill owns an issue's relations (MIN-717) and an objective's target
-    // date (MIN-919) while it is on: the row this test reads needs it off.
-    fixture.smartFillCreated = false;
-    fixture.smartFillObjectives = false;
     const dialog = await mountDialog(kind);
     await addRelation("blocked_by", "objective");
     const pill = host.querySelector(`[aria-label="${en.Relations.blocked_by}: Target objective"]`)!;
     expect(pill).not.toBeNull();
-    // The pills sit in the property row, between the assignee and the date.
-    expect(pill.compareDocumentPosition(host.querySelector("[data-field=assignee]")!) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
-    expect(pill.compareDocumentPosition(host.querySelector("[data-field=date]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(pill.closest(".creation-pills")).not.toBeNull();
     await click(`${en.Common.remove}: ${en.Relations.blocked_by}: Target objective`);
     expect(host.querySelector(`[aria-label="${en.Relations.blocked_by}: Target objective"]`)).toBeNull();
     await addRelation("blocks", "issue");
@@ -465,19 +504,13 @@ describe("creation relation controls", () => {
     expect(host.textContent).not.toContain("MIN-12 Target issue");
   });
 
-  it("hides the relation picker while Smart Fill is on, keeps chosen relations, and resets after create more", async () => {
+  it("keeps chosen relations when Smart Fill is turned on, and resets after create more", async () => {
     fixture.smartFillCreated = false;
     const dialog = await mountDialog("issue");
-    const relationButton = host.querySelector(`[aria-label="${en.Relations.addRelationAria}"]`)!;
-    const smartFill = [...host.querySelectorAll("button")].find((button) => button.textContent === "Smart Fill")!;
-    expect(relationButton.compareDocumentPosition(host.querySelector("[data-field=assignee]")!) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
-    expect(relationButton.compareDocumentPosition(host.querySelector("[data-field=date]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(relationButton.compareDocumentPosition(smartFill) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await addRelation("related", "objective");
-    // Smart Fill also links related issues after the save (MIN-717): the
-    // picker leaves, the relation already chosen stays as a pill.
+    // Smart Fill also links related issues after the save (MIN-717); the
+    // relation already chosen stays as a pill.
     await click("Smart Fill");
-    expect(host.querySelector(`[aria-label="${en.Relations.addRelationAria}"]`)).toBeNull();
     expect(host.textContent).toContain("Target objective");
     await click("Create more toggle");
     await typeTitle("Smart Fill issue");
@@ -487,13 +520,12 @@ describe("creation relation controls", () => {
     expect(host.textContent).not.toContain("Target objective");
   });
 
-  it("keeps the relation picker beside Smart Fill when the account turned relation linking off", async () => {
+  it("leaves relations to the author when the account turned relation linking off", async () => {
     fixture.smartFillRelations = false;
     await mountDialog("issue");
     // Smart Fill is on for the issue, but it will not link anything: the field stays manual.
-    expect(host.querySelector(`[aria-label="${en.Relations.addRelationAria}"]`)).not.toBeNull();
-    await addRelation("related", "objective");
-    expect(host.textContent).toContain("Target objective");
+    expect(addable().manual).toContain("relation");
+    expect(addable().smartFill).not.toContain("relation");
   });
 
   it.each(["issue", "objective"] as const)("does not keep a closed %s form holding relations only", async (kind) => {
@@ -508,8 +540,6 @@ describe("creation relation controls", () => {
   });
 
   it.each(["issue", "objective"] as const)("keeps a closed %s form and saves it as a draft on demand", async (kind) => {
-    // Smart Fill owns relations while it is on (MIN-717): pick them by hand.
-    if (kind === "issue") fixture.smartFillCreated = false;
     const dialog = await mountDialog(kind);
     await addRelation("related", "objective");
     await typeTitle("Draft entity");
@@ -568,7 +598,6 @@ describe("creation relation controls", () => {
   it.each(["issue", "objective"] as const)("saves no draft of a %s form closed while it was being created", async (kind) => {
     vi.useFakeTimers();
     try {
-      if (kind === "issue") fixture.smartFillCreated = false;
       const dialog = await mountDialog(kind);
       let finish!: () => void;
       dialog.create.mockImplementation(() => new Promise<{ id: string }>((resolve) => { finish = () => resolve({ id: "created" }); }));
@@ -589,7 +618,6 @@ describe("creation relation controls", () => {
   it.each(["issue", "objective"] as const)("saves no draft of a %s form its caller closes on creation", async (kind) => {
     vi.useFakeTimers();
     try {
-      if (kind === "issue") fixture.smartFillCreated = false;
       const dialog = await mountDialog(kind);
       // The feedback promotion closes the dialog from its own `onCreate`.
       dialog.create.mockImplementation(async () => { dialog.close(); return { id: "created" }; });
@@ -626,7 +654,7 @@ describe("creation relation controls", () => {
     await mountDialog("issue");
     expect(host.querySelector("textarea")).toBeNull();
     expect(fixture.editorAutoFocus.at(-1)).toBe(true);
-    // "Set manually" → Title brings the field back with the caret in it.
+    // The menu's Title entry brings the field back with the caret in it.
     await click("Set title manually");
     const title = host.querySelector("textarea")!;
     expect(document.activeElement).toBe(title);

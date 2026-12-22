@@ -85,8 +85,8 @@ async function prepareIssueDraft(p, m, locale) {
  await dialog.waitFor();
  // While Smart Fill is on, the composer writes missing titles and hides the
  // title field, so switch it off before filling the draft.
- const smart=dialog.getByRole('button',{name:m.IssueUI.smartFillChip,exact:true});
- if (await smart.getAttribute('aria-pressed')==='true') await smart.click();
+ const smart=dialog.getByRole('switch',{name:m.IssueUI.smartFillRest,exact:true});
+ if (await smart.count()) await smart.click();
  await dialog.locator('textarea').first().fill(issueDrafts[locale][0]);
  await dialog.locator('[contenteditable="true"]').first().fill(issueDrafts[locale][1]);
  return dialog;
@@ -105,6 +105,9 @@ async function prepareObjectiveDraft(p, m, locale) {
  await p.keyboard.press('o');
  const dialog=p.getByRole('dialog',{name:m.Objectives.newObjective,exact:true});
  await dialog.waitFor();
+ // Smart Fill also writes missing names and hides their field: off, as above.
+ const smart=dialog.getByRole('switch',{name:m.IssueUI.smartFillRest,exact:true});
+ if (await smart.count()) await smart.click();
  await dialog.locator('textarea').first().fill(objectiveDrafts[locale]);
  return dialog;
 }
@@ -123,7 +126,7 @@ for (const locale of (process.env.CAPTURE_LOCALES?.split(',') ?? CAPTURE_LOCALES
  await run(locale, 'new-issue', base, async(p,m,l)=>{await prepareIssueDraft(p,m,l);}, readyBoard, (p,m)=>p.getByRole('dialog',{name:m.IssueUI.newIssueTitle,exact:true}));
  await run(locale, 'reader-objectives', `${base}/objectives`, async(p,m,l)=>{await prepareObjectiveDraft(p,m,l);}, readyObjectives, (p,m)=>p.getByRole('dialog',{name:m.Objectives.newObjective,exact:true}));
  await run(locale, 'issue-statuses', base, async(p,m,l)=>{const dialog=await prepareIssueDraft(p,m,l);await dialog.getByRole('button',{ name: new RegExp(`^${m.Field.status}\\s*:`) }).click();await p.getByRole('listbox').last().waitFor();}, readyBoard, p=>p.getByRole('listbox').last());
- await run(locale, 'issue-date-recurrence', base, async(p,m,l)=>{const dialog=await prepareIssueDraft(p,m,l);await dialog.getByRole('button',{ name: new RegExp(`^${m.Field.dueDate}\\s*:`) }).click();await p.getByText(m.Recurrence.recurring,{exact:true}).last().click();}, readyBoard, (p,m)=>p.locator('[data-radix-popper-content-wrapper]').filter({has:p.getByRole('combobox',{name:m.DatePicker.typeAria,exact:true})}));
+ await run(locale, 'issue-date-recurrence', base, async(p,m,l)=>{const dialog=await prepareIssueDraft(p,m,l);await dialog.locator('[data-add-property]').click();await p.getByRole('menuitem',{ name: new RegExp(`^${m.Field.dueDate}`) }).click();await p.getByText(m.Recurrence.recurring,{exact:true}).last().click();}, readyBoard, (p,m)=>p.locator('[data-radix-popper-content-wrapper]').filter({has:p.getByRole('combobox',{name:m.DatePicker.typeAria,exact:true})}));
  await run(locale, 'page-publish', pagePath, async(p,m)=>{await p.locator('main').getByRole('button',{name:m.Pages.pageOptions,exact:true}).click();await p.getByText(m.Pages.publish,{exact:true}).last().click();await p.getByRole('dialog').waitFor();}, readyPage, p=>p.getByRole('dialog'));
  await run(locale, 'keyboard-shortcuts', base, async(p,_m)=>{await p.keyboard.press('?');await p.getByRole('dialog').waitFor();}, readyBoard, p=>p.getByRole('dialog'));
 }

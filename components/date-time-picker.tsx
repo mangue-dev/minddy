@@ -3,7 +3,7 @@
 // One reusable date + time picker for every deadline in the app (issue cards,
 // the ticket side panel, and the issue / objective creation dialogs). Wraps the
 // themed <Calendar> in a popover, adds a clean time field and quick actions,
-// and renders one of four triggers via `variant`. Values are ISO strings
+// and renders one of five triggers via `variant`. Values are ISO strings
 // (local wall-clock time preserved); `null` means unset.
 
 import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from "@/components/ui/responsive-popover";
@@ -76,7 +76,7 @@ const CALENDAR_FALLBACK = "h-[300px] w-full app-desktop:w-72 animate-pulse round
 
 // "anchored" has no visible trigger: it opens (controlled) at `anchor`, the
 // mouse position — used by the keyboard field shortcuts (issue-field-shortcuts).
-type Variant = "field" | "value" | "chip" | "ghost" | "anchored";
+type Variant = "field" | "value" | "chip" | "pill" | "anchored";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -266,7 +266,11 @@ export function DateTimePicker({
     ? format.dateTime(
         selected,
         {
-          ...dueDateFormat(selected, { compact: variant === "chip" }),
+          ...dueDateFormat(selected, {
+            // A pill drops the year it can do without.
+            compact: variant === "chip" ||
+              (variant === "pill" && selected.getFullYear() === new Date().getFullYear()),
+          }),
           ...(preserveDateOnly && valueHasTime ? { hour: "2-digit", minute: "2-digit" } as const : {}),
         },
       )
@@ -522,13 +526,14 @@ export function DateTimePicker({
         </span>
       </button>
     );
-  } else if (variant === "ghost") {
+  } else if (variant === "pill") {
     trigger = (
       <button
         type="button"
         aria-label={triggerLabel}
+        // The creation form's pill, as `FIELD_TRIGGER.pill` in issue-field-pickers.tsx.
         className={cn(
-          "flex items-center gap-1.5 rounded-md p-1.5 text-sm text-foreground outline-none transition-colors hover:bg-muted focus-visible:bg-muted max-sm:p-2",
+          "flex h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full bg-control pr-3 pl-2.5 text-sm whitespace-nowrap text-foreground outline-none transition-colors hover:bg-control-hover focus-visible:bg-control-hover aria-expanded:bg-control-hover",
           className,
         )}
       >
@@ -579,7 +584,7 @@ export function DateTimePicker({
         // The mode picker heads a recurring field's sheet in the title's place.
         mobileTitleHidden={recurrable}
         align={
-          variant === "field" || variant === "ghost" || variant === "anchored"
+          variant === "field" || variant === "pill" || variant === "anchored"
             ? "start"
             : "end"
         }
