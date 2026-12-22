@@ -32,8 +32,10 @@ import {
 } from "@/components/ui/tooltip";
 
 /** Shared styling for the search input inside any dropdown (cmdk or Radix).
- *  The field takes the whole row and a placeholder too long for it ends on an
- *  ellipsis instead of being cut mid-word. */
+ *  The field takes the whole row. A placeholder too long for it ends on an
+ *  ellipsis, except while the field has the focus, where Chrome cuts it
+ *  mid-word whatever the CSS: keep placeholders short enough to fit, in every
+ *  locale. */
 export const searchInputClass =
   "w-full min-w-0 flex-1 truncate bg-transparent text-sm outline-none placeholder:text-ellipsis placeholder:text-muted-foreground";
 

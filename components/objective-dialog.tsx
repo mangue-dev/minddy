@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { AutoTextarea } from "@/components/auto-textarea";
-import { CreationRelationPills, CreationRelationsCompact } from "@/components/creation-relations";
+import { CreationRelationPills, CreationRelationsCompact, creationRelationKinds } from "@/components/creation-relations";
 // Deferred editor: keeps tiptap (~1.5 MB) out of the objectives route —
 // see components/editor/document-editor-lazy.tsx. The dialog mounts with the page, which warms
 // the chunk from idle time (hook below).
@@ -29,23 +29,23 @@ import {
 } from "@/components/editor/document-editor-lazy";
 import { useDescriptionMentions } from "@/lib/use-mention-sources";
 import { useResourceMentions } from "@/lib/use-resource-mentions";
-import { AssigneeCompact, SmartFillCompact } from "@/components/issue-compact-fields";
-import type { ContextMenuAction } from "@/components/issue-context-menu";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Heading01Icon, PaintBoardIcon } from "@hugeicons/core-free-icons";
-import { DATE_ICON } from "@/components/feature-icons";
-import { CATEGORY_COLORS, CATEGORY_COLOR_NAMES } from "@/lib/category-colors";
+import { SmartFillSwitch, useAddPropertyFocus } from "@/components/creation-properties";
+import {
+  AddObjectivePropertyMenu,
+  ObjectiveColorPill,
+  ObjectiveStatusPill,
+} from "@/components/objective-creation-properties";
+import { objectiveMenuGroups, objectivePropertyIsSet, type ObjectiveCreationProperty } from "@/lib/creation-properties";
+import { AssigneePicker } from "@/components/issue-field-pickers";
 import { resolveSmartFill, resolveSmartFillObjectiveName, resolveSmartFillObjectives } from "@/lib/smart-fill";
 import { objectiveSmartAssignEligible } from "@/lib/smart-assign-config";
 import { currentTimeZone } from "@/lib/time-zone-cookie";
-import { ObjectiveStatusIndicator } from "@/components/issue-indicators";
 import { DateTimePicker } from "@/components/date-time-picker";
-import { SearchSelect, type PickerOption } from "@/components/search-select";
 import { CreationProjectSelect } from "@/components/creation-project-select";
 import { useMembersQuery } from "@/lib/use-members-query";
 import { useAuth } from "@/lib/auth-context";
 import { capabilitiesForProject } from "@/lib/use-project-capabilities";
-import { CreationCarousel, CreationDictation } from "@/components/creation-form-layout";
+import { CreationDictation } from "@/components/creation-form-layout";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 import { useDescriptionArea } from "@/components/use-description-area";
 import {
@@ -66,12 +66,8 @@ import { useResetAfterClose } from "@/lib/use-dialog-close-content";
 import { keepOverlayOpenForPopper } from "@/lib/overlay-dismiss";
 import { useSubmitShortcut } from "@/lib/keyboard/use-submit-shortcut";
 import { useTitleBodyLink } from "@/lib/use-title-body-link";
-import {
-  OBJECTIVE_STATUSES,
-  OBJECTIVE_STATUS_MAP,
-  type ObjectiveStatus,
-} from "@/lib/objective-constants";
-import { ColorSelect } from "@/components/color-select";
+import type { ObjectiveStatus } from "@/lib/objective-constants";
+import type { RelationMenuKind } from "@/lib/issue-hierarchy";
 import type {
   CreateObjectiveInput,
   Member,
@@ -86,87 +82,6 @@ import {
   useObjectiveFieldShortcuts,
   type ObjectiveShortcutField,
 } from "@/components/objective-field-shortcuts";
-
-/** Controlled open state + key badge, driven by the field shortcuts. */
-type PickerControl = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  shortcutHint: string;
-};
-
-// Bare (borderless) compact-field trigger — matches issue-compact-fields.tsx so
-// the objective dialog's options row reads like the create-issue dialog's.
-const BARE =
-  "flex items-center gap-1.5 rounded-md p-1.5 text-sm text-foreground outline-none transition-colors hover:bg-muted focus-visible:bg-muted max-sm:p-2";
-
-/** Icon + label status picker for the compact options row. */
-function ObjectiveStatusCompact({
-  value,
-  onChange,
-  ...control
-}: {
-  value: ObjectiveStatus;
-  onChange: (v: ObjectiveStatus) => void;
-} & PickerControl) {
-  const t = useTranslations("Objectives");
-  const tStatus = useTranslations("ObjectiveStatus");
-  const meta = OBJECTIVE_STATUS_MAP[value];
-  const options: PickerOption[] = OBJECTIVE_STATUSES.map((s) => {
-    return {
-      value: s.value,
-      label: tStatus(s.value),
-      icon: <ObjectiveStatusIndicator status={s.value} className="size-4" />,
-    };
-  });
-  return (
-    <SearchSelect
-      value={value}
-      onChange={(v) => onChange(v as ObjectiveStatus)}
-      options={options}
-      tooltip={t("statusFieldLabel")}
-      {...control}
-      trigger={
-        <button type="button" aria-label={t("statusFieldLabel")} className={BARE}>
-          <ObjectiveStatusIndicator status={meta.value} className="size-[18px]" />
-          <span>{tStatus(meta.value)}</span>
-        </button>
-      }
-    />
-  );
-}
-
-/** Color picker — a single dot trigger opening the searchable palette. */
-function ColorCompact({
-  value,
-  onChange,
-  ...control
-}: {
-  value: string | null;
-  onChange: (v: string | null) => void;
-} & PickerControl) {
-  const t = useTranslations("Objectives");
-  return (
-    <ColorSelect
-      value={value}
-      onChange={onChange}
-      noneLabel={t("noColor")}
-      tooltip={t("colorFieldLabel")}
-      {...control}
-      trigger={
-        <button type="button" aria-label={t("colorFieldLabel")} className={BARE}>
-          <span
-            className={cn(
-              "flex size-[18px] shrink-0 items-center justify-center rounded-full",
-              value === null && "border border-dashed border-muted-foreground/60"
-            )}
-            style={value ? { backgroundColor: value } : undefined}
-          />
-          <span className="text-muted-foreground">{t("colorFieldLabel")}</span>
-        </button>
-      }
-    />
-  );
-}
 
 const EMPTY = {
   name: "",
@@ -291,14 +206,21 @@ export function ObjectiveDialog({
   const submitShortcut = useSubmitShortcut();
 
   // Field shortcuts (MIN-757): the issue keys S/A/D/R plus C for the color open
-  // the matching picker, never while typing in the name or description.
+  // the matching picker, never while typing in the name or description. "menu"
+  // is "Add property": one of them is open at a time.
   const contentRef = useRef<HTMLDivElement>(null);
-  const [openPicker, setOpenPicker] = useState<ObjectiveShortcutField | null>(null);
-  const pickerControl = (field: ObjectiveShortcutField): PickerControl => ({
+  const [openPicker, setOpenPicker] = useState<ObjectiveShortcutField | "menu" | null>(null);
+  const pickerControl = (field: ObjectiveShortcutField) => ({
     open: openPicker === field,
-    onOpenChange: (o) => setOpenPicker(o ? field : null),
+    onOpenChange: (o: boolean) => setOpenPicker(o ? field : null),
     shortcutHint: OBJECTIVE_KEY_FOR_FIELD[field],
   });
+  useAddPropertyFocus(openPicker, contentRef);
+  // A type chosen in the "Add property" menu opens its targets directly.
+  const [relationStartStep, setRelationStartStep] = useState<RelationMenuKind | null>(null);
+  useEffect(() => {
+    if (openPicker !== "relation") setRelationStartStep(null);
+  }, [openPicker]);
 
   // Drafts, resources and voice dictation share the same two conditions: each
   // is project-scoped (the draft store, the storage prefix, the dictation route)
@@ -309,8 +231,7 @@ export function ObjectiveDialog({
   /**
    * SMART FILL (MIN-919), as in the issue dialog: on by the account's
    * preference, switched per objective, reset each time the dialog opens.
-   * While on, the color and target date leave the row (Smart Fill fills
-   * them) unless a picker is open or holds a value set by hand; the name may
+   * While on, it fills the color and target date left empty; the name may
    * stay empty when the account lets Smart Fill write it from the
    * description.
    */
@@ -517,10 +438,15 @@ export function ObjectiveDialog({
   const focusesOnOpen = !mobile || !objective;
   const hasDescription = form.description.trim() !== "" || editorNonEmptyRef.current;
   const canSubmitText = form.name.trim() !== "" || (writesName && hasDescription);
-  const showsSmartFillField = (field: "targetDate" | "color") =>
-    !smartFill ||
-    openPicker === field ||
-    (field === "color" ? form.color !== null : form.target_date !== null);
+  const propertyValues = {
+    leadId: form.lead_user_id,
+    relationCount: relations.length,
+    targetDate: form.target_date,
+    color: form.color,
+  };
+  // A property shows once it has a value, or while its shortcut has it open.
+  const showsPill = (property: ObjectiveCreationProperty) =>
+    openPicker === property || objectivePropertyIsSet(property, propertyValues);
 
   const tPages = useTranslations("Pages");
   const submit = async () => {
@@ -639,137 +565,110 @@ export function ObjectiveDialog({
   // A draft keeps finished uploads only, so it waits for those in flight.
   const saveDraftDisabled = submitting || numoBusy || uploads.uploading || !draftHasContent();
 
-  const tColors = useTranslations("Categories.colors");
-  const smartFillActions: ContextMenuAction[] = [
-    // The name Smart Fill would write (MIN-813).
-    ...(writesName && !showsName
-      ? [{
-          id: "smart-fill-name",
-          label: tField("title"),
-          icon: <HugeiconsIcon icon={Heading01Icon} className="size-4 text-muted-foreground" />,
-          transfersFocus: true,
-          onSelect: () => {
-            setNameRequested(true);
-            requestAnimationFrame(() => titleBody.titleRef.current?.focus());
-          },
-        }]
-      : []),
-    {
-      id: "smart-fill-target-date",
-      label: t("targetDatePlaceholder"),
-      icon: <HugeiconsIcon icon={DATE_ICON} className="size-4 text-muted-foreground" />,
-      // The calendar opens once the menu has closed.
-      transfersFocus: true,
-      onSelect: () => setOpenPicker("targetDate"),
-    },
-    {
-      id: "smart-fill-color",
-      label: t("colorFieldLabel"),
-      icon: <HugeiconsIcon icon={PaintBoardIcon} className="size-4 text-muted-foreground" />,
-      children: CATEGORY_COLORS.map((hex) => {
-        const name = tColors(CATEGORY_COLOR_NAMES[hex]);
-        return {
-          id: `smart-fill-color-${hex}`,
-          label: name.charAt(0).toLocaleUpperCase() + name.slice(1),
-          icon: <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: hex }} />,
-          checked: form.color === hex,
-          onSelect: () => setForm((f) => ({ ...f, color: hex })),
-        };
-      }),
-    },
-  ];
-
   // The project lets Smart Fill pick an empty lead (MIN-919).
   const leadSmartAssign = objectiveSmartAssignEligible(activeProject?.smart_assign_enabled, form.status);
 
-  // The property buttons, as on a desktop: in the form there, on a phone a
-  // carousel above the create button, Smart Fill first (as for an issue).
-  const smartFillButton = (
-    <>
-                {smartFillAvailable && (
-                  <SmartFillCompact
-                    fullWidth={false}
-                    shortcut
-                    value={smartFill}
-                    onChange={(value) => {
-                      smartFillTouchedRef.current = true;
-                      setSmartFill(value);
-                    }}
-                    hints={{
-                      on: resolveSmartFillObjectiveName(user?.user_metadata)
-                        ? t("smartFillOnNameHint")
-                        : t("smartFillOnHint"),
-                      // The lead belongs to the project, not to this button (MIN-1251).
-                      off: leadSmartAssign && !form.lead_user_id
-                        ? `${t("smartFillOffHint")} ${t("smartFillLeadHint")}`
-                        : t("smartFillOffHint"),
-                    }}
-                    // Sets one property by hand without turning Smart Fill
-                    // off: the value wins and its field returns (MIN-809).
-                    actions={smartFillActions}
-                  />
-                )}
-    </>
+  const smartFillSwitch = smartFillAvailable && (
+    <SmartFillSwitch
+      value={smartFill}
+      onChange={(value) => {
+        smartFillTouchedRef.current = true;
+        setSmartFill(value);
+      }}
+      className={mobile ? "creation-smart-fill" : undefined}
+      hint={
+        smartFill
+          ? resolveSmartFillObjectiveName(user?.user_metadata) ? t("smartFillOnNameHint") : t("smartFillOnHint")
+          // The lead belongs to the project, not to this switch (MIN-1251).
+          : leadSmartAssign && !form.lead_user_id
+            ? `${t("smartFillOffHint")} ${t("smartFillLeadHint")}`
+            : t("smartFillOffHint")
+      }
+    />
   );
-  const propertyButtons = (
-    <>
-                  <ObjectiveStatusCompact
-                    value={form.status}
-                    onChange={(status) => setForm((f) => ({ ...f, status }))}
-                    {...pickerControl("status")}
-                  />
-                  <AssigneeCompact
-                    showValue={false}
-                    value={form.lead_user_id}
-                    onChange={(lead_user_id) => setForm((f) => ({ ...f, lead_user_id }))}
-                    members={scopedMembers}
-                    noneLabel={t("noLead")}
-                    smartAssign={leadSmartAssign}
-                    {...pickerControl("lead")}
-                  />
-                {/* Relations sit between the lead and the target date: the
-                    picker, then the chosen ones as pills. */}
-                {composerEnabled && (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <CreationRelationsCompact
-                        projectId={activeProjectId!}
-                        projectKey={activeProject?.key ?? projectKey ?? ""}
-                        active={open}
-                        value={relations}
-                        onChange={setRelations}
-                        disabled={submitting}
-                        {...pickerControl("relation")}
-                      />
-                      <CreationRelationPills
-                        projectId={activeProjectId!}
-                        projectKey={activeProject?.key ?? projectKey ?? ""}
-                        active={open}
-                        value={relations}
-                        onChange={setRelations}
-                        disabled={submitting}
-                        className="contents"
-                      />
-                    </div>
-                )}
-                {showsSmartFillField("targetDate") && (
-                  <DateTimePicker
-                    variant="ghost"
-                    value={form.target_date}
-                    onChange={(target_date) => setForm((f) => ({ ...f, target_date }))}
-                    placeholder={t("targetDatePlaceholder")}
-                    ariaLabel={t("targetDatePlaceholder")}
-                    tooltip={t("targetDatePlaceholder")}
-                    {...pickerControl("targetDate")}
-                  />
-                )}
-                {showsSmartFillField("color") && (
-                  <ColorCompact
-                    value={form.color}
-                    onChange={(color) => setForm((f) => ({ ...f, color }))}
-                    {...pickerControl("color")}
-                  />
-                )}
-    </>
+  // What the objective has, one pill each, then the menu of what it does not
+  // have yet, as for an issue (MIN-1250).
+  const properties = (
+    <div className="creation-pills flex min-w-0 flex-1 flex-wrap items-center gap-2">
+      <ObjectiveStatusPill
+        value={form.status}
+        onChange={(status) => setForm((f) => ({ ...f, status }))}
+        {...pickerControl("status")}
+      />
+      {showsPill("lead") && (
+        <AssigneePicker
+          variant="pill"
+          value={form.lead_user_id}
+          onChange={(lead_user_id) => setForm((f) => ({ ...f, lead_user_id }))}
+          members={scopedMembers}
+          noneLabel={t("noLead")}
+          fieldLabel={t("leadFieldLabel")}
+          smartAssign={leadSmartAssign}
+          {...pickerControl("lead")}
+        />
+      )}
+      {composerEnabled && showsPill("relation") && (
+        <>
+          <CreationRelationPills
+            projectId={activeProjectId!}
+            projectKey={activeProject?.key ?? projectKey ?? ""}
+            active={open}
+            value={relations}
+            onChange={setRelations}
+            disabled={submitting}
+          />
+          <CreationRelationsCompact
+            projectId={activeProjectId!}
+            projectKey={activeProject?.key ?? projectKey ?? ""}
+            active={open}
+            value={relations}
+            onChange={setRelations}
+            disabled={submitting}
+            startStep={relationStartStep}
+            {...pickerControl("relation")}
+          />
+        </>
+      )}
+      {showsPill("targetDate") && (
+        <DateTimePicker
+          variant="pill"
+          value={form.target_date}
+          onChange={(target_date) => setForm((f) => ({ ...f, target_date }))}
+          placeholder={t("targetDatePlaceholder")}
+          ariaLabel={t("targetDatePlaceholder")}
+          tooltip={t("targetDatePlaceholder")}
+          {...pickerControl("targetDate")}
+        />
+      )}
+      {showsPill("color") && (
+        <ObjectiveColorPill
+          value={form.color}
+          onChange={(color) => setForm((f) => ({ ...f, color }))}
+          {...pickerControl("color")}
+        />
+      )}
+      <AddObjectivePropertyMenu
+        open={openPicker === "menu"}
+        onOpenChange={(o) => setOpenPicker(o ? "menu" : null)}
+        groups={objectiveMenuGroups(propertyValues, {
+          smartFill,
+          assigns: leadSmartAssign,
+          hidesName: writesName && !showsName,
+          relations: composerEnabled,
+        })}
+        onOpenPicker={setOpenPicker}
+        members={scopedMembers}
+        onLeadChange={(lead_user_id) => setForm((f) => ({ ...f, lead_user_id }))}
+        onColorChange={(color) => setForm((f) => ({ ...f, color }))}
+        relationKinds={creationRelationKinds(relations, false)}
+        onRelationRequest={(kind) => {
+          setRelationStartStep(kind);
+          setOpenPicker("relation");
+        }}
+        onNameRequest={() => setNameRequested(true)}
+        onNameFocus={() => titleBody.titleRef.current?.focus()}
+      />
+    </div>
   );
 
   const dictationControl = <CreationDictation mobile={mobile} busy={numoBusy} busyLabel={t("numoWorking")}
@@ -895,20 +794,22 @@ export function ObjectiveDialog({
               </div>
 
               {!mobile && (
-                <div className="creation-properties mt-4 flex flex-wrap items-center gap-x-2 gap-y-1.5 app-desktop:-ml-1.5">
-                  {propertyButtons}
-                  {smartFillButton}
+                // Aligned as in the issue form: the pills' icons start on the
+                // text column, the switch ends where the create button does.
+                <div className={cn("creation-properties mt-4 -ml-2.5 flex items-start gap-4", composerEnabled && "-mr-2.5")}>
+                  {properties}
+                  {smartFillSwitch}
                 </div>
               )}
 
             </MobileSheetScrollArea>
             {/* Submission stays visible while the mobile form body scrolls. */}
             {mobile ? (
-              <div className="creation-form-footer flex flex-col gap-2">
-                <CreationCarousel>
-                  {smartFillButton}
-                  {propertyButtons}
-                </CreationCarousel>
+              <div className="creation-form-footer flex flex-col">
+                <div className="mb-1 flex flex-col gap-3">
+                  {properties}
+                  {smartFillSwitch}
+                </div>
                 {/* Resources, the action, dictation: on a phone creating only
                     creates (no draft). */}
                 <div className="creation-submit flex items-center gap-2">

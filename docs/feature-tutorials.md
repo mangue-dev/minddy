@@ -72,7 +72,7 @@ person typing in a form keeps typing.
      enabled={open}
      action={smartFill ? undefined : { label: t("smartFillTurnOn"), run: () => setSmartFill(true) }}
    >
-     <SmartFillCompact … />
+     <SmartFillSwitch … />
    </FeatureTutorial>
    ```
 

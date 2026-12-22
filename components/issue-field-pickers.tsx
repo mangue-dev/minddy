@@ -6,9 +6,9 @@
 //            mounts no menu, MIN-316), clicks kept from the card (which would
 //            open the side panel or start a drag), shortcut badge in the tooltip
 //   row      the side panel's key/value rows: borderless value, right-aligned
-//   compact  the create dialog's inline row: the indicator alone, or with its
-//            value on the mobile property tiles (`showValue`); the dialog
-//            drives the open state from its own shortcuts
+//   pill     a creation form's row (MIN-1250): the indicator with its value
+//            written, in a filled pill; the form drives the open state from its
+//            own shortcuts and "Add property" menu
 //
 // The options come from components/issue-field-options.tsx, shared with the
 // shortcut menu, the property menus and the palette.
@@ -43,7 +43,7 @@ import { useOrderedObjectives } from "@/lib/use-ordered-objectives";
 import type { RecurrenceCadence, RecurrenceChange } from "@/lib/recurrence";
 import type { Category, Member, Objective } from "@/lib/types";
 
-export type FieldPickerVariant = "card" | "row" | "compact";
+export type FieldPickerVariant = "card" | "row" | "pill";
 
 /** The trigger chrome of each surface. On a card the hover is a translucent
  *  step over the card's fill, darker in light mode and lighter in dark. */
@@ -53,10 +53,8 @@ export const FIELD_TRIGGER = {
   cardWide:
     "-m-1.5 flex min-w-0 items-center rounded-md p-1.5 outline-none transition-colors hover:bg-foreground/5 focus-visible:bg-foreground/5",
   row: "-mr-1.5 flex max-w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-sm whitespace-nowrap text-foreground outline-none transition-colors hover:bg-muted focus-visible:bg-muted disabled:cursor-default disabled:hover:bg-transparent",
-  // On a phone the row is made of 30 px targets, below a comfortable touch
-  // size: under `sm` each trigger gains a few pixels.
-  compact:
-    "flex items-center gap-1.5 rounded-md p-1.5 text-sm text-foreground outline-none transition-colors hover:bg-muted focus-visible:bg-muted max-sm:p-2",
+  // Its phone size, with larger icons, is in app/globals.css (`.creation-pills`).
+  pill: "flex h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full bg-control pr-3 pl-2.5 text-sm whitespace-nowrap text-foreground outline-none transition-colors hover:bg-control-hover focus-visible:bg-control-hover aria-expanded:bg-control-hover",
 } as const;
 
 /** Open state and shortcut badge, driven by a surface with its own shortcuts. */
@@ -64,15 +62,19 @@ export interface FieldPickerControl {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   shortcutHint?: string;
-  /** Compact only: the value's name next to its indicator (mobile property tiles). */
-  showValue?: boolean;
 }
 
 const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
-/** Card and row pickers name their hover shortcut; the create dialog passes its own. */
+/** Card and row pickers name their hover shortcut; a creation form passes its own. */
 function defaultHint(variant: FieldPickerVariant, field: ShortcutField) {
-  return variant === "compact" ? undefined : KEY_FOR_FIELD[field];
+  return variant === "card" || variant === "row" ? KEY_FOR_FIELD[field] : undefined;
+}
+
+/** A pill's text: the value, or the field's own name while its picker is open
+ *  on nothing yet (a shortcut opened it). */
+export function PillText({ value, field }: { value: string | null; field: string }) {
+  return <span className={cn("truncate", value === null && "text-muted-foreground")}>{value ?? field}</span>;
 }
 
 /** The menu props that differ per surface. `cardAlign` follows the
@@ -95,7 +97,6 @@ export const StatusPicker = memo(function StatusPicker({
   open,
   onOpenChange,
   shortcutHint = defaultHint(variant, "status"),
-  showValue = false,
 }: {
   variant: FieldPickerVariant;
   value: IssueStatus;
@@ -123,7 +124,7 @@ export const StatusPicker = memo(function StatusPicker({
           {...triggerHandlers(variant)}
         >
           <StatusIndicator status={value} />
-          {showValue && <span>{tStatus(value)}</span>}
+          {variant === "pill" && <PillText value={tStatus(value)} field={tField("status")} />}
         </button>
       }
     />
@@ -137,7 +138,6 @@ export const PriorityPicker = memo(function PriorityPicker({
   open,
   onOpenChange,
   shortcutHint = defaultHint(variant, "priority"),
-  showValue = false,
 }: {
   variant: FieldPickerVariant;
   value: IssuePriority;
@@ -165,7 +165,9 @@ export const PriorityPicker = memo(function PriorityPicker({
           {...triggerHandlers(variant)}
         >
           <PriorityIndicator priority={value} />
-          {showValue && <span>{tPriority(value)}</span>}
+          {variant === "pill" && (
+            <PillText value={value === "none" ? null : tPriority(value)} field={tField("priority")} />
+          )}
         </button>
       }
     />
@@ -182,7 +184,6 @@ export const EffortPicker = memo(function EffortPicker({
   open,
   onOpenChange,
   shortcutHint = defaultHint(variant, "effort"),
-  showValue = false,
 }: {
   variant: FieldPickerVariant;
   value: IssueEffort | null;
@@ -194,17 +195,17 @@ export const EffortPicker = memo(function EffortPicker({
   let content: React.ReactNode;
   if (variant === "card") {
     content = <IssueCardEffort value={value} />;
-  } else if (value) {
-    content = <EffortIndicator effort={value} className="text-foreground" />;
-  } else if (variant === "row") {
-    content = <span className="text-muted-foreground">{noneLabel}</span>;
-  } else {
+  } else if (variant === "pill") {
     content = (
       <>
         <HugeiconsIcon icon={TriangleIcon} className="size-[18px] shrink-0 text-muted-foreground" />
-        {showValue && <span>{noneLabel}</span>}
+        <PillText value={value && EFFORT_MAP[value].label} field={tField("effort")} />
       </>
     );
+  } else if (value) {
+    content = <EffortIndicator effort={value} className="text-foreground" />;
+  } else {
+    content = <span className="text-muted-foreground">{noneLabel}</span>;
   }
   return (
     <SearchSelect
@@ -242,10 +243,10 @@ export const AssigneePicker = memo(function AssigneePicker({
   onChange,
   smartAssign = false,
   noneLabel,
+  fieldLabel,
   open,
   onOpenChange,
   shortcutHint = defaultHint(variant, "assignee"),
-  showValue = false,
 }: {
   variant: FieldPickerVariant;
   value: string | null;
@@ -256,9 +257,12 @@ export const AssigneePicker = memo(function AssigneePicker({
   smartAssign?: boolean;
   /** Overrides the "clear" option's label (e.g. "No lead" for objectives). */
   noneLabel?: string;
+  /** Names the field where it is not an issue's (an objective's "Lead"). */
+  fieldLabel?: string;
 } & FieldPickerControl) {
   const t = useTranslations("IssueUI");
   const tField = useTranslations("Field");
+  const field = fieldLabel ?? tField("assignee");
   const current = members.find((m) => m.user_id === value) ?? null;
   const emptyLabel = smartAssign ? tField("smartAssign") : noneLabel ?? tField("unassigned");
   const options = useMemo(() => memberFieldOptions(members), [members]);
@@ -291,7 +295,7 @@ export const AssigneePicker = memo(function AssigneePicker({
         ) : (
           <HugeiconsIcon icon={UserCircleIcon} strokeWidth={1.75} className="size-[18px] shrink-0 text-muted-foreground" />
         )}
-        {showValue && <span>{current ? displayName(current) : emptyLabel}</span>}
+        {variant === "pill" && <PillText value={current && displayName(current)} field={field} />}
       </>
     );
   }
@@ -302,14 +306,14 @@ export const AssigneePicker = memo(function AssigneePicker({
       onChange={onChange}
       options={options}
       noneOption={{ label: emptyLabel, icon: smartAssign ? SMART_FILL_GLYPH : undefined }}
-      tooltip={tField("assignee")}
+      tooltip={field}
       open={open}
       onOpenChange={onOpenChange}
       shortcutHint={shortcutHint}
       trigger={
         <button
           type="button"
-          aria-label={t("fieldValueAria", { field: tField("assignee"), value: current ? displayName(current) : emptyLabel })}
+          aria-label={t("fieldValueAria", { field, value: current ? displayName(current) : emptyLabel })}
           className={
             variant === "card"
               ? "rounded-full outline-none transition-opacity hover:opacity-80 focus-visible:opacity-80"
@@ -333,7 +337,6 @@ export const CategoriesPicker = memo(function CategoriesPicker({
   open,
   onOpenChange,
   shortcutHint = defaultHint(variant, "category"),
-  showValue = false,
 }: {
   variant: FieldPickerVariant;
   categories: Pick<Category, "id" | "name" | "color">[];
@@ -360,7 +363,7 @@ export const CategoriesPicker = memo(function CategoriesPicker({
     content = (
       <>
         <Dot color={first.color} />
-        <span className={cn("truncate", variant === "compact" && "max-w-36")}>{first.name}</span>
+        <span className={cn("truncate", variant === "pill" && "max-w-36")}>{first.name}</span>
         {extra > 0 && <span className="shrink-0 text-muted-foreground">+{extra}</span>}
       </>
     );
@@ -370,7 +373,7 @@ export const CategoriesPicker = memo(function CategoriesPicker({
     content = (
       <>
         <HugeiconsIcon icon={Tag01Icon} className="size-[17px] shrink-0 text-muted-foreground" />
-        {showValue && <span>{tField("noCategories")}</span>}
+        <PillText value={null} field={tField("categories")} />
       </>
     );
   }
@@ -414,7 +417,6 @@ export const ObjectivePicker = memo(function ObjectivePicker({
   open,
   onOpenChange,
   shortcutHint = defaultHint(variant, "objective"),
-  showValue = false,
 }: {
   variant: Exclude<FieldPickerVariant, "card">;
   value: string | null;
@@ -433,9 +435,9 @@ export const ObjectivePicker = memo(function ObjectivePicker({
     projectId,
     onCreated: (objective) => onChange(objective.id),
   });
-  const triggerClass = current
-    ? cn(OBJECTIVE_PILL_TRIGGER, variant === "compact" && "max-w-48")
-    : FIELD_TRIGGER[variant];
+  const triggerClass = variant === "pill"
+    ? cn(FIELD_TRIGGER.pill, "max-w-60")
+    : current ? OBJECTIVE_PILL_TRIGGER : FIELD_TRIGGER[variant];
   return (
     <SearchSelect
       {...surfaceProps(variant, "end")}
@@ -466,7 +468,7 @@ export const ObjectivePicker = memo(function ObjectivePicker({
           ) : (
             <>
               <HugeiconsIcon icon={Target01Icon} className="size-4 shrink-0 text-muted-foreground" />
-              <span className="text-muted-foreground">{tField(showValue ? "noObjective" : "objective")}</span>
+              <PillText value={null} field={tField("objective")} />
             </>
           )}
         </button>
@@ -475,7 +477,7 @@ export const ObjectivePicker = memo(function ObjectivePicker({
   );
 });
 
-const DUE_DATE_TRIGGER = { card: "chip", row: "value", compact: "ghost" } as const;
+const DUE_DATE_TRIGGER = { card: "chip", row: "value", pill: "pill" } as const;
 
 export const DueDatePicker = memo(function DueDatePicker({
   variant,
@@ -497,12 +499,9 @@ export const DueDatePicker = memo(function DueDatePicker({
   /** Cadences between two occurrences (MIN-1088). */
   recurrenceInterval?: number;
   onRecurrenceChange?: (next: RecurrenceChange) => void;
-} & Omit<FieldPickerControl, "showValue">) {
+} & FieldPickerControl) {
   const t = useTranslations("IssueUI");
   const tField = useTranslations("Field");
-  // The compact row names the field in its empty trigger, so its tooltip
-  // only appears with a shortcut badge to show.
-  const tooltip = variant === "compact" && !shortcutHint ? undefined : tField("dueDate");
   return (
     <DateTimePicker
       variant={DUE_DATE_TRIGGER[variant]}
@@ -511,9 +510,9 @@ export const DueDatePicker = memo(function DueDatePicker({
       recurrence={recurrence}
       recurrenceInterval={recurrenceInterval}
       onRecurrenceChange={onRecurrenceChange}
-      placeholder={variant === "row" ? t("noneFem") : variant === "compact" ? tField("dueDate") : undefined}
+      placeholder={variant === "row" ? t("noneFem") : variant === "pill" ? tField("dueDate") : undefined}
       ariaLabel={t("changeDueDateAria")}
-      tooltip={tooltip}
+      tooltip={tField("dueDate")}
       open={open}
       onOpenChange={onOpenChange}
       shortcutHint={shortcutHint}

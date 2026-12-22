@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Cancel01Icon, Link02Icon } from "@hugeicons/core-free-icons";
+import { Add01Icon, Cancel01Icon, Link02Icon } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
 import { MentionHover } from "@/components/mention-hover";
 import { RelationIcon } from "@/components/issue-indicators";
@@ -44,9 +44,12 @@ type CreationRelationsCompactProps = CreationRelationsProps & {
   /** A new issue also offers Parent of / Sub-issue of (MIN-844). */
   hierarchy?: boolean;
   /** Opens straight on this type's targets, skipping the type dropdown (a
-   *  type already chosen in Smart Fill's menu). */
+   *  type already chosen in the "Add property" menu). */
   startStep?: RelationMenuKind | null;
 };
+
+const ADD_PILL =
+  "flex h-8 shrink-0 items-center rounded-full bg-control text-sm text-muted-foreground outline-none transition-colors hover:bg-control-hover focus-visible:bg-control-hover aria-expanded:bg-control-hover disabled:opacity-50";
 
 /**
  * The relation types a creation form can still add: every relation, and with
@@ -65,7 +68,8 @@ export function creationRelationKinds(value: readonly PendingRelationInput[], hi
 /** Stands for the issue being created in the one-level nesting rules. */
 const NEW_ISSUE_ID = "new-issue";
 
-/** Draft-only picker: no relation is written until creation succeeds. */
+/** Draft-only picker: no relation is written until creation succeeds. A pill
+ *  while nothing is linked, then a plus button after the relation pills. */
 export function CreationRelationsCompact({
   projectId,
   projectKey,
@@ -112,7 +116,7 @@ export function CreationRelationsCompact({
     setChosen(null);
   };
   // Reset on a new dialog or project, not on mount: R mounts this picker
-  // already open while Smart Fill hides it (MIN-749).
+  // already open, its pill showing only then (MIN-749).
   const scope = `${active}:${projectId}`;
   const scopeRef = useRef(scope);
   useEffect(() => {
@@ -155,8 +159,8 @@ export function CreationRelationsCompact({
   };
   const loading = issuesLoading || objectivesLoading;
 
-  // Two steps, both "open" for the dialog (it keeps the control shown while
-  // Smart Fill would hide it): the type dropdown, then the ⌘K palette on the
+  // Two steps, both "open" for the dialog (it keeps the pill shown while
+  // nothing is linked yet): the type dropdown, then the ⌘K palette on the
   // targets (MIN-844), above the dialog. Nothing is written until the
   // creation succeeds.
   useRelationPalettePicker(open && active && step ? {
@@ -198,13 +202,16 @@ export function CreationRelationsCompact({
           type="button"
           disabled={disabled}
           aria-label={t("addRelationAria")}
-          className={cn(
-            "flex items-center gap-1.5 rounded-md p-1.5 text-sm outline-none transition-colors hover:bg-muted focus-visible:bg-muted disabled:opacity-50 max-sm:p-2",
-            value.length > 0 ? "text-foreground" : "text-muted-foreground",
-          )}
+          className={cn(ADD_PILL, value.length > 0 ? "aspect-square justify-center" : "gap-1.5 pr-3 pl-2.5")}
         >
-          <HugeiconsIcon icon={Link02Icon} className="size-[18px]" />
-          <span>{t("relations")}</span>
+          {value.length > 0 ? (
+            <HugeiconsIcon icon={Add01Icon} className="size-4" />
+          ) : (
+            <>
+              <HugeiconsIcon icon={Link02Icon} className="size-[18px]" />
+              <span>{t("relations")}</span>
+            </>
+          )}
         </button>
       }
     >
@@ -234,15 +241,15 @@ export function CreationRelationPills({
   value,
   onChange,
   disabled,
-  className = "flex flex-wrap items-center gap-1.5",
-}: CreationRelationsProps & { className?: string }) {
+}: CreationRelationsProps) {
   const t = useTranslations("Relations");
   const tCommon = useTranslations("Common");
   const { issues } = useIssuesQuery(active && value.length > 0 ? projectId : null);
   const { objectives } = useObjectivesQuery(active && value.length > 0 ? projectId : null);
   if (!value.length) return null;
   return (
-    <div className={className}>
+    // Boxless: each pill is an item of the row that holds them all.
+    <div className="contents">
       {value.map((relation, index) => {
         const issue = relation.target_type === "issue"
           ? issues.find((i) => i.id === relation.target_id) : null;
@@ -261,9 +268,9 @@ export function CreationRelationPills({
             className={cn(
               // The property row's size: same text as its controls, and a
               // remove button large enough to hit.
-              "inline-flex h-7 max-w-full items-center gap-1.5 rounded-md pr-1 pl-2 text-sm",
+              "inline-flex h-8 max-w-full items-center gap-1.5 rounded-full pr-1.5 pl-2.5 text-sm",
               relationToneClass(relation.type),
-              relation.type !== "blocked_by" && relation.type !== "blocks" && "bg-muted",
+              relation.type !== "blocked_by" && relation.type !== "blocks" && "bg-control",
             )}
           >
             {/* The linked issue or objective's card (MIN-879). */}
@@ -279,7 +286,7 @@ export function CreationRelationPills({
                   type="button"
                   aria-label={`${tCommon("remove")}: ${fullLabel}`}
                   onClick={() => onChange(value.filter((_, i) => i !== index))}
-                  className="flex size-5 shrink-0 items-center justify-center rounded-sm hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex size-5 shrink-0 items-center justify-center rounded-full hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <HugeiconsIcon icon={Cancel01Icon} className="size-3.5" />
                 </button>

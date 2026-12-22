@@ -46,7 +46,8 @@ async function uiLabels(locale) {
   const messages = await catalog(locale);
   return {
     dialog: messages.IssueUI.newIssueTitle,
-    smartFill: messages.IssueUI.smartFillChip,
+    smartFillOn: messages.IssueUI.smartFillRest,
+    smartFillOff: messages.IssueUI.smartFillChip,
   };
 }
 
@@ -95,14 +96,14 @@ async function capture({ locale, theme }) {
     await dialog.waitFor({ state: "visible", timeout: 10_000 });
 
     // Smart Fill stays ON: it is the feature this image shows. Since MIN-813
-    // the form hides the title while Smart Fill writes it, and the properties
-    // it fills (priority, effort, categories, objective) leave the row. The
-    // user writes two sentences; Smart Fill does the rest after the click.
-    const smartFill = dialog.getByRole("button", { name: words.smartFill });
-    await smartFill.waitFor({ state: "visible", timeout: 10_000 });
-    if ((await smartFill.getAttribute("aria-pressed")) !== "true") {
-      await smartFill.click();
-    }
+    // the form hides the title while Smart Fill writes it, and since MIN-1250
+    // it shows no unset property but the status. The user writes two
+    // sentences; Smart Fill does the rest after the click.
+    const smartFillOn = dialog.getByRole("switch", { name: words.smartFillOn, exact: true });
+    const smartFillOff = dialog.getByRole("switch", { name: words.smartFillOff, exact: true });
+    await smartFillOn.or(smartFillOff).waitFor({ state: "visible", timeout: 10_000 });
+    if (await smartFillOff.count()) await smartFillOff.click();
+    await smartFillOn.waitFor({ state: "visible", timeout: 10_000 });
 
     // The description is a ProseMirror editor, not a textarea: we enter
     // on click so the typing lands in the editor.
@@ -130,13 +131,12 @@ async function capture({ locale, theme }) {
     // ── Controls ───────────────────────────── ──────────────────────────────
     const check = await dialog.evaluate((el, { description }) => {
       const text = el.textContent || "";
-      const smartFillChip = el.querySelector('button[aria-pressed="true"]');
       const submit = [...el.querySelectorAll("button")].find(
         (b) => b.type === "submit",
       );
       return {
         // The first sentence is enough: ProseMirror can intersect nodes.
-        smartFillOn: !!smartFillChip,
+        smartFillOn: !!el.querySelector('[data-smart-fill="on"]'),
         hasDescription: text.includes(description.split(". ")[0]),
         // Open selector or surviving tooltip: both
         // would photograph over the modal.

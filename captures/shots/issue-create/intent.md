@@ -19,12 +19,12 @@ completed form, just before clicking on “Create”.
 
 - The modal **“New ticket”** placed on the Aurora board, which remains
 visible behind the veil — we create the ticket *in* the tracker.
-- **Smart Fill armed** (its chip pressed). This is the feature the image
+- **Smart Fill armed** (its switch on, reading “Smart Fill fills the rest”). This is the feature the image
 exists for: the user writes two sentences, and Smart Fill writes the title and
 sets priority, effort, categories and objective after the click.
 - A **description of two sentences**, entered. With Smart Fill on, the form
-hides the title field (MIN-813) and the properties Smart Fill fills leave the
-row, so the description is the only thing the user typed.
+hides the title field (MIN-813) and the row holds only the status and
+**Add property** (MIN-1250), so the description is the only thing the user typed.
 - The **create button active**: the ticket leaves on the next click.
 
 ## The ticket is AUR-2, word for word

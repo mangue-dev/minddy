@@ -27,7 +27,9 @@ import { useTranslations } from "next-intl";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSearchScope,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
@@ -45,6 +47,7 @@ import { DropdownSearchRow, searchInputClass } from "@/components/search-menu";
 import { searchActionTree } from "@/lib/action-menu-search";
 import { Unfold } from "@/components/ui/unfold";
 import { isImeComposing } from "@/lib/keyboard/ime";
+import { cn } from "@/lib/utils";
 
 export interface ContextMenuAction {
   id: string;
@@ -56,6 +59,9 @@ export interface ContextMenuAction {
   shortcut?: string;
   /** Separates the entry from the previous group, in a submenu too (ignored if it opens the list). */
   separatorBefore?: boolean;
+  /** Names the group this top-level entry opens, up to the next heading.
+   *  Hidden while searching, where the matches form one list. */
+  heading?: React.ReactNode;
   /** `destructive` = red, for irreversible actions (delete). */
   variant?: "default" | "destructive";
   /** Input shown but inert (the action exists, it just isn't
@@ -198,8 +204,13 @@ export function useActionMenuSearch(open: boolean, searchable = true) {
 }
 
 /** The search row at the top of a searchable dropdown, followed by its separator. */
-export function ActionMenuSearchField({ search }: { search: ReturnType<typeof useActionMenuSearch> }) {
+export function ActionMenuSearchField({ search, placeholder }: {
+  search: ReturnType<typeof useActionMenuSearch>;
+  /** What the menu searches, when "Search…" does not say enough. */
+  placeholder?: string;
+}) {
   const t = useTranslations("Picker");
+  const label = placeholder ?? t("search");
   return (
     <>
       <DropdownSearchRow>
@@ -208,9 +219,9 @@ export function ActionMenuSearchField({ search }: { search: ReturnType<typeof us
           value={search.query}
           onChange={(e) => search.setQuery(e.target.value)}
           onKeyDown={search.onKeyDown}
-          placeholder={t("search")}
+          placeholder={label}
           className={searchInputClass}
-          aria-label={t("search")}
+          aria-label={label}
         />
       </DropdownSearchRow>
       <DropdownMenuSeparator />
@@ -308,17 +319,44 @@ function ActionNode({
   return <LeafItem action={action} onActionSelect={onActionSelect} />;
 }
 
+/** Consecutive entries under the heading that opens them; entries before the
+ *  first heading form a group without one. */
+function headingGroups<T>(entries: readonly T[], headingOf: (entry: T) => React.ReactNode) {
+  const groups: { heading: React.ReactNode; entries: T[] }[] = [];
+  for (const entry of entries) {
+    const heading = headingOf(entry);
+    const last = groups[groups.length - 1];
+    if (last && heading === undefined) last.entries.push(entry);
+    else groups.push({ heading, entries: [entry] });
+  }
+  return groups;
+}
+
+/** A group of the desktop menu, named by its heading for assistive tech too. */
+function MenuGroup({ heading, children }: { heading: React.ReactNode; children: React.ReactNode }) {
+  const id = React.useId();
+  if (heading === undefined) return <>{children}</>;
+  return (
+    <DropdownMenuGroup aria-labelledby={id}>
+      <DropdownMenuLabel id={id}>{heading}</DropdownMenuLabel>
+      {children}
+    </DropdownMenuGroup>
+  );
+}
+
 /** Shared body for both anchors: optional search and the action list. */
 function ActionMenuBody({
   actions,
   open,
   searchable,
+  searchPlaceholder,
   onActionSelect,
   onQueryChange,
 }: {
   actions: ContextMenuActions;
   open: boolean;
   searchable: boolean;
+  searchPlaceholder?: string;
   onActionSelect?: (action: ContextMenuAction) => void;
   onQueryChange?: (query: string) => void;
 }) {
@@ -326,28 +364,42 @@ function ActionMenuBody({
   const search = useActionMenuSearch(open, searchable);
   useQueryNotice(search.query, onQueryChange);
   const visible = searchActionTree(resolveActions(actions, search.query), search.query);
+  const searching = search.query.trim() !== "";
+  const groups = headingGroups(visible, ({ action }) => searching ? undefined : action.heading);
 
   // The options leave the caret in the search field (DropdownMenuSearchScope).
   const Scope = searchable ? DropdownMenuSearchScope : React.Fragment;
   return (
     <Scope>
-      {searchable && <ActionMenuSearchField search={search} />}
+      {searchable && <ActionMenuSearchField search={search} placeholder={searchPlaceholder} />}
       {visible.length === 0 ? (
         <div className="px-2.5 py-1.5 text-sm text-muted-foreground">
           {t("noResults")}
         </div>
       ) : (
-        visible.map(({ action, path, disabled }, i) => (
-          <React.Fragment key={[...path, action.id].join("/")}>
-            {/* A separator at the top of the list (previous group entirely
+        groups.map((group, g) => {
+          const first = group.entries[0];
+          // The group's own separator stays outside it, above its heading.
+          const separated = g > 0 && first.action.separatorBefore && first.path.length === 0;
+          return (
+            <React.Fragment key={[...first.path, first.action.id].join("/")}>
+              {separated && <DropdownMenuSeparator />}
+              <MenuGroup heading={group.heading}>
+                {group.entries.map(({ action, path, disabled }, i) => (
+                  <React.Fragment key={[...path, action.id].join("/")}>
+                    {/* A separator at the top of the list (previous group entirely
  filtered) would be an orphan bar: we only make it between two visible
  entries. A nested match sits with its branch's group. */}
-            {action.separatorBefore && path.length === 0 && i > 0 && <DropdownMenuSeparator />}
-            {path.length > 0
-              ? <LeafItem action={action} path={path} disabled={disabled} onActionSelect={onActionSelect} />
-              : <ActionNode action={action} onActionSelect={onActionSelect} />}
-          </React.Fragment>
-        ))
+                    {action.separatorBefore && path.length === 0 && i > 0 && <DropdownMenuSeparator />}
+                    {path.length > 0
+                      ? <LeafItem action={action} path={path} disabled={disabled} onActionSelect={onActionSelect} />
+                      : <ActionNode action={action} onActionSelect={onActionSelect} />}
+                  </React.Fragment>
+                ))}
+              </MenuGroup>
+            </React.Fragment>
+          );
+        })
       )}
     </Scope>
   );
@@ -442,7 +494,10 @@ function MobileActionMenu({ actions, onSelect, onQueryChange, open, ...props }: 
     shouldFilter={!searching && props.shouldFilter !== false}
     hideEmpty={props.hideEmpty || fallbacks.length > 0}>
     {!searching && fallbackGroup}
-    <CommandGroup>{results ?? rows(all.filter((action) => !action.searchFallback))}</CommandGroup>
+    {results
+      ? <CommandGroup>{results}</CommandGroup>
+      : headingGroups(all.filter((action) => !action.searchFallback), (action) => action.heading).map((group) =>
+          <CommandGroup key={group.entries[0].id} heading={group.heading}>{rows(group.entries)}</CommandGroup>)}
     {searching && fallbackGroup}
   </SearchMenu>;
 }
@@ -561,6 +616,8 @@ export function IssueActionsMenu({
   actions,
   align = "end",
   searchable = false,
+  searchPlaceholder,
+  contentClassName,
   tooltip,
   onQueryChange,
   open: controlledOpen,
@@ -571,6 +628,9 @@ export function IssueActionsMenu({
   actions: ContextMenuActions;
   align?: "start" | "center" | "end";
   searchable?: boolean;
+  /** What the search covers, in place of "Search…". */
+  searchPlaceholder?: string;
+  contentClassName?: string;
   /** Label shown on hovering the trigger (an icon-only button's name). */
   tooltip?: string;
   /** Notified of the typed search query, e.g. to search a remote list. */
@@ -597,7 +657,7 @@ export function IssueActionsMenu({
     if (controlledOpen === undefined) setOpen(next);
     onOpenChange?.(next);
   };
-  if (mobile && searchable) return <MobileActionMenu trigger={trigger} open={open} tooltip={tooltip}
+  if (mobile && searchable) return <MobileActionMenu trigger={trigger} open={open} tooltip={tooltip} searchPlaceholder={searchPlaceholder}
     onOpenChange={change} actions={actions} onQueryChange={onQueryChange}
     onSelect={(action) => {
       if (action.keepOpen) return void action.onSelect?.();
@@ -612,7 +672,7 @@ export function IssueActionsMenu({
       <DropdownMenuContent
         align={align}
         side="bottom"
-        className={searchable ? "min-w-64" : "min-w-56"}
+        className={cn(searchable ? "min-w-64" : "min-w-56", contentClassName)}
         onCloseAutoFocus={(event) => {
           if (transferringFocus.current) {
             event.preventDefault();
@@ -626,6 +686,7 @@ export function IssueActionsMenu({
           actions={actions}
           open={open}
           searchable={searchable}
+          searchPlaceholder={searchPlaceholder}
           onQueryChange={onQueryChange}
           onActionSelect={(action) => {
             // Finish closing before a field picker or dialog takes focus.

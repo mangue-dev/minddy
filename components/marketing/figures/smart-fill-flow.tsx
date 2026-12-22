@@ -9,7 +9,6 @@ import {
   ArrowDown01Icon,
   Cancel01Icon,
   Mic01Icon,
-  UserCircleIcon,
 } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
@@ -18,7 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import { StatusIndicator } from "@/components/issue-indicators";
 import { useModKey } from "@/lib/keyboard/use-mod-shortcut";
 import { cn } from "@/lib/utils";
-import { DATE_ICON, SMART_FILL_ICON } from "@/components/feature-icons";
+import { SMART_FILL_ICON } from "@/components/feature-icons";
 import { IssueCardAssigneeAvatar, IssueCardFace } from "@/components/issue-card-face";
 import { SmartFillSweep } from "@/components/smart-fill-sweep";
 import { ProjectOrb } from "@/components/project-orb";
@@ -120,18 +119,15 @@ function Shortcut({ letter }: { letter: string }) {
   );
 }
 
-/** The bare property triggers of the composer (`BARE` in issue-compact-fields). */
-const BARE = "flex items-center gap-1.5 rounded-md p-1.5 text-sm text-foreground";
-
 /**
  * The issue composer with Smart Fill on, drawn with the dialog's own classes
  * (`create-issue-dialog.tsx`, `creation-project-select.tsx`,
- * `issue-compact-fields.tsx`) and its real switch, split button and keys.
+ * `creation-properties.tsx`) and its real switches, split button and keys.
  */
 export function Composer({ text, typed, number }: { text: string; typed: number; number: number }) {
   const ti = useTranslations("IssueUI");
   const tc = useTranslations("Creation");
-  const tf = useTranslations("Field");
+  const ts = useTranslations("Status");
   return (
     <div className="relative flex w-full max-w-2xl flex-col rounded-[2rem] bg-card px-[1.625rem] pt-15 pb-4 text-left text-sm shadow-lg shadow-black/5 ring-1 ring-border max-sm:rounded-3xl max-sm:px-4 max-sm:pt-13 max-sm:pb-3">
       <div className="absolute top-4 left-4 flex h-7 max-sm:top-3 max-sm:left-3 min-w-0 items-center gap-1.5 rounded-full bg-control px-2.5 text-sm text-foreground">
@@ -150,28 +146,23 @@ export function Composer({ text, typed, number }: { text: string; typed: number;
           {text.slice(0, typed)}
           <span className="ml-px inline-block h-[1.1em] w-px translate-y-[0.2em] animate-pulse bg-foreground" aria-hidden />
         </p>
-        <div className="mt-4 -ml-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 max-sm:mt-3 max-sm:gap-x-1">
-          <span className={BARE}>
-            <StatusIndicator status="backlog" />
-          </span>
-          <span className={BARE}>
-            <HugeiconsIcon icon={UserCircleIcon} strokeWidth={1.75} className="size-[18px] shrink-0 text-muted-foreground" />
-          </span>
-          <span className={cn(BARE, "text-muted-foreground")}>
-            <HugeiconsIcon icon={DATE_ICON} className="size-4 shrink-0" />
-            {/* On a phone the icon alone, so Smart Fill stays on the same row. */}
-            <span className="max-sm:hidden">{tf("dueDate")}</span>
-          </span>
-          {/* Smart Fill on: the toggle and its chevron share one tint. */}
-          <span className="inline-flex gap-px">
-            <span className="flex h-8 items-center gap-1.5 rounded-full rounded-r-none bg-primary/10 pr-2 pl-3 text-sm text-primary">
-              <HugeiconsIcon icon={SMART_FILL_ICON} className="size-4 shrink-0" />
-              {ti("smartFillChip")}
+        {/* Nothing is set yet but the status. On a phone the switch has its own row. */}
+        <div className="mt-4 -mx-2.5 flex items-start gap-4 max-sm:mx-0 max-sm:mt-3 max-sm:flex-col max-sm:items-stretch max-sm:gap-1.5">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <span className="flex h-8 items-center gap-1.5 rounded-full bg-control pr-3 pl-2.5 text-sm text-foreground">
+              <StatusIndicator status="backlog" />
+              {ts("backlog")}
             </span>
-            <span className="flex h-8 items-center gap-1.5 rounded-full rounded-l-none bg-primary/10 px-2 text-sm text-primary">
-              <HugeiconsIcon icon={ArrowDown01Icon} className="size-4 shrink-0" />
+            <span className="flex h-8 items-center gap-1.5 rounded-full border border-dashed border-input px-2.5 text-sm text-foreground">
+              <HugeiconsIcon icon={Add01Icon} className="size-4 shrink-0 text-muted-foreground" />
+              {ti("addProperty")}
               <Shortcut letter="F" />
             </span>
+          </div>
+          <span className="flex h-8 shrink-0 items-center gap-2 text-sm text-primary">
+            <HugeiconsIcon icon={SMART_FILL_ICON} className="size-4 shrink-0" />
+            <span className="max-sm:flex-1">{ti("smartFillRest")}</span>
+            <Switch checked tabIndex={-1} />
           </span>
         </div>
       </div>
