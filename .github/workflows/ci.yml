@@ -398,6 +398,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
+      # The Supabase ports in supabase/config.toml fall inside Linux's range for
+      # outgoing connections (32768-60999). Pulling the images opens many of
+      # them, and one that gets 54322 keeps the database from starting. Reserved
+      # ports are never picked automatically; Docker can still bind them.
+      - name: Reserve the Supabase ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
