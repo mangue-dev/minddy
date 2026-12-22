@@ -17,11 +17,12 @@ class GeometryObserver {
   observe(node: Element) { this.nodes.add(node); }
   unobserve(node: Element) { this.nodes.delete(node); }
   disconnect() { this.nodes.clear(); GeometryObserver.observers.delete(this); }
+  notify() {
+    const entries = [...this.nodes].map((node) => ({ target: node, borderBoxSize: [{ inlineSize: 320, blockSize: (node as HTMLElement).offsetHeight }] }));
+    if (entries.length) this.callback(entries as unknown as ResizeObserverEntry[], this as unknown as ResizeObserver);
+  }
   static resize() {
-    for (const observer of this.observers) {
-      const entries = [...observer.nodes].map((node) => ({ target: node, borderBoxSize: [{ inlineSize: 320, blockSize: (node as HTMLElement).offsetHeight }] }));
-      if (entries.length) observer.callback(entries as unknown as ResizeObserverEntry[], observer as unknown as ResizeObserver);
-    }
+    for (const observer of this.observers) observer.notify();
   }
 }
 
