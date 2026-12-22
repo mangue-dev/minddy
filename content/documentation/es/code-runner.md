@@ -14,8 +14,8 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 2,
-  "sourceRevision": 2,
+  "revision": 3,
+  "sourceRevision": 3,
   "owner": "@mangue-dev",
   "updatedAt": "2026-12-22",
   "compatibility": {
@@ -42,6 +42,7 @@
       "runner/src/repos.ts",
       "runner/src/single-instance.ts",
       "lib/code-agent/engine/opencode.ts",
+      "components/code-agent/code-folder-name.tsx",
       "lib/server/code-sessions/remote.ts",
       "app/api/code-sessions/mcp-token/route.ts",
       "components/code-agent/add-machine-wizard.tsx",
@@ -52,9 +53,9 @@
     ]
   },
   "review": {
-    "revision": 2,
-    "fact": "agent:claude-code (MIN-1233: conversations on one repository share its folder unless **Worktree** is on; checked against lib/code-agent/engine/worktree.ts and components/code-agent/code-place-picker.tsx; rest of the article unchanged; no figure); agent:claude-code (MIN-1219: translated from en revision 1; facts as reviewed in en; no figure)",
-    "language": "agent:claude-code (es MIN-1233 passages translated from en revision 2, informal register, labels taken from messages/es.json; self-reviewed; agent review, not human acceptance); agent:claude-code (es translated from en revision 1, informal (tú) register and locale glossary, labels taken from messages/es.json and the es code-agent article; self-reviewed; agent review, not human acceptance)",
+    "revision": 3,
+    "fact": "agent:claude-code (MIN-1234: minddy keeps the path of a computer's repository folders as well as their names; checked against components/code-agent/code-folder-name.tsx, lib/code-agent/remote.ts and lib/server/code-sessions/remote.ts; covered by unit and route tests; no figure); agent:claude-code (MIN-1233: conversations on one repository share its folder unless **Worktree** is on; checked against lib/code-agent/engine/worktree.ts and components/code-agent/code-place-picker.tsx; rest of the article unchanged; no figure); agent:claude-code (MIN-1219: translated from en revision 1; facts as reviewed in en; no figure)",
+    "language": "agent:claude-code (es MIN-1234 sentence self-written; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1233 passages translated from en revision 2, informal register, labels taken from messages/es.json; self-reviewed; agent review, not human acceptance); agent:claude-code (es translated from en revision 1, informal (tú) register and locale glossary, labels taken from messages/es.json and the es code-agent article; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-22"
   },
   "related": [
@@ -96,7 +97,7 @@ En ambos casos, usa un ordenador, o al menos una cuenta de usuario, que no conte
 - **Cuenta.** Se ejecuta como un servicio de la cuenta de usuario que lo instaló, y los comandos del agente se ejecutan con los permisos de esa cuenta. En **Acceso total**, el agente los ejecuta sin preguntar; **Preguntar antes** y **Auto** te preguntan antes, como se describe en [Iniciar una conversación](/docs/code-agent#start-code-conversation).
 - **Token.** El emparejamiento guarda un token del ordenador en `~/.config/minddy-runner/credentials.json` (`%APPDATA%\minddy-runner` en Windows), que solo esa cuenta puede leer. El código de emparejamiento del comando de instalación sirve una sola vez, durante 15 minutos; nada más en el comando es secreto. Quitar el ordenador en minddy rechaza su token al instante.
 - **Acceso a minddy.** En tus conversaciones, el agente accede a minddy mediante sus herramientas MCP con tu propio acceso. Cada ordenador y CLI aparece en **Ajustes de la cuenta → MCP → Aplicaciones conectadas**, donde puedes revocarlo. En la conversación de un miembro con el que compartiste el ordenador, el agente tiene el acceso de ese miembro, solo en ese proyecto.
-- **Repositorios.** El runner clona un repositorio con el acceso a git del propio ordenador, en la carpeta `minddy` de la carpeta personal de la cuenta. minddy muestra los nombres de las carpetas de ese ordenador, nunca sus archivos.
+- **Repositorios.** El runner clona un repositorio con el acceso a git del propio ordenador, en la carpeta `minddy` de la carpeta personal de la cuenta. minddy muestra los nombres y las rutas de las carpetas de ese ordenador, nunca sus archivos.
 
 ## Preparar un servidor alquilado {#runner-vps}
 

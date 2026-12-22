@@ -9,6 +9,7 @@ export const appTabSurfaceLoaders = {
   "project-board": () => import("@/app/(app)/projects/[id]/page"),
   pages: () => import("@/components/pages/pages-shell"),
   "pull-requests": () => import("@/app/(app)/pull-requests/page"),
+  agents: () => import("@/app/(app)/agents/page"),
   feedback: () => import("@/components/feedback/feedback-team-page"),
   triage: () => import("@/app/(app)/projects/[id]/triage/page"),
   routines: () => import("@/app/(app)/projects/[id]/routines/page"),

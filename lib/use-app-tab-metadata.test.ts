@@ -3,6 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { isPersistableKey } from "./query-provider";
 import { useAppTabMetadata } from "./use-app-tab-metadata";
 
 vi.mock("./auth-context", () => ({ useAuth: () => ({ user: { id: "owner" } }) }));
@@ -27,7 +28,7 @@ beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { queryFn: () => fullRead(), retry: false } } });
   fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({
     pages: [{ id: page, project_id: project, title: "Stored page", icon: null }],
-    objectives: [], pullRequests: [{ id: pr, number: 42, title: "Stored PR" }], routines: [], issues: [],
+    objectives: [], pullRequests: [{ id: pr, number: 42, title: "Stored PR" }], routines: [], issues: [], sessions: [],
   }) }));
   vi.stubGlobal("fetch", fetchMock);
   container = document.createElement("div");
@@ -57,7 +58,7 @@ describe("tab label cache subscriptions", () => {
     expect(container.textContent).toBe("Stored page/Cached PR");
     await vi.advanceTimersByTimeAsync(1);
     fetchMock.mockResolvedValueOnce(Response.json({ pages: [{ id: page, project_id: project, title: "Stored page", icon: null }],
-      objectives: [], pullRequests: [{ id: pr, number: 42, title: "Fresh metadata" }], routines: [], issues: [] }));
+      objectives: [], pullRequests: [{ id: pr, number: 42, title: "Fresh metadata" }], routines: [], issues: [], sessions: [] }));
     await act(async () => { await client.invalidateQueries({ queryKey: ["app-tab-metadata"] }); await vi.advanceTimersByTimeAsync(10); });
     expect(container.textContent).toBe("Stored page/Fresh metadata");
     await act(async () => client.setQueryData(["pull-request", pr], { pr: { number: 42, title: "New title" }, files: [] }));
@@ -80,7 +81,7 @@ describe("tab label cache subscriptions", () => {
     expect(container.textContent).toBe("Cached title/Stored PR");
     fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({
       pages: [{ id: page, project_id: project, title: "Remote title", icon: null }],
-      objectives: [], pullRequests: [{ id: pr, number: 42, title: "Stored PR" }], routines: [], issues: [],
+      objectives: [], pullRequests: [{ id: pr, number: 42, title: "Stored PR" }], routines: [], issues: [], sessions: [],
     }) });
     await act(() => client.invalidateQueries({ queryKey: ["app-tab-metadata"] }));
     await settle();
@@ -106,5 +107,41 @@ describe("tab label cache subscriptions", () => {
     expect(container.textContent).toBe("missing/Live title");
     expect(fullRead).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a code conversation's tab", () => {
+  const session = "8b1e04aa-0000-4000-8000-000000000001";
+  const colleague = "9c2f15bb-0000-4000-8000-000000000001";
+  const tabs = [`/agents?session=${session}`, `/agents?session=${colleague}`];
+  function Titles() {
+    const { sessionById } = useAppTabMetadata(tabs);
+    return createElement("span", null, [session, colleague].map((id) => sessionById.get(id)?.title ?? "none").join("/"));
+  }
+
+  it("follows the person's list, and keeps the stored title of a conversation it does not hold", async () => {
+    fetchMock.mockImplementation(async () => Response.json({ pages: [], objectives: [], pullRequests: [], routines: [], issues: [],
+      sessions: [{ id: session, title: null }, { id: colleague, title: "Shared work" }] }));
+    await act(() => root.render(createElement(QueryClientProvider, { client }, createElement(Titles))));
+    await settle();
+    expect(container.textContent).toBe("none/Shared work");
+    await act(() => client.setQueryData(["code-sessions", "mine"], [{ id: session, title: "Fix the sign-in redirect" }]));
+    await settle();
+    expect(container.textContent).toBe("Fix the sign-in redirect/Shared work");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fullRead).not.toHaveBeenCalled();
+  });
+
+  it("keeps its title out of the metadata written to disk, and reads what an earlier version wrote there", async () => {
+    // The persisted shape before conversations had titles on their tab.
+    client.setQueryData(["app-tab-metadata", "owner", []], { pages: [], objectives: [], pullRequests: [], routines: [], issues: [] });
+    fetchMock.mockImplementation(async () => Response.json({ pages: [], objectives: [], pullRequests: [], routines: [], issues: [],
+      sessions: [{ id: session, title: "Sealed title" }] }));
+    await act(() => root.render(createElement(QueryClientProvider, { client }, createElement(Titles))));
+    await settle();
+    expect(container.textContent).toBe("Sealed title/none");
+    const holding = client.getQueryCache().getAll().filter((query) => JSON.stringify(query.state.data ?? null).includes("Sealed title"));
+    expect(holding.length).toBeGreaterThan(0);
+    expect(holding.filter((query) => isPersistableKey(query.queryKey))).toEqual([]);
   });
 });

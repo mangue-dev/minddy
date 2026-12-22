@@ -12,7 +12,8 @@ vi.mock("@/lib/server/encryption/registry", () => ({ getEncryptedStore: () => st
 vi.mock("@/lib/server/encryption/audit", () => ({ auditDecryption: vi.fn() }));
 
 const {
-  decodeCodeEventPayload, decodeCodeSessionRow, encodeCodeEventPayload, encodeCodeSessionFields,
+  decodeCodeEventPayload, decodeCodeRepoFolders, decodeCodeSessionRow, encodeCodeEventPayload, encodeCodeRepoFolders,
+  encodeCodeSessionFields,
   shouldSealCodeSessionContent,
 } = await import("./code-session-content");
 
@@ -44,6 +45,19 @@ describe("code session content", () => {
     const plain = await encodeCodeEventPayload("event-1", PROJECT, payload, false);
     expect(JSON.parse(plain)).toEqual(payload);
     expect(await decodeCodeEventPayload("event-1", PROJECT, plain, null)).toEqual(payload);
+  });
+
+  it("keeps the paths of a machine's folders beside their names, which an earlier release still reads", async () => {
+    const folders = { names: { [PROJECT]: "website" }, paths: { [PROJECT]: "/home/lea/website" } };
+    const sealed = await encodeCodeRepoFolders("device-1", "user-1", folders, true);
+    expect(sealed).not.toContain("website");
+    expect(await decodeCodeRepoFolders("device-1", "user-1", sealed, null)).toEqual(folders);
+
+    // The earlier release keeps the string entries, and wrote nothing but names.
+    const plain = await encodeCodeRepoFolders("device-1", "user-1", folders, false);
+    expect(Object.entries(JSON.parse(plain)).filter(([, value]) => typeof value === "string")).toEqual([[PROJECT, "website"]]);
+    expect(await decodeCodeRepoFolders("device-1", "user-1", JSON.stringify(folders.names), null))
+      .toEqual({ names: folders.names, paths: {} });
   });
 
   it("seals whenever the instance has a key provider", () => {

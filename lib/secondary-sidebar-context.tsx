@@ -249,6 +249,7 @@ export function routeHasSecondaryNav(pathname: string, objectiveParam: string | 
   if (pathname.startsWith("/library")) return true;
   if (pathname.startsWith("/trash")) return true;
   if (pathname.startsWith("/pull-requests")) return true;
+  if (/^\/agents(?:\/|$)/.test(pathname)) return true;
   if (pathname.startsWith("/settings")) return true;
   if (pathname.startsWith("/admin")) return true;
   return /^\/projects\/[^/]+\/(triage|feedback|objectives|settings|pages|routines)/.test(

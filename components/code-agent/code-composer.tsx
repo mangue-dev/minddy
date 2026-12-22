@@ -15,10 +15,8 @@ import type { CodePendingMessage } from "@/lib/code-agent/pending-message";
 import { projectOrbSeed } from "@/lib/project-orb-colors";
 import type { Project } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { CODE_COLUMN } from "./code-column";
 import { CODE_COMPOSER_PILL_CLASS } from "./code-model-picker";
-
-/** The column a code conversation's thread and composer share. */
-export const CODE_COLUMN = "mx-auto w-full max-w-[calc(var(--content-width)+2rem)] px-4";
 
 /**
  * What a code composer's file picker offers: any file, since the agent reads

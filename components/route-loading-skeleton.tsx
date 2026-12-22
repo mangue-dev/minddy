@@ -7,6 +7,7 @@ import TrashLoading from "@/app/(app)/trash/loading";
 import LibraryLoading from "@/app/(app)/library/loading";
 import RoutinesLoading from "@/app/(app)/projects/[id]/routines/loading";
 import PullRequestsLoading from "@/app/(app)/pull-requests/loading";
+import AgentsLoading from "@/app/(app)/agents/loading";
 import BillingLoading from "@/app/(app)/billing/loading";
 import ProjectBoardLoading from "@/app/(app)/projects/[id]/loading";
 import ProjectSettingsLoading from "@/app/(app)/projects/[id]/settings/loading";
@@ -37,6 +38,7 @@ const ROUTE_LOADING: ReadonlyArray<readonly [RegExp, ComponentType]> = [
   [/^\/library(?:\/|$)/, LibraryLoading],
   [/^\/trash(?:\/|$)/, TrashLoading],
   [/^\/pull-requests(?:\/|$)/, PullRequestsLoading],
+  [/^\/agents(?:\/|$)/, AgentsLoading],
   [/^\/billing(?:\/|$)/, BillingLoading],
 ];
 

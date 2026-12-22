@@ -7,12 +7,10 @@ import { cn } from "@/lib/utils";
 
 /** From this share on, the agent is near a compaction: the meter says so in color. */
 const NEARLY_FULL = 0.8;
-const RADIUS = 6;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 /**
- * How full the agent's context is (MIN-1205), next to its model: a ring and
- * the share; the tooltip gives the tokens.
+ * How full the agent's context is (MIN-1205): a small bar on the right of its
+ * model; the tooltip gives the share and the tokens.
  */
 export function CodeContextMeter({ usage }: { usage: CodeContextUsage }) {
   const t = useTranslations("CodeAgent");
@@ -28,19 +26,15 @@ export function CodeContextMeter({ usage }: { usage: CodeContextUsage }) {
         role="img"
         aria-label={label}
         tabIndex={0}
-        className={cn(
-          "inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-1.5 text-xs tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          share >= NEARLY_FULL ? "text-warning-strong" : "text-muted-foreground",
-        )}
+        className="inline-flex h-8 shrink-0 items-center rounded-full px-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <svg viewBox="0 0 16 16" className="size-3.5 -rotate-90" aria-hidden>
-          <circle cx="8" cy="8" r={RADIUS} fill="none" stroke="currentColor" strokeOpacity={0.25} strokeWidth={2} />
-          <circle
-            cx="8" cy="8" r={RADIUS} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"
-            strokeDasharray={CIRCUMFERENCE} strokeDashoffset={CIRCUMFERENCE * (1 - share)}
+        <span aria-hidden className="flex h-2.5 w-6 rounded-full bg-muted p-0.5">
+          {/* Never narrower than a dot: a context just started still shows. */}
+          <span
+            className={cn("h-full min-w-1.5 rounded-full transition-[width]", share >= NEARLY_FULL ? "bg-warning" : "bg-primary")}
+            style={{ width: `${percent}%` }}
           />
-        </svg>
-        {t("contextPercent", { percent })}
+        </span>
       </span>
     </AppTooltip>
   );

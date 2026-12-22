@@ -8,8 +8,8 @@ import type { CodeSession } from "./sessions";
 const NOW = Date.parse("2026-12-17T15:00:00Z");
 const at = "2026-12-17T14:59:58Z";
 const session: CodeSession = {
-  id: "8b1e04aa-0000-4000-8000-000000000001", projectId: "3f2a9c81-0000-4000-8000-000000000001", issueId: null,
-  pullRequestId: null, pullRequestRef: null, origin: "free", cli: "claude", cliVersion: null, nativeSessionId: null, deviceId: "d1", deviceUserId: "u1",
+  id: "8b1e04aa-0000-4000-8000-000000000001", projectId: "3f2a9c81-0000-4000-8000-000000000001", issueId: null, issueRef: null,
+  pullRequestId: null, pullRequestRef: null, pullRequestState: null, origin: "free", cli: "claude", cliVersion: null, nativeSessionId: null, deviceId: "d1", deviceUserId: "u1",
   title: "Tidy the parser", branch: null, model: null, effort: null, fastMode: false, permissionMode: null, turnKind: null, status: "running",
   heartbeatAt: null, createdAt: at, updatedAt: at, owner: { id: "me", name: "Camille", avatarSeed: null },
 };
@@ -42,7 +42,7 @@ describe("code session notifications", () => {
   it("says that a turn ended, on a payload the main process accepts", () => {
     notifier.receive(session, [finished(4)]);
     expect(show).toHaveBeenCalledExactlyOnceWith({
-      id: `code:${session.id}:4`, title: "Tidy the parser", body: "Claude Code finished.", target: "/home?session=8b1e04aa",
+      id: `code:${session.id}:4`, title: "Tidy the parser", body: "Claude Code finished.", target: "/agents?session=8b1e04aa",
     });
     expect(parseDesktopLocalNotification(show.mock.calls[0][0])).not.toBeNull();
   });

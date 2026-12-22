@@ -16,6 +16,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { DATE_BUCKETS, dateBucket, type DateBucket } from "@/lib/date-buckets";
 import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
@@ -66,36 +67,6 @@ interface ConversationListProps {
   query: string;
   onVisibleCountChange?: (count: number) => void;
 }
-
-// Buckets in chronological order (most recent first).
-type Bucket = "today" | "yesterday" | "last7" | "last30" | "older";
-
-function bucketFor(dateStr: string): Bucket {
-  const d = new Date(dateStr);
-  const now = new Date();
-  const startOfToday = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate()
-  ).getTime();
-  const startOfYesterday = startOfToday - 86_400_000;
-  const sevenDaysAgo = startOfToday - 7 * 86_400_000;
-  const thirtyDaysAgo = startOfToday - 30 * 86_400_000;
-  const t = d.getTime();
-  if (t >= startOfToday) return "today";
-  if (t >= startOfYesterday) return "yesterday";
-  if (t >= sevenDaysAgo) return "last7";
-  if (t >= thirtyDaysAgo) return "last30";
-  return "older";
-}
-
-const BUCKET_ORDER: Bucket[] = [
-  "today",
-  "yesterday",
-  "last7",
-  "last30",
-  "older",
-];
 
 export function ConversationList({
   activeConversationId,
@@ -249,7 +220,8 @@ export function ConversationList({
   }, [pendingDelete, activeConversationId, onNew, t]);
 
   const grouped = useMemo(() => {
-    const g: Record<Bucket, ConversationWithProject[]> = {
+    const now = new Date();
+    const g: Record<DateBucket, ConversationWithProject[]> = {
       today: [],
       yesterday: [],
       last7: [],
@@ -259,7 +231,7 @@ export function ConversationList({
     for (const conv of conversations) {
       if (!matchesFilter(query, [conv.title])) continue;
       if (conv.pinned_at) continue;
-      g[bucketFor(conv.last_activity_at)].push(conv);
+      g[dateBucket(conv.last_activity_at, now)].push(conv);
     }
     return g;
   }, [conversations, query]);
@@ -403,7 +375,7 @@ export function ConversationList({
           </div>
         )}
 
-        {BUCKET_ORDER.map((bucket) => {
+        {DATE_BUCKETS.map((bucket) => {
           const items = grouped[bucket];
           if (items.length === 0) return null;
           return (

@@ -14,6 +14,25 @@ export interface CodeModelGroup {
   models: CodeAgentModel[];
 }
 
+/** The entry Claude Code lists first for "whatever I would run": a setting, not a model. */
+const DEFAULT_ENTRY_ID = "default";
+
+/**
+ * The models a person picks from (MIN-1234), without the CLI's "Default"
+ * entry: the model it stands for is listed under its own name. When the CLI
+ * lists that model nowhere else, the entry stays and takes the model's name.
+ */
+export function codePickableModels(models: readonly CodeAgentModel[]): CodeAgentModel[] {
+  return models.flatMap((model) => {
+    if (model.id !== DEFAULT_ENTRY_ID) return [model];
+    const { resolvedId } = model;
+    if (!resolvedId || models.some((other) => other !== model && isModel(other, resolvedId))) return [];
+    return [{ ...model, label: formatModelName(resolvedId) }];
+  });
+}
+
+const isModel = (model: CodeAgentModel, id: string) => model.id === id || model.resolvedId === id;
+
 const words = (query: string) => query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
 
 /** Models matching every word of `query`, grouped by provider in the CLI's order. */
@@ -34,13 +53,32 @@ export function groupCodeModels(models: readonly CodeAgentModel[], query = ""): 
   return [...groups.values()];
 }
 
-/** The declared model a session uses: its own choice, else the CLI's default. */
+/**
+ * The declared model a session uses: its own choice, else the one the CLI's
+ * default stands for. Null when the CLI names no default (OpenCode without
+ * one in its configuration).
+ */
 export function codeModelOf(capabilities: Pick<CodeAgentCapabilities, "models" | "defaultModel"> | null,
   modelId: string | null): CodeAgentModel | null {
   if (!capabilities) return null;
-  const id = modelId ?? capabilities.defaultModel;
-  if (!id) return null;
-  return capabilities.models.find((model) => model.id === id || model.resolvedId === id) ?? null;
+  const asked = modelId ?? capabilities.defaultModel;
+  if (!asked) return null;
+  const id = asked === DEFAULT_ENTRY_ID
+    ? capabilities.models.find((model) => model.id === asked)?.resolvedId ?? asked : asked;
+  return codePickableModels(capabilities.models).find((model) => isModel(model, id)) ?? null;
+}
+
+/** A model's label, or its raw id when the CLI no longer declares it. */
+export function codeModelLabel(capabilities: Pick<CodeAgentCapabilities, "models" | "defaultModel"> | null,
+  modelId: string): string {
+  return codeModelOf(capabilities, modelId)?.label ?? modelId;
+}
+
+/** The CLI lists models and none is in effect: the person picks one before the first message. */
+export function needsCodeModel(capabilities: Pick<CodeAgentCapabilities, "models" | "defaultModel"> | null,
+  modelId: string | null): boolean {
+  return modelId === null && capabilities !== null && codeModelOf(capabilities, null) === null &&
+    codePickableModels(capabilities.models).length > 0;
 }
 
 /** Levels below the standard one: never chosen for the person. */
@@ -72,16 +110,17 @@ export function codeEffortFor(model: CodeAgentModel | null, effort: string | nul
 /**
  * The model and thinking level a new conversation starts with: the ones last
  * used with this CLI on this computer when the CLI still declares the model,
- * else the CLI's default model at its starting level.
+ * else the model the CLI's default stands for, by its own id, at its starting
+ * level. No model when the CLI names no default (`needsCodeModel`).
  */
 export function restoreCodeChoice(capabilities: Pick<CodeAgentCapabilities, "models" | "defaultModel"> | null,
   stored: { model: string | null; effort: string | null } | null): { model: string | null; effort: string | null } {
   if (!capabilities) return { model: null, effort: null };
-  const kept = stored?.model ? capabilities.models.find((model) => model.id === stored.model) ?? null : null;
+  const kept = stored?.model ? codeModelOf(capabilities, stored.model) : null;
   // A model the CLI no longer offers takes its level with it.
   const gone = stored?.model != null && kept === null;
-  const model = kept?.id ?? null;
-  return { model, effort: codeEffortFor(codeModelOf(capabilities, model), gone ? null : stored?.effort ?? null) };
+  const model = kept ?? codeModelOf(capabilities, null);
+  return { model: model?.id ?? null, effort: codeEffortFor(model, gone ? null : stored?.effort ?? null) };
 }
 
 /**

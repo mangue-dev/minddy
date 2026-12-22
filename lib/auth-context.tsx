@@ -658,22 +658,18 @@ export function AuthProvider({
   );
 
   const updateUserMetadata = useCallback((patch: Record<string, unknown>) => {
-    // Chain: each write waits for the previous one then merges its patch into
-    // the MOST fresh metadata (userRef, updated synchronously here so that
-    // the next link starts from the correct base). The chain survives a
-    // failure (catch) but the caller sees the rejection and can revert.
+    // Chain: each write waits for the previous one, so the last one asked for
+    // is the last one stored. Auth merges the patch into the account's current
+    // metadata: only the patch is sent, since this device's copy may predate
+    // a setting changed on another one and would put the old value back.
+    // The chain survives a failure (catch) but the caller sees the rejection
+    // and can revert.
     //
     // Each link has its own deadline (MIN-1064): an auth call that never
     // settles, such as one queued behind auth-js's session lock, rejects for
     // its caller and releases the chain instead of blocking every later write.
     const run = metaWriteChain.current.then(() => withClientRequestDeadline(async (signal) => {
-      const currentMeta = (userRef.current?.user_metadata ?? {}) as Record<
-        string,
-        unknown
-      >;
-      const { data, error } = await getSupabase().auth.updateUser({
-        data: { ...currentMeta, ...patch },
-      });
+      const { data, error } = await getSupabase().auth.updateUser({ data: patch });
       if (error) throw error;
       // A write that lands after its deadline must not put its older
       // metadata back over the writes that followed it.

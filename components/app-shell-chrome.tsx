@@ -69,7 +69,7 @@ import { usePlanGates } from "@/lib/use-billing-query";
 import { useMobileLayout, useMobileViewport } from "@/lib/use-mobile-layout";
 import { trackPressState } from "@/lib/press-state";
 import { primeMobileKeyboard } from "@/lib/mobile-sheet-focus";
-import { MobileProjectMenu, MobilePullRequestsMenu, MobileSettingsMenu } from "@/components/mobile-project-menu";
+import { MobileAgentsMenu, MobileProjectMenu, MobilePullRequestsMenu, MobileSettingsMenu } from "@/components/mobile-project-menu";
 import { MobileNavigation, type MobileMenuSection, type MobileMenuPanel, type MobileMenuNavigation } from "@/components/mobile-navigation";
 import { useAccountActions } from "@/components/mobile-account";
 import { AppTopBar } from "@/components/app-top-bar";
@@ -101,7 +101,7 @@ import {
 import { projectChip, useShellCommandGroups } from "@/components/app-shell-palette-commands";
 import { SecondarySidebarDock } from "@/components/secondary-sidebar-dock";
 import { AppRail } from "@/components/app-rail";
-import { BOARD_ICON } from "@/components/feature-icons";
+import { AGENTS_ICON, BOARD_ICON } from "@/components/feature-icons";
 import { useSidebarVisibility } from "@/lib/sidebar-visibility-context";
 import { useCommandPaletteLauncher } from "@/lib/use-command-palette-launcher";
 import type {
@@ -244,7 +244,7 @@ function draftBadge(label: string) {
 }
 
 /** Home-panel rows the desktop rail carries instead (MIN-1207). */
-const RAIL_ITEM_KEYS: ReadonlySet<string> = new Set(["inbox", "pull-requests"]);
+const RAIL_ITEM_KEYS: ReadonlySet<string> = new Set(["inbox", "pull-requests", "agents"]);
 
 /** A project tab's counter, or nothing when it has none. */
 function navEntryBadge(entry: ProjectNavEntry, t: ReturnType<typeof useTranslations<"Nav">>) {
@@ -871,6 +871,15 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
           inboxItem,
           pullRequestsItem,
           {
+            key: "agents",
+            label: t("agentsPage"),
+            icon: AGENTS_ICON,
+            href: "/agents",
+            active: pathname.startsWith("/agents"),
+            shortcut: "C",
+            descends: true,
+          },
+          {
             key: "all-global",
             label: t("myIssues"),
             icon: BOARD_ICON,
@@ -1078,6 +1087,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
         return { ...item,
         panel: projectId ? panels.get(projectId)
           : item.key === "pull-requests" ? { key: "pull-requests", title: t("pullRequests"), sidebarRoute: "/pull-requests", backBadge: homeBackBadge, render: (navigation: MobileMenuNavigation) => <MobilePullRequestsMenu {...navigation} /> }
+          : item.key === "agents" ? { key: "agents", title: t("agentsPage"), sidebarRoute: "/agents", backBadge: homeBackBadge, render: (navigation: MobileMenuNavigation) => <MobileAgentsMenu {...navigation} /> }
           : undefined,
         };
       }),

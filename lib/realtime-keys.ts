@@ -635,6 +635,8 @@ export function keysForProjectEvent(
         active(ALL_PULL_REQUESTS_KEY),
         active(OPEN_PULL_REQUEST_COUNT_KEY),
         active(["app-tab-metadata"]),
+        // A code conversation names its pull request with its state (MIN-1234).
+        active(["code-sessions"]),
         // The readiness caches — the single key AND the batch (prefix, one key
         // per set of rows): a sweep write moves the checks state of the rows,
         // and the batch polls every 60 s only — without these invalidations a

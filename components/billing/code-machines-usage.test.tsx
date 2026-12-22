@@ -23,7 +23,7 @@ vi.mock("@/components/mcp-agent-logo", () => ({ McpAgentLogo: () => null }));
 function machine(id: string, name: string, usage: CodeDevice["usage"]): CodeDevice {
   return {
     id, kind: "runner", platform: "linux", name, icon: null, version: "0.50.0", clis: ["claude", "codex"],
-    capabilities: {}, usage, repoProjects: [], repoFolders: {}, clones: true, seenAt: new Date().toISOString(), offlineAt: null,
+    capabilities: {}, usage, repoProjects: [], repoFolders: {}, repoPaths: {}, clones: true, seenAt: new Date().toISOString(), offlineAt: null,
     owner: null, sharedProjectIds: [],
   } as CodeDevice;
 }

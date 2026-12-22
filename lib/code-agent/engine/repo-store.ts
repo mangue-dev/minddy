@@ -109,7 +109,7 @@ export function codeRepoPath(userData: string, projectId: string): string | null
 
 export function codeRepoState(userData: string, projectId: string): CodeRepoState | null {
   const stored = codeRepoPath(userData, projectId);
-  return stored ? { folderName: path.basename(stored) } : null;
+  return stored ? { folderName: path.basename(stored), path: stored } : null;
 }
 
 /** The top of the git repository that holds `folder`, or null. */
@@ -131,7 +131,7 @@ export async function linkCodeRepo(userData: string, projectId: string,
   const file = read(userData);
   file.projects[projectId] = { path: top };
   write(userData, file);
-  return { status: "chosen", folderName: path.basename(top) };
+  return { status: "chosen", folderName: path.basename(top), path: top };
 }
 
 /** The projects with a repository folder linked on this computer. */

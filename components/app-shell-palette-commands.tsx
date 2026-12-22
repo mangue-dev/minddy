@@ -9,7 +9,6 @@ import {
   Book02Icon,
   CircleDotDashedIcon,
   Clock01Icon as FileClock,
-  CodeSimpleIcon,
   DollarCircleIcon,
   Download01Icon,
   File02Icon,
@@ -27,7 +26,7 @@ import {
   UserGroupIcon, SlidersHorizontalIcon } from "@hugeicons/core-free-icons";
 import type { AppIcon } from "@/components/icon";
 import type { PaletteGroup, PaletteItem } from "@/components/header-search-pill";
-import { BOARD_ICON, ROUTINE_ICON } from "@/components/feature-icons";
+import { AGENTS_ICON, BOARD_ICON, ROUTINE_ICON } from "@/components/feature-icons";
 import { NumoIcon } from "@/components/numo-icon";
 import { openProjectSharePanel } from "@/lib/project-share-panel";
 import { ProjectOrb, projectOrbIcon } from "@/components/project-orb";
@@ -285,6 +284,11 @@ export function useShellCommandGroups({
           keywords: ["notes", "scratchpad", "todo", "tâches", "problems"],
           onSelect: () => openScratchpad("palette"),
         },
+        // The code agents' page (MIN-1234), as G then C: they run on the
+        // person's own computer, whatever the plan.
+        { key: "go-agents-page", label: t("agentsPage"), icon: AGENTS_ICON, href: "/agents", keys: ["G", "C"], entityType: "navigation",
+          keywords: ["code", "agent", "claude code", "codex", "opencode"],
+          onSelect: () => router.push("/agents") },
         ...(agentsAllowed
           ? [
               {
@@ -314,7 +318,7 @@ export function useShellCommandGroups({
                 ? [{
                     key: "go-code-agent",
                     label: t("codeAgent"),
-                    icon: CodeSimpleIcon,
+                    icon: AGENTS_ICON,
                     keys: ["G", "J"],
                     keywords: ["code", "agent", "claude code", "codex", "opencode", "cli"],
                     onSelect: () => toggleCodeAgent(),

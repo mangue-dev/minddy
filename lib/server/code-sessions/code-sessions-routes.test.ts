@@ -15,7 +15,7 @@ type Row = Record<string, unknown>;
 function createDatabase() {
   const tables: Record<string, Row[]> = {
     code_sessions: [], code_session_events: [], pull_request_issues: [], pull_requests: [], issues: [],
-    project_git_links: [], code_devices: [], code_session_commands: [], code_runner_credentials: [],
+    projects: [], project_git_links: [], code_devices: [], code_session_commands: [], code_runner_credentials: [],
     code_machine_requests: [], code_device_shares: [],
   };
   const defaults: Record<string, () => Row> = {
@@ -369,6 +369,14 @@ describe("code session routes", () => {
     const linked = await createSession(MEMBER, { origin: "pull_request", pullRequestId: PULL_REQUEST });
     expect(linked.body.session).toMatchObject({ pullRequestId: PULL_REQUEST, pullRequestRef: "!12" });
     expect((await createSession(MEMBER, { origin: "free" })).body.session).toMatchObject({ pullRequestRef: null });
+  });
+
+  it("names a session's issue by its identifier", async () => {
+    state.db.tables.projects.push({ id: PROJECT, key: "MIN" });
+    state.db.tables.issues[0].number = 42;
+    const linked = await createSession(MEMBER, { origin: "issue", issueId: ISSUE });
+    expect(linked.body.session).toMatchObject({ issueId: ISSUE, issueRef: "MIN-42" });
+    expect((await createSession(MEMBER, { origin: "free" })).body.session).toMatchObject({ issueRef: null });
   });
 
   describe("a pull request its agent opens", () => {
@@ -793,6 +801,7 @@ describe("choosing a runner's folder from another device (MIN-1212)", () => {
 describe("sharing a runner with a project's team (MIN-1215)", () => {
   const RUNNER = "eeeeeeee-0000-4000-8000-000000000003";
   const OLD_RUNNER = "eeeeeeee-0000-4000-8000-000000000004";
+  const OTHER_FOLDER_PROJECT = "eeeeeeee-0000-4000-8000-000000000005";
   const message = { kind: "send", text: "Run the tests", model: null, effort: null, permissionMode: null };
   type Devices = { devices: Array<Record<string, unknown> & { id: string }> };
 
@@ -832,7 +841,7 @@ describe("sharing a runner with a project's team (MIN-1215)", () => {
 
     const seen = (await devices(MEMBER)).body.devices;
     expect(seen).toEqual([expect.objectContaining({
-      id: RUNNER, kind: "runner", clis: ["claude"], name: null, usage: {}, repoFolders: {},
+      id: RUNNER, kind: "runner", clis: ["claude"], name: null, usage: {}, repoFolders: {}, repoPaths: {},
       owner: expect.objectContaining({ id: OWNER, name: "Name 1" }), sharedProjectIds: [PROJECT],
     })]);
     expect(JSON.stringify(seen)).not.toContain("Office Mac mini");
@@ -841,6 +850,20 @@ describe("sharing a runner with a project's team (MIN-1215)", () => {
 
     expect((await share(OWNER, RUNNER, [])).body.device).toMatchObject({ sharedProjectIds: [] });
     expect((await devices(MEMBER)).body.devices).toEqual([]);
+  });
+
+  it("shows a member where the shared project's folder is, and no other folder (MIN-1234)", async () => {
+    const repoFolders = { [PROJECT]: "website", [OTHER_FOLDER_PROJECT]: "private" };
+    const repoPaths = { [PROJECT]: "/home/lea/website", [OTHER_FOLDER_PROJECT]: "/home/lea/private" };
+    expect((await asRunner(RUNNER, () => deviceRoute.PUT(request(`/api/code-devices/${RUNNER}`, "PUT", {
+      clis: ["claude"], version: "0.50.1", repoProjects: [PROJECT, OTHER_FOLDER_PROJECT], repoFolders, repoPaths,
+    }), context(RUNNER)))).status).toBe(200);
+    await share(OWNER, RUNNER, [PROJECT]);
+
+    expect((await devices(OWNER)).body.devices.find((device) => device.id === RUNNER)).toMatchObject({ repoFolders, repoPaths });
+    const seen = (await devices(MEMBER)).body.devices;
+    expect(seen).toEqual([expect.objectContaining({ repoFolders: {}, repoPaths: { [PROJECT]: "/home/lea/website" } })]);
+    expect(JSON.stringify(seen)).not.toContain("private");
   });
 
   it("refuses a project its owner cannot write in", async () => {

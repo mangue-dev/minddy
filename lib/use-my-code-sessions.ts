@@ -35,10 +35,10 @@ export type MyCodeView =
     draft?: { message: string; seed: number; turnKind: CodeTurnKind | null } };
 
 /**
- * The assistant's Code mode (MIN-1132): the viewer's own conversations on a
- * pull request or on no record at all, across projects. Those started from an
- * issue stay in that issue. A link also opens another member's conversation
- * here, without listing it.
+ * The assistant's Code mode (MIN-1132) and the Agents page (MIN-1234): the
+ * viewer's own conversations across projects, each surface with its own view.
+ * A link also opens another member's conversation here, without listing it;
+ * `initialSessionId` is the one the surface opens on.
  *
  * The mode shows for anyone with a project they can write to, whether or not
  * a computer can run the agent now (MIN-1214): its composer then says that
@@ -46,11 +46,13 @@ export type MyCodeView =
  * project, it shows when there is something to read, and opens on the
  * latest conversation. The list itself lives in the header's conversations popover.
  */
-export function useMyCodeSessions({ open }: { open: boolean }) {
+export function useMyCodeSessions({ open, initialSessionId = null }: { open: boolean; initialSessionId?: string | null }) {
   const userId = useAuthOptional()?.user?.id ?? null;
   const client = useQueryClient();
   const { projects: allProjects } = useProjects();
-  const [chosen, setView] = useState<MyCodeView | null>(null);
+  const [chosen, setView] = useState<MyCodeView | null>(
+    () => (initialSessionId ? { kind: "chat", sessionId: initialSessionId } : null),
+  );
   // What the mode keeps while Chat shows (MIN-1132): the project picked for a
   // new conversation, and each composer's draft and start in flight.
   const [newProjectId, setNewProjectId] = useState<string | null>(null);

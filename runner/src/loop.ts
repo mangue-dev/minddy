@@ -165,7 +165,7 @@ export class RunnerLoop {
     const repoProjects = await bridge.repoProjects?.().catch(() => []) ?? [];
     const heartbeat: CodeHeartbeat = {
       clis, platform: this.deps.platform, version: this.deps.version, clones: true,
-      repoProjects, repoFolders: await readCodeRepoFolders((projectId) => bridge.repo(projectId), repoProjects),
+      repoProjects, ...await readCodeRepoFolders((projectId) => bridge.repo(projectId), repoProjects),
     };
     if (Date.now() - this.usageAt >= USAGE_EVERY_MS) {
       this.usageAt = Date.now();

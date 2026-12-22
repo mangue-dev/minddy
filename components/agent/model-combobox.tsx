@@ -101,7 +101,10 @@ export function ModelCombobox({
    * is fixed for the session, e.g. “to change it, launch a new agent”.
    */
   disabledTooltip?: string;
-  /** Whether the picker offers an empty value that follows another default. */
+  /**
+   * Whether a default outside the catalog is offered as an option, under
+   * `defaultLabel`. Off, the list only ever names models (MIN-1234).
+   */
   allowDefault?: boolean;
   /**
    * `field` (default): full width trigger like form field.
@@ -235,9 +238,10 @@ export function ModelCombobox({
    * The default a picker follows is shown by its model's own name, never as a
    * “default of …” option: its catalog line stands for it, checked while the
    * setting follows the default, and choosing it keeps following the default.
-   * The labeled option remains only when that model is not in the catalog.
+   * The labeled option remains only when that model is not in the catalog, for
+   * a picker that allows it.
    */
-  const defaultInList = allowDefault && !!shownDefaultModelId && models.some((m) => m.id === shownDefaultModelId);
+  const defaultInList = !!shownDefaultModelId && models.some((m) => m.id === shownDefaultModelId);
   const isDefaultLine = (m: AgentModel) => defaultInList && m.id === shownDefaultModelId;
 
   /** A model line — rendered as is, or in the tips group. */

@@ -15,7 +15,7 @@ import {
 } from "@/lib/code-agent/sessions";
 import type { CodeWorktreeWork, CodeWorktreeWorkQuery } from "@/lib/code-agent/worktree-cleanup";
 import { displayName } from "@/lib/display-name";
-import { isClosedStatus, type IssueStatus } from "@/lib/issue-constants";
+import { isClosedStatus, issueIdentifier, type IssueStatus } from "@/lib/issue-constants";
 import {
   findPullRequestByHeadBranch, findPullRequestsWithProjects, liveHeadBranch, livePullRequestIds, projectsForRepo,
   readPullRequestReferences, repoForProject, type PullRequestRow, type RepoRef,
@@ -93,10 +93,30 @@ async function ownersOf(rows: readonly Pick<CodeSessionRow, "user_id">[]) {
   }]));
 }
 
+/** Issues by id as the app names them, `MIN-42`. Only clear columns are read. */
+async function readIssueReferences(ids: readonly string[], actorId: string): Promise<Map<string, string>> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return new Map();
+  const client = service();
+  const { data, error } = await issueStore(client, actorId).select("id, project_id, number").in("id", unique);
+  if (error) throw new Error("Unable to read issue references");
+  const issues = (data ?? []) as Array<{ id: string; project_id: string; number: number }>;
+  if (issues.length === 0) return new Map();
+  const { data: projects, error: projectError } = await client.from("projects").select("id, key")
+    .in("id", [...new Set(issues.map((issue) => issue.project_id))]);
+  if (projectError) throw new Error("Unable to read issue references");
+  const keys = new Map((projects ?? []).map((project) => [project.id as string, project.key as string]));
+  return new Map(issues.flatMap((issue) => {
+    const key = keys.get(issue.project_id);
+    return key ? [[issue.id, issueIdentifier(key, issue.number)] as const] : [];
+  }));
+}
+
 async function toViews(rows: readonly CodeSessionRow[], actorId: string): Promise<CodeSession[]> {
-  const [owners, pullRequestRefs] = await Promise.all([
+  const [owners, pullRequests, issueRefs] = await Promise.all([
     ownersOf(rows),
     readPullRequestReferences(rows.flatMap((row) => row.pull_request_id ?? []), service()),
+    readIssueReferences(rows.flatMap((row) => row.issue_id ?? []), actorId),
   ]);
   return Promise.all(rows.map(async (stored) => {
     const row = await decodeCodeSessionRow(stored, actorId);
@@ -105,8 +125,10 @@ async function toViews(rows: readonly CodeSessionRow[], actorId: string): Promis
       id: row.id,
       projectId: row.project_id,
       issueId: row.issue_id,
+      issueRef: row.issue_id ? issueRefs.get(row.issue_id) ?? null : null,
       pullRequestId: row.pull_request_id,
-      pullRequestRef: row.pull_request_id ? pullRequestRefs.get(row.pull_request_id) ?? null : null,
+      pullRequestRef: row.pull_request_id ? pullRequests.get(row.pull_request_id)?.reference ?? null : null,
+      pullRequestState: row.pull_request_id ? pullRequests.get(row.pull_request_id)?.state ?? null : null,
       origin: row.origin,
       cli: row.cli,
       cliVersion: row.cli_version,

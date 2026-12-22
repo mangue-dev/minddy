@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
-import { TruncatedText } from "@/components/ui/truncated-text";
+import { CodeFolderName } from "./code-folder-name";
 import { CodeFolderBrowser, type CodeFolderChoice } from "@/components/code-agent/code-folder-browser";
 import { CodeMachineGlyph, useCodeMachineName } from "@/components/code-agent/code-machine";
 import type { CodeDevice } from "@/lib/code-agent/remote";
@@ -74,7 +74,7 @@ export function WizardCodeFolderPicker({ projectName, folders, onChange }: {
               <CodeMachineGlyph device={row.device} className="text-muted-foreground" />
               <span className="min-w-0 flex-1 truncate text-sm">{row.machineName}</span>
               {chosen ? (
-                <TruncatedText text={chosen.folderName} className="min-w-0 max-w-[40%] truncate text-sm text-muted-foreground" />
+                <CodeFolderName name={chosen.folderName} path={chosen.path} className="max-w-[40%] text-sm text-muted-foreground" />
               ) : null}
               <Button type="button" variant="outline" size="sm" className="h-7 shrink-0 rounded-full px-3"
                 onClick={() => setBrowsing(row)}>

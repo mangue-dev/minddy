@@ -199,8 +199,16 @@ export function SecondarySidebar({
       }}
     >
       {/* Teleported into the primary sidebar: its edge fades follow this
-          scroller (useSidebarScrollEdges). */}
-      <div data-sidebar-scroller="" className="scrollbar-quiet flex min-h-0 flex-1 flex-col overflow-y-auto">
+          scroller (useSidebarScrollEdges). It runs over the panel's right
+          gutter and pads its rows by as much: the bar sits at the panel's
+          edge, and the rows keep the same margin on both sides. The padding
+          is unconditional because `scrollbar-quiet` sets the standard
+          scrollbar properties, so macOS draws an overlay bar that reserves
+          no width. */}
+      <div
+        data-sidebar-scroller=""
+        className="scrollbar-quiet -mr-2.5 flex min-h-0 flex-1 flex-col overflow-y-auto pr-2.5"
+      >
         {children}
       </div>
     </aside>

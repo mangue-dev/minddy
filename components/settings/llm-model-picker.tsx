@@ -60,7 +60,7 @@ export function LlmModelPicker({
 }) {
   const t = useTranslations("Agent");
   const tAccount = useTranslations("Account");
-  const defaultLabel = labels?.default ?? tAccount("numoApplicationDefault");
+  const defaultLabel = labels?.default ?? t("modelChoose");
   const resetLabel = labels?.reset ?? tAccount("numoModelReset");
   const modelLabel = labels?.model ?? tAccount("numoDefaultModel");
   const catalog = useAgentModelsQuery(scope, "text", provider);
@@ -127,6 +127,7 @@ export function LlmModelPicker({
           value={value.model ?? ""}
           onChange={changeModel}
           defaultLabel={defaultLabel}
+          allowDefault={labels?.default !== undefined}
           defaultModelId={applicationModel}
           placeholder={t("modelSearchPlaceholder")}
           emptyLabel={t("modelSearchEmpty")}

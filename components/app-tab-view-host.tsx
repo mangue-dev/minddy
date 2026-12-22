@@ -34,6 +34,7 @@ const ProjectBoard = dynamic(appTabSurfaceLoaders["project-board"], { loading: (
 
 const Pages = dynamic(() => appTabSurfaceLoaders.pages().then((module) => module.PagesShell));
 const PullRequests = dynamic(appTabSurfaceLoaders["pull-requests"]);
+const Agents = dynamic(appTabSurfaceLoaders.agents);
 const Feedback = dynamic(() => appTabSurfaceLoaders.feedback().then((module) => module.FeedbackTeamPage));
 const Triage = dynamic(appTabSurfaceLoaders.triage);
 const Home = dynamic(appTabSurfaceLoaders.home);
@@ -101,6 +102,7 @@ const RetainedBoard = memo(function RetainedBoard({ view, active, roots }: { vie
       <AppTabRouteProvider route={view.route} active={active} activationSequence={activation.current.sequence}>
         {isBoard ? <BoardSurface />
           : view.kind === "pages" ? <Pages /> : view.kind === "pull-requests" ? <PullRequests />
+          : view.kind === "agents" ? <Agents />
           : view.kind === "feedback" ? <Feedback /> : view.kind === "triage" ? <Triage /> : <CollectionSurface />}
       </AppTabRouteProvider>
     </AppTabNavigationScope>

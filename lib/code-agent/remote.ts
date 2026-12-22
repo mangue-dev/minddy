@@ -1,5 +1,5 @@
 import type { CodeAgentCapabilities, CodeAgentCli } from "./capabilities";
-import type { CodeStartFailure } from "./desktop";
+import { CODE_FOLDER_PATH_MAX, type CodeStartFailure } from "./desktop";
 import type { CodeCommandInput } from "./remote-schemas";
 import { compareVersions } from "./runner-version";
 import type { CodeSessionOwner } from "./sessions";
@@ -68,6 +68,8 @@ export interface CodeDevice {
   repoProjects: string[];
   /** The name of each of those projects' repository folders, as the machine last reported it. */
   repoFolders: Record<string, string>;
+  /** The full path of each of those folders, from a machine recent enough to report it (MIN-1234). */
+  repoPaths: Record<string, string>;
   /** The machine clones a project's repository itself when it has none. */
   clones: boolean;
   seenAt: string;
@@ -76,7 +78,8 @@ export interface CodeDevice {
   /**
    * Who owns it when someone else shared it with the caller's projects
    * (MIN-1215); null for the caller's own machines. A shared machine carries
-   * no name, folder name nor plan usage: those stay its owner's.
+   * no name, folder name nor plan usage: those stay its owner's. It carries
+   * the folder paths of the projects it is shared with (MIN-1234).
    */
   owner: CodeSessionOwner | null;
   /**
@@ -126,6 +129,9 @@ export function defaultCodeMachineIcon(device: Pick<CodeDevice, "kind" | "platfo
 
 /** The longest folder name a machine reports for a project's repository. */
 export const CODE_REPO_FOLDER_NAME_MAX = 255;
+
+/** Characters of all the folder paths a heartbeat carries, so that they fit in their sealed column. */
+export const CODE_REPO_PATHS_MAX_CHARS = 40_000;
 
 /**
  * Whether the machine can work on a project: its repository is there, or it
@@ -235,17 +241,24 @@ export type CodeMachineRequestState =
   | ({ id: string } & CodeMachineRequestAnswer);
 
 /**
- * The name of each linked project's repository folder, for a heartbeat
- * (MIN-1212): asked of the machine's own bridge, never a path.
+ * The name (MIN-1212) and the full path (MIN-1234) of each linked project's
+ * repository folder, for a heartbeat: asked of the machine's own bridge. A
+ * path that no longer fits is left out rather than cut.
  */
 export async function readCodeRepoFolders(
-  repo: (projectId: string) => Promise<{ folderName: string } | null>,
+  repo: (projectId: string) => Promise<{ folderName: string; path?: string } | null>,
   projectIds: readonly string[],
-): Promise<Record<string, string>> {
-  const folders: Record<string, string> = {};
+): Promise<{ repoFolders: Record<string, string>; repoPaths: Record<string, string> }> {
+  const repoFolders: Record<string, string> = {};
+  const repoPaths: Record<string, string> = {};
+  let left = CODE_REPO_PATHS_MAX_CHARS;
   for (const projectId of projectIds) {
     const state = await repo(projectId).catch(() => null);
-    if (state?.folderName) folders[projectId] = state.folderName.slice(0, CODE_REPO_FOLDER_NAME_MAX);
+    if (!state?.folderName) continue;
+    repoFolders[projectId] = state.folderName.slice(0, CODE_REPO_FOLDER_NAME_MAX);
+    if (!state.path || state.path.length > Math.min(left, CODE_FOLDER_PATH_MAX)) continue;
+    repoPaths[projectId] = state.path;
+    left -= state.path.length;
   }
-  return folders;
+  return { repoFolders, repoPaths };
 }

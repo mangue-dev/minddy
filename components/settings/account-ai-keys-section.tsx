@@ -129,6 +129,8 @@ function UsageControls({ provider, model }: { provider: ReactNode; model?: React
 function useModelCopy() {
   const ta = useTranslations("Agent");
   return {
+    allowDefault: false,
+    defaultLabel: ta("modelChoose"),
     placeholder: ta("modelSearchPlaceholder"),
     emptyLabel: ta("modelSearchEmpty"),
     loadingLabel: ta("modelSearchLoading"),
@@ -269,7 +271,6 @@ function KeyModel({ aiKey, usageKey, label }: { aiKey: AiKey; usageKey: ByokMode
       capability={modelCatalogCapabilityForKey(usageKey)}
       value={aiKey.feature_models[usageKey] ?? ""}
       onChange={(value) => void saveModel(value)}
-      defaultLabel={t("byokModelDefault")}
       defaultModelId={aiKey.resolved_feature_models?.[usageKey] ?? null}
       {...modelCopy} ariaLabel={t("aiUsageModel", { usage: label })} />
   );
@@ -346,7 +347,6 @@ function DecisionRow() {
               capability={engine === "model" ? "decision" : "text"}
               value={data?.model ?? ""}
               onChange={(value) => save.mutate({ model: value || null })}
-              defaultLabel={t("byokModelDefault")}
               defaultModelId={data?.default_model ?? null}
               {...modelCopy}
               // A decision model must be one the key's catalog lists.

@@ -7,13 +7,13 @@ import { appPageMetadata } from "@/lib/app-metadata";
 // This compat surface catches the links already in circulation (push payloads,
 // saved views, bookmarks) so they open the panel instead of dying in a 404.
 export function generateMetadata(): Promise<Metadata> {
-  return appPageMetadata("agents");
+  return appPageMetadata("home");
 }
 
 export default function NumoRoute() {
   return (
     <Suspense fallback={null}>
-      <NumoCompatRedirect retired="numo" />
+      <NumoCompatRedirect />
     </Suspense>
   );
 }

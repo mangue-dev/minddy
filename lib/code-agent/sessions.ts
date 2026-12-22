@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { CODE_AGENT_CLIS, type CodeAgentCli } from "./capabilities";
 import type { CodeEvent } from "./events";
+import type { PullRequestState } from "../pull-request-contract";
 
 /**
  * A code agent session as the API returns it (MIN-1132), and the inputs the
@@ -45,9 +46,13 @@ export interface CodeSession {
   id: string;
   projectId: string;
   issueId: string | null;
+  /** Its issue's identifier, `MIN-42`. */
+  issueRef: string | null;
   pullRequestId: string | null;
   /** Its pull request as the forge writes it, `#12` or `!12`. */
   pullRequestRef: string | null;
+  /** Where that pull request stands, as last synced from its forge. */
+  pullRequestState: PullRequestState | null;
   origin: CodeSessionOrigin;
   cli: CodeAgentCli;
   cliVersion: string | null;

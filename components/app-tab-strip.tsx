@@ -67,7 +67,7 @@ import { AppTooltip } from "@/components/ui/app-tooltip";
 
 const routeLabels: Record<string, MessageKey<"Nav">> = {
   home: "home", all: "myIssues", inbox: "inbox", routines: "routines",
-  "pull-requests": "pullRequests", library: "library", trash: "trash", settings: "settings", billing: "billing",
+  "pull-requests": "pullRequests", agents: "agentsPage", library: "library", trash: "trash", settings: "settings", billing: "billing",
   admin: "adminDashboard", pages: "pages", tickets: "tickets", objectives: "objectives", feedback: "feedback", triage: "triage",
 };
 
@@ -112,7 +112,7 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
   const pendingHref = usePendingNavigation()?.href;
   const activeHref = pendingHref ?? session.getActiveHref();
   const hrefs = tabs.map((tab) => tab.id === activeId ? activeHref ?? tab.href : tab.href);
-  const { pageById, objectiveById, prById, routineById, issueById } = useAppTabMetadata(hrefs);
+  const { pageById, objectiveById, prById, routineById, issueById, sessionById } = useAppTabMetadata(hrefs);
 
   // Notification badges on the tabs follow the same rules as the sidebar
   // (MIN-695): each tab carries its page's sidebar badge, from the same
@@ -215,7 +215,7 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
   const draggedTab = dragged ? tabs.find((tab) => tab.id === dragged) : undefined;
   const describe = (tab: AppTab) => {
     const route = appTabRoute(tab.id === activeId ? activeHref ?? tab.href : tab.href);
-    const { section, projectId, objectiveId, familyId, view: viewParam, prId, routineId, adminTab } = route;
+    const { section, projectId, objectiveId, familyId, view: viewParam, prId, routineId, sessionId, adminTab } = route;
     const pageId = route.pageId;
     const project = projectId ? projectById.get(projectId) : undefined;
     const objective = objectiveId ? objectiveById.get(objectiveId) : undefined;
@@ -224,9 +224,10 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
     const routine = routineId ? routineById.get(routineId) : undefined;
     const familyParent = familyId ? issueById.get(familyId) : undefined;
     const sectionLabel = nav(routeLabels[section] ?? "home");
-    // The tab names its CONTENT first: a pinned page, a selected PR or
-    // routine reads by itself; without one, the section-project pair stands.
-    const contentLabel = page?.title || (prRef ? `#${prRef.number}${prRef.title ? ` ${prRef.title}` : ""}` : null) || routine?.title || null;
+    // The tab names its CONTENT first: a pinned page, a selected PR,
+    // routine or code conversation reads by itself; without one, the section-project pair stands.
+    const contentLabel = page?.title || (prRef ? `#${prRef.number}${prRef.title ? ` ${prRef.title}` : ""}` : null) || routine?.title
+      || (sessionId ? sessionById.get(sessionId)?.title : null) || null;
     // A board scoped to one issue family names its parent (with the project,
     // like every project tab); the cycle mode of the global board is its own
     // screen, not "All issues".

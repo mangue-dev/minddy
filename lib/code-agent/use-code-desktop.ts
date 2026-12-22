@@ -117,13 +117,13 @@ export function useCodeRepo(projectId: string): {
   const choose = useCallback(async () => {
     if (!bridge) return null;
     const choice = await bridge.chooseRepo(projectId);
-    if (choice.status === "chosen") announceRepo(projectId, { folderName: choice.folderName });
+    if (choice.status === "chosen") announceRepo(projectId, { folderName: choice.folderName, path: choice.path });
     return choice;
   }, [bridge, projectId]);
 
   const linkPath = useCallback(async (path: string) => {
     const choice = await bridge!.linkRepo!(projectId, path);
-    if (choice.status === "chosen") announceRepo(projectId, { folderName: choice.folderName });
+    if (choice.status === "chosen") announceRepo(projectId, { folderName: choice.folderName, path: choice.path });
     return choice;
   }, [bridge, projectId]);
   const link = bridge?.linkRepo ? linkPath : null;
@@ -216,7 +216,7 @@ export async function linkCodeRepoHere(bridge: DesktopCodeBridge, projectId: str
   path: string): Promise<CodeRepoChoice> {
   if (!bridge.linkRepo) return { status: "cancelled" };
   const choice = await bridge.linkRepo(projectId, path);
-  if (choice.status === "chosen") announceRepo(projectId, { folderName: choice.folderName });
+  if (choice.status === "chosen") announceRepo(projectId, { folderName: choice.folderName, path: choice.path });
   return choice;
 }
 

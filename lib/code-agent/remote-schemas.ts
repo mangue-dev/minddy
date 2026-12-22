@@ -2,11 +2,12 @@ import { z } from "zod";
 
 import { isSafeStoragePath } from "@/lib/storage-path";
 import { CODE_AGENT_CLIS, CODE_PERMISSION_KINDS } from "./capabilities";
-import { CODE_MESSAGE_MAX_CHARS } from "./desktop";
+import { CODE_FOLDER_PATH_MAX, CODE_MESSAGE_MAX_CHARS } from "./desktop";
 import { CODE_ATTACHMENTS_MAX } from "./images";
 import {
   CODE_FOLDER_LISTING_MAX, CODE_MACHINE_ICONS, CODE_MACHINE_NAME_MAX, CODE_MACHINE_PLATFORMS,
-  CODE_MACHINE_REQUEST_FAILURES, CODE_REPO_FOLDER_NAME_MAX, isCodeCommandFailure,
+  CODE_MACHINE_REQUEST_FAILURES, CODE_REPO_FOLDER_NAME_MAX, CODE_REPO_PATHS_MAX_CHARS,
+  isCodeCommandFailure,
 } from "./remote";
 
 /**
@@ -62,11 +63,15 @@ export const codeHeartbeatSchema = z.object({
   version: codeMachineVersionSchema.optional(),
   /** Sent when it was read; a CLI whose reading does not parse is left out. */
   usage: z.partialRecord(z.enum(CODE_AGENT_CLIS), usageSchema.optional().catch(undefined)).optional(),
-  /** The projects whose repository is ready on the machine; never a path. */
+  /** The projects whose repository is ready on the machine. */
   repoProjects: z.array(z.uuid()).max(500).optional(),
-  /** The name of each of those projects' folders: its last segment, never its path. */
+  /** The name of each of those projects' folders: its last segment. */
   repoFolders: z.record(z.uuid(), z.string().min(1).max(CODE_REPO_FOLDER_NAME_MAX))
     .refine((folders) => Object.keys(folders).length <= 500).optional(),
+  /** Where each of those folders is (MIN-1234); absent from an older machine. */
+  repoPaths: z.record(z.uuid(), z.string().min(1).max(CODE_FOLDER_PATH_MAX))
+    .refine((paths) => Object.values(paths).reduce((sum, path) => sum + path.length, 0) <= CODE_REPO_PATHS_MAX_CHARS)
+    .optional(),
   clones: z.boolean().optional(),
   /**
    * Sent when it changed; absent, the stored one stays. A CLI whose

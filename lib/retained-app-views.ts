@@ -28,7 +28,7 @@ export function retainedAppViewBudget(memory?: { usedJSHeapSize: number; jsHeapS
 export interface RetainedAppView {
   key: string;
   tabId: string | null;
-  kind: "home" | "global-board" | "project-board" | "pages" | "pull-requests" | "feedback" | "triage" | "routines" | "objectives";
+  kind: "home" | "global-board" | "project-board" | "pages" | "pull-requests" | "agents" | "feedback" | "triage" | "routines" | "objectives";
   route: AppTabRouteSnapshot;
   /** Published selection may outlive a consumed ?view= URL instruction. */
   href?: string;
@@ -46,6 +46,7 @@ export function retainedAppViewKind(pathname: string): RetainedAppView["kind"] |
   if (pathname === "/all") return "global-board";
   if (/^\/projects\/[^/]+$/.test(pathname)) return "project-board";
   if (pathname === "/pull-requests") return "pull-requests";
+  if (pathname === "/agents") return "agents";
   const section = pathname.match(/^\/projects\/[^/]+\/(pages(?:\/[^/]+)?|feedback|triage|objectives|routines)$/)?.[1]?.split("/")[0];
   return (section as RetainedAppView["kind"] | undefined) ?? null;
 }

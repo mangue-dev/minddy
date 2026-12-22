@@ -18,8 +18,9 @@ import {
 } from "./use-pull-request-queries";
 import { pullRequestAccountRetryAt, pullRequestQueryOptions } from "./pull-request-query";
 import { globalBoardQueryFn } from "./global-board-api";
-import { GLOBAL_BOARD_KEY, GLOBAL_VIEWS_KEY, issuesKey, objectivesKey, statsKey } from "./query-keys";
+import { GLOBAL_BOARD_KEY, GLOBAL_VIEWS_KEY, MY_CODE_SESSIONS_KEY, issuesKey, objectivesKey, statsKey } from "./query-keys";
 import { fetchViewsApi } from "./views-api";
+import { fetchMyCodeSessions } from "./code-sessions-api";
 import { fetchStatsApi } from "./stats-api";
 import { mfaStatusQueryOptions } from "./use-mfa-status";
 import { statsTimeZone } from "./use-stats-query";
@@ -136,6 +137,10 @@ export function prefetchAppTabDestination(
       prepareList();
       return;
     }
+    case "agents": {
+      void queryClient.prefetchQuery({ queryKey: MY_CODE_SESSIONS_KEY, queryFn: fetchMyCodeSessions });
+      return;
+    }
     case "all": {
       // The same prerequisite reads the cold board mount starts; an existing
       // entry (including restored stale data) keeps its reconciliation path.
@@ -170,6 +175,7 @@ export function appTabPreparationQuery(client: QueryClient, href: string) {
   if (route.projectId && route.section === "objectives") return projectPreparationQueries(client, route.projectId).find((option) => option.queryKey[0] === "objectives")!;
   if (route.prId && route.section === "pull-requests") return pullRequestQueryOptions(route.prId);
   if (route.section === "pull-requests") return allPullRequestsQueryOptions();
+  if (route.section === "agents") return { queryKey: MY_CODE_SESSIONS_KEY, queryFn: fetchMyCodeSessions };
   if (route.projectId && route.section === "pages") {
     if (route.pageId) return { queryKey: pageKey(route.pageId), queryFn: ({ signal }: { signal: AbortSignal }) => fetchPageNavigationData(client, route.projectId!, route.pageId!, signal) };
     return { queryKey: pagesKey(route.projectId), queryFn: ({ signal }: { signal: AbortSignal }) => fetchPagesApi(route.projectId!, signal) };

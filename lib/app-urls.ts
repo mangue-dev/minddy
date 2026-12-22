@@ -218,18 +218,24 @@ export function pullRequestHref(pullRequestId: string): string {
   return withQuery("/pull-requests", { pr: recordRef(pullRequestId) });
 }
 
+/** The Agents page on a conversation: `/agents?session=8b1e04aa` (MIN-1234). */
+export function agentSessionHref(sessionId: string): string {
+  return withQuery("/agents", { session: recordRef(sessionId) });
+}
+
 /**
- * A code agent conversation (MIN-1132), shown in the assistant's Code mode.
- * One started from an issue goes through the issue's panel, which opens it in
- * the assistant: `/projects/min-3f2a9c81?issue=MIN-42&session=8b1e04aa`. Any
- * other opens from home: `/home?session=8b1e04aa`.
+ * A code agent conversation (MIN-1132). One started from an issue goes
+ * through the issue's panel, which opens it in the assistant:
+ * `/projects/min-3f2a9c81?issue=MIN-42&session=8b1e04aa`. Any other opens on
+ * the Agents page. Links to `/home?session=8b1e04aa` made before that page
+ * still open the assistant (`HomeCodeSessionLink`).
  */
 export function codeSessionHref(
   sessionId: string,
   issue?: { project: ProjectRefSource | string; issue: IssueRefSource } | null,
 ): string {
+  if (!issue) return agentSessionHref(sessionId);
   const session = recordRef(sessionId);
-  if (!issue) return withQuery("/home", { session });
   const key = typeof issue.project === "string" ? null : issue.project.key;
   return projectHref(issue.project, undefined, { issue: issueRef({ key, ...issue.issue }), session });
 }

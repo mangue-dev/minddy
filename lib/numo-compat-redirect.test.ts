@@ -39,33 +39,21 @@ afterEach(() =>
   }),
 );
 
-function render(retired: "numo" | "agents") {
-  return act(async () =>
-    root.render(createElement(NumoCompatRedirect, { retired })),
-  );
+function render() {
+  return act(async () => root.render(createElement(NumoCompatRedirect)));
 }
 
 describe("retired Numo page compat surface", () => {
   it("opens the panel on the named conversation and lands on home", async () => {
     h.searchParams.set("conversation", UUID);
-    await render("numo");
+    await render();
     expect(h.open).toHaveBeenCalledExactlyOnceWith({ conversationId: UUID });
     expect(h.router.replace).toHaveBeenCalledExactlyOnceWith("/home");
   });
 
   it("opens the panel without a conversation when the id is junk", async () => {
     h.searchParams.set("conversation", "not-a-uuid");
-    await render("numo");
+    await render();
     expect(h.open).toHaveBeenCalledExactlyOnceWith({ conversationId: null });
-  });
-
-  it("opens the panel on the live thread for a retired run link", async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
-    h.searchParams.set("run", UUID);
-    await render("agents");
-    expect(h.open).toHaveBeenCalledExactlyOnceWith({ conversationId: null });
-    expect(h.router.replace).toHaveBeenCalledExactlyOnceWith("/home");
-    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

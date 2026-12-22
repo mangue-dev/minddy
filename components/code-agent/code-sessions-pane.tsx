@@ -7,8 +7,9 @@ import { RowsSkeleton, TextLinesSkeleton } from "@/components/loading-skeletons"
 import { matchesFilter } from "@/components/sidebar-filter-field";
 import { isUuid } from "@/lib/app-urls";
 import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
-import type { CodeSessionDetail } from "@/lib/code-agent/sessions";
+import type { CodeSession, CodeSessionDetail } from "@/lib/code-agent/sessions";
 import { codeSessionQueryKey, fetchCodeSessionSince } from "@/lib/code-sessions-api";
+import type { Project } from "@/lib/types";
 import type { MyCodeSessionsState } from "@/lib/use-my-code-sessions";
 import { CodeChat } from "./code-chat";
 import { CodeComposerMemoryProvider } from "./code-composer-memory";
@@ -22,19 +23,25 @@ import { CodeSessionRow } from "./code-session-row";
  * conversations popover lists the viewer's own (`CodeSessionList`), and its
  * new-conversation button returns to the composer.
  */
-export default function CodeSessionsPane({ state, projectId }: {
+export default function CodeSessionsPane({ state, projectId, intro = false }: {
   state: MyCodeSessionsState;
   /** The project on screen, offered first for a new conversation. */
   projectId: string | null;
+  /** A new conversation opens on the start screen's sentence (the Agents page, MIN-1234). */
+  intro?: boolean;
 }) {
   return (
     <CodeComposerMemoryProvider value={state.composerMemory}>
-      <CodeSessionsView state={state} projectId={projectId} />
+      <CodeSessionsView state={state} projectId={projectId} intro={intro} />
     </CodeComposerMemoryProvider>
   );
 }
 
-function CodeSessionsView({ state, projectId }: { state: MyCodeSessionsState; projectId: string | null }) {
+function CodeSessionsView({ state, projectId, intro }: {
+  state: MyCodeSessionsState;
+  projectId: string | null;
+  intro: boolean;
+}) {
   const { view, canStart } = state;
 
   if (view.kind === "chat") {
@@ -79,6 +86,7 @@ function CodeSessionsView({ state, projectId }: { state: MyCodeSessionsState; pr
         key={prepared ? prepared.seed : undefined}
         state={state}
         projectId={projectId}
+        intro={intro}
         initialMessage={prepared?.draft.message || undefined}
         autoSend={prepared?.autoSend}
       />
@@ -88,9 +96,10 @@ function CodeSessionsView({ state, projectId }: { state: MyCodeSessionsState; pr
 }
 
 /** A conversation on a project's code alone. */
-function NewFreeSession({ state, projectId, initialMessage, autoSend }: {
+function NewFreeSession({ state, projectId, intro, initialMessage, autoSend }: {
   state: MyCodeSessionsState;
   projectId: string | null;
+  intro: boolean;
   /** What Build wrote in the composer for the person to send (MIN-1206). */
   initialMessage?: string;
   /** Send it at once (lib/use-my-code-sessions.ts). */
@@ -108,6 +117,7 @@ function NewFreeSession({ state, projectId, initialMessage, autoSend }: {
       projects={projects}
       onProjectChange={setNewProjectId}
       origin="free"
+      intro={intro}
       initialMessage={initialMessage}
       autoSend={autoSend}
       memoryKey="new:free"
@@ -116,10 +126,18 @@ function NewFreeSession({ state, projectId, initialMessage, autoSend }: {
   );
 }
 
+/** The conversations a text matches, on what their rows show: title, project, CLI, issue and pull request. */
+export function filterCodeSessions(sessions: readonly CodeSession[], projects: readonly Project[], query: string): CodeSession[] {
+  return sessions.filter((session) => {
+    const cli = CODE_AGENT_CLI_LABELS[session.cli];
+    const project = projects.find((candidate) => candidate.id === session.projectId);
+    return matchesFilter(query, [session.title ?? cli, project?.name, cli, session.issueRef, session.pullRequestRef]);
+  });
+}
+
 /**
  * The viewer's own code conversations, in the assistant header's conversations
- * popover, filtered by its field: on the title, the project and the CLI, what
- * a row shows (MIN-1197).
+ * popover, filtered by its field (MIN-1197).
  */
 export function CodeSessionList({ state, onOpen, query = "", onVisibleCountChange }: {
   state: MyCodeSessionsState;
@@ -131,11 +149,7 @@ export function CodeSessionList({ state, onOpen, query = "", onVisibleCountChang
   const tAssistant = useTranslations("Assistant");
   const tc = useTranslations("Common");
   const { sessions, allProjects, view, setView } = state;
-  const shown = useMemo(() => (sessions ?? []).filter((session) => {
-    const cli = CODE_AGENT_CLI_LABELS[session.cli];
-    const project = allProjects.find((candidate) => candidate.id === session.projectId);
-    return matchesFilter(query, [session.title ?? cli, project?.name, cli]);
-  }), [sessions, allProjects, query]);
+  const shown = useMemo(() => filterCodeSessions(sessions ?? [], allProjects, query), [sessions, allProjects, query]);
   useEffect(() => {
     onVisibleCountChange?.(shown.length);
   }, [onVisibleCountChange, shown.length]);

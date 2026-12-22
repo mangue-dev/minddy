@@ -18,6 +18,7 @@ const h = vi.hoisted(() => ({
   machine: null as unknown as Record<string, unknown>,
   bridge: {} as object | null,
   worktree: null as boolean | null,
+  capabilities: null as Record<string, unknown> | null,
 }));
 
 vi.mock("@/lib/code-agent/start-session", () => ({
@@ -31,7 +32,7 @@ vi.mock("@/lib/code-agent/use-code-desktop", () => ({
   useCodeBridge: () => null,
   canBrowseFoldersHere: () => false,
   useCodePreferences: () => ({ cli: "claude", models: {}, permission: null, worktree: h.worktree }),
-  useCodeCapabilities: () => null,
+  useCodeCapabilities: () => h.capabilities,
 }));
 vi.mock("@/lib/use-numo-mentionables", () => ({
   useNumoMentionables: () => ({ mentionables: [], links: {}, scan: () => [], onMentionQuery: () => {} }),
@@ -41,8 +42,17 @@ vi.mock("@/lib/projects-context", () => ({
 }));
 vi.mock("@/components/project-orb", () => ({ ProjectOrb: () => null }));
 vi.mock("next/link", () => ({ default: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a> }));
-vi.mock("./code-model-picker", () => ({ CodeModelPicker: () => null, CODE_COMPOSER_PILL_CLASS: "" }));
-vi.mock("./code-place-picker", () => ({ CodePlacePicker: () => null }));
+vi.mock("./code-model-picker", () => ({
+  CodeModelPicker: ({ inline }: { inline?: boolean }) => (inline ? <span>[model]</span> : null),
+  CODE_COMPOSER_PILL_CLASS: "", CODE_INLINE_PICKER_CLASS: "",
+}));
+vi.mock("./code-place-picker", () => ({
+  CodePlacePicker: ({ inline, project, onMachineChange }: {
+    inline?: "machine" | "project"; project: { name: string }; onMachineChange?: (id: string) => void;
+  }) => inline ? (
+    <button type="button" onClick={() => onMachineChange?.("mini")}>[{inline === "machine" ? "machine" : project.name}]</button>
+  ) : null,
+}));
 vi.mock("./add-machine-wizard", () => ({ AddMachineWizard: () => <div data-testid="add-machine" /> }));
 vi.mock("@/components/ai-elements/conversation", () => ({
   Conversation: ({ children }: { children: ReactNode }) => <div role="log">{children}</div>,
@@ -55,9 +65,9 @@ vi.mock("@/components/assistant/chat-message", () => ({
 // opens on `initialValue` or `draftHtml`, and publishes every change.
 vi.mock("@/components/assistant/chat-input", () => ({
   ChatInput: forwardRef(function ChatInput(
-    { initialValue, draftHtml, onDraftHtmlChange, onSend, disabled }: {
+    { initialValue, draftHtml, onDraftHtmlChange, onSend, disabled, sendDisabled }: {
       initialValue?: string; draftHtml?: string; onDraftHtmlChange?: (html: string) => void;
-      onSend: (text: string) => void; disabled?: boolean;
+      onSend: (text: string) => void; disabled?: boolean; sendDisabled?: boolean;
     },
     ref,
   ) {
@@ -76,7 +86,7 @@ vi.mock("@/components/assistant/chat-input", () => ({
           defaultValue={draftHtml ?? initialValue ?? ""}
           onChange={(event) => onDraftHtmlChange?.(event.target.value)}
         />
-        <button type="button" onClick={() => onSend(field.current?.value ?? "")}>Send</button>
+        <button type="button" disabled={sendDisabled} onClick={() => onSend(field.current?.value ?? "")}>Send</button>
       </div>
     );
   }),
@@ -139,6 +149,7 @@ beforeEach(() => {
   h.machine = HERE;
   h.bridge = {};
   h.worktree = null;
+  h.capabilities = null;
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   memory = createCodeComposerMemory();
   host = document.createElement("div");
@@ -342,5 +353,68 @@ describe("a new code conversation with no computer to run it (MIN-1214)", () => 
     await render(true);
     expect(host.textContent).not.toContain(messages.CodeMachines.noneConnected);
     expect(composer()).toBeNull();
+  });
+});
+
+describe("the start screen of the Agents page (MIN-1234)", () => {
+  const sentence = () => [...host.querySelectorAll("h1, h1 + p")].map((line) => line.textContent);
+
+  it("says what will work, where, and whether in a worktree", async () => {
+    await render(true, undefined, { intro: true });
+    expect(sentence()).toEqual(["What should [model] work on?", "It runs on [machine], in [Website]"]);
+    // The switch is in the popover a picker of the sentence opened: that picker stays mounted.
+    const pickers = [...host.querySelectorAll("h1 + p button")];
+    h.worktree = true;
+    await render(true, undefined, { intro: true });
+    expect(sentence()[1]).toBe("It runs on [machine], in a worktree of [Website]");
+    expect([...host.querySelectorAll("h1 + p button")]).toEqual(pickers);
+    expect(pickers.every((picker) => picker.isConnected)).toBe(true);
+  });
+
+  it("chooses the computer from the sentence", async () => {
+    const choose = vi.fn();
+    h.machine = { ...HERE, choose };
+    await render(true, undefined, { intro: true });
+    await act(async () => [...host.querySelectorAll("button")].find((button) => button.textContent === "[machine]")?.click());
+    expect(choose).toHaveBeenCalledWith("mini");
+  });
+
+  it("leaves the sentence for the message once it is sent, and out of other surfaces", async () => {
+    h.start.mockReturnValue(new Promise(() => {}));
+    await render(true, undefined, { intro: true });
+    await type("Add a dark theme");
+    await send();
+    expect(host.querySelector("h1")).toBeNull();
+    expect(host.querySelector("[data-sent]")?.textContent).toBe("Add a dark theme");
+    await render(false);
+    memory = createCodeComposerMemory();
+    await render(true);
+    expect(host.querySelector("h1")).toBeNull();
+  });
+});
+
+describe("the model a conversation starts on (MIN-1234)", () => {
+  const glm = { id: "openrouter/z-ai/glm-5", label: "GLM 5", efforts: [], provider: { id: "openrouter", label: "OpenRouter" } };
+
+  it("is the one the CLI's default stands for, sent by its own id", async () => {
+    h.capabilities = { defaultModel: "default", models: [
+      { id: "default", label: "Default (recommended)", resolvedId: "claude-opus-5-5", efforts: ["medium", "high"] },
+      { id: "opus", label: "Opus 5.5", resolvedId: "claude-opus-5-5", efforts: ["medium", "high"] },
+    ] };
+    h.start.mockReturnValue(new Promise(() => {}));
+    await render(true);
+    await type("Add a dark theme");
+    await send();
+    expect(h.start).toHaveBeenCalledWith(expect.objectContaining({ model: "opus", effort: "medium" }));
+  });
+
+  it("is chosen first when the CLI names no default: a message sent on its own waits in the field", async () => {
+    h.capabilities = { defaultModel: null, models: [glm] };
+    await render(true, "Fix the login page", { autoSend: true });
+    await send();
+    expect(h.start).not.toHaveBeenCalled();
+    expect(field().value).toBe("Fix the login page");
+    // The picker asks for it: no warning on top.
+    expect(host.querySelector('[role="alert"]')).toBeNull();
   });
 });

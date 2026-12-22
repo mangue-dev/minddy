@@ -8,6 +8,10 @@ describe("railSectionForPath", () => {
     expect(railSectionForPath("/pull-requests/min-3f2a9c81")).toBe("code-review");
   });
 
+  it("selects Agents on the code agents' page", () => {
+    expect(railSectionForPath("/agents")).toBe("agents");
+  });
+
   it("selects no section on the account pages reached from the rail's foot", () => {
     expect(railSectionForPath("/settings")).toBeNull();
     expect(railSectionForPath("/settings/notifications")).toBeNull();

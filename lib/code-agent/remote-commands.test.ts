@@ -11,7 +11,7 @@ vi.mock("./use-code-desktop", () => ({ rememberCodeCapabilities: () => {} }));
 
 const at = (seq: number) => new Date(Date.UTC(2026, 11, 17, 10, 0, seq)).toISOString();
 const SESSION: CodeSession = {
-  id: "s1", projectId: "p1", issueId: null, pullRequestId: null, pullRequestRef: null, origin: "free", cli: "claude",
+  id: "s1", projectId: "p1", issueId: null, issueRef: null, pullRequestId: null, pullRequestRef: null, pullRequestState: null, origin: "free", cli: "claude",
   cliVersion: null, nativeSessionId: "native-1", deviceId: "device-1", deviceUserId: "owner-1", title: null, branch: null, model: "opus",
   effort: "high", fastMode: false, permissionMode: "default", turnKind: null, status: "idle", heartbeatAt: null, createdAt: at(0), updatedAt: at(0),
   owner: { id: "owner", name: "Camille", avatarSeed: null },

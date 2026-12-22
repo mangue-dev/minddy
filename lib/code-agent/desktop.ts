@@ -23,9 +23,11 @@ export interface CodeCliStatus {
   signedIn: boolean | null;
 }
 
-/** The repository folder linked to a project on this computer: its name only, never its path. */
+/** The repository folder linked to a project on this computer. */
 export interface CodeRepoState {
   folderName: string;
+  /** Where it is; absent from a shell that predates MIN-1234. */
+  path?: string;
 }
 
 /**
@@ -48,7 +50,7 @@ export function parseCodeFolderPath(value: unknown): string | null | undefined {
 }
 
 export type CodeRepoChoice =
-  | { status: "chosen"; folderName: string }
+  | { status: "chosen"; folderName: string; path?: string }
   | { status: "cancelled" }
   /** The folder is not inside a git repository. */
   | { status: "not_git" };
