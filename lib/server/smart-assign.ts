@@ -35,7 +35,11 @@ import { aiInstructionPromptBlock, normalizeAiInstruction, type AiInstructions }
 import { readAiInstructions } from "@/lib/server/ai-instructions";
 
 /**
- * Smart Assign (MIN-31) — guarantees no active issue stays unassigned on
+ * Smart Assign (MIN-31): the part of Smart Fill that picks an assignee. The
+ * name lives on in the code and the stored fields only; people, Numo and the
+ * documentation call it Smart Fill (MIN-1251).
+ *
+ * It guarantees no active issue stays unassigned on
  * projects that opted in. Triggered after an issue is created past triage
  * without an assigned, when an unassigned issue leaves triage, or when someone
  * clears the assignee of an issue past triage (MIN-811).
@@ -393,7 +397,7 @@ async function claimForSmartAssign(
         issue_id: params.issueId,
         actor_id: null,
         // Without this flag the inbox reads a null actor and displays "Someone" —
-        // the timeline already names Smart Assign on the same gesture.
+        // the timeline already names Smart Fill on the same gesture.
         via_smart_assign: true,
       },
     ]);
@@ -606,7 +610,7 @@ export function buildSmartAssignSystemPrompt(
   /** The owner's general instruction (MIN-988), read after the rules. */
   instruction: string | null = null,
 ): string {
-  return `You are Smart Assign, minddy's automatic issue router for the project "${projectName}".
+  return `You are Smart Fill, minddy's automatic issue router for the project "${projectName}".
 A new issue needs an owner. Choose the ONE team member best suited to handle it and call choose_assignee.
 
 Rules:
@@ -871,7 +875,7 @@ export async function runSmartAssignBackfill(
 }
 
 /**
- * One line per person for a backfill (MIN-903): "Smart Assign assigned you 12
+ * One line per person for a backfill (MIN-903): "Smart Fill assigned you 12
  * issues", not twelve lines. A second pass adds to the line the person has
  * not read yet instead of stacking another one.
  */

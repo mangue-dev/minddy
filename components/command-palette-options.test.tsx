@@ -59,13 +59,13 @@ describe("palette field options (MIN-820)", () => {
     expect(options[0].labelNode).toBeUndefined();
   });
 
-  it("gives members their avatar and the clear option the Smart Assign glyph", () => {
+  it("gives members their avatar and the clear option the Smart Fill glyph", () => {
     const member = { user_id: "u1", display_name: "Camille", avatar_seed: "s" } as unknown as Member;
-    const smart = assigneeOptions([member], { label: "Smart Assign", smartAssign: true }, { current: "u1" });
+    const smart = assigneeOptions([member], { label: "Smart Fill", smartAssign: true }, { current: "u1" });
     expect(html(smart[0].icon)).toContain("<svg");
     expect(smart[1].icon).toBeTruthy();
     expect(smart[1].selected).toBe(true);
-    // Without Smart Assign, the clear option shows the dimmed person (MIN-873).
+    // Without Smart Fill, the clear option shows the dimmed person (MIN-873).
     const plain = html(assigneeOptions([member], { label: "Unassigned" })[0].icon);
     expect(plain).toContain("opacity-60");
     expect(plain).not.toBe(html(smart[0].icon));

@@ -61,7 +61,7 @@ describe("pickLeadFromNeighbours", () => {
 });
 
 describe("objectiveLeadEvent", () => {
-  it("is written without an actor and names Smart Assign", () => {
+  it("is written without an actor and names Smart Fill", () => {
     expect(objectiveLeadEvent("objective-1", { leadId: "ana", fromWork: true })).toEqual({
       objective_id: "objective-1",
       actor_id: null,

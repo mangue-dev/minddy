@@ -54,9 +54,14 @@ describe("catalog glossary", () => {
   it.each(LOCALES.filter((locale) => locale !== "en"))("never translates feature names in %s", (locale) => {
     const translated = new Map(entries(catalogs[locale]));
     const offending = entries(catalogs.en)
-      .flatMap(([key, value]) => ["Smart Assign", "Smart Fill"]
-        .filter((name) => value.includes(name) && !translated.get(key)?.includes(name))
-        .map((name) => `${key}: ${name}`));
+      .filter(([key, value]) => value.includes("Smart Fill") && !translated.get(key)?.includes("Smart Fill"))
+      .map(([key]) => key);
+    expect(offending).toEqual([]);
+  });
+
+  it.each(LOCALES)("names automatic assignment as part of Smart Fill in %s", (locale) => {
+    // Smart Assign was a feature of its own until MIN-1251.
+    const offending = entries(catalogs[locale]).filter(([, value]) => /smart[ -]?assign/i.test(value)).map(([key]) => key);
     expect(offending).toEqual([]);
   });
 

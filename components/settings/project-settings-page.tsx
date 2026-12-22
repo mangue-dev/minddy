@@ -24,6 +24,7 @@ import { ProjectRecurrencesSection } from "@/components/settings/project-recurre
 import { SmartAssignSection } from "@/components/settings/smart-assign-section";
 import {
   PROJECT_SETTINGS_DEFAULT_TAB,
+  PROJECT_SETTINGS_TAB_ALIASES,
   canOpenProjectSettingsTab,
   isSettingsTabShown,
   type ProjectSettingsTab,
@@ -32,7 +33,7 @@ import type { SidebarBrowseTarget } from "@/components/secondary-sidebar";
 import { SettingsShell, type SettingsTab } from "@/components/settings-shell";
 import { SettingsPageSkeleton } from "@/components/route-skeletons";
 import { useAssistantContext } from "@/lib/assistant-panel-context";
-import { SMART_ASSIGN_ICON, SMART_FILL_ICON } from "@/components/feature-icons";
+import { SMART_FILL_ICON } from "@/components/feature-icons";
 import { AiInstructionsSection } from "@/components/settings/ai-instructions-section";
 
 export default function ProjectSettingsPage(props: { browse?: SidebarBrowseTarget; projectId?: string } = {}) {
@@ -61,10 +62,10 @@ function ProjectSettingsInner({ browse, projectId }: { browse?: SidebarBrowseTar
     !browse && project ? { projectId: project.id, settings: "project" } : null,
   );
 
-  // Same cache key as the Smart Assign section and the Members tab: the
+  // Same cache key as the assignment card and the Members tab: the
   // list is read here only to know if a tab deserves its badge,
-  // and only when Smart Assign is active — otherwise nothing to report.
-  // Smart Assign is an owner-only tab: nobody else needs the badge.
+  // and only when Smart Fill assigns issues — otherwise nothing to report.
+  // Smart Fill is an owner-only tab: nobody else needs the badge.
   const { members } = useMembersQuery(
     id,
     project?.smart_assign_enabled === true && project.owner_id === user?.id,
@@ -136,19 +137,20 @@ function ProjectSettingsInner({ browse, projectId }: { browse?: SidebarBrowseTar
       ),
     },
     {
-      value: "smart-assign",
-      label: t("smartAssignTab"),
-      icon: SMART_ASSIGN_ICON,
+      value: "smart-fill",
+      label: t("smartFillTab"),
+      icon: SMART_FILL_ICON,
       indicator: smartAssignIncomplete
         ? t("smartAssignIncompleteTab")
         : undefined,
-      content: <SmartAssignSection project={project} isOwner={isOwner} />,
-    },
-    {
-      value: "ai-instructions",
-      label: t("aiInstructionsTab"),
-      icon: SMART_FILL_ICON,
-      content: <AiInstructionsSection project={project} isOwner={isOwner} />,
+      // Two cards, each with its own form and Save: who gets the issues, then
+      // how Smart Fill should work for this team.
+      content: (
+        <>
+          <SmartAssignSection project={project} isOwner={isOwner} />
+          <AiInstructionsSection project={project} isOwner={isOwner} />
+        </>
+      ),
     },
     {
       value: "feedback",
@@ -200,6 +202,7 @@ function ProjectSettingsInner({ browse, projectId }: { browse?: SidebarBrowseTar
         title={t("title")}
         defaultTab={PROJECT_SETTINGS_DEFAULT_TAB}
         tabs={tabs}
+        tabAliases={PROJECT_SETTINGS_TAB_ALIASES}
         filterPlaceholder={(count) => t("filterPlaceholder", { count })}
         // “Hotspot” and “Exit Project” share the General tab
         // and exclude each other: the research must only propose that which is rendered.

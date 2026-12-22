@@ -21,7 +21,7 @@ const RULES = [
 ] as const;
 
 /**
- * Smart Assign: each member has a rule, a new issue arrives unassigned, the
+ * Smart Fill assigning: each member has a rule, a new issue arrives unassigned, the
  * rule it matches lights up and its member takes the issue.
  */
 export function SmartAssignFigure() {

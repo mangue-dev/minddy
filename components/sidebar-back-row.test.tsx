@@ -36,7 +36,7 @@ it("puts the count of the level it returns to on the chevron, not after the labe
 });
 
 it("shows an alert without a count as a bare dot, and nothing when nothing waits", async () => {
-  await render({ count: 0, label: "Smart Assign incomplete", alert: true });
+  await render({ count: 0, label: "Assignment rules are missing", alert: true });
   expect(badge()?.textContent).toBe("");
   await render({ count: 0, label: "" });
   expect(badge()).toBeNull();

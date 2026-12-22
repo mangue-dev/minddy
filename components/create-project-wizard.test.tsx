@@ -175,7 +175,7 @@ describe("issue import", () => {
 
 
 describe("finishing step", () => {
-  it("saves Smart Assign as the only project assignment setting", async () => {
+  it("saves automatic assignment as the only project assignment setting", async () => {
     await mount({ step: "finish" });
     await submit();
     expect(mocks.updateProject).toHaveBeenCalledExactlyOnceWith(draft.id, {
@@ -193,7 +193,7 @@ describe("finishing step", () => {
     });
   });
 
-  it("writes no assignment setting when Smart Assign is off", async () => {
+  it("writes no assignment setting when automatic assignment is off", async () => {
     await mount({ step: "finish", smartAssignEnabled: false });
     await submit();
     expect(mocks.createProject).toHaveBeenCalledOnce();

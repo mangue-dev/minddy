@@ -123,8 +123,8 @@ const dialogButton = (label: string) =>
   [...(dialog()?.querySelectorAll("button") ?? [])].find((button) => button.textContent === label)!;
 
 describe("bulk issue actions", () => {
-  it("names Smart Assign only when it fills every selected ticket (MIN-820)", async () => {
-    // Clearing an assignee makes Smart Assign choose; triage is filled on exit.
+  it("names Smart Fill only when it fills every selected ticket (MIN-820)", async () => {
+    // Clearing an assignee makes Smart Fill choose; triage is filled on exit.
     const issues = [
       { id: "issue-1", project_id: "smart", status: "todo", assignee_id: "user-1" },
       { id: "issue-2", project_id: "smart", status: "triage" },

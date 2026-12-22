@@ -683,7 +683,7 @@ export function CommandPalette({
         });
 
         // — Assigned —
-        // Smart Assign fills an empty assignee here (MIN-811).
+        // Smart Fill fills an empty assignee here (MIN-811).
         const smartAssign = smartAssignFillsEmptyAssignee(
           projects.find((project) => project.id === issue.project_id),
           {

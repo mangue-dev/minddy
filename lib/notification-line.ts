@@ -5,7 +5,7 @@
  *
  * A notification reads in three lines:
  *
- * 1. WHO acted: a person, Numo, Smart Assign, an MCP agent, or the source of
+ * 1. WHO acted: a person, Numo, Smart Fill, an MCP agent, or the source of
  *    an event without a minddy actor (the feedback board, the forge).
  * 2. WHAT happened, as a short sentence whose object is a typed mention of the
  *    target: “Mentioned you in {target}”. The inbox draws the target as a
@@ -45,7 +45,7 @@ export interface NotificationLabels {
 export type NotificationActorKind =
   | "person"
   | "numo"
-  | "smart_assign"
+  | "smart_fill"
   | "automation"
   | "mcp"
   | "feedback"
@@ -64,14 +64,14 @@ const NUMO_TYPES: readonly NotificationType[] = ["agent_question", "agent_failed
 
 /**
  * Who acted, in the terms of the timeline: an MCP action is the agent's, an
- * automatic assignment Smart Assign's, and “Someone” is the last resort.
+ * automatic assignment Smart Fill's, and “Someone” is the last resort.
  */
 export function notificationActor(
   n: MyNotification,
   labels: NotificationLabels,
 ): NotificationActor {
   if (n.from_numo || NUMO_TYPES.includes(n.type)) return { kind: "numo", name: "Numo" };
-  if (n.via_smart_assign) return { kind: "smart_assign", name: "Smart Assign" };
+  if (n.via_smart_assign) return { kind: "smart_fill", name: "Smart Fill" };
   if (n.via_automation) return { kind: "automation", name: labels.automation };
   if (n.via_mcp) {
     return { kind: "mcp", name: mcpActorLabel(n.api_key_agent, n.api_key_name, labels.mcpFallback) };

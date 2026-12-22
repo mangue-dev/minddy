@@ -15,7 +15,7 @@ import { Kbd } from "@/components/ui/kbd";
 import { matchesModShiftCombo } from "@/lib/keyboard/mod-combo";
 import { useModKey } from "@/lib/keyboard/use-mod-shortcut";
 import { captureWritingSpot, restoreWritingSpot, type WritingSpot } from "@/lib/keyboard/writing-spot";
-import { DATE_ICON, SMART_ASSIGN_ICON, SMART_FILL_ICON } from "@/components/feature-icons";
+import { DATE_ICON, SMART_FILL_ICON } from "@/components/feature-icons";
 import type { IssueStatus, IssuePriority, IssueEffort } from "@/lib/issue-constants";
 import {
   StatusIndicator,
@@ -100,8 +100,8 @@ export interface SmartFillManualFields {
   assigneeId?: string | null;
   members?: Member[];
   onAssigneeChange?: (id: string | null) => void;
-  /** The project's Smart Assign fills an empty assignee (MIN-811): the empty
-   *  entry reads "Smart Assign" instead of "Unassigned", as in the row. */
+  /** The project lets Smart Fill pick the assignee (MIN-811): the empty
+   *  entry reads "Smart Fill" instead of "Unassigned", as in the row. */
   smartAssign?: boolean;
   /** Opens the due date picker; runs once the menu has closed, so the
    *  calendar keeps the focus. */
@@ -212,11 +212,11 @@ function useSmartFillManualActions(manual: SmartFillManualFields | undefined): C
   );
   if (onAssigneeChange && manual.members && manual.members.length > 0) {
     // Same faces and empty entry as the row's picker: unlike the properties
-    // Smart Fill infers, an empty assignee is a choice (Smart Assign or nobody).
+    // Smart Fill infers, an empty assignee is a choice (Smart Fill picks one, or nobody).
     const current = manual.members.find((m) => m.user_id === manual.assigneeId) ?? null;
     const emptyIcon = (
       <HugeiconsIcon
-        icon={manual.smartAssign ? SMART_ASSIGN_ICON : UserCircleIcon}
+        icon={manual.smartAssign ? SMART_FILL_ICON : UserCircleIcon}
         strokeWidth={1.75}
         className="size-4 text-muted-foreground"
       />
@@ -395,7 +395,10 @@ export function SmartFillCompact({
           ? value ? hints.on : hints.off
           : value
             ? writesTitle ? t("smartFillOnTitleHint") : t("smartFillOnHint")
-            : t("smartFillOffHint")}
+            // Assignment belongs to the project, not to this button (MIN-1251).
+            : manual?.smartAssign && !manual.assigneeId
+              ? `${t("smartFillOffHint")} ${t("smartFillAssignHint")}`
+              : t("smartFillOffHint")}
       </TooltipContent>
     </Tooltip>
   );

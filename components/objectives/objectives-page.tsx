@@ -45,7 +45,7 @@ import {
 import { EmptyScene } from "@/components/empty-scene";
 import { ObjectiveStatusIndicator } from "@/components/issue-indicators";
 import { NumoIcon } from "@/components/numo-icon";
-import { SMART_ASSIGN_ICON } from "@/components/feature-icons";
+import { SMART_FILL_ICON } from "@/components/feature-icons";
 import { objectiveSmartAssignEligible } from "@/lib/smart-assign-config";
 import { ObjectiveProgressStat } from "@/components/objective-progress";
 import { FilterMenu } from "@/components/filter-menu";
@@ -376,15 +376,15 @@ function ObjectivesInner({ projectId: browseProjectId, browse, board }: {
         // The current lead's face, as in the row; the person icon when none.
         icon: lead
           ? <UserAvatar seed={lead.avatar_seed} title={displayName(lead)} className="size-4" />
-          : <HugeiconsIcon icon={leadSmartAssign ? SMART_ASSIGN_ICON : UserCircleIcon} className="size-4" />,
+          : <HugeiconsIcon icon={leadSmartAssign ? SMART_FILL_ICON : UserCircleIcon} className="size-4" />,
         // Only the owner or a Member can lead (MIN-693).
         children: [
           {
             id: "objective-lead-none",
-            // With Smart Assign on, an empty lead is chosen for you (MIN-919).
+            // Smart Fill picks an empty lead (MIN-919).
             label: leadSmartAssign ? tField("smartAssign") : t("noLead"),
             icon: leadSmartAssign
-              ? <HugeiconsIcon icon={SMART_ASSIGN_ICON} strokeWidth={1.75} className="size-4" />
+              ? <HugeiconsIcon icon={SMART_FILL_ICON} strokeWidth={1.75} className="size-4" />
               : undefined,
             checked: objective.lead_user_id === null,
             onSelect: () => update({ lead_user_id: null }),

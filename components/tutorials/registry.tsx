@@ -3,7 +3,7 @@
 import type { ComponentType } from "react";
 import dynamic from "next/dynamic";
 import type { IconSvgElement } from "@hugeicons/react";
-import { PULL_REQUEST_ICON, SMART_ASSIGN_ICON, SMART_FILL_ICON } from "@/components/feature-icons";
+import { PULL_REQUEST_ICON, SMART_FILL_ICON } from "@/components/feature-icons";
 import { AtIcon, Upload06Icon, TaskDone01Icon } from "@hugeicons/core-free-icons";
 import type { FeatureTutorialId } from "@/lib/feature-tutorials";
 import type { MessageKey } from "@/lib/i18n-keys";
@@ -32,7 +32,7 @@ export const FEATURE_TUTORIALS: Record<FeatureTutorialId, FeatureTutorialEntry> 
     Figure: dynamic(() => import("./figures/smart-fill-figure").then((m) => m.SmartFillFigure), { ssr: false }),
   },
   "smart-assign": {
-    icon: SMART_ASSIGN_ICON,
+    icon: SMART_FILL_ICON,
     title: "smartAssignTitle",
     body: "smartAssignBody",
     Figure: dynamic(() => import("./figures/smart-assign-figure").then((m) => m.SmartAssignFigure), { ssr: false }),

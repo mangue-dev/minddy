@@ -42,11 +42,11 @@ import type { Project } from "@/lib/types";
 const FOLLOW_TEXT = "auto";
 
 const FIELDS = {
-  title: { label: "aiInstructionTitleLabel", example: "aiInstructionTitleExample", automation: "Smart Fill" },
-  properties: { label: "aiInstructionPropertiesLabel", example: "aiInstructionPropertiesExample", automation: "Smart Fill" },
-  objectives: { label: "aiInstructionObjectivesLabel", example: "aiInstructionObjectivesExample", automation: "Smart Fill" },
-  assign: { label: "aiInstructionAssignLabel", example: "aiInstructionAssignExample", automation: "Smart Assign" },
-} as const satisfies Record<AiInstructionUseCase, { label: string; example: string; automation: string }>;
+  title: { label: "aiInstructionTitleLabel", example: "aiInstructionTitleExample" },
+  properties: { label: "aiInstructionPropertiesLabel", example: "aiInstructionPropertiesExample" },
+  objectives: { label: "aiInstructionObjectivesLabel", example: "aiInstructionObjectivesExample" },
+  assign: { label: "aiInstructionAssignLabel", example: "aiInstructionAssignExample" },
+} as const satisfies Record<AiInstructionUseCase, { label: string; example: string }>;
 
 const trimmed = (draft: AiInstructions): AiInstructions =>
   Object.fromEntries(AI_INSTRUCTION_USE_CASES.flatMap((useCase) => {
@@ -56,12 +56,12 @@ const trimmed = (draft: AiInstructions): AiInstructions =>
 
 /**
  * Project-level AI instructions (MIN-988): the working language Smart Fill
- * writes in, and optional instructions that adapt Smart Fill and Smart
- * Assign to the way one team works. Owner-only; members read them, since
- * they explain what the automations do with their issues.
+ * writes in, and optional instructions that adapt Smart Fill to the way one
+ * team works. Owner-only; members read them, since they explain what Smart
+ * Fill does with their issues.
  *
- * Nothing here is required: both automations work without any instruction,
- * so the tab opens on the language and a "New instruction" menu, not on four
+ * Nothing here is required: Smart Fill works without any instruction, so the
+ * card opens on the language and a "New instruction" menu, not on four
  * empty fields that would read as a setup to complete. An instruction shows
  * only once it exists or was just added, and each can be removed.
  *
@@ -298,7 +298,7 @@ export function AiInstructionsSection({ project, isOwner }: { project: Project; 
                     id={id}
                     value={value}
                     onChange={(e) => setDraft((current) => ({ ...current, [useCase]: e.target.value }))}
-                    placeholder={t("aiInstructionPlaceholder", { automation: FIELDS[useCase].automation })}
+                    placeholder={t("aiInstructionPlaceholder")}
                     maxLength={AI_INSTRUCTION_MAX_LENGTH}
                     disabled={!isOwner}
                     className="min-h-9 w-full rounded-lg bg-control px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:bg-control-hover disabled:opacity-60"

@@ -32,7 +32,7 @@ export const CATEGORIES = [
  * They were posed by a Postgres trigger; since migration
  * `20260904090000`, it is `POST /api/projects` which sows, in the language of
  * the caller. But the seeds write to the base directly — deliberately, to
- * do not trigger Smart Assign, notifications, or billing — so
+ * do not trigger automatic assignment, notifications, or billing — so
  * no one would sow for them. Hence this function, called by the scripts
  * who create a project.
  *

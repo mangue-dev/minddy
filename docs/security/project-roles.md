@@ -53,7 +53,7 @@ same tools. A member could leave the project. A member could read routines
 and their outcomes, integration summaries (including webhook URLs), share
 tokens and the feedback board token.
 
-Owner-only before MIN-693: project settings (name, key, color, Smart Assign),
+Owner-only before MIN-693: project settings (name, key, color, automatic assignment),
 icon and orb, deletion/restore/purge of the project, invitations and member
 removal, integrations and their webhooks, Git link, project import and brief
 apply, feedback board settings, routines (create, edit, enable, run, delete),
@@ -86,7 +86,7 @@ the feedback SSO secret.
   (comment author, page editor, issue creator).
 - `actor_kind` comes from `withEventActor`, whose innermost scope wins:
   `numo` for a Numo turn (and any comment stored with `via_assistant`),
-  `system` for automated news such as Smart Assign or forge sync (service
+  `system` for automated news such as Smart Fill or forge sync (service
   role only; it drops the row's author), `maintenance` for re-sealing,
   rollovers and recurrence, `user` for a known person. `numo` and
   `maintenance` are accepted from any caller: forging either only hides the
@@ -135,7 +135,7 @@ the feedback SSO secret.
   lock), storage (through `project_storage_owners`). Project count uses the
   creator's plan and counts owned plus member projects.
 - AI is paid by its actor (Numo, comment mentions, dictation, imports), by the
-  routine owner (routines), or by the project owner (Smart Assign, feedback
+  routine owner (routines), or by the project owner (automatic assignment, feedback
   analysis, embeddings, unattributed Smart Fill). BYOK keys are the payer's.
 - There is no per-seat billing.
 
@@ -163,7 +163,7 @@ the feedback SSO secret.
 | Numo for readers | A reader's Numo turns (chat or `@Numo` in a comment they are allowed to post) use read-only tools only, billed to the reader. The reply comment is written as the reader's comment. |
 | Routines and reader comments | A comment whose author is a reader does not arm `issue.comment_added` routines, so a reader cannot start owner-authority, owner-billed work. A comment mirrored from the forge does not arm them either: it is stored under the account that linked the repository, but anyone who can comment on the forge wrote it. |
 | Forge `@numo` | Only owners and Members (not readers) of the project the review runs in can trigger a PR mention, matched by forge account id. The review is read-only and limited to that project. |
-| Assignment | Readers are not assignable, not objective leads, not Smart Assign candidates, and not routine trigger people. Demotion to Reader unassigns their open issues and clears their objective leads in the same transaction, which also removes those issues from their cycle. Removal and leaving run the same cleanup (`remove_project_member_guarded`), and the cycle overview only lists issues of projects the person can still open. |
+| Assignment | Readers are not assignable, not objective leads, not candidates for automatic assignment, and not routine trigger people. Demotion to Reader unassigns their open issues and clears their objective leads in the same transaction, which also removes those issues from their cycle. Removal and leaving run the same cleanup (`remove_project_member_guarded`), and the cycle overview only lists issues of projects the person can still open. |
 | Mentions | Readers stay mentionable (they can read). |
 | Plan slots | Readers count against guests-per-project like members, and so do pending reader invitations. No seat billing. |
 | Invitations | The owner chooses the role and comment option when inviting and can change them while the invitation is pending. Acceptance applies the invitation's stored role, never a client value, and never overwrites an existing membership. Members invite too and manage the invitations they sent. Leaving, removal and demotion to Reader cancel that person's pending invitations; a resend never revives an expired invitation; an account sends or resends at most 50 invitations a day; invitations to a project in the trash are hidden from the invitee. |

@@ -197,7 +197,7 @@ export async function buildExecutionInput(input: {
       turnPrompt += `\n## Access
 - The user is a Reader in this project: it is read-only for them${access.canComment ? ", except for comments" : ""}. Do not offer changes to it; tools that would change it are refused.`;
     }
-    // What guides Smart Fill and Smart Assign is the project's (MIN-988):
+    // What guides Smart Fill is the project's (MIN-988):
     // Numo reads it here so a stated preference lands there, not in memory.
     if (access.role !== "reader") {
       turnPrompt += await loadProjectAiInstructionsPrompt({

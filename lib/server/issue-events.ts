@@ -36,7 +36,7 @@ export interface EventRow {
       timeline then shows the integration's name as the actor. */
   integration_id?: string | null;
   /** True when the assignment was made by Smart Assign (actor_id null); the
-      timeline then shows "Smart Assign" as the actor. */
+      timeline then shows "Smart Fill" as the actor. */
   via_smart_assign?: boolean;
   /** Paired with the flag above: the MODEL picked this assignee, from the
       per-member rules. False on the deterministic paths (solo project, no rule

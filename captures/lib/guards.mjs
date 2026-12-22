@@ -22,7 +22,7 @@
  *   6. Rien ne part sans confirmation explicite.
  *
  * We NEVER call the app's HTTP API to create data. To write
- * in base directly short-circuits the routes, and therefore the Smart Assign,
+ * in base directly short-circuits the routes, and therefore automatic assignment,
  * notifications, PostHog events, Resend emails and billing.
  */
 import { createClient } from "@supabase/supabase-js";

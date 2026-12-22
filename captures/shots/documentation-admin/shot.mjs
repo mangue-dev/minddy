@@ -58,9 +58,19 @@ for (const locale of locales) {
   });
   page.setDefaultTimeout(20_000);
   const blockedWrites = [];
+  let currentPath = "";
   await context.route("**/api/**", (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
+    // The capture admin's tab strip grows with every session: the figure shows
+    // the captured page's own tab only. No tab is closed.
+    if (request.method() === "GET" && path === "/api/me/app-tabs") {
+      return route.fetch().then(async (response) => {
+        const tabs = await response.json();
+        const own = Array.isArray(tabs) ? tabs.filter((tab) => tab.href === currentPath).slice(0, 1) : tabs;
+        return route.fulfill({ response, json: own });
+      });
+    }
     if (request.method() === "GET") return route.fallback();
     // The capture admin's own open tabs and local snapshot: blocking them
     // paints the tab strip's save error into the image. No instance setting.
@@ -70,6 +80,7 @@ for (const locale of locales) {
   });
   try {
     for (const screen of screens) {
+      currentPath = screen.path;
       const loaded = page.waitForResponse((response) =>
         new URL(response.url()).pathname === screen.api && response.ok());
       await page.goto(CAPTURE.baseUrl + screen.path, { waitUntil: "load" });

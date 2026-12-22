@@ -294,7 +294,7 @@ Use a private browser profile containing no existing cookies.
    and complete the MFA challenge.
 4. Create project `Clean Room` with key `ROOM`. Choose a new project, keep a
    default appearance, skip repository connections and AI description, and turn
-   off Smart Assign when no AI provider is configured.
+   off automatic assignment when no AI provider is configured.
 5. Create ticket `Survives update and restore`, set it to `In progress`, priority
    `Urgent`, effort `M`, and add the description `MIN-383 acceptance marker`.
    Turn off Smart-fill to enter these fields manually without an AI provider.

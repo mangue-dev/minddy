@@ -31,7 +31,7 @@ export const PAGES_READ_NUMO_TOOLS = [
             query: {
               type: "string",
               description:
-                'The words to look for, as typed in a search box. Quotes force a phrase ("smart assign"), a leading - excludes a word. Prefer the distinctive nouns of the subject over a whole question: every word must appear in the page for it to match.',
+                'The words to look for, as typed in a search box. Quotes force a phrase ("smart fill"), a leading - excludes a word. Prefer the distinctive nouns of the subject over a whole question: every word must appear in the page for it to match.',
             },
             limit: {
               type: "number",

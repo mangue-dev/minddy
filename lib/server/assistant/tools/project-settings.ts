@@ -20,7 +20,7 @@ export const PROJECT_SETTINGS_NUMO_TOOLS = [
       function: {
         name: "update_project",
         description:
-          "Update the project's own settings: identity (name, key, accent color — the icon itself is set from the project's Settings → General page, you have no tool for it), Smart Assign and its per-member rules, the working language and the instructions Smart Fill and Smart Assign follow (ai_language, ai_instructions), Smart Triage's mode ('rules' only — the deterministic board sort; the AI scoring pass was retired), AI review of incoming feedback, and feedback translation (enabled, team language, languages to skip). OWNER ONLY — fails for a non-owner. Changing the key rewrites how every issue is referenced (MIND-42 → NEW-42): confirm with the user before doing it. Only pass the fields to change. Smart Assign is plan- or budget-gated: turning one ON can be refused for the owner's plan or usage budget — relay that refusal, don't retry.",
+          "Update the project's own settings: identity (name, key, accent color — the icon itself is set from the project's Settings → General page, you have no tool for it), whether Smart Fill assigns issues and the per-member rules it follows (the smart_assign_* fields: automatic assignment is part of Smart Fill; its former name, Smart Assign, is no longer used in the app), the working language and the instructions Smart Fill follows (ai_language, ai_instructions), Smart Triage's mode ('rules' only — the deterministic board sort; the AI scoring pass was retired), AI review of incoming feedback, and feedback translation (enabled, team language, languages to skip). OWNER ONLY — fails for a non-owner. Changing the key rewrites how every issue is referenced (MIND-42 → NEW-42): confirm with the user before doing it. Only pass the fields to change. Automatic assignment is plan- or budget-gated: turning it ON can be refused for the owner's plan or usage budget — relay that refusal, don't retry.",
         parameters: {
           type: "object",
           properties: {
@@ -38,18 +38,18 @@ export const PROJECT_SETTINGS_NUMO_TOOLS = [
             smart_assign_enabled: {
               type: "boolean",
               description:
-                "Smart Assign: let the AI propose an assignee for a new issue from the per-member rules below. Plan-gated on activation.",
+                "Automatic assignment: let Smart Fill pick the assignee of a new issue from the per-member rules below. Plan-gated on activation.",
             },
             smart_assign_from_status: {
               type: "string",
               enum: [...SMART_ASSIGN_FROM_STATUSES],
               description:
-                "Smart Assign \"Assign from\": the status from which an issue may be assigned. 'backlog' (default) assigns every issue past triage; 'todo' leaves backlog issues unassigned until they move to todo.",
+                "Automatic assignment, \"Assign from\": the status from which an issue may be assigned. 'backlog' (default) assigns every issue past triage; 'todo' leaves backlog issues unassigned until they move to todo.",
             },
             smart_assign_rules: {
               type: "object",
               description:
-                "Smart Assign rules, as a map user_id → one sentence describing what that person takes on (from list_members). REPLACES the whole map: resend the members you want to keep. An empty text drops a member's rule.",
+                "Assignment rules, as a map user_id → one sentence describing what that person takes on (from list_members). REPLACES the whole map: resend the members you want to keep. An empty text drops a member's rule.",
             },
             smart_triage_mode: {
               type: "string",
@@ -91,7 +91,7 @@ export const PROJECT_SETTINGS_NUMO_TOOLS = [
             ai_instructions: {
               type: "object",
               description:
-                `The owner's instructions to Smart Fill and Smart Assign, one short free text per use case, ${AI_INSTRUCTION_MAX_LENGTH} characters at most each. They apply to the whole project, for every member and every way an issue is created. PARTIAL: a use case you pass replaces that instruction (resend its current text with your addition to extend it), an empty string removes it, a use case you leave out is kept. An instruction steers a choice among the real values; it cannot add a category, an objective or a member.`,
+                `The owner's instructions to Smart Fill, one short free text per use case, ${AI_INSTRUCTION_MAX_LENGTH} characters at most each. They apply to the whole project, for every member and every way an issue is created. PARTIAL: a use case you pass replaces that instruction (resend its current text with your addition to extend it), an empty string removes it, a use case you leave out is kept. An instruction steers a choice among the real values; it cannot add a category, an objective or a member.`,
               properties: {
                 title: { type: "string", description: "How Smart Fill titles issues." },
                 properties: {
@@ -104,7 +104,7 @@ export const PROJECT_SETTINGS_NUMO_TOOLS = [
                 },
                 assign: {
                   type: "string",
-                  description: "How Smart Assign chooses in general, next to the per-member rules, which stay as they are.",
+                  description: "How Smart Fill chooses the assignee in general, next to the per-member rules, which stay as they are.",
                 },
               },
               additionalProperties: false,
