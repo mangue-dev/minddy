@@ -43,7 +43,9 @@ describe("documentation sharing images", () => {
         images: [{ url: image, width: 1200, height: 630, alt: article.title }] });
       expect(metadata.twitter).toMatchObject({ card: "summary_large_image", images: [image] });
     }
-  });
+    // Reads the whole manual: 1 to 3 seconds in CI, and over the default 5 on a
+    // slow runner.
+  }, 20_000);
 
   it("renders the corpus title in each supported language without accepting title overrides", async () => {
     for (const locale of locales) {
