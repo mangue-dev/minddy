@@ -55,6 +55,9 @@ yarn-error.log*
 /content/documentation/reviews/
 /scripts/performance/
 
+# Local deepsec workspace: its scan reports never enter the tree.
+/.deepsec/
+
 # env files
 .env*
 !.env.example

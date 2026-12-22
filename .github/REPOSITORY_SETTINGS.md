@@ -139,7 +139,9 @@ workflow tokens, external-contributor approval, CodeQL enforcement, the two bran
 rulesets without exclusions, the sole verified writable production deploy key,
 the solo-compatible release approval, release ref restrictions, bounded
 artifact retention, and the absence of open secret or high/critical dependency
-and code-scanning alerts. It prints no secret values.
+and code-scanning alerts. A dependency advisory listed in `AUDIT_EXCEPTIONS`
+(`scripts/audit.mjs`) is accepted until its expiry date. It prints no secret
+values.
 
 ## Verification
 

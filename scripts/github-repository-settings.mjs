@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { execFileSync } from "node:child_process";
+import { activeException } from "./audit.mjs";
 
 const DEFAULT_REPOSITORY = "mangue-dev/minddy";
 const DEFAULT_REVIEWER = "mangue-dev";
@@ -237,7 +238,11 @@ function verify(repository, reviewer) {
   assert(secretAlerts.length === 0, `${secretAlerts.length} secret-scanning alert(s) remain open`);
   const dependabotAlerts = api(repository, "repos/{repository}/dependabot/alerts?state=open&per_page=100", {
     paginate: true,
-  }).filter((alert) => ["high", "critical"].includes(alert.security_advisory?.severity));
+  })
+    .filter((alert) => ["high", "critical"].includes(alert.security_advisory?.severity))
+    // GitHub reads version numbers and cannot see a fix backported in patches/.
+    // The dated exceptions of the dependency audit apply here too.
+    .filter((alert) => !activeException(alert.security_advisory.ghsa_id));
   assert(dependabotAlerts.length === 0, `${dependabotAlerts.length} high/critical Dependabot alert(s) remain open`);
   const codeScanningAlerts = api(repository, "repos/{repository}/code-scanning/alerts?state=open&per_page=100", {
     paginate: true,
