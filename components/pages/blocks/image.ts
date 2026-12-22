@@ -1,4 +1,5 @@
 import { Node } from "@tiptap/core";
+import type { Node as PMNode } from "@tiptap/pm/model";
 import { ImageIcon } from "@hugeicons/core-free-icons";
 import { normalizePageFileSrc } from "@/lib/page-files";
 import { markdownLinkDestination } from "@/components/pages/blocks/escape";
@@ -98,6 +99,37 @@ export function imageWidthTitle(width: unknown): string | null {
 export function widthFromImageTitle(title: string | null): number | null {
   const match = title ? WIDTH_TITLE.exec(title.trim()) : null;
   return match ? clampImageWidth(match[1]) : null;
+}
+
+/** One image of a text, and where its block sits in the document. */
+export interface DocumentImage {
+  pos: number;
+  src: string;
+  alt: string;
+}
+
+/**
+ * The images of a text in reading order, for the reader's Previous and Next
+ * (MIN-1245). A block without an address is still uploading, or never did:
+ * there is nothing to show at full size.
+ */
+export function documentImages(doc: PMNode): DocumentImage[] {
+  const images: DocumentImage[] = [];
+  doc.descendants((node, pos) => {
+    if (node.type.name !== "image" || !node.attrs.src) return;
+    images.push({ pos, src: node.attrs.src, alt: node.attrs.alt ?? "" });
+  });
+  return images;
+}
+
+/**
+ * Where an image read earlier sits now. The document may have changed while
+ * the reader was open (another member, an agent), so a position alone could
+ * name another block.
+ */
+export function findDocumentImage(doc: PMNode, image: DocumentImage): DocumentImage | undefined {
+  const same = documentImages(doc).filter((candidate) => candidate.src === image.src);
+  return same.find((candidate) => candidate.pos === image.pos) ?? same[0];
 }
 
 export const PageImage = Node.create({

@@ -28,7 +28,7 @@ let container: HTMLDivElement;
 const src = "/api/projects/07b14964-0def-4941-8ddf-686572d6345d/pages/files/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const deleteNode = vi.fn();
 function props(attrs: Record<string, unknown>, editable = true) {
-  return { node: { attrs }, editor: { isEditable: editable }, deleteNode, updateAttributes: vi.fn(), getPos: () => 0 } as unknown as NodeViewProps;
+  return { node: { attrs }, editor: { isEditable: editable, state: { doc: { descendants() {} } } }, deleteNode, updateAttributes: vi.fn(), getPos: () => 0 } as unknown as NodeViewProps;
 }
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true); deleteNode.mockClear(); viewer.props = null;

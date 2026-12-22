@@ -20,11 +20,15 @@ import {
   IMAGE_MAX_WIDTH,
   IMAGE_MIN_WIDTH,
   clampImageWidth,
+  documentImages,
+  findDocumentImage,
+  type DocumentImage,
 } from "@/components/pages/blocks/image";
 import { FileViewer } from "@/components/file-viewer";
 import { heroThumbnailMotion } from "@/components/image-viewer";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { fileDownloadHref } from "@/lib/page-files";
+import { previewNavigation } from "@/lib/preview-collection";
 import { usePageUploadsContext } from "@/components/pages/page-uploads";
 
 /**
@@ -115,10 +119,39 @@ export function ImageView({ node, editor, updateAttributes, getPos, deleteNode }
   /* ── Preview on click ───────────────────────── ────────────────────────── */
 
   const [zoomed, setZoomed] = useState(false);
+  // The images of the text as they were when the reader opened, and the one it
+  // opened on: Previous and Next move through them in this block's own reader
+  // (MIN-1245).
+  const [gallery, setGallery] = useState<{ images: DocumentImage[]; opened?: DocumentImage }>({ images: [] });
+  // The image the reader moved to; `null` while it shows this block. It
+  // outlives the reader, for the exit animation and the removal dialog.
+  const [reached, setReached] = useState<DocumentImage | null>(null);
+  const openReader = () => {
+    const images = documentImages(editor.state.doc);
+    const pos = getPos();
+    setGallery({ images, opened: images.find((image) => image.pos === pos) });
+    setReached(null);
+    setZoomed(true);
+  };
+  const shown = reached ?? gallery.opened;
+  const navigation = previewNavigation(gallery.images, (image) => image === shown, setReached);
+  const shownSrc = reached?.src ?? src;
+  const shownName = (reached ? reached.alt : alt || upload?.file.name) || t("blockImage");
+  const removeShown = () => {
+    if (!reached) {
+      deleteNode();
+      return;
+    }
+    const target = findDocumentImage(editor.state.doc, reached);
+    if (target) editor.commands.deleteRange({ from: target.pos, to: target.pos + 1 });
+  };
   // The opened image flies from the block and back, as in the documentation.
   const heroId = useId();
   const reducedMotion = useReducedMotion();
   const layoutId = src && !reducedMotion ? `editor-image-${heroId}` : undefined;
+  // Once the reader has moved on, this block is no longer its thumbnail: it
+  // shows again in the text, and the reader closes with a fade.
+  const flying = zoomed && !reached;
   const displayed = src ?? upload?.previewUrl ?? null;
   const failed = upload?.status === "failed";
   // Neither address nor sending: the block survived a tab closed in the middle of sending.
@@ -149,12 +182,12 @@ export function ImageView({ node, editor, updateAttributes, getPos, deleteNode }
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <button type="button" data-image-open disabled={!src} aria-label={t("imageOpen")} aria-haspopup="dialog"
             className="block w-full text-left disabled:cursor-default"
-            onClick={() => { if (src) setZoomed(true); }}>
+            onClick={() => { if (src) openReader(); }}>
           {/* `layoutDependency`: the hero flight runs when the preview opens or
               closes, never when the width changes — a resize animated every
               step, so the image trailed behind the handle. */}
           <motion.span layoutId={layoutId} layoutDependency={zoomed} className="block"
-            {...heroThumbnailMotion(zoomed, reducedMotion, layoutId)}>
+            {...heroThumbnailMotion(flying, reducedMotion, layoutId)}>
           <img
             src={displayed}
             alt={alt}
@@ -278,14 +311,15 @@ export function ImageView({ node, editor, updateAttributes, getPos, deleteNode }
         />
       )}
 
-      {src && <FileViewer
-        src={src}
-        downloadHref={fileDownloadHref(src) ?? src}
-        fileName={alt || upload?.file.name || t("blockImage")}
+      {shownSrc && <FileViewer
+        src={shownSrc}
+        downloadHref={fileDownloadHref(shownSrc) ?? shownSrc}
+        fileName={shownName}
         mimeType="image/png"
         open={zoomed}
         onOpenChange={setZoomed}
-        layoutId={layoutId}
+        layoutId={reached ? undefined : layoutId}
+        navigation={navigation}
         onRemove={editable ? () => setConfirmRemove(true) : undefined}
       />}
       {/* Removing from the viewer asks first (MIN-742). */}
@@ -293,11 +327,11 @@ export function ImageView({ node, editor, updateAttributes, getPos, deleteNode }
       {removeMounted && <ConfirmDeleteDialog
         open={confirmRemove}
         onOpenChange={setConfirmRemove}
-        title={tResources("removeConfirmTitle", { name: alt || upload?.file.name || t("blockImage") })}
+        title={tResources("removeConfirmTitle", { name: shownName })}
         description={tResources("removeBlockConfirmDescription")}
         confirmLabel={tCommon("remove")}
         cancelLabel={tCommon("cancel")}
-        onConfirm={() => deleteNode()}
+        onConfirm={removeShown}
       />}
 
     </NodeViewWrapper>
