@@ -31,8 +31,6 @@ const CLEANUP_EVERY_MS = 6 * 60 * 60_000;
 const CAPABILITIES_EVERY_MS = 30 * 60_000;
 /** The commands are claimed on each broadcast, and this often in case one was missed. */
 const COMMANDS_POLL_MS = 30_000;
-/** How much of each CLI's plan is used is read again this often, and sent with the heartbeat. */
-const USAGE_EVERY_MS = 10 * 60_000;
 
 /** What the shell says about itself: its platform and version, for the account's list of machines. */
 function shellIdentity(): Pick<CodeHeartbeat, "platform" | "version"> {
@@ -51,8 +49,8 @@ function shellIdentity(): Pick<CodeHeartbeat, "platform" | "version"> {
  * Says that this computer is online while the app is open (MIN-1200): its
  * ready CLIs, and what they declare when that changed, so the account's other
  * devices can drive its conversations and show their model picker; its
- * platform, version, plan usage and the projects whose folder is linked
- * (MIN-1212). Says it left when the page goes away: it stays listed, offline.
+ * platform, version and the projects whose folder is linked (MIN-1212). Says
+ * it left when the page goes away: it stays listed, offline.
  */
 function useCodeDevicePresence(bridge: DesktopCodeBridge, deviceId: string | null) {
   useEffect(() => {
@@ -61,7 +59,6 @@ function useCodeDevicePresence(bridge: DesktopCodeBridge, deviceId: string | nul
     let sentCapabilities: string | null = null;
     let readAt = 0;
     let readClis = "";
-    let usageAt = 0;
     const beat = async () => {
       try {
         const statuses = await bridge.clis();
@@ -71,15 +68,6 @@ function useCodeDevicePresence(bridge: DesktopCodeBridge, deviceId: string | nul
         if (repoProjects) {
           heartbeat.repoProjects = repoProjects;
           Object.assign(heartbeat, await readCodeRepoFolders((projectId) => bridge.repo(projectId), repoProjects));
-        }
-        if (bridge.usage && Date.now() - usageAt >= USAGE_EVERY_MS) {
-          usageAt = Date.now();
-          const usage: NonNullable<CodeHeartbeat["usage"]> = {};
-          for (const cli of clis) {
-            const read = await bridge.usage(cli).catch(() => null);
-            if (read) usage[cli] = read;
-          }
-          heartbeat.usage = usage;
         }
         if (Date.now() - readAt >= CAPABILITIES_EVERY_MS || clis.join(",") !== readClis) {
           readAt = Date.now();

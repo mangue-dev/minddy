@@ -6,6 +6,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { GROUP_SURFACE } from "@/components/ui/card";
 import type { StatsHeatmap } from "@/lib/types";
 import { ActivityHeatmap } from "./activity-heatmap";
 
@@ -51,7 +52,7 @@ export function StatsHero({
         </p>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card p-3.5 sm:p-4">
+      <div {...GROUP_SURFACE} className="rounded-xl bg-control p-3.5 sm:p-4">
         <ActivityHeatmap heatmap={heatmap} joinedDate={joinedDate} />
       </div>
     </section>

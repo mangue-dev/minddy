@@ -28,9 +28,15 @@ import { cn } from "@/lib/utils";
 export const CODE_COMPOSER_PILL_CLASS =
   "h-8 max-w-full shrink gap-1.5 rounded-full border border-transparent bg-transparent px-2 text-xs font-medium text-foreground/80 hover:bg-muted/50";
 
-/** A picker written into a sentence of the start screen: a filled pill at the text's own size. */
+/**
+ * A picker written into a sentence of the start screen: a filled pill at the
+ * text's own size. Its label (`CODE_INLINE_PICKER_LABEL_CLASS`) sets the
+ * pill's baseline, so its words sit on the sentence's line.
+ */
 export const CODE_INLINE_PICKER_CLASS =
-  "inline-flex h-auto max-w-full gap-1.5 rounded-full border-0 bg-control align-middle text-foreground hover:bg-control-hover aria-expanded:bg-control-hover";
+  "inline-flex h-auto max-w-full gap-1.5 rounded-full border-0 bg-control align-baseline text-foreground hover:bg-control-hover aria-expanded:bg-control-hover";
+
+export const CODE_INLINE_PICKER_LABEL_CLASS = "self-baseline";
 
 /** The popover's selects: pills, like the composer's. */
 export const PICKER_SELECT_CLASS = "max-w-48 rounded-full px-3 data-[size=sm]:rounded-full";
@@ -137,7 +143,7 @@ export function CodeModelPicker({
           className={inline ? cn(CODE_INLINE_PICKER_CLASS, "gap-2 px-3 py-1 text-[length:inherit] leading-snug font-semibold") : CODE_COMPOSER_PILL_CLASS}
         >
           <McpAgentLogo agent={cli} size={14} className={inline ? "size-[1em]" : undefined} />
-          <span className="min-w-0 truncate">{modelText}</span>
+          <span className={cn("min-w-0 truncate", inline && CODE_INLINE_PICKER_LABEL_CLASS)}>{modelText}</span>
           {inline ? null : fastOn ? <HugeiconsIcon icon={FlashIcon} aria-hidden className="size-3.5 shrink-0 text-muted-foreground" /> : null}
           {reasoning && !inline ? <span className="shrink-0 text-muted-foreground">{reasoning}</span> : null}
           <HugeiconsIcon icon={ArrowDown01Icon} className="size-3.5 shrink-0 text-muted-foreground" />

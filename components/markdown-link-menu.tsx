@@ -5,6 +5,7 @@ import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Copy01Icon, Edit04Icon, LinkSquare01Icon, Mail01Icon, Unlink04Icon, Link04Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useId, useState } from "react";
+import { useRouter } from "next/navigation";
 import { getMarkRange, type Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
@@ -18,9 +19,12 @@ import { MENU_ROW_CLASS, MENU_SURFACE_CLASS } from "@/components/ui/menu-surface
 import { emailLinkAddress } from "@/lib/markdown-link";
 import { pageLinkTarget } from "@/lib/page-link";
 import { useOptionalPagePanelActions } from "@/lib/page-panel-context";
+import { pullRequestLinkRef } from "@/lib/pull-request-link";
+import { usePullRequestLink } from "@/lib/use-pull-request-link";
 import { haptic } from "@/lib/mobile/haptics";
 
-function shouldShowLinkMenu({ editor }: { editor: Editor }): boolean {
+/** Whether the caret stands in a link of the focused editor, which opens its menu. */
+export function shouldShowLinkMenu({ editor }: { editor: Editor }): boolean {
   // A delayed menu update can run while the view is not mounted (an editor
   // built during render, a hidden retained tab): reading it would throw.
   if (!editor.isInitialized || editor.isDestroyed) return false;
@@ -63,6 +67,21 @@ function MenuItem({
       {children}
     </button>
   );
+}
+
+/** Opens the link, in the app when it is a pull request minddy holds. */
+function OpenLinkItem({
+  href,
+  onOpen,
+  children,
+}: {
+  href: string;
+  onOpen: () => void;
+  children: React.ReactNode;
+}) {
+  const router = useRouter();
+  const pullRequest = usePullRequestLink(href);
+  return <MenuItem onClick={() => pullRequest ? router.push(pullRequest) : onOpen()}>{children}</MenuItem>;
 }
 
 /** App-native dialog for changing or removing the selected TipTap link. */
@@ -178,15 +197,16 @@ export function MarkdownLinkMenu({ editor }: { editor: Editor | null }) {
   const tResources = useTranslations("Resources");
   const [editOpen, setEditOpen] = useState(false);
   const pagePanel = useOptionalPagePanelActions();
-  // The address of an email link: its menu writes to it or copies it, where
-  // a site's opens or copies the link.
-  const emailAddress = useEditorState({
+  const linkHref = useEditorState({
     editor,
     selector: ({ editor: current }) => {
       const href = current?.getAttributes("link").href;
-      return emailLinkAddress(typeof href === "string" ? href : undefined);
+      return typeof href === "string" ? href : "";
     },
-  });
+  }) ?? "";
+  // The address of an email link: its menu writes to it or copies it, where
+  // a site's opens or copies the link.
+  const emailAddress = emailLinkAddress(linkHref);
 
   // A click on a link puts the caret at its END, where the menu then opens,
   // instead of wherever the pointer landed inside the word.
@@ -237,6 +257,13 @@ export function MarkdownLinkMenu({ editor }: { editor: Editor | null }) {
     else window.open(href, "_blank", "noopener,noreferrer");
   };
 
+  const openLabel = (
+    <>
+      <HugeiconsIcon icon={emailAddress ? Mail01Icon : LinkSquare01Icon} className="size-4 text-muted-foreground" aria-hidden />
+      {emailAddress ? t("selectionSendEmail") : tResources("openLink")}
+    </>
+  );
+
   const copyLink = () => {
     const href = currentHref();
     if (!href) return;
@@ -276,10 +303,9 @@ export function MarkdownLinkMenu({ editor }: { editor: Editor | null }) {
             <HugeiconsIcon icon={Edit04Icon} className="size-4 text-muted-foreground" aria-hidden />
             {t("selectionEditLink")}
           </MenuItem>
-          <MenuItem onClick={openLink}>
-            <HugeiconsIcon icon={emailAddress ? Mail01Icon : LinkSquare01Icon} className="size-4 text-muted-foreground" aria-hidden />
-            {emailAddress ? t("selectionSendEmail") : tResources("openLink")}
-          </MenuItem>
+          {pagePanel && pullRequestLinkRef(linkHref)
+            ? <OpenLinkItem href={linkHref} onOpen={openLink}>{openLabel}</OpenLinkItem>
+            : <MenuItem onClick={openLink}>{openLabel}</MenuItem>}
           <MenuItem onClick={copyLink}>
             <HugeiconsIcon icon={Copy01Icon} className="size-4 text-muted-foreground" aria-hidden />
             {emailAddress ? t("selectionCopyEmail") : t("selectionCopyLink")}

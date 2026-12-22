@@ -112,6 +112,7 @@ export function SettingsGroup({
         // (app/globals.css), so they stay visible on the gray, and gives the
         // group an edge again under a high-contrast palette.
         data-slot="settings-group"
+        data-group-surface=""
         className={cn(
           "rounded-xl text-card-foreground",
           /* `scroll-mt`: the shell unrolls the card CENTERING it, but a card

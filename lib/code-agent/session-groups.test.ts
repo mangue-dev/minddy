@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CODE_AGENT_FRESH_MS } from "./running-agents";
 import {
   cappedCodeSessions, CODE_SESSION_GROUP_LIMIT, groupCodeSessions, groupCodeSessionsByDate, groupCodeSessionsByProject, resolveCodeSessionArrangement,
+  splitPinnedCodeSessions,
 } from "./session-groups";
 import type { CodeSession, CodeSessionStatus } from "./sessions";
 
@@ -31,6 +32,13 @@ describe("groupCodeSessions", () => {
       session("lost", "running", CODE_AGENT_FRESH_MS + 1), session("asleep", "waiting_input", CODE_AGENT_FRESH_MS + 1),
     ])).toEqual([["earlier", ["lost", "asleep"]]]);
   });
+});
+
+it("sets the pinned conversations apart, each side in its own order", () => {
+  const pin = (id: string) => ({ ...session(id, "idle"), pinnedAt: new Date(NOW).toISOString() });
+  const { pinned, others } = splitPinnedCodeSessions([session("a", "idle"), pin("b"), session("c", "running"), pin("d")]);
+  expect(pinned.map(({ id }) => id)).toEqual(["b", "d"]);
+  expect(others.map(({ id }) => id)).toEqual(["a", "c"]);
 });
 
 describe("the other arrangements", () => {

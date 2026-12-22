@@ -86,6 +86,23 @@ function organizationNode() {
   };
 }
 
+/**
+ * The site itself. Google reads the site name it prints above a result from this
+ * node on the home page, before `og:site_name` and the title, and falls back to the
+ * domain when it is not confident (MIN-1237): the URL is the canonical home page,
+ * slash included, and the other casing of the brand is declared as an alternative.
+ */
+function webSiteNode() {
+  return {
+    "@type": "WebSite",
+    "@id": `${SITE_URL}/#website`,
+    name: "minddy",
+    alternateName: "Minddy",
+    url: `${SITE_URL}/`,
+    publisher: { "@id": `${SITE_URL}/#organization` },
+  };
+}
+
 /** The first breadcrumb level of every page: the home page of the locale. */
 function homeCrumb(locale: Locale) {
   return { name: "minddy", url: `${SITE_URL}${publicPathForLocale(routeByKey("home"), locale)}` };
@@ -255,14 +272,7 @@ export async function StructuredData({
         ]
       : [
           organization,
-          {
-            "@type": "WebSite",
-            "@id": `${SITE_URL}/#website`,
-            name: "minddy",
-            url: SITE_URL,
-            inLanguage,
-            publisher: { "@id": `${SITE_URL}/#organization` },
-          },
+          { ...webSiteNode(), inLanguage },
           {
             ...software,
             url: pageUrl,
@@ -304,13 +314,7 @@ export async function DownloadPlatformStructuredData({
   const platform = DOWNLOAD_PLATFORM_SCHEMA[routeKey];
   const graph = [
     organizationNode(),
-    {
-      "@type": "WebSite",
-      "@id": `${SITE_URL}/#website`,
-      name: "minddy",
-      url: SITE_URL,
-      publisher: { "@id": `${SITE_URL}/#organization` },
-    },
+    webSiteNode(),
     {
       "@type": "WebPage",
       "@id": `${pageUrl}#webpage`,

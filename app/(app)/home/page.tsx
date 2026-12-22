@@ -214,7 +214,7 @@ function HomeConversation() {
   // Left-aligned, like the composer and the messages below it. The page's
   // heading is the greeting, kept for screen readers whatever is shown.
   const welcome = (
-    <p aria-hidden className={cn("w-full text-left", PAGE_TITLE)}>
+    <p aria-hidden className={cn("w-full min-w-0 text-left text-balance break-words", PAGE_TITLE)}>
       {greeting}
     </p>
   );

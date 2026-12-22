@@ -1,7 +1,8 @@
 /**
  * Reader-facing manual figures rebuilt on the Aurora demo world: the triage
  * inbox, the trash, the personal cycle, an issue panel, the date and time
- * picker, and the public feedback board (page tab and submit dialog).
+ * picker, the files of a page, and the public feedback board (page tab and
+ * submit dialog).
  *
  * The demo data comes from captures/world/seed/019-manuel-captures.mjs. Demo
  * prose is translated in read responses and in server-rendered documents only
@@ -27,7 +28,7 @@ const locales = process.env.CAPTURE_LOCALES?.split(",").filter(Boolean);
 const requested = process.env.DOC_CAPTURE_SCREENS?.split(",").filter(Boolean);
 if (!locales || locales.length !== 1 || !CAPTURE_LOCALES.includes(locales[0])) throw new Error("Select exactly one locale for a bounded documentation capture batch.");
 if (!requested?.length || requested.length > 3) throw new Error("Select one to three documentation screens per batch.");
-const SCREENS = ["triage-incoming", "reader-trash", "reader-cycle", "reader-first-project", "database-date-time", "feedback-pages-and-views-workflow", "submit-and-follow-feedback-workflow"];
+const SCREENS = ["triage-incoming", "reader-trash", "reader-cycle", "reader-first-project", "database-date-time", "page-file-states", "feedback-pages-and-views-workflow", "submit-and-follow-feedback-workflow"];
 if (requested.some(screen => !SCREENS.includes(screen))) throw new Error("The documentation batch contains an unknown screen ID.");
 
 const locale = locales[0];
@@ -38,20 +39,42 @@ const mapping = { ...fixture.mapping };
 local.original.forEach((text, index) => { mapping[text] = local.translations[locale][index]; });
 for (const name of ["Toutes", "All", "Alle", "Todos", "Tutti"]) mapping[name] = messages.Board.defaultViewName;
 const prose = demoProse(mapping);
+
+const TRASHED_TITLE = "Check the mobile navigation";
+const PAGE_TITLE = "Feedback guide";
+
+/** The trash holds whatever the demo account deleted last: show the seeded issue alone. */
+function seededTrash(payload) {
+  const issue = payload.items.find(item => item.title === TRASHED_TITLE) ?? payload.items.find(item => item.type === "issue");
+  if (!issue) throw new Error("The demo trash has no issue to show: run captures/world/seed/019-manuel-captures.mjs.");
+  return { ...payload, items: [{ ...issue, title: TRASHED_TITLE, identifier: "AUR-20" }] };
+}
+
+/** Two file blocks at the top of the demo page: an upload that never finished, and a saved file. */
+function withDemoFiles(doc, projectId) {
+  const file = (blockId, attrs) => ({ type: "pageFile", attrs: { blockId, mime: "text/plain", ...attrs } });
+  return { ...doc, content: [
+    file("00000000-0000-4000-8000-0000000000a1", { src: null, name: "feedback-november.txt", size: null }),
+    file("00000000-0000-4000-8000-0000000000a2", { src: `/api/projects/${projectId}/pages/files/00000000-0000-4000-8000-0000000000b2`, name: "feedback-october.txt", size: 67 }),
+    ...doc.content,
+  ] };
+}
 // Longest first, so a sentence is replaced before a shorter string it contains.
 const documentPairs = Object.entries(mapping).filter(([from, to]) => from !== to && from.length > 3).sort((a, b) => b[0].length - a[0].length);
 
 /** The Aurora demo ids differ between the preview and production worlds: resolve them. */
 async function resolveDemo(page) {
   await page.goto(CAPTURE.baseUrl + "/home", { waitUntil: "load" });
-  return page.evaluate(async () => {
+  return page.evaluate(async pageTitle => {
     const json = async url => { const response = await fetch(url); if (!response.ok) throw new Error(`${url}: ${response.status}`); return response.json(); };
     const projects = await json("/api/projects");
     const aurora = (projects.projects ?? projects).find(project => project.key === "AUR");
     if (!aurora) throw new Error("The demo account has no Aurora project.");
     const settings = await json(`/api/projects/${aurora.id}/feedback/settings`);
-    return { projectId: aurora.id, boardToken: settings.board?.token };
-  });
+    const pages = await json(`/api/projects/${aurora.id}/pages`);
+    const page = (pages.pages ?? pages).find(candidate => candidate.title === pageTitle);
+    return { projectId: aurora.id, boardToken: settings.board?.token, pageId: page?.id };
+  }, PAGE_TITLE);
 }
 
 async function run(authed, resolved = null) {
@@ -71,13 +94,23 @@ async function run(authed, resolved = null) {
       // Rewrite only the read APIs that carry demo prose. Server-rendered
       // documents are left intact (rewriting them breaks hydration); the
       // public board's demo text is translated in the rendered page instead.
-      if (!/^\/api\/(projects|trash|documents|me\/cycle|me\/board|me\/search-index|me\/issues|all|public)(\/|$)/.test(url.pathname)) return route.fallback();
+      if (!/^\/api\/(projects|trash|documents|me\/cycle|me\/board|me\/search-index|me\/issues|me\/trash|all|public)(\/|$)/.test(url.pathname)) return route.fallback();
       const response = await route.fetch().catch(() => null);
       if (!response) return;
       if (!response.ok()) return route.fulfill({ response });
       let body; try { body = await response.json(); } catch { return route.fulfill({ response }); }
+      if (url.pathname === "/api/me/trash") body = seededTrash(body);
+      // The editor starts from the collaboration snapshot, the first paint from the page.
+      const pagePath = `/api/projects/${demo.projectId}/pages/${demo.pageId}`;
+      const pageField = !requested.includes("page-file-states") ? undefined
+        : url.pathname === pagePath ? "content" : url.pathname === `${pagePath}/collaboration` && body.body ? "body" : undefined;
+      const document = pageField && (body[pageField].doc ?? body[pageField]);
+      if (document?.type === "doc") {
+        const next = withDemoFiles(document, demo.projectId);
+        body = { ...body, [pageField]: body[pageField].doc ? { ...body[pageField], doc: next } : next };
+      }
       const localized = translateDemo(body, prose);
-      if (JSON.stringify(localized) !== JSON.stringify(body)) adaptations.add(url.pathname);
+      if (pageField || url.pathname === "/api/me/trash" || JSON.stringify(localized) !== JSON.stringify(body)) adaptations.add(url.pathname);
       return route.fulfill({ response, json: localized });
     });
 
@@ -128,10 +161,11 @@ async function run(authed, resolved = null) {
         await page.locator("main").getByText("Alice Fontaine", { exact: true }).first().waitFor();
       }, { width: 1440, height: 820 });
       await capture("reader-trash", "/trash", "main", async () => {
-        // The trash is not served by a translated read API: localize what it renders.
-        await page.getByText("Check the mobile navigation", { exact: true }).first().waitFor();
-        await localizeRenderedText();
+        await page.getByText(t(TRASHED_TITLE), { exact: true }).first().waitFor();
       }, { width: 1280, height: 560 });
+      await capture("page-file-states", `/projects/${demo.projectId}/pages/${demo.pageId}`, "main", async () => {
+        await page.locator("main").getByRole("link", { name: messages.Pages.fileDownload, exact: true }).waitFor();
+      }, { width: 1280, height: 620 });
       await capture("reader-cycle", "/all", "main", async () => {
         await page.getByText(/^AUR-\d+$/).first().waitFor();
         await page.locator("main").getByRole("button", { name: new RegExp(`^${messages.Board.cycleTab}`) }).first().click();

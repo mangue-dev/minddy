@@ -96,6 +96,7 @@ export function TypedMentionChip({
   meta,
   appearance,
   onChangeDate,
+  showIssueTitle = true,
 }: {
   type: MentionLinkType;
   id: string;
@@ -106,6 +107,9 @@ export function TypedMentionChip({
   appearance?: { seed?: string | null; color?: string | null; icon?: string | null };
   /** In an editor: a date pill opens its picker and writes the new date. */
   onChangeDate?: (next: MentionDate) => void;
+  /** `false` where pills pile up in little room: an issue shows its identifier
+   alone, and its hover card still says the title. */
+  showIssueTitle?: boolean;
 }) {
   const t = useTranslations("Common");
   const tPlan = useTranslations("Plan");
@@ -147,7 +151,7 @@ export function TypedMentionChip({
   // An issue pill reads “MIN-42 Fix the login…”: the identifier names it, the
   // start of its title says what it is. From the surface's own list, else
   // from the server resolution; without either, the identifier alone.
-  const issueTitle = type === "issue" && label
+  const issueTitle = showIssueTitle && type === "issue" && label
     ? links?.issueTitle?.(id) || details?.issueTitle || null
     : null;
   // A copy of this pill carries what it shows, never its stored label.

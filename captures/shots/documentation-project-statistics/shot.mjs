@@ -17,8 +17,10 @@ const world = await openDemoWorld();
 const lumen = world.demoProjects.find((project) => project.key === "LUM" && !project.deleted_at);
 if (!lumen) throw new Error("The Lumen demo project is missing: run captures/world/seed/022-projet-lumen.mjs.");
 const route = `/projects/${lumen.id}/settings?tab=general`;
-// The Lumen history ends on the day it was seeded: compare against today.
-const frozenNow = new Date().toISOString();
+// The browser compares the history against its own clock. The Lumen history
+// ends on the day it was seeded, so the clock stops just after it: later, the
+// recent weeks would be empty. Move this date when Lumen is seeded again.
+const frozenNow = "2026-11-01T12:00:00.000Z";
 
 async function open(locale, viewport = { width: 1440, height: 1600 }) {
   const session = await openPage({ locale, theme: "light", viewport, frozenNow, launchArgs: ["--force-color-profile=srgb", "--disable-lcd-text"] });

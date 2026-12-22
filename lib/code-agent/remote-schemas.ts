@@ -43,16 +43,6 @@ const capabilitiesSchema = z.object({
 /** Characters of a heartbeat body the route reads at most. */
 export const CODE_HEARTBEAT_MAX_CHARS = 450_000;
 
-const usageSchema = z.object({
-  cli: z.enum(CODE_AGENT_CLIS),
-  windows: z.array(z.object({
-    period: z.enum(["session", "week", "month", "other"]),
-    model: z.string().max(200).nullable(),
-    percent: z.number().min(0).max(100),
-    resetsAt: z.number().int().nonnegative().nullable(),
-  }).strict()).max(20),
-}).strict();
-
 /** A version as the desktop app and the runner write theirs: `0.51.0`, `0.51.0-beta.1`. */
 export const codeMachineVersionSchema = z.string().regex(/^\d{1,4}\.\d{1,4}\.\d{1,6}(?:-[0-9A-Za-z.-]{1,30})?$/);
 
@@ -61,8 +51,8 @@ export const codeHeartbeatSchema = z.object({
   /** Absent from an app that predates MIN-1212: the stored ones stay. */
   platform: z.enum(CODE_MACHINE_PLATFORMS).optional(),
   version: codeMachineVersionSchema.optional(),
-  /** Sent when it was read; a CLI whose reading does not parse is left out. */
-  usage: z.partialRecord(z.enum(CODE_AGENT_CLIS), usageSchema.optional().catch(undefined)).optional(),
+  /** The plan usage an older machine still sends: accepted, never read. */
+  usage: z.unknown().optional(),
   /** The projects whose repository is ready on the machine. */
   repoProjects: z.array(z.uuid()).max(500).optional(),
   /** The name of each of those projects' folders: its last segment. */

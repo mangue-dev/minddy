@@ -12,9 +12,11 @@ export type PrInsightTone = "danger" | "progress" | "success" | "neutral";
     place and shape whatever the state, so it never jumps as the PR moves.
     A verdict tints it: green when it passed, red when it needs a fix.
     The left inset equals the vertical one ((28 − 16) / 2 = 6 px), so the
-    16 px icon or avatar sits concentric with the pill's rounded end. */
+    16 px icon or avatar sits concentric with the pill's rounded end. On a
+    phone the pill is a 44 px target (`[data-property-row]`, app/globals.css)
+    and its insets grow with it. */
 const PR_PROPERTY_PILL =
-  "flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-full pr-2.5 pl-1.5 text-sm whitespace-nowrap outline-none transition-colors disabled:cursor-default disabled:opacity-60";
+  "flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-full pr-2.5 pl-1.5 app-mobile:pr-4 app-mobile:pl-3.5 text-sm whitespace-nowrap outline-none transition-colors disabled:cursor-default disabled:opacity-60";
 
 const PILL_TONE: Record<PrInsightTone, string> = {
   success: "bg-success/10 text-success hover:bg-success/15 focus-visible:bg-success/15 data-[state=open]:bg-success/15",

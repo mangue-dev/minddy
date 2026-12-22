@@ -3,6 +3,7 @@
 import { useEditorEditable } from "@/components/editor/use-editor-editable";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useMountedWhileClosing } from "@/components/ui/overlay-freeze";
+import { GROUP_SURFACE } from "@/components/ui/card";
 import { Download01Icon, Undo02Icon } from "@hugeicons/core-free-icons";
 import type { NodeViewRenderer } from "@tiptap/core";
 import {
@@ -108,9 +109,10 @@ export function FileView({ node, editor, deleteNode, updateAttributes }: NodeVie
   return (
     <NodeViewWrapper
       as="div"
+      {...GROUP_SURFACE}
       className={cx(
-        "my-1 flex items-center gap-3 rounded-lg border border-border px-3 py-2 transition-colors",
-        src && "hover:bg-muted"
+        "my-1 flex items-center gap-3 rounded-lg bg-control px-3 py-2 transition-colors",
+        src && "hover:bg-control-hover"
         // Selected, the line shows the editor's selection box, as every
         // block does (`.ProseMirror-selectednode`, app/globals.css).
       )}

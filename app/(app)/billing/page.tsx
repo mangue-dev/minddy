@@ -6,13 +6,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { GROUP_SURFACE } from "@/components/ui/card";
 import { toast } from "sonner";
 import { AppContentHeader } from "@/components/app-content-header";
 import {
   BillingLimits,
   UsageSection,
 } from "@/components/billing/usage-section";
-import { CodeCliUsageSection, CodeMachinesUsageSection } from "@/components/billing/code-cli-usage";
+import { CodeCliUsageSection } from "@/components/billing/code-cli-usage";
 import { PlanSection } from "@/components/billing/plan-section";
 import { StorageSection } from "@/components/billing/storage-section";
 import { UsageHistorySection } from "@/components/billing/usage-history-section";
@@ -65,7 +66,7 @@ export default function BillingPage() {
         <AppContentHeader />
         <PageScroll>
           <div className="mx-auto box-content max-w-content px-4 py-6 app-desktop:px-6">
-            <div className="rounded-xl border border-border bg-card px-5 py-4">
+            <div {...GROUP_SURFACE} className="rounded-xl bg-control px-5 py-4">
               <h2 className="text-sm font-semibold">{t("selfHostedTitle")}</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 {t("selfHostedDescription")}
@@ -108,7 +109,6 @@ export default function BillingPage() {
             </section>
 
             <CodeCliUsageSection />
-            <CodeMachinesUsageSection />
 
             <section>
               <UsageHistorySection />

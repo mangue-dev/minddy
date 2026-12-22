@@ -64,7 +64,7 @@ function FileRow({ change }: { change: CodeFileChange }) {
           className="w-[min(44rem,calc(100vw-2rem))] gap-0 overflow-hidden p-0">
           {/* The pull request's file card: what happened to the file, its path, its lines. */}
           {mobile ? null : (
-            <div className="flex min-w-0 items-center gap-2 border-b border-border bg-card px-3 py-2.5">
+            <div className="flex min-w-0 items-center gap-2 border-b border-border px-3 py-2.5">
               <FileStatusIcon status={change.change === "deleted" ? "removed" : change.change} />
               <FilePathLabel path={change.path} />
               <Counters change={change} />
@@ -73,7 +73,7 @@ function FileRow({ change }: { change: CodeFileChange }) {
                 : null}
             </div>
           )}
-          <MobileSheetScrollArea className="max-h-[min(32rem,70vh)] overflow-auto bg-card">
+          <MobileSheetScrollArea className="max-h-[min(32rem,70vh)] overflow-auto bg-popover">
             <CodeFileDiff path={change.path} patches={change.patches ?? []} omitted={change.omitted} />
           </MobileSheetScrollArea>
         </ResponsivePopoverContent>

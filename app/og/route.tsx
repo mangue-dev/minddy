@@ -71,15 +71,15 @@ function titleFontSize(length: number): number {
 }
 
 /**
- * Some metaTitles open with the brand — "minddy: open-source project
+ * Some metaTitles open with the brand — "minddy - open-source project
  * management…" — which the wordmark in the header already says. Drop that
- * leading "<name>:" (French spacing included) so the headline starts on its
- * substance; titles where the brand is part of the sentence ("minddy Cloud
- * pricing…", "minddy pour macOS") keep it.
+ * leading "<name> -" (or "<name>:") so the headline starts on its substance;
+ * titles where the brand is part of the sentence ("minddy Cloud pricing…",
+ * "minddy-Cloud-Preise", "minddy pour macOS") keep it.
  */
 function headlineOf(title: string): string {
   const brand = SITE_NAME.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return title.replace(new RegExp(`^${brand}\\s*:\\s*`, "i"), "");
+  return title.replace(new RegExp(`^${brand}(?:\\s*:|\\s+-)\\s+`, "i"), "");
 }
 
 export async function GET(request: NextRequest) {

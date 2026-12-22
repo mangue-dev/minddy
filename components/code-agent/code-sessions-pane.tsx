@@ -7,6 +7,7 @@ import { RowsSkeleton, TextLinesSkeleton } from "@/components/loading-skeletons"
 import { matchesFilter } from "@/components/sidebar-filter-field";
 import { isUuid } from "@/lib/app-urls";
 import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
+import { splitPinnedCodeSessions } from "@/lib/code-agent/session-groups";
 import type { CodeSession, CodeSessionDetail } from "@/lib/code-agent/sessions";
 import { codeSessionQueryKey, fetchCodeSessionSince } from "@/lib/code-sessions-api";
 import type { Project } from "@/lib/types";
@@ -137,7 +138,7 @@ export function filterCodeSessions(sessions: readonly CodeSession[], projects: r
 
 /**
  * The viewer's own code conversations, in the assistant header's conversations
- * popover, filtered by its field (MIN-1197).
+ * popover, the pinned ones first, filtered by its field (MIN-1197).
  */
 export function CodeSessionList({ state, onOpen, query = "", onVisibleCountChange }: {
   state: MyCodeSessionsState;
@@ -149,7 +150,10 @@ export function CodeSessionList({ state, onOpen, query = "", onVisibleCountChang
   const tAssistant = useTranslations("Assistant");
   const tc = useTranslations("Common");
   const { sessions, allProjects, view, setView } = state;
-  const shown = useMemo(() => filterCodeSessions(sessions ?? [], allProjects, query), [sessions, allProjects, query]);
+  const shown = useMemo(() => {
+    const { pinned, others } = splitPinnedCodeSessions(filterCodeSessions(sessions ?? [], allProjects, query));
+    return [...pinned, ...others];
+  }, [sessions, allProjects, query]);
   useEffect(() => {
     onVisibleCountChange?.(shown.length);
   }, [onVisibleCountChange, shown.length]);

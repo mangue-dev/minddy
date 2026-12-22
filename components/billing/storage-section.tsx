@@ -77,7 +77,7 @@ export function StorageSection() {
           </AppLink>
         </Button>
       </div>
-      <Card size="sm">
+      <Card surface="group" size="sm">
         <CardContent className="space-y-4">
           {storage ? (
             <>

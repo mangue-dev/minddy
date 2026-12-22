@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { usePageDatabase } from "./use-page-database";
 import {
+  fetchPageList,
   usePagesQuery,
   pagesKey,
   pageKey,
@@ -20,6 +21,10 @@ vi.mock("sonner", async (importOriginal) => ({
   toast: { error: h.error },
 }));
 vi.mock("next-intl", () => ({ useTranslations: () => h.t }));
+vi.mock("./client-read", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  fetchClientRead: (url: string, init?: RequestInit) => fetch(url, init),
+}));
 vi.mock("./analytics", () => ({ trackEvent: vi.fn() }));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let root: Root | undefined;
@@ -130,6 +135,27 @@ describe("optimistic database edits", () => {
     expect(
       client.getQueryData<Page>(pageKey("entry"))?.property_values?.text,
     ).toBe("New value");
+  });
+
+  it("keeps the typed title when the list refetches an older one", async () => {
+    const m = await mount();
+    await act(async () => {
+      m.pages.previewPage("entry", { title: "Typed so far" });
+    });
+    const server = client.getQueryData<Page[]>(pagesKey("project"))!
+      .map((page) => (page.id === "entry" ? { ...page, title: "Typed" } : page));
+    const answer = async (rows: Page[]) => {
+      vi.stubGlobal("fetch", vi.fn(async () => Response.json(rows)));
+      await act(async () => {
+        await client.fetchQuery({ queryKey: pagesKey("project"), queryFn: () => fetchPageList("project"), staleTime: 0 });
+      });
+    };
+    await answer(server);
+    expect(m.row().title).toBe("Typed so far");
+    // Once echoed, a rename from elsewhere passes.
+    await answer(server.map((page) => (page.id === "entry" ? { ...page, title: "Typed so far" } : page)));
+    await answer(server.map((page) => (page.id === "entry" ? { ...page, title: "Renamed elsewhere" } : page)));
+    expect(m.row().title).toBe("Renamed elsewhere");
   });
 
   it("removes deleted column values immediately and restores them if the schema is refused", async () => {

@@ -72,7 +72,7 @@ function thisComputer(id: string): CodeDevice {
   const desktop = getDesktopBridge();
   const platform = desktop ? desktopBridgePlatform(desktop, navigator.platform) : null;
   return {
-    id, kind: "desktop", name: null, icon: null, version: null, clis: [], capabilities: {}, usage: {},
+    id, kind: "desktop", name: null, icon: null, version: null, clis: [], capabilities: {},
     platform: platform && (CODE_MACHINE_PLATFORMS as readonly string[]).includes(platform)
       ? platform as CodeMachinePlatform : null,
     repoProjects: [], repoFolders: {}, repoPaths: {}, clones: false, seenAt: new Date().toISOString(), offlineAt: null,

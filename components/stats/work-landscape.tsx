@@ -12,6 +12,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { GROUP_SURFACE } from "@/components/ui/card";
 import { objectiveColor } from "@/components/objective-icon";
 import { completionShare } from "@/lib/stats-derive";
 import { mentionTargetPath } from "@/lib/mention-target";
@@ -120,7 +121,7 @@ export function WorkLandscape({
         </p>
       </div>
 
-      <div className="grid overflow-hidden rounded-2xl border border-border bg-card lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+      <div {...GROUP_SURFACE} className="grid overflow-hidden rounded-xl bg-control lg:grid-cols-3 lg:divide-x lg:divide-y-0">
         <BreakdownGroup
           icon={<AppIcon icon={FolderKanbanIcon} className="size-4 text-muted-foreground" />}
           title={t("projectsBreakdown")}

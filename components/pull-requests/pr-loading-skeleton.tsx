@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { Skeleton as BaseSkeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { SIDEBAR_ROW_INDENT_CLASS } from "@/lib/sidebar-control-styles";
 import { AppContentHeader, APP_CONTENT_HEADER_LEADING_INSET } from "@/components/app-content-header";
 import { SecondarySidebar } from "@/components/secondary-sidebar";
 import { PageScroll } from "@/components/page-scroll";
@@ -17,13 +18,12 @@ export function PrListSkeleton({
   return (
     <div aria-hidden data-testid="pr-list-skeleton" className="flex flex-col gap-2 pt-2 pb-4">
       {showHeading ? (
-        <div className="flex items-center gap-2 px-2 py-1">
-          <Skeleton className="size-4 rounded" />
-          <Skeleton className="h-4 w-28" />
+        <div className={cn("pt-1 pb-1", SIDEBAR_ROW_INDENT_CLASS)}>
+          <Skeleton className="h-4 w-20" />
         </div>
       ) : null}
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex flex-col gap-2 rounded-lg py-2 pr-2 pl-8">
+        <div key={i} className={cn("flex flex-col gap-2 rounded-lg py-2 pr-2", SIDEBAR_ROW_INDENT_CLASS)}>
           <div className="flex items-center justify-between gap-3">
             <Skeleton className="h-3 w-20" />
             <Skeleton className="h-5 w-14 rounded-full" />

@@ -44,7 +44,6 @@ const RUNNER_PERSIST_INTERVAL_MS = 1_500;
 /** A runner too old for its instance asks again this rarely, after an update maybe. */
 const OUTDATED_RETRY_MS = 10 * 60_000;
 const CAPABILITIES_EVERY_MS = 30 * 60_000;
-const USAGE_EVERY_MS = 10 * 60_000;
 const CLEANUP_FIRST_MS = 2 * 60_000;
 const CLEANUP_EVERY_MS = 6 * 60 * 60_000;
 const SETTLE_RETRY_MS = 60_000;
@@ -83,7 +82,6 @@ export class RunnerLoop {
   private sentCapabilities: string | null = null;
   private capabilitiesAt = 0;
   private capabilitiesClis = "";
-  private usageAt = 0;
   private newerNoticeAt = 0;
   /** The update command waiting for the machine to be idle. */
   private pendingUpdate: string | null = null;
@@ -167,15 +165,6 @@ export class RunnerLoop {
       clis, platform: this.deps.platform, version: this.deps.version, clones: true,
       repoProjects, ...await readCodeRepoFolders((projectId) => bridge.repo(projectId), repoProjects),
     };
-    if (Date.now() - this.usageAt >= USAGE_EVERY_MS) {
-      this.usageAt = Date.now();
-      const usage: NonNullable<CodeHeartbeat["usage"]> = {};
-      for (const cli of clis) {
-        const read = await bridge.usage?.(cli).catch(() => null);
-        if (read) usage[cli] = read;
-      }
-      heartbeat.usage = usage;
-    }
     if (Date.now() - this.capabilitiesAt >= CAPABILITIES_EVERY_MS || clis.join(",") !== this.capabilitiesClis) {
       this.capabilitiesAt = Date.now();
       this.capabilitiesClis = clis.join(",");

@@ -1,5 +1,7 @@
 import { Extension } from "@tiptap/core";
+import { GapCursor } from "@tiptap/pm/gapcursor";
 import { NodeSelection, Plugin, PluginKey, Selection, type EditorState } from "@tiptap/pm/state";
+import type { Node as PMNode } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
 
 /**
@@ -14,7 +16,9 @@ import type { EditorView } from "@tiptap/pm/view";
  *
  * Only a selection the transactions merely carried along is put back at the
  * start, and only while the editor has no focus: a click, the keyboard or a
- * command sets its selection itself, and keeps it.
+ * command sets its selection itself, and keeps it. The selection a document
+ * opens with is one of those: when its first block is a file or an image, it
+ * is that block.
  *
  * A field inside a block (an image's caption) is the other way in: on iOS a
  * tap in it went through WebKit's own selection, which ProseMirror read as
@@ -30,16 +34,28 @@ export function shouldDropCarriedNodeSelection(input: {
   return !input.focused && input.docChanged && !input.selectionSet && input.nodeSelection;
 }
 
+/** The start of the document without selecting a block: its first text, else a caret before its first block. */
+export function restingSelection(doc: PMNode): Selection {
+  const start = doc.resolve(0);
+  return Selection.findFrom(start, 1, true) ?? new GapCursor(start);
+}
+
 /** The nearest text selection outside a block, else the document's start. */
 function selectionOutside(state: EditorState, from: number, to: number): Selection {
   const { doc } = state;
   return Selection.findFrom(doc.resolve(to), 1, true)
     ?? Selection.findFrom(doc.resolve(from), -1, true)
-    ?? Selection.atStart(doc);
+    ?? restingSelection(doc);
 }
 
 export const UnfocusedSelection = Extension.create({
   name: "unfocusedSelection",
+
+  onCreate() {
+    const { state, view } = this.editor;
+    if (view.hasFocus() || !(state.selection instanceof NodeSelection)) return;
+    view.dispatch(state.tr.setSelection(restingSelection(state.doc)));
+  },
 
   addProseMirrorPlugins() {
     let view: EditorView | null = null;
@@ -77,7 +93,7 @@ export const UnfocusedSelection = Extension.create({
             selectionSet: transactions.some((tr) => tr.selectionSet),
             nodeSelection: state.selection instanceof NodeSelection,
           });
-          return drop ? state.tr.setSelection(Selection.atStart(state.doc)) : null;
+          return drop ? state.tr.setSelection(restingSelection(state.doc)) : null;
         },
       }),
     ];

@@ -15,6 +15,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { GROUP_SURFACE } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { SettingsListRow } from "@/components/settings/settings-ui";
 import { cn } from "@/lib/utils";
@@ -160,7 +161,7 @@ export function PlanSection() {
       : t("adminOverrideUnlimitedDescription", { plan: basePlanLabel });
 
     return (
-      <div className="rounded-xl border border-border bg-card px-4">
+      <div {...GROUP_SURFACE} className="rounded-xl bg-control px-4">
         <SettingsListRow
           icon={GiftIcon}
           title={t("adminOverrideTitle", { plan: overridePlanLabel })}

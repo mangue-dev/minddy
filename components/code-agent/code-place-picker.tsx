@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 import { CodeFolderBrowser, useHereRepoFolderChooser } from "./code-folder-browser";
 import { CodeFolderName } from "./code-folder-name";
 import { CodeMachineGlyph, CodeMachineStatusDot, useCodeMachineName } from "./code-machine";
-import { CODE_COMPOSER_PILL_CLASS, CODE_INLINE_PICKER_CLASS, CodePickerRow, PICKER_SELECT_CLASS } from "./code-model-picker";
+import { CODE_COMPOSER_PILL_CLASS, CODE_INLINE_PICKER_CLASS, CODE_INLINE_PICKER_LABEL_CLASS, CodePickerRow, PICKER_SELECT_CLASS } from "./code-model-picker";
 
 /** The computer list's last entry, which adds a computer rather than choosing one. */
 const ADD_MACHINE = "__add_machine__";
@@ -111,7 +111,7 @@ export function CodePlacePicker({
       {inline === "machine" ? null
         : <ProjectOrb seed={projectOrbSeed(project)} iconUrl={project.icon_url} className="size-4 shrink-0" />}
       {chosen && inline !== "project" ? <CodeMachineGlyph device={chosen} className={inline ? "size-4" : "size-3.5"} /> : null}
-      <span className="min-w-0 truncate">{inline === "project" ? project.name : machineText}</span>
+      <span className={cn("min-w-0 truncate", inline && CODE_INLINE_PICKER_LABEL_CLASS)}>{inline === "project" ? project.name : machineText}</span>
     </>
   );
   const ariaLabel = t("placeAria", { project: project.name, machine: machineText });

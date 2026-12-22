@@ -44,7 +44,7 @@ vi.mock("@/components/project-orb", () => ({ ProjectOrb: () => null }));
 vi.mock("next/link", () => ({ default: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a> }));
 vi.mock("./code-model-picker", () => ({
   CodeModelPicker: ({ inline }: { inline?: boolean }) => (inline ? <span>[model]</span> : null),
-  CODE_COMPOSER_PILL_CLASS: "", CODE_INLINE_PICKER_CLASS: "",
+  CODE_COMPOSER_PILL_CLASS: "", CODE_INLINE_PICKER_CLASS: "", CODE_INLINE_PICKER_LABEL_CLASS: "",
 }));
 vi.mock("./code-place-picker", () => ({
   CodePlacePicker: ({ inline, project, onMachineChange }: {
@@ -140,7 +140,7 @@ const HERE = { machines: [], chosenId: "here", device: null, local: true, localI
 /** A Mac mini online with Claude Code ready and the project's repository, chosen from a phone. */
 const MAC_MINI = {
   id: "mini", kind: "runner", platform: "darwin", name: "Mac mini", icon: null, version: "0.50.0",
-  clis: ["claude"], capabilities: {}, usage: {}, repoProjects: ["p1"], clones: false,
+  clis: ["claude"], capabilities: {}, repoProjects: ["p1"], clones: false,
   seenAt: new Date().toISOString(), offlineAt: null,
 };
 

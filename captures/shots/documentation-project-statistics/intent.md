@@ -26,9 +26,10 @@ panel opened from a graph dot.
 
 ## Known pitfalls
 
-- The capture clock is frozen by default (`CAPTURE.frozenNow`), but the Lumen
-  history is dated relative to the day it was seeded: the statistics compare
-  against "today", so this shot freezes the clock at the real current time.
+- The statistics are computed in the browser, against its clock, and the Lumen
+  history ends on the day it was seeded. The shot therefore freezes the clock
+  just after that day (`frozenNow` in `shot.mjs`): move the date when Lumen is
+  seeded again, or the last weeks of the chart are empty.
 - Issue titles stay English in every locale (they only show on hover);
   contributor names are the demo people.
 - An element screenshot that scrolls moves the pointer off a hovered dot:

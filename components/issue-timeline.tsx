@@ -902,7 +902,7 @@ export function CommentBlock({
             maxLines={0}
             outdated={forgeThread?.outdated}
             resolved={forgeThread?.resolved}
-            className="rounded-lg border border-border bg-muted/15"
+            className="rounded-lg bg-control"
           />
           {codeExcerpt.body && (
             <Markdown

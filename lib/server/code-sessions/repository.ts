@@ -40,7 +40,7 @@ import {
 export const SESSION_COLUMNS =
   "id, user_id, project_id, issue_id, pull_request_id, origin, cli, cli_version, native_session_id, " +
   "device_id, device_user_id, title, branch, model, effort, fast_mode, permission_mode, turn_kind, status, heartbeat_at, created_at, " +
-  "updated_at, archived_at, auto_fix_pull_request_id, auto_fix_attempts, auto_fix_head_sha, auto_fix_command_id";
+  "updated_at, archived_at, auto_fix_pull_request_id, auto_fix_attempts, auto_fix_head_sha, auto_fix_command_id, pinned_at";
 
 /** Sessions one list returns at most, newest first. */
 export const CODE_SESSION_LIST_LIMIT = 100;
@@ -76,6 +76,8 @@ export interface CodeSessionRow {
   auto_fix_attempts: number;
   auto_fix_head_sha: string | null;
   auto_fix_command_id: string | null;
+  /** When its owner pinned it; theirs alone, no other member is told. */
+  pinned_at: string | null;
 }
 
 export type CodeSessionAccess =
@@ -161,6 +163,7 @@ async function toViews(rows: readonly CodeSessionRow[], actorId: string): Promis
       heartbeatAt: row.heartbeat_at,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
+      pinnedAt: row.user_id === actorId ? row.pinned_at ?? null : null,
       owner: owners.get(row.user_id)!,
     };
   }));
@@ -297,12 +300,14 @@ export async function listCodeSessions(actorId: string,
   } else if ("workingOn" in scope) {
     query = query.eq("device_user_id", actorId).eq("device_id", scope.workingOn).in("status", WORKING_STATUSES);
   } else {
-    query = query.eq("user_id", actorId);
+    // The pinned ones first: the limit must not drop one that is old.
+    query = query.eq("user_id", actorId).order("pinned_at", { ascending: false, nullsFirst: false });
   }
   const { data, error } = await query.order("updated_at", { ascending: false })
     .limit("projectId" in scope ? scope.limit : CODE_SESSION_LIST_LIMIT);
   if (error) throw new Error("Unable to list code sessions");
-  const rows = (data ?? []) as unknown as CodeSessionRow[];
+  const rows = ((data ?? []) as unknown as CodeSessionRow[])
+    .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
   const readable = await accessibleProjectIds(actorId, [...new Set(rows.map((row) => row.project_id))]);
   return toViews(rows.filter((row) => readable.has(row.project_id)), actorId);
 }
@@ -612,7 +617,8 @@ export async function followPullRequests(repo: RepoRef,
  * Applies an owner's update. A heartbeat alone does not move `updated_at`,
  * so it is not broadcast, except the first one after a silence (a computer
  * that slept mid-turn): boards had stopped showing the agent. A branch that
- * has a pull request brings it along.
+ * has a pull request brings it along. A pin alone does not move it either: it
+ * is no activity, and concerns the owner only.
  */
 export async function updateCodeSession(
   row: Pick<CodeSessionRow, "id" | "project_id" | "heartbeat_at" | "pull_request_id">,
@@ -636,6 +642,7 @@ export async function updateCodeSession(
   if (pullRequestId) changes.pull_request_id = pullRequestId;
   if (Object.keys(changes).length > 0 || (patch.heartbeat && silent)) changes.updated_at = now;
   if (patch.heartbeat) changes.heartbeat_at = now;
+  if (patch.pinned !== undefined) changes.pinned_at = patch.pinned ? now : null;
 
   const { data, error } = await service().from("code_sessions").update(changes)
     .eq("id", row.id).select(SESSION_COLUMNS).single();

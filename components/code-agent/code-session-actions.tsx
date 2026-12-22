@@ -4,7 +4,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Delete02Icon, PencilEdit02Icon, TicketIcon } from "@hugeicons/core-free-icons";
+import { Delete02Icon, PencilEdit02Icon, PinIcon, PinOffIcon, TicketIcon } from "@hugeicons/core-free-icons";
 import { toast } from "sonner";
 import { FormDialog } from "@/components/form-dialog";
 import type { ContextMenuAction } from "@/components/issue-context-menu";
@@ -24,15 +24,17 @@ const TITLE_MAX_CHARS = 200;
 
 /**
  * What can be done with a code conversation (MIN-1234), the same from its
- * row's right-click menu and from its header: rename it, open its issue,
- * delete it. Only its owner renames or deletes it, and not while its agent
- * works, which would go on without a conversation. `dialogs` goes in the page.
+ * row's right-click menu and from its header: pin it, rename it, open its
+ * issue, delete it. Only its owner pins, renames or deletes it. It is not
+ * deleted while its agent works, which would go on without a conversation.
+ * `dialogs` goes in the page.
  */
 export function useCodeSessionActions({ onDeleted }: { onDeleted: (sessionId: string) => void }): {
   actionsFor: (session: CodeSession) => ContextMenuAction[];
   dialogs: ReactNode;
 } {
   const t = useTranslations("AgentsPage");
+  const tAssistant = useTranslations("Assistant");
   const tField = useTranslations("Field");
   const tCommon = useTranslations("Common");
   const client = useQueryClient();
@@ -47,6 +49,25 @@ export function useCodeSessionActions({ onDeleted }: { onDeleted: (sessionId: st
     client.invalidateQueries({ queryKey: MY_CODE_SESSIONS_KEY }),
     ...(session.issueId ? [client.invalidateQueries({ queryKey: issueCodeSessionsQueryKey(session.issueId) })] : []),
   ]);
+
+  const togglePin = useCallback(async (session: CodeSession) => {
+    const show = (pinnedAt: string | null) => {
+      client.setQueryData<CodeSessionDetail>(codeSessionQueryKey(session.id), (held) =>
+        (held ? { ...held, session: { ...held.session, pinnedAt } } : held));
+      client.setQueryData<CodeSession[]>(MY_CODE_SESSIONS_KEY, (held) =>
+        held?.map((listed) => (listed.id === session.id ? { ...listed, pinnedAt } : listed)));
+    };
+    // A list read before the write would bring the former state back.
+    await client.cancelQueries({ queryKey: MY_CODE_SESSIONS_KEY });
+    show(session.pinnedAt ? null : new Date().toISOString());
+    try {
+      show((await updateCodeSessionApi(session.id, { pinned: !session.pinnedAt })).pinnedAt);
+    } catch {
+      show(session.pinnedAt);
+      toast.error(tAssistant("historyUpdateFailed"));
+    }
+    void client.invalidateQueries({ queryKey: MY_CODE_SESSIONS_KEY });
+  }, [client, tAssistant]);
 
   const rename = async () => {
     if (!renaming || !title.trim()) return;
@@ -86,6 +107,11 @@ export function useCodeSessionActions({ onDeleted }: { onDeleted: (sessionId: st
     const { issueId } = session;
     return [
       ...(own ? [{
+        id: "code-session-pin",
+        label: tAssistant(session.pinnedAt ? "unpinConversation" : "pinConversation"),
+        icon: <HugeiconsIcon icon={session.pinnedAt ? PinOffIcon : PinIcon} className="size-4" />,
+        onSelect: () => void togglePin(session),
+      }, {
         id: "code-session-rename",
         label: t("rename"),
         icon: <HugeiconsIcon icon={PencilEdit02Icon} className="size-4" />,
@@ -112,7 +138,7 @@ export function useCodeSessionActions({ onDeleted }: { onDeleted: (sessionId: st
         onSelect: () => setDeleting(session),
       }] : []),
     ];
-  }, [userId, openIssue, t, tCommon]);
+  }, [userId, openIssue, togglePin, t, tAssistant, tCommon]);
 
   const dialogs = (
     <>

@@ -25,13 +25,13 @@ export function UsageSection() {
   if (usage && !usage.managedAi) return null;
   return (
     <div className="min-w-0 space-y-5">
-      <Card className="gap-0 py-0">
+      <Card surface="group" className="gap-0 py-0">
         <UsageBudgetSummary />
       </Card>
       {!(usageError && !usage) && (
         <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <BudgetTrendChart />
-          <Card size="sm" className="min-w-0">
+          <Card surface="group" size="sm" className="min-w-0">
             <CardHeader>
               <h2 className="text-sm font-semibold">{t("segmentTitle")}</h2>
               <CardDescription className="text-xs">

@@ -21,7 +21,7 @@ function hostnameOf(href: string): string {
 }
 
 /** Hover cards belong to a pointer that hovers, or to keyboard focus. */
-function canShowCard(): boolean {
+export function canShowLinkPreview(): boolean {
   return (
     window.matchMedia("(hover: hover)").matches ||
     document.documentElement.hasAttribute(INPUT_MODALITY_ATTRIBUTE)
@@ -59,7 +59,7 @@ function PreviewImage({ src }: { src: string }) {
 }
 
 /** What the card holds: a skeleton while the page is read, then its preview. */
-function LinkPreviewBody({ href }: { href: string }) {
+export function LinkPreviewBody({ href }: { href: string }) {
   const key = linkCardKey(href);
   const [card, setCard] = useState<LinkCard | null | undefined>(() => cachedLinkCard(key));
 
@@ -119,7 +119,9 @@ function LinkPreviewBody({ href }: { href: string }) {
  * It reads `GET /api/link-preview`, which needs a session, so like mention
  * cards it shows in the signed-in app only; elsewhere the link renders alone.
  * Touch opens nothing (Radix ignores touch pointers), so a tap keeps following
- * the link, and nothing in the card is needed to use it.
+ * the link, and nothing in the card is needed to use it. A link inside an
+ * editor has no element of its own to wrap: `EditorLinkPreview`
+ * (components/editor/link-preview.tsx) shows the same card there.
  */
 export function LinkPreviewHover({
   href,
@@ -137,7 +139,7 @@ export function LinkPreviewHover({
     <HoverCard
       open={open}
       onOpenChange={(next) => {
-        setOpen(next && isPreviewableLink(href, window.location.origin) && canShowCard());
+        setOpen(next && isPreviewableLink(href, window.location.origin) && canShowLinkPreview());
       }}
     >
       <HoverCardTrigger asChild onPointerDown={() => setOpen(false)}>
