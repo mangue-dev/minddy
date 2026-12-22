@@ -42,8 +42,9 @@ and guides do not need one entry per file: addresses at domains reserved by
 RFC 2606 and RFC 6761 (`.test`, `.example`, `.invalid`, `.localhost`,
 `example.com`, `.net`, `.org`), which can never receive mail, and the
 illustrative LAN address `192.168.1.50`. Every other address or private URL
-needs an exact, reviewed entry. `npm run work:pr` runs the same scan before
-it pushes, and `npm run check:secrets` runs it alone.
+needs an exact, reviewed entry. `npm run check:secrets` runs the same scan on
+the current branch, and the hook that `npm run hooks:install` sets up runs it
+before every push.
 
 The barrier does not rewrite Git history: before the first release,
 the maintainer must publish a sanitized story (or a new branch) if a

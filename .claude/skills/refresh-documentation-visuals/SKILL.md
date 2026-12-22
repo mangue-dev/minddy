@@ -142,7 +142,7 @@ choose relevant renderer tests only when those components change. Use
 `npm run check:documentation:release` before claiming the full publication
 set is ready. Verify images visually as well as checking metadata.
 
-Finish with DCO-signed commits and `npm run work:pr`, including representative
+Finish with DCO-signed commits and a pull request, including representative
 screenshots in the PR when feasible. Preserve an existing PR's title/body
 unless the user requested a rewrite; link new visual evidence in the final
 report when needed. Report refreshed and removed figures, verified runtime,

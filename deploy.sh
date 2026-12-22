@@ -259,11 +259,11 @@ if [ "$CORE" -eq 1 ]; then
       fi
     else
       echo "Prepare the next version on a work branch, then run this command again once it is merged:"
-      echo "  npm run work:start -- \"release X.Y.Z\""
+      echo "  git fetch origin && git switch --no-track -c work/release-x-y-z origin/main"
       echo "  npm run release:prepare -- X.Y.Z"
       echo "  add the X.Y.Z row to deploy/self-hosted/compatibility.json and bump deploy/self-hosted/.env.example"
       echo "  git commit -s -am \"chore: prepare release X.Y.Z\""
-      echo "  npm run work:pr -- \"chore: prepare release X.Y.Z\" -m \"...\""
+      echo "  push the branch and open its pull request into main"
       echo "The pull request runs the Release preflight workflow on the candidate."
       exit 1
     fi

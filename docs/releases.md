@@ -50,8 +50,9 @@ Vercel Production deployment → `vX.Y.Z`
 - Each push to `main` also runs `Deploy preview`
   (`.github/workflows/preview-deploy.yml`): it builds the amd64 application and
   operations images, pushes them to GHCR by digest only (no tag, so they never
-  look like a release), and asks the minddy Cloud preview server to deploy
-  them over SSH. That server applies the migrations, switches the application,
+  look like a release), waits for the CI run of the same commit to succeed, and
+  asks the minddy Cloud preview server to deploy them over SSH. A commit whose
+  CI fails is never deployed. That server applies the migrations, switches the application,
   checks that `/api/version` names the commit and rolls back otherwise. The
   key reaches one forced command; its three secrets live in the `preview-vps`
   environment, and without them the deployment step is skipped. Since
@@ -162,7 +163,8 @@ it publishes the version that `main` already declares.
 Prepare a core version in a pull request before running the assistant:
 
 ```bash
-npm run work:start -- "release X.Y.Z"
+git fetch origin
+git switch --no-track -c work/release-x-y-z origin/main
 npm run release:prepare -- X.Y.Z
 ```
 
@@ -171,7 +173,7 @@ public MCP registry manifest, whose publication is documented in
 [mcp-registry-publication.md](mcp-registry-publication.md). Add the version's
 row to `deploy/self-hosted/compatibility.json`, bump `MINDDY_RELEASE` and
 `MINDDY_IMAGE` in `deploy/self-hosted/.env.example`, commit with the DCO
-sign-off and open the pull request with `npm run work:pr`. That pull request
+sign-off, push the branch and open the pull request. That pull request
 runs the [release preflight](#release-preflight).
 
 When no new version is prepared, the automatic mode deploys the Cloud web

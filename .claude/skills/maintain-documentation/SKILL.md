@@ -116,7 +116,7 @@ contract. Use `npm run check:documentation:release` before claiming the manual
 is fully published. Review all affected locales, links, revision metadata and
 required figures; a passing checker does not establish factual accuracy.
 
-Complete the repository's DCO commit and `npm run work:pr` workflow. Report
+Commit with the DCO sign-off and open the pull request as `CLAUDE.md` says. Report
 corrected article/workflow IDs, evidence, checks and any unresolved gaps. Do
 not deploy without an explicit deployment request. If this work came from the
 Minddy scratchpad, reread it before saving the whole document, preserve other

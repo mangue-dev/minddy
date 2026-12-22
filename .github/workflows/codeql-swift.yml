@@ -7,9 +7,9 @@ name: CodeQL Swift
 # Every pull request still reports a Swift result. The `main` ruleset blocks a
 # merge while code scanning cannot compare a pull request with `main`, and
 # `main` carries a `/language:swift` configuration: a pull request without one
-# showed "1 configuration not found" and could not merge. When `mobile/` is
-# untouched, a Linux job uploads an empty CodeQL result under the same
-# category instead of building the shell.
+# showed "1 configuration not found" and could not merge. When nothing but
+# Markdown changed in `mobile/`, a Linux job uploads an empty CodeQL result
+# under the same category instead of building the shell.
 #
 # CodeQL extracts Swift while the compiler runs, so the Xcode project must be
 # built. Two things stand in the way:
@@ -33,6 +33,7 @@ on:
     branches: [main]
     paths:
       - "mobile/**"
+      - "!mobile/**/*.md"
       - ".github/workflows/codeql-swift.yml"
   schedule:
     - cron: "41 4 * * 1"
@@ -64,13 +65,20 @@ jobs:
           PULL_REQUEST: ${{ github.event.pull_request.number }}
           CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
         run: |
-          files="$(gh api --paginate "repos/$REPOSITORY/pulls/$PULL_REQUEST/files" --jq '.[].filename')"
+          # One word per file, so that no file name reaches the shell. Markdown
+          # is never compiled; any other file of the shell counts, under its
+          # current or its former path.
+          files="$(gh api --paginate "repos/$REPOSITORY/pulls/$PULL_REQUEST/files" --jq '
+            .[] | if any(.filename, (.previous_filename // empty);
+                . == ".github/workflows/codeql-swift.yml"
+                or (startswith("mobile/") and (endswith(".md") | not)))
+              then "analyze" else "skip" end')"
           # The files endpoint stops at 3000 entries: a longer pull request
           # might hide its iOS changes past the cap, so it is analyzed
           # (MIN-1106).
           listed="$(grep -c . <<<"$files" || true)"
           if [ "$CHANGED_FILES" -gt "$listed" ] || [ "$listed" -ge 3000 ] \
-            || grep -qE '^(mobile/|\.github/workflows/codeql-swift\.yml$)' <<<"$files"; then
+            || grep -qx analyze <<<"$files"; then
             echo "mobile=true" >> "$GITHUB_OUTPUT"
           else
             echo "mobile=false" >> "$GITHUB_OUTPUT"
