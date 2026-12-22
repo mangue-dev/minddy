@@ -64,12 +64,15 @@ export function createIssueDeferred({
   input,
   record,
   userId = null,
+  onCreated,
 }: {
   queryClient: QueryClient;
   projectId: string;
   input: CreateIssueInput;
   record: (action: UndoAction) => void;
   userId?: string | null;
+  /** Called with the filled issue once it is saved; never when the creation fails. */
+  onCreated?: (issue: Issue) => void;
 }): Issue {
   const optimistic = buildOptimisticIssue(
     input,
@@ -110,6 +113,7 @@ export function createIssueDeferred({
         issueId: issue.id,
         snapshot: snapshotIssue(issue),
       });
+      onCreated?.(issue);
     },
     (err) => {
       pendingCreations.delete(placeholder.id);

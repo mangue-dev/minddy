@@ -2396,14 +2396,15 @@ function FeedbackDetail({
         initialCategoryIds={post.category_ids}
         initialObjectiveId={post.objective_id}
         analyticsSource="feedback"
-        onCreate={async (_targetProjectId, input) => {
-          await api(`/api/projects/${projectId}/feedback/${postId}/promote`, {
+        onCreate={async (_targetProjectId, input, onCreated) => {
+          const { issue } = await api<{ issue: Issue }>(`/api/projects/${projectId}/feedback/${postId}/promote`, {
             method: "POST",
             body: JSON.stringify(input),
           });
           trackEvent("feedback_action", { action: "promote" });
           setPromoteOpen(false);
           refreshDetail();
+          onCreated?.(issue);
         }}
       />
       {/* Refuse/discard. Nothing is destroyed — the status is replaced later

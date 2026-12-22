@@ -48,8 +48,14 @@ export type IssueMovePatch = { status?: IssueStatus; position: number };
  */
 export interface IssueMutations {
   /** Resolves to the optimistic card. A Smart Fill creation's card shows the
-   *  issue as the author left it until the server has filled it (MIN-1032). */
-  createIssue: (projectId: string, input: CreateIssueInput) => Promise<Issue | null>;
+   *  issue as the author left it until the server has filled it (MIN-1032).
+   *  `onCreated` gets the saved issue, Smart Fill's values included, once the
+   *  server has it; a creation that fails never calls it. */
+  createIssue: (
+    projectId: string,
+    input: CreateIssueInput,
+    onCreated?: (issue: Issue) => void
+  ) => Promise<Issue | null>;
   updateIssue: (issueId: string, updates: IssueUpdateInput) => Promise<Issue | null>;
   /** Drag and drop, and its keyboard twin in the card menu. */
   moveIssue: (issueId: string, patch: IssueMovePatch) => Promise<Issue | null>;
@@ -245,7 +251,7 @@ export function createIssueMutations({
   }
 
   return {
-    async createIssue(projectId, input) {
+    async createIssue(projectId, input, onCreated) {
       if (input.smart_fill) {
         return createIssueDeferred({
           queryClient,
@@ -253,6 +259,7 @@ export function createIssueMutations({
           input,
           record,
           userId: viewer()?.id ?? null,
+          onCreated,
         });
       }
       const optimistic = buildOptimisticIssue(
@@ -278,6 +285,7 @@ export function createIssueMutations({
             issueId: issue.id,
             snapshot: snapshotIssue(issue),
           });
+          onCreated?.(issue);
         },
         (err) => {
           issueWrites.fail(handle);
