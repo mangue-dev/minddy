@@ -21,6 +21,8 @@ import type { CodeCliUsage } from "./usage";
 
 /** How often the desktop app says it is online. */
 export const CODE_DEVICE_HEARTBEAT_MS = 60_000;
+/** A machine silent for longer than this missed a heartbeat: it slept, or lost its connection. */
+export const CODE_DEVICE_SILENCE_MS = 75_000;
 /** A device silent for longer is offline: two heartbeats and a half. */
 export const CODE_DEVICE_FRESH_MS = 150_000;
 /** A command no computer took in this time expires: the sender is told, never surprised hours later. */

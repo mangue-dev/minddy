@@ -34,6 +34,7 @@ import { normalizeGithubPush } from "@/lib/server/git/push-core";
 import {
   findPullRequestByNumber,
   findPullRequestsByHeadSha,
+  type PullRequestRow,
   resolveIssueForPr,
   upsertPullRequestWithOutcome,
   type PullRequestUpsertOutcome,
@@ -61,6 +62,8 @@ import {
 } from "@/lib/server/agent/pr-live";
 import type { PrLivePart } from "@/lib/pr-live";
 import type { PrActionEventType } from "@/lib/pr-events";
+import { afterOrNow } from "@/lib/server/after-safe";
+import { checkCodeAutoFix } from "@/lib/server/code-sessions/auto-fix";
 
 /**
  * POST /api/webhooks/github — receiver of the GitHub App's webhooks
@@ -711,10 +714,30 @@ async function broadcastChecksChanged(
   for (const pr of prs) broadcastPrChanged(pr.id, ["pr"]);
 }
 
+/** The PRs a CI event is about: by number when the payload lists them, else by SHA (forks and commit statuses carry no number). */
+async function pullRequestsOfChecks(
+  repoFullName: string,
+  headSha: string,
+  numbers: number[],
+): Promise<PullRequestRow[]> {
+  if (numbers.length === 0) return findPullRequestsByHeadSha({ provider: "github", repoFullName, headSha });
+  const found = await Promise.all(numbers.map((number) =>
+    findPullRequestByNumber({ provider: "github", repoFullName, number })));
+  return found.filter((pr) => pr !== null);
+}
+
 /**
- * Failing CI is the one CI fact background Numo hears (MIN-926): the PRs at
- * that head, by number when the payload lists them, else by SHA (forks and
- * commit statuses carry no number). Deduplicated per head in SQL.
+ * A CI that moved to an end may be one a code conversation fixes by itself
+ * (MIN-1252). It reads the whole CI at the forge, so it runs after the answer.
+ */
+function autoFixChecks(repoFullName: string | undefined, headSha: string | undefined, numbers: number[]): void {
+  if (!repoFullName || !headSha) return;
+  afterOrNow(async () => checkCodeAutoFix(await pullRequestsOfChecks(repoFullName, headSha, numbers)));
+}
+
+/**
+ * Failing CI is the one CI fact background Numo hears (MIN-926), for the PRs
+ * at that head. Deduplicated per head in SQL.
  */
 async function journalChecksFailed(
   repoFullName: string | undefined,
@@ -722,12 +745,7 @@ async function journalChecksFailed(
   numbers: number[],
 ): Promise<void> {
   if (!repoFullName || !headSha) return;
-  const prs = numbers.length > 0
-    ? (await Promise.all(numbers.map((number) =>
-      findPullRequestByNumber({ provider: "github", repoFullName, number }))))
-      .filter((pr): pr is NonNullable<typeof pr> => !!pr)
-    : await findPullRequestsByHeadSha({ provider: "github", repoFullName, headSha });
-  for (const pr of prs) {
+  for (const pr of await pullRequestsOfChecks(repoFullName, headSha, numbers)) {
     // A suite reporting on an older commit says nothing about the PR now.
     if (pr.head_sha && pr.head_sha !== headSha) continue;
     await journalPullRequestSignal({ provider: "github", pullRequest: pr, type: "pr_checks_failed", headSha });
@@ -749,6 +767,9 @@ async function handleCheckSuite(payload: CheckSuiteEvent): Promise<void> {
     .map((p) => p.number)
     .filter((n): n is number => n != null);
   await broadcastChecksChanged(payload.repository?.full_name, payload.check_suite?.head_sha, numbers);
+  if (payload.action === "completed") {
+    autoFixChecks(payload.repository?.full_name, payload.check_suite?.head_sha, numbers);
+  }
   if (payload.action === "completed" && FAILED_CHECK_CONCLUSIONS.has(payload.check_suite?.conclusion ?? "")) {
     await journalChecksFailed(payload.repository?.full_name, payload.check_suite?.head_sha, numbers);
   }
@@ -773,6 +794,7 @@ async function handleStatus(payload: StatusEvent): Promise<void> {
   // `pending` is the start of a check, not its result — but it passes the
   // banner to “in progress”, which the reader should also see.
   await broadcastChecksChanged(payload.repository?.full_name, payload.sha, []);
+  if (payload.state !== "pending") autoFixChecks(payload.repository?.full_name, payload.sha, []);
   if (FAILED_STATUS_STATES.has(payload.state ?? "")) {
     await journalChecksFailed(payload.repository?.full_name, payload.sha, []);
   }

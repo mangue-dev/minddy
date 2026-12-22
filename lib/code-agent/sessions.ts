@@ -34,6 +34,18 @@ export type CodeSessionStatus = (typeof CODE_SESSION_STATUSES)[number];
 export const CODE_TURN_KINDS = ["plan", "review", "work"] as const;
 export type CodeTurnKind = (typeof CODE_TURN_KINDS)[number];
 
+/**
+ * Whether the agent fixes its pull request's CI by itself (MIN-1252).
+ * `stopped`: its last fixes in a row left the CI red, so it asks for no
+ * other one until its owner turns it on again.
+ */
+export type CodeAutoFix = "off" | "on" | "stopped";
+
+/** Fixes asked for in a row, with the CI still red, before the agent stops trying. */
+export const CODE_AUTO_FIX_MAX_ATTEMPTS = 3;
+
+export const codeAutoFixSchema = z.object({ enabled: z.boolean() }).strict();
+
 export interface CodeSessionOwner {
   id: string;
   /** Display name, never the email. */
@@ -53,6 +65,8 @@ export interface CodeSession {
   pullRequestRef: string | null;
   /** Where that pull request stands, as last synced from its forge. */
   pullRequestState: PullRequestState | null;
+  /** Whether the agent fixes that pull request's CI by itself. */
+  autoFix: CodeAutoFix;
   origin: CodeSessionOrigin;
   cli: CodeAgentCli;
   cliVersion: string | null;

@@ -3,7 +3,9 @@ import { z } from "zod";
 
 import { latestRunnerVersion } from "@/lib/code-agent/runner-version";
 import { CODE_HEARTBEAT_MAX_CHARS, codeHeartbeatSchema, codeMachinePatchSchema } from "@/lib/code-agent/remote-schemas";
+import { afterOrNow } from "@/lib/server/after-safe";
 import { getAuthedUser } from "@/lib/server/api-auth";
+import { catchUpCodeAutoFix } from "@/lib/server/code-sessions/auto-fix";
 import { heartbeatCodeDevice, removeCodeDevice, updateCodeDevice } from "@/lib/server/code-sessions/remote";
 import { actsOnDevice, forbiddenForRunner, getCodeActor } from "@/lib/server/code-sessions/runner-auth";
 
@@ -43,8 +45,12 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   const parsed = codeHeartbeatSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
 
-  await heartbeatCodeDevice(result.actor.userId, id.data.toLowerCase(), parsed.data,
+  const { userId } = result.actor;
+  const machine = id.data.toLowerCase();
+  const back = await heartbeatCodeDevice(userId, machine, parsed.data,
     result.actor.kind === "runner" ? "runner" : "desktop");
+  // A CI that failed while it was away still waits for its fix (MIN-1252).
+  if (back) afterOrNow(() => catchUpCodeAutoFix(userId, machine));
   // The runner learns from it whether a newer version is out.
   return NextResponse.json({ ok: true, latest: latestRunnerVersion() });
 }

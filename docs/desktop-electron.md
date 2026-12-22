@@ -1323,6 +1323,40 @@ on the device. Bounds: 20 messages and 200,000 characters of JSON per batch,
 900 batches a minute per account, 120 key reads a minute. Other members of the
 project still read the saved messages only.
 
+### 4.8 Fixing a pull request's CI (MIN-1252)
+
+A conversation's owner can have its agent fix the CI of its pull request. The
+server watches and the agent receives an ordinary message, so no CLI and no
+machine needs code of its own
+([auto-fix.ts](../lib/server/code-sessions/auto-fix.ts)):
+
+- **State.** `PUT /api/code-sessions/<id>/auto-fix` (the owner, from a page)
+  writes `code_sessions.auto_fix_pull_request_id`. It counts only while it
+  equals `pull_request_id`, and a unique index allows one conversation per
+  pull request.
+- **Triggers.** A completed GitHub check suite, a final commit status, a
+  finished GitLab pipeline, the option being turned on, and the first
+  heartbeat of a machine after a silence of 75 seconds. Each one reads the
+  whole CI at the forge, after the response. An instance that receives no
+  webhook from the forge only has the last two.
+- **Decision.** Nothing happens while a check runs. A red CI counts when a
+  check failed; `inconclusive` ones (canceled, stale, waiting for an action)
+  don't. The session row is claimed for that head commit with a conditional
+  update, so concurrent events send one message. A claim is released when the
+  machine is offline, and a command nobody took is sent again on its return.
+- **Limit.** Three fixes in a row, the count starting over on a green CI.
+  The next failure stops it until the owner turns it on again.
+- **Trust.** The owner's right to write in the project is checked again before
+  each message. The message carries the pull request's number, its commit and
+  the number of failed checks, never a check's name or output: those are
+  written by whoever can run something on the pull request, and the message
+  speaks with the owner's authority. The agent runs with the conversation's
+  permission mode. A pull request from a fork is refused, when the option is
+  turned on and before each message: its author, outside the project, would
+  choose the code the agent runs on its owner's machine.
+
+---
+
 ## 5. Distribute on macOS
 
 > **Built in MIN-292.** Everything this paragraph describes is hardwired:

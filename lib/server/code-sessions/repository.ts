@@ -9,8 +9,8 @@ import { isCodeAgentCli } from "@/lib/code-agent/capabilities";
 import { codeEventSchema, type CodeEvent } from "@/lib/code-agent/events";
 import { CODE_AGENT_FRESH_MS, type CodeWorkingStatus, type RunningCodeAgent } from "@/lib/code-agent/running-agents";
 import {
-  CODE_EVENT_READ_LIMIT,
-  type CodeSession, type CodeSessionOrigin, type CodeSessionStatus, type CodeTurnKind, type CreateCodeSessionInput,
+  CODE_AUTO_FIX_MAX_ATTEMPTS, CODE_EVENT_READ_LIMIT,
+  type CodeAutoFix, type CodeSession, type CodeSessionOrigin, type CodeSessionStatus, type CodeTurnKind, type CreateCodeSessionInput,
   type ListCodeSessionsQuery, type UpdateCodeSessionInput,
 } from "@/lib/code-agent/sessions";
 import type { CodeWorktreeWork, CodeWorktreeWorkQuery } from "@/lib/code-agent/worktree-cleanup";
@@ -37,10 +37,10 @@ import {
  * reads it; only its owner, still able to write in the project, changes it.
  */
 
-const SESSION_COLUMNS =
+export const SESSION_COLUMNS =
   "id, user_id, project_id, issue_id, pull_request_id, origin, cli, cli_version, native_session_id, " +
   "device_id, device_user_id, title, branch, model, effort, fast_mode, permission_mode, turn_kind, status, heartbeat_at, created_at, " +
-  "updated_at, archived_at";
+  "updated_at, archived_at, auto_fix_pull_request_id, auto_fix_attempts, auto_fix_head_sha, auto_fix_command_id";
 
 /** Sessions one list returns at most, newest first. */
 export const CODE_SESSION_LIST_LIMIT = 100;
@@ -70,6 +70,12 @@ export interface CodeSessionRow {
   created_at: string;
   updated_at: string;
   archived_at: string | null;
+  /** The pull request auto-fix is on for (MIN-1252); it counts only while it is also `pull_request_id`. */
+  auto_fix_pull_request_id: string | null;
+  /** Fixes asked for since its CI last passed; one more than the maximum once it stopped. */
+  auto_fix_attempts: number;
+  auto_fix_head_sha: string | null;
+  auto_fix_command_id: string | null;
 }
 
 export type CodeSessionAccess =
@@ -112,6 +118,11 @@ async function readIssueReferences(ids: readonly string[], actorId: string): Pro
   }));
 }
 
+function autoFixOf(row: CodeSessionRow): CodeAutoFix {
+  if (!row.pull_request_id || row.auto_fix_pull_request_id !== row.pull_request_id) return "off";
+  return row.auto_fix_attempts > CODE_AUTO_FIX_MAX_ATTEMPTS ? "stopped" : "on";
+}
+
 async function toViews(rows: readonly CodeSessionRow[], actorId: string): Promise<CodeSession[]> {
   const [owners, pullRequests, issueRefs] = await Promise.all([
     ownersOf(rows),
@@ -129,6 +140,7 @@ async function toViews(rows: readonly CodeSessionRow[], actorId: string): Promis
       pullRequestId: row.pull_request_id,
       pullRequestRef: row.pull_request_id ? pullRequests.get(row.pull_request_id)?.reference ?? null : null,
       pullRequestState: row.pull_request_id ? pullRequests.get(row.pull_request_id)?.state ?? null : null,
+      autoFix: autoFixOf(row),
       origin: row.origin,
       cli: row.cli,
       cliVersion: row.cli_version,
@@ -609,6 +621,6 @@ export async function exportOwnCodeSessions(userId: string): Promise<Record<stri
 export async function archiveCodeSession(row: Pick<CodeSessionRow, "id">): Promise<void> {
   const now = new Date().toISOString();
   const { error } = await service().from("code_sessions")
-    .update({ archived_at: now, status: "idle", updated_at: now }).eq("id", row.id);
+    .update({ archived_at: now, status: "idle", updated_at: now, auto_fix_pull_request_id: null }).eq("id", row.id);
   if (error) throw new Error("Unable to delete the code session");
 }

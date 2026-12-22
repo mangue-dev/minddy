@@ -34,7 +34,7 @@ const TRIGGER_WIDTH: Record<SplitButtonSize, "w-5" | "w-8" | "w-9" | "w-10"> = {
 export interface SplitButtonProps
   extends Omit<
     React.ComponentProps<typeof Button>,
-    "size" | "variant" | "asChild"
+    "size" | "variant"
   > {
   variant?: SplitButtonVariant
   size?: SplitButtonSize
@@ -66,6 +66,8 @@ export interface SplitButtonProps
  * A split button: a primary action paired with a dropdown. Clicking the left
  * side runs the action; the right chevron opens `menu`. Both halves share the
  * same `variant`/`size` and are separated by a small gap.
+ *
+ * With `asChild`, the primary action is the single child, such as a link.
  *
  *   <SplitButton onClick={run} menu={<><DropdownMenuItem>…</DropdownMenuItem></>}>
  *     <Play /> Run
