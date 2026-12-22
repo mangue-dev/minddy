@@ -94,8 +94,8 @@ unsigned `x-amz-copy-source` header and copy any object the signing key reaches
 Storage before 1.105.1 verifies signed-URL tokens against every key of its
 `JWT_JWKS` set (GHSA-96wh-5j83-x95c): whoever holds the private part of an
 asymmetric Auth key or a third-party issuer's key in that set can forge a
-signed download, upload or image URL. No official Supabase release ships
-1.105.1 yet (`self-hosted/v0.8.6` ships 1.98.7). Upstream leaves `JWT_JWKS`
+signed download, upload or image URL. `self-hosted/v0.8.7` is the first
+official release with the fix (Storage 1.112.8). Upstream leaves `JWT_JWKS`
 unset on `storage`, so Storage trusts only `JWT_SECRET`, and whoever holds that
 secret can already sign `service_role`. The full profile pins
 `JWT_JWKS: '{"keys":[]}'` on `storage` so that a key set added later does not
@@ -114,7 +114,7 @@ in `JWT_KEYS`, and only `rest` and `realtime` receive the public half, in
 PostgreSQL before 17.12 (and 14.25, 15.20, 16.16, 18.7 on the other majors)
 lets a database role that can create objects run code as the operating-system
 user of the server (CVE-2026-6460). Official releases up to
-`self-hosted/v0.8.4` ship `supabase/postgres:17.6.1.136`, which runs 17.6, so
+`self-hosted/v0.8.7` ship `supabase/postgres:17.6.1.136`, which runs 17.6, so
 the full profile pins `supabase/postgres:17.12.0.000` by digest on `db`, and
 `validate-self-hosted-compose` refuses an effective `db` image below the
 patched minor (`assertPostgresPatched` in `scripts/release-lib.mjs`). The

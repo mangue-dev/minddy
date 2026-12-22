@@ -70,6 +70,9 @@ services:
   scheduler:
     image: ${SCHEDULER_IMAGE:?Set SCHEDULER_IMAGE from the matching compatibility row.}
     restart: unless-stopped
+    # Node.js as process 1 ignores SIGTERM: every stop waited for the grace
+    # period to end. Docker's init passes the signal on.
+    init: true
     mem_limit: 256m
     depends_on:
       minddy:
