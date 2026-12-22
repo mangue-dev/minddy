@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { CODE_AGENT_FRESH_MS } from "./running-agents";
-import { groupCodeSessions } from "./session-groups";
+import {
+  cappedCodeSessions, CODE_SESSION_GROUP_LIMIT, groupCodeSessions, groupCodeSessionsByDate, groupCodeSessionsByProject, resolveCodeSessionArrangement,
+} from "./session-groups";
 import type { CodeSession, CodeSessionStatus } from "./sessions";
 
 const NOW = Date.parse("2026-12-22T12:00:00Z");
@@ -28,5 +30,42 @@ describe("groupCodeSessions", () => {
     expect(shape([
       session("lost", "running", CODE_AGENT_FRESH_MS + 1), session("asleep", "waiting_input", CODE_AGENT_FRESH_MS + 1),
     ])).toEqual([["earlier", ["lost", "asleep"]]]);
+  });
+});
+
+describe("the other arrangements", () => {
+  const DAY = 86_400_000;
+
+  it("groups by day of last activity and leaves out the empty ones", () => {
+    const groups = groupCodeSessionsByDate([
+      session("now", "running"), session("earlier", "idle", 1_000), session("week", "idle", 4 * DAY), session("old", "idle", 90 * DAY),
+    ], NOW);
+    expect(groups.map((group) => [group.key, group.sessions.map(({ id }) => id)]))
+      .toEqual([["today", ["now", "earlier"]], ["last7", ["week"]], ["older", ["old"]]]);
+  });
+
+  it("groups by project, the one worked on last first", () => {
+    const of = (id: string, projectId: string) => ({ ...session(id, "idle"), projectId });
+    expect(groupCodeSessionsByProject([of("a", "p2"), of("b", "p1"), of("c", "p2")])
+      .map((group) => [group.key, group.sessions.map(({ id }) => id)])).toEqual([["p2", ["a", "c"]], ["p1", ["b"]]]);
+  });
+
+  it("reads the account's choice, by state when it has none or an unknown one", () => {
+    expect(resolveCodeSessionArrangement({ code_sessions_arrangement: "project" })).toBe("project");
+    expect(resolveCodeSessionArrangement({ code_sessions_arrangement: "color" })).toBe("status");
+    expect(resolveCodeSessionArrangement(null)).toBe("status");
+  });
+});
+
+describe("cappedCodeSessions", () => {
+  const ids = (count: number, active: string | null) => cappedCodeSessions(
+    Array.from({ length: count }, (_, index) => session(String(index + 1), "idle")), active).map(({ id }) => id);
+
+  it("stops at six and keeps the open conversation among them", () => {
+    expect(CODE_SESSION_GROUP_LIMIT).toBe(6);
+    expect(ids(6, null)).toHaveLength(6);
+    expect(ids(9, null)).toEqual(["1", "2", "3", "4", "5", "6"]);
+    expect(ids(9, "3")).toEqual(["1", "2", "3", "4", "5", "6"]);
+    expect(ids(9, "8")).toEqual(["1", "2", "3", "4", "5", "8"]);
   });
 });

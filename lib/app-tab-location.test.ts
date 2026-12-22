@@ -54,11 +54,11 @@ describe("application tab destinations", () => {
   });
   it("canonicalizes ordering and resolves project sections", () => {
     expect(normalizeAppTabLocation("/all/?view=b&tab=a")).toBe("/all?tab=a&view=b");
-    expect(appTabRoute("/projects/p?view=b")).toEqual({ section: "tickets", projectId: "p", objectiveId: null, familyId: null, view: "b", pageId: null, prId: null, routineId: null, adminTab: null });
-    expect(appTabRoute("/projects/p/pages/a")).toEqual({ section: "pages", projectId: "p", objectiveId: null, familyId: null, view: null, pageId: "a", prId: null, routineId: null, adminTab: null });
+    expect(appTabRoute("/projects/p?view=b")).toEqual({ section: "tickets", projectId: "p", objectiveId: null, familyId: null, view: "b", pageId: null, prId: null, routineId: null, sessionId: null, adminTab: null });
+    expect(appTabRoute("/projects/p/pages/a")).toEqual({ section: "pages", projectId: "p", objectiveId: null, familyId: null, view: null, pageId: "a", prId: null, routineId: null, sessionId: null, adminTab: null });
   });
   it("exposes the objective param so tabs can name an objective's tickets", () => {
-    expect(appTabRoute("/projects/p?objective=o")).toEqual({ section: "tickets", projectId: "p", objectiveId: "o", familyId: null, view: null, pageId: null, prId: null, routineId: null, adminTab: null });
+    expect(appTabRoute("/projects/p?objective=o")).toEqual({ section: "tickets", projectId: "p", objectiveId: "o", familyId: null, view: null, pageId: null, prId: null, routineId: null, sessionId: null, adminTab: null });
   });
   it("names the objective selected on the Objectives page, and only there", () => {
     expect(appTabRoute("/projects/p/objectives?open=o").objectiveId).toBe("o");
@@ -66,11 +66,14 @@ describe("application tab destinations", () => {
     expect(appTabRoute("/projects/p/feedback?open=o").objectiveId).toBeNull();
   });
   it("exposes the family param so tabs can name a family board", () => {
-    expect(appTabRoute("/projects/p?family=parent")).toEqual({ section: "tickets", projectId: "p", objectiveId: null, familyId: "parent", view: null, pageId: null, prId: null, routineId: null, adminTab: null });
+    expect(appTabRoute("/projects/p?family=parent")).toEqual({ section: "tickets", projectId: "p", objectiveId: null, familyId: "parent", view: null, pageId: null, prId: null, routineId: null, sessionId: null, adminTab: null });
   });
   it("exposes the selection params a tab's title may mirror", () => {
-    expect(appTabRoute("/pull-requests?pr=og")).toEqual({ section: "pull-requests", projectId: null, objectiveId: null, familyId: null, view: null, pageId: null, prId: "og", routineId: null, adminTab: null });
-    expect(appTabRoute("/routines?routine=rt")).toEqual({ section: "routines", projectId: null, objectiveId: null, familyId: null, view: null, pageId: null, prId: null, routineId: "rt", adminTab: null });
+    expect(appTabRoute("/pull-requests?pr=og")).toEqual({ section: "pull-requests", projectId: null, objectiveId: null, familyId: null, view: null, pageId: null, prId: "og", routineId: null, sessionId: null, adminTab: null });
+    expect(appTabRoute("/routines?routine=rt")).toEqual({ section: "routines", projectId: null, objectiveId: null, familyId: null, view: null, pageId: null, prId: null, routineId: "rt", sessionId: null, adminTab: null });
+    // The conversation open on the Agents page names its tab; a project page's `session` is a one-shot instruction.
+    expect(appTabRoute("/agents?session=cs").sessionId).toBe("cs");
+    expect(appTabRoute("/projects/p?session=cs").sessionId).toBeNull();
   });
   it("exposes the admin dashboard tab, and only on the admin dashboard", () => {
     expect(appTabRoute("/admin?tab=instance").adminTab).toBe("instance");

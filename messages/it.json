@@ -3927,6 +3927,8 @@
     "groupWaiting": "In attesa di una tua risposta",
     "groupRunning": "In corso",
     "groupEarlier": "Precedenti",
+    "groupBy": "Raggruppa per",
+    "groupByDate": "Data",
     "rename": "Rinomina",
     "renameTitle": "Rinomina la conversazione",
     "renameFailed": "Impossibile rinominare la conversazione.",

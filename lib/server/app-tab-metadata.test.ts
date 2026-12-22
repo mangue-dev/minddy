@@ -47,6 +47,21 @@ describe("application tab metadata", () => {
     expect(result.pages).toEqual(returned.pages);
   });
 
+  it("names a code conversation from its short code, and not a deleted one", async () => {
+    const open = "8b1e04aa-0000-4000-8000-000000000001";
+    const deleted = "9c2f15bb-0000-4000-8000-000000000001";
+    const from = (table: string) => ({ select: () => ({ or: async () => {
+      expect(table).toBe("code_sessions");
+      return { data: [
+        { id: open, project_id: project, title: "Fix the sign-in redirect", archived_at: null },
+        { id: deleted, project_id: project, title: "Old work", archived_at: "2026-12-20T10:00:00Z" },
+      ], error: null };
+    } }) });
+    const result = await readAppTabMetadata({ from } as unknown as SupabaseClient,
+      ["/agents?session=8b1e04aa", "/agents?session=9c2f15bb"]);
+    expect(result.sessions).toEqual([{ id: open, title: "Fix the sign-in redirect" }]);
+  });
+
   it("resolves readable short codes by an id range under RLS", async () => {
     const filters: string[] = [];
     const from = () => ({ select: () => ({ or: async (filter: string) => {
@@ -65,7 +80,7 @@ describe("application tab metadata", () => {
   it("does not query ordinary routes or non-UUID selections", async () => {
     const from = vi.fn();
     expect(await readAppTabMetadata({ from } as unknown as SupabaseClient, ["/all", "/home", "/pull-requests?pr=bad"]))
-      .toEqual({ pages: [], objectives: [], pullRequests: [], routines: [], issues: [] });
+      .toEqual({ pages: [], objectives: [], pullRequests: [], routines: [], issues: [], sessions: [] });
     expect(from).not.toHaveBeenCalled();
   });
 

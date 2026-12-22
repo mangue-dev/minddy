@@ -143,6 +143,8 @@ export interface AppTabRoute {
   prId: string | null;
   /** A project's `routines?routine=` — a selected routine. */
   routineId: string | null;
+  /** `agents?session=`: the conversation open on the Agents page. */
+  sessionId: string | null;
   /** `admin?tab=` — the admin dashboard tab the app tab is on. */
   adminTab: string | null;
 }
@@ -153,7 +155,7 @@ function parseAppTabRoute(href: string, expand: RefExpander): AppTabRoute {
   const parts = path.slice(1).split("/");
   const params = new URLSearchParams(query);
   if (parts[0] !== "projects") {
-    return { section: parts[0], projectId: null, objectiveId: null, familyId: null, view: expand(params.get("view")), pageId: null, prId: expand(params.get("pr")), routineId: expand(params.get("routine")), adminTab: parts[0] === "admin" ? params.get("tab") : null };
+    return { section: parts[0], projectId: null, objectiveId: null, familyId: null, view: expand(params.get("view")), pageId: null, prId: expand(params.get("pr")), routineId: expand(params.get("routine")), sessionId: parts[0] === "agents" ? expand(params.get("session")) : null, adminTab: parts[0] === "admin" ? params.get("tab") : null };
   }
   return {
     section: parts[2] ?? "tickets",
@@ -165,6 +167,8 @@ function parseAppTabRoute(href: string, expand: RefExpander): AppTabRoute {
     pageId: parts[2] === "pages" && parts[3] ? (parts[3] === "trash" ? parts[3] : expand(parts[3])) : null,
     prId: expand(params.get("pr")),
     routineId: expand(params.get("routine")),
+    // Elsewhere `session` opens a conversation once; the tab is not on it.
+    sessionId: null,
     adminTab: null,
   };
 }

@@ -3927,6 +3927,8 @@
     "groupWaiting": "En attente de votre réponse",
     "groupRunning": "En cours",
     "groupEarlier": "Plus anciennes",
+    "groupBy": "Regrouper par",
+    "groupByDate": "Date",
     "rename": "Renommer",
     "renameTitle": "Renommer la conversation",
     "renameFailed": "Impossible de renommer la conversation.",

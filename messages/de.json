@@ -3927,6 +3927,8 @@
     "groupWaiting": "Wartet auf dich",
     "groupRunning": "Läuft",
     "groupEarlier": "Früher",
+    "groupBy": "Gruppieren nach",
+    "groupByDate": "Datum",
     "rename": "Umbenennen",
     "renameTitle": "Unterhaltung umbenennen",
     "renameFailed": "Die Unterhaltung konnte nicht umbenannt werden.",

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, BubbleChatAddIcon } from "@hugeicons/core-free-icons";
+import { Add01Icon, BubbleChatAddIcon, ListFilterIcon } from "@hugeicons/core-free-icons";
 import { AgentsSessionList } from "@/components/code-agent/agents-session-list";
 import { AgentsComposerSkeleton } from "@/components/code-agent/agents-loading-skeleton";
 import { useCodeSessionActions } from "@/components/code-agent/code-session-actions";
@@ -14,10 +14,18 @@ import { EmptyScene } from "@/components/empty-scene";
 import { AGENTS_ICON } from "@/components/feature-icons";
 import { PageScroll } from "@/components/page-scroll";
 import { CollectionSidebar, type SidebarBrowseTarget } from "@/components/secondary-sidebar";
+import { useAccountPreference } from "@/components/settings/use-account-preference";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { AppTabRouteBoundary, useAppTabActive, useAppTabRoute } from "@/lib/app-tab-route-context";
 import { agentSessionHref, isUuid } from "@/lib/app-urls";
+import {
+  CODE_SESSION_ARRANGEMENT_META_KEY, CODE_SESSION_ARRANGEMENTS, resolveCodeSessionArrangement,
+  type CodeSessionArrangement,
+} from "@/lib/code-agent/session-groups";
 import type { CodeSessionDetail } from "@/lib/code-agent/sessions";
 import { codeSessionQueryKey, fetchCodeSessionSince } from "@/lib/code-sessions-api";
 import { usePublishCurrentView } from "@/lib/current-view-context";
@@ -33,12 +41,43 @@ const NEW_SESSION = "new";
 
 /**
  * The Agents page (MIN-1234): the person's code conversations in the sidebar,
- * by what they expect, and beside them the one being read or the start
+ * by state, date or project, and beside them the one being read or the start
  * screen of a new one. It is the assistant's Code mode given a page of its
  * own, with its own open conversation and drafts.
  */
 export function AgentsPage({ browse }: { browse?: SidebarBrowseTarget } = {}) {
   return <AppTabRouteBoundary><AgentsPageInner browse={browse} /></AppTabRouteBoundary>;
+}
+
+/** How the sidebar arranges the conversations: a choice kept on the account. */
+function ArrangementMenu({ value, onChange }: {
+  value: CodeSessionArrangement;
+  onChange: (next: CodeSessionArrangement) => void;
+}) {
+  const t = useTranslations("AgentsPage");
+  const tField = useTranslations("Field");
+  const labels: Record<CodeSessionArrangement, string> = {
+    status: tField("status"), date: t("groupByDate"), project: tField("project"),
+  };
+  return (
+    <DropdownMenu>
+      <AppTooltip label={t("groupBy")}>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" variant="ghost" size="icon-sm" className={SIDEBAR_HEADER_ACTION_CLASS} aria-label={t("groupBy")}>
+            <HugeiconsIcon icon={ListFilterIcon} className="size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+      </AppTooltip>
+      <DropdownMenuContent align="end">
+        <DropdownMenuLabel>{t("groupBy")}</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={value} onValueChange={(next) => onChange(next as CodeSessionArrangement)}>
+          {CODE_SESSION_ARRANGEMENTS.map((arrangement) => (
+            <DropdownMenuRadioItem key={arrangement} value={arrangement}>{labels[arrangement]}</DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }
 
 function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
@@ -56,6 +95,8 @@ function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
   });
   const { view, setView, sessions, canStart, failed } = state;
   const [query, setQuery] = useMobileCollectionState("/agents", "query", "");
+  const [arrangement, setArrangement] = useAccountPreference(
+    CODE_SESSION_ARRANGEMENT_META_KEY, resolveCodeSessionArrangement);
 
   /**
    * The address only carries the conversation a link asked for: once another
@@ -136,17 +177,21 @@ function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
         const session = sessions?.find((candidate) => candidate.id === id);
         return session ? actionsFor(session) : [];
       }}
-      actions={canStart ? (
-        <AppTooltip label={tAssistant("newConversation")}>
-          <Button type="button" variant="ghost" size="icon-sm" className={SIDEBAR_HEADER_ACTION_CLASS}
-            aria-label={tAssistant("newConversation")} onClick={newSession}>
-            <HugeiconsIcon icon={BubbleChatAddIcon} className="size-4" />
-          </Button>
-        </AppTooltip>
-      ) : null}
+      actions={<>
+        <ArrangementMenu value={arrangement} onChange={setArrangement} />
+        {canStart ? (
+          <AppTooltip label={tAssistant("newConversation")}>
+            <Button type="button" variant="ghost" size="icon-sm" className={SIDEBAR_HEADER_ACTION_CLASS}
+              aria-label={tAssistant("newConversation")} onClick={newSession}>
+              <HugeiconsIcon icon={BubbleChatAddIcon} className="size-4" />
+            </Button>
+          </AppTooltip>
+        ) : null}
+      </>}
     >
       <AgentsSessionList
         sessions={shown}
+        arrangement={arrangement}
         failed={failed}
         filtered={query.trim().length > 0}
         projects={state.allProjects}

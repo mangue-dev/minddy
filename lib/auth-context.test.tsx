@@ -423,7 +423,8 @@ describe("metadata writes", () => {
     const answer = (meta: Record<string, unknown>) => ({ data: { user: { ...savedSession().user, user_metadata: meta } }, error: null });
     h.updateUser
       .mockImplementationOnce(() => new Promise((done) => { lateAnswer = done; }))
-      .mockImplementationOnce(async ({ data }: { data: Record<string, unknown> }) => answer(data));
+      // Auth merges what it receives into the stored metadata.
+      .mockImplementationOnce(async ({ data }: { data: Record<string, unknown> }) => answer({ locale: "en", ...data }));
     let first!: Promise<void>;
     let second!: Promise<void>;
     await act(async () => {
@@ -438,6 +439,17 @@ describe("metadata writes", () => {
     expect((lastUser as { user_metadata: unknown }).user_metadata).toEqual({ locale: "en", onboarding_steps: ["numo", "mcp"] });
     await act(async () => { lateAnswer(answer({ locale: "en", onboarding_steps: ["numo"] })); });
     expect((lastUser as { user_metadata: unknown }).user_metadata).toEqual({ locale: "en", onboarding_steps: ["numo", "mcp"] });
+  });
+
+  it("sends only what changes, so an older copy of the account puts no other setting back (MIN-1234)", async () => {
+    await emit("INITIAL_SESSION", savedSession());
+    h.updateUser.mockImplementationOnce(async ({ data }: { data: Record<string, unknown> }) => ({
+      data: { user: { ...savedSession().user, user_metadata: { locale: "en", code_sessions_arrangement: "project", ...data } } }, error: null,
+    }));
+    await act(async () => { await writeMetadata({ haptics: false }); });
+    expect(h.updateUser).toHaveBeenCalledExactlyOnceWith({ data: { haptics: false } });
+    expect((lastUser as { user_metadata: unknown }).user_metadata)
+      .toEqual({ locale: "en", code_sessions_arrangement: "project", haptics: false });
   });
 });
 

@@ -115,6 +115,7 @@ export const ACCOUNT_METADATA_COVERAGE: Readonly<Record<string, AccountKeyCovera
   pwa_prompt_dismissed: { humanOnly: "Whether the install hint was dismissed: interface state." },
   feature_tutorials_seen: { humanOnly: "Which feature tutorials already opened for the account: interface state." },
   tab_orders: { humanOnly: "Order of the view tabs, set by dragging them: interface state." },
+  code_sessions_arrangement: { humanOnly: "How the Agents page groups its conversations, picked in its sidebar: interface state." },
   project_order: { humanOnly: "Order of the projects in the sidebar, set by dragging them: interface state." },
 };
 

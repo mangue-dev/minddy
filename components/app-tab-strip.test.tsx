@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => {
     none: [] as never[],
     noCounts: {},
     projects: { projects: [] as never[] },
-    metadata: { pageById: new Map(), objectiveById: new Map(), prById: new Map(), routineById: new Map(), issueById: new Map() },
+    metadata: { pageById: new Map(), objectiveById: new Map(), prById: new Map(), routineById: new Map(), issueById: new Map(), sessionById: new Map() },
   };
 });
 
@@ -42,7 +42,10 @@ vi.mock("@/lib/use-smart-assign-warnings-query", () => ({ useSmartAssignWarnings
 vi.mock("@/lib/use-triage-counts-query", () => ({ useTriageCountsQuery: () => ({ counts: mocks.noCounts }) }));
 vi.mock("@/lib/keyboard/use-mod-shortcut", () => ({ useModKey: () => "⌘" }));
 vi.mock("@/lib/use-drag-announcements", () => ({ useDragAnnouncements: () => ({}), useStripInstructions: () => ({ draggable: "" }), dragAnnouncementHost: () => undefined }));
-vi.mock("@/lib/app-tab-location", () => ({ appTabRoute: (href: string) => ({ section: href.slice(1) }) }));
+vi.mock("@/lib/app-tab-location", () => ({ appTabRoute: (href: string) => {
+  const url = new URL(href, "https://minddy.invalid");
+  return { section: url.pathname.slice(1), sessionId: url.searchParams.get("session") };
+}  }));
 vi.mock("@/components/drag-cursor", () => ({ DragCursor: () => null }));
 vi.mock("@/components/app-tab-icon", () => ({ AppTabIcon: () => null }));
 vi.mock("@/components/app-tab-item", () => ({
@@ -116,6 +119,17 @@ it("names the pending destination on the active tab before the router commits it
   expect(tab()).toContain("routines");
   // Other tabs keep their own location.
   expect(inbox()).toContain("inbox");
+});
+
+it("names the Agents tab after the open conversation once it has a title (MIN-1234)", async () => {
+  mocks.pending = { href: "/agents?session=cs" };
+  const tab = () => container.querySelector('[data-app-tab-id="home-tab"]')?.textContent;
+  mocks.metadata = { ...mocks.metadata, sessionById: new Map([["cs", { id: "cs", title: null }]]) };
+  await render();
+  expect(tab()).toBe("agentsPage");
+  mocks.metadata = { ...mocks.metadata, sessionById: new Map([["cs", { id: "cs", title: "Fix the sign-in redirect" }]]) };
+  await render();
+  expect(tab()).toBe("Fix the sign-in redirect");
 });
 
 it("stretches the tabs left on the rail up to the more-tabs menu when the tail overflows", async () => {
