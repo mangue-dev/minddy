@@ -199,6 +199,8 @@ const KINDS: Kind[] = [
     projectId: PROJECT }, access: access("member"), adminLive: true },
   { name: "background wake of an admin account", intent: { wake: { batchId: "batch-1" } }, adminLive: true },
   { name: "background wake", intent: { wake: { batchId: "batch-1" } } },
+  { name: "mention on a pull request from the app", intent: { triggerSource: "mention", repliesOnForge: true,
+    projectId: PROJECT }, access: access("member") },
   { name: "forge review of a read-only project", intent: { triggerSource: "mention", readOnlyProject: true,
     projectId: PROJECT }, access: access("member") },
   // A chat stays cross-project, unlike a mention: the Reader's role is enforced per call.

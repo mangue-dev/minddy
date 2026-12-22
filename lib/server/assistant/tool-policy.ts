@@ -116,6 +116,12 @@ interface PolicyTraits {
   readsDocument?: true;
   /** A read whose database transport a stopped turn cancels. */
   cancellableRead?: true;
+  /**
+   * What it returns stays with the project's members: a turn whose reply is
+   * posted on the forge is not offered it. An agent conversation holds what a
+   * member's computer printed (MIN-1253).
+   */
+  membersOnly?: true;
   /** Waits for the user (a question, a proposal to review): refused to an unattended turn. */
   waitsForUser?: true;
   /**
@@ -318,6 +324,10 @@ export const NUMO_TOOL_POLICY = {
   read_pull_request: { scope: "project", projectFromIssue: true, capability: "read", replay: "retry", resultLimit: 64_000 },
   // At most 50 rows of a few short fields each, with their attached issues.
   list_pull_requests: { scope: "project", capability: "read", replay: "retry", resultLimit: 32_000 },
+  // At most 50 rows of short fields; a page of a transcript is cut at 24,000
+  // characters by its reader, which leaves room for the conversation's details.
+  list_agent_conversations: { scope: "project", projectFromIssue: true, capability: "read", replay: "retry", resultLimit: 40_000, membersOnly: true },
+  read_agent_conversation: { scope: "project", capability: "read", replay: "retry", resultLimit: 40_000, membersOnly: true },
 
   // ── Internal comments ───────────────────────────────────────────────
   add_comment: { scope: "project", projectFromIssue: true, capability: "comment", touches: ISSUE_ID },
@@ -509,6 +519,9 @@ export const ADMIN_READ_TOOL_NAMES: ReadonlySet<string> = new Set([
   "admin_get_account",
   "admin_get_usage_plans",
 ]);
+
+/** The reads a turn that replies on the forge must not have (`membersOnly`). */
+export const MEMBERS_ONLY_TOOLS = numoToolsWhere((policy) => policy.membersOnly === true);
 
 /** The personal reads the policy marks with `reads`. */
 export const PERSONAL_READ_TOOL_NAMES = numoToolsWhere((policy) => policy.reads === true);

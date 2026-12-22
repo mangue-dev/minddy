@@ -8,6 +8,7 @@ import {
 import { proactiveExclusion, proactiveToolSet } from "@/lib/server/assistant/proactive-guard";
 import {
   JOURNAL_TOOLS,
+  MEMBERS_ONLY_TOOLS,
   MEMORY_TOOLS,
   REMINDER_TOOLS,
   REMINDER_WRITE_TOOLS,
@@ -76,12 +77,14 @@ export interface TurnToolMode {
   routineStartedByOwner: boolean;
   /** A turn that reads its own project and nothing else (a forge review, MIN-1106). */
   readOnly: boolean;
+  /** Its reply is posted on the forge: it may not read what stays with the members (MIN-1253). */
+  repliesOnForge: boolean;
   webSearch: boolean;
 }
 
 type TurnModeIntent = Partial<Pick<NumoTurnIntent,
   "documentation" | "projectId" | "webSearchEnabled" | "memoryEnabled" | "triggerSource" |
-  "readOnlyProject" | "routineId" | "routineOrigin" | "wake" | "reminder">>;
+  "readOnlyProject" | "repliesOnForge" | "routineId" | "routineOrigin" | "wake" | "reminder">>;
 
 /**
  * Every producer of an intent sets at most one of these: a turn that claimed
@@ -123,6 +126,8 @@ export function turnToolMode(intent: TurnModeIntent): TurnToolMode {
     routineStartedByOwner: kind === "routine" &&
       (intent.routineOrigin === "scheduled" || intent.routineOrigin === "manual"),
     readOnly: intent.readOnlyProject === true,
+    // A forge review queued before the flag existed answers there too.
+    repliesOnForge: intent.repliesOnForge === true || intent.readOnlyProject === true,
     webSearch: intent.webSearchEnabled !== false,
   };
 }
@@ -184,6 +189,7 @@ export function offeredTools(mode: TurnToolMode, grants: {
   if (mode.readOnly) {
     tools = readerToolSet(tools, false).filter((tool) => numoToolPolicy(tool.function.name)?.scope === "project");
   }
+  if (mode.repliesOnForge) tools = tools.filter((tool) => !MEMBERS_ONLY_TOOLS.has(tool.function.name));
   return tools;
 }
 
@@ -214,6 +220,10 @@ function attendedTools(mode: TurnToolMode, grants: Parameters<typeof offeredTool
   if (grants.readerAccess && kind === "mention") tools = readerToolSet(tools, grants.readerAccess.canComment);
   return tools;
 }
+
+/** Why a turn that answers on the forge cannot use a `membersOnly` tool. */
+const FORGE_REPLY_REFUSAL =
+  "Your answer is posted on the forge, outside minddy, so you cannot read what only the project's members see. Do not retry.";
 
 const DOCUMENTATION_REFUSAL = "Only public documentation help is available in this conversation.";
 
@@ -264,6 +274,7 @@ function oneOffReminderRefusal(toolName: string): string | null {
 export function turnToolRefusal(mode: TurnToolMode, toolName: string): string | null {
   const reminder = reminderToolRefusal(mode, toolName);
   if (reminder) return reminder;
+  if (mode.repliesOnForge && MEMBERS_ONLY_TOOLS.has(toolName)) return FORGE_REPLY_REFUSAL;
   switch (mode.kind) {
     case "documentation":
       return toolName === "get_help" ? null : DOCUMENTATION_REFUSAL;

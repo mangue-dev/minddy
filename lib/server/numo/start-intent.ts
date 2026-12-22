@@ -72,6 +72,8 @@ export interface StartNumoIntentInput {
    * change anything nor read beyond that project.
    */
   readOnlyProject?: boolean;
+  /** The reply is posted on the forge: the turn gets no `membersOnly` tool (MIN-1253). */
+  repliesOnForge?: boolean;
   /** Server-owned routine occurrence and its shared parent/worker budget. */
   routine?: {
     id: string;
@@ -231,6 +233,7 @@ export async function startNumoIntent(
         }),
         triggerSource: input.triggerSource ?? "chat",
         ...(input.readOnlyProject ? { readOnlyProject: true } : {}),
+        ...(input.repliesOnForge ? { repliesOnForge: true } : {}),
         ...(input.routine
           ? {
               routineId: input.routine.id,

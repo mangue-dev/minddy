@@ -896,6 +896,12 @@ export function buildPageContextBlock(ctx: AssistantPageContext): string {
       `This PR context does NOT restrict your toolkit: every minddy tool stays available, issue tools included — when work seen on this pull request deserves a ticket (a bug found in review, a follow-up), create it with create_issue, and edit existing tickets with get_issue / update_issues like anywhere else.`,
     );
   }
+  if (ctx.codeSessionId) {
+    lines.push(
+      `- Open agent conversation: "${ctx.codeSessionTitle?.trim() || "(untitled)"}" (conversation id: ${ctx.codeSessionId})${ctx.projectId ? ` in project (id: ${ctx.projectId})` : ""}, held between a member and their code agent (Claude Code, Codex or OpenCode).`,
+      `When the user says "cette conversation", "this conversation", "l'agent", "what did it do", "résume" or gives an instruction with no explicit target, they mean the conversation above, not the one they are having with you. Read it with read_agent_conversation { conversation_id: "${ctx.codeSessionId}" } before answering about it. You can report on it and act on minddy from it (create or update issues, write a page), but you cannot write to the agent: say so when the user asks for that.`,
+    );
+  }
   if (ctx.viewId) {
     lines.push(
       `- Current kanban view: "${ctx.viewName ?? "(unnamed)"}" (id: ${ctx.viewId}).`,

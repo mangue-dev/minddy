@@ -55,9 +55,31 @@ describe("a turn pinned to one project", () => {
     expect(h.getProjectAccess).not.toHaveBeenCalled();
   });
 
+  it("refuses the members' agent conversations, even in that project (MIN-1253)", async () => {
+    for (const tool of ["list_agent_conversations", "read_agent_conversation"]) {
+      const result = await executeTool(tool, { project_id: PINNED, conversation_id: OTHER }, context());
+      expect(errorOf(result)).toContain("only the project's members see");
+    }
+    expect(h.getProjectAccess).not.toHaveBeenCalled();
+  });
+
   it("lets a read of its own project through, aimed at it", async () => {
     const result = await executeTool("list_issues", {}, context());
     expect(errorOf(result)).not.toContain(REFUSAL);
+  });
+});
+
+describe("a mention on a pull request from the app (MIN-1253)", () => {
+  it("refuses the members' agent conversations: its reply is posted on the forge", async () => {
+    const mention: ToolContext = {
+      ...context(),
+      mode: turnToolMode({ triggerSource: "mention", repliesOnForge: true, projectId: PINNED }),
+    };
+    for (const tool of ["list_agent_conversations", "read_agent_conversation"]) {
+      const result = await executeTool(tool, { project_id: PINNED, conversation_id: OTHER }, mention);
+      expect(errorOf(result)).toContain("only the project's members see");
+    }
+    expect(h.getProjectAccess).not.toHaveBeenCalled();
   });
 });
 

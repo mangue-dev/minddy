@@ -92,7 +92,7 @@ beforeEach(() => {
 
 describe("startNumoIntent admission", () => {
   it("admits a mention with the frozen parameters", async () => {
-    await expect(startNumoIntent(base({ triggerSource: "mention", readOnlyProject: true })))
+    await expect(startNumoIntent(base({ triggerSource: "mention", readOnlyProject: true, repliesOnForge: true })))
       .resolves.toEqual({ conversationId: "created", turnId: "turn" });
     expect(h.rpc).toHaveBeenCalledTimes(1);
     expect(h.rpc.mock.calls[0][0]).toBe("begin_numo_turn");
@@ -101,7 +101,7 @@ describe("startNumoIntent admission", () => {
       p_model: "model", p_reasoning_level: "off", p_content: "Look at this",
       p_metadata: { intent: { source: "mention", action: "ask" } },
     });
-    expect(intentOf()).toEqual({ ...common, triggerSource: "mention", readOnlyProject: true });
+    expect(intentOf()).toEqual({ ...common, triggerSource: "mention", readOnlyProject: true, repliesOnForge: true });
   });
 
   it("admits a routine occurrence", async () => {

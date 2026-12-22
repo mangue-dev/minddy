@@ -98,15 +98,16 @@ export async function validateMessageContext(
     next.prBaseRef = await decodePullRequestContent(pullRequest.id,
       "base_branch", pullRequest.base_branch) ?? undefined;
   }
-  for (const [field, table, softDeleted] of [
-    ["feedbackId", "feedback_posts", true],
-    ["routineId", "agent_routines", true],
-    ["viewId", "views", false],
+  for (const [field, table, removedAt] of [
+    ["feedbackId", "feedback_posts", "deleted_at"],
+    ["routineId", "agent_routines", "deleted_at"],
+    ["codeSessionId", "code_sessions", "archived_at"],
+    ["viewId", "views", null],
   ] as const) {
     const id = next?.[field];
     if (!next || !id) continue;
     let query = supabase.from(table).select("id, project_id").eq("id", id);
-    if (softDeleted) query = query.is("deleted_at", null);
+    if (removedAt) query = query.is(removedAt, null);
     const { data } = await query.maybeSingle();
     if (!data || (next.projectId && next.projectId !== data.project_id)) return null;
     if (data.project_id) {

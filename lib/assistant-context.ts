@@ -25,6 +25,7 @@ export type AssistantContextKind =
   | "objective"
   | "feedback"
   | "routine"
+  | "code_session"
   | "inbox"
   | "page"
   | "view"
@@ -252,6 +253,15 @@ export function contextChips(
     });
   }
 
+  if (ctx?.codeSessionId) {
+    chips.push({
+      key: "code_session",
+      kind: "code_session",
+      label: ctx.codeSessionTitle?.trim() || t("contextCodeSession"),
+      tooltip: t("contextCodeSession"),
+    });
+  }
+
   if (ctx?.viewId || ctx?.onglet) {
     // The name of the view takes precedence; the tab only concerns persistent messages
     // before v2 views (only one tab since).
@@ -337,6 +347,7 @@ const FIELDS_BY_KEY: Record<string, (keyof AssistantPageContext)[]> = {
   objective: ["objectiveId", "objectiveName", "objectiveColor"],
   feedback: ["feedbackId", "feedbackTitle"],
   routine: ["routineId", "routineTitle"],
+  code_session: ["codeSessionId", "codeSessionTitle"],
   page: ["pageId", "pageTitle", "pageIcon", "pageIsDatabase"],
   view: ["viewId", "viewName", "onglet"],
   cycle: ["cycleId", "cycleLabel"],

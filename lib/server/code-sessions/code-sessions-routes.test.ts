@@ -76,7 +76,10 @@ function createDatabase() {
       gt: (column: string, value: number) => { filters.push((row) => (row[column] as number) > value); return builder; },
       gte: (column: string, value: string) => { filters.push((row) => String(row[column]) >= value); return builder; },
       lte: (column: string, value: string) => { filters.push((row) => String(row[column]) <= value); return builder; },
-      lt: (column: string, value: string) => { filters.push((row) => String(row[column]) < value); return builder; },
+      lt: (column: string, value: string | number) => {
+        filters.push((row) => typeof value === "number" ? (row[column] as number) < value : String(row[column]) < value);
+        return builder;
+      },
       in: (column: string, values: unknown[]) => { filters.push((row) => values.includes(row[column])); return builder; },
       or: (expression: string) => {
         const match = /^issue_id\.eq\.([^,]+),pull_request_id\.in\.\((.*)\)$/.exec(expression);
@@ -224,6 +227,8 @@ const autoFixRoute = await import("@/app/api/code-sessions/[id]/auto-fix/route")
 const { buildAutoFixMessage, checkCodeAutoFix } = await import("@/lib/server/code-sessions/auto-fix");
 const { findPullRequest } = await import("@/lib/server/agent/pull-requests");
 const { followPullRequests } = await import("@/lib/server/code-sessions/repository");
+const { AGENT_CONVERSATION_PAGE_CHARS, listAgentConversations, readAgentConversation } =
+  await import("@/lib/server/code-sessions/agent-conversations");
 
 function request(path: string, method = "GET", body?: unknown) {
   return new NextRequest(`http://localhost${path}`, {
@@ -1119,5 +1124,118 @@ describe("fixing a pull request's CI without being asked (MIN-1252)", () => {
     const message = buildAutoFixMessage({ reference: "!12", headSha: "0123456789abcdef", failed: 2, attempt: 3 });
     expect(message).toContain("pull request !12 finished on commit 0123456789ab: 2 checks failed");
     expect(message).toContain("fix 3 of 3");
+  });
+});
+
+/** What Numo and the MCP server read of a conversation (MIN-1253). */
+describe("agent conversations as a model reads them", () => {
+  const store = async (id: string, events: unknown[]) => {
+    const { status } = await as(OWNER, () =>
+      eventsRoute.POST(request(`/api/code-sessions/${id}/events`, "POST", { events }), context(id)));
+    expect(status).toBe(200);
+  };
+  const start = async (input: Record<string, unknown> = { origin: "free" }) =>
+    (await createSession(OWNER, input)).body.session.id;
+
+  it("lists every member's conversations of one project, newest first, or only the caller's", async () => {
+    const mine = await start({ origin: "free", title: "Spike" });
+    const theirs = (await createSession(MEMBER, { origin: "issue", issueId: ISSUE })).body.session.id;
+    await start({ origin: "free", projectId: OTHER_PROJECT });
+    state.db.tables.code_sessions.find((row) => row.id === mine)!.updated_at = "2026-12-01T10:00:00.000Z";
+
+    const all = await listAgentConversations(READER, { projectId: PROJECT });
+    expect(all.conversations.map((item) => item.id)).toEqual([theirs, mine]);
+    expect(all.has_more).toBe(false);
+    expect(all.conversations[1]).toMatchObject({ title: "Spike", agent: "Claude Code", owner: { name: "Name 1" }, issue: null });
+    expect((await listAgentConversations(OWNER, { projectId: PROJECT, mine: true })).conversations.map((item) => item.id)).toEqual([mine]);
+    const first = await listAgentConversations(OWNER, { projectId: PROJECT, limit: 1 });
+    expect(first.conversations).toHaveLength(1);
+    expect(first.has_more).toBe(true);
+    expect((await listAgentConversations(STRANGER, { projectId: PROJECT })).conversations).toEqual([]);
+  });
+
+  it("lists an issue's conversations with those of its pull requests, inside the project asked for", async () => {
+    const onIssue = await start({ origin: "issue", issueId: ISSUE });
+    const onPullRequest = await start({ origin: "pull_request", pullRequestId: PULL_REQUEST });
+    await start();
+    state.db.tables.pull_request_issues.push({ pull_request_id: PULL_REQUEST, issue_id: ISSUE });
+
+    const listed = await listAgentConversations(MEMBER, { projectId: PROJECT, issueId: ISSUE });
+    expect(listed.conversations.map((item) => item.id).toSorted()).toEqual([onIssue, onPullRequest].toSorted());
+    expect((await listAgentConversations(OWNER, { projectId: OTHER_PROJECT, issueId: ISSUE })).conversations).toEqual([]);
+  });
+
+  it("returns the exchange, and the agent's work only when asked", async () => {
+    const id = await start();
+    await store(id, [
+      event(0, { type: "user_message", text: "Fix the login", attachments: [
+        { storage_path: "chat/u/f", file_name: "error.png", mime_type: "image/png", size_bytes: 12 }] }),
+      event(1, { type: "reasoning", messageId: "r1", text: "secret thoughts" }),
+      event(2, { type: "tool_started", toolId: "c1", name: "Bash", tool: { kind: "command", command: "npm test" } }),
+      event(3, { type: "tool_finished", toolId: "c1", ok: false, output: "x".repeat(5_000) }),
+      event(4, { type: "text", messageId: "s1", text: "inner step", parent: "sub-1" }),
+      event(5, { type: "file_diff", turnId: "t1", path: "a.ts", change: "modified", additions: 2, deletions: 1, patch: "@@ patch" }),
+      event(6, { type: "question", requestId: "q1", questions: [{ question: "Which one?", header: "Pick", multiSelect: false,
+        options: [{ label: "A", description: "", recommended: true }] }] }),
+      event(7, { type: "question_answered", requestId: "q1", answers: [{ question: "Which one?", answer: "A" }] }),
+      event(8, { type: "text", messageId: "m1", text: "Fixed." }),
+      event(9, { type: "turn_finished", turnId: "t1", reason: "done" }),
+      event(10, { type: "turn_finished", turnId: "t2", reason: "error", error: "Usage limit" }),
+    ]);
+
+    const page = (await readAgentConversation(READER, { conversationId: id }))!;
+    expect(page.next_before).toBeNull();
+    expect(page.entries.map((entry) => entry.type)).toEqual([
+      "user_message", "question", "question_answered", "agent_message", "turn_ended"]);
+    expect(page.entries[0]).toMatchObject({ text: "Fix the login", attachments: ["error.png"] });
+
+    const work = (await readAgentConversation(READER, { conversationId: id, includeWork: true }))!;
+    expect(work.entries.map((entry) => entry.type)).toEqual([
+      "user_message", "tool_call", "tool_result", "file_changed", "question", "question_answered", "agent_message", "turn_ended"]);
+    expect(work.entries[2]).toMatchObject({ ok: false, truncated: true, output: "x".repeat(1_500) });
+    expect(JSON.stringify(work)).not.toMatch(/secret thoughts|inner step|@@ patch/);
+  });
+
+  it("pages back from the end in bounded pages that miss and repeat nothing", async () => {
+    const id = await start();
+    // 150 messages: more than one read of the store, and several pages.
+    await store(id, Array.from({ length: 150 }, (_, seq) =>
+      event(seq, { type: "text", messageId: `m${seq}`, text: `${seq} ${"word ".repeat(80)}` })));
+
+    const seen: number[] = [];
+    let before: number | null = null;
+    let pages = 0;
+    do {
+      const page: NonNullable<Awaited<ReturnType<typeof readAgentConversation>>> =
+        (await readAgentConversation(OWNER, { conversationId: id, before }))!;
+      expect(JSON.stringify(page.entries).length).toBeLessThan(AGENT_CONVERSATION_PAGE_CHARS + 1_000);
+      seen.unshift(...page.entries.map((entry) => entry.seq));
+      before = page.next_before;
+      pages += 1;
+    } while (before !== null);
+    expect(pages).toBeGreaterThan(1);
+    expect(seen).toEqual(Array.from({ length: 150 }, (_, seq) => seq));
+  });
+
+  it("cuts a message that would fill a page on its own, and says so", async () => {
+    const id = await start();
+    await store(id, [
+      event(0, { type: "user_message", text: "Go" }),
+      event(1, { type: "text", messageId: "m1", text: "é".repeat(100_000) }),
+    ]);
+    const page = (await readAgentConversation(OWNER, { conversationId: id }))!;
+    expect(page.entries).toHaveLength(2);
+    expect(page.entries[1]).toMatchObject({ truncated: true });
+    expect(JSON.stringify(page.entries).length).toBeLessThan(AGENT_CONVERSATION_PAGE_CHARS);
+  });
+
+  it("answers nothing outside the reader's projects, outside the project asked for, or once archived", async () => {
+    const id = await start();
+    expect(await readAgentConversation(STRANGER, { conversationId: id })).toBeNull();
+    expect(await readAgentConversation(OWNER, { conversationId: id, projectId: OTHER_PROJECT })).toBeNull();
+    expect(await readAgentConversation(OWNER, { conversationId: "not-an-id" })).toBeNull();
+    expect(await readAgentConversation(OWNER, { conversationId: id, projectId: PROJECT })).not.toBeNull();
+    state.db.tables.code_sessions[0].archived_at = new Date().toISOString();
+    expect(await readAgentConversation(OWNER, { conversationId: id })).toBeNull();
   });
 });

@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { isShortCode, isUuid, shortCodeRange } from "@/lib/app-urls";
 import { isCodeAgentCli } from "@/lib/code-agent/capabilities";
-import { codeEventSchema, type CodeEvent } from "@/lib/code-agent/events";
+import { codeEventSchema, type CodeEvent, type CodeEventType } from "@/lib/code-agent/events";
 import { CODE_AGENT_FRESH_MS, type CodeWorkingStatus, type RunningCodeAgent } from "@/lib/code-agent/running-agents";
 import {
   CODE_AUTO_FIX_MAX_ATTEMPTS, CODE_EVENT_READ_LIMIT,
@@ -264,6 +264,14 @@ export async function createCodeSession(actorId: string,
   return { ok: true, row: data as unknown as CodeSessionRow };
 }
 
+/** Every member's sessions in one project, which only the server asks for. */
+export interface ProjectCodeSessionsQuery {
+  projectId: string;
+  /** Only the sessions this member started. */
+  ownerId?: string;
+  limit: number;
+}
+
 /**
  * Sessions of an issue, with those of the pull requests linked to it; all
  * the caller's own sessions across projects (the assistant's history); or the
@@ -272,7 +280,7 @@ export async function createCodeSession(actorId: string,
  * the caller can still read are returned.
  */
 export async function listCodeSessions(actorId: string,
-  scope: ListCodeSessionsQuery): Promise<CodeSession[]> {
+  scope: ListCodeSessionsQuery | ProjectCodeSessionsQuery): Promise<CodeSession[]> {
   const client = service();
   let query = client.from("code_sessions").select(SESSION_COLUMNS).is("archived_at", null);
   if ("issueId" in scope) {
@@ -283,12 +291,16 @@ export async function listCodeSessions(actorId: string,
     query = pullRequestIds.length
       ? query.or(`issue_id.eq.${scope.issueId},pull_request_id.in.(${pullRequestIds.join(",")})`)
       : query.eq("issue_id", scope.issueId);
+  } else if ("projectId" in scope) {
+    query = query.eq("project_id", scope.projectId);
+    if (scope.ownerId) query = query.eq("user_id", scope.ownerId);
   } else if ("workingOn" in scope) {
     query = query.eq("device_user_id", actorId).eq("device_id", scope.workingOn).in("status", WORKING_STATUSES);
   } else {
     query = query.eq("user_id", actorId);
   }
-  const { data, error } = await query.order("updated_at", { ascending: false }).limit(CODE_SESSION_LIST_LIMIT);
+  const { data, error } = await query.order("updated_at", { ascending: false })
+    .limit("projectId" in scope ? scope.limit : CODE_SESSION_LIST_LIMIT);
   if (error) throw new Error("Unable to list code sessions");
   const rows = (data ?? []) as unknown as CodeSessionRow[];
   const readable = await accessibleProjectIds(actorId, [...new Set(rows.map((row) => row.project_id))]);
@@ -464,6 +476,45 @@ export async function readCodeEvents(row: Pick<CodeSessionRow, "id" | "project_i
   }
   const last = stored.length === CODE_EVENT_READ_LIMIT ? stored[stored.length - 1] : null;
   return { events, nextAfterSeq: last ? (last.seq as number) : null };
+}
+
+/** Rows one step of a backward read asks for. */
+const CODE_EVENT_BACKWARD_BATCH = 100;
+/** Rows one backward read goes through at most, whatever it yields. */
+const CODE_EVENT_BACKWARD_MAX_ROWS = 1_000;
+
+/**
+ * The persisted events of these kinds before `beforeSeq` (from the end when it
+ * is null), newest first, for a reader that wants the last ones and stops when
+ * it has enough. `take` answers false to leave an event for the next read.
+ * Returns the `beforeSeq` that continues the read, null at the start of the
+ * session. Bounded in rows and bytes like `readCodeEvents`, so a read may end
+ * with more to come although `take` accepted everything.
+ */
+export async function readCodeEventsBackward(row: Pick<CodeSessionRow, "id" | "project_id">, actorId: string,
+  options: { beforeSeq: number | null; kinds: readonly CodeEventType[]; take: (event: CodeEvent) => boolean },
+): Promise<number | null> {
+  let before = options.beforeSeq;
+  let size = 0;
+  for (let read = 0; read < CODE_EVENT_BACKWARD_MAX_ROWS; read += CODE_EVENT_BACKWARD_BATCH) {
+    let query = service().from("code_session_events").select("id, seq, kind, payload")
+      .eq("session_id", row.id).in("kind", [...options.kinds]);
+    if (before !== null) query = query.lt("seq", before);
+    const { data, error } = await query.order("seq", { ascending: false }).limit(CODE_EVENT_BACKWARD_BATCH);
+    if (error) throw new Error("Unable to read code session events");
+    const stored = data ?? [];
+    for (const item of stored) {
+      size += Buffer.byteLength(item.payload as string);
+      const payload = await decodeCodeEventPayload(item.id as string, row.project_id,
+        item.payload as string, actorId);
+      const parsed = codeEventSchema.safeParse({ ...(payload as object), seq: item.seq, type: item.kind });
+      if (parsed.success && !options.take(parsed.data)) return before;
+      before = item.seq as number;
+      if (size > CODE_EVENT_READ_MAX_BYTES) return before > 0 ? before : null;
+    }
+    if (stored.length < CODE_EVENT_BACKWARD_BATCH) return null;
+  }
+  return before;
 }
 
 /**

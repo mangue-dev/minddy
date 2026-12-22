@@ -33,6 +33,11 @@ export interface NumoTurnIntent {
   triggerSource?: "chat" | "mention";
   /** Reads of the attached project only (MIN-1106, start-intent.ts). */
   readOnlyProject?: boolean;
+  /**
+   * The reply is posted on the forge, outside minddy (MIN-1253): a mention on
+   * a pull request, from the app or from the forge.
+   */
+  repliesOnForge?: boolean;
   /** Routine operation identity; the turn id is the occurrence identity. */
   routineId?: string | null;
   routineOrigin?: "scheduled" | "manual" | "event" | "database" | null;
