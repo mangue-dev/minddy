@@ -117,15 +117,16 @@ export const codeCommandInputSchema = z.discriminatedUnion("kind", [
   }).strict().refine(notEmpty, { message: "Empty message" }),
   /**
    * Starts a conversation another device created for this machine
-   * (MIN-1212): its CLI, in the worktree the session asks for, with its first
-   * message. `branch` and `fromFork` are what the entry point knows to make
-   * the worktree the first time, as for a conversation started here.
+   * (MIN-1212): its CLI, with its first message, in a worktree when
+   * `worktree` asks for one (MIN-1233). `branch` and `fromFork` are what the
+   * entry point knows to make it, as for a conversation started here.
    */
   z.object({
     kind: z.literal("start"),
     ...messageFields,
     branch: text(250).nullable().optional(),
     fromFork: z.boolean().optional(),
+    worktree: z.boolean().optional(),
   }).strict().refine(notEmpty, { message: "Empty message" }),
   z.object({ kind: z.literal("interrupt") }).strict(),
   z.object({ kind: z.literal("respond"), requestId: text(200), answer: answerSchema }).strict(),

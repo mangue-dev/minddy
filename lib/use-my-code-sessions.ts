@@ -5,7 +5,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAuthOptional } from "./auth-context";
 import { createCodeComposerMemory } from "./code-agent/composer-memory";
-import type { CodeStartFailure } from "./code-agent/desktop";
 import type { CodeDraft } from "./code-agent/code-draft";
 import { type CodePendingMessage, seedCodeSession } from "./code-agent/pending-message";
 import { workingCodeSession } from "./code-agent/quick-start";
@@ -23,8 +22,8 @@ export type MyCodeView =
    * preparations of the same record apart, so each writes its message.
    */
   | { kind: "new"; draft?: {
-      draft: CodeDraft; seed: number; problem?: { reason: CodeStartFailure; message?: string };
-      /** Send the draft's message now: no agent of the person's works in its worktree. */
+      draft: CodeDraft; seed: number;
+      /** Send the draft's message now: no agent of the person's works on its issue or pull request. */
       autoSend?: boolean;
     } }
   /**
@@ -85,8 +84,8 @@ export function useMyCodeSessions({ open }: { open: boolean }) {
   /**
    * Prepares a conversation on a record (MIN-1206): the composer opens with
    * its message, which the person reviews and sends. One of theirs already
-   * at work in that worktree opens instead, with the message in its
-   * composer, since two agents would edit the same files.
+   * at work on that record opens instead, with the message in its
+   * composer, since two agents would do the same work.
    */
   const seeds = useRef(0);
   const openDraft = useCallback(async (draft: CodeDraft) => {
@@ -94,21 +93,20 @@ export function useMyCodeSessions({ open }: { open: boolean }) {
     // Asked again from the record: its message, not what was left in the composer.
     composerMemory.drafts.delete(`new:${draft.key}`);
     if (draft.origin === "free") setNewProjectId(draft.projectId);
-    // A fork's branch is not in this repository: the composer says so.
-    setView({ kind: "new", draft: { draft, seed, ...(draft.fromFork ? { problem: { reason: "fork" } } : {}) } });
-    // Sent only once no agent of the person's is known to work in the same
-    // worktree: until that is read, the composer just shows the message.
+    setView({ kind: "new", draft: { draft, seed } });
+    // Sent only once no agent of the person's is known to work on the
+    // same record: until that is read, the composer just shows the message.
     const sendNow = () => {
-      if (!draft.autoSend || !draft.message.trim() || draft.fromFork) return;
+      if (!draft.autoSend || !draft.message.trim()) return;
       setView((current) => (current?.kind === "new" && current.draft?.seed === seed
         ? { kind: "new", draft: { ...current.draft, autoSend: true } }
         : current));
     };
-    if (draft.fromFork || draft.origin === "free") {
+    if (draft.origin === "free") {
       sendNow();
       return;
     }
-    // An issue's conversations share its worktree, a pull request of an issue included.
+    // An issue's conversations count together, those on its pull requests included.
     const shared = await (draft.issueId
       ? fetchIssueCodeSessions(draft.issueId)
       : fetchMyCodeSessions().then((mine) => mine.filter((session) => session.pullRequestId === draft.pullRequestId))

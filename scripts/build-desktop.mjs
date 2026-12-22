@@ -68,9 +68,12 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * the person's plan Claude Code and Codex have used (about 5 KB unminified).
  * Raised again for MIN-1212: the shell lists a folder's subfolders for
  * minddy's folder browser and links the repository chosen there, with the
- * validators of both channels (about 5 KB unminified).
+ * validators of both channels (about 5 KB unminified). Raised again for
+ * MIN-1233: a session works in the repository folder unless it asks for a
+ * worktree, so the shell tells its CLI whose folder it is and reads whether a
+ * turn committed or pushed there (about 3 KB unminified).
  */
-const MAX_BUNDLE_BYTES = 558_000;
+const MAX_BUNDLE_BYTES = 562_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 

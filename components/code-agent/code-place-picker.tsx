@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon, ArrowDown01Icon } from "@hugeicons/core-free-icons";
@@ -11,6 +11,7 @@ import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger }
 import {
   Select, SelectButton, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { isCodeMachineAvailable, type CodeDevice } from "@/lib/code-agent/remote";
 import { useCodeRepo } from "@/lib/code-agent/use-code-desktop";
 import { isProjectSwitchShortcut } from "@/lib/keyboard/project-switch-shortcut";
@@ -32,7 +33,8 @@ const ADD_MACHINE = "__add_machine__";
  * the agent's pill does, to choose the computer, the project, and the
  * project's repository folder on that computer: through the folder dialog
  * on this computer, by browsing its folders on a runner, and on another
- * computer with the desktop app, there only. ⌘⇧P opens it while it shows,
+ * computer with the desktop app, there only. Under the folder, a switch asks for
+ * a worktree of it instead of the folder itself (MIN-1233). ⌘⇧P opens it while it shows,
  * as the creation dialogs open their project. Once the conversation started
  * (no `onProjectChange` nor `onMachineChange`), it only names both.
  */
@@ -46,6 +48,8 @@ export function CodePlacePicker({
   local,
   onMachineChange,
   onAddMachine,
+  worktree = false,
+  onWorktreeChange,
   disabled = false,
 }: {
   project: Project | null | undefined;
@@ -60,6 +64,9 @@ export function CodePlacePicker({
   local: boolean;
   onMachineChange?: (deviceId: string) => void;
   onAddMachine?: () => void;
+  /** The conversation gets a worktree rather than the repository folder. */
+  worktree?: boolean;
+  onWorktreeChange?: (worktree: boolean) => void;
   disabled?: boolean;
 }) {
   const t = useTranslations("CodeMachines");
@@ -67,6 +74,7 @@ export function CodePlacePicker({
   const [open, setOpen] = useState(false);
   const [browsing, setBrowsing] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  const worktreeId = useId();
   const chosen = machines.find((device) => device.id === chosenId) ?? null;
   const label = (device: CodeDevice) => (device.id === localId ? t("thisComputer", { name: name(device) }) : name(device));
   const interactive = Boolean(onProjectChange || onMachineChange) && !disabled;
@@ -184,6 +192,12 @@ export function CodePlacePicker({
                   else setBrowsing(true);
                 }}
               />
+              {onWorktreeChange ? (
+                <CodePickerRow label={t("placeWorktree")} htmlFor={worktreeId}
+                  hint={<HelpHint label={t("placeWorktreeInfoLabel")}>{t("placeWorktreeInfo")}</HelpHint>}>
+                  <Switch id={worktreeId} checked={worktree} onCheckedChange={onWorktreeChange} className="mr-1" />
+                </CodePickerRow>
+              ) : null}
             </div>
           ) : null}
         </ResponsivePopoverContent>

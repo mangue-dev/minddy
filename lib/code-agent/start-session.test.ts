@@ -6,11 +6,14 @@ import type { CodeSession } from "./sessions";
 const api = vi.hoisted(() => ({
   create: vi.fn(),
   remove: vi.fn(async () => {}),
+  send: vi.fn(async (_sessionId: string, _command: { worktree?: boolean }) => ({ id: "c1" })),
+  wait: vi.fn(async () => ({ status: "done" })),
 }));
-vi.mock("@/lib/code-sessions-api", () => ({ createCodeSessionApi: api.create, deleteCodeSessionApi: api.remove }));
+vi.mock("@/lib/code-sessions-api", () => ({ createCodeSessionApi: api.create, deleteCodeSessionApi: api.remove,
+  sendCodeCommandApi: api.send, waitForCodeCommandApi: api.wait, CodeDeviceOfflineError: class extends Error {} }));
 vi.mock("./cli-preference", () => ({ writeCodeCliPreference: vi.fn(), writeCodeModelPreference: vi.fn() }));
 
-const { startCodeSession } = await import("./start-session");
+const { startCodeSession, startCodeSessionOn } = await import("./start-session");
 
 const SESSION = { id: "s1", projectId: "p1", origin: "free", issueId: null, pullRequestId: null, branch: null } as CodeSession;
 
@@ -46,5 +49,18 @@ describe("startCodeSession", () => {
       cli: "codex", cliVersion: null, model: null, effort: null, message: "Fix it" });
     expect(api.create).toHaveBeenCalledWith(expect.objectContaining({ permissionMode: null }));
     expect(desktop.send).toHaveBeenCalledWith(expect.objectContaining({ permissionMode: null }));
+  });
+
+  it("asks this computer or another one for a worktree only when the switch is on (MIN-1233)", async () => {
+    const request = { projectId: "p1", origin: "free" as const, cli: "claude" as const, cliVersion: null, model: null,
+      effort: null, message: "Fix it" };
+    for (const worktree of [true, false]) {
+      const desktop = bridge();
+      await startCodeSession(desktop as unknown as DesktopCodeBridge, { ...request, worktree });
+      const [[started]] = desktop.start.mock.calls as unknown as [[{ workspace: { worktree?: boolean } }]];
+      expect(started.workspace.worktree === true).toBe(worktree);
+      expect(await startCodeSessionOn("mini", { ...request, worktree })).toMatchObject({ ok: true });
+      expect(api.send.mock.lastCall?.[1]).toMatchObject({ kind: "start", worktree });
+    }
   });
 });

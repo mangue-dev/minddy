@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { CodePreferences } from "./cli-preference";
 import { stepFromAccount, stepFromDevice } from "./code-preferences-sync";
 
-const none: CodePreferences = { cli: null, models: {}, permission: null };
-const claude: CodePreferences = { cli: "claude", models: { claude: { model: "opus", effort: "high" } }, permission: "auto" };
-const codex: CodePreferences = { cli: "codex", models: {}, permission: "ask" };
+const none: CodePreferences = { cli: null, models: {}, permission: null, worktree: null };
+const claude: CodePreferences = { cli: "claude", models: { claude: { model: "opus", effort: "high" } }, permission: "auto", worktree: null };
+const codex: CodePreferences = { cli: "codex", models: {}, permission: "ask", worktree: null };
 
 describe("code agent picks on the account", () => {
   it("brings the account's picks to a computer at sign-in", () => {
