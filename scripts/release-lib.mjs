@@ -160,6 +160,26 @@ export function assertStorageSignedUrlMitigation(upstreamCompose, overlayCompose
   }
 }
 
+// First Auth (GoTrue) version that refuses the OAuth 2.1 access tokens and the
+// OpenID Connect ID tokens of its own OAuth server on the endpoints meant for
+// the user's session (GHSA-3vm6-7667-4q5h): before it, a client the user
+// authorized could change their e-mail address or password. self-hosted/v0.8.7
+// is the first official release that ships it; with an older pin, the complete
+// profile must keep that OAuth server off. minddy never uses it: the OAuth
+// server of its MCP endpoint is the application's own.
+export const AUTH_OAUTH_TOKENS_PATCHED = "2.200.0";
+
+export function assertAuthOAuthServerMitigation(upstreamCompose, overlayCompose) {
+  const tags = imageTags(upstreamCompose, "supabase/gotrue");
+  if (tags.length > 0 && tags.every((tag) => isVersionAtLeast(tag, AUTH_OAUTH_TOKENS_PATCHED))) return;
+  if (!/^\s+GOTRUE_OAUTH_SERVER_ENABLED:\s*["']?false["']?\s*$/m.test(serviceBlock(overlayCompose, "auth"))) {
+    throw new Error(
+      `the pinned upstream Compose file uses supabase/gotrue:${tags.join(", ") || "unknown"}, ` +
+        `below ${AUTH_OAUTH_TOKENS_PATCHED}; compose.full.yml must set GOTRUE_OAUTH_SERVER_ENABLED: "false" on auth`,
+    );
+  }
+}
+
 // First PostgreSQL minor of each major that fixes CVE-2026-6460 (type confusion
 // letting a role that can create objects run code as the server's OS user).
 export const POSTGRES_PATCHED_MINORS = { 14: 25, 15: 20, 16: 16, 17: 12, 18: 7 };

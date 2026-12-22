@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
 
-import { assertStorageSignedUrlMitigation } from "./release-lib.mjs";
+import { assertAuthOAuthServerMitigation, assertStorageSignedUrlMitigation } from "./release-lib.mjs";
 import {
   assertReleaseReferences,
   createDisposableEnvironment,
@@ -138,6 +138,13 @@ test("the full profile keeps the Storage key set empty while the pinned Storage 
   // self-hosted/v0.8.4 ships storage-api v1.89.12, below 1.105.1 (GHSA-96wh-5j83-x95c).
   const upstream = "services:\n  storage:\n    image: supabase/storage-api:v1.89.12\n";
   assert.doesNotThrow(() => assertStorageSignedUrlMitigation(upstream, profile));
+});
+
+test("the full profile keeps Auth's OAuth server off while the pinned Auth predates the OAuth token fix", () => {
+  const profile = readFileSync(resolve(root, "deploy/self-hosted/compose.full.yml"), "utf8");
+  // self-hosted/v0.8.4 ships gotrue v2.197.0, below 2.200.0 (GHSA-3vm6-7667-4q5h).
+  const upstream = "services:\n  auth:\n    image: supabase/gotrue:v2.197.0\n";
+  assert.doesNotThrow(() => assertAuthOAuthServerMitigation(upstream, profile));
 });
 
 test("the full profile publishes the Supabase APIs only, never Studio or postgres-meta", () => {

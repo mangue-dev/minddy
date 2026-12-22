@@ -18,4 +18,8 @@ describe("Auth server configuration", () => {
     expect(config).toContain('[auth.sessions]\ntimebox = "8760h"');
     expect(config).toContain('inactivity_timeout = "720h"');
   });
+
+  it("keeps Auth's own OAuth server off (GHSA-3vm6-7667-4q5h)", () => {
+    expect(config).toContain("[auth.oauth_server]\nenabled = false");
+  });
 });

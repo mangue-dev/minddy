@@ -635,6 +635,25 @@ copy any object (GHSA-3m3f-pjv4-x2fp); `self-hosted/v0.8.4` ships 1.89.12 and
 the full profile keeps the S3 protocol off, so no supported installation needs
 action for it.
 
+### Auth OAuth server advisory
+
+Auth before 2.200.0 accepts the tokens of its own OAuth 2.1 server on endpoints
+meant for the user's session (GHSA-3vm6-7667-4q5h); `self-hosted/v0.8.7` is the
+first official release with the fix. That server is off by default and minddy
+never uses it; releases after v0.50.0 pin `GOTRUE_OAUTH_SERVER_ENABLED: "false"`
+on `auth` in `compose.full.yml`. On v0.50.0 or earlier, check the running
+service; it must print `false` or `not set`:
+
+```bash
+compose exec auth printenv GOTRUE_OAUTH_SERVER_ENABLED || echo "not set"
+```
+
+Otherwise add the same entry under `auth` in the release's `compose.full.yml`
+and run `compose up -d --wait auth`. Auth then refuses every `/oauth/` route and
+no longer renews the sessions of OAuth clients; the access tokens they already
+hold stay valid until `JWT_EXPIRY` has passed. Do not upgrade the Auth image
+alone.
+
 ## Restore the full profile to a blank target
 
 Restore with the release that made the backup and its saved upstream commit.

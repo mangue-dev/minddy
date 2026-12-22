@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  assertAuthOAuthServerMitigation,
   assertOfficialSupabaseImages,
   assertPostgresPatched,
   assertReleaseCompatibility,
@@ -192,6 +193,33 @@ test("a pinned Storage image below the signed-URL fix requires the overlay to em
       `services:\n  storage:\n    restart: always\n  minddy:\n    environment:\n      JWT_JWKS: '{"keys":[]}'\n`,
     ),
     /JWT_JWKS/,
+  );
+});
+
+test("a pinned Auth image below the OAuth token fix requires the overlay to keep the OAuth server off", () => {
+  const upstream = (auth) => `services:\n  auth:\n    image: supabase/gotrue:${auth}\n`;
+  const overlay = (value) =>
+    `services:\n  auth:\n    environment:\n      GOTRUE_OAUTH_SERVER_ENABLED: ${value}\n\n  minddy:\n    image: x\n`;
+  assert.doesNotThrow(() => assertAuthOAuthServerMitigation(upstream("v2.197.0"), overlay('"false"')));
+  assert.doesNotThrow(() => assertAuthOAuthServerMitigation(upstream("v2.200.0"), "services:\n"));
+  // GHSA-3vm6-7667-4q5h: 2.198.0 refused access tokens only, not ID tokens.
+  assert.throws(
+    () => assertAuthOAuthServerMitigation(upstream("v2.199.0"), "services:\n"),
+    /gotrue:v2\.199\.0, below 2\.200\.0; compose\.full\.yml must set GOTRUE_OAUTH_SERVER_ENABLED/,
+  );
+  assert.throws(() => assertAuthOAuthServerMitigation(upstream("v2.197.0"), overlay('"true"')), /GOTRUE_OAUTH_SERVER_ENABLED/);
+  assert.throws(
+    () => assertAuthOAuthServerMitigation(upstream("v2.197.0"), overlay("${OAUTH_SERVER_ENABLED:-false}")),
+    /GOTRUE_OAUTH_SERVER_ENABLED/,
+  );
+  assert.throws(() => assertAuthOAuthServerMitigation("services:\n", "services:\n"), /gotrue:unknown/);
+  // The setting only counts on the auth service, not on a neighbour.
+  assert.throws(
+    () => assertAuthOAuthServerMitigation(
+      upstream("v2.197.0"),
+      'services:\n  auth:\n    restart: always\n  minddy:\n    environment:\n      GOTRUE_OAUTH_SERVER_ENABLED: "false"\n',
+    ),
+    /GOTRUE_OAUTH_SERVER_ENABLED/,
   );
 });
 
