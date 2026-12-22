@@ -29,6 +29,7 @@ import { verifyHmacSha256Signature } from "@/lib/server/forge-relay/hmac";
 import { resolveRelayWebhookSecret } from "@/lib/server/forge-relay/relay-webhook-secret";
 import {
   findPullRequestByNumber,
+  findPullRequestsByHeadSha,
   resolveIssueForPr,
   upsertPullRequestWithOutcome,
   type PullRequestUpsertOutcome,
@@ -39,6 +40,7 @@ import { syncPrCommentToIssues } from "@/lib/server/agent/pr-comment-sync";
 import { mirrorFromGitlabNote, type GitlabNoteSource } from "@/lib/pr-comment-mirror";
 import { broadcastPrChangedByNumber } from "@/lib/server/agent/pr-live";
 import type { PrLivePart } from "@/lib/pr-live";
+import { checkCodeAutoFix } from "@/lib/server/code-sessions/auto-fix";
 import { getServiceClient } from "@/lib/supabase-service";
 
 /**
@@ -485,10 +487,19 @@ async function handlePipeline(
 ): Promise<void> {
   const iid = payload.merge_request?.iid;
   await broadcastGitlabPr(repoFullName, iid, ["pr"]);
+  const { status, sha } = payload.object_attributes ?? {};
+  // A code conversation may fix it by itself (MIN-1252). A branch pipeline
+  // names no merge request: its commit does.
+  if (sha && (status === "failed" || status === "success")) {
+    afterOrNow(async () => {
+      const named = iid == null ? null : await findPullRequestByNumber({ provider: "gitlab", repoFullName, number: iid });
+      await checkCodeAutoFix(named ? [named]
+        : await findPullRequestsByHeadSha({ provider: "gitlab", repoFullName, headSha: sha }));
+    });
+  }
   // Failing CI on a merge request reaches background Numo (MIN-926), once
   // per head commit. A pipeline on an older commit says nothing about the MR.
-  const sha = payload.object_attributes?.sha;
-  if (payload.object_attributes?.status !== "failed" || iid == null || !sha) return;
+  if (status !== "failed" || iid == null || !sha) return;
   const pr = await findPullRequestByNumber({ provider: "gitlab", repoFullName, number: iid });
   if (pr && (!pr.head_sha || pr.head_sha === sha)) {
     await journalPullRequestSignal({ provider: "gitlab", pullRequest: pr, type: "pr_checks_failed", headSha: sha });

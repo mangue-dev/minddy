@@ -121,6 +121,9 @@ function checkRunState(run: RawCheckRun): CheckState {
   }
 }
 
+/** Red conclusions that report no problem in the code. */
+const GITHUB_INCONCLUSIVE = new Set(["cancelled", "action_required", "stale"]);
+
 /** GitHub statuses of a check run that has not started yet. */
 const GITHUB_QUEUED_STATUSES = new Set(["queued", "waiting", "requested", "pending"]);
 
@@ -296,6 +299,7 @@ export function summarizeGithubChecks(
     byName.set(name, {
       name,
       state: checkRunState(r),
+      ...(r.status === "completed" && GITHUB_INCONCLUSIVE.has(r.conclusion ?? "") ? { inconclusive: true as const } : {}),
       queued,
       url: r.html_url ?? r.details_url ?? null,
       appName: text(r.app?.name),
@@ -337,6 +341,7 @@ export function summarizeGitlabPipelines(
     {
       name: `#${latest.id}`,
       state: pipelineState(latest.status),
+      ...(latest.status === "canceled" ? { inconclusive: true as const } : {}),
       queued,
       url: latest.web_url ?? null,
       appName: GITLAB_CI_APP,

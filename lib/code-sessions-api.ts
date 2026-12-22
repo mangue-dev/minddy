@@ -97,6 +97,11 @@ export async function updateCodeSessionApi(id: string, patch: UpdateCodeSessionI
   return (await parseJson<{ session: CodeSession }>(await send(sessionPath(id), "PATCH", patch))).session;
 }
 
+/** Turns on or off the automatic fix of a failing CI for the session's pull request. */
+export async function setCodeAutoFixApi(id: string, enabled: boolean): Promise<CodeSession> {
+  return (await parseJson<{ session: CodeSession }>(await send(`${sessionPath(id)}/auto-fix`, "PUT", { enabled }))).session;
+}
+
 export async function deleteCodeSessionApi(id: string): Promise<void> {
   await parseJson(await send(sessionPath(id), "DELETE"));
 }

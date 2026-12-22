@@ -147,6 +147,11 @@ vi.mock("@/lib/server/agent/pull-requests", () => ({
 const syncPrCommentToIssues = vi.fn(async () => {});
 const backfillPendingPrComments = vi.fn(async () => {});
 vi.mock("@/lib/server/code-sessions/repository", () => ({ followPullRequests: async () => {} }));
+// Auto-fix of a code conversation's pull request (MIN-1252): what the receivers hand it.
+const checkCodeAutoFix = vi.fn(async (_pullRequests: unknown[]) => {});
+vi.mock("@/lib/server/code-sessions/auto-fix", () => ({
+  checkCodeAutoFix: (pullRequests: unknown[]) => checkCodeAutoFix(pullRequests),
+}));
 vi.mock("@/lib/server/agent/pr-comment-sync", () => ({
   syncPrCommentToIssues: (...a: unknown[]) => syncPrCommentToIssues(...(a as [])),
   backfillPendingPrComments: (...a: unknown[]) => backfillPendingPrComments(...(a as [])),
@@ -925,6 +930,32 @@ describe("forge signals for background Numo (MIN-926)", () => {
     await vi.waitFor(() => expect(journalPullRequestSignal).toHaveBeenCalledWith(expect.objectContaining({
       type: "pr_checks_failed", headSha: "head-2",
     })));
+  });
+
+  it("has the CI of a pull request looked at each time one of its checks ends, red or green", async () => {
+    checkCodeAutoFix.mockClear();
+    findPullRequestByNumber.mockResolvedValue(pr);
+    findPullRequestsByHeadSha.mockResolvedValue([pr]);
+    const suite = (action: string) => githubRequest({ event: "check_suite", body: { action, repository,
+      check_suite: { head_sha: "head-2", conclusion: "success", pull_requests: [{ number: 7 }] } } });
+    await githubPOST(suite("requested"));
+    await githubPOST(githubRequest({ event: "status", body: { sha: "head-2", state: "pending", repository } }));
+    expect(checkCodeAutoFix).not.toHaveBeenCalled();
+
+    await githubPOST(suite("completed"));
+    await vi.waitFor(() => expect(checkCodeAutoFix).toHaveBeenCalledTimes(1));
+    await githubPOST(githubRequest({ event: "status", body: { sha: "head-2", state: "failure", repository } }));
+    await vi.waitFor(() => expect(checkCodeAutoFix).toHaveBeenCalledTimes(2));
+
+    const secret = await ensureRepoWebhookSecret({ provider: "gitlab", externalRepoId: "1001" });
+    const project = { id: 1001, path_with_namespace: "acme/app" };
+    const pipeline = (status: string) => gitlabRequest(secret, { body: {
+      object_kind: "pipeline", project, object_attributes: { status, sha: "head-2" } } });
+    await gitlabPOST(pipeline("running"));
+    // A branch pipeline names no merge request: its commit finds it.
+    await gitlabPOST(pipeline("failed"));
+    await vi.waitFor(() => expect(checkCodeAutoFix).toHaveBeenCalledTimes(3));
+    expect(checkCodeAutoFix.mock.calls.every(([found]) => (found[0] as { id: string }).id === "pr-1")).toBe(true);
   });
 
   it("journals a failed GitLab merge request pipeline and newly added reviewers", async () => {

@@ -12534,6 +12534,26 @@
         "type": "uuid",
         "nullable": false,
         "generated": false
+      },
+      "auto_fix_pull_request_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
+      },
+      "auto_fix_attempts": {
+        "type": "integer",
+        "nullable": false,
+        "generated": false
+      },
+      "auto_fix_head_sha": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
+      "auto_fix_command_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
       }
     },
     "primaryKey": [
@@ -12548,6 +12568,11 @@
       {
         "table": "projects",
         "column": "project_id",
+        "targetColumn": "id"
+      },
+      {
+        "table": "pull_requests",
+        "column": "auto_fix_pull_request_id",
         "targetColumn": "id"
       },
       {

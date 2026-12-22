@@ -3183,3 +3183,16 @@ lists `projects` among its protected relations, but reads only `owner_id`. Its
 inventory record was computed on the preview database inside a rolled-back
 transaction, the way `scripts/encryption-schema-audit.sql` reads it; other
 records were left as they were.
+
+## Auto-fix of a pull request's CI (MIN-1252)
+
+Migration `20270109200251` adds four clear columns to `code_sessions`:
+`auto_fix_pull_request_id`, `auto_fix_head_sha` and `auto_fix_command_id`
+(routing identities: the pull request, the last commit a fix was asked for and
+the command that carried it) and `auto_fix_attempts` (a bounded count). The
+message itself is a command payload, sealed under the project like any other.
+No function, trigger or policy changes; the broadcast of `code_sessions` does
+not carry the new columns. The table's schema record was written from the
+migration and compared with the preview database once it was applied there;
+other records were left as they were. The migration is additive:
+the previous release neither reads nor writes the columns.

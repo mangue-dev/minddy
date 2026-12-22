@@ -68,6 +68,16 @@ describe("summarizeGithubChecks", () => {
     expect(s.total).toBe(5);
   });
 
+  it("tells a red check that found a problem from one that did not finish", () => {
+    const { checks } = summarizeGithubChecks([
+      run({ name: "cancelled", conclusion: "cancelled" }), run({ name: "failed", conclusion: "failure" }),
+      run({ name: "timeout", conclusion: "timed_out" }),
+    ], []);
+    expect(checks.filter((check) => check.inconclusive).map((check) => check.name)).toEqual(["cancelled"]);
+    expect(summarizeGitlabPipelines([{ id: 1, status: "canceled" }]).checks[0].inconclusive).toBe(true);
+    expect(summarizeGitlabPipelines([{ id: 1, status: "failed" }]).checks[0].inconclusive).toBeUndefined();
+  });
+
   it("treats cancelled and unknown conclusions as failures", () => {
     expect(summarizeGithubChecks([run({ name: "a", conclusion: "cancelled" })], []).state).toBe(
       "failure",

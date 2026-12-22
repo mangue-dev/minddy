@@ -119,6 +119,11 @@ export interface PullRequestCheck {
   name: string;
   state: CheckState;
   /**
+   * Red without having found a problem: cancelled, stale, or waiting for
+   * someone's action. It still blocks, but there is nothing in it to fix.
+   */
+  inconclusive?: true;
+  /**
    * A pending check that has not started yet: waiting for a runner, an
    * approval or a resource. Only a running check has a clock to show. Absent
    * on reads cached before the field existed, and always false for commit

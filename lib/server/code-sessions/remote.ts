@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { isCodeAgentCli, type CodeAgentCli } from "@/lib/code-agent/capabilities";
 import { codeCommandInputSchema, type CodeMachinePatch } from "@/lib/code-agent/remote-schemas";
 import {
-  CODE_COMMAND_TTL_MS, CODE_DEVICE_FRESH_MS, CODE_MACHINE_PLATFORMS, canShareCodeMachine, isCodeCommandFailure, isCodeMachineIcon,
+  CODE_COMMAND_TTL_MS, CODE_DEVICE_FRESH_MS, CODE_DEVICE_SILENCE_MS, CODE_MACHINE_PLATFORMS, canShareCodeMachine, isCodeCommandFailure, isCodeMachineIcon,
   type CodeCommandInput, type CodeCommandResult, type CodeCommandState, type CodeCommandStatus,
   type CodeDevice, type CodeHeartbeat, type CodeMachineCommand, type CodeMachineKind, type CodeMachinePlatform,
 } from "@/lib/code-agent/remote";
@@ -149,9 +149,14 @@ async function toSharedDevice(row: DeviceRow, owner: NonNullable<CodeDevice["own
  * Records that the caller's machine is online, with what its CLIs declare.
  * `kind` comes from how the caller proved who it is, never from the body: a
  * window's session is a desktop installation, a machine token a runner.
+ * True when the machine is back: it was unknown, offline or silent before.
  */
 export async function heartbeatCodeDevice(userId: string, deviceId: string, input: CodeHeartbeat,
-  kind: CodeMachineKind = "desktop"): Promise<void> {
+  kind: CodeMachineKind = "desktop"): Promise<boolean> {
+  const { data: before, error: readError } = await service().from("code_devices").select("seen_at, offline_at")
+    .eq("user_id", userId).eq("id", deviceId).maybeSingle();
+  if (readError) throw new Error("Unable to read the code device");
+  const known = before as { seen_at: string; offline_at: string | null } | null;
   const byProject = (folders: Record<string, string> = {}) => Object.fromEntries(
     Object.entries(folders).map(([projectId, value]) => [projectId.toLowerCase(), value]),
   );
@@ -174,6 +179,7 @@ export async function heartbeatCodeDevice(userId: string, deviceId: string, inpu
     ...(input.clones === undefined ? {} : { clones: input.clones }),
   }, { onConflict: "user_id,id" });
   if (error) throw new Error("Unable to record the code device");
+  return !known || known.offline_at !== null || Date.now() - Date.parse(known.seen_at) > CODE_DEVICE_SILENCE_MS;
 }
 
 /**

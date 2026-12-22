@@ -4987,6 +4987,7 @@
     ],
     "clear": {
       "operational_configuration": [
+        "auto_fix_attempts",
         "cli",
         "cli_version",
         "effort",
@@ -4998,6 +4999,9 @@
         "turn_kind"
       ],
       "routing_identity": [
+        "auto_fix_command_id",
+        "auto_fix_head_sha",
+        "auto_fix_pull_request_id",
         "device_id",
         "device_user_id",
         "id",
