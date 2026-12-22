@@ -11,7 +11,12 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useOptionalProjects } from "@/lib/projects-context";
 import { FeatureTutorial } from "@/components/tutorials/feature-tutorial";
 import { useTranslations } from "next-intl";
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
 import { SplitButton } from "@/components/ui/split-button";
 import { Button } from "@/components/ui/button";
@@ -70,6 +75,7 @@ import {
   SHORTCUT_KEYS,
   type ShortcutField,
 } from "@/components/issue-field-shortcuts";
+import { useNewIssueBuild } from "@/components/agent/use-new-issue-build";
 import { keepOverlayOpenForPopper } from "@/lib/overlay-dismiss";
 import { useAuth } from "@/lib/auth-context";
 import { useDrafts } from "@/lib/use-drafts";
@@ -104,6 +110,7 @@ import type { RecurrenceCadence } from "@/lib/recurrence";
 import type {
   Category,
   CreateIssueInput,
+  Issue,
   IssueDraftPatch,
   Member,
   Objective,
@@ -154,8 +161,14 @@ export function CreateIssueDialog({
   members: Member[];
   categories: Category[];
   objectives: Objective[];
-  /** Creates in `projectId` or in the project chosen in the "Create in" select. */
-  onCreate: (targetProjectId: string, input: CreateIssueInput) => Promise<unknown>;
+  /** Creates in `projectId` or in the project chosen in the "Create in" select.
+      It may resolve before the issue is saved (the boards show the card at
+      once): `onCreated` is called with the saved issue, filled by Smart Fill. */
+  onCreate: (
+    targetProjectId: string,
+    input: CreateIssueInput,
+    onCreated?: (issue: Issue) => void,
+  ) => Promise<unknown>;
   /** Preset the status column the issue lands in (e.g. from a column's "+"). */
   initialStatus?: IssueStatus;
   /** Preset the objective (when creating from an objective-filtered board). */
@@ -698,9 +711,19 @@ export function CreateIssueDialog({
     setActiveDraftId(null);
   };
 
+  // The menu's "Create and launch the agent" (MIN-1249).
+  const agentBuild = useNewIssueBuild({ project: activeProject, enabled: open && !mobile });
+
   // `copyIdentifier`: the split menu's "Create and copy" — written while the
   // click still counts as a user gesture, before the request is awaited.
-  const submit = async (keepOpen: boolean, copyIdentifier = false) => {
+  // `launchAgent` runs once the issue is saved, so after Smart Fill.
+  const submit = async (
+    keepOpen: boolean,
+    { copyIdentifier = false, launchAgent }: {
+      copyIdentifier?: boolean;
+      launchAgent?: (issue: Issue) => void;
+    } = {},
+  ) => {
     const trimmed = title.trim();
     if (!canSubmitText || submitting) return;
     // An image still uploading has no address yet (MIN-728).
@@ -728,14 +751,14 @@ export function CreateIssueDialog({
         smart_fill: smartFill,
       };
       if (inHomeProject) {
-        await onCreate(projectId, { ...input, resources: uploads.inputs });
+        await onCreate(projectId, { ...input, resources: uploads.inputs }, launchAgent);
       } else {
         // Files uploaded before the project changed carry the previous
         // project's storage prefix: the server copies them into the target
         // (and drops pages that do not belong there, MIN-275). Assignee,
         // objective and categories come from the target's own pickers and are
         // validated against it server-side.
-        await onCreate(activeProjectId, { ...input, copy_resources: uploads.inputs });
+        await onCreate(activeProjectId, { ...input, copy_resources: uploads.inputs }, launchAgent);
       }
       announceIssueSubmitted();
       // Smart Fill: the card is already on the board but still empty (the
@@ -743,7 +766,7 @@ export function CreateIssueDialog({
       // to change. Created from another page, it is the only sign at all.
       toast.success(
         smartFill
-          ? t("smartFillPendingToast")
+          ? t(launchAgent ? "smartFillThenAgentToast" : "smartFillPendingToast")
           : identifier
             ? t("issueCreatedCopiedToast", { identifier })
             : inHomeProject
@@ -1250,11 +1273,33 @@ export function CreateIssueDialog({
                         {nextIdentifier && (
                           <DropdownMenuItem
                             disabled={createDisabled}
-                            onSelect={() => void submit(createMore, true)}
+                            onSelect={() => void submit(createMore, { copyIdentifier: true })}
                           >
                             {t("createAndCopyIdentifier", { identifier: nextIdentifier })}
                           </DropdownMenuItem>
                         )}
+                        {agentBuild.entries.map((entry) => (
+                          <DropdownMenuSub key={entry.id}>
+                            <DropdownMenuSubTrigger disabled={createDisabled}>
+                              {entry.label}
+                            </DropdownMenuSubTrigger>
+                            <DropdownMenuSubContent>
+                              {agentBuild.kinds.map(({ kind, label, icon }) => (
+                                <DropdownMenuItem
+                                  key={kind}
+                                  // Closes the form even with "Create more" on:
+                                  // the agent's conversation opens instead.
+                                  onSelect={() => void submit(false, {
+                                    launchAgent: (issue) => agentBuild.launch(issue, kind, entry.deviceId),
+                                  })}
+                                >
+                                  {icon}
+                                  {label}
+                                </DropdownMenuItem>
+                              ))}
+                            </DropdownMenuSubContent>
+                          </DropdownMenuSub>
+                        ))}
                         <DropdownMenuItem
                           disabled={saveDraftDisabled}
                           onSelect={() => void saveDraftAndClose()}

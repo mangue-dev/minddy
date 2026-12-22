@@ -25,8 +25,8 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 62,
-  "sourceRevision": 62,
+  "revision": 63,
+  "sourceRevision": 63,
   "owner": "@mangue-dev",
   "updatedAt": "2026-12-22",
   "compatibility": {
@@ -146,13 +146,14 @@
       "components/date-time-picker.tsx",
       "components/typed-date-field.tsx",
       "lib/preview-collection.ts",
-      "lib/code-agent/code-draft.ts"
+      "lib/code-agent/code-draft.ts",
+      "components/agent/use-new-issue-build.tsx"
     ]
   },
   "review": {
-    "revision": 62,
-    "fact": "agent:claude-code (MIN-1250: the creation form shows set properties as pills, with an Add property menu and a Smart Fill switch; checked against components/creation-properties.tsx, components/create-issue-dialog.tsx, lib/creation-properties.ts and messages/pt-BR.json, and in a browser on desktop and phone sizes); agent:claude-code (MIN-1251: Smart Assign is no longer a feature of its own; the passages that named it say Smart Fill or automatic assignment, checked against components/issue-compact-fields.tsx, components/settings/smart-assign-section.tsx and lib/smart-assign-config.ts and messages/pt-BR.json); agent:claude-code (UI refinements branch: pt-BR text updated from English revision 60: #copy-issue-prompt names Launch the agent on one of your computers online, says the prompt is sent at once and adds Shift+P and Shift+A on a hovered card; quoted labels checked against messages/pt-BR.json; rest of the article unchanged; facts as reviewed in en; no figure recaptured); agent:claude-code (MIN-1206 Agent button: the Build button renamed Agent and turned into a menu with no direct action, the issue panel actions menu without its destinations, and the destinations of the pull request right-click menu, written from components/agent/build-button.tsx, components/issue-side-panel.tsx and components/pull-requests/pr-context-actions.tsx); agent:claude-code (MIN-1206: the Build button and its destinations in #copy-issue-prompt and the selection menu sentence, checked against components/agent/build-actions.tsx, components/agent/use-issue-build.tsx, components/use-issue-menu-actions.tsx and messages/en.json; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1099: Previous file and Next file in the file reader, and the Left and Right arrow keys, moving through the previewable resources in their order without wrap-around, checked against components/image-viewer.tsx, components/file-viewer.tsx, components/resources.tsx, lib/preview-collection.ts and messages/en.json; no screenshot recaptured, the existing figure shows a single file; agent review, not human acceptance); agent:claude-code (MIN-1088: recurrence every N days, weeks, months or years through Custom, the settings list replacing a custom step with a preset, the next due date one step later with the series' own day kept, and the new typed date or rhythm field, checked against lib/recurrence.ts, lib/recurrence-query.ts, lib/server/recurrence.ts, lib/server/update-issue.ts, components/date-time-picker.tsx, components/typed-date-field.tsx, components/settings/project-recurrences-section.tsx and messages/pt-BR.json; every quoted example run through the parser; figure recurring-issues-steps (issue-date-recurrence.png) recaptured with the typed field on a local candidate against the preview database, its alt text updated); agent:claude-code (MIN-1030: images pasted or dropped into issue, objective and page comments land in the text and open in the viewer, a feedback thread keeps them as attachments; checked against components/editor/comment-editor.tsx, components/issue-timeline.tsx and components/markdown.tsx; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (selection shortcuts without hover: the sentence on picker keys reaching the first selected card on screen, checked against components/issue-field-shortcuts.tsx and components/issue-field-shortcuts-selection.test.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (pt-BR MIN-1250 passages written from the English source with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR MIN-1251 passages written from the English source with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR UI refinements passages translated from en revision 60 in the locale's informal register and glossary, with catalog UI labels from messages/pt-BR.json; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR Agent button sentences translated from en, labels taken from messages/pt-BR.json; agent review, not human acceptance); agent:claude-code (pt-BR MIN-1206 Build button passages translated from the English revision, in the locale's register and glossary with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR MIN-1099 reader navigation sentence translated from en with the locale register, glossary and catalog labels; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR MIN-1088 recurrence step and typed date passages, translated from the English revision, in the locale's register and glossary, with catalog UI labels and examples checked against the parser; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR MIN-1030 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR sentence translated from en with the locale register and catalog UI labels; self-reviewed; agent review, not human acceptance)",
+    "revision": 63,
+    "fact": "agent:claude-code (MIN-1249: #copy-issue-prompt adds **Create and launch the agent** in the creation form's menu, its wait for Smart Fill and its limits; checked against components/create-issue-dialog.tsx, components/agent/use-new-issue-build.tsx, lib/create-issue-deferred.ts and the locale's catalog; no figure shows that menu); agent:claude-code (MIN-1250: the creation form shows set properties as pills, with an Add property menu and a Smart Fill switch; checked against components/creation-properties.tsx, components/create-issue-dialog.tsx, lib/creation-properties.ts and messages/pt-BR.json, and in a browser on desktop and phone sizes); agent:claude-code (MIN-1251: Smart Assign is no longer a feature of its own; the passages that named it say Smart Fill or automatic assignment, checked against components/issue-compact-fields.tsx, components/settings/smart-assign-section.tsx and lib/smart-assign-config.ts and messages/pt-BR.json); agent:claude-code (UI refinements branch: pt-BR text updated from English revision 60: #copy-issue-prompt names Launch the agent on one of your computers online, says the prompt is sent at once and adds Shift+P and Shift+A on a hovered card; quoted labels checked against messages/pt-BR.json; rest of the article unchanged; facts as reviewed in en; no figure recaptured); agent:claude-code (MIN-1206 Agent button: the Build button renamed Agent and turned into a menu with no direct action, the issue panel actions menu without its destinations, and the destinations of the pull request right-click menu, written from components/agent/build-button.tsx, components/issue-side-panel.tsx and components/pull-requests/pr-context-actions.tsx); agent:claude-code (MIN-1206: the Build button and its destinations in #copy-issue-prompt and the selection menu sentence, checked against components/agent/build-actions.tsx, components/agent/use-issue-build.tsx, components/use-issue-menu-actions.tsx and messages/en.json; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1099: Previous file and Next file in the file reader, and the Left and Right arrow keys, moving through the previewable resources in their order without wrap-around, checked against components/image-viewer.tsx, components/file-viewer.tsx, components/resources.tsx, lib/preview-collection.ts and messages/en.json; no screenshot recaptured, the existing figure shows a single file; agent review, not human acceptance); agent:claude-code (MIN-1088: recurrence every N days, weeks, months or years through Custom, the settings list replacing a custom step with a preset, the next due date one step later with the series' own day kept, and the new typed date or rhythm field, checked against lib/recurrence.ts, lib/recurrence-query.ts, lib/server/recurrence.ts, lib/server/update-issue.ts, components/date-time-picker.tsx, components/typed-date-field.tsx, components/settings/project-recurrences-section.tsx and messages/pt-BR.json; every quoted example run through the parser; figure recurring-issues-steps (issue-date-recurrence.png) recaptured with the typed field on a local candidate against the preview database, its alt text updated); agent:claude-code (MIN-1030: images pasted or dropped into issue, objective and page comments land in the text and open in the viewer, a feedback thread keeps them as attachments; checked against components/editor/comment-editor.tsx, components/issue-timeline.tsx and components/markdown.tsx; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (selection shortcuts without hover: the sentence on picker keys reaching the first selected card on screen, checked against components/issue-field-shortcuts.tsx and components/issue-field-shortcuts-selection.test.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (pt-BR MIN-1249 paragraph written from the English source with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR MIN-1250 passages written from the English source with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR MIN-1251 passages written from the English source with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR UI refinements passages translated from en revision 60 in the locale's informal register and glossary, with catalog UI labels from messages/pt-BR.json; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR Agent button sentences translated from en, labels taken from messages/pt-BR.json; agent review, not human acceptance); agent:claude-code (pt-BR MIN-1206 Build button passages translated from the English revision, in the locale's register and glossary with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR MIN-1099 reader navigation sentence translated from en with the locale register, glossary and catalog labels; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR MIN-1088 recurrence step and typed date passages, translated from the English revision, in the locale's register and glossary, with catalog UI labels and examples checked against the parser; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR MIN-1030 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR sentence translated from en with the locale register and catalog UI labels; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-22"
   },
   "related": [
@@ -199,7 +200,7 @@
       "src": "/documentation/pt-BR/new-issue.webp",
       "alt": "Rascunho não enviado no projeto Aurora com título, descrição, o status Backlog, o botão Adicionar propriedade, o interruptor Smart Fill desativado e o botão Criar AUR-27.",
       "caption": "Descreva o resultado esperado e escolha as propriedades úteis antes de criar o ticket.",
-      "revision": 62,
+      "revision": 63,
       "reviewed": true,
       "capturedAt": "2026-12-22",
       "viewport": [
@@ -216,7 +217,7 @@
       "src": "/documentation/pt-BR/triage-incoming.webp",
       "alt": "Ticket recebido de demonstração AUR-19 com relato, propriedades e controles de duplicado, Recusar e Aceitar.",
       "caption": "Leia o relato recebido antes de aceitar, recusar ou vincular um duplicado.",
-      "revision": 62,
+      "revision": 63,
       "reviewed": true,
       "capturedAt": "2026-12-07",
       "viewport": [
@@ -233,7 +234,7 @@
       "src": "/documentation/pt-BR/issue-statuses.webp",
       "alt": "Os oito estados do ticket no seletor, com Backlog selecionado.",
       "caption": "A marca indica o estado atual. Escolha o que representa a situação real do trabalho.",
-      "revision": 62,
+      "revision": 63,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -250,7 +251,7 @@
       "src": "/documentation/pt-BR/work-resources.webp",
       "alt": "Janela para adicionar um link com um endereço de contato de exemplo.",
       "caption": "Confira o destino antes de adicionar o recurso. Este link de exemplo não foi enviado.",
-      "revision": 62,
+      "revision": 63,
       "reviewed": true,
       "capturedAt": "2026-12-15",
       "viewport": [
@@ -267,7 +268,7 @@
       "src": "/documentation/pt-BR/work-dependencies.webp",
       "alt": "A paleta de comandos lista os tickets que podem bloquear este, com a pergunta da relação no campo de busca.",
       "caption": "Escolha o sentido da relação antes do destino. O seletor é mostrado sem enviar a relação.",
-      "revision": 62,
+      "revision": 63,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -284,7 +285,7 @@
       "src": "/documentation/pt-BR/work-sub-issues.webp",
       "alt": "Seção de subtickets de um ticket pai de demonstração, com o botão Criar um subticket e sua seta de opções.",
       "caption": "Criar um subticket abre a criação com este ticket como pai; cada filho mantém seu próprio status e discussão.",
-      "revision": 62,
+      "revision": 63,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -301,7 +302,7 @@
       "src": "/documentation/pt-BR/work-implementation-plan.webp",
       "alt": "Plano de demonstração com duas tarefas de trabalho concluídas de seis.",
       "caption": "O plano salvo distingue etapas concluídas, ativas e pendentes. O progresso não comprova a execução da tarefa fictícia de código.",
-      "revision": 62,
+      "revision": 63,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -318,7 +319,7 @@
       "src": "/documentation/pt-BR/issue-date-recurrence.webp",
       "alt": "Seletor de prazo no modo recorrente, com o campo para digitar uma data acima de uma prévia semanal aos domingos e horário opcional.",
       "caption": "O modo recorrente mostra a frequência semanal. Confirme o primeiro prazo antes de criar o ticket.",
-      "revision": 62,
+      "revision": 63,
       "reviewed": true,
       "capturedAt": "2026-12-08",
       "viewport": [
@@ -335,7 +336,7 @@
       "src": "/documentation/pt-BR/import-issues-preview-workflow.webp",
       "alt": "Prévia CSV de duas linhas de demonstração traduzidas e das colunas detectadas.",
       "caption": "Prévia CSV de duas linhas de demonstração traduzidas e das colunas detectadas. A importação não foi enviada; o planejamento opcional com IA foi bloqueado para a captura.",
-      "revision": 62,
+      "revision": 63,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -352,7 +353,7 @@
       "src": "/documentation/pt-BR/file-preview.webp",
       "alt": "Visualizador CSV de janela inteira com tarefas de exemplo, um botão Fechar grande e o menu Ações do arquivo com Baixar, Renomear e Remover.",
       "caption": "O visualizador compartilhado mantém Fechar abaixo da prévia. O menu Ações do arquivo oferece Baixar e, quando permitido, Renomear e Remover.",
-      "revision": 62,
+      "revision": 63,
       "reviewed": true,
       "capturedAt": "2026-10-19",
       "viewport": [
@@ -578,6 +579,8 @@ Para implementar o plano, entregue o prompt do ticket ao seu próprio agente de 
 ### Entregar um ticket ao seu agente de código {#copy-issue-prompt}
 
 Para entregar um ticket ao seu próprio agente de código, como Claude Code, Codex ou Cursor, use o botão **Agente** no canto superior direito do painel do ticket. Ele abre um menu com os destinos, que o menu do clique direito do cartão do ticket também lista: **Iniciar o agente em** um dos seus computadores online, para executar ali o [agente de código](/docs/code-agent) do minddy, **Abrir em** cada aplicativo de agente conectado ao MCP do minddy e **Copiar como prompt**. Cada um oferece **Gerar um plano** (ou **Revisar o plano** quando já existir um), **Implementar o ticket**, **Verificar a implementação** e **Personalizado…**. **Iniciar o agente** envia o prompt ao agente na hora, como descrito em [Trabalho de código e pull requests](/docs/code-work#external-coding-agents). Em um quadro, aponte para um cartão e pressione Shift+P para entregar o prompt de implementação dele ao primeiro aplicativo conectado, ou copiá-lo quando nenhum está conectado, ou Shift+A para iniciar o agente de código nele. Com vários tickets selecionados, o menu do clique direito oferece **Abrir em** cada aplicativo conectado e **Copiar como prompt**, que reúnem todos em um único prompt. Entregar um prompt não executa nenhum modelo de IA nem consome sua cota de IA: o minddy reúne o que já tem armazenado e o agente explora o repositório por conta própria. Se **Iniciar o ticket ou tarefa quando eu copiar seu prompt** estiver ativado nas preferências da conta, entregar o prompt de implementação também inicia um ticket que ainda não foi iniciado. Consulte [Trabalho de código e pull requests](/docs/code-work) para o fluxo completo e a revisão de pull requests.
+
+Para entregar um ticket já na criação, abra o menu ao lado do botão de criar e escolha **Criar e iniciar o agente** e depois **Gerar um plano** ou **Implementar o ticket**. Com vários computadores online, o menu tem uma entrada para cada um. Quando o Smart Fill está ativado, o agente espera o Smart Fill preencher o ticket. O formulário se fecha, mesmo com **Criar mais** ativado, e a conversa do agente se abre em seguida no assistente. Mantenha o minddy aberto até lá: se você recarregar a página antes, o ticket é criado sem o agente. A entrada não aparece quando nenhum dos seus computadores pode executar o agente, nem no formulário do telefone, que não tem menu.
 
 Quando um agente está conectado ao MCP do minddy na sua conta, o prompt apenas nomeia o ticket e o agente lê o restante pelo MCP; veja [Prompts curtos e abertura no aplicativo do seu agente](/docs/code-work#short-prompts-and-sending). O restante desta seção descreve o prompt completo, copiado quando nenhum agente está conectado.
 

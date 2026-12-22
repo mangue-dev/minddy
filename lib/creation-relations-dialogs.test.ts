@@ -15,7 +15,13 @@ const fixture = vi.hoisted(() => ({
   drafts: [] as (IssueDraft | ObjectiveDraft)[], save: vi.fn(), remove: vi.fn(),
   mobile: false, smartFill: true, smartFillCreated: true, smartFillObjectives: true, smartFillRelations: true, smartFillTitle: true, smartFillObjectiveName: true, queryProjects: [] as (string | null)[],
   editorDocuments: [] as unknown[], editorAutoFocus: [] as boolean[],
+  agentMachines: [] as { id: string; label: string; deviceId: string | null }[], launchAgent: vi.fn(),
 }));
+// Its machines, prompt and status change have their own suite (components/agent/use-new-issue-build.test.tsx).
+vi.mock("@/components/agent/use-new-issue-build", () => ({ useNewIssueBuild: () => ({
+  entries: fixture.agentMachines, launch: fixture.launchAgent,
+  kinds: [{ kind: "plan", label: "Plan it" }, { kind: "implement", label: "Implement it" }],
+}) }));
 // With AI, as these suites assume (MIN-851).
 vi.mock("@/lib/use-ai-availability", async () =>
   (await import("@/test/ai-available-mock")).aiAvailableModule);
@@ -64,6 +70,7 @@ const uiStubs = vi.hoisted(() => {
     SheetContent: wrap, SheetTitle: wrap, SheetTrigger: wrap, SheetClose: wrap,
     DialogTitle: wrap, DropdownMenuLabel: wrap, CommandGroup: wrap,
     CommandItem: item, DropdownMenuItem: item,
+    DropdownMenuSub: wrap, DropdownMenuSubContent: wrap, DropdownMenuSubTrigger: wrap,
     Spinner: () => null,
     Button: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => React.createElement("button", props, children),
     SplitButton: ({ children, menu, type, disabled }: { children: React.ReactNode; menu: React.ReactNode; type: "submit"; disabled: boolean }) =>
@@ -88,7 +95,8 @@ vi.mock("@/components/ui/sheet", async (importOriginal) => {
 });
 vi.mock("@/components/ui/dropdown-menu", async (importOriginal) => {
   const stubs = await uiStubs();
-  return { ...(await importOriginal<Record<string, unknown>>()), DropdownMenuLabel: stubs.DropdownMenuLabel, DropdownMenuItem: stubs.DropdownMenuItem };
+  return { ...(await importOriginal<Record<string, unknown>>()), DropdownMenuLabel: stubs.DropdownMenuLabel, DropdownMenuItem: stubs.DropdownMenuItem,
+    DropdownMenuSub: stubs.DropdownMenuSub, DropdownMenuSubContent: stubs.DropdownMenuSubContent, DropdownMenuSubTrigger: stubs.DropdownMenuSubTrigger };
 });
 vi.mock("@/components/ui/command", async (importOriginal) => {
   const stubs = await uiStubs();
@@ -229,7 +237,7 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   fixture.issues = [issue, { ...issue, id: "closed", title: "Closed issue", status: "done" }, { ...issue, id: "foreign", project_id: "other", title: "Foreign issue" }];
   fixture.objectives = [objective, { ...objective, id: "closed-goal", name: "Closed objective", status: "done" }, { ...objective, id: "foreign-goal", name: "Foreign objective", project_id: "other" }];
-  fixture.mobile = false;
+  fixture.mobile = false; fixture.agentMachines = [];
   fixture.drafts = []; fixture.editorDocuments = []; fixture.editorAutoFocus = []; fixture.smartFill = true; fixture.smartFillCreated = true; fixture.smartFillObjectives = true; fixture.smartFillRelations = true; fixture.smartFillTitle = false; fixture.smartFillObjectiveName = false; fixture.queryProjects = [];
   fixture.save.mockImplementation(async (draft) => { fixture.drafts = [draft]; });
   fixture.remove.mockImplementation(async (id) => { fixture.drafts = fixture.drafts.filter((draft) => draft.id !== id); return true; });
@@ -272,17 +280,24 @@ async function addRelation(type: PendingRelationInput["type"], target: "issue" |
 async function mountDialog(kind: "issue" | "objective", withProjectMenu = true) {
   const create = vi.fn().mockResolvedValue({ id: "created" });
   const createOther = vi.fn().mockResolvedValue({ id: "created" });
+  // What the last creation runs once its issue is saved (MIN-1249).
+  let onCreated: ((issue: Issue) => void) | undefined;
   let open = true;
   let projects = [project, otherProject];
   // The draft the drafts tray asks the dialog to restore (MIN-753).
   let initialDraftId: string | null = null;
   const render = () => root.render(withPalette(kind === "issue"
-    ? React.createElement(CreateIssueDialog, { open, onOpenChange, projectId: project.id, projects, members: [], categories: [], objectives: [], onCreate: (target: string, input: unknown) => target === project.id ? create(input) : createOther(target, input), initialDraftId })
+    ? React.createElement(CreateIssueDialog, { open, onOpenChange, projectId: project.id, projects, members: [], categories: [], objectives: [], onCreate: (target: string, input: unknown, created?: (issue: Issue) => void) => {
+        onCreated = created;
+        return target === project.id ? create(input) : createOther(target, input);
+      }, initialDraftId })
     : React.createElement(ObjectiveDialog, { open, onOpenChange, projectId: project.id, projectKey: project.key, projects: withProjectMenu ? [project, otherProject] : [], members: [], onCreate: create, onCreateInProject: createOther, onUpdate: vi.fn(), initialDraftId })));
   const onOpenChange = (next: boolean) => { open = next; render(); };
   await act(render);
   return {
     create, createOther,
+    onCreated: () => onCreated,
+    isOpen: () => open,
     close: () => onOpenChange(false),
     reopen: (draftId: string | null = null) => act(() => { initialDraftId = draftId; onOpenChange(true); }),
     setProjects: (next: Project[]) => act(() => { projects = next; render(); }),
@@ -822,5 +837,32 @@ describe("Create in project (MIN-741)", () => {
     expect(dialog.createOther).toHaveBeenCalledWith(otherProject.id, expect.objectContaining({
       name: "Moved objective", lead_user_id: null, relations: [], copy_resources: [],
     }));
+  });
+
+  it("launches the agent on the saved issue only, and closes the form even with Create more on", async () => {
+    fixture.agentMachines = [{ id: "agent-mac", label: "Create and launch on Mac", deviceId: "mac" }];
+    const { toast } = await import("sonner");
+    const dialog = await mountDialog("issue");
+    await click("Create more toggle");
+    await typeTitle("Hand me over");
+    await click("Implement it");
+    expect(dialog.create).toHaveBeenCalledWith(expect.objectContaining({ title: "Hand me over", smart_fill: true }));
+    // Smart Fill is still filling the issue: nothing has started.
+    expect(fixture.launchAgent).not.toHaveBeenCalled();
+    expect(toast.success).toHaveBeenCalledWith(en.IssueUI.smartFillThenAgentToast);
+    expect(dialog.isOpen()).toBe(false);
+
+    const saved = { ...issue, id: "saved", title: "Filled title" };
+    dialog.onCreated()!(saved);
+    expect(fixture.launchAgent).toHaveBeenCalledExactlyOnceWith(saved, "implement", "mac");
+  });
+
+  it("creates without an agent from the button itself", async () => {
+    fixture.agentMachines = [{ id: "agent", label: "Create and launch", deviceId: null }];
+    const dialog = await mountDialog("issue");
+    await typeTitle("Plain issue");
+    await submitForm();
+    expect(dialog.create).toHaveBeenCalled();
+    expect(dialog.onCreated()).toBeUndefined();
   });
 });

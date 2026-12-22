@@ -191,6 +191,26 @@ describe("issue deletion", () => {
 });
 
 describe("issue creation", () => {
+  it.each([true, false])("hands over the saved issue once the server has it (smart_fill=%s)", async (smart_fill) => {
+    let finish!: (row: Issue) => void;
+    mocks.createIssue.mockReturnValue(new Promise<Issue>((resolve) => { finish = resolve; }));
+    const onCreated = vi.fn();
+    const card = await writers().createIssue("project", { title: "New", smart_fill } as never, onCreated);
+    // The card shows, but its row does not exist yet.
+    expect(onCreated).not.toHaveBeenCalled();
+    finish(issue({ id: card!.id, number: 7, title: "Filled", priority: "high" }));
+    await vi.waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    expect(onCreated.mock.calls[0][0]).toMatchObject({ id: card!.id, number: 7, title: "Filled", priority: "high" });
+  });
+
+  it.each([true, false])("hands over nothing when the creation fails (smart_fill=%s)", async (smart_fill) => {
+    mocks.createIssue.mockRejectedValue(new Error("Quota"));
+    const onCreated = vi.fn();
+    await writers().createIssue("project", { title: "New", smart_fill } as never, onCreated);
+    await vi.waitFor(() => expect(mocks.toastError).toHaveBeenCalled());
+    expect(onCreated).not.toHaveBeenCalled();
+  });
+
   it("shows the card in both caches and removes it when the POST fails", async () => {
     let fail!: (error: Error) => void;
     mocks.createIssue.mockReturnValue(new Promise((_resolve, reject) => { fail = reject; }));
