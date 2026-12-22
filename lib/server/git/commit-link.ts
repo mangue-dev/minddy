@@ -9,7 +9,7 @@ import {
   forgeActorValue,
 } from "@/lib/pr-events";
 import { forgeFor } from "@/lib/server/agent/forge";
-import { syncIssueStatusFromForgeWork } from "@/lib/server/agent/issue-status-sync";
+import { readIssueStatus, syncIssueStatusFromForgeWork } from "@/lib/server/agent/issue-status-sync";
 import { issueRefsFromCommit } from "@/lib/server/agent/pr-ingest-core";
 import {
   findPullRequest,
@@ -152,12 +152,6 @@ async function issueIdentifier(issueId: string, projectId: string): Promise<stri
   return number && key ? `${key}-${number}` : null;
 }
 
-async function currentStatus(issueId: string): Promise<IssueStatus | null> {
-  const { data } = await issueStore(getServiceClient()).select("status")
-    .eq("id", issueId).maybeSingle();
-  return (data as { status?: IssueStatus } | null)?.status ?? null;
-}
-
 /**
  * Links a commit of the project's repository to an issue. Idempotent: the
  * same link again changes nothing and reports `already`. Asking `closes` on a
@@ -232,7 +226,7 @@ export async function linkCommitToIssue(opts: {
 
   if (existing && (existing.closes || !closes) &&
       (existing.on_default_branch || !onDefaultBranch)) {
-    return { ok: true, already: true, commit: view, status: await currentStatus(issue.id) };
+    return { ok: true, already: true, commit: view, status: await readIssueStatus(issue.id) };
   }
 
   const stored = await storeCommit({
@@ -269,7 +263,7 @@ export async function linkCommitToIssue(opts: {
     actorId: opts.actorId,
     signal: { kind: "commits", closesOnDefaultBranch: view.onDefaultBranch && view.closes },
   });
-  return { ok: true, already: false, commit: view, status: await currentStatus(issue.id) };
+  return { ok: true, already: false, commit: view, status: await readIssueStatus(issue.id) };
 }
 
 /**

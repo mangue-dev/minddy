@@ -54,6 +54,13 @@ describe("optimisticIssuePrs", () => {
     expect(payload.pullRequests).not.toHaveProperty("b");
   });
 
+  it("keeps a live pull request on the card when a finished one is linked", () => {
+    const live = { pullRequests: { a: { prId: "pr-1", prNumber: 1, state: "draft" as const } }, linkedPullRequestIds: { a: ["pr-1"] } };
+    const next = optimisticIssuePrs(live, { link: { prId: "pr-9", prNumber: 9, state: "merged" }, issueIds: ["a"] });
+    expect(next?.pullRequests?.a.prId).toBe("pr-1");
+    expect(next?.linkedPullRequestIds?.a).toEqual(["pr-1", "pr-9"]);
+  });
+
   it("clears the chips of unlinked cards", () => {
     const next = optimisticIssuePrs(payload, { unlinkIssueIds: ["a"] });
     expect(next?.pullRequests).toEqual({});

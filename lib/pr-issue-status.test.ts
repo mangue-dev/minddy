@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { issueStatusForPrState } from "./pr-issue-status";
+import { issueStatusForLinkedPr, issueStatusForPrState } from "./pr-issue-status";
 
 // The PURE rule that aligns an issue's status with its PR's state (MIN-46,
 // corrected by MIN-138 for drafts). The database write (`applyIssueStatus`)
@@ -27,5 +27,18 @@ describe("issueStatusForPrState", () => {
 
   it("a missing state implies no status", () => {
     expect(issueStatusForPrState(null)).toBeNull();
+  });
+});
+
+describe("issueStatusForLinkedPr", () => {
+  it("lets the state of the pull request decide when no other is live", () => {
+    expect(issueStatusForLinkedPr("merged", [])).toBe("done");
+    expect(issueStatusForLinkedPr("closed", ["merged"])).toBe("todo");
+  });
+
+  it("holds the issue while another pull request is live, an open one first", () => {
+    expect(issueStatusForLinkedPr("merged", ["open"])).toBe("in_review");
+    expect(issueStatusForLinkedPr("merged", ["draft"])).toBe("in_progress");
+    expect(issueStatusForLinkedPr("draft", ["merged", "open"])).toBe("in_review");
   });
 });

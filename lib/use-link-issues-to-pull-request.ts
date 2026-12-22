@@ -7,7 +7,8 @@ import { toast } from "sonner";
 import { ALL_PULL_REQUESTS_QUERY_KEY } from "./pull-request-list-cache";
 import { linkPullRequestIssueApi, unlinkPullRequestIssueApi, type IssuePr } from "./agent-api";
 import type { IssuePrPayload } from "./issue-pr-store";
-import { issueStatusForPrState } from "./pr-issue-status";
+import { isLivePr } from "./issue-pr";
+import { issueStatusForLinkedPr } from "./pr-issue-status";
 import { patchIssueEverywhere } from "./optimistic/issue-writes";
 import type { GlobalBoardResponse, Issue } from "./types";
 import { GLOBAL_BOARD_KEY, ALL_ISSUES_KEY } from "./query-keys";
@@ -44,7 +45,10 @@ export function optimisticIssuePrs(
   if ("link" in change) {
     const pr: IssuePr = { prId: change.link.prId, prNumber: change.link.prNumber, state: issuePrState(change.link.state) };
     for (const issueId of change.issueIds) {
-      pullRequests[issueId] = pr;
+      // The card shows one pull request: a live one is not hidden by a
+      // finished one linked after it.
+      const shown = pullRequests[issueId];
+      if (!shown || !isLivePr(shown) || isLivePr(pr)) pullRequests[issueId] = pr;
       linkedPullRequestIds[issueId] = [...new Set([...(linkedPullRequestIds[issueId] ?? []), pr.prId])];
     }
   } else {
@@ -66,15 +70,26 @@ function cachedIssueProject(queryClient: QueryClient, issueId: string): string |
   return board?.issues.find((issue) => issue.id === issueId)?.project_id ?? null;
 }
 
+/** The pull request a cached board shows on this issue, before the link. */
+function cachedIssuePr(queryClient: QueryClient, issueId: string): IssuePr | null {
+  for (const [, data] of queryClient.getQueriesData<IssuePrPayload>({ queryKey: ISSUE_PRS_PREFIX })) {
+    const pr = data?.pullRequests?.[issueId];
+    if (pr) return pr;
+  }
+  return null;
+}
+
 /**
- * Linking moves each issue to the status its pull request implies (the
+ * Linking moves each issue to the status its pull requests imply (the
  * server's `syncIssueStatusFromPr`): the cards change column with their chip
- * instead of after the refetch, which corrects any refused link.
+ * instead of after the refetch, which corrects any refused link. Runs before
+ * the chips change, since the one already shown counts too.
  */
 function applyLinkedStatus(queryClient: QueryClient, issueIds: readonly string[], pr: LinkTargetPullRequest) {
-  const status = issueStatusForPrState(issuePrState(pr.state));
-  if (!status) return;
   for (const issueId of issueIds) {
+    const shown = cachedIssuePr(queryClient, issueId);
+    const status = issueStatusForLinkedPr(issuePrState(pr.state), shown ? [shown.state] : []);
+    if (!status) continue;
     const projectId = cachedIssueProject(queryClient, issueId);
     if (projectId) patchIssueEverywhere(queryClient, projectId, issueId, { status });
   }
@@ -82,9 +97,8 @@ function applyLinkedStatus(queryClient: QueryClient, issueIds: readonly string[]
 
 /**
  * Link several issues to one pull request, one request per issue: the server
- * checks each issue on its own (its project must link the repository, and an
- * issue keeps at most one live pull request), so a refusal never blocks the
- * others.
+ * checks each issue on its own (its project must link the repository), so a
+ * refusal never blocks the others.
  */
 export async function linkIssuesToPullRequest(
   issueIds: readonly string[],
@@ -140,9 +154,9 @@ export function useLinkIssuesToPullRequest() {
     async (issueIds: readonly string[], pr: LinkTargetPullRequest) => {
       if (issueIds.length === 0) return;
       await queryClient.cancelQueries({ queryKey: ISSUE_PRS_PREFIX });
+      applyLinkedStatus(queryClient, issueIds, pr);
       queryClient.setQueriesData<IssuePrPayload>({ queryKey: ISSUE_PRS_PREFIX },
         (data) => optimisticIssuePrs(data, { link: pr, issueIds }));
-      applyLinkedStatus(queryClient, issueIds, pr);
       const outcome = await linkIssuesToPullRequest(issueIds, pr);
       await refreshPullRequestCaches(queryClient, [pr.prId], outcome.linked);
       if (outcome.failed.length > 0) {

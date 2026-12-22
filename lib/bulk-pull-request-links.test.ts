@@ -39,30 +39,32 @@ describe("bulkPullRequestLinks", () => {
     expect(links.unlinkable.map((link) => link.issueId)).toEqual(["done", "dropped"]);
   });
 
-  it("links only the tickets without a live pull request in a mixed selection", () => {
+  it("links every ticket that does not have the pull request yet, one with another live one included", () => {
     const links = bulkPullRequestLinks(
       [{ id: "linked", project_id: "p1" }, { id: "free", project_id: "p1" }],
       prOf,
       [openPr("pr-447", 447, "p1"), openPr("pr-1", 1, "p1")],
     );
     expect(links.options.map((pr) => pr.prNumber)).toEqual([447, 1]);
-    expect(links.targets("pr-1")).toEqual(["free"]);
+    expect(links.targets("pr-1")).toEqual(["linked", "free"]);
+    expect(links.targets("pr-447")).toEqual(["free"]);
   });
 
-  it("offers no pull request once every selected ticket holds a live one", () => {
+  it("leaves out a pull request every selected ticket already has, shown on the card or not", () => {
     const links = bulkPullRequestLinks(
       [{ id: "linked", project_id: "p1" }],
       prOf,
-      [openPr("pr-447", 447, "p1"), openPr("pr-1", 1, "p1")],
+      [openPr("pr-447", 447, "p1"), openPr("pr-1", 1, "p1"), openPr("pr-2", 2, "p1")],
+      () => ["pr-447", "pr-1"],
     );
-    expect(links.options).toEqual([]);
+    expect(links.options.map((pr) => pr.prNumber)).toEqual([2]);
   });
 
   it("leaves out a pull request whose project has no ticket free to take it", () => {
     const links = bulkPullRequestLinks(
       [{ id: "linked", project_id: "p1" }, { id: "free", project_id: "p2" }],
       prOf,
-      [openPr("pr-1", 1, "p1"), openPr("pr-2", 2, "p2")],
+      [openPr("pr-447", 447, "p1"), openPr("pr-2", 2, "p2")],
     );
     expect(links.options.map((pr) => pr.prNumber)).toEqual([2]);
   });
@@ -88,14 +90,14 @@ describe("bulkPullRequestLinks", () => {
     expect(links.targets("pr-447")).toEqual(["other"]);
   });
 
-  it("leaves out a ticket that holds another open pull request", () => {
+  it("extends a pull request to a ticket that holds another open one", () => {
     const withOther = (id: string) => (id === "busy" ? { prId: "pr-450", prNumber: 450, state: "open" as const } : prOf(id));
     const links = bulkPullRequestLinks(
       [{ id: "linked", project_id: "p1" }, { id: "free", project_id: "p1" }, { id: "busy", project_id: "p1" }],
       withOther,
       [openPr("pr-447", 447, "p1"), openPr("pr-450", 450, "p1")],
     );
-    expect(links.targets("pr-447")).toEqual(["free"]);
+    expect(links.targets("pr-447")).toEqual(["free", "busy"]);
   });
 
   it("offers nothing to extend when every ticket of the project already has the pull request", () => {

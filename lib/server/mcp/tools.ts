@@ -156,7 +156,7 @@ import {
 } from "@/lib/server/routines";
 import { forgeFor } from "@/lib/server/agent/forge";
 import {
-  findPullRequestForIssue,
+  currentPullRequest,
   listPullRequestsForIssues,
   rowProvider,
 } from "@/lib/server/agent/pull-requests";
@@ -177,8 +177,10 @@ import {
 import { resolveLinkedRepository } from "@/lib/server/agent/repo-access";
 import {
   linkPullRequestToIssue,
+  pullRequestUrlMatchesRepo,
   resolveProjectPullRequest,
 } from "@/lib/server/agent/pr-link";
+import { parsePullRequestRef } from "@/lib/server/agent/pr-ingest-core";
 import {
   linkCommitToIssue,
   unlinkCommitFromIssue,
@@ -1641,8 +1643,9 @@ export function registerMinddyTools(
     {
       title: "Get pull request",
       description:
-        "Read the pull request linked to an issue (its live one, otherwise the most " +
-        "recently updated): its number, url, " +
+        "Read a pull request linked to an issue, with its CI checks, diffs and review " +
+        "comments: the one `pull_request` names, otherwise the live or most recently updated " +
+        "one. `other_pull_requests` lists the issue's others. Returns its number, url, " +
         "state (open/merged/closed), whether it is still a draft, its CI checks " +
         "(aggregate state, how many pass, and the failing ones by name), " +
         "title, description, head/base branches, the " +
@@ -1658,7 +1661,14 @@ export function registerMinddyTools(
         "Use it to review a PR, explain what it changes, or act on the review feedback. " +
         "Fails if the issue has no linked PR, or if the project has no linked " +
         "repository.",
-      inputSchema: z.object({ project_id: ISSUE_PROJECT_ID, issue: ISSUE_REF }),
+      inputSchema: z.object({
+        project_id: ISSUE_PROJECT_ID,
+        issue: ISSUE_REF,
+        pull_request: z
+          .union([z.string(), z.number()])
+          .optional()
+          .describe("Which of the issue's pull requests: its number (42, '#42', '!42') or its forge URL."),
+      }),
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
     async (args, extra) => {
@@ -1666,19 +1676,18 @@ export function registerMinddyTools(
       if ("error" in scope) return scope.error;
       const ref = scope;
 
-      let linked;
+      let rows;
       try {
-        linked = await findPullRequestForIssue(ref.issue.id);
+        rows = (await listPullRequestsForIssues([ref.issue.id])).get(ref.issue.id) ?? [];
       } catch (e) {
         return fail("database_error", (e as Error).message);
       }
-      if (!linked) {
+      if (rows.length === 0) {
         return fail(
           "pull_request_not_found",
           `Issue '${ref.issue.identifier}' has no pull request linked yet.`,
         );
       }
-      const prNumber = linked.number;
 
       let target;
       try {
@@ -1689,15 +1698,34 @@ export function registerMinddyTools(
       if (!target) {
         return fail("no_repository", "This project has no linked repository.");
       }
-      if (
-        target.provider !== rowProvider(linked) ||
-        target.repoFullName !== linked.repo_full_name
-      ) {
+      // A project that changed repository keeps its older links: only those of
+      // the current one are read, listed or named.
+      const { provider, repoFullName } = target;
+      rows = rows.filter((row) => rowProvider(row) === provider && row.repo_full_name === repoFullName);
+      let linked = currentPullRequest(rows);
+      if (linked && args.pull_request !== undefined) {
+        const number = parsePullRequestRef(args.pull_request);
+        if (number == null) {
+          return fail("invalid_params", "pull_request must be a pull request number (42, '#42', '!42') or its URL on the forge.");
+        }
+        linked = rows.find((row) => row.number === number &&
+          pullRequestUrlMatchesRepo(args.pull_request, { provider, repoFullName })) ?? null;
+        if (!linked) {
+          return fail(
+            "pull_request_not_found",
+            `Pull request #${number} is not linked to '${ref.issue.identifier}'. Linked: ${rows.map((row) => `#${row.number}`).join(", ")}.`,
+          );
+        }
+      }
+      if (!linked) {
         return fail(
           "pull_request_not_found",
           `The pull request of '${ref.issue.identifier}' is not in this project's repository.`,
         );
       }
+      const prNumber = linked.number;
+      const others = rows.filter((row) => row.id !== linked.id);
+
       try {
         const read = await readPullRequestFromForge(forgeFor(target), target, prNumber, { conversation: false });
         const pr = read.pullRequest;
@@ -1733,6 +1761,13 @@ export function registerMinddyTools(
             files_truncated: read.filesTruncated,
             review_comments: read.threads.map((thread) => reviewThreadView(thread, { withUrl: true })),
           },
+          ...(others.length > 0
+            ? {
+                other_pull_requests: others.map((row) => ({
+                  number: row.number, url: row.url, state: row.state, title: row.title,
+                })),
+              }
+            : {}),
         });
       } catch (e) {
         return forgeFailure("github_error", e);
@@ -1752,10 +1787,10 @@ export function registerMinddyTools(
         "that followed none of them and shows up with no issue. " +
         "Identify the PR by number ('42', '#42', '!42' for a GitLab merge request) or by " +
         "pasting its forge URL; the repository is the one the project links. " +
-        "Attaching also ALIGNS the issue's status on the state of the PR: open → in_review, " +
-        "draft → in_progress, merged → done, closed → todo (the response says which). " +
-        "A PR may carry multiple issues. An issue that already carries a live (draft or open) " +
-        "pull request — several TERMINAL pull requests on one issue are normal. Re-linking " +
+        "Attaching also ALIGNS the issue's status: in_review while any linked PR is open, " +
+        "otherwise in_progress while one is a draft, otherwise the state of this PR " +
+        "(merged → done, closed → todo); `issue_status` in the response says which. " +
+        "A PR may carry multiple issues, and an issue multiple PRs, live ones included. Re-linking " +
         "the same PR to the same issue is not an error, it just reports 'already: true'.",
       inputSchema: z.object({
         project_id: ISSUE_PROJECT_ID,

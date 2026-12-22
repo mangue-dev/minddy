@@ -23,10 +23,10 @@ const ctx = {
   supabase: {} as never,
 };
 
-const { findPullRequest, findPullRequestForIssue, upsertPullRequest, pullRequestIssueIds } =
+const { findPullRequest, listPullRequestsForIssues, upsertPullRequest, pullRequestIssueIds } =
   vi.hoisted(() => ({
     findPullRequest: vi.fn(),
-    findPullRequestForIssue: vi.fn(),
+    listPullRequestsForIssues: vi.fn(),
     upsertPullRequest: vi.fn(),
     pullRequestIssueIds: vi.fn(),
   }));
@@ -56,9 +56,10 @@ const { assertIssueInProject } = vi.hoisted(() => ({
   ),
 }));
 
-vi.mock("@/lib/server/agent/pull-requests", () => ({
+vi.mock("@/lib/server/agent/pull-requests", async (original) => ({
+  ...await original<typeof import("@/lib/server/agent/pull-requests")>(),
   findPullRequest,
-  findPullRequestForIssue,
+  listPullRequestsForIssues,
   rowProvider: (row: { provider: string }) => row.provider,
   upsertPullRequest,
   pullRequestIssueIds,
@@ -120,7 +121,7 @@ function forgeWith(overrides: Partial<Record<string, unknown>>) {
 beforeEach(() => {
   vi.clearAllMocks();
   findPullRequest.mockResolvedValue(ROW);
-  findPullRequestForIssue.mockResolvedValue(ROW);
+  listPullRequestsForIssues.mockResolvedValue(new Map([[ISSUE_OK, [ROW]]]));
   resolveLinkedRepository.mockResolvedValue(TARGET);
   upsertPullRequest.mockResolvedValue(ROW);
   pullRequestIssueIds.mockResolvedValue([ISSUE_OK]);
@@ -213,7 +214,7 @@ describe("merge_pull_request", () => {
     pullRequestIssueIds.mockResolvedValue(ids);
     resolveLinkedRepository.mockResolvedValue({ ...TARGET, provider });
     findPullRequest.mockResolvedValue({ ...ROW, provider });
-    findPullRequestForIssue.mockResolvedValue({ ...ROW, provider });
+    listPullRequestsForIssues.mockResolvedValue(new Map([[ISSUE_OK, [{ ...ROW, provider }]]]));
     forgeFor.mockReturnValue(forgeWith({
       getPullRequest: vi.fn().mockResolvedValue(pr()),
       mergePullRequest: vi.fn().mockResolvedValue(undefined),
@@ -414,7 +415,7 @@ describe("edit_own_pull_request_comment", () => {
 
   it("accepts a GitLab comment recognized by the Numo signature", async () => {
     resolveLinkedRepository.mockResolvedValue({ ...TARGET, provider: "gitlab" });
-    findPullRequestForIssue.mockResolvedValue({ ...ROW, provider: "gitlab" });
+    listPullRequestsForIssues.mockResolvedValue(new Map([[ISSUE_OK, [{ ...ROW, provider: "gitlab" }]]]));
     const { success } = await run(
       [
         {
@@ -665,7 +666,46 @@ describe("resolution", () => {
     expect(mergePullRequest).toHaveBeenCalledWith(
       expect.objectContaining({ repoFullName: "acme/app", number: 42 }),
     );
-    expect(findPullRequestForIssue).not.toHaveBeenCalled();
+    expect(listPullRequestsForIssues).not.toHaveBeenCalled();
+  });
+
+  it("ignores the pull requests of a repository the project no longer links", async () => {
+    const mergePullRequest = vi.fn().mockResolvedValue(undefined);
+    forgeFor.mockReturnValue(forgeWith({
+      getPullRequest: vi.fn().mockResolvedValue({
+        number: 42, url: ROW.url, state: "open", draft: false, merged: false,
+        headSha: "sha", mergeable: true, mergeableState: "clean",
+      }),
+      mergePullRequest,
+    }));
+    listPullRequestsForIssues.mockResolvedValue(new Map([[ISSUE_OK, [
+      { ...ROW, id: "pr-row-old", number: 7, repo_full_name: "acme/former" },
+      ROW,
+    ]]]));
+    const { success } = await executePullRequestWriteTool(ctx, "merge_pull_request", { issue_id: ISSUE_OK });
+    expect(success).toBe(true);
+    expect(mergePullRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ repoFullName: "acme/app", number: ROW.number }),
+    );
+  });
+
+  it("refuses an issue with several live pull requests instead of guessing (MIN-1227)", async () => {
+    listPullRequestsForIssues.mockResolvedValue(new Map([[ISSUE_OK, [
+      ROW,
+      { ...ROW, id: "pr-row-2", number: 43, state: "draft", title: "Second step" },
+      { ...ROW, id: "pr-row-3", number: 40, state: "merged", title: "First step" },
+    ]]]));
+    const { result, success } = await executePullRequestWriteTool(
+      ctx,
+      "merge_pull_request",
+      { issue_id: ISSUE_OK },
+    );
+    expect(success).toBe(false);
+    const { error } = result as { error: string };
+    expect(error).toContain("#42 (open) Old title");
+    expect(error).toContain("#43 (draft) Second step");
+    expect(error).not.toContain("#40");
+    expect(forgeFor).not.toHaveBeenCalled();
   });
 
   it("points to list_pull_requests when no pull request carries that number", async () => {

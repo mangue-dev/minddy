@@ -1301,7 +1301,7 @@
   {
     "name": "minddy_get_pull_request",
     "title": "Get pull request",
-    "description": "Read the pull request linked to an issue (its live one, otherwise the most recently updated): its number, url, state (open/merged/closed), whether it is still a draft, its CI checks (aggregate state, how many pass, and the failing ones by name), title, description, head/base branches, the per-file diffs (patches,… Read-only in Minddy; may read a connected service. Returns JSON text; failures use { error: { code, message } }.",
+    "description": "Read a pull request linked to an issue, with its CI checks, diffs and review comments: the one `pull_request` names, otherwise the live or most recently updated one. `other_pull_requests` lists the issue's others. Read-only in Minddy; may read a connected service. Returns JSON text; failures use { error: { code, message } }.",
     "inputSchema": {
       "type": "object",
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1315,6 +1315,13 @@
         "issue": {
           "type": "string",
           "description": "Issue reference: UUID, identifier like 'MIND-42', or bare issue number."
+        },
+        "pull_request": {
+          "description": "Which of the issue's pull requests: its number (42, '#42', '!42') or its forge URL.",
+          "type": [
+            "string",
+            "number"
+          ]
         }
       },
       "required": [

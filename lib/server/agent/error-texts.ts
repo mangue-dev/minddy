@@ -61,8 +61,6 @@ export const DELETE_COMMENT_ERROR_TEXTS: Record<
 
 export const PR_LINK_REFUSAL_TEXTS: Record<PrLinkRefusal, string> = {
   pr_already_linked: "The pull request could not be linked. Refresh it and try again.",
-  issue_already_linked:
-    "This issue already carries a live (draft or open) pull request. Only ONE live pull request per issue — wait for it to be merged or closed.",
   issue_outside_repo:
     "This issue belongs to a project that does not link the repository of that pull request.",
 };

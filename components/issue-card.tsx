@@ -780,7 +780,7 @@ const IssueCardContent = memo(function IssueCardContent({
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
   // The pull request picker, in the ⌘K palette (MIN-844).
   const [linkPrOpen, setLinkPrOpen] = useState(false);
-  // Whether the project has an open pull request to link to; read only while
+  // Whether the project has an open pull request this issue can still join; read only while
   // the menu is open, null until known.
   const [hasLinkablePr, setHasLinkablePr] = useState<boolean | null>(null);
   const linkIssuesToPullRequest = useLinkIssuesToPullRequest();
@@ -1175,12 +1175,17 @@ const IssueCardContent = memo(function IssueCardContent({
         actions={menuActions}
       />
       {menuPosition && canWrite ? (
-        <LinkablePullRequestsProbe projectId={issue.project_id} onChange={setHasLinkablePr} />
+        <LinkablePullRequestsProbe
+          projectId={issue.project_id}
+          linkedPullRequestIds={prStore.linkedPullRequestIds(issue.id)}
+          onChange={setHasLinkablePr}
+        />
       ) : null}
       {linkPrOpen ? (
         <PullRequestPalettePicker
           projectId={issue.project_id}
           subject={identifier}
+          linkedPullRequestIds={prStore.linkedPullRequestIds(issue.id)}
           onClose={() => setLinkPrOpen(false)}
           onSelect={(target) => {
             setLinkPrOpen(false);

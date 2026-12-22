@@ -10,7 +10,7 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/server/agent/pull-requests", () => ({
   findPullRequest: h.findPr,
-  findPullRequestForIssue: vi.fn(),
+  listPullRequestsForIssues: vi.fn(),
   rowProvider: (row: { provider: string }) => row.provider,
 }));
 vi.mock("@/lib/server/agent/repo-access", () => ({

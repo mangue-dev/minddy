@@ -58,7 +58,10 @@ vi.mock("@/lib/server/agent/pull-requests", () => ({
 }));
 
 const syncIssueStatusFromForgeWork = vi.fn(async () => {});
-vi.mock("@/lib/server/agent/issue-status-sync", () => ({ syncIssueStatusFromForgeWork }));
+vi.mock("@/lib/server/agent/issue-status-sync", () => ({
+  syncIssueStatusFromForgeWork,
+  readIssueStatus: async () => "in_progress",
+}));
 
 vi.mock("@/lib/server/issue-events", () => ({
   insertEvents: async (_service: unknown, rows: Row[]) => { world.events.push(...rows); },

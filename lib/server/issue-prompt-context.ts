@@ -20,7 +20,7 @@ export const MAX_PROMPT_CONTEXT_ISSUES = 50;
  * Pull requests and repository of the issues the CALLER can see. Visibility
  * is decided by the caller's own client (RLS); the forge rows are then read
  * and decoded with the service key, exactly as the issue panel's
- * `findPullRequestForIssue` contract does. An issue the caller cannot see is
+ * `listPullRequestsForIssues` contract does. An issue the caller cannot see is
  * simply absent from the result.
  */
 export async function readIssuePromptContext(

@@ -1301,7 +1301,7 @@
   {
     "name": "minddy_get_pull_request",
     "title": "Get pull request",
-    "description": "Read the pull request linked to an issue (its live one, otherwise the most recently updated): its number, url, state (open/merged/closed), whether it is still a draft, its CI checks (aggregate state, how many pass, and the failing ones by name), title, description, head/base branches, the per-file diffs (patches, truncated past ~4000 chars), and the review comments anchored to lines of code. 'checks: null' means they could not be read, not that they pass. Each review comment thread carries its file, its line and side (RIGHT = the new file, LEFT = the old one), the diff snippet it was written against, and its replies; 'outdated: true' means the code it pointed at has since changed, so only the snippet says what it referred to. 'resolved: true' means the thread was marked resolved on the forge — the point is settled, read it for the decision it records rather than acting on it again; 'resolved: false' also covers 'the forge did not say'. Use it to review a PR, explain what it changes, or act on the review feedback. Fails if the issue has no linked PR, or if the project has no linked repository.",
+    "description": "Read a pull request linked to an issue, with its CI checks, diffs and review comments: the one `pull_request` names, otherwise the live or most recently updated one. `other_pull_requests` lists the issue's others. Returns its number, url, state (open/merged/closed), whether it is still a draft, its CI checks (aggregate state, how many pass, and the failing ones by name), title, description, head/base branches, the per-file diffs (patches, truncated past ~4000 chars), and the review comments anchored to lines of code. 'checks: null' means they could not be read, not that they pass. Each review comment thread carries its file, its line and side (RIGHT = the new file, LEFT = the old one), the diff snippet it was written against, and its replies; 'outdated: true' means the code it pointed at has since changed, so only the snippet says what it referred to. 'resolved: true' means the thread was marked resolved on the forge — the point is settled, read it for the decision it records rather than acting on it again; 'resolved: false' also covers 'the forge did not say'. Use it to review a PR, explain what it changes, or act on the review feedback. Fails if the issue has no linked PR, or if the project has no linked repository.",
     "inputSchema": {
       "type": "object",
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1315,6 +1315,13 @@
         "issue": {
           "type": "string",
           "description": "Issue reference: UUID, identifier like 'MIND-42', or bare issue number."
+        },
+        "pull_request": {
+          "description": "Which of the issue's pull requests: its number (42, '#42', '!42') or its forge URL.",
+          "type": [
+            "string",
+            "number"
+          ]
         }
       },
       "required": [
@@ -1329,7 +1336,7 @@
   {
     "name": "minddy_link_pull_request",
     "title": "Link pull request to issue",
-    "description": "Attach an existing pull request of the project's linked repository to a minddy issue, when it was not attached on its own. A PR normally finds its issue by CONVENTION at ingestion — the issue identifier in the branch name, the title, or a closing line ('Fixes MIND-42') of the description — so use this tool only for a PR that followed none of them and shows up with no issue. Identify the PR by number ('42', '#42', '!42' for a GitLab merge request) or by pasting its forge URL; the repository is the one the project links. Attaching also ALIGNS the issue's status on the state of the PR: open → in_review, draft → in_progress, merged → done, closed → todo (the response says which). A PR may carry multiple issues. An issue that already carries a live (draft or open) pull request — several TERMINAL pull requests on one issue are normal. Re-linking the same PR to the same issue is not an error, it just reports 'already: true'.",
+    "description": "Attach an existing pull request of the project's linked repository to a minddy issue, when it was not attached on its own. A PR normally finds its issue by CONVENTION at ingestion — the issue identifier in the branch name, the title, or a closing line ('Fixes MIND-42') of the description — so use this tool only for a PR that followed none of them and shows up with no issue. Identify the PR by number ('42', '#42', '!42' for a GitLab merge request) or by pasting its forge URL; the repository is the one the project links. Attaching also ALIGNS the issue's status: in_review while any linked PR is open, otherwise in_progress while one is a draft, otherwise the state of this PR (merged → done, closed → todo); `issue_status` in the response says which. A PR may carry multiple issues, and an issue multiple PRs, live ones included. Re-linking the same PR to the same issue is not an error, it just reports 'already: true'.",
     "inputSchema": {
       "type": "object",
       "$schema": "https://json-schema.org/draft/2020-12/schema",

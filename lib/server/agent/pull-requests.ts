@@ -416,7 +416,6 @@ export async function setPullRequestIssue(
   | "linked"
   | "already"
   | "pr_already_linked"
-  | "issue_already_linked"
   | "pr_not_found"
 > {
   const service = getServiceClient();
@@ -435,67 +434,17 @@ export async function setPullRequestIssue(
     | "linked"
     | "already"
     | "pr_already_linked"
-    | "issue_already_linked"
     | "pr_not_found";
-}
-
-/**
- * Does this ticket already have a LIVING PR (draft or open)?
- *
- * This is the "one ticket, one live PR" rule. A unique index on `issue_id`
- * would be wrong: a ticket legitimately chains several PRs over time, and the
- * index would fail a whole scan of a repository where two open branches cite
- * the same ticket. What makes no sense is two PRs in flight on the same
- * ticket, which the manual link refuses.
- */
-export async function hasLivePullRequest(issueId: string): Promise<boolean> {
-  const { data, error } = await getServiceClient()
-    .from("pull_request_issues")
-    .select("pull_request:pull_requests!inner(id, state)")
-    .eq("issue_id", issueId)
-    .in("pull_request.state", ["draft", "open"])
-    .limit(1);
-  if (error) throw new Error(error.message);
-  return (data ?? []).length > 0;
-}
-
-/**
- * THE pull request of a ticket, in the sense of "the one we are talking about".
- *
- * A ticket can carry several over time (see `hasLivePullRequest`),
- * but only one is alive at a time: that's the one we want, and failing that the
- * most recently hit at the forge. The order is the same as that of the page
- * Pull Requests, so that "this PR" means the same thing on both sides.
- *
- * No filter on the origin: a human PR, a PR attached by convention
- * and a PR Numo opened are the same entity since MIN-143. The caller
- * has already verified their access to the ticket.
- */
-export async function findPullRequestForIssue(
-  issueId: string,
-): Promise<PullRequestRow | null> {
-  const { data, error } = await getServiceClient()
-    .from("pull_request_issues")
-    .select(`pull_request:pull_requests(${PR_COLUMNS})`)
-    .eq("issue_id", issueId);
-  if (error) throw new Error(error.message);
-  const rows = ((data ?? []) as unknown as { pull_request: PullRequestRow | null }[])
-    .flatMap((link) => link.pull_request ? [link.pull_request] : [])
-    .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
-  const chosen = (
-    rows.find((r) => r.state === "draft" || r.state === "open") ??
-    rows[0] ??
-    null
-  );
-  return chosen ? decodeStoredPr(chosen) : null;
 }
 
 /**
  * EVERY pull request linked to each of these issues, decoded, most recently
  * updated first — the copied issue prompts (MIN-719) list them all so the
- * agent can tell live work from history. Same contract as
- * `findPullRequestForIssue`: the caller has already verified its access to
- * the issues. An issue without links is absent from the map.
+ * agent can tell live work from history. The caller has already verified its
+ * access to the issues. An issue without links is absent from the map.
+ *
+ * No filter on the origin: a human PR, one attached by convention and one Numo
+ * opened are the same entity since MIN-143.
  */
 export async function listPullRequestsForIssues(
   issueIds: readonly string[],
@@ -522,6 +471,21 @@ export async function listPullRequestsForIssues(
     rows.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
   }
   return byIssue;
+}
+
+/** Whether this pull request is still under way (draft or open). */
+export function isLivePullRequest(pr: Pick<PullRequestRow, "state">): boolean {
+  return pr.state === "draft" || pr.state === "open";
+}
+
+/**
+ * Among the pull requests of an issue, most recently updated first, the one a
+ * reader means by default: the latest live one, otherwise the latest. An issue
+ * can have several live ones (MIN-1227), so a caller that WRITES checks for
+ * that ambiguity before using it.
+ */
+export function currentPullRequest(rows: readonly PullRequestRow[]): PullRequestRow | null {
+  return rows.find(isLivePullRequest) ?? rows[0] ?? null;
 }
 
 // ── Rattachement au ticket ───────────────────────────────────────────────────
@@ -959,8 +923,7 @@ export async function syncRepoPullRequests(opts: {
   // state, we did not see the gesture that produced it.
   //
   // From OLDEST to most recent: several PRs of the SAME ticket can have
-  // drifted together (a ticket legitimately chains several over time, cf.
-  // `hasLivePullRequest`), and each rewrites the status of this ticket.
+  // drifted together (a ticket can carry several), and each rewrites the status of this ticket.
   // The last replay wins: without order, it's a coincidence, and the two forges
   // list by DECREASING freshness — so the oldest had the last
   // word, and a ticket whose last PR was merged returned to “to do”

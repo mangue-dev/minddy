@@ -1,5 +1,6 @@
 // Pure derivation without database or server-only imports, testable in Node/Vitest.
 
+import { isLivePr, type LinkedIssuePr } from "@/lib/issue-pr";
 import type { PullRequestState } from "@/lib/pull-request-contract";
 
 /**
@@ -59,6 +60,27 @@ export interface IssuePrRef {
   prId: string;
   prNumber: number;
   state: PullRequestState;
+}
+
+/**
+ * Every pull request of an issue, live ones first, each group keeping the
+ * order of the rows (most recently updated first). `titles` comes from the
+ * decoded rows: the RLS read these rows come from never selects it.
+ */
+export function listIssuePullRequestItems(
+  rows: IssuePrRow[],
+  titles: ReadonlyMap<string, string | null>,
+): LinkedIssuePr[] {
+  const items = rows.map((row) => ({
+    prId: row.id,
+    prNumber: row.number,
+    state: prState(row.state),
+    title: titles.get(row.id) ?? null,
+  }));
+  return [
+    ...items.filter(isLivePr),
+    ...items.filter((item) => !isLivePr(item)),
+  ];
 }
 
 const LIVE_STATES = new Set(["draft", "open"]);

@@ -1,13 +1,11 @@
 import type { IssuePr, PullRequestListItem } from "@/lib/agent-api";
 import type { BulkPullRequestOption } from "@/lib/bulk-actions-context";
+import { isLivePr } from "@/lib/issue-pr";
 
 interface SelectedIssue {
   id: string;
   project_id: string;
 }
-
-const isLive = (pr: IssuePr | null): pr is IssuePr =>
-  !!pr && (pr.state === "open" || pr.state === "draft");
 
 /**
  * What a selection can do with pull requests.
@@ -40,7 +38,7 @@ export function bulkPullRequestLinks(
   const live = new Map<string, BulkPullRequestOption & { projectId: string }>();
   for (const issue of issues) {
     const pr = prOf(issue.id);
-    if (!isLive(pr) || live.has(pr.prId)) continue;
+    if (!pr || !isLivePr(pr) || live.has(pr.prId)) continue;
     const projectId = projectOfPr.get(pr.prId) ?? issue.project_id;
     projectOfPr.set(pr.prId, projectId);
     const title = options.find((option) => option.prId === pr.prId)?.title ?? "";
@@ -50,10 +48,10 @@ export function bulkPullRequestLinks(
   const targets = (prId: string): string[] => {
     const projectId = projectOfPr.get(prId);
     if (!projectId) return [];
-    // An issue keeps one live PR: one already holding another is refused by
-    // the server, so it is left out rather than linked and rolled back.
+    // An issue can hold several PRs (MIN-1227): only those that already have
+    // this one are left out.
     return issues
-      .filter((issue) => issue.project_id === projectId && !isLive(prOf(issue.id)))
+      .filter((issue) => issue.project_id === projectId && !linkedPullRequestIds(issue.id).includes(prId))
       .map((issue) => issue.id);
   };
 
@@ -61,10 +59,8 @@ export function bulkPullRequestLinks(
   const unlinkable = issues
     .map((issue) => ({ issueId: issue.id, prIds: linkedPullRequestIds(issue.id) }))
     .filter((link) => link.prIds.length > 0);
-  // Picking a pull request follows the single-issue rule: only a live pull
-  // request blocks a new link (MIN-939). A merged or closed link stays in the
-  // history without hiding the choice, and a pull request is offered only
-  // while one selected issue of its project can still take it.
+  // Same rule as for a single issue: a pull request is offered while one
+  // selected issue of its project does not have it yet.
   const linkable = options.filter((pr) => targets(pr.prId).length > 0);
 
   const partial = [...live.values()]

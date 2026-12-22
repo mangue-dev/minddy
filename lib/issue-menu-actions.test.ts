@@ -158,14 +158,15 @@ describe("shared issue menu actions", () => {
     expect(build({ hasObjectives: false }).actions.map((item) => item.id)).not.toContain("set-objective");
   });
 
-  it("offers linking to a pull request only while the issue has no live one", () => {
+  it("offers linking to a pull request whether or not the issue has one", () => {
     const onLinkPullRequest = vi.fn();
     const unlinked = build({ pr: null, onLinkPullRequest });
     unlinked.action("link-pr").onSelect?.();
     expect(onLinkPullRequest).toHaveBeenCalledOnce();
     expect(unlinked.action("link-pr").transfersFocus).toBe(true);
-    expect(() => build({ onLinkPullRequest }).action("link-pr")).toThrow();
-    // A delivered PR stays in its submenu, which offers linking another.
+    // An issue with a PR offers linking another from that PR's submenu.
+    const live = build({ pr: { prId: "pr", state: "draft", prNumber: 42 }, onLinkPullRequest });
+    expect(live.action("pull-request").children?.map((item) => item.id)).toEqual(["open-pr", "link-pr", "unlink-pr"]);
     const merged = build({ pr: { prId: "pr", state: "merged", prNumber: 42 }, onLinkPullRequest });
     expect(merged.action("pull-request").children?.map((item) => item.id)).toEqual(["open-pr", "link-pr", "unlink-pr"]);
     expect(build({ pr: null, onLinkPullRequest, readOnly: true }).actions.map((item) => item.id)).not.toContain("link-pr");

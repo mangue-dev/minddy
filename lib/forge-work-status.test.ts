@@ -30,7 +30,7 @@ function commit(overrides: Partial<LinkedCommitWork> = {}): LinkedCommitWork {
 }
 
 describe("forgeWorkStatus", () => {
-  it("follows the table, strongest work first", () => {
+  it("follows the table, live pull requests first", () => {
     expect(forgeWorkStatus(NONE)).toBeNull();
     expect(forgeWorkStatus({ ...NONE, pullRequests: [pr("closed")] })).toBe("todo");
     expect(forgeWorkStatus({ ...NONE, branchPushed: true })).toBe("in_progress");
@@ -41,13 +41,25 @@ describe("forgeWorkStatus", () => {
       .toBe("in_review");
     expect(forgeWorkStatus({
       ...NONE,
-      pullRequests: [pr("open"), pr("merged", "2026-10-01T10:00:00Z", "2026-10-02T10:00:00Z")],
+      pullRequests: [pr("closed"), pr("merged", "2026-10-01T10:00:00Z", "2026-10-02T10:00:00Z")],
     })).toBe("done");
+    expect(forgeWorkStatus({
+      ...NONE,
+      commits: [commit({ closes: true, onDefaultBranch: true })],
+    })).toBe("done");
+  });
+
+  it("does not call an issue finished while one of its pull requests is live", () => {
+    const merged = pr("merged", "2026-10-01T10:00:00Z", "2026-10-02T10:00:00Z");
+    expect(forgeWorkStatus({ ...NONE, pullRequests: [merged, pr("open")] })).toBe("in_review");
+    expect(forgeWorkStatus({ ...NONE, pullRequests: [merged, pr("draft")] })).toBe("in_progress");
+    expect(forgeWorkStatus({ ...NONE, pullRequests: [merged, pr("draft"), pr("open")] }))
+      .toBe("in_review");
     expect(forgeWorkStatus({
       ...NONE,
       pullRequests: [pr("open")],
       commits: [commit({ closes: true, onDefaultBranch: true })],
-    })).toBe("done");
+    })).toBe("in_review");
   });
 
   it("does not deliver on a closing commit that never reached the default branch", () => {
@@ -248,6 +260,59 @@ describe("resolveForgeWorkStatus — pull requests", () => {
   });
 });
 
+describe("resolveForgeWorkStatus — an issue with several pull requests", () => {
+  const merged = pr("merged", "2026-11-01T10:00:00Z", "2026-11-10T10:00:00Z");
+  const merge = { kind: "pull_request", state: "merged" } as const;
+
+  it("completes the issue on the last merge only", () => {
+    expect(resolveForgeWorkStatus({
+      current: "in_progress", signal: merge,
+      work: { ...NONE, pullRequests: [merged, pr("open")] },
+    })).toBe("in_review");
+    expect(resolveForgeWorkStatus({
+      current: "in_review", signal: merge,
+      work: { ...NONE, pullRequests: [merged, pr("open")] },
+    })).toBeNull();
+    expect(resolveForgeWorkStatus({
+      current: "in_review", signal: merge,
+      work: { ...NONE, pullRequests: [merged, pr("draft")] },
+    })).toBe("in_progress");
+    expect(resolveForgeWorkStatus({
+      current: "in_review", signal: merge,
+      work: { ...NONE, pullRequests: [merged, merged, pr("closed")] },
+    })).toBe("done");
+  });
+
+  it("does not reopen on a merge an issue marked done by hand", () => {
+    expect(resolveForgeWorkStatus({
+      current: "done", signal: merge,
+      work: { ...NONE, pullRequests: [merged, pr("open")] },
+    })).toBeNull();
+  });
+
+  it("holds a closing commit until the live pull request ends", () => {
+    const commits = [commit({ closes: true, onDefaultBranch: true })];
+    expect(resolveForgeWorkStatus({
+      current: "in_review",
+      signal: { kind: "commits", closesOnDefaultBranch: true },
+      work: { ...NONE, pullRequests: [pr("open")], commits },
+    })).toBeNull();
+    expect(resolveForgeWorkStatus({
+      current: "in_review",
+      signal: { kind: "pull_request", state: "closed", openedAt: "2026-11-01T10:00:00Z" },
+      work: { ...NONE, pullRequests: [pr("closed")], commits },
+    })).toBe("done");
+  });
+
+  it("completes the issue when the last live one closes after another was merged", () => {
+    expect(resolveForgeWorkStatus({
+      current: "in_review",
+      signal: { kind: "pull_request", state: "closed", openedAt: "2026-11-02T10:00:00Z" },
+      work: { ...NONE, pullRequests: [merged, pr("closed", "2026-11-02T10:00:00Z")] },
+    })).toBe("done");
+  });
+});
+
 describe("resolveForgeWorkStatus — a squash merge and its push, in both orders", () => {
   const merged = pr("merged", "2026-11-01T10:00:00Z", "2026-11-10T10:00:00Z");
   const squash = commit({ closes: true, onDefaultBranch: true, inPullRequest: true });
@@ -257,12 +322,12 @@ describe("resolveForgeWorkStatus — a squash merge and its push, in both orders
       current: "in_review",
       signal: { kind: "commits", closesOnDefaultBranch: true },
       work: { ...NONE, pullRequests: [pr("open")], commits: [commit({ closes: true, onDefaultBranch: true })] },
-    })).toBe("done");
+    })).toBeNull();
     expect(resolveForgeWorkStatus({
-      current: "done",
+      current: "in_review",
       signal: { kind: "pull_request", state: "merged" },
       work: { ...NONE, pullRequests: [merged], commits: [squash] },
-    })).toBeNull();
+    })).toBe("done");
   });
 
   it("completes once when the merge arrives first", () => {

@@ -89,25 +89,34 @@ function deliveredAt(work: ForgeWork): number | "unknown" | null {
 }
 
 /**
+ * The status the live pull requests of the issue hold it at: in review while
+ * one is open, in progress while one is a draft, null when none is live. An
+ * issue can carry several (MIN-1227), and is not finished before the last one.
+ */
+function livePullRequestStatus(work: ForgeWork): SyncableIssueStatus | null {
+  if (work.pullRequests.some((pr) => pr.state === "open")) return IN_REVIEW;
+  if (work.pullRequests.some((pr) => pr.state === "draft")) return IN_PROGRESS;
+  return null;
+}
+
+/**
  * The status the linked work describes, whatever the signal:
  *
  * | Linked work                                                         | Status      |
  * | ------------------------------------------------------------------- | ----------- |
- * | A merged pull request, or a closing commit on the default branch    | done        |
- * | Otherwise, an open pull request                                     | in review   |
- * | Otherwise, a draft, a commit naming the issue or a pushed branch    | in progress |
+ * | An open pull request                                                | in review   |
+ * | Otherwise, a draft pull request                                     | in progress |
+ * | Otherwise, a merged one, or a closing commit on the default branch  | done        |
+ * | Otherwise, a commit naming the issue or a pushed branch             | in progress |
  * | Otherwise, only pull requests closed without a merge                | to do       |
  *
  * Null when no work is linked.
  */
 export function forgeWorkStatus(work: ForgeWork): SyncableIssueStatus | null {
+  const live = livePullRequestStatus(work);
+  if (live) return live;
   if (deliveredAt(work) != null) return DONE;
-  if (work.pullRequests.some((pr) => pr.state === "open")) return IN_REVIEW;
-  if (
-    work.pullRequests.some((pr) => pr.state === "draft") ||
-    standaloneCommits(work).length > 0 ||
-    work.branchPushed
-  ) return IN_PROGRESS;
+  if (standaloneCommits(work).length > 0 || work.branchPushed) return IN_PROGRESS;
   return work.pullRequests.length > 0 ? TODO : null;
 }
 
@@ -124,12 +133,15 @@ const PROGRESS: Partial<Record<IssueStatus, number>> = {
 /**
  * The status to write for this signal, or null when nothing must be written.
  *
- * A pull request that changes state keeps its historical effect, including
- * the return to "to do" when it is closed without a merge. Only that return
- * consults the rest of the work: an issue delivered while the pull request
- * was alive stays done, and other live work keeps it in review or in progress.
- * A delivery older than the pull request does not count, since a later pull
- * request reopens the work.
+ * A pull request that changes state gives the issue its status, unless another
+ * linked pull request is still live: that one then holds the issue in review
+ * or in progress, so a merge completes the issue only when it is the last
+ * (MIN-1227). A merge never reopens an issue someone already marked done.
+ *
+ * Closed without a merge, a pull request returns the issue to "to do" only
+ * when no other work holds it: an issue delivered while the pull request was
+ * alive is done, and other work keeps it in progress. A delivery older than
+ * the pull request does not count, since a later pull request reopens the work.
  *
  * A commit or a branch only moves an issue forward: never over a status that
  * is further along, never out of canceled or duplicate, and never while a pull
@@ -142,14 +154,14 @@ export function resolveForgeWorkStatus(opts: {
   work: ForgeWork;
 }): SyncableIssueStatus | null {
   const { current, signal, work } = opts;
+  const live = livePullRequestStatus(work);
   let target: SyncableIssueStatus | null;
 
   if (signal.kind === "pull_request") {
-    target = issueStatusForPrState(signal.state);
-    if (signal.state === "draft" && work.pullRequests.some((pr) => pr.state === "open")) {
-      target = IN_REVIEW;
-    }
-    if (signal.state === "closed") {
+    if (live) {
+      if (signal.state === "merged" && current === "done") return null;
+      target = live;
+    } else if (signal.state === "closed") {
       const delivered = deliveredAt(work);
       const opened = instant(signal.openedAt);
       const stillDelivered =
@@ -161,16 +173,15 @@ export function resolveForgeWorkStatus(opts: {
             pullRequests: work.pullRequests.filter((pr) => pr.state !== "merged"),
             commits: standaloneCommits(work).map((commit) => ({ ...commit, closes: false })),
           }) ?? TODO);
+    } else {
+      target = issueStatusForPrState(signal.state);
     }
   } else {
+    if (live) return null;
     target =
       signal.kind === "commits" && signal.closesOnDefaultBranch ? DONE : IN_PROGRESS;
     const from = PROGRESS[current];
     if (from == null || (PROGRESS[target] ?? 0) <= from) return null;
-    const livePullRequest = work.pullRequests.some(
-      (pr) => pr.state === "open" || pr.state === "draft",
-    );
-    if (livePullRequest && target !== DONE) return null;
   }
 
   return target && target !== current ? target : null;
