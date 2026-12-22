@@ -518,7 +518,7 @@ gateway's host port, so `API_GW_HTTP_PORT` has no effect.
 
 ### PostgreSQL CVE-2026-6460
 
-Official releases up to `self-hosted/v0.8.4` run `supabase/postgres:17.6.1.136`
+Official releases up to `self-hosted/v0.8.7` run `supabase/postgres:17.6.1.136`
 (PostgreSQL 17.6). Below 17.12, a role that can create objects can run code as
 the operating-system user of the database server. Releases after v0.30.1 pin the
 patched image on `db` in `compose.full.yml`. It stays on major 17, so the data
@@ -618,9 +618,9 @@ curl -fsS "$MINDDY_PUBLIC_SUPABASE_URL/auth/v1/.well-known/jwks.json"
 ### Storage signed-URL advisories
 
 Storage before 1.105.1 accepts a signed URL signed by any key of its `JWT_JWKS`
-set (GHSA-96wh-5j83-x95c), and no official release ships 1.105.1 yet. Upstream
-leaves that set unset, so Storage trusts `JWT_SECRET` alone; releases after
-v0.50.0 pin `JWT_JWKS: '{"keys":[]}'` on `storage` in `compose.full.yml`. On
+set (GHSA-96wh-5j83-x95c); `self-hosted/v0.8.7` is the first official release
+with the fix. Upstream leaves that set unset, so Storage trusts `JWT_SECRET`
+alone; releases after v0.50.0 pin `JWT_JWKS: '{"keys":[]}'` on `storage` in `compose.full.yml`. On
 v0.50.0 or earlier, check the running service; it must print `no key set` or
 `{"keys":[]}`:
 

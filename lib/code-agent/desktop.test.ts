@@ -28,7 +28,7 @@ describe("code agent IPC inputs", () => {
       model: "x".repeat(201) })).toBeNull();
   });
 
-  it("takes a worktree request by issue, branch and kind, never a path", () => {
+  it("takes a workspace request by issue, branch and kind, never a path", () => {
     const start = (workspace: unknown) =>
       parseCodeStartInput({ sessionId: SESSION, projectId: PROJECT, cli: "claude", nextSeq: 0, workspace })?.workspace;
     expect(start({ kind: "issue", issueId: PROJECT, branch: "min-42-login" }))
@@ -37,6 +37,10 @@ describe("code agent IPC inputs", () => {
       .toEqual({ kind: "pull_request", issueId: null, branch: "feature/x", fromFork: true });
     expect(start({ kind: "issue", issueId: PROJECT, branch: "feature/x", pullRequestHead: true, path: "/etc" }))
       .toEqual({ kind: "issue", issueId: PROJECT, branch: "feature/x", pullRequestHead: true });
+    expect(start({ kind: "issue", issueId: PROJECT, branch: "min-42", worktree: true }))
+      .toEqual({ kind: "issue", issueId: PROJECT, branch: "min-42", worktree: true });
+    // Anything else than a plain yes works in the repository folder.
+    expect(start({ kind: "issue", issueId: PROJECT, branch: "min-42", worktree: "yes" })).not.toHaveProperty("worktree");
     expect(start({ kind: "issue", branch: "min-42" })).toBeUndefined();
     expect(start({ kind: "free", branch: "../../etc" })).toBeUndefined();
     expect(start({ kind: "worktree", branch: "main" })).toBeUndefined();

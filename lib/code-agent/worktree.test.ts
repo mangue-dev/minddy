@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CodeWorktrees, type GitRunner, type SessionWorktree, type WorktreeRecord, type WorktreeStore,
 } from "./engine/worktree";
+import { gitHead } from "./engine/git-state";
 import { parseWorktreeList, worktreeFolderName, worktreeKey } from "./worktree-git";
 import { codeWorkspaceRequest } from "./workspace-request";
 
@@ -86,10 +87,34 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-const ensure = (sessionId: string, workspace: Parameters<CodeWorktrees["ensure"]>[0]["workspace"]) =>
-  worktrees.ensure({ sessionId, projectId: PROJECT, workspace });
+type Workspace = Parameters<CodeWorktrees["ensure"]>[0]["workspace"];
+
+/** A session that asks for a worktree, as with the Worktree switch on. */
+const ensure = (sessionId: string, workspace: Workspace) =>
+  worktrees.ensure({ sessionId, projectId: PROJECT, workspace: workspace && { ...workspace, worktree: true } });
 
 describe("CodeWorktrees", () => {
+  it("works in the repository folder as it is unless a worktree is asked for (MIN-1233)", async () => {
+    const asIs = (sessionId: string, workspace: Workspace) =>
+      worktrees.ensure({ sessionId, projectId: PROJECT, workspace });
+    const issue = { kind: "issue" as const, issueId: ISSUE, branch: "min-42-login" };
+    writeFileSync(path.join(repo, "README.md"), "my own change\n");
+    expect(await asIs(session(1), issue)).toEqual({ cwd: repo });
+    expect(await asIs(session(2), { kind: "pull_request", issueId: null, branch: "feature/x", fromFork: true }))
+      .toEqual({ cwd: repo });
+    expect(await asIs(session(3), null)).toEqual({ cwd: repo });
+    expect(await must(["rev-parse", "--abbrev-ref", "HEAD"], repo)).toBe("main");
+    expect(await must(["branch", "--list", "min-42-login"], repo)).toBe("");
+    expect(existsSync(path.join(repo, ".minddy"))).toBe(false);
+
+    // Another conversation of the issue may ask for one; the first stays in the repository.
+    const { cwd } = await ensure(session(4), issue) as { cwd: string };
+    expect(cwd).toBe(path.join(repo, ".minddy/worktrees/min-42-login"));
+    expect(await asIs(session(1), { ...issue, branch: null })).toEqual({ cwd: repo });
+    // The one that has a worktree goes back to it, though a resume does not ask for it.
+    expect(await asIs(session(4), { ...issue, branch: null })).toEqual({ cwd });
+  });
+
   it("makes an issue's worktree on its branch from the default branch, and every conversation of the issue reopens it", async () => {
     const first = await ensure(session(1), { kind: "issue", issueId: ISSUE, branch: "min-42-login" });
     expect(first).toEqual({ cwd: path.join(repo, ".minddy/worktrees/min-42-login") });
@@ -115,7 +140,7 @@ describe("CodeWorktrees", () => {
   });
 
   it("gives a free conversation its own branch, and a pull request its head branch", async () => {
-    const free = await ensure(session(1), codeWorkspaceRequest({ id: session(1), origin: "free", issueId: null }));
+    const free = await ensure(session(1), codeWorkspaceRequest({ id: session(1), origin: "free", issueId: null }, { worktree: true }));
     expect(free).toEqual({ cwd: path.join(repo, ".minddy/worktrees/minddy-aaaaaaa1") });
 
     const pr = await ensure(session(2), { kind: "pull_request", issueId: null, branch: "feature/pr-head" });
@@ -202,7 +227,7 @@ describe("CodeWorktrees", () => {
   });
 
   it("forgets a worktree whose folder was deleted by hand", async () => {
-    const { cwd } = await ensure(session(1), null) as { cwd: string };
+    const { cwd } = await ensure(session(1), { kind: "free", issueId: null, branch: null }) as { cwd: string };
     rmSync(cwd, { recursive: true, force: true });
     expect(await worktrees.list({ size: false, inUse: () => false })).toEqual([]);
     expect(await must(["worktree", "list", "--porcelain"], repo)).not.toContain(cwd);
@@ -239,8 +264,38 @@ describe("worktree helpers", () => {
 
   it("never offers the issue's worktree for a pull request from a fork", () => {
     for (const issueId of [null, ISSUE]) {
-      expect(codeWorkspaceRequest({ id: session(1), origin: "pull_request", issueId }, { branch: "feat", fromFork: true }))
-        .toEqual({ kind: "pull_request", issueId: null, branch: "feat", fromFork: true });
+      const request = codeWorkspaceRequest({ id: session(1), origin: "pull_request", issueId }, { branch: "feat", fromFork: true });
+      expect(request).toEqual({ kind: "pull_request", issueId, branch: "feat", fromFork: true });
+      expect(worktreeKey(request, session(1))).toBe(`session:${session(1)}`);
     }
+  });
+
+  it("asks for a worktree only when the person did, whatever the conversation is about (MIN-1233)", () => {
+    const requests = (worktree: boolean) => [
+      codeWorkspaceRequest({ id: session(1), origin: "issue", issueId: ISSUE }, { worktree }),
+      codeWorkspaceRequest({ id: session(1), origin: "pull_request", issueId: null }, { branch: "feat", worktree }),
+      codeWorkspaceRequest({ id: session(1), origin: "pull_request", issueId: null }, { branch: "feat", fromFork: true, worktree }),
+      codeWorkspaceRequest({ id: session(1), origin: "free", issueId: null }, { worktree }),
+    ];
+    expect(requests(true).map((request) => request.worktree)).toEqual([true, true, true, true]);
+    expect(requests(false).some((request) => "worktree" in request)).toBe(false);
+  });
+});
+
+describe("gitHead", () => {
+  it("tells a commit and a push on the branch from a fetch of others' work", async () => {
+    const start = await gitHead(repo);
+    expect(start).toEqual({ branch: "main", commit: expect.stringMatching(/^[0-9a-f]{40}$/), pushed: true });
+
+    await must(["checkout", "-b", "feature/mine"], repo);
+    await must(["commit", "--allow-empty", "-m", "work"], repo);
+    const committed = await gitHead(repo);
+    expect(committed).toMatchObject({ branch: "feature/mine", pushed: false });
+    expect(committed.commit).not.toBe(start.commit);
+    await must(["push", "origin", "feature/mine"], repo);
+    expect(await gitHead(repo)).toEqual({ ...committed, pushed: true });
+
+    await must(["checkout", "--detach"], repo);
+    expect(await gitHead(repo)).toEqual({ branch: null, commit: committed.commit, pushed: false });
   });
 });

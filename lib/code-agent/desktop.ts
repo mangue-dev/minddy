@@ -64,16 +64,20 @@ export const CODE_WORKSPACE_KINDS = ["issue", "pull_request", "free"] as const;
 export type CodeWorkspaceKind = (typeof CODE_WORKSPACE_KINDS)[number];
 
 /**
- * The worktree a session asks for. An issue's conversations, and those of
- * the pull requests linked to it, share the issue's worktree; a pull request
- * without an issue gets its head branch's; a free conversation its own.
- * `branch` is the one to create or check out the first time; the shell
- * remembers each session's worktree and reopens it after that.
+ * What a session works on, and where: the project's repository folder itself,
+ * or with `worktree` a git worktree of it (MIN-1233). An issue's
+ * conversations, and those of the pull requests linked to it, share the
+ * issue's worktree; a pull request without an issue gets its head branch's; a
+ * free conversation its own. `branch` is the one to create or check out in a
+ * worktree the first time; the shell remembers each session's worktree and
+ * reopens it after that, whatever the request says.
  */
 export interface CodeWorkspaceRequest {
   kind: CodeWorkspaceKind;
   issueId: string | null;
   branch: string | null;
+  /** The person asked for a worktree; absent, the session works in the repository folder. */
+  worktree?: boolean;
   /** `branch` is a pull request's head: it already exists, and is never made from the default branch. */
   pullRequestHead?: boolean;
   /** The pull request's head lives in a fork: the repository's remote does not have it. */
@@ -99,7 +103,7 @@ export type CodeStartFailure =
   | "no_repo" | "cli_missing" | "unsupported" | "invalid_model" | "failed"
   /** git could not prepare the worktree; `message` holds its own words. */
   | "worktree_failed"
-  /** A pull request from a fork: its branch is not on the repository's remote. */
+  /** A worktree for a pull request from a fork: its branch is not on the repository's remote. */
   | "fork";
 
 export type CodeStartResult =
@@ -265,6 +269,7 @@ function parseWorkspace(value: unknown): CodeWorkspaceRequest | null | undefined
   if (kind === "issue" && !issueId) return undefined;
   return {
     kind, issueId, branch,
+    ...(input.worktree === true ? { worktree: true } : {}),
     ...(input.pullRequestHead === true ? { pullRequestHead: true } : {}),
     ...(input.fromFork === true ? { fromFork: true } : {}),
   };

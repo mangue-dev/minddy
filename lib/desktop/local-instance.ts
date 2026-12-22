@@ -318,6 +318,8 @@ export function schedulerRunArguments(options: {
   return [
     "run",
     "--detach",
+    // Node.js as process 1 ignores SIGTERM: `docker stop` waited out its delay.
+    "--init",
     "--name",
     containerName(state, "scheduler"),
     ...labels(state, "scheduler", release),

@@ -6,7 +6,7 @@ import { NextIntlClientProvider } from "next-intl";
 import messages from "@/messages/en.json";
 import { OnboardingScreen } from "@/components/first-run/onboarding-screen";
 import { FirstRunGate } from "@/components/first-run/first-run-gate";
-import { resolveOnboardingState } from "@/lib/onboarding";
+import { resolveOnboardingState, type OnboardingSignals } from "@/lib/onboarding";
 import { announceProjectCreated } from "@/lib/project-created";
 
 const mocks = vi.hoisted(() => ({
@@ -27,8 +27,17 @@ vi.mock("sonner", async (importOriginal) => ({
 vi.mock("next/dynamic", () => ({
   default: (load: () => Promise<unknown>) => {
     const source = load.toString();
-    return function Lazy() {
+    return function Lazy(props: {
+      onEnabled?: () => void; onDone?: () => void; navigation?: (enabled: boolean) => ReturnType<typeof createElement>;
+    }) {
       if (source.includes("onboarding-screen")) return createElement("div", { "data-testid": "tour" });
+      // Two buttons for what the real step reports: 2FA on, then its codes saved.
+      if (source.includes("two-factor-step")) {
+        return createElement("div", { "data-testid": "two-factor" },
+          createElement("button", { onClick: props.onEnabled }, "enable"),
+          createElement("button", { onClick: props.onDone }, "codes saved"),
+          props.navigation?.(false));
+      }
       if (source.includes("profile-setup-screen")) return createElement("div", { "data-testid": "profile" });
       return null;
     };
@@ -61,9 +70,9 @@ const click = async (text: string) => { await act(async () => button(text)!.clic
 const render = (element: ReturnType<typeof createElement>) =>
   act(() => root.render(createElement(NextIntlClientProvider, { locale: "en", messages, children: element })));
 
-function checklistAt(meta: Record<string, unknown>, projectCount = 0) {
+function checklistAt(meta: Record<string, unknown>, projectCount = 0, signals: Partial<OnboardingSignals> = {}) {
   mocks.checklist = {
-    ...resolveOnboardingState({ meta: { onboarding_started: true, onboarding_version: 2, ...meta }, projectCount, issueCount: 0 }),
+    ...resolveOnboardingState({ meta: { onboarding_started: true, onboarding_version: 2, ...meta }, projectCount, issueCount: 0, ...signals }),
     loading: false, finalScreen: false, showChecklist: true,
     acknowledgeStep: mocks.acknowledge, dismiss: mocks.dismiss, finish: mocks.finish,
   };
@@ -201,6 +210,32 @@ describe("getting-started tour on a computer (MIN-964)", () => {
     await click(messages.Onboarding.numoCta);
     expect(mocks.openNumo).toHaveBeenCalledWith({ projectId: null, focusComposer: false });
     expect(mocks.acknowledge).toHaveBeenCalledWith("numo");
+  });
+});
+
+describe("an administrator's two-factor step (MIN-1223)", () => {
+  it("says it is required for the admin dashboard, and can be put off", async () => {
+    checklistAt({}, 0, { instanceSetup: "pending", needsTwoFactor: true });
+    render(createElement(OnboardingScreen));
+    expect(document.querySelector("h1")?.textContent).toBe(messages.Onboarding.twoFactorTitle);
+    expect(document.querySelector("strong")?.textContent).toBe("Required to open the admin dashboard.");
+    await click(messages.Onboarding.instanceLater);
+    expect(mocks.acknowledge).toHaveBeenCalledWith("twoFactor");
+  });
+
+  it("stays on the recovery codes until they are saved, with no way to skip them", async () => {
+    checklistAt({}, 0, { instanceSetup: "pending", needsTwoFactor: true });
+    render(createElement(OnboardingScreen));
+    await click("enable");
+    expect(mocks.acknowledge).toHaveBeenCalledWith("twoFactor");
+    // The step counts as done from here on, and still holds the screen.
+    checklistAt({ onboarding_steps: ["twoFactor"] }, 0, { instanceSetup: "pending" });
+    render(createElement(OnboardingScreen));
+    expect(document.querySelector('[data-testid="two-factor"]')).not.toBeNull();
+    expect(button(messages.Onboarding.skip)).toBeUndefined();
+    await click("codes saved");
+    expect(document.querySelector("h1")?.textContent).toBe(messages.Onboarding.instanceTitle);
+    expect(button(messages.Onboarding.skip)).toBeDefined();
   });
 });
 

@@ -4,13 +4,16 @@ import type { CodeWorkspaceRequest } from "./desktop";
  * What minddy tells a session's CLI about where it runs (MIN-1205): a short
  * text added to the CLI's own system prompt, never shown in the conversation.
  * The agent otherwise believes it talks to a terminal, does not know which
- * issue its worktree is for, nor that minddy follows the pull request opened
- * from its branch. Each adapter hands it over the way its CLI takes one.
+ * issue it works on, whether the folder is its own, nor that minddy follows
+ * the pull request opened from its branch. Each adapter hands it over the way
+ * its CLI takes one.
  */
 
 export interface CodeAgentContextInput {
-  /** The worktree the session asked for; null for a session that works in the repository itself. */
+  /** What the session works on; null when it asked for nothing in particular. */
   workspace: CodeWorkspaceRequest | null;
+  /** It runs in a worktree minddy made, rather than in the person's repository folder. */
+  worktree: boolean;
   /** The branch the working folder is on when the CLI starts. */
   branch: string | null;
   /** minddy's MCP server is connected to the session. */
@@ -23,20 +26,39 @@ const WORKTREE_FOR: Record<CodeWorkspaceRequest["kind"], string> = {
   free: "this conversation",
 };
 
-export function codeAgentContext({ workspace, branch, minddy }: CodeAgentContextInput): string {
+function worktreeContext(workspace: CodeWorkspaceRequest | null, branch: string | null): string {
+  const on = branch ? ` It is on the branch ${branch}: keep the work on this branch.` : "";
+  return `Your working folder is a git worktree minddy made for ${WORKTREE_FOR[workspace?.kind ?? "free"]}.${on}`;
+}
+
+/** The person's own folder: what is in it may not be this conversation's, its branch included. */
+function repositoryContext(workspace: CodeWorkspaceRequest | null, branch: string | null): string {
+  const on = branch ? ` It is on the branch ${branch} now.` : "";
+  const lines = [
+    `Your working folder is the person's own copy of the repository, not one made for this conversation.${on} They and other conversations may be using it too: leave uncommitted changes you did not make as they are, and out of your commits.`,
+  ];
+  if (workspace?.branch && workspace.branch !== branch) {
+    if (workspace.kind === "pull_request" || workspace.pullRequestHead) {
+      const fork = workspace.fromFork ? ", in a fork of the repository" : "";
+      lines.push(`This conversation is about a pull request whose head branch is ${workspace.branch}${fork}.`);
+    } else if (workspace.kind === "issue") {
+      lines.push(`When this issue's work needs a branch, name it ${workspace.branch}.`);
+    }
+  }
+  return lines.join(" ");
+}
+
+export function codeAgentContext({ workspace, worktree, branch, minddy }: CodeAgentContextInput): string {
   const lines = [
     "You are running inside minddy, an issue tracker. The person reads this conversation and answers you in minddy's app, sometimes from another device than this computer: write in your messages what they need to know rather than expecting them to look at this computer.",
+    worktree ? worktreeContext(workspace, branch) : repositoryContext(workspace, branch),
   ];
-  if (workspace) {
-    const on = branch ? ` It is on the branch ${branch}: keep the work on this branch.` : "";
-    lines.push(`Your working folder is a git worktree minddy made for ${WORKTREE_FOR[workspace.kind]}.${on}`);
-  }
   if (workspace?.issueId) {
     lines.push(minddy
       ? `This conversation is about minddy issue ${workspace.issueId}. Read its description, plan and comments with minddy's MCP tools (minddy_get_issue) when the request depends on them.`
       : `This conversation is about minddy issue ${workspace.issueId}.`);
   }
   if (minddy) lines.push("A message may name minddy records, such as \"minddy issue <id>\": minddy's MCP tools take those ids.");
-  lines.push("When you open a pull request, open it from this branch: minddy finds it by its head branch and shows it in the conversation.");
+  lines.push("When you open a pull request, open it from the branch this folder is on: minddy finds it by its head branch and shows it in the conversation.");
   return lines.join("\n\n");
 }

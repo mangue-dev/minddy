@@ -32,6 +32,10 @@ async function step(): Promise<unknown> {
   return ((await res.json()) as { step: unknown }).step;
 }
 
+async function needsTwoFactor(): Promise<unknown> {
+  return ((await (await GET(request("GET"))).json()) as { needsTwoFactor: unknown }).needsTwoFactor;
+}
+
 beforeEach(() => {
   vi.stubEnv("MINDDY_EDITION", "self-hosted");
   getAuthedUser.mockReset().mockResolvedValue({ ok: true, user: { id: "admin-1" }, claims: {} });
@@ -55,14 +59,24 @@ describe("GET /api/me/instance-setup", () => {
     expect(getAppConfigValue).toHaveBeenCalledWith(INSTANCE_SETUP_CONFIG_KEY);
   });
 
-  it("offers it to an administrator who still has to enable two-factor authentication", async () => {
+  it("asks an administrator without a second factor to turn it on first (MIN-1223)", async () => {
+    expect(await needsTwoFactor()).toBe(false);
     getAdminAccess.mockResolvedValue("needsTwoFactor");
     expect(await step()).toBe("pending");
+    expect(await needsTwoFactor()).toBe(true);
+  });
+
+  it("asks for it on an instance already set up too", async () => {
+    getAdminAccess.mockResolvedValue("needsTwoFactor");
+    getAppConfigValue.mockResolvedValue("2026-12-15T08:00:00.000Z");
+    expect(await step()).toBe("done");
+    expect(await needsTwoFactor()).toBe(true);
   });
 
   it("does not concern a member who is not an administrator", async () => {
     getAdminAccess.mockResolvedValue("none");
     expect(await step()).toBeNull();
+    expect(await needsTwoFactor()).toBe(false);
     expect(getAppConfigValue).not.toHaveBeenCalled();
   });
 
@@ -88,6 +102,12 @@ describe("POST /api/me/instance-setup", () => {
 
   it("refuses a member who is not an administrator", async () => {
     getAdminAccess.mockResolvedValue("none");
+    expect((await POST(request("POST"))).status).toBe(403);
+    expect(insertAppConfigValueIfAbsent).not.toHaveBeenCalled();
+  });
+
+  it("refuses an administrator who has not turned on two-factor authentication", async () => {
+    getAdminAccess.mockResolvedValue("needsTwoFactor");
     expect((await POST(request("POST"))).status).toBe(403);
     expect(insertAppConfigValueIfAbsent).not.toHaveBeenCalled();
   });

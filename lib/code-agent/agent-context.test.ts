@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import { codeAgentContext } from "./agent-context";
+import type { CodeWorkspaceRequest } from "./desktop";
 
 const ISSUE = "6363a0c6-4bc6-4965-8065-ccf587534012";
 
 describe("codeAgentContext", () => {
   it("tells an issue's agent its worktree, its branch and the issue to read with minddy's tools", () => {
     const text = codeAgentContext({
-      workspace: { kind: "issue", issueId: ISSUE, branch: "min-42-dark-theme" },
+      workspace: { kind: "issue", issueId: ISSUE, branch: "min-42-dark-theme", worktree: true },
+      worktree: true,
       branch: "min-42-dark-theme",
       minddy: true,
     });
@@ -18,18 +20,37 @@ describe("codeAgentContext", () => {
     expect(text).toContain("minddy finds it by its head branch");
   });
 
-  it("names no MCP tool when minddy's server is out of reach, and no worktree outside one", () => {
-    const issue = codeAgentContext({ workspace: { kind: "issue", issueId: ISSUE, branch: null }, branch: null, minddy: false });
+  it("names no MCP tool when minddy's server is out of reach, and no issue outside one", () => {
+    const issue = codeAgentContext({
+      workspace: { kind: "issue", issueId: ISSUE, branch: null }, worktree: true, branch: null, minddy: false,
+    });
     expect(issue).toContain(`This conversation is about minddy issue ${ISSUE}.`);
     expect(issue).not.toContain("MCP");
     expect(issue).not.toContain("on the branch");
 
     const free = codeAgentContext({ workspace: { kind: "free", issueId: null, branch: "minddy-3f2a9c81" },
-      branch: "minddy-3f2a9c81", minddy: true });
+      worktree: true, branch: "minddy-3f2a9c81", minddy: true });
     expect(free).toContain("made for this conversation");
     expect(free).not.toContain("minddy issue 6");
+  });
 
-    const repository = codeAgentContext({ workspace: null, branch: "main", minddy: false });
-    expect(repository).not.toContain("worktree");
+  it("tells an agent in the repository folder that it is the person's, and the branch the work is meant for (MIN-1233)", () => {
+    const inRepository = (workspace: CodeWorkspaceRequest | null, branch: string | null = "main") =>
+      codeAgentContext({ workspace, worktree: false, branch, minddy: true });
+
+    const issue = inRepository({ kind: "issue", issueId: ISSUE, branch: "min-42-dark-theme" });
+    expect(issue).not.toContain("worktree");
+    expect(issue).toContain("the person's own copy of the repository");
+    expect(issue).toContain("on the branch main now");
+    expect(issue).toContain("leave uncommitted changes you did not make as they are");
+    expect(issue).toContain("needs a branch, name it min-42-dark-theme");
+    expect(issue).toContain(`minddy issue ${ISSUE}`);
+    // Already on it: nothing to name.
+    expect(inRepository({ kind: "issue", issueId: ISSUE, branch: "main" })).not.toContain("name it");
+
+    const fork = inRepository({ kind: "pull_request", issueId: null, branch: "feat", fromFork: true });
+    expect(fork).toContain("a pull request whose head branch is feat, in a fork of the repository");
+    expect(inRepository({ kind: "free", issueId: null, branch: "minddy-3f2a9c81" })).not.toContain("minddy-3f2a9c81");
+    expect(inRepository(null, null)).not.toContain("on the branch");
   });
 });

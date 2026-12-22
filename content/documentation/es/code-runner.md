@@ -14,10 +14,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 1,
-  "sourceRevision": 1,
+  "revision": 2,
+  "sourceRevision": 2,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-19",
+  "updatedAt": "2026-12-22",
   "compatibility": {
     "version": "MIN-1212 (unreleased)",
     "editions": [
@@ -52,10 +52,10 @@
     ]
   },
   "review": {
-    "revision": 1,
-    "fact": "agent:claude-code (MIN-1219: translated from en revision 1; facts as reviewed in en; no figure)",
-    "language": "agent:claude-code (es translated from en revision 1, informal (tú) register and locale glossary, labels taken from messages/es.json and the es code-agent article; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-19"
+    "revision": 2,
+    "fact": "agent:claude-code (MIN-1233: conversations on one repository share its folder unless **Worktree** is on; checked against lib/code-agent/engine/worktree.ts and components/code-agent/code-place-picker.tsx; rest of the article unchanged; no figure); agent:claude-code (MIN-1219: translated from en revision 1; facts as reviewed in en; no figure)",
+    "language": "agent:claude-code (es MIN-1233 passages translated from en revision 2, informal register, labels taken from messages/es.json; self-reviewed; agent review, not human acceptance); agent:claude-code (es translated from en revision 1, informal (tú) register and locale glossary, labels taken from messages/es.json and the es code-agent article; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-22"
   },
   "related": [
     "code-agent",
@@ -78,7 +78,7 @@ Un runner es un ordenador que ejecuta el agente de código de minddy sin la apli
 
 ## Elegir un ordenador {#runner-choose-computer}
 
-El runner funciona en macOS, Linux y Windows y necesita git. En macOS y Linux, su comando de instalación requiere un procesador Intel, AMD o ARM de 64 bits y descarga Node.js 24 si falta; en Windows, instala antes Node.js 24 o posterior. El runner ejecuta varias conversaciones a la vez, cada una en su propio worktree de git, así que dale el espacio en disco de los repositorios que clona y la memoria que necesitan los tests que ejecutará el agente.
+El runner funciona en macOS, Linux y Windows y necesita git. En macOS y Linux, su comando de instalación requiere un procesador Intel, AMD o ARM de 64 bits y descarga Node.js 24 si falta; en Windows, instala antes Node.js 24 o posterior. El runner ejecuta varias conversaciones a la vez, así que dale el espacio en disco de los repositorios que clona y la memoria que necesitan los tests que ejecutará el agente. Las conversaciones de un mismo repositorio comparten su carpeta, salvo que empiecen con [Worktree](/docs/code-agent#code-agent-worktrees) activado.
 
 | | Servidor alquilado (VPS) | Ordenador en casa |
 | --- | --- | --- |

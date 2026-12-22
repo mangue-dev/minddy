@@ -7,20 +7,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "@/messages/en.json";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { createCodeComposerMemory, type CodeComposerMemory } from "@/lib/code-agent/composer-memory";
-import type { CodeSessionStartResult } from "@/lib/code-agent/start-session";
+import type { CodeSessionStart, CodeSessionStartResult } from "@/lib/code-agent/start-session";
 import { CodeComposerMemoryProvider } from "./code-composer-memory";
 import { CodeNewSession } from "./code-new-session";
 
 const h = vi.hoisted(() => ({
-  start: vi.fn<() => Promise<CodeSessionStartResult>>(),
+  start: vi.fn<(start: CodeSessionStart) => Promise<CodeSessionStartResult>>(),
   startOn: vi.fn<(deviceId: string, start: { cli: string; message: string }) => Promise<CodeSessionStartResult>>(),
   onStarted: vi.fn(),
   machine: null as unknown as Record<string, unknown>,
   bridge: {} as object | null,
+  worktree: null as boolean | null,
 }));
 
 vi.mock("@/lib/code-agent/start-session", () => ({
-  startCodeSession: () => h.start(),
+  startCodeSession: (_bridge: unknown, start: CodeSessionStart) => h.start(start),
   startCodeSessionOn: (deviceId: string, start: { cli: string; message: string }) => h.startOn(deviceId, start),
 }));
 vi.mock("@/lib/code-agent/use-code-machine-choice", () => ({ useCodeMachineChoice: () => h.machine }));
@@ -29,7 +30,7 @@ vi.mock("@/lib/code-agent/use-code-desktop", () => ({
   useCodeRepo: () => ({ repo: { name: "website" }, loaded: true, choose: vi.fn(), link: null, forget: vi.fn() }),
   useCodeBridge: () => null,
   canBrowseFoldersHere: () => false,
-  useCodePreferences: () => ({ cli: "claude", models: {}, permission: null }),
+  useCodePreferences: () => ({ cli: "claude", models: {}, permission: null, worktree: h.worktree }),
   useCodeCapabilities: () => null,
 }));
 vi.mock("@/lib/use-numo-mentionables", () => ({
@@ -86,7 +87,7 @@ let root: ReturnType<typeof createRoot>;
 let memory: CodeComposerMemory;
 
 /** The composer as the assistant's Code mode shows it, or nothing while Chat shows. */
-async function render(shown: boolean, initialMessage?: string) {
+async function render(shown: boolean, initialMessage?: string, props: Partial<Parameters<typeof CodeNewSession>[0]> = {}) {
   await act(async () => root.render(
     <QueryClientProvider client={new QueryClient()}>
       <NextIntlClientProvider locale="en" timeZone="UTC" messages={messages}>
@@ -94,7 +95,7 @@ async function render(shown: boolean, initialMessage?: string) {
           <CodeComposerMemoryProvider value={memory}>
             {shown ? (
               <CodeNewSession projectId="p1" origin="free" memoryKey="new:free"
-                initialMessage={initialMessage} onStarted={h.onStarted} />
+                initialMessage={initialMessage} onStarted={h.onStarted} {...props} />
             ) : null}
           </CodeComposerMemoryProvider>
         </TooltipProvider>
@@ -137,6 +138,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   h.machine = HERE;
   h.bridge = {};
+  h.worktree = null;
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   memory = createCodeComposerMemory();
   host = document.createElement("div");
@@ -209,6 +211,35 @@ describe("a new code conversation hidden by a switch to Chat (MIN-1132)", () => 
     expect(host.querySelector("[data-sent]")).toBeNull();
     expect(field().disabled).toBe(false);
     expect(host.textContent).toContain("spawn claude ENOENT");
+  });
+});
+
+describe("where a new code conversation works (MIN-1233)", () => {
+  const fork = { origin: "pull_request" as const, pullRequestId: "pr1", branch: "feat", fromFork: true, autoSend: true };
+
+  it("starts in the repository folder until Worktree is on", async () => {
+    h.start.mockResolvedValue({ ok: false, reason: "failed" });
+    for (const [worktree, asked] of [[null, false], [true, true], [false, false]] as const) {
+      h.worktree = worktree;
+      await render(false);
+      await render(true);
+      await type("Add a dark theme");
+      await send();
+      expect(h.start).toHaveBeenLastCalledWith(expect.objectContaining({ worktree: asked }));
+    }
+  });
+
+  it("starts on a fork's pull request in the folder, and says why it cannot in a worktree", async () => {
+    h.start.mockReturnValue(new Promise(() => {}));
+    h.worktree = true;
+    await render(true, "Review it", fork);
+    expect(host.textContent).toContain(messages.CodeAgent.worktreeFork);
+    expect(h.start).not.toHaveBeenCalled();
+    // The switch off, the message goes.
+    h.worktree = false;
+    await render(true, "Review it", fork);
+    expect(host.textContent).not.toContain(messages.CodeAgent.worktreeFork);
+    expect(h.start).toHaveBeenCalledWith(expect.objectContaining({ fromFork: true, worktree: false }));
   });
 });
 

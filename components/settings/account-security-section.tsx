@@ -1,31 +1,26 @@
 "use client";
 
-import { HugeiconsIcon } from "@hugeicons/react";
-import { ComputerIcon, Download01Icon, Key01Icon, SmartPhone01Icon, Logout03Icon, SecurityLockIcon, RefreshIcon } from "@hugeicons/core-free-icons";
+import { ComputerIcon, SmartPhone01Icon, Logout03Icon, SecurityLockIcon, RefreshIcon } from "@hugeicons/core-free-icons";
 import {useState} from "react";
 import {useFormatter, useTranslations} from "next-intl";
 import {useQueryClient} from "@tanstack/react-query";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
 import {useAuth} from "@/lib/auth-context";
 import {SettingsGroup, SettingsEmpty, SettingsListRow, SettingsRow} from "@/components/settings/settings-ui";
 import {SETTINGS_SECTIONS} from "@/lib/settings-sections";
-import {mfaStatusQueryKey, useMfaStatusQuery, useSecondFactorWaived} from "@/lib/use-mfa-status";
-import {canAddOtpauthCode, mfaVerifyErrorKey} from "@/lib/mfa";
-import {OtpInput} from "@/components/otp-input";
+import {useMfaStatusQuery, useSecondFactorWaived} from "@/lib/use-mfa-status";
+import { reloadTwoFactorStatus, TwoFactorSetupStages, TwoFactorSignInAgain, useTwoFactorSetup } from "@/components/settings/two-factor-setup";
 import {isMobileDeviceLabel} from "@/lib/device-label";
 import {authSessionsQueryKey, revokeAuthSessionApi, useAuthSessionsQuery} from "@/lib/use-auth-sessions-query";
 import type {AuthSessionSummary} from "@/lib/types";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { TextLinesSkeleton, RowsSkeleton } from "@/components/loading-skeletons";
-import { CopyStateIcon } from "@/components/ui/copy-state-icon";
 import { MetaList } from "@/components/ui/meta-list";
 import { LocalAccountPasswordGroup } from "@/components/settings/local-account-password";
-import { replayLocalSignIn } from "@/lib/desktop/local-reauth";
 
 /**
  * Account settings → “Second factor” (MIN-132).
@@ -35,14 +30,8 @@ import { replayLocalSignIn } from "@/lib/desktop/local-reauth";
  * at Google, which we cannot know from here. A note says it, the choice remains
  * to her.
  *
- * Enrollment is played against GoTrue from the browser (it is the verification
- * of the first code which mounts the session in `aal2`, and only the SDK knows how to do it);
- * `/api/account/mfa` then only does what the client cannot do:
- * place the flag that the JWT carries, and enter the recovery codes.
- *
- * The codes are only shown once, and the screen does not close by itself:
- * you must check “I wrote them down.” This is the only way back if the
- * phone disappears — there is no human support behind it.
+ * Enrollment and the recovery codes live in `two-factor-setup.tsx`, shared
+ * with an administrator's onboarding (MIN-1223).
  *
  * ## Why an insert and not one more setting
  *
@@ -64,35 +53,19 @@ import { replayLocalSignIn } from "@/lib/desktop/local-reauth";
  * `scope: "others"` keeps the current refresh token.
  */
 
-type Stage = "idle" | "enrolling" | "codes";
-
 export function AccountSecuritySection() {
   const t = useTranslations("AccountSecurity");
   const tc = useTranslations("Common");
   const format = useFormatter();
-  const { user, enrollTotp, verifyTotp, unenrollTotp, refreshUser, signOutOtherSessions } =
-    useAuth();
+  const { user, refreshUser, signOutOtherSessions } = useAuth();
   const queryClient = useQueryClient();
 
   const { status } = useMfaStatusQuery();
   // The desktop app's local instance offers no second factor (MIN-1164); an
   // account that turned one on before keeps the card, to turn it off.
   const offersTwoFactor = !useSecondFactorWaived() || status?.enabled === true;
-  const [stage, setStage] = useState<Stage>("idle");
+  const setup = useTwoFactorSetup();
   const [busy, setBusy] = useState(false);
-
-  // Enrollment in progress
-  const [factorId, setFactorId] = useState<string | null>(null);
-  const [qrCode, setQrCode] = useState("");
-  const [secret, setSecret] = useState("");
-  const [otpauthUri, setOtpauthUri] = useState("");
-  const [code, setCode] = useState("");
-  const [codeError, setCodeError] = useState<string | null>(null);
-
-  // Freshly issued recovery codes (clear, only once)
-  const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
-  const [acknowledged, setAcknowledged] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   const [disableOpen, setDisableOpen] = useState(false);
   const [regenerateOpen, setRegenerateOpen] = useState(false);
@@ -112,93 +85,8 @@ export function AccountSecuritySection() {
   const providerLabel =
     provider === "google" ? "Google" : provider === "github" ? "GitHub" : provider === "apple" ? "Apple" : null;
 
-  // The tab's pad reads the same cache: invalidating it updates both.
-  const reloadStatus = () =>
-    void queryClient.invalidateQueries({ queryKey: mfaStatusQueryKey });
-
-  const startEnrollment = async () => {
-    setBusy(true);
-    setCodeError(null);
-    try {
-      // Turning it on asks for a recent sign-in. The desktop app's managed
-      // local account has no password its owner typed: the app signs it in
-      // again now, so the activation below is not refused (MIN-857).
-      await replayLocalSignIn(user?.email);
-      // A dated name distinguishes the factors if one day several are authorized,
-      // and makes the GoTrue screen readable in case of support.
-      const enrolled = await enrollTotp(`minddy ${new Date().toISOString().slice(0, 10)}`);
-      setFactorId(enrolled.factorId);
-      setQrCode(enrolled.qrCode);
-      setSecret(enrolled.secret);
-      setOtpauthUri(enrolled.uri);
-      setCode("");
-      setStage("enrolling");
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const cancelEnrollment = async () => {
-    const pending = factorId;
-    setStage("idle");
-    setFactorId(null);
-    setQrCode("");
-    setSecret("");
-    setOtpauthUri("");
-    setCode("");
-    setCodeError(null);
-    // An unverified factor counts for nothing, but leaving it lying around
-    // would clutter the list on the next try.
-    if (pending) await unenrollTotp(pending).catch(() => {});
-  };
-
-  const confirmEnrollment = async (submitted: string) => {
-    if (!factorId || busy) return;
-    setBusy(true);
-    setCodeError(null);
-    try {
-      // Check the factor AND mount the session in aal2 — otherwise the call
-      // following would be refused by the guardrail that we have just activated.
-      await verifyTotp(factorId, submitted.trim());
-
-      const response = await fetch("/api/account/mfa", { method: "POST" });
-      if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as { error?: string };
-        // Activation can fail after a valid TOTP, for example when the primary
-        // sign-in is too old. Preserve the server's localized recovery advice
-        // instead of treating that refusal as a code-verification failure.
-        setCodeError(body.error ?? t("genericError"));
-        return;
-      }
-      const { recoveryCodes: codes } = (await response.json()) as { recoveryCodes: string[] };
-
-      setRecoveryCodes(codes);
-      setAcknowledged(false);
-      setCopied(false);
-      setStage("codes");
-      setFactorId(null);
-      setQrCode("");
-      setSecret("");
-      setOtpauthUri("");
-      setCode("");
-
-      // The current JWT does not yet carry the flag: refresh it now
-      // prevents interspersed navigation from going back to the challenge screen.
-      await refreshUser();
-      // And cut off the other sessions, otherwise an already stolen token would remain good
-      // until its own refreshment — which is exactly what we close.
-      await signOutOtherSessions().catch(() => {});
-      reloadStatus();
-    } catch (e) {
-      // GoTrue's raw message is English and technical — we only keep the
-      // useful distinction (code refused / too many tries / the rest).
-      setCodeError(t(mfaVerifyErrorKey(e)));
-    } finally {
-      setBusy(false);
-    }
-  };
+  // The tab's badge reads the same cache: invalidating it updates both.
+  const reloadStatus = () => reloadTwoFactorStatus(queryClient);
 
   const regenerate = async () => {
     setBusy(true);
@@ -209,10 +97,7 @@ export function AccountSecuritySection() {
         throw new Error(body.error ?? t("genericError"));
       }
       const { recoveryCodes: codes } = (await response.json()) as { recoveryCodes: string[] };
-      setRecoveryCodes(codes);
-      setAcknowledged(false);
-      setCopied(false);
-      setStage("codes");
+      setup.showCodes(codes);
       reloadStatus();
     } catch (e) {
       toast.error((e as Error).message);
@@ -230,7 +115,6 @@ export function AccountSecuritySection() {
         throw new Error(body.error ?? t("genericError"));
       }
       await refreshUser();
-      setStage("idle");
       toast.success(t("disabledToast"));
       reloadStatus();
     } catch (e) {
@@ -299,31 +183,6 @@ export function AccountSecuritySection() {
     }
   };
 
-  const copyCodes = async () => {
-    try {
-      await navigator.clipboard.writeText(recoveryCodes.join("\n"));
-      setCopied(true);
-      toast.success(t("codesCopiedToast"));
-    } catch {
-      toast.error(t("codesCopyFailed"));
-    }
-  };
-
-  const downloadCodes = () => {
-    const blob = new Blob([`${t("codesFileHeader")}\n\n${recoveryCodes.join("\n")}\n`], {
-      type: "text/plain",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "minddy-recovery-codes.txt";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-    setCopied(true);
-  };
-
   return (
     <>
       {/* `variant="block"`: The three states (recommendation, enrollment, codes)
@@ -338,120 +197,8 @@ export function AccountSecuritySection() {
         >
           {status === null ? (
             <TextLinesSkeleton lines={2} />
-          ) : stage === "codes" ? (
-            <div className="space-y-4">
-              <div className="space-y-1">
-                <p className="text-sm font-medium">{t("codesTitle")}</p>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {t("codesDescription")}
-                </p>
-              </div>
-
-              <ul className="grid grid-cols-2 gap-x-6 gap-y-1.5 font-mono text-sm sm:grid-cols-2">
-                {recoveryCodes.map((c) => (
-                  <li key={c} className="tabular-nums">
-                    {c}
-                  </li>
-                ))}
-              </ul>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <Button variant="outline" size="sm" onClick={() => void copyCodes()}>
-                  <CopyStateIcon copied={copied} />
-                  {tc("copy")}
-                </Button>
-                <Button variant="outline" size="sm" onClick={downloadCodes}>
-                  <HugeiconsIcon icon={Download01Icon} className="size-4" />
-                  {t("downloadCodes")}
-                </Button>
-              </div>
-
-              <label className="flex items-start gap-2.5 text-sm">
-                <Checkbox
-                  className="mt-0.5"
-                  checked={acknowledged}
-                  onCheckedChange={(next) => setAcknowledged(next === true)}
-                />
-                <span>{t("codesAcknowledge")}</span>
-              </label>
-
-              <Button
-                size="sm"
-                disabled={!acknowledged}
-                onClick={() => {
-                  setRecoveryCodes([]);
-                  setStage("idle");
-                }}
-              >
-                {t("codesDone")}
-              </Button>
-            </div>
-          ) : stage === "enrolling" ? (
-            <div className="space-y-5">
-              <div className="space-y-2">
-                <p className="text-sm font-medium">{t("enrollScanTitle")}</p>
-                <p className="text-xs text-muted-foreground">{t("enrollScanHint")}</p>
-                {qrCode && (
-                  // The QR is an inline SVG returned by GoTrue (data-uri): nothing to
-                  // load, and the white background is necessary in dark theme.
-                  <img
-                    src={qrCode}
-                    alt={t("enrollQrAlt")}
-                    className="size-44 rounded-md bg-white p-2"
-                  />
-                )}
-                {otpauthUri && canAddOtpauthCode(navigator.userAgent) && (
-                  // The phone cannot scan the QR code it is showing: the
-                  // `otpauth:` link hands the secret to the system, which offers
-                  // to add the code to Passwords or to an authenticator app.
-                  // The iOS shell opens it outside the WebView.
-                  <Button asChild variant="outline" size="sm">
-                    <a href={otpauthUri}>
-                      <HugeiconsIcon icon={Key01Icon} className="size-4" />
-                      {t("enrollAddToPasswordManager")}
-                    </a>
-                  </Button>
-                )}
-                <p className="text-xs text-muted-foreground">
-                  {t("enrollManualKey")}{" "}
-                  <code className="select-all font-mono text-foreground">{secret}</code>
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <label htmlFor="mfa-enroll-code" className="block text-sm font-medium">
-                  {t("enrollCodeLabel")}
-                </label>
-                <OtpInput
-                  id="mfa-enroll-code"
-                  value={code}
-                  onChange={setCode}
-                  disabled={busy}
-                  aria-label={t("enrollCodeLabel")}
-                  errorId={codeError ? "mfa-enroll-code-error" : undefined}
-                  onComplete={(value) => void confirmEnrollment(value)}
-                />
-                {codeError && <p id="mfa-enroll-code-error" role="alert" className="text-sm text-destructive">{codeError}</p>}
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <Button
-                    size="sm"
-                    disabled={busy || code.length !== 6}
-                    onClick={() => void confirmEnrollment(code)}
-                  >
-                    {busy && <Spinner />}
-                    {t("enrollConfirm")}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => void cancelEnrollment()}
-                  >
-                    {tc("cancel")}
-                  </Button>
-                </div>
-              </div>
-            </div>
+          ) : setup.stage !== "idle" ? (
+            <TwoFactorSetupStages setup={setup} />
           ) : status.enabled ? (
             /* Enabled: the same block, but silent. He notes the state and
    gives the two maintenance gestures — he does not congratulate anyone. */
@@ -504,8 +251,9 @@ export function AccountSecuritySection() {
                   </p>
                 )}
               </div>
-              <Button size="sm" disabled={busy} onClick={() => void startEnrollment()}>
-                {busy && <Spinner />}
+              <TwoFactorSignInAgain setup={setup} />
+              <Button size="sm" disabled={setup.busy} onClick={() => void setup.start()}>
+                {setup.busy && <Spinner />}
                 {t("enableButton")}
               </Button>
             </div>

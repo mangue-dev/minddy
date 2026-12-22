@@ -19,7 +19,7 @@ import { mcpUnavailable, type CodeMcpServer } from "@/lib/code-agent/mcp-server"
 import { changedSince, type GitFileStat } from "@/lib/code-agent/git-changes";
 import { turnDiffEntries, workingPath, type CodeDiffEntry } from "@/lib/code-agent/turn-diff";
 import type { CodeAdapterEvent, CodeAgentAdapter, CodeAgentRun } from "./adapter";
-import type { CodeTreeDiffFile } from "./git-state";
+import type { CodeGitHead, CodeTreeDiffFile } from "./git-state";
 
 /**
  * The code agent sessions running in this app (MIN-1132). Each one is a CLI
@@ -28,7 +28,8 @@ import type { CodeTreeDiffFile } from "./git-state";
  * again and replays what it missed before it was saved.
  *
  * It knows no Electron API: the shell hands it the window delivery, the
- * folder a session works in (its worktree) and the adapters.
+ * folder a session works in (the repository, or a worktree of it) and the
+ * adapters.
  */
 
 /**
@@ -82,7 +83,8 @@ export interface CodeSessionManagerDeps {
   preview?(source: { dataUrl: string } | { path: string }): Promise<CodeImagePreview>;
   /** The working folder's git state, read at the end of each turn. */
   git?: {
-    branch(cwd: string): Promise<string | null>;
+    /** Its branch, commit and whether that commit is pushed (git-state.ts). */
+    head(cwd: string): Promise<CodeGitHead>;
     uncommitted(cwd: string): Promise<GitFileStat[]>;
     /** The working folder as a git tree, or null (git-state.ts). */
     snapshot?(cwd: string): Promise<string | null>;
@@ -107,6 +109,14 @@ interface LiveSession {
   closing: boolean;
   /** The branch last reported, so a turn that kept it reports nothing. */
   branch: string | null;
+  /**
+   * The session works in the repository folder itself, which the person and
+   * other conversations use too: the branch it is on is this conversation's
+   * only once a turn worked on it (`readGitState`).
+   */
+  inRepository: boolean;
+  /** Where the repository folder was when the running turn started. */
+  turnHead: Promise<CodeGitHead | null> | null;
   /** The CLI reported a file change during the current turn. */
   reportedFiles: boolean;
   /** Uncommitted files as last read, so the fallback reports only what moved. */
@@ -203,20 +213,26 @@ export class CodeSessionManager {
       return { ok: false, reason: "invalid_model" };
     }
 
+    const repository = this.deps.repository(input.projectId);
+    const inRepository = repository !== null && canonical(cwd) === canonical(repository);
     const session: LiveSession = {
       cli: input.cli, cwd, run: null, capabilities, nextSeq: input.nextSeq, buffer: [], running: true,
-      turnId: null, closing: false, branch: null, reportedFiles: false, files: new Map(),
+      turnId: null, closing: false, branch: null, inRepository, turnHead: null, reportedFiles: false, files: new Map(),
       filesDir: null, reads: new Map(), knownImages: new Set(), queue: Promise.resolve(), waiting: 0,
       before: null, turnBefore: null, settled: Promise.resolve(), reportedPaths: new Set(), shared: false,
     };
-    const [mcp, mcpAlone, branch, files, filesDir] = await Promise.all([
+    const [mcp, mcpAlone, head, files, filesDir] = await Promise.all([
       this.deps.mcp(input),
       this.deps.mcpAlone?.(input) ?? false,
-      this.deps.git?.branch(cwd).catch(() => null) ?? null,
+      this.deps.git?.head(cwd).catch(() => null) ?? null,
       this.deps.git?.uncommitted(cwd).catch(() => []) ?? [],
       this.deps.files?.prepare(input.sessionId).catch(() => null) ?? null,
     ]);
-    session.branch = branch;
+    const branch = head?.branch ?? null;
+    // The repository's branch may be the work of another conversation, whose
+    // pull request this one would then show: it counts here only when it is
+    // the branch the conversation is for, until a turn works on it.
+    if (!inRepository || branch === input.workspace?.branch) session.branch = branch;
     session.filesDir = filesDir;
     // What the folder already holds is not this session's work.
     session.files = changedSince(new Map(), files).snapshot;
@@ -233,7 +249,9 @@ export class CodeSessionManager {
         filesDir,
         mcp,
         mcpAlone,
-        instructions: codeAgentContext({ workspace: input.workspace, branch, minddy: mcp !== null }),
+        instructions: codeAgentContext({
+          workspace: input.workspace, worktree: !inRepository, branch, minddy: mcp !== null,
+        }),
         emit: (event) => this.emit(input.sessionId, session, event),
         ended: () => this.ended(input.sessionId, session),
       });
@@ -498,6 +516,7 @@ export class CodeSessionManager {
     if (event.type === "turn_started" && !event.parent) {
       session.reportedFiles = false;
       session.turnId = event.turnId;
+      if (session.inRepository) session.turnHead = this.deps.git?.head(session.cwd).catch(() => null) ?? null;
       this.beginTurnDiff(session, event.turnId);
     }
     if (event.type === "turn_finished" && !event.parent) {
@@ -570,14 +589,19 @@ export class CodeSessionManager {
 
   /**
    * After a turn: the branch, when the CLI switched it, and the files it
-   * changed when it did not report them itself.
+   * changed when it did not report them itself. In the repository folder, the
+   * branch is reported when the turn switched to it, committed on it or
+   * pushed it.
    */
   private async readGitState(sessionId: string, session: LiveSession): Promise<void> {
     const git = this.deps.git;
     if (!git) return;
     const reported = session.reportedFiles;
-    const [branch, files] = await Promise.all([
-      git.branch(session.cwd).catch(() => null),
+    const turnHead = session.turnHead;
+    session.turnHead = null;
+    const [before, head, files] = await Promise.all([
+      turnHead,
+      git.head(session.cwd).catch(() => null),
       git.uncommitted(session.cwd).catch(() => null),
     ]);
     if (this.sessions.get(sessionId) !== session) return;
@@ -588,7 +612,9 @@ export class CodeSessionManager {
         for (const change of changes) this.emit(sessionId, session, { type: "file_changed", ...change });
       }
     }
-    if (branch && branch !== session.branch) {
+    const branch = head?.branch;
+    if (!branch || (session.inRepository && !workedOn(before, head))) return;
+    if (branch !== session.branch) {
       session.branch = branch;
       this.emit(sessionId, session, { type: "branch", branch });
     }
@@ -613,6 +639,12 @@ export class CodeSessionManager {
     session.running = false;
     this.deps.deliver({ sessionId, events: [], ended: true });
   }
+}
+
+/** Whether a turn switched to the branch the folder is on, committed on it or pushed it. */
+function workedOn(before: CodeGitHead | null, after: CodeGitHead): boolean {
+  return before !== null &&
+    (after.branch !== before.branch || after.commit !== before.commit || (after.pushed && !before.pushed));
 }
 
 /** An event without the images an adapter found, which never leave the desktop. */

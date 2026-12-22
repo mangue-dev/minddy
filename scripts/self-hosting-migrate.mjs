@@ -164,17 +164,32 @@ export function splitStatements(sql) {
   return statements;
 }
 
+/** Applied versions this release does not ship, in order. */
+export function versionsAhead(migrations, appliedVersions) {
+  const shipped = new Set(migrations.map((migration) => migration.version));
+  return [...new Set(appliedVersions)].filter((version) => !shipped.has(version)).sort();
+}
+
+/** One line per migration of the release, then one per applied version it does not ship. */
+export function statusLines(migrations, appliedVersions) {
+  const applied = new Set(appliedVersions);
+  return [
+    ...migrations.map((migration) => `${applied.has(migration.version) ? "applied" : "pending"}  ${migration.file}`),
+    ...versionsAhead(migrations, appliedVersions).map((version) => `ahead    ${version} (applied, not in this release)`),
+  ];
+}
+
 /**
  * Pending migrations, in order. Refuses a database whose history names a
- * version this release does not ship, and, unless includeAll is set, a
- * pending migration older than the newest one already applied (the CLI's
- * `--include-all`).
+ * version this release does not ship, unless allowAhead is set, and, unless
+ * includeAll is set, a pending migration older than the newest one already
+ * applied (the CLI's `--include-all`). A version from another branch does not
+ * make the release's own migrations late.
  */
-export function planMigrations(migrations, appliedVersions, { includeAll = false } = {}) {
+export function planMigrations(migrations, appliedVersions, { includeAll = false, allowAhead = false } = {}) {
   const applied = new Set(appliedVersions);
-  const known = new Set(migrations.map((migration) => migration.version));
-  const unknown = [...applied].filter((version) => !known.has(version)).sort();
-  if (unknown.length > 0) {
+  const unknown = versionsAhead(migrations, appliedVersions);
+  if (unknown.length > 0 && !allowAhead) {
     fail(
       `the database records ${unknown.length} migration${unknown.length === 1 ? "" : "s"} this release does not ship ` +
         `(${unknown.slice(0, 5).join(", ")}${unknown.length > 5 ? ", …" : ""}). ` +
@@ -182,7 +197,7 @@ export function planMigrations(migrations, appliedVersions, { includeAll = false
     );
   }
   const pending = migrations.filter((migration) => !applied.has(migration.version));
-  const newestApplied = [...applied].sort().at(-1);
+  const newestApplied = migrations.filter((migration) => applied.has(migration.version)).at(-1)?.version;
   const late = newestApplied ? pending.filter((migration) => migration.version < newestApplied) : [];
   if (late.length > 0 && !includeAll) {
     fail(
@@ -287,6 +302,7 @@ export function migrate({
   database,
   directory = DEFAULT_MIGRATIONS_DIR,
   includeAll = false,
+  allowAhead = false,
   dryRun = false,
   until,
   read = (path) => readFileSync(path, "utf8"),
@@ -297,8 +313,11 @@ export function migrate({
   if (until !== undefined && !migrations.some((migration) => migration.version === until)) {
     fail(`migration ${until} is not in this release. Nothing was changed.`);
   }
-  const pending = planMigrations(migrations, database.appliedVersions(), { includeAll })
+  const appliedVersions = database.appliedVersions();
+  const pending = planMigrations(migrations, appliedVersions, { includeAll, allowAhead })
     .filter((migration) => until === undefined || migration.version <= until);
+  const ahead = versionsAhead(migrations, appliedVersions);
+  if (ahead.length > 0) log(`→ the database is ahead of this release: ${ahead.join(", ")} left as applied.`);
   if (pending.length === 0) {
     const latest = until ?? migrations.at(-1).version;
     log(`→ the database is up to date (${migrations.length} migrations, latest ${latest}).`);
@@ -360,7 +379,8 @@ Applies supabase/migrations in order, one transaction per file, and records
 each version in supabase_migrations.schema_migrations like the Supabase CLI.
 
 Options:
-  --status               List applied and pending migrations; change nothing.
+  --status               List applied and pending migrations, and applied versions this
+                         release does not ship; change nothing.
   --dry-run              Show the migrations that would run; change nothing.
   --include-all          Also apply pending migrations older than the newest applied one.
   --migrations-dir <dir> Migrations to apply (default: supabase/migrations).
@@ -375,8 +395,7 @@ export function main(argv = process.argv.slice(2)) {
   const database = psqlDatabase({ dbUrl: options.dbUrl });
   if (options.status) {
     const migrations = listMigrationFiles(options.directory);
-    const applied = new Set(database.appliedVersions());
-    for (const migration of migrations) console.log(`${applied.has(migration.version) ? "applied" : "pending"}  ${migration.file}`);
+    for (const line of statusLines(migrations, database.appliedVersions())) console.log(line);
     return;
   }
   migrate({ database, directory: options.directory, includeAll: options.includeAll, dryRun: options.dryRun });

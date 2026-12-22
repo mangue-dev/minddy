@@ -131,10 +131,10 @@ export function assertStorageS3ProtocolMitigation(upstreamCompose, overlayCompos
 // First Storage version that verifies signed-URL tokens only against its own
 // URL-signing keys (GHSA-96wh-5j83-x95c): before it, a private key of any JWK
 // in `JWT_JWKS` (asymmetric Auth keys, third-party issuers) forges a signed
-// download, upload or render URL. No official Supabase release ships it yet,
-// so the complete profile must give Storage an empty key set until one does;
-// tokens then verify against the legacy JWT secret alone, whose holder can
-// already sign `service_role`.
+// download, upload or render URL. self-hosted/v0.8.7 is the first official
+// release past it; with an older pin, the complete profile must give Storage
+// an empty key set. Tokens then verify against the legacy JWT secret alone,
+// whose holder can already sign `service_role`.
 export const STORAGE_SIGNED_URL_PATCHED = "1.105.1";
 
 function hasEmptyKeySet(block) {
