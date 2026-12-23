@@ -27,8 +27,19 @@ export function codePickableModels(models: readonly CodeAgentModel[]): CodeAgent
     if (model.id !== DEFAULT_ENTRY_ID) return [model];
     const { resolvedId } = model;
     if (!resolvedId || models.some((other) => other !== model && isModel(other, resolvedId))) return [];
-    return [{ ...model, label: formatModelName(resolvedId) }];
+    return [{ ...model, label: codeModelIdName(resolvedId) }];
   });
+}
+
+/**
+ * An id written out as a name: "Claude Opus 5.5 (1M)" for
+ * `claude-opus-5-5[1m]`, "GLM 5" for `openrouter/z-ai/glm-5`, whose first
+ * part is only the provider that serves the model.
+ */
+function codeModelIdName(id: string): string {
+  const [, base = id, variant] = /^(.+?)\[([^\]]+)\]$/.exec(id) ?? [];
+  const name = formatModelName(base.split("/").slice(-2).join("/"));
+  return variant ? `${name} (${variant.toUpperCase()})` : name;
 }
 
 const isModel = (model: CodeAgentModel, id: string) => model.id === id || model.resolvedId === id;
@@ -68,10 +79,26 @@ export function codeModelOf(capabilities: Pick<CodeAgentCapabilities, "models" |
   return codePickableModels(capabilities.models).find((model) => isModel(model, id)) ?? null;
 }
 
-/** A model's label, or its raw id when the CLI no longer declares it. */
+/** A model's label, or its id written out when no declaration names it. */
 export function codeModelLabel(capabilities: Pick<CodeAgentCapabilities, "models" | "defaultModel"> | null,
   modelId: string): string {
-  return codeModelOf(capabilities, modelId)?.label ?? modelId;
+  return codeModelOf(capabilities, modelId)?.label ?? codeModelIdName(modelId);
+}
+
+/**
+ * The latest turn that ran the model a session is set to (MIN-1262). The
+ * session holds the alias the CLI takes back (`opus`), the turn the full id
+ * it ran (`claude-opus-5-5`): without the CLI's declaration, the turn is what
+ * names the model. Null when the model changed since the last turn that says
+ * one, unless an earlier turn ran it.
+ */
+export function lastTurnOnModel<Turn extends { model: string | null }>(turns: readonly Turn[],
+  modelId: string | null): Turn | null {
+  const alias = modelId === DEFAULT_ENTRY_ID ? null : modelId;
+  // An alias is one word of the full id: `gpt-6` never reads as `gpt-6-luna`.
+  const family = alias?.replace(/\[.*\]$/, "");
+  return turns.findLast(({ model }) => model !== null &&
+    (!family || model === alias || model.split(/[-[]/).includes(family))) ?? null;
 }
 
 /** The CLI lists models and none is in effect: the person picks one before the first message. */
@@ -127,13 +154,13 @@ export function restoreCodeChoice(capabilities: Pick<CodeAgentCapabilities, "mod
  * A model's full name, for a list or a turn: "Claude Opus 5.5" rather than
  * the "Opus" alias Claude Code's picker uses. The id the alias runs on when
  * the CLI says it, else the CLI's own label when it is more than the id,
- * else the id written out. Null for the CLI's default when it names none.
+ * else the id written out. Null for the CLI's default when nothing names it.
  */
 export function codeModelFullName(capabilities: Pick<CodeAgentCapabilities, "models" | "defaultModel"> | null,
   modelId: string | null): string | null {
   const model = codeModelOf(capabilities, modelId);
-  if (model?.resolvedId) return formatModelName(model.resolvedId);
+  if (model?.resolvedId) return codeModelIdName(model.resolvedId);
   if (model && model.label !== model.id) return model.label;
   const id = model?.id ?? modelId;
-  return id ? formatModelName(id) : null;
+  return id && id !== DEFAULT_ENTRY_ID ? codeModelIdName(id) : null;
 }

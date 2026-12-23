@@ -514,7 +514,7 @@ describe("code session routes", () => {
     const { body } = await running(READER, PROJECT, OTHER_PROJECT);
     expect(body.agents).toHaveLength(2);
     expect(body.agents.find((agent) => agent.sessionId === onIssue)).toEqual({
-      sessionId: onIssue, issueIds: [ISSUE], status: "running", cli: "claude", model: "opus", effort: "high",
+      sessionId: onIssue, issueIds: [ISSUE], status: "running", cli: "claude", deviceId: DEVICE, model: "opus", effort: "high",
       turnKind: "plan", owner: { id: OWNER, name: "Name 1", avatarSeed: "seed-1" },
     });
     // A conversation that never said what its turn does (MIN-1216).

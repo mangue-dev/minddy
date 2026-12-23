@@ -323,13 +323,13 @@ export async function listRunningCodeAgents(actorId: string,
   if (readable.length === 0) return [];
   const client = service();
   const { data, error } = await client.from("code_sessions")
-    .select("id, user_id, issue_id, pull_request_id, cli, model, effort, turn_kind, status")
+    .select("id, user_id, issue_id, pull_request_id, cli, device_id, model, effort, turn_kind, status")
     .is("archived_at", null).in("project_id", readable).in("status", WORKING_STATUSES)
     .gte("heartbeat_at", new Date(Date.now() - CODE_AGENT_FRESH_MS).toISOString())
     .order("created_at", { ascending: true }).limit(CODE_SESSION_LIST_LIMIT);
   if (error) throw new Error("Unable to list running code agents");
   const rows = (data ?? []) as unknown as Array<Pick<CodeSessionRow,
-    "id" | "user_id" | "issue_id" | "pull_request_id" | "cli" | "model" | "effort" | "turn_kind" | "status">>;
+    "id" | "user_id" | "issue_id" | "pull_request_id" | "cli" | "device_id" | "model" | "effort" | "turn_kind" | "status">>;
   if (rows.length === 0) return [];
 
   const linked = new Map<string, string[]>();
@@ -354,7 +354,7 @@ export async function listRunningCodeAgents(actorId: string,
     if (issueIds.length === 0 || !isCodeAgentCli(row.cli)) return [];
     return [{
       sessionId: row.id, issueIds, status: row.status as CodeWorkingStatus, cli: row.cli,
-      model: row.model, effort: row.effort, turnKind: row.turn_kind ?? null, owner: owners.get(row.user_id)!,
+      deviceId: row.device_id, model: row.model, effort: row.effort, turnKind: row.turn_kind ?? null, owner: owners.get(row.user_id)!,
     }];
   });
 }

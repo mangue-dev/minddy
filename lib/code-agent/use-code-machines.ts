@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuthOptional } from "@/lib/auth-context";
 import { fetchCodeDevices } from "@/lib/code-sessions-api";
 import { CODE_DEVICES_KEY } from "@/lib/query-keys";
+import type { CodeAgentCapabilities, CodeAgentCli } from "./capabilities";
 import { isCodeDeviceOnline, isCodeMachineAvailable, isCodeMachineUsableIn, type CodeDevice } from "./remote";
 
 /** How often a conversation driven from here re-checks that the computer running it has not gone silent. */
@@ -91,4 +92,23 @@ export function useCodeMachines({ enabled = true, precise = false, projectId }: 
       online: (deviceId) => (deviceId ? devices.find((device) => device.id === deviceId) ?? null : null),
     };
   }, [data, at, active, query.isFetched, projectId]);
+}
+
+/**
+ * What a CLI last declared on one of the account's machines, online or not
+ * (MIN-1262): the server keeps it, so a conversation still names its model
+ * once its computer is offline. Null for a machine the account does not see,
+ * such as another member's own computer.
+ */
+export function useCodeMachineCapabilities(deviceId: string | null, cli: CodeAgentCli | null,
+  enabled = true): CodeAgentCapabilities | null {
+  const userId = useAuthOptional()?.user?.id ?? null;
+  const { data } = useQuery({
+    queryKey: CODE_DEVICES_KEY,
+    queryFn: fetchCodeDevices,
+    enabled: enabled && userId !== null && deviceId !== null && cli !== null,
+    staleTime: LOOSE_RECHECK_MS,
+    select: (devices) => (cli ? devices.find((device) => device.id === deviceId)?.capabilities[cli] ?? null : null),
+  });
+  return data ?? null;
 }

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { CodeAgentModel } from "./capabilities";
 import { defaultCodeCli } from "./cli-preference";
 import {
-  codeDefaultEffort, codeEffortFor, codeModelLabel, codeModelOf, codePickableModels, groupCodeModels, needsCodeModel, restoreCodeChoice,
+  codeDefaultEffort, codeEffortFor, codeModelFullName, codeModelLabel, codeModelOf, codePickableModels, groupCodeModels, lastTurnOnModel, needsCodeModel,
+  restoreCodeChoice,
 } from "./model-options";
 
 const openrouter = { id: "openrouter", label: "OpenRouter" };
@@ -89,7 +90,7 @@ describe("the CLI's default entry (MIN-1234)", () => {
   it("reads as that model wherever a session or a turn names it", () => {
     for (const id of [null, "default", "claude-opus-5-5"]) expect(codeModelOf(claude, id)).toEqual(opus);
     expect(codeModelLabel(claude, "claude-opus-5-5")).toBe("Opus 5.5");
-    expect(codeModelLabel(claude, "gone")).toBe("gone");
+    expect(codeModelLabel(claude, "claude-sonnet-5-5")).toBe("Claude Sonnet 5.5");
   });
 
   it("starts a conversation on that model by its own id, an earlier pick of the entry included", () => {
@@ -103,6 +104,27 @@ describe("the CLI's default entry (MIN-1234)", () => {
     expect(needsCodeModel(claude, null)).toBe(false);
     expect(needsCodeModel({ models: [], defaultModel: null }, null)).toBe(false);
     expect(needsCodeModel(null, null)).toBe(false);
+  });
+});
+
+describe("a model no declaration names (MIN-1262)", () => {
+  it("writes its full id out", () => {
+    expect(codeModelFullName(null, "claude-opus-5-5")).toBe("Claude Opus 5.5");
+    expect(codeModelFullName(null, "claude-opus-5-5[1m]")).toBe("Claude Opus 5.5 (1M)");
+    expect(codeModelFullName(null, "openrouter/acme/nova-5")).toBe("Nova 5");
+    expect(codeModelFullName(null, "default")).toBeNull();
+    expect(codeModelFullName(null, null)).toBeNull();
+  });
+
+  it("finds the last turn that ran the session's model", () => {
+    const turns = ["claude-opus-5-4", "claude-opus-5-5", "claude-sonnet-5-5", null].map((model) => ({ model }));
+    expect(lastTurnOnModel(turns, "opus")?.model).toBe("claude-opus-5-5");
+    expect(lastTurnOnModel(turns, "opus[1m]")?.model).toBe("claude-opus-5-5");
+    expect(lastTurnOnModel(turns, "claude-opus-5-4")?.model).toBe("claude-opus-5-4");
+    for (const id of [null, "default"]) expect(lastTurnOnModel(turns, id)?.model).toBe("claude-sonnet-5-5");
+    // Changed since: no turn ran it yet.
+    expect(lastTurnOnModel(turns, "haiku")).toBeNull();
+    expect(lastTurnOnModel([{ model: "gpt-6-luna" }], "gpt-6")).toBeNull();
   });
 });
 

@@ -14,6 +14,7 @@ import { codeModelFullName } from "@/lib/code-agent/model-options";
 import { shownCodeStatus } from "@/lib/code-agent/running-agents";
 import type { CodeSession } from "@/lib/code-agent/sessions";
 import { useCodeCapabilities } from "@/lib/code-agent/use-code-desktop";
+import { useCodeMachineCapabilities } from "@/lib/code-agent/use-code-machines";
 import { projectOrbSeed } from "@/lib/project-orb-colors";
 import { SIDEBAR_ROW_HOVER_CLASS, SIDEBAR_ROW_SELECTED_CLASS } from "@/lib/sidebar-control-styles";
 import { codeEffortLabel } from "@/lib/reasoning-labels";
@@ -49,10 +50,11 @@ export function CodeSessionRow({ session, project, active = false, href, onOpen 
   const locale = useLocale();
   const timeAgo = useTimeAgo();
   const now = useLiveNow();
-  const capabilities = useCodeCapabilities(session.cli, null);
+  const ownCapabilities = useCodeCapabilities(session.cli, null);
+  const deviceCapabilities = useCodeMachineCapabilities(session.deviceId, session.cli, ownCapabilities === null);
   const status = shownCodeStatus(session, now.getTime());
   const cli = CODE_AGENT_CLI_LABELS[session.cli];
-  const model = codeModelFullName(capabilities, session.model);
+  const model = codeModelFullName(ownCapabilities ?? deviceCapabilities, session.model);
   return (
     <div
       role="button"

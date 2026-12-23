@@ -21,6 +21,8 @@ export interface RunningCodeAgent {
   issueIds: string[];
   status: CodeWorkingStatus;
   cli: CodeAgentCli;
+  /** The machine it runs on, whose CLI names its model. */
+  deviceId: string;
   model: string | null;
   effort: string | null;
   /** What its current turn was asked to do; null reads as work. */

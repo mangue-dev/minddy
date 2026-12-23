@@ -18,7 +18,7 @@ import {
 } from "./code-agent/session-state";
 import { useCodeBridge, useCodeCapabilities } from "./code-agent/use-code-desktop";
 import { useCodeLiveText } from "./code-agent/use-code-live-text";
-import { useCodeMachines } from "./code-agent/use-code-machines";
+import { useCodeMachineCapabilities, useCodeMachines } from "./code-agent/use-code-machines";
 import {
   appendCodeEventsApi, CodeDeviceOfflineError, codeSessionQueryKey, fetchCodeSessionSince, publishCodeLiveApi,
   sendCodeCommandApi,
@@ -228,9 +228,10 @@ export function useCodeSession(sessionId: string): CodeSessionController {
   }, [live]);
 
   // The model list and labels, from the CLI on this computer when it has it,
-  // else from what the computer that runs the session declared.
+  // else from what the computer that runs the session last declared, even offline.
   const ownCapabilities = useCodeCapabilities(session?.cli ?? null, session?.projectId ?? null);
-  const capabilities = ownCapabilities ?? (session ? holderDevice?.capabilities[session.cli] ?? null : null);
+  const deviceCapabilities = useCodeMachineCapabilities(sessionDevice, session?.cli ?? null, ownCapabilities === null);
+  const capabilities = ownCapabilities ?? deviceCapabilities;
 
   const followerLive = Boolean(session && (session.status === "running" || session.status === "waiting_input") &&
     isCodeSessionFresh(session, now));

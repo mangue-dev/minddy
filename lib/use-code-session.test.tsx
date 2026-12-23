@@ -232,7 +232,11 @@ describe("useCodeSession", () => {
     /** The machines are read once the session says whose it is. */
     const open = async () => {
       await mount();
-      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+      await vi.waitFor(async () => {
+        await act(async () => {});
+        expect(current.session).not.toBeNull();
+        expect(current.checking).toBe(false);
+      });
     };
 
     it("shows the text being written as it comes, until the saved text replaces it (MIN-1213)", async () => {
@@ -339,6 +343,8 @@ describe("useCodeSession", () => {
       await open();
       expect(current.remote).toBe(false);
       expect(current.readOnly).toBe("device_offline");
+      // What its CLI last declared still names the model (MIN-1262).
+      expect(current.capabilities).toEqual(online.capabilities.claude);
     });
   });
 

@@ -20,7 +20,7 @@ import {
   type CodeAgentCapabilities, type CodeAgentCli, type CodeAgentModel, type CodePermissionKind,
 } from "@/lib/code-agent/capabilities";
 import type { MessageKey } from "@/lib/i18n-keys";
-import { codeDefaultEffort, codeEffortFor, codeModelOf, codePickableModels, groupCodeModels, needsCodeModel } from "@/lib/code-agent/model-options";
+import { codeDefaultEffort, codeEffortFor, codeModelFullName, codeModelOf, codePickableModels, groupCodeModels, needsCodeModel } from "@/lib/code-agent/model-options";
 import { codeEffortLabel } from "@/lib/reasoning-labels";
 import { cn } from "@/lib/utils";
 
@@ -68,6 +68,7 @@ export function CodeModelPicker({
   capabilities,
   model,
   effort,
+  lastTurn = null,
   onChange,
   fast = false,
   onFastChange,
@@ -84,6 +85,8 @@ export function CodeModelPicker({
   capabilities: CodeAgentCapabilities | null;
   model: string | null;
   effort: string | null;
+  /** The last turn that ran this model: it names the model and its level when no declaration does. */
+  lastTurn?: { model: string | null; effort: string | null } | null;
   onChange: (model: string | null, effort: string | null) => void;
   /** Fast mode as chosen; it applies only to a model that offers it. */
   fast?: boolean;
@@ -103,10 +106,11 @@ export function CodeModelPicker({
   const tAgent = useTranslations("Agent");
 
   const current = codeModelOf(capabilities, model);
-  const efforts = current?.efforts ?? [];
-  const shownEffort = effort ?? codeDefaultEffort(current);
+  const shownEffort = effort ?? lastTurn?.effort ?? codeDefaultEffort(current);
+  // Without a declaration, the level in effect is the only one known.
+  const efforts = current?.efforts ?? (shownEffort ? [shownEffort] : []);
   // Never "default": the model in effect, a model to choose, or the CLI while its models are unknown.
-  const modelText = current?.label ?? model
+  const modelText = current?.label ?? codeModelFullName(null, lastTurn?.model ?? model)
     ?? (!readOnly && needsCodeModel(capabilities, model) ? tAgent("modelChoose") : CODE_AGENT_CLI_LABELS[cli]);
   const offersFast = current?.fast === true;
   const fastOn = offersFast && fast;
