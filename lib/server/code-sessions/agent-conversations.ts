@@ -6,7 +6,6 @@ import { shownCodeStatus } from "@/lib/code-agent/running-agents";
 import type { CodeSession } from "@/lib/code-agent/sessions";
 import {
   authorizeCodeSession, codeSessionView, listCodeSessions, ownOrSharedCodeSessions, readCodeEventsBackward,
-  type CodeSessionRow,
 } from "./repository";
 
 /**
@@ -102,13 +101,14 @@ function summary(session: CodeSession, now: number): AgentConversationSummary {
 /**
  * The agent conversations of a project that a model may read for the caller,
  * most recently active first. With an issue, those started from it and those
- * on the pull requests linked to it.
- * The caller checks that the issue belongs to the project.
+ * on the pull requests linked to it. `sharedOnly` leaves out the caller's own
+ * personal ones. The caller checks that the issue belongs to the project.
  */
 export async function listAgentConversations(actorId: string, query: {
   projectId: string;
   issueId?: string | null;
   mine?: boolean;
+  sharedOnly?: boolean;
   limit?: number;
 }): Promise<{ conversations: AgentConversationSummary[]; has_more: boolean }> {
   const asked = Number.isFinite(query.limit) ? Math.trunc(query.limit!) : AGENT_CONVERSATION_LIST_DEFAULT;
@@ -118,7 +118,7 @@ export async function listAgentConversations(actorId: string, query: {
     ? (await listCodeSessions(actorId, { issueId: query.issueId }))
       .filter((session) => session.projectId === query.projectId && (!query.mine || session.owner.id === actorId))
     : await listCodeSessions(actorId, {
-      projectId: query.projectId, limit: limit + 1, mine: query.mine,
+      projectId: query.projectId, limit: limit + 1, mine: query.mine, sharedOnly: query.sharedOnly,
     });
   const now = Date.now();
   return {
@@ -204,31 +204,23 @@ export interface AgentConversationPage {
   next_before: number | null;
 }
 
-/** The conversation when a model may read it for the caller, else null. */
-async function readableConversation(actorId: string, conversationId: string): Promise<CodeSessionRow | null> {
-  const access = await authorizeCodeSession(actorId, conversationId, "read");
-  if (!access.ok) return null;
-  return (await ownOrSharedCodeSessions(actorId, [access.row]))[0] ?? null;
-}
-
-/** Whether a model may read this conversation for the caller. */
-export async function canReadAgentConversation(actorId: string, conversationId: string): Promise<boolean> {
-  return (await readableConversation(actorId, conversationId)) !== null;
-}
-
 /**
  * One page of a conversation a model may read for the caller: its last
  * entries, or those before the `before` cursor. Null when there is no such
- * conversation for them, or when it is outside `projectId`.
+ * conversation for them, when it is outside `projectId`, or with `sharedOnly`
+ * when it is personal, even theirs.
  */
 export async function readAgentConversation(actorId: string, query: {
   conversationId: string;
   projectId?: string;
+  sharedOnly?: boolean;
   before?: number | null;
   includeWork?: boolean;
 }): Promise<AgentConversationPage | null> {
-  const row = await readableConversation(actorId, query.conversationId);
-  if (!row || (query.projectId && row.project_id !== query.projectId)) return null;
+  const access = await authorizeCodeSession(actorId, query.conversationId, "read");
+  if (!access.ok || (query.projectId && access.row.project_id !== query.projectId)) return null;
+  const { row } = access;
+  if (query.sharedOnly && (await ownOrSharedCodeSessions(actorId, [row], true)).length === 0) return null;
 
   const entries: AgentConversationEntry[] = [];
   let size = 0;

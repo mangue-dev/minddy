@@ -12,8 +12,8 @@ import { titleCodeSession, writesOwnCodeTitle } from "@/lib/server/code-sessions
  * Code agent sessions (MIN-1132). GET lists an issue's sessions, with those of
  * its linked pull requests (`?issueId=`), the caller's own pull request and free
  * sessions (`?mine=1`), or the caller's own sessions stored as working on a
- * computer (`?workingOn=<device id>`), which is all a runner may list, for its
- * own machine (MIN-1212). POST creates a session for the caller;
+ * computer (`?workingOn=<device id>`). That last list is all a runner may read,
+ * for its own machine, with the teammates' sessions it runs (MIN-1212). POST creates a session for the caller;
  * its title is then written from its first message, after the response.
  */
 
@@ -33,7 +33,9 @@ export async function GET(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
 
   const sessions = await listCodeSessions(actor.userId, parsed.data);
-  return NextResponse.json({ sessions });
+  // On a shared runner, the machine's owner signed in to a page sees no teammate's session here.
+  return NextResponse.json({ sessions: actor.kind === "runner" || !workingOn ? sessions
+    : sessions.filter((session) => session.owner.id === actor.userId) });
 }
 
 export async function POST(request: NextRequest) {

@@ -15,6 +15,10 @@ import {
  * surface, matching Numo's `list_agent_conversations` and
  * `read_agent_conversation`. Reading only: a conversation is written by the
  * computer that runs its agent.
+ *
+ * A connection limited to one project belongs to a conversation on a computer
+ * a teammate shares (MIN-1215), whose owner can use its token: it reaches the
+ * shared conversations alone, never the person's own personal ones.
  */
 export function registerAgentConversationTools(server: McpServer): void {
   server.registerTool(
@@ -58,6 +62,7 @@ export function registerAgentConversationTools(server: McpServer): void {
           projectId: scope.access.project.id,
           issueId,
           mine: args.mine,
+          sharedOnly: projectLimit() !== null,
           limit: args.limit,
         }));
       } catch {
@@ -97,6 +102,7 @@ export function registerAgentConversationTools(server: McpServer): void {
         const page = await readAgentConversation(auth.userId, {
           conversationId: args.conversation_id,
           projectId: projectLimit() ?? undefined,
+          sharedOnly: projectLimit() !== null,
           before: args.before,
           includeWork: args.include_work,
         });

@@ -33,8 +33,10 @@ import {
 
 /**
  * Storage of code agent sessions (MIN-1132), on the service client: the
- * checks live here and in the routes. Every member of a session's project
- * reads it; only its owner, still able to write in the project, changes it.
+ * checks live here and in the routes. A session on an issue is
+ * read by every member of its project, any other by its owner alone
+ * (`ownOrSharedCodeSessions`); only its owner, still able to write in the
+ * project, changes it.
  */
 
 export const SESSION_COLUMNS =
@@ -175,11 +177,12 @@ export async function codeSessionView(row: CodeSessionRow, actorId: string): Pro
 
 /**
  * The session a URL or route names, by id or short code, as `actorId` may use
- * it. Reading needs access to its project; writing needs to be its owner and
- * still able to write in the project. `machine` is what the machine that runs
+ * it. Reading needs access to its project, and a session of their own or a
+ * shared one; writing needs to be its owner and still able to write in the
+ * project. `machine` is what the machine that runs
  * it needs to record it (MIN-1215): its owner's runner records a teammate's
  * session on a shared runner, while that owner can still read the project.
- * An archived session reads as missing.
+ * An archived session reads as missing, and so does another member's personal one.
  */
 export async function authorizeCodeSession(actorId: string, ref: string,
   need: "read" | "write" | "machine"): Promise<CodeSessionAccess> {
@@ -199,10 +202,11 @@ export async function authorizeCodeSession(actorId: string, ref: string,
 
   const access = await getProjectAccess(actorId, row.project_id);
   if (!access) return { ok: false, status: 404 };
+  const runsHere = need === "machine" && (row.device_user_id ?? row.user_id) === actorId;
+  if (!runsHere && (await ownOrSharedCodeSessions(actorId, [row])).length === 0) return { ok: false, status: 404 };
   if (need === "write" && (row.user_id !== actorId || !access.canWrite)) return { ok: false, status: 403 };
   if (need === "machine") {
-    const machineOwner = row.device_user_id ?? row.user_id;
-    if (machineOwner !== actorId) return { ok: false, status: 403 };
+    if (!runsHere) return { ok: false, status: 403 };
     // On the caller's own machine, as before: the owner still able to write.
     if (row.user_id === actorId && !access.canWrite) return { ok: false, status: 403 };
   }
@@ -272,21 +276,25 @@ export interface ProjectCodeSessionsQuery {
   projectId: string;
   /** Only the sessions the caller started. */
   mine?: boolean;
+  /** Leaves out the caller's own personal sessions too. */
+  sharedOnly?: boolean;
   limit: number;
 }
 
-type CodeSessionSharing = Pick<CodeSessionRow, "user_id" | "project_id" | "issue_id" | "pull_request_id">;
+type CodeSessionSharing = Pick<CodeSessionRow, "user_id" | "issue_id" | "pull_request_id">;
 
 /**
- * Keeps the sessions `actorId` started and the ones shared with the whole
- * project: those the Code tab of one of its issues lists, on the issue itself
- * or on a pull request linked to it. Any other session of another member is
- * personal. A repository can serve several projects, so an issue of another
- * project does not share a session here.
+ * Among sessions of projects `actorId` can open, keeps their own and the
+ * shared ones: those an issue's Code tab lists, on the issue itself or on a
+ * pull request linked to an issue they can open. Any other session of another
+ * member is personal. The `code_sessions_select` policy holds the same rule.
+ * With `sharedOnly`, their own personal sessions go too.
  */
-export async function ownOrSharedCodeSessions<T extends CodeSessionSharing>(actorId: string, rows: readonly T[]): Promise<T[]> {
+export async function ownOrSharedCodeSessions<T extends CodeSessionSharing>(actorId: string, rows: readonly T[],
+  sharedOnly = false): Promise<T[]> {
+  const own = (row: T) => !sharedOnly && row.user_id === actorId;
   const pullRequestIds = [...new Set(rows.flatMap((row) =>
-    row.user_id !== actorId && !row.issue_id && row.pull_request_id ? [row.pull_request_id] : []))];
+    !own(row) && !row.issue_id && row.pull_request_id ? [row.pull_request_id] : []))];
   const linked = new Set<string>();
   if (pullRequestIds.length > 0) {
     const client = service();
@@ -295,14 +303,15 @@ export async function ownOrSharedCodeSessions<T extends CodeSessionSharing>(acto
     if (error) throw new Error("Unable to read the pull requests' issues");
     const issueIds = [...new Set((links ?? []).map((link) => link.issue_id as string))];
     const { data: issues, error: issueError } = issueIds.length === 0 ? { data: [], error: null }
-      : await issueStore(client, actorId).select("id, project_id").in("id", issueIds);
+      : await issueStore(client, actorId).select("id, project_id").in("id", issueIds).is("deleted_at", null);
     if (issueError) throw new Error("Unable to read the pull requests' issues");
-    const projectOf = new Map((issues as unknown as Array<{ id: string; project_id: string }> ?? [])
-      .map((issue) => [issue.id, issue.project_id]));
-    for (const link of links ?? []) linked.add(`${link.pull_request_id}:${projectOf.get(link.issue_id as string)}`);
+    const held = (issues ?? []) as unknown as Array<{ id: string; project_id: string }>;
+    const readable = await accessibleProjectIds(actorId, [...new Set(held.map((issue) => issue.project_id))]);
+    const open = new Set(held.filter((issue) => readable.has(issue.project_id)).map((issue) => issue.id));
+    for (const link of links ?? []) if (open.has(link.issue_id as string)) linked.add(link.pull_request_id as string);
   }
-  return rows.filter((row) => row.user_id === actorId || row.issue_id !== null
-    || (row.pull_request_id !== null && linked.has(`${row.pull_request_id}:${row.project_id}`)));
+  return rows.filter((row) => own(row) || row.issue_id !== null
+    || (row.pull_request_id !== null && linked.has(row.pull_request_id)));
 }
 
 const PROJECT_SESSION_PAGE = 100;
@@ -319,7 +328,7 @@ async function projectCodeSessionRows(actorId: string, scope: ProjectCodeSession
       .range(from, from + PROJECT_SESSION_PAGE - 1);
     if (error) throw new Error("Unable to list code sessions");
     const page = (data ?? []) as unknown as CodeSessionRow[];
-    for (const row of await ownOrSharedCodeSessions(actorId, page)) kept.set(row.id, row);
+    for (const row of await ownOrSharedCodeSessions(actorId, page, scope.sharedOnly)) kept.set(row.id, row);
     if (kept.size >= scope.limit || page.length < PROJECT_SESSION_PAGE) return [...kept.values()].slice(0, scope.limit);
   }
 }
@@ -359,7 +368,8 @@ export async function listCodeSessions(actorId: string,
   const rows = ((data ?? []) as unknown as CodeSessionRow[])
     .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
   const readable = await accessibleProjectIds(actorId, [...new Set(rows.map((row) => row.project_id))]);
-  return toViews(rows.filter((row) => readable.has(row.project_id)), actorId);
+  const shown = rows.filter((row) => readable.has(row.project_id));
+  return toViews("issueId" in scope ? await ownOrSharedCodeSessions(actorId, shown) : shown, actorId);
 }
 
 /**

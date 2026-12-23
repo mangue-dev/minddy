@@ -3219,3 +3219,13 @@ owner only. No function, trigger or policy changes; the broadcast of
 written from the migration and compared with the preview database once it was
 applied there; other records were left as they were. The migration is additive:
 the previous release neither reads nor writes the column.
+
+## Personal code agent conversations
+
+Migration `20270109200254` narrows the `code_sessions_select` policy. A member
+reads their own conversations, those on an issue, and those on a pull request
+linked to an issue they can open; before, they read every row of the project.
+`code_session_events_select` follows through its read of `code_sessions`. The
+API applies the same rule in `authorizeCodeSession`. No table, column, function
+or trigger changes; the broadcast still carries no content. The previous
+release keeps working: it reads content through `service_role`.

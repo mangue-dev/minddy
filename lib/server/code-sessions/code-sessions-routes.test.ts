@@ -126,6 +126,7 @@ const MEMBER = "dddddddd-0000-4000-8000-000000000002";
 const READER = "dddddddd-0000-4000-8000-000000000003";
 const STRANGER = "dddddddd-0000-4000-8000-000000000004";
 const DEVICE = "eeeeeeee-0000-4000-8000-000000000001";
+const TRASHED_ISSUE = "bbbbbbbb-0000-4000-8000-0000000000ff";
 
 const roles: Record<string, Record<string, "owner" | "member" | "reader">> = {
   [PROJECT]: { [OWNER]: "owner", [MEMBER]: "member", [READER]: "reader" },
@@ -234,7 +235,7 @@ const autoFixRoute = await import("@/app/api/code-sessions/[id]/auto-fix/route")
 const { buildAutoFixMessage, checkCodeAutoFix } = await import("@/lib/server/code-sessions/auto-fix");
 const { findPullRequest } = await import("@/lib/server/agent/pull-requests");
 const { followPullRequests } = await import("@/lib/server/code-sessions/repository");
-const { AGENT_CONVERSATION_PAGE_CHARS, canReadAgentConversation, listAgentConversations, readAgentConversation } =
+const { AGENT_CONVERSATION_PAGE_CHARS, listAgentConversations, readAgentConversation } =
   await import("@/lib/server/code-sessions/agent-conversations");
 
 function request(path: string, method = "GET", body?: unknown) {
@@ -272,7 +273,7 @@ beforeEach(() => {
 });
 
 describe("code session routes", () => {
-  it("lets every project member read a session with all its parameters, and only the owner write it", async () => {
+  it("lets every project member read an issue's session with all its parameters, and only the owner write it", async () => {
     const created = await createSession(OWNER, {
       origin: "issue", issueId: ISSUE, title: "Fix the login form", branch: "min-42-login",
       cliVersion: "2.1.300", model: "opus", effort: "high", permissionMode: "default",
@@ -309,8 +310,30 @@ describe("code session routes", () => {
     expect((await as(STRANGER, () => sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", { status: "idle" }), context(id)))).status).toBe(404);
   });
 
+  it("hides a session started outside an issue from the other members", async () => {
+    const free = (await createSession(OWNER, { origin: "free" })).body.session.id;
+    const onPullRequest = (await createSession(OWNER, { origin: "pull_request", pullRequestId: PULL_REQUEST })).body.session.id;
+    const read = async (actor: string, id: string) =>
+      (await as(actor, () => sessionRoute.GET(request(`/api/code-sessions/${id}`), context(id)))).status;
+    const write = async (id: string) => (await as(MEMBER, () =>
+      sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", { title: "Mine" }), context(id)))).status;
+    for (const id of [free, onPullRequest]) {
+      expect(await read(OWNER, id)).toBe(200);
+      expect(await read(MEMBER, id)).toBe(404);
+      expect(await read(MEMBER, id.slice(0, 8))).toBe(404);
+      expect(await write(id)).toBe(404);
+    }
+
+    // Linked to an issue, its pull request shares the conversation with that issue's readers.
+    state.db.tables.pull_request_issues.push({ pull_request_id: PULL_REQUEST, issue_id: ISSUE });
+    expect(await read(MEMBER, onPullRequest)).toBe(200);
+    expect(await write(onPullRequest)).toBe(403);
+    expect(await read(MEMBER, free)).toBe(404);
+    expect(await read(STRANGER, onPullRequest)).toBe(404);
+  });
+
   it("finds a session by its short code", async () => {
-    const { body } = await createSession(OWNER, { origin: "free" });
+    const { body } = await createSession(OWNER, { origin: "issue", issueId: ISSUE });
     const code = body.session.id.slice(0, 8);
     const read = await as<SessionBody>(MEMBER, () => sessionRoute.GET(request(`/api/code-sessions/${code}`), context(code)));
     expect(read.body.session.id).toBe(body.session.id);
@@ -327,7 +350,7 @@ describe("code session routes", () => {
   });
 
   it("stores events once per seq, sealed, and returns them in clear and in order", async () => {
-    const { body } = await createSession(OWNER, { origin: "free", title: "Spike" });
+    const { body } = await createSession(OWNER, { origin: "issue", issueId: ISSUE, title: "Spike" });
     const id = body.session.id;
     const batch = [
       event(0, { type: "user_message", text: "Add a subtract function" }),
@@ -713,6 +736,8 @@ describe("driving a session from another device (MIN-1200)", () => {
 
   it("lets only the owner drive, and only while its computer is online", async () => {
     const id = await runningSession();
+    expect((await send(MEMBER, id, message)).status).toBe(404);
+    Object.assign(state.db.tables.code_sessions.find((row) => row.id === id)!, { issue_id: ISSUE });
     expect((await send(MEMBER, id, message)).status).toBe(403);
     expect((await send(READER, id, { kind: "interrupt" })).status).toBe(403);
     expect((await send(STRANGER, id, { kind: "interrupt" })).status).toBe(404);
@@ -929,8 +954,9 @@ describe("sharing a runner with a project's team (MIN-1215)", () => {
     const sent = await send(MEMBER, id, message);
     expect(sent.status).toBe(201);
     expect(state.db.tables.code_session_commands[0]).toMatchObject({ user_id: OWNER, sender_id: MEMBER, device_id: RUNNER });
-    // The machine's owner does not drive it.
-    expect((await send(OWNER, id, message)).status).toBe(403);
+    // The machine's owner neither drives it nor reads it from a page.
+    expect((await send(OWNER, id, message)).status).toBe(404);
+    expect((await as(OWNER, () => sessionRoute.GET(request(`/api/code-sessions/${id}`), context(id)))).status).toBe(404);
 
     const claimed = await asRunner<{ commands: Array<Record<string, unknown>> }>(RUNNER, () =>
       inboxRoute.POST(request(`/api/code-devices/${RUNNER}/commands`, "POST"), context(RUNNER)));
@@ -947,7 +973,7 @@ describe("sharing a runner with a project's team (MIN-1215)", () => {
       events: [event(0, { type: "user_message", text: "Run the tests" })],
     }), context(id)))).status).toBe(200);
     expect((await as(OWNER, () => sessionRoute.PATCH(
-      request(`/api/code-sessions/${id}`, "PATCH", { status: "idle" }), context(id)))).status).toBe(403);
+      request(`/api/code-sessions/${id}`, "PATCH", { status: "idle" }), context(id)))).status).toBe(404);
     // Another runner of the same owner records nothing of it.
     expect((await asRunner(OLD_RUNNER, () => sessionRoute.PATCH(
       request(`/api/code-sessions/${id}`, "PATCH", { status: "idle" }), context(id)))).status).toBe(404);
@@ -955,6 +981,8 @@ describe("sharing a runner with a project's team (MIN-1215)", () => {
     const working = await asRunner<{ sessions: Array<{ id: string }> }>(RUNNER, () =>
       listRoute.GET(request(`/api/code-sessions?workingOn=${RUNNER}`)));
     expect(working.body.sessions.map((session) => session.id)).toEqual([id]);
+    expect((await as<{ sessions: unknown[] }>(OWNER, () =>
+      listRoute.GET(request(`/api/code-sessions?workingOn=${RUNNER}`)))).body.sessions).toEqual([]);
 
     // The runner reads the teammate's files of that conversation only.
     const file = `chat/${MEMBER}/aaaaaaaa-0000-4000-8000-000000000009/a.png`;
@@ -1105,7 +1133,7 @@ describe("fixing a pull request's CI without being asked (MIN-1252)", () => {
 
   it("is its owner's to set, on an open pull request, in one conversation at a time", async () => {
     const id = await watched();
-    expect((await setAutoFix(MEMBER, id, false)).status).toBe(403);
+    expect((await setAutoFix(MEMBER, id, false)).status).toBe(404);
     expect((await setAutoFix(STRANGER, id, false)).status).toBe(404);
     const free = await createSession(OWNER, { origin: "free" });
     expect((await setAutoFix(OWNER, free.body.session.id, true)).status).toBe(409);
@@ -1206,12 +1234,13 @@ describe("agent conversations as a model reads them", () => {
     expect(await listed(OWNER)).toHaveLength(2);
     for (const id of [free, onPullRequest]) {
       expect(await readable(MEMBER, id)).toBe(false);
-      expect(await canReadAgentConversation(MEMBER, id)).toBe(false);
       expect(await readable(OWNER, id)).toBe(true);
     }
     expect((await listAgentConversations(MEMBER, { projectId: PROJECT, mine: true })).conversations).toEqual([]);
 
-    // An issue of another project the repository also serves shares nothing here.
+    // Linked to an issue they cannot open, or to one in the trash, it stays personal.
+    state.db.tables.issues.push({ id: TRASHED_ISSUE, project_id: PROJECT, deleted_at: "2026-12-20T10:00:00.000Z" });
+    state.db.tables.pull_request_issues.push({ pull_request_id: PULL_REQUEST, issue_id: TRASHED_ISSUE });
     state.db.tables.pull_request_issues.push({ pull_request_id: PULL_REQUEST, issue_id: OTHER_ISSUE });
     expect(await listed(MEMBER)).toEqual([]);
 
@@ -1220,6 +1249,17 @@ describe("agent conversations as a model reads them", () => {
     expect(await listed(MEMBER)).toEqual([onPullRequest]);
     expect(await readable(MEMBER, onPullRequest)).toBe(true);
     expect(await readable(MEMBER, free)).toBe(false);
+  });
+
+  it("leaves out the caller's own personal conversations for a shared computer's connection", async () => {
+    const free = await start();
+    const onIssue = await start({ origin: "issue", issueId: ISSUE });
+    for (const mine of [true, false]) {
+      const listed = await listAgentConversations(OWNER, { projectId: PROJECT, mine, sharedOnly: true });
+      expect(listed.conversations.map((item) => item.id)).toEqual([onIssue]);
+    }
+    expect(await readAgentConversation(OWNER, { conversationId: free, sharedOnly: true })).toBeNull();
+    expect(await readAgentConversation(OWNER, { conversationId: onIssue, sharedOnly: true })).not.toBeNull();
   });
 
   it("looks past a full page of personal conversations for the shared ones", async () => {

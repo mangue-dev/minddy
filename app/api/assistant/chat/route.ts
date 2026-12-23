@@ -295,7 +295,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const validated = await validateMessageContext(supabase, user.id, pageContext, mentions);
+  const validated = await validateMessageContext(supabase, pageContext, mentions);
   if (!validated) return Response.json({ error: "Some attached context is unavailable. Remove it or check your project access." }, { status: 404 });
   pageContext = validated.context;
   mentions = validated.mentions;

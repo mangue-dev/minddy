@@ -1,6 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { decodePullRequestContent } from "@/lib/server/agent/pull-request-content";
-import { canReadAgentConversation } from "@/lib/server/code-sessions/agent-conversations";
 import type {
   AssistantMention,
   AssistantPageContext,
@@ -10,7 +9,6 @@ import type {
 /** Resolve resource provenance through the requesting user's RLS on every send. */
 export async function validateMessageContext(
   supabase: SupabaseClient,
-  userId: string,
   context: AssistantPageContext | null,
   mentions: AssistantMention[],
 ): Promise<{ context: AssistantPageContext | null; mentions: AssistantMention[] } | null> {
@@ -116,12 +114,6 @@ export async function validateMessageContext(
       if (!(await visibleProject(data.project_id))) return null;
       next.projectId = data.project_id;
     }
-  }
-  // A person can open another member's personal agent conversation from its
-  // link; Numo is told nothing about it, not even its title.
-  if (next?.codeSessionId && !(await canReadAgentConversation(userId, next.codeSessionId))) {
-    delete next.codeSessionId;
-    delete next.codeSessionTitle;
   }
   if (next?.cycleId) {
     const { data } = await supabase.from("cycles").select("id").eq("id", next.cycleId).maybeSingle();
