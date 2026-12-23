@@ -3,6 +3,13 @@
   "id": "code-agent",
   "locale": "de",
   "title": "Code-Agent",
+  "shareHighlights": [
+    {
+      "text": "Agent",
+      "tone": "peach",
+      "icon": "agent"
+    }
+  ],
   "summary": "Führe Claude Code, Codex oder OpenCode aus der minddy-Desktop-App aus: Starte eine Unterhaltung zu einem Ticket, einem Pull Request oder einem Projekt, verfolge die Arbeit des Agenten und beantworte seine Anfragen.",
   "topic": "Numo und Integrationen",
   "type": "guide",

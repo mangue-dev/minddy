@@ -3,6 +3,13 @@
   "id": "views",
   "locale": "de",
   "title": "Ansichten und Filter",
+  "shareHighlights": [
+    {
+      "text": "Filter",
+      "tone": "lavender",
+      "icon": "filter"
+    }
+  ],
   "summary": "Speichere eine gefilterte Ansicht deiner zugänglichen minddy-Tickets, teile eine Projektansicht per schreibgeschütztem öffentlichem Link und widerrufe ihn bei Bedarf.",
   "topic": "Arbeit planen und finden",
   "type": "guide",

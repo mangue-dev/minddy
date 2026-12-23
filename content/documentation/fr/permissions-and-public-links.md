@@ -3,6 +3,18 @@
   "id": "permissions-and-public-links",
   "locale": "fr",
   "title": "Permissions et liens publics",
+  "shareHighlights": [
+    {
+      "text": "Permissions",
+      "tone": "lavender",
+      "icon": "team"
+    },
+    {
+      "text": "liens publics",
+      "tone": "sky",
+      "icon": "share"
+    }
+  ],
   "summary": "Comment minddy contrôle les rôles de projet à chaque opération, ce qu’expose un lien public ou une page partagée, et comment vérifier qu’une révocation a pris effet.",
   "topic": "Concepts techniques",
   "type": "explanation",

@@ -3,6 +3,13 @@
   "id": "transfer-between-instances",
   "locale": "it",
   "title": "Trasferimento dei dati dell’account",
+  "shareHighlights": [
+    {
+      "text": "Trasferimento",
+      "tone": "sky",
+      "icon": "share"
+    }
+  ],
   "summary": "Sposta i dati del tuo account tra istanze minddy: esporta un file JSON privato, importalo in modo additivo, poi verifica i conflitti e ricollega i servizi.",
   "topic": "Account e applicazioni",
   "type": "guide",

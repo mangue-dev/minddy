@@ -3,6 +3,18 @@
   "id": "glossary-and-data-model",
   "locale": "es",
   "title": "Glosario y modelo de datos",
+  "shareHighlights": [
+    {
+      "text": "Glosario",
+      "tone": "lavender",
+      "icon": "book"
+    },
+    {
+      "text": "modelo de datos",
+      "tone": "sky",
+      "icon": "database"
+    }
+  ],
   "summary": "Un proyecto reúne el trabajo compartido: miembros, incidencias, categorías, vistas, páginas, integraciones y feedback.",
   "topic": "Conceptos técnicos",
   "type": "explanation",

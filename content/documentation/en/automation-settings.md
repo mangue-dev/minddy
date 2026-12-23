@@ -3,6 +3,13 @@
   "id": "automation-settings",
   "locale": "en",
   "title": "From automations to routines",
+  "shareHighlights": [
+    {
+      "text": "routines",
+      "tone": "lavender",
+      "icon": "routine"
+    }
+  ],
   "summary": "Project automations have been replaced by routines. See what happened to your existing rules and recreate a workflow as an owner-controlled routine.",
   "topic": "Account and apps",
   "type": "guide",

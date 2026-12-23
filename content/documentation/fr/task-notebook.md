@@ -3,6 +3,13 @@
   "id": "task-notebook",
   "locale": "fr",
   "title": "Carnet de tâches",
+  "shareHighlights": [
+    {
+      "text": "Carnet",
+      "tone": "butter",
+      "icon": "note"
+    }
+  ],
   "summary": "Écrivez des notes rapides et des cases à cocher dans votre carnet minddy personnel, puis transformez une tâche en ticket de projet avec Numo lorsqu’elle doit être suivie.",
   "topic": "Planifier et retrouver le travail",
   "type": "guide",

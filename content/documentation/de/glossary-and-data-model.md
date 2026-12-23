@@ -3,6 +3,18 @@
   "id": "glossary-and-data-model",
   "locale": "de",
   "title": "Glossar und Datenmodell",
+  "shareHighlights": [
+    {
+      "text": "Glossar",
+      "tone": "lavender",
+      "icon": "book"
+    },
+    {
+      "text": "Datenmodell",
+      "tone": "sky",
+      "icon": "database"
+    }
+  ],
   "summary": "Ein Projekt ist der gemeinsame Bereich für Mitglieder, Tickets, Kategorien, gespeicherte Ansichten, Seiten, Integrationen und Feedbackboard.",
   "topic": "Technische Grundlagen",
   "type": "explanation",

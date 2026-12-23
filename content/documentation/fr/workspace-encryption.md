@@ -3,6 +3,13 @@
   "id": "workspace-encryption",
   "locale": "fr",
   "title": "Chiffrement de l’espace de travail",
+  "shareHighlights": [
+    {
+      "text": "Chiffrement",
+      "tone": "sage",
+      "icon": "lock"
+    }
+  ],
   "summary": "Choisissez le réglage de chiffrement au repos d’une instance minddy auto-hébergée, traitez les données existantes et conservez les clés nécessaires pour récupérer le contenu.",
   "topic": "Exploiter une instance",
   "type": "guide",

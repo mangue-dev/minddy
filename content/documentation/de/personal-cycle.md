@@ -3,6 +3,13 @@
   "id": "personal-cycle",
   "locale": "de",
   "title": "Persönliche Zyklen",
+  "shareHighlights": [
+    {
+      "text": "Zyklen",
+      "tone": "lavender",
+      "icon": "cycle"
+    }
+  ],
   "summary": "Plane ein oder zwei Wochen Arbeit über deine minddy-Projekte hinweg in einem persönlichen Zyklus: einrichten, mit Tickets füllen, Zeitraum beenden oder anpassen.",
   "topic": "Arbeit planen und finden",
   "type": "guide",

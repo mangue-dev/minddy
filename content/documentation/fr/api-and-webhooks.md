@@ -3,6 +3,18 @@
   "id": "api-and-webhooks",
   "locale": "fr",
   "title": "API, webhooks et SSO des retours",
+  "shareHighlights": [
+    {
+      "text": "API",
+      "tone": "sky",
+      "icon": "api"
+    },
+    {
+      "text": "retours",
+      "tone": "lavender",
+      "icon": "chat"
+    }
+  ],
   "summary": "Créez des tickets ou des retours via l’API d’intégration, vérifiez les webhooks signés et authentifiez les visiteurs des retours avec le SSO.",
   "topic": "Concepts techniques",
   "type": "guide",

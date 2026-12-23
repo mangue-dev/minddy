@@ -3,6 +3,13 @@
   "id": "code-runner",
   "locale": "fr",
   "title": "Runner cloud personnel",
+  "shareHighlights": [
+    {
+      "text": "Runner cloud",
+      "tone": "sky",
+      "icon": "cloud"
+    }
+  ],
   "summary": "Transformez un serveur que vous louez ou un ordinateur chez vous en ordinateur réservé à l’agent de code de minddy, configuré pour que l’agent n’atteigne que ce que vous lui donnez.",
   "topic": "Numo et intégrations",
   "type": "guide",

@@ -3,6 +3,13 @@
   "id": "accounts",
   "locale": "pt-BR",
   "title": "Contas",
+  "shareHighlights": [
+    {
+      "text": "Contas",
+      "tone": "lavender",
+      "icon": "user"
+    }
+  ],
   "summary": "Crie sua conta do minddy, proteja-a com a autenticação de dois fatores, recupere o acesso, altere suas preferências e veja o que a exclusão da conta implica.",
   "topic": "Primeiros passos",
   "type": "guide",

@@ -3,6 +3,18 @@
   "id": "authentication-and-email",
   "locale": "it",
   "title": "Autenticazione ed email",
+  "shareHighlights": [
+    {
+      "text": "Autenticazione",
+      "tone": "sage",
+      "icon": "lock"
+    },
+    {
+      "text": "email",
+      "tone": "sky",
+      "icon": "mail"
+    }
+  ],
   "summary": "Imposta le origini Auth di un’istanza minddy self-hosted, aggiungi l’SMTP per le email di conferma e di recupero o lavora senza email di Auth, poi verifica registrazione e accesso.",
   "topic": "Gestire un’istanza",
   "type": "guide",

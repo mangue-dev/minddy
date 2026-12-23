@@ -3,6 +3,13 @@
   "id": "task-notebook",
   "locale": "it",
   "title": "Taccuino delle attività",
+  "shareHighlights": [
+    {
+      "text": "Taccuino",
+      "tone": "butter",
+      "icon": "note"
+    }
+  ],
   "summary": "Scrivi note rapide e caselle di controllo nel tuo taccuino personale di minddy, poi trasforma un’attività in ticket di progetto con Numo quando serve monitorarla.",
   "topic": "Pianificare e trovare lavoro",
   "type": "guide",

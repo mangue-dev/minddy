@@ -3,6 +3,13 @@
   "id": "scheduled-routines",
   "locale": "it",
   "title": "Routine",
+  "shareHighlights": [
+    {
+      "text": "Routine",
+      "tone": "lavender",
+      "icon": "routine"
+    }
+  ],
   "summary": "Avvia Numo con una pianificazione, un evento di ticket, un feedback o una nuova voce di database: crea una routine, aggiungi condizioni e controlla le esecuzioni.",
   "topic": "Numo e integrazioni",
   "type": "guide",

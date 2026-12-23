@@ -28,6 +28,25 @@ files that support the article (`evidence`). The `review` field identifies the
 actual factual and language reviewer and date at the article revision, in one
 short entry per review. Never invent approval or update dates on each build.
 
+The optional `shareHighlights` field chooses the words of the title shown as
+colored pills on the article's sharing image (`/og/documentation`). It lists one
+or two entries, in the order of the title:
+
+```json
+"shareHighlights": [
+  { "text": "Inbox", "tone": "sky", "icon": "inbox" },
+  { "text": "notifications", "tone": "peach", "icon": "notification" }
+]
+```
+
+`text` quotes whole words of the title in that locale, with the same case. `tone`
+and the optional `icon` come from `shareHighlightTones` and `shareHighlightIcons`
+in `lib/documentation-core.mjs`, and every locale uses the same ones as the
+English article. Without the field, the image shows the whole title and no pill.
+When a title changes, update its highlights: `npm run check:documentation`
+rejects words the title no longer contains. The field changes nothing in the
+article itself, so editing it alone does not increment `revision`.
+
 Drafts and internal articles stay out of public HTML, search, sitemap and Numo. All six
 variants must be published, current and reviewed before any one variant becomes
 public. Required figures must exist in each locale with current revision,

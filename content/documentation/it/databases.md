@@ -3,6 +3,13 @@
   "id": "databases",
   "locale": "it",
   "title": "Database",
+  "shareHighlights": [
+    {
+      "text": "Database",
+      "tone": "sky",
+      "icon": "database"
+    }
+  ],
   "summary": "Crea un database in un progetto minddy, modifica valori e pagine delle voci, cambia lo schema con attenzione e importa un database completo.",
   "topic": "Pagine e database",
   "type": "guide",

@@ -3,6 +3,18 @@
   "id": "notifications-and-inbox",
   "locale": "fr",
   "title": "Boîte de réception et notifications",
+  "shareHighlights": [
+    {
+      "text": "réception",
+      "tone": "sky",
+      "icon": "inbox"
+    },
+    {
+      "text": "notifications",
+      "tone": "peach",
+      "icon": "notification"
+    }
+  ],
   "summary": "Lisez l’activité non lue, les mentions et les invitations dans votre boîte de réception minddy, puis choisissez les catégories de notification à recevoir et leurs canaux.",
   "topic": "Planifier et retrouver le travail",
   "type": "guide",

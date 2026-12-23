@@ -3,6 +3,13 @@
   "id": "pages",
   "locale": "es",
   "title": "Páginas",
+  "shareHighlights": [
+    {
+      "text": "Páginas",
+      "tone": "sky",
+      "icon": "file"
+    }
+  ],
   "summary": "Crea y edita páginas de proyecto, gestiona la colaboración, los archivos y el historial, y comparte, exporta o imprime documentos.",
   "topic": "Páginas y bases de datos",
   "type": "guide",

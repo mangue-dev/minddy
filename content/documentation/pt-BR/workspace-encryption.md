@@ -3,6 +3,13 @@
   "id": "workspace-encryption",
   "locale": "pt-BR",
   "title": "Criptografia do espaço de trabalho",
+  "shareHighlights": [
+    {
+      "text": "Criptografia",
+      "tone": "sage",
+      "icon": "lock"
+    }
+  ],
   "summary": "Escolha a configuração de criptografia em repouso de uma instância auto-hospedada do minddy, trate os dados existentes e preserve as chaves para recuperar o conteúdo.",
   "topic": "Operar uma instância",
   "type": "guide",

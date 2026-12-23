@@ -3,6 +3,13 @@
   "id": "recommended-models",
   "locale": "en",
   "title": "Recommended model configuration",
+  "shareHighlights": [
+    {
+      "text": "model",
+      "tone": "peach",
+      "icon": "model"
+    }
+  ],
   "summary": "Download the AI model configuration that minddy Cloud runs, import it on your self-hosted instance, or publish the configuration of your own instance.",
   "topic": "Operate an instance",
   "type": "guide",

@@ -3,6 +3,13 @@
   "id": "objectives",
   "locale": "en",
   "title": "Objectives",
+  "shareHighlights": [
+    {
+      "text": "Objectives",
+      "tone": "lavender",
+      "icon": "objective"
+    }
+  ],
   "summary": "Group the issues of a minddy project around an outcome with an objective, then read its progress, dependencies and momentum and link it to feedback.",
   "topic": "Projects and issues",
   "type": "guide",

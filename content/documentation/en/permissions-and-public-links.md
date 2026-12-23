@@ -3,6 +3,18 @@
   "id": "permissions-and-public-links",
   "locale": "en",
   "title": "Permissions and public links",
+  "shareHighlights": [
+    {
+      "text": "Permissions",
+      "tone": "lavender",
+      "icon": "team"
+    },
+    {
+      "text": "public links",
+      "tone": "sky",
+      "icon": "share"
+    }
+  ],
   "summary": "How minddy checks project roles on every operation, what a public link or a shared page exposes, and how to verify that revoking a link works.",
   "topic": "Technical concepts",
   "type": "explanation",

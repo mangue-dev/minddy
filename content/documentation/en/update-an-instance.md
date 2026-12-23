@@ -3,6 +3,13 @@
   "id": "update-an-instance",
   "locale": "en",
   "title": "Instance updates",
+  "shareHighlights": [
+    {
+      "text": "updates",
+      "tone": "sage",
+      "icon": "cycle"
+    }
+  ],
   "summary": "Update a self-hosted minddy instance one published release at a time: back up, apply migrations, then verify recovery before reopening.",
   "topic": "Operate an instance",
   "type": "guide",

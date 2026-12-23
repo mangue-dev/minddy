@@ -3,6 +3,13 @@
   "id": "applications",
   "locale": "it",
   "title": "App web, mobili e desktop",
+  "shareHighlights": [
+    {
+      "text": "App",
+      "tone": "sky",
+      "icon": "computer"
+    }
+  ],
   "summary": "Usare minddy nel browser, installare l’app iOS, l’app web o l’app desktop e configurare le notifiche del dispositivo.",
   "topic": "Account e applicazioni",
   "type": "guide",

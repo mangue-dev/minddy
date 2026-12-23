@@ -3,6 +3,13 @@
   "id": "objectives",
   "locale": "fr",
   "title": "Objectifs",
+  "shareHighlights": [
+    {
+      "text": "Objectifs",
+      "tone": "lavender",
+      "icon": "objective"
+    }
+  ],
   "summary": "Regroupez les tickets d’un projet minddy autour d’un résultat avec un objectif, puis lisez sa progression, ses dépendances et sa dynamique et reliez-le aux retours.",
   "topic": "Projets et tickets",
   "type": "guide",

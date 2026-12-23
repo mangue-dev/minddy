@@ -3,6 +3,13 @@
   "id": "recommended-models",
   "locale": "it",
   "title": "Configurazione dei modelli consigliata",
+  "shareHighlights": [
+    {
+      "text": "modelli",
+      "tone": "peach",
+      "icon": "model"
+    }
+  ],
   "summary": "Scarica la configurazione dei modelli IA usata da minddy Cloud, importala nella tua istanza self-hosted oppure pubblica la configurazione della tua istanza.",
   "topic": "Gestire un’istanza",
   "type": "guide",

@@ -3,6 +3,13 @@
   "id": "code-work",
   "locale": "fr",
   "title": "Travail de code et pull requests",
+  "shareHighlights": [
+    {
+      "text": "pull requests",
+      "tone": "sky",
+      "icon": "git"
+    }
+  ],
   "summary": "Confiez un ticket à votre propre agent de code avec le bouton Agent et le MCP minddy, puis relisez et fusionnez la pull request liée.",
   "topic": "Numo et intégrations",
   "type": "guide",

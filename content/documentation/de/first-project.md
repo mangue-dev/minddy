@@ -3,6 +3,13 @@
   "id": "first-project",
   "locale": "de",
   "title": "Erste Schritte",
+  "shareHighlights": [
+    {
+      "text": "Erste Schritte",
+      "tone": "peach",
+      "icon": "rocket"
+    }
+  ],
   "summary": "Starte mit minddy: Erstelle ein Projekt oder tritt einem bei, erfasse ein erstes Ticket, schließe es nach Prüfung des Ergebnisses ab und löse unerwartete Ergebnisse.",
   "topic": "Erste Schritte",
   "type": "tutorial",

@@ -3,6 +3,13 @@
   "id": "scheduled-routines",
   "locale": "de",
   "title": "Routinen",
+  "shareHighlights": [
+    {
+      "text": "Routinen",
+      "tone": "lavender",
+      "icon": "routine"
+    }
+  ],
   "summary": "Starte Numo per Zeitplan, Ticketereignis, Feedback oder neuem Datenbankeintrag: Erstelle eine Routine, füge Bedingungen hinzu und prüfe ihre Ausführungen.",
   "topic": "Numo und Integrationen",
   "type": "guide",

@@ -3,6 +3,13 @@
   "id": "workspace-encryption",
   "locale": "it",
   "title": "Crittografia dello spazio di lavoro",
+  "shareHighlights": [
+    {
+      "text": "Crittografia",
+      "tone": "sage",
+      "icon": "lock"
+    }
+  ],
   "summary": "Scegli l’impostazione di cifratura a riposo di un’istanza minddy self-hosted, gestisci i dati esistenti e conserva le chiavi necessarie per recuperare i contenuti.",
   "topic": "Gestire un’istanza",
   "type": "guide",

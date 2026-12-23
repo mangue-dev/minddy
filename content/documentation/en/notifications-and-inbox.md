@@ -3,6 +3,18 @@
   "id": "notifications-and-inbox",
   "locale": "en",
   "title": "Inbox and notifications",
+  "shareHighlights": [
+    {
+      "text": "Inbox",
+      "tone": "sky",
+      "icon": "inbox"
+    },
+    {
+      "text": "notifications",
+      "tone": "peach",
+      "icon": "notification"
+    }
+  ],
   "summary": "Read unread activity, mentions and invitations in your minddy Inbox, then choose which notification categories reach you and through which channels.",
   "topic": "Plan and find work",
   "type": "guide",

@@ -3,6 +3,13 @@
   "id": "instance-administration",
   "locale": "pt-BR",
   "title": "Administração da instância",
+  "shareHighlights": [
+    {
+      "text": "Administração",
+      "tone": "lavender",
+      "icon": "shield"
+    }
+  ],
   "summary": "Administre uma instância do minddy: acesso de administrador com MFA, suporte às contas, acompanhamento de custos, modelos de IA e estado da instância, backup, reinício e variáveis da instância.",
   "topic": "Operar uma instância",
   "type": "guide",

@@ -3,6 +3,13 @@
   "id": "applications",
   "locale": "pt-BR",
   "title": "Aplicativos web, móveis e desktop",
+  "shareHighlights": [
+    {
+      "text": "Aplicativos",
+      "tone": "sky",
+      "icon": "computer"
+    }
+  ],
   "summary": "Usar o minddy no navegador, instalar o app para iOS, o app web ou o app desktop e configurar as notificações do dispositivo.",
   "topic": "Conta e aplicativos",
   "type": "guide",

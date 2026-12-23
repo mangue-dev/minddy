@@ -3,6 +3,18 @@
   "id": "choose-an-instance",
   "locale": "de",
   "title": "Cloud und selbst gehostete Instanzen",
+  "shareHighlights": [
+    {
+      "text": "Cloud",
+      "tone": "sky",
+      "icon": "cloud"
+    },
+    {
+      "text": "selbst gehostete",
+      "tone": "sage",
+      "icon": "server"
+    }
+  ],
   "summary": "Vergleiche minddy Cloud und selbst gehostetes minddy: wer den Dienst betreibt, wohin deine Daten gehen, was beides kostet und welche optionalen Anbieter du einrichtest.",
   "topic": "Erste Schritte",
   "type": "explanation",

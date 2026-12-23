@@ -3,6 +3,13 @@
   "id": "installation",
   "locale": "fr",
   "title": "Référence d’installation",
+  "shareHighlights": [
+    {
+      "text": "installation",
+      "tone": "sage",
+      "icon": "checklist"
+    }
+  ],
   "summary": "Choisissez une version et un profil d’installation vérifiés, installez le profil complet, géré ou depuis les sources et vérifiez ses limites d’exploitation.",
   "topic": "Exploiter une instance",
   "type": "guide",

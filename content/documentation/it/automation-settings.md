@@ -3,6 +3,13 @@
   "id": "automation-settings",
   "locale": "it",
   "title": "Dalle automazioni alle routine",
+  "shareHighlights": [
+    {
+      "text": "routine",
+      "tone": "lavender",
+      "icon": "routine"
+    }
+  ],
   "summary": "Le automazioni di progetto sono state sostituite dalle routine. Scopri che cosa è successo alle tue regole e ricrea un workflow come routine controllata dal proprietario.",
   "topic": "Account e applicazioni",
   "type": "guide",

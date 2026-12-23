@@ -3,6 +3,18 @@
   "id": "storage-and-attachments",
   "locale": "pt-BR",
   "title": "Armazenamento e anexos",
+  "shareHighlights": [
+    {
+      "text": "Armazenamento",
+      "tone": "sky",
+      "icon": "database"
+    },
+    {
+      "text": "anexos",
+      "tone": "lavender",
+      "icon": "upload"
+    }
+  ],
   "summary": "Como uma instância auto-hospedada do minddy armazena anexos: registros de objetos no PostgreSQL, bytes no backend Storage, verificações de acesso e recuperação.",
   "topic": "Operar uma instância",
   "type": "guide",

@@ -3,6 +3,13 @@
   "id": "feedback",
   "locale": "it",
   "title": "Feedback",
+  "shareHighlights": [
+    {
+      "text": "Feedback",
+      "tone": "lavender",
+      "icon": "chat"
+    }
+  ],
   "summary": "Pubblica una bacheca di feedback, segui le richieste, modera i contributi e collega i feedback accettati al lavoro del progetto.",
   "topic": "Feedback e richieste",
   "type": "guide",

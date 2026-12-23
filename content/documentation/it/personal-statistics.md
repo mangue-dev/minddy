@@ -3,6 +3,13 @@
   "id": "personal-statistics",
   "locale": "it",
   "title": "Statistiche personali",
+  "shareHighlights": [
+    {
+      "text": "Statistiche",
+      "tone": "sage",
+      "icon": "chart"
+    }
+  ],
   "summary": "Trova le tue statistiche nel profilo minddy, confronta lavoro completato e misure di tempo entro il loro ambito effettivo e interpreta dati scarsi o modificati.",
   "topic": "Pianificare e trovare lavoro",
   "type": "explanation",

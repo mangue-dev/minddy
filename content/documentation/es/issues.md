@@ -3,6 +3,13 @@
   "id": "issues",
   "locale": "es",
   "title": "Incidencias",
+  "shareHighlights": [
+    {
+      "text": "Incidencias",
+      "tone": "butter",
+      "icon": "issue"
+    }
+  ],
   "summary": "Crea y organiza incidencias, sigue sus estados, gestiona dependencias y planes e importa o actualiza el trabajo en bloque.",
   "topic": "Proyectos e incidencias",
   "type": "guide",

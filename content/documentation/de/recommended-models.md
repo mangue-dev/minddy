@@ -3,6 +3,13 @@
   "id": "recommended-models",
   "locale": "de",
   "title": "Empfohlene Modellkonfiguration",
+  "shareHighlights": [
+    {
+      "text": "Modellkonfiguration",
+      "tone": "peach",
+      "icon": "model"
+    }
+  ],
   "summary": "Lade die KI-Modellkonfiguration von minddy Cloud herunter, importiere sie in deine selbst gehostete Instanz oder veröffentliche die Konfiguration deiner eigenen Instanz.",
   "topic": "Instanz betreiben",
   "type": "guide",

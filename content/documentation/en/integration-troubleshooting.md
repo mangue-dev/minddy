@@ -3,6 +3,13 @@
   "id": "integration-troubleshooting",
   "locale": "en",
   "title": "Connection troubleshooting",
+  "shareHighlights": [
+    {
+      "text": "Connection",
+      "tone": "peach",
+      "icon": "plug"
+    }
+  ],
   "summary": "Find which connection failed (minddy MCP, a personal MCP server, the API, a webhook or a Git provider), reconnect it and check the result before retrying.",
   "topic": "Technical concepts",
   "type": "troubleshooting",

@@ -3,6 +3,18 @@
   "id": "storage-and-attachments",
   "locale": "en",
   "title": "Storage and attachments",
+  "shareHighlights": [
+    {
+      "text": "Storage",
+      "tone": "sky",
+      "icon": "database"
+    },
+    {
+      "text": "attachments",
+      "tone": "lavender",
+      "icon": "upload"
+    }
+  ],
   "summary": "How a self-hosted minddy instance stores attachments: object records in PostgreSQL, file bytes in the Storage backend, access checks and file recovery.",
   "topic": "Operate an instance",
   "type": "guide",

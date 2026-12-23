@@ -3,6 +3,13 @@
   "id": "databases",
   "locale": "en",
   "title": "Databases",
+  "shareHighlights": [
+    {
+      "text": "Databases",
+      "tone": "sky",
+      "icon": "database"
+    }
+  ],
   "summary": "Create a database in a minddy project, edit its values and entry pages, change its schema safely and import a complete database.",
   "topic": "Pages and databases",
   "type": "guide",

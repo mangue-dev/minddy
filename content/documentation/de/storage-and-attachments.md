@@ -3,6 +3,18 @@
   "id": "storage-and-attachments",
   "locale": "de",
   "title": "Speicher und Anhänge",
+  "shareHighlights": [
+    {
+      "text": "Speicher",
+      "tone": "sky",
+      "icon": "database"
+    },
+    {
+      "text": "Anhänge",
+      "tone": "lavender",
+      "icon": "upload"
+    }
+  ],
   "summary": "Wie eine selbst gehostete minddy-Instanz Anhänge speichert: Objektdatensätze in PostgreSQL, Dateibytes im Storage-Backend, Zugriffsprüfungen und Wiederherstellung von Dateien.",
   "topic": "Instanz betreiben",
   "type": "guide",

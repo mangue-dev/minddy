@@ -3,6 +3,18 @@
   "id": "git",
   "locale": "es",
   "title": "Repositorios Git y sincronización de incidencias",
+  "shareHighlights": [
+    {
+      "text": "Git",
+      "tone": "sky",
+      "icon": "git"
+    },
+    {
+      "text": "incidencias",
+      "tone": "butter",
+      "icon": "issue"
+    }
+  ],
   "summary": "Conecta una cuenta Git personal a minddy, deja que el propietario del proyecto vincule un repositorio y sincroniza sus incidencias con el proveedor Git.",
   "topic": "Numo e integraciones",
   "type": "guide",

@@ -3,6 +3,13 @@
   "id": "accounts",
   "locale": "it",
   "title": "Account",
+  "shareHighlights": [
+    {
+      "text": "Account",
+      "tone": "lavender",
+      "icon": "user"
+    }
+  ],
   "summary": "Crea il tuo account minddy, proteggilo con l’autenticazione a due fattori, recupera l’accesso, modifica le preferenze e verifica che cosa comporta eliminarlo.",
   "topic": "Primi passi",
   "type": "guide",

@@ -3,6 +3,13 @@
   "id": "instance-configuration",
   "locale": "es",
   "title": "Configuración de la instancia",
+  "shareHighlights": [
+    {
+      "text": "Configuración",
+      "tone": "sky",
+      "icon": "settings"
+    }
+  ],
   "summary": "Configura los orígenes, los secretos y los proveedores opcionales, publica los puntos de acceso de red previstos y mantén las tareas programadas en ejecución.",
   "topic": "Administrar una instancia",
   "type": "guide",

@@ -3,6 +3,13 @@
   "id": "workspace-encryption",
   "locale": "es",
   "title": "Cifrado del espacio de trabajo",
+  "shareHighlights": [
+    {
+      "text": "Cifrado",
+      "tone": "sage",
+      "icon": "lock"
+    }
+  ],
   "summary": "Elige el ajuste de cifrado en reposo de una instancia autoalojada de minddy, gestiona los datos existentes y conserva las claves necesarias para recuperar el contenido.",
   "topic": "Administrar una instancia",
   "type": "guide",

@@ -3,6 +3,13 @@
   "id": "instance-configuration",
   "locale": "fr",
   "title": "Configuration d’instance",
+  "shareHighlights": [
+    {
+      "text": "Configuration",
+      "tone": "sky",
+      "icon": "settings"
+    }
+  ],
   "summary": "Configurez les origines, les secrets et les fournisseurs optionnels, exposez les points d’accès réseau prévus et maintenez l’exécution des tâches planifiées.",
   "topic": "Exploiter une instance",
   "type": "guide",

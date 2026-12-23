@@ -3,6 +3,13 @@
   "id": "encryption-and-data-boundaries",
   "locale": "es",
   "title": "Cifrado y límites de protección de datos",
+  "shareHighlights": [
+    {
+      "text": "Cifrado",
+      "tone": "sage",
+      "icon": "lock"
+    }
+  ],
   "summary": "Tras la configuración y migración previstas, minddy cifra contenido y archivos antes de las escrituras persistentes mediante cifrado autenticado en el servidor.",
   "topic": "Conceptos técnicos",
   "type": "explanation",

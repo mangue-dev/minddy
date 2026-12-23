@@ -3,6 +3,18 @@
   "id": "glossary-and-data-model",
   "locale": "fr",
   "title": "Glossaire et modèle de données",
+  "shareHighlights": [
+    {
+      "text": "Glossaire",
+      "tone": "lavender",
+      "icon": "book"
+    },
+    {
+      "text": "modèle de données",
+      "tone": "sky",
+      "icon": "database"
+    }
+  ],
   "summary": "Un projet est l’espace partagé des membres, tickets, catégories, vues enregistrées, pages, intégrations et tableau de feedback.",
   "topic": "Concepts techniques",
   "type": "explanation",

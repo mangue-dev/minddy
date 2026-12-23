@@ -3,6 +3,18 @@
   "id": "projects",
   "locale": "de",
   "title": "Projekte und Mitglieder",
+  "shareHighlights": [
+    {
+      "text": "Projekte",
+      "tone": "lavender",
+      "icon": "folder"
+    },
+    {
+      "text": "Mitglieder",
+      "tone": "sage",
+      "icon": "team"
+    }
+  ],
   "summary": "Richte ein minddy-Projekt ein, lade andere Personen ein, lege fest, was Eigentümer, Mitglieder und Leser tun können, und übertrage das Eigentum.",
   "topic": "Erste Schritte",
   "type": "guide",

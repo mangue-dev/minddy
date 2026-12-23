@@ -3,6 +3,18 @@
   "id": "storage-and-attachments",
   "locale": "fr",
   "title": "Stockage et pièces jointes",
+  "shareHighlights": [
+    {
+      "text": "Stockage",
+      "tone": "sky",
+      "icon": "database"
+    },
+    {
+      "text": "pièces jointes",
+      "tone": "lavender",
+      "icon": "upload"
+    }
+  ],
   "summary": "Comment une instance minddy auto-hébergée stocke les pièces jointes : objets enregistrés dans PostgreSQL, octets dans le backend Storage, contrôles d’accès et récupération.",
   "topic": "Exploiter une instance",
   "type": "guide",

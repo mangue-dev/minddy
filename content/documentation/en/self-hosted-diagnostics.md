@@ -3,6 +3,13 @@
   "id": "self-hosted-diagnostics",
   "locale": "en",
   "title": "Instance diagnostics",
+  "shareHighlights": [
+    {
+      "text": "diagnostics",
+      "tone": "peach",
+      "icon": "tool"
+    }
+  ],
   "summary": "Diagnose a self-hosted minddy instance: run the read-only doctor from the installed release and map each symptom to a safe check.",
   "topic": "Operate an instance",
   "type": "troubleshooting",

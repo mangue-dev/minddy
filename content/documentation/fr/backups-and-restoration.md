@@ -3,6 +3,13 @@
   "id": "backups-and-restoration",
   "locale": "fr",
   "title": "Sauvegardes et restauration",
+  "shareHighlights": [
+    {
+      "text": "Sauvegardes",
+      "tone": "sage",
+      "icon": "database"
+    }
+  ],
   "summary": "Sauvegarder un serveur minddyctl sans l’arrêter et le restaurer sur le même serveur ou un nouveau, ou conserver à la main base, Storage, configuration et clés et les restaurer sur une cible vierge.",
   "topic": "Exploiter une instance",
   "type": "guide",

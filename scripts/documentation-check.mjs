@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import MarkdownIt from "markdown-it";
-import { documentationBlocks, documentationLocales, manualLinkPaths, parseDocumentation, isPublishedDocumentation, resolveDocumentationPath } from "../lib/documentation-core.mjs";
+import { documentationBlocks, documentationLocales, manualLinkPaths, parseDocumentation, isPublishedDocumentation, resolveDocumentationPath, shareHighlightIcons, shareHighlightTones, splitShareTitle } from "../lib/documentation-core.mjs";
 
 const rootIndex = process.argv.indexOf("--root");
 if (rootIndex >= 0 && !process.argv[rootIndex + 1]) throw new Error("--root requires a repository path.");
@@ -47,6 +47,20 @@ function validDiagram(diagram) {
     && diagram.rows.every(row => Array.isArray(row) && row.length === diagram.headers.length && row.every(text));
   return false;
 }
+/** Why the pills of an article's sharing image are wrong, or null. */
+function shareHighlightProblem({ title, shareHighlights }) {
+  if (!Array.isArray(shareHighlights) || !shareHighlights.length || shareHighlights.length > 2) return "shareHighlights needs one or two entries";
+  for (const highlight of shareHighlights) {
+    if (!text(highlight?.text) || highlight.text !== highlight.text.trim()) return "shareHighlights needs the words to highlight";
+    if (!shareHighlightTones.includes(highlight.tone)) return `unknown shareHighlights tone ${highlight.tone}`;
+    if (highlight.icon !== undefined && !shareHighlightIcons.includes(highlight.icon)) return `unknown shareHighlights icon ${highlight.icon}`;
+  }
+  const pieces = splitShareTitle(title, shareHighlights);
+  if (!pieces) return "shareHighlights must quote words of the title, in its order";
+  if (pieces.some((piece, index) => index > 0 && /[\p{L}\p{N}]$/u.test(pieces[index - 1].text) && /^[\p{L}\p{N}]/u.test(piece.text))) return "shareHighlights cuts a word of the title";
+  return null;
+}
+const highlightStyles = article => (article.shareHighlights ?? []).map(({ tone, icon }) => `${tone}:${icon ?? ""}`).sort().join();
 const markdown = new MarkdownIt({ html: false });
 function markdownTargets(content) {
   const targets = [];
@@ -71,6 +85,10 @@ for (const locale of documentationLocales) {
       for (const key of required) if (!(key in article)) fail(`${context}: missing ${key}`);
       for (const key of ["id", "locale", "title", "summary", "topic", "owner", "content"]) if (!text(article[key])) fail(`${context}: empty ${key}`);
       if (article.id !== filename.slice(0, -3) || article.locale !== locale || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(article.id)) fail(`${context}: invalid identity`);
+      if (article.shareHighlights !== undefined) {
+        const problem = shareHighlightProblem(article);
+        if (problem) fail(`${context}: ${problem}`);
+      }
       if (!["public", "internal"].includes(article.visibility) || !["draft", "published"].includes(article.status)) fail(`${context}: invalid publication state`);
       if (!["tutorial", "guide", "explanation", "reference", "troubleshooting"].includes(article.type)) fail(`${context}: invalid article type`);
       for (const key of ["audiences", "workflows", "related", "aliases", "tags", "figures", "requiredFigures"]) if (!Array.isArray(article[key])) fail(`${context}: ${key} must be an array`);
@@ -152,6 +170,7 @@ for (const article of articles) {
   if (!source) fail(`${context}: missing English source`);
   else {
     if (article.sourceRevision !== source.revision) fail(`${context}: stale translation revision`);
+    if (highlightStyles(article) !== highlightStyles(source)) fail(`${context}: shareHighlights differ from the English article`);
     if (JSON.stringify(article.sections.map(section => section.id)) !== JSON.stringify(source.sections.map(section => section.id))) fail(`${context}: section parity differs`);
     for (const key of ["type", "audiences", "workflows", "related", "aliases", "requiredFigures", "compatibility"]) if (JSON.stringify(article[key]) !== JSON.stringify(source[key])) fail(`${context}: ${key} parity differs`);
   }

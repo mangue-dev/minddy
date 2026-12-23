@@ -3,6 +3,18 @@
   "id": "notifications-and-inbox",
   "locale": "de",
   "title": "Posteingang und Benachrichtigungen",
+  "shareHighlights": [
+    {
+      "text": "Posteingang",
+      "tone": "sky",
+      "icon": "inbox"
+    },
+    {
+      "text": "Benachrichtigungen",
+      "tone": "peach",
+      "icon": "notification"
+    }
+  ],
   "summary": "Lies ungelesene Aktivität, Erwähnungen und Einladungen in deinem minddy-Posteingang und lege fest, welche Benachrichtigungskategorien dich über welche Kanäle erreichen.",
   "topic": "Arbeit planen und finden",
   "type": "guide",

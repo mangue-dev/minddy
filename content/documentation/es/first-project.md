@@ -3,6 +3,13 @@
   "id": "first-project",
   "locale": "es",
   "title": "Primeros pasos",
+  "shareHighlights": [
+    {
+      "text": "Primeros pasos",
+      "tone": "peach",
+      "icon": "rocket"
+    }
+  ],
   "summary": "Empieza con minddy: crea un proyecto o únete a uno, registra una primera incidencia, ciérrala cuando hayas comprobado su resultado y resuelve un resultado inesperado.",
   "topic": "Primeros pasos",
   "type": "tutorial",

@@ -3,6 +3,13 @@
   "id": "scheduled-routines",
   "locale": "fr",
   "title": "Routines",
+  "shareHighlights": [
+    {
+      "text": "Routines",
+      "tone": "lavender",
+      "icon": "routine"
+    }
+  ],
   "summary": "Déclenchez Numo par planning, événement de ticket, retour reçu ou nouvelle entrée de base : créez une routine, ajoutez des conditions et contrôlez ses exécutions.",
   "topic": "Numo et intégrations",
   "type": "guide",

@@ -3,6 +3,13 @@
   "id": "navigation",
   "locale": "es",
   "title": "Navegación y búsqueda",
+  "shareHighlights": [
+    {
+      "text": "Navegación",
+      "tone": "sky",
+      "icon": "compass"
+    }
+  ],
   "summary": "Navega por el trabajo personal y los proyectos, usa pestañas y paneles y encuentra elementos accesibles con la búsqueda y los atajos de teclado.",
   "topic": "Primeros pasos",
   "type": "guide",

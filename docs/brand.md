@@ -226,10 +226,36 @@ mark, the mark at about 72 % of the icon body. Paths starting with
 | Windows Store package | `desktop/build/appx/`: the manifest tiles, and `Square44x44Logo.targetsize-*` in three forms (plain, `_altform-unplated`, `_altform-lightunplated`) for every size from 16 to 256 px. Windows takes the taskbar, Start and search icon from these; without the unplated forms it draws the icon on a dark plate |
 | Favicon | `app/icon.tsx` (vector, tinted per environment), `app/favicon.ico`, `app/icon1.png` |
 | PWA | `public/web-app-manifest-*.png` (rounded tiles, `any`), `public/web-app-manifest-maskable-512x512.png` (full bleed, `maskable`), `public/apple-icon.png`; each has a blue `-preview` twin served by preview builds (`lib/pwa-icons.ts`) |
-| Share card | `app/og/route.tsx`; reference composition `exemples/carte-partage-og-1200x630.*` |
+| Share card | `lib/server/share-image/`, served by `app/og/route.tsx` for the public pages and `app/og/documentation/route.tsx` for the manual; see [Share images](#share-images) |
 | Invitation email | `lib/server/invitation-email.ts`: the landing's lavender pastel panel, the project's orb as a PNG painted by `app/og/orb/route.ts` (`lib/server/project-orb-image.ts`), the inviter's portrait before their name (`app/og/avatar/route.ts`), a lavender pill button |
 | Social post | `exemples/post-social-1080.*` |
 | GitHub banner | `exemples/banniere-github-1280x320.*` |
 
 Every application follows the same recipe: one flat surface, the mark or the
-"m", one Inter headline, nothing else.
+"m", one Inter headline, nothing else. The share images are the exception: they
+also show the product.
+
+### Share images
+
+A link to a public page shows a 1200×630 image in the page's language, in light
+mode only. There are two templates:
+
+- **Mosaic**: the home page, pricing, changelog, download, self-hosting and MCP
+  pages. The center cell holds the title and nothing else, the logo has its own
+  cell, and the cells around them show pieces of the product.
+- **Sentence**: the manual, the comparisons and the legal pages. One large title
+  with its key words in colored pills. Competitors and legal pages get a gray
+  pill; color goes to our argument or to the subject.
+
+On these images Numo is always outlined, never a filled head, and Numo as the
+code agent has a prompt for eyes and no mouth. Titles stay short enough to read
+in a 300 px wide thumbnail: they come from the `ShareImage` namespace, not from
+the page's `metaTitle`.
+
+`lib/server/share-image/pages.tsx` says what each page shows; a page added to
+`lib/public-routes.ts` does not compile without an entry there. An article picks
+its pills with `shareHighlights`
+([manual guide](../content/documentation/README.md)). The cards use static
+subsets of Inter and DejaVu Sans Mono in `app/fonts/share-image/`, because the
+renderer reads neither WOFF2 nor variable fonts. After a redesign, raise
+`OG_IMAGE_VERSION` in `lib/seo.ts`: services cache an image by its address.

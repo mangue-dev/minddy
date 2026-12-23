@@ -3,6 +3,18 @@
   "id": "architecture-and-data-flows",
   "locale": "fr",
   "title": "Architecture et flux de données",
+  "shareHighlights": [
+    {
+      "text": "Architecture",
+      "tone": "sky",
+      "icon": "server"
+    },
+    {
+      "text": "flux de données",
+      "tone": "lavender",
+      "icon": "share"
+    }
+  ],
   "summary": "Où une instance minddy conserve ses données durables, comment une requête traverse l’application et Supabase, et quels services externes reçoivent des données.",
   "topic": "Concepts techniques",
   "type": "explanation",

@@ -3,6 +3,13 @@
   "id": "databases",
   "locale": "fr",
   "title": "Bases de données",
+  "shareHighlights": [
+    {
+      "text": "Bases de données",
+      "tone": "sky",
+      "icon": "database"
+    }
+  ],
   "summary": "Créez une base de données dans un projet minddy, modifiez ses valeurs et ses pages d’entrée, changez son schéma en tenant compte des risques et importez une base complète.",
   "topic": "Pages et bases de données",
   "type": "guide",

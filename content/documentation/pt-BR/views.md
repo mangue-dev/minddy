@@ -3,6 +3,13 @@
   "id": "views",
   "locale": "pt-BR",
   "title": "Visualizações e filtros",
+  "shareHighlights": [
+    {
+      "text": "filtros",
+      "tone": "lavender",
+      "icon": "filter"
+    }
+  ],
   "summary": "Salve uma visualização filtrada dos tickets que você acessa no minddy, compartilhe uma visualização de projeto por um link público somente leitura e revogue-o se precisar.",
   "topic": "Planejar e encontrar trabalho",
   "type": "guide",

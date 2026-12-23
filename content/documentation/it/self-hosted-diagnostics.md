@@ -3,6 +3,13 @@
   "id": "self-hosted-diagnostics",
   "locale": "it",
   "title": "Diagnostica dell’istanza",
+  "shareHighlights": [
+    {
+      "text": "Diagnostica",
+      "tone": "peach",
+      "icon": "tool"
+    }
+  ],
   "summary": "Diagnostica un’istanza minddy self-hosted: esegui il doctor in sola lettura dalla release installata e associa ogni sintomo a un controllo sicuro.",
   "topic": "Gestire un’istanza",
   "type": "troubleshooting",

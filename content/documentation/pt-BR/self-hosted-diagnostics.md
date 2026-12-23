@@ -3,6 +3,13 @@
   "id": "self-hosted-diagnostics",
   "locale": "pt-BR",
   "title": "Diagnóstico da instância",
+  "shareHighlights": [
+    {
+      "text": "Diagnóstico",
+      "tone": "peach",
+      "icon": "tool"
+    }
+  ],
   "summary": "Diagnostique uma instância auto-hospedada do minddy: execute o doctor, somente leitura, a partir da versão instalada e associe cada sintoma a uma verificação segura.",
   "topic": "Operar uma instância",
   "type": "troubleshooting",

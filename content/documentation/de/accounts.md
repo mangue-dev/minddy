@@ -3,6 +3,13 @@
   "id": "accounts",
   "locale": "de",
   "title": "Konten",
+  "shareHighlights": [
+    {
+      "text": "Konten",
+      "tone": "lavender",
+      "icon": "user"
+    }
+  ],
   "summary": "Erstelle dein minddy-Konto, schütze es mit Zwei-Faktor-Authentifizierung, stelle den Zugriff wieder her, ändere deine Einstellungen und prüfe die Folgen einer Löschung.",
   "topic": "Erste Schritte",
   "type": "guide",

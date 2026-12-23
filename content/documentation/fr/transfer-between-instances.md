@@ -3,6 +3,13 @@
   "id": "transfer-between-instances",
   "locale": "fr",
   "title": "Transfert des données du compte",
+  "shareHighlights": [
+    {
+      "text": "Transfert",
+      "tone": "sky",
+      "icon": "share"
+    }
+  ],
   "summary": "Déplacez les données de votre compte entre instances minddy : exportez un fichier JSON privé, importez-le par ajout, puis vérifiez les conflits et reconnectez vos services.",
   "topic": "Compte et applications",
   "type": "guide",

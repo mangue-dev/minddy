@@ -3,6 +3,13 @@
   "id": "instance-administration",
   "locale": "de",
   "title": "Instanzverwaltung",
+  "shareHighlights": [
+    {
+      "text": "Instanzverwaltung",
+      "tone": "lavender",
+      "icon": "shield"
+    }
+  ],
   "summary": "Verwalte eine minddy-Instanz: Erhalte Administratorzugriff mit MFA, unterstütze Konten, behalte die Kosten im Blick, wähle KI-Modelle und prüfe den Zustand der Instanz, sichere sie, starte sie neu und bearbeite ihre Variablen.",
   "topic": "Instanz betreiben",
   "type": "guide",

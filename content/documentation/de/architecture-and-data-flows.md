@@ -3,6 +3,18 @@
   "id": "architecture-and-data-flows",
   "locale": "de",
   "title": "Architektur und Datenflüsse",
+  "shareHighlights": [
+    {
+      "text": "Architektur",
+      "tone": "sky",
+      "icon": "server"
+    },
+    {
+      "text": "Datenflüsse",
+      "tone": "lavender",
+      "icon": "share"
+    }
+  ],
   "summary": "Wo eine minddy-Instanz dauerhafte Daten speichert, wie eine Anfrage durch die Anwendung und Supabase läuft und welche externen Dienste Daten erhalten.",
   "topic": "Technische Grundlagen",
   "type": "explanation",

@@ -3,6 +3,13 @@
   "id": "navigation",
   "locale": "en",
   "title": "Navigation and search",
+  "shareHighlights": [
+    {
+      "text": "Navigation",
+      "tone": "sky",
+      "icon": "compass"
+    }
+  ],
   "summary": "Navigate personal and project work, use tabs and panels, and find accessible items with search and keyboard shortcuts.",
   "topic": "Get started",
   "type": "guide",

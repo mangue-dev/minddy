@@ -3,6 +3,13 @@
   "id": "transfer-between-instances",
   "locale": "es",
   "title": "Transferencia de datos de la cuenta",
+  "shareHighlights": [
+    {
+      "text": "Transferencia",
+      "tone": "sky",
+      "icon": "share"
+    }
+  ],
   "summary": "Traslada los datos de tu cuenta entre instancias de minddy: exporta un archivo JSON privado, impórtalo de forma aditiva, revisa los conflictos y reconecta tus servicios.",
   "topic": "Cuenta y aplicaciones",
   "type": "guide",

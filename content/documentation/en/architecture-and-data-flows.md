@@ -3,6 +3,18 @@
   "id": "architecture-and-data-flows",
   "locale": "en",
   "title": "Architecture and data flows",
+  "shareHighlights": [
+    {
+      "text": "Architecture",
+      "tone": "sky",
+      "icon": "server"
+    },
+    {
+      "text": "data flows",
+      "tone": "lavender",
+      "icon": "share"
+    }
+  ],
   "summary": "Where a minddy instance keeps durable state, how a request passes through the application and Supabase, and which external services receive data.",
   "topic": "Technical concepts",
   "type": "explanation",

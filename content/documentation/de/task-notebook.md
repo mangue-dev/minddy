@@ -3,6 +3,13 @@
   "id": "task-notebook",
   "locale": "de",
   "title": "Aufgabennotizbuch",
+  "shareHighlights": [
+    {
+      "text": "Aufgabennotizbuch",
+      "tone": "butter",
+      "icon": "note"
+    }
+  ],
   "summary": "Schreibe schnelle Notizen und Checkboxen in dein persönliches minddy-Notizbuch und überführe eine Aufgabe mit Numo in ein Projektticket, wenn sie nachverfolgt werden soll.",
   "topic": "Arbeit planen und finden",
   "type": "guide",

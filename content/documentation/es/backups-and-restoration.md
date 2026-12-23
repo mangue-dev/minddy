@@ -3,6 +3,13 @@
   "id": "backups-and-restoration",
   "locale": "es",
   "title": "Copias de seguridad y restauración",
+  "shareHighlights": [
+    {
+      "text": "Copias de seguridad",
+      "tone": "sage",
+      "icon": "database"
+    }
+  ],
   "summary": "Hacer la copia de un servidor minddyctl sin detenerlo y restaurarlo en el mismo servidor o en uno nuevo, o conservar a mano base de datos, Storage, configuración y claves y restaurarlos en un destino vacío.",
   "topic": "Administrar una instancia",
   "type": "guide",

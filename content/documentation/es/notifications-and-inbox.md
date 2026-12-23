@@ -3,6 +3,18 @@
   "id": "notifications-and-inbox",
   "locale": "es",
   "title": "Bandeja de entrada y notificaciones",
+  "shareHighlights": [
+    {
+      "text": "entrada",
+      "tone": "sky",
+      "icon": "inbox"
+    },
+    {
+      "text": "notificaciones",
+      "tone": "peach",
+      "icon": "notification"
+    }
+  ],
   "summary": "Lee la actividad sin leer, las menciones y las invitaciones en tu bandeja de entrada de minddy, y elige qué categorías de notificación recibes y por qué canales.",
   "topic": "Planificar y encontrar trabajo",
   "type": "guide",

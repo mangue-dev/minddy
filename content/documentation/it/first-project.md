@@ -3,6 +3,13 @@
   "id": "first-project",
   "locale": "it",
   "title": "Primi passi",
+  "shareHighlights": [
+    {
+      "text": "Primi passi",
+      "tone": "peach",
+      "icon": "rocket"
+    }
+  ],
   "summary": "Inizia con minddy: crea un progetto o entra in uno esistente, registra un primo ticket, chiudilo dopo averne verificato il risultato e rimedia a un risultato inatteso.",
   "topic": "Primi passi",
   "type": "tutorial",

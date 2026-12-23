@@ -3,6 +3,13 @@
   "id": "objectives",
   "locale": "es",
   "title": "Objetivos",
+  "shareHighlights": [
+    {
+      "text": "Objetivos",
+      "tone": "lavender",
+      "icon": "objective"
+    }
+  ],
   "summary": "Agrupa las incidencias de un proyecto de minddy en torno a un resultado con un objetivo, lee su progreso, sus dependencias y su ritmo, y vincúlalo al feedback.",
   "topic": "Proyectos e incidencias",
   "type": "guide",

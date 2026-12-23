@@ -3,6 +3,13 @@
   "id": "transfer-between-instances",
   "locale": "en",
   "title": "Account data transfers",
+  "shareHighlights": [
+    {
+      "text": "transfers",
+      "tone": "sky",
+      "icon": "share"
+    }
+  ],
   "summary": "Move your account data between minddy instances: export a private JSON file, import it additively, then review conflicts and reconnect services.",
   "topic": "Account and apps",
   "type": "guide",

@@ -3,6 +3,13 @@
   "id": "first-project",
   "locale": "pt-BR",
   "title": "Primeiros passos",
+  "shareHighlights": [
+    {
+      "text": "Primeiros passos",
+      "tone": "peach",
+      "icon": "rocket"
+    }
+  ],
   "summary": "Comece com o minddy: crie um projeto ou entre em um existente, registre um primeiro ticket, conclua-o depois de verificar o resultado e resolva um resultado inesperado.",
   "topic": "Primeiros passos",
   "type": "tutorial",

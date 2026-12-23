@@ -3,6 +3,13 @@
   "id": "integration-troubleshooting",
   "locale": "de",
   "title": "Fehlerbehebung bei Verbindungen",
+  "shareHighlights": [
+    {
+      "text": "Verbindungen",
+      "tone": "peach",
+      "icon": "plug"
+    }
+  ],
   "summary": "Finde die fehlgeschlagene Verbindung (minddy MCP, persönlicher MCP-Server, API, Webhook oder Git-Anbieter), verbinde sie neu und prüfe das Ergebnis vor dem nächsten Versuch.",
   "topic": "Technische Grundlagen",
   "type": "troubleshooting",

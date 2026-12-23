@@ -3,6 +3,13 @@
   "id": "code-work",
   "locale": "en",
   "title": "Code work and pull requests",
+  "shareHighlights": [
+    {
+      "text": "pull requests",
+      "tone": "sky",
+      "icon": "git"
+    }
+  ],
   "summary": "Hand an issue to your own coding agent with the Agent button and minddy MCP, then review and merge the linked pull request.",
   "topic": "Numo and integrations",
   "type": "guide",

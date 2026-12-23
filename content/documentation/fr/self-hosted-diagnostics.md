@@ -3,6 +3,13 @@
   "id": "self-hosted-diagnostics",
   "locale": "fr",
   "title": "Diagnostic d’instance",
+  "shareHighlights": [
+    {
+      "text": "Diagnostic",
+      "tone": "peach",
+      "icon": "tool"
+    }
+  ],
   "summary": "Diagnostiquez une instance minddy auto-hébergée : lancez le doctor en lecture seule depuis la version installée et associez chaque symptôme à une vérification sûre.",
   "topic": "Exploiter une instance",
   "type": "troubleshooting",

@@ -3,6 +3,18 @@
   "id": "git",
   "locale": "fr",
   "title": "Dépôts Git et synchronisation des tickets",
+  "shareHighlights": [
+    {
+      "text": "Git",
+      "tone": "sky",
+      "icon": "git"
+    },
+    {
+      "text": "tickets",
+      "tone": "butter",
+      "icon": "issue"
+    }
+  ],
   "summary": "Connectez un compte Git personnel à minddy, laissez le propriétaire du projet associer un dépôt et synchronisez ses tickets avec le fournisseur Git.",
   "topic": "Numo et intégrations",
   "type": "guide",

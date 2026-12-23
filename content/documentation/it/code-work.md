@@ -3,6 +3,13 @@
   "id": "code-work",
   "locale": "it",
   "title": "Lavoro sul codice e pull request",
+  "shareHighlights": [
+    {
+      "text": "pull request",
+      "tone": "sky",
+      "icon": "git"
+    }
+  ],
   "summary": "Affida un ticket al tuo agente di codice con il pulsante Agente e minddy MCP, poi rivedi e unisci la pull request collegata.",
   "topic": "Numo e integrazioni",
   "type": "guide",

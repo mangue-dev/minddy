@@ -3,6 +3,13 @@
   "id": "installation",
   "locale": "pt-BR",
   "title": "Referência de instalação",
+  "shareHighlights": [
+    {
+      "text": "instalação",
+      "tone": "sage",
+      "icon": "checklist"
+    }
+  ],
   "summary": "Escolha uma versão e um perfil verificados, instale o perfil completo, gerenciado ou a partir do código-fonte e confira seus limites operacionais.",
   "topic": "Operar uma instância",
   "type": "guide",

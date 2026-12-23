@@ -3,6 +3,13 @@
   "id": "repository-skills",
   "locale": "fr",
   "title": "Skills du dépôt",
+  "shareHighlights": [
+    {
+      "text": "Skills",
+      "tone": "peach",
+      "icon": "code"
+    }
+  ],
   "summary": "Publiez des instructions réutilisables en fichiers SKILL.md dans le dépôt lié, puis sélectionnez jusqu’à cinq skills pour Numo dans une conversation ou une routine.",
   "topic": "Numo et intégrations",
   "type": "guide",

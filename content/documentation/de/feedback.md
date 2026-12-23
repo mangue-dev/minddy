@@ -3,6 +3,13 @@
   "id": "feedback",
   "locale": "de",
   "title": "Feedback",
+  "shareHighlights": [
+    {
+      "text": "Feedback",
+      "tone": "lavender",
+      "icon": "chat"
+    }
+  ],
   "summary": "Veröffentliche ein Feedback-Board, verfolge und moderiere Anfragen und verknüpfe angenommenes Feedback mit Projektarbeit.",
   "topic": "Feedback und Anfragen",
   "type": "guide",

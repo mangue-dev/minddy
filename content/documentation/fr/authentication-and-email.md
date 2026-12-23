@@ -3,6 +3,18 @@
   "id": "authentication-and-email",
   "locale": "fr",
   "title": "Authentification et e-mails",
+  "shareHighlights": [
+    {
+      "text": "Authentification",
+      "tone": "sage",
+      "icon": "lock"
+    },
+    {
+      "text": "e-mails",
+      "tone": "sky",
+      "icon": "mail"
+    }
+  ],
   "summary": "Réglez les origines Auth d’une instance minddy auto-hébergée, ajoutez le SMTP pour les e-mails de confirmation et de récupération ou fonctionnez sans e-mails Auth, puis testez inscription et connexion.",
   "topic": "Exploiter une instance",
   "type": "guide",

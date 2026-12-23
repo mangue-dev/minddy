@@ -3,6 +3,13 @@
   "id": "update-an-instance",
   "locale": "pt-BR",
   "title": "Atualizações da instância",
+  "shareHighlights": [
+    {
+      "text": "Atualizações",
+      "tone": "sage",
+      "icon": "cycle"
+    }
+  ],
   "summary": "Atualize uma instância auto-hospedada do minddy uma versão publicada por vez: faça o backup, aplique as migrações e verifique a recuperação antes de reabrir o serviço.",
   "topic": "Operar uma instância",
   "type": "guide",

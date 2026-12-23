@@ -3,6 +3,13 @@
   "id": "backups-and-restoration",
   "locale": "en",
   "title": "Backups and restoration",
+  "shareHighlights": [
+    {
+      "text": "Backups",
+      "tone": "sage",
+      "icon": "database"
+    }
+  ],
   "summary": "Back up a minddyctl server while it runs and restore it on the same or a new server, or preserve database, Storage, configuration and keys by hand and restore them to a blank target.",
   "topic": "Operate an instance",
   "type": "guide",

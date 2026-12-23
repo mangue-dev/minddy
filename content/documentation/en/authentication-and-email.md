@@ -3,6 +3,18 @@
   "id": "authentication-and-email",
   "locale": "en",
   "title": "Authentication and email",
+  "shareHighlights": [
+    {
+      "text": "Authentication",
+      "tone": "sage",
+      "icon": "lock"
+    },
+    {
+      "text": "email",
+      "tone": "sky",
+      "icon": "mail"
+    }
+  ],
   "summary": "Set the Auth origins of a self-hosted minddy instance, add SMTP for confirmation and recovery emails or run without Auth mail, then test sign-up and sign-in.",
   "topic": "Operate an instance",
   "type": "guide",

@@ -3,6 +3,18 @@
   "id": "ai-settings-and-usage",
   "locale": "de",
   "title": "KI-Einstellungen und Verbrauch",
+  "shareHighlights": [
+    {
+      "text": "KI-Einstellungen",
+      "tone": "peach",
+      "icon": "model"
+    },
+    {
+      "text": "Verbrauch",
+      "tone": "sky",
+      "icon": "chart"
+    }
+  ],
   "summary": "Konfiguriere persönliche KI-Schlüssel und Standardmodelle, diktiere Text und verstehe, wie die Pläne von minddy Cloud den KI-Verbrauch begrenzen und erfassen.",
   "topic": "Konto und Apps",
   "type": "guide",

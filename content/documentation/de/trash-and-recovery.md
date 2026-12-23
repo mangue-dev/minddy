@@ -3,6 +3,13 @@
   "id": "trash-and-recovery",
   "locale": "de",
   "title": "Papierkorb und Wiederherstellung",
+  "shareHighlights": [
+    {
+      "text": "Papierkorb",
+      "tone": "peach",
+      "icon": "trash"
+    }
+  ],
   "summary": "Finde gelöschte Tickets, Ziele, Seiten oder Projekte im minddy-Papierkorb, stelle sie mit ihren Abhängigkeiten wieder her und erkenne, wann eine Löschung endgültig ist.",
   "topic": "Arbeit planen und finden",
   "type": "guide",

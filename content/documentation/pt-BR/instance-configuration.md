@@ -3,6 +3,13 @@
   "id": "instance-configuration",
   "locale": "pt-BR",
   "title": "Configuração da instância",
+  "shareHighlights": [
+    {
+      "text": "Configuração",
+      "tone": "sky",
+      "icon": "settings"
+    }
+  ],
   "summary": "Configure origens, segredos e provedores opcionais, exponha os pontos de acesso de rede previstos e mantenha os trabalhos agendados em execução.",
   "topic": "Operar uma instância",
   "type": "guide",

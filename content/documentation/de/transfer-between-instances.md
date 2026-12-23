@@ -3,6 +3,13 @@
   "id": "transfer-between-instances",
   "locale": "de",
   "title": "Übertragung von Kontodaten",
+  "shareHighlights": [
+    {
+      "text": "Übertragung",
+      "tone": "sky",
+      "icon": "share"
+    }
+  ],
   "summary": "Übertrage deine Kontodaten zwischen minddy-Instanzen: Exportiere eine private JSON-Datei, importiere sie ergänzend, prüfe Konflikte und verbinde deine Dienste neu.",
   "topic": "Konto und Apps",
   "type": "guide",

@@ -3,6 +3,13 @@
   "id": "integration-troubleshooting",
   "locale": "fr",
   "title": "Dépannage des connexions",
+  "shareHighlights": [
+    {
+      "text": "connexions",
+      "tone": "peach",
+      "icon": "plug"
+    }
+  ],
   "summary": "Trouvez la connexion en échec (MCP minddy, serveur MCP personnel, API, webhook ou fournisseur Git), reconnectez-la et vérifiez le résultat avant de réessayer.",
   "topic": "Concepts techniques",
   "type": "troubleshooting",

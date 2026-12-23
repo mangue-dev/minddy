@@ -3,6 +3,13 @@
   "id": "objectives",
   "locale": "it",
   "title": "Obiettivi",
+  "shareHighlights": [
+    {
+      "text": "Obiettivi",
+      "tone": "lavender",
+      "icon": "objective"
+    }
+  ],
   "summary": "Raggruppa i ticket di un progetto minddy attorno a un risultato con un obiettivo, poi leggi avanzamento, dipendenze e slancio e collegalo ai feedback.",
   "topic": "Progetti e ticket",
   "type": "guide",

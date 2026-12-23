@@ -3,6 +3,13 @@
   "id": "integration-troubleshooting",
   "locale": "pt-BR",
   "title": "Solução de problemas de conexão",
+  "shareHighlights": [
+    {
+      "text": "conexão",
+      "tone": "peach",
+      "icon": "plug"
+    }
+  ],
   "summary": "Encontre a conexão que falhou (minddy MCP, um servidor MCP pessoal, a API, um webhook ou um provedor Git), reconecte-a e confira o resultado antes de tentar de novo.",
   "topic": "Conceitos técnicos",
   "type": "troubleshooting",

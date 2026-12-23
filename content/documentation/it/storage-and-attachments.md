@@ -3,6 +3,18 @@
   "id": "storage-and-attachments",
   "locale": "it",
   "title": "Archiviazione e allegati",
+  "shareHighlights": [
+    {
+      "text": "Archiviazione",
+      "tone": "sky",
+      "icon": "database"
+    },
+    {
+      "text": "allegati",
+      "tone": "lavender",
+      "icon": "upload"
+    }
+  ],
   "summary": "Come un’istanza minddy self-hosted archivia gli allegati: record degli oggetti in PostgreSQL, byte dei file nel backend Storage, controlli di accesso e recupero dei file.",
   "topic": "Gestire un’istanza",
   "type": "guide",

@@ -3,6 +3,13 @@
   "id": "workspace-encryption",
   "locale": "en",
   "title": "Workspace encryption",
+  "shareHighlights": [
+    {
+      "text": "encryption",
+      "tone": "sage",
+      "icon": "lock"
+    }
+  ],
   "summary": "Choose the at-rest encryption setting of a self-hosted minddy instance, handle existing data, and preserve the keys needed to recover content.",
   "topic": "Operate an instance",
   "type": "guide",

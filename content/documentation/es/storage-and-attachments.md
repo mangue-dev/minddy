@@ -3,6 +3,18 @@
   "id": "storage-and-attachments",
   "locale": "es",
   "title": "Almacenamiento y archivos adjuntos",
+  "shareHighlights": [
+    {
+      "text": "Almacenamiento",
+      "tone": "sky",
+      "icon": "database"
+    },
+    {
+      "text": "archivos adjuntos",
+      "tone": "lavender",
+      "icon": "upload"
+    }
+  ],
   "summary": "Cómo almacena los adjuntos una instancia autoalojada de minddy: registros de objetos en PostgreSQL, bytes en el backend Storage, controles de acceso y recuperación.",
   "topic": "Administrar una instancia",
   "type": "guide",

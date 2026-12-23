@@ -3,6 +3,13 @@
   "id": "install-locally",
   "locale": "en",
   "title": "Local instances",
+  "shareHighlights": [
+    {
+      "text": "Local",
+      "tone": "sage",
+      "icon": "computer"
+    }
+  ],
   "summary": "Install a private local instance that the desktop app runs in Docker, updates and backs up, or open a clone you prepared.",
   "topic": "Operate an instance",
   "type": "tutorial",

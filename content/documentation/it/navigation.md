@@ -3,6 +3,13 @@
   "id": "navigation",
   "locale": "it",
   "title": "Navigazione e ricerca",
+  "shareHighlights": [
+    {
+      "text": "Navigazione",
+      "tone": "sky",
+      "icon": "compass"
+    }
+  ],
   "summary": "Naviga nel lavoro personale e nei progetti, usa schede e pannelli e trova gli elementi accessibili con la ricerca e le scorciatoie da tastiera.",
   "topic": "Primi passi",
   "type": "guide",

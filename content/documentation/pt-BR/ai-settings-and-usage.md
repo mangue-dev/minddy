@@ -3,6 +3,18 @@
   "id": "ai-settings-and-usage",
   "locale": "pt-BR",
   "title": "Configurações e uso de IA",
+  "shareHighlights": [
+    {
+      "text": "Configurações",
+      "tone": "peach",
+      "icon": "model"
+    },
+    {
+      "text": "uso de IA",
+      "tone": "sky",
+      "icon": "chart"
+    }
+  ],
   "summary": "Configure suas chaves pessoais de IA e os modelos padrão, dite texto e entenda como os planos do minddy Cloud limitam e contabilizam o uso de IA.",
   "topic": "Conta e aplicativos",
   "type": "guide",

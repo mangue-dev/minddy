@@ -3,6 +3,13 @@
   "id": "issues",
   "locale": "de",
   "title": "Tickets",
+  "shareHighlights": [
+    {
+      "text": "Tickets",
+      "tone": "butter",
+      "icon": "issue"
+    }
+  ],
   "summary": "Erstelle und organisiere Tickets, verfolge ihren Status und verwalte Abhängigkeiten, Pläne, Importe und Sammeländerungen.",
   "topic": "Projekte und Tickets",
   "type": "guide",

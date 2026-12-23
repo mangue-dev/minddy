@@ -3,6 +3,13 @@
   "id": "encryption-and-data-boundaries",
   "locale": "fr",
   "title": "Chiffrement et limites de protection des données",
+  "shareHighlights": [
+    {
+      "text": "Chiffrement",
+      "tone": "sage",
+      "icon": "lock"
+    }
+  ],
   "summary": "Après configuration et migration, minddy chiffre contenu et fichiers avant leur stockage durable avec un chiffrement authentifié côté serveur.",
   "topic": "Concepts techniques",
   "type": "explanation",

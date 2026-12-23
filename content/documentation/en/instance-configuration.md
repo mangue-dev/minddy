@@ -3,6 +3,13 @@
   "id": "instance-configuration",
   "locale": "en",
   "title": "Instance configuration",
+  "shareHighlights": [
+    {
+      "text": "configuration",
+      "tone": "sky",
+      "icon": "settings"
+    }
+  ],
   "summary": "Configure origins, secrets and optional providers, expose the intended network endpoints and keep scheduled jobs running.",
   "topic": "Operate an instance",
   "type": "guide",

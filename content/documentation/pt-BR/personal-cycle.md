@@ -3,6 +3,13 @@
   "id": "personal-cycle",
   "locale": "pt-BR",
   "title": "Ciclos pessoais",
+  "shareHighlights": [
+    {
+      "text": "Ciclos",
+      "tone": "lavender",
+      "icon": "cycle"
+    }
+  ],
   "summary": "Planeje uma ou duas semanas de trabalho entre seus projetos do minddy em um ciclo pessoal: configure-o, preencha-o com seus tickets e conclua ou ajuste o período.",
   "topic": "Planejar e encontrar trabalho",
   "type": "guide",

@@ -3,6 +3,13 @@
   "id": "pages",
   "locale": "de",
   "title": "Seiten",
+  "shareHighlights": [
+    {
+      "text": "Seiten",
+      "tone": "sky",
+      "icon": "file"
+    }
+  ],
   "summary": "Erstelle und bearbeite Projektseiten, verwalte Zusammenarbeit, Dateien und Verlauf und teile, exportiere oder drucke Dokumente.",
   "topic": "Seiten und Datenbanken",
   "type": "guide",

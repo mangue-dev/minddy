@@ -3,6 +3,18 @@
   "id": "authentication-and-email",
   "locale": "es",
   "title": "Autenticación y correo electrónico",
+  "shareHighlights": [
+    {
+      "text": "Autenticación",
+      "tone": "sage",
+      "icon": "lock"
+    },
+    {
+      "text": "correo electrónico",
+      "tone": "sky",
+      "icon": "mail"
+    }
+  ],
   "summary": "Configura los orígenes de Auth de una instancia autoalojada de minddy, añade SMTP para los correos de confirmación y recuperación o funciona sin correos de Auth, y prueba el registro y el acceso.",
   "topic": "Administrar una instancia",
   "type": "guide",

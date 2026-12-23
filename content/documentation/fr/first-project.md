@@ -3,6 +3,13 @@
   "id": "first-project",
   "locale": "fr",
   "title": "Premiers pas",
+  "shareHighlights": [
+    {
+      "text": "Premiers pas",
+      "tone": "peach",
+      "icon": "rocket"
+    }
+  ],
   "summary": "Débutez avec minddy : créez ou rejoignez un projet, décrivez un premier ticket, clôturez-le une fois son résultat vérifié et réagissez à un résultat inattendu.",
   "topic": "Premiers pas",
   "type": "tutorial",

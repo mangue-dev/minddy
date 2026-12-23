@@ -3,6 +3,13 @@
   "id": "databases",
   "locale": "pt-BR",
   "title": "Bancos de dados",
+  "shareHighlights": [
+    {
+      "text": "Bancos de dados",
+      "tone": "sky",
+      "icon": "database"
+    }
+  ],
   "summary": "Crie um banco de dados em um projeto do minddy, edite valores e páginas de registros, altere o esquema com cuidado e importe um banco completo.",
   "topic": "Páginas e bancos de dados",
   "type": "guide",

@@ -3,6 +3,13 @@
   "id": "self-hosted-diagnostics",
   "locale": "de",
   "title": "Instanzdiagnose",
+  "shareHighlights": [
+    {
+      "text": "Instanzdiagnose",
+      "tone": "peach",
+      "icon": "tool"
+    }
+  ],
   "summary": "Diagnostiziere eine selbst gehostete minddy-Instanz: Führe den nur lesenden doctor aus dem installierten Release aus und ordne jedem Symptom eine sichere Prüfung zu.",
   "topic": "Instanz betreiben",
   "type": "troubleshooting",

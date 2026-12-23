@@ -3,6 +3,13 @@
   "id": "instance-administration",
   "locale": "es",
   "title": "Administración de la instancia",
+  "shareHighlights": [
+    {
+      "text": "Administración",
+      "tone": "lavender",
+      "icon": "shield"
+    }
+  ],
   "summary": "Administra una instancia de minddy: acceso de administrador con MFA, soporte a las cuentas, control de costes, modelos de IA y estado de la instancia, copias de seguridad, reinicio y variables de la instancia.",
   "topic": "Administrar una instancia",
   "type": "guide",

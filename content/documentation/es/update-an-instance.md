@@ -3,6 +3,13 @@
   "id": "update-an-instance",
   "locale": "es",
   "title": "Actualizaciones de la instancia",
+  "shareHighlights": [
+    {
+      "text": "Actualizaciones",
+      "tone": "sage",
+      "icon": "cycle"
+    }
+  ],
   "summary": "Actualiza una instancia autoalojada de minddy una versión publicada cada vez: haz una copia de seguridad, aplica las migraciones y verifica la recuperación antes de reabrir.",
   "topic": "Administrar una instancia",
   "type": "guide",

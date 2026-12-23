@@ -3,6 +3,13 @@
   "id": "trash-and-recovery",
   "locale": "pt-BR",
   "title": "Lixeira e recuperação",
+  "shareHighlights": [
+    {
+      "text": "Lixeira",
+      "tone": "peach",
+      "icon": "trash"
+    }
+  ],
   "summary": "Encontre um ticket, um objetivo, uma página ou um projeto excluído na lixeira do minddy, restaure-o com suas dependências e saiba quando uma exclusão é permanente.",
   "topic": "Planejar e encontrar trabalho",
   "type": "guide",

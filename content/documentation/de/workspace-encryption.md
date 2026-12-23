@@ -3,6 +3,13 @@
   "id": "workspace-encryption",
   "locale": "de",
   "title": "Arbeitsbereichsverschlüsselung",
+  "shareHighlights": [
+    {
+      "text": "Arbeitsbereichsverschlüsselung",
+      "tone": "sage",
+      "icon": "lock"
+    }
+  ],
   "summary": "Wähle die Verschlüsselung ruhender Daten für eine selbst gehostete minddy-Instanz, behandle bestehende Daten und bewahre die Schlüssel zur Wiederherstellung der Inhalte auf.",
   "topic": "Instanz betreiben",
   "type": "guide",

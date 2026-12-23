@@ -3,6 +3,13 @@
   "id": "accounts",
   "locale": "en",
   "title": "Accounts",
+  "shareHighlights": [
+    {
+      "text": "Accounts",
+      "tone": "lavender",
+      "icon": "user"
+    }
+  ],
   "summary": "Create your minddy account, protect it with two-factor authentication, recover access, change your preferences and review what deleting it involves.",
   "topic": "Get started",
   "type": "guide",
