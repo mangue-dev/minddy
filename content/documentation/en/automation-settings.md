@@ -41,7 +41,10 @@
     "language": "agent:claude-code (en MIN-1251 passages written in English with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en changed passages with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-673 summary; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-22"
   },
-  "related": [],
+  "related": [
+    "scheduled-routines",
+    "ai-settings-and-usage"
+  ],
   "aliases": [],
   "tags": [
     "Recreate a project automation as a routine"

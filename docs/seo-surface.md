@@ -99,7 +99,7 @@ When adding or consolidating a public route, update these owners together and ru
 
 ## Search performance review
 
-Search changes are judged on Search Console data, not on a paid SEO tool. No automation collects this data.
+Search changes are judged on Search Console data, not on a paid SEO tool. No scheduled job collects this data; an agent can read it through the [Search Console connection](#connect-search-console).
 
 1. Export the Performance report filtered by page for the routes under review, for the last 28 complete days and the preceding 28 days, with the 90 days before as context. Record the dates, country, device, and search appearance filters.
 2. Compare clicks, impressions, CTR, and average position for the same page and filters only. Do not add totals from different filters, and do not record missing data as zero.
@@ -108,6 +108,38 @@ Search changes are judged on Search Console data, not on a paid SEO tool. No aut
 5. After the change ships, wait at least 28 days before comparing again. `landing_cta_clicked` events in PostHog show what visitors do on the page; they are not evidence of ranking.
 
 Record the data, the decision, and the result on the Minddy issue that tracks the change, not in this repository.
+
+## Internal linking
+
+A recurring pass looks for passages that already state a query another page ranks for, and proposes to link them to that page. It helps pages ranked just below the first results (average positions 4 to 15) the most. The procedure is the `internal-links` skill ([`.claude/skills/internal-links/SKILL.md`](../.claude/skills/internal-links/SKILL.md)); `scripts/internal-links.mjs` builds the table of proposed links and applies the rows a person approved. The script adds no link without that approval. The Minddy page « Maillage interne » records each pass and when to run the next one.
+
+- **Sources are Markdown pages:** blog articles and the English manual. The other public pages render plain catalog strings, which cannot hold a link, but they are valid targets. A link approved in the manual is repeated in its five translations.
+- **Targets are the English URLs of the live sitemap.** The manual may link only to itself and to `manualLinkPaths` in `lib/documentation-core.mjs`.
+- **The text never changes.** An anchor is wording the page already has, outside headings, tables, code, bold labels and the page's first sentence. A page gets at most five new links per pass, one per paragraph, and never two to the same target.
+
+The pages that hold no Markdown link to one another through fixed blocks instead:
+
+- **"See also" block:** `RelatedLinks` (`components/marketing/related-links.tsx`) closes the pricing, MCP, self-hosting and comparison pages. `lib/related-pages.ts` chooses its targets: a comparison links to every tool list that includes the product or is about leaving it. Blog articles appear in English only. The Markdown version of each page carries the same links.
+- **Related articles in the manual:** the `related` field of an article, identical in the six locales. Every published article must be named by at least one other article, in its text or in this field.
+
+A new list, comparison or article needs an incoming link from one of these blocks or from a paragraph, in the same pull request; the footer alone does not say what the page is about.
+
+### Connect Search Console
+
+Google hosts an MCP server for Search Console at `https://searchconsole.googleapis.com/mcp`, with two read-only tools: `sites_list` and `query`. On December 23, 2026, it answered but appeared in no Google documentation, so it may change or disappear. If it does, the `searchAnalytics.query` method of the Search Console API returns the same rows, and the script reads its answers too.
+
+The server does not register clients by itself, so the owner of the Search Console property creates one once:
+
+1. In a Google Cloud project, enable the Google Search Console API.
+2. In Google Auth Platform, set up the app with the External audience and publish it. While it stays in testing, the sign-in expires after seven days.
+3. Create an OAuth client of type Desktop app.
+4. Add the server to Claude Code with the client ID. The command asks for the client secret, which must never be committed or pasted in a conversation:
+
+   ```bash
+   claude mcp add-json gsc '{"type":"http","url":"https://searchconsole.googleapis.com/mcp","oauth":{"clientId":"<client-id>","scopes":"https://www.googleapis.com/auth/webmasters.readonly"}}' --scope user --client-secret
+   ```
+
+5. Start a new session, run `/mcp`, choose `gsc` and sign in with the Google account that has access to the property.
 
 ## Mentions outside the site
 

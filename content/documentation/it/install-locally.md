@@ -94,7 +94,8 @@
   },
   "related": [
     "workspace-encryption",
-    "self-hosted-diagnostics"
+    "self-hosted-diagnostics",
+    "first-project"
   ],
   "aliases": [],
   "tags": [

@@ -49,7 +49,8 @@
   "related": [
     "installation",
     "transfer-between-instances",
-    "architecture-and-data-flows"
+    "architecture-and-data-flows",
+    "first-project"
   ],
   "aliases": [
     "open-source"

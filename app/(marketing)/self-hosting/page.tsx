@@ -17,6 +17,8 @@ import { ScreenshotSlot } from "@/components/marketing/screenshot-slot";
 import { documentationPath } from "@/lib/documentation-core.mjs";
 import { getPublishedDocumentation } from "@/lib/server/documentation";
 import { PageStructuredData } from "@/components/marketing/structured-data";
+import { RelatedLinks } from "@/components/marketing/related-links";
+import { SELF_HOSTING_RELATED } from "@/lib/related-pages";
 
 export async function generateMetadata(): Promise<Metadata> {
   return publicPageMetadata({ routeKey: "selfHosting", locale: (await getLocale()) as Locale });
@@ -174,6 +176,7 @@ export default async function SelfHostingPage() {
             {t("openOperationsGuide")}<HugeiconsIcon icon={ArrowRight01Icon} className="size-4 shrink-0" aria-hidden />
           </a>
         </div>
+        <RelatedLinks pages={SELF_HOSTING_RELATED} className="mx-auto mt-8 max-w-6xl" />
       </section>
     </>
   );

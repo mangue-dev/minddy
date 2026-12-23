@@ -7894,6 +7894,7 @@
     "siteLink": "Sitio de {name}",
     "compareLink": "minddy vs. {name}",
     "otherLists": "Otras comparativas",
+    "seeAlso": "Ver también:",
     "tool_github": "Issues y Projects junto a tu código en GitHub. Una incidencia se puede asignar a Copilot con un plan de Copilot de pago.",
     "tool_itsaplan": "Una herramienta de código abierto en la que los agentes de IA son miembros del proyecto y toman incidencias cuando se les asignan, se les menciona o según una programación. Versiones estables desde la v1.0.",
     "tool_jira": "La herramienta de seguimiento de Atlassian para equipos de cualquier tamaño. Los elementos de trabajo se pueden asignar a Rovo o a agentes de terceros.",

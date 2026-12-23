@@ -39,8 +39,8 @@ Every tracker in the table except minddy has a Google Play app, with OpenProject
 ## How do you choose?
 
 - **Your code and reviews are on GitHub.** GitHub Mobile covers notifications, issues and pull request review in one app, at no extra cost.
-- **You host the tracker yourself.** YouTrack, GitHub Enterprise Server and minddy on iPhone take your server's address. Plane and OpenProject need a specific edition or version.
+- **You host the tracker yourself.** YouTrack, GitHub Enterprise Server and minddy on iPhone take your server's address. Plane and OpenProject need a specific edition or version. Licenses and hosting terms are in the list of [self-hosted Jira alternatives](/best/self-hosted-jira-alternatives).
 - **Your team is split between iPhone and Android.** Rule out minddy until it has an Android app, and check whether OpenProject's app has left beta.
-- **You already use Linear or Jira Cloud.** Their apps sign in with the account you have, on both platforms.
+- **You already use Linear or Jira Cloud.** Their apps sign in with the account you have, on both platforms. If you are thinking of leaving, compare minddy with [Linear](/alternatives/linear) or [Jira](/alternatives/jira).
 
 Before you decide, try the three things you do most on a phone in each app you are considering: open a notification, reply to a comment and change an issue's status.

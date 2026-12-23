@@ -7894,6 +7894,7 @@
     "siteLink": "Site de {name}",
     "compareLink": "minddy vs {name}",
     "otherLists": "Autres comparatifs",
+    "seeAlso": "Voir aussi :",
     "tool_github": "Issues et Projects à côté de votre code sur GitHub. Un ticket peut être confié à Copilot avec une offre Copilot payante.",
     "tool_itsaplan": "Un outil open source où les agents IA sont membres du projet et prennent des tickets quand on les assigne, les mentionne ou selon un planning. Versions stables depuis la v1.0.",
     "tool_jira": "L’outil de suivi d’Atlassian pour les équipes de toute taille. Les éléments de travail peuvent être confiés à Rovo ou à des agents tiers.",

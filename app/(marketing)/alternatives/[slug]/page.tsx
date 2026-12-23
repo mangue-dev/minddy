@@ -27,6 +27,8 @@ import { comparisonGuides } from "@/lib/server/comparison-guides";
 import { PageStructuredData } from "@/components/marketing/structured-data";
 import { IMPORT_GUIDES } from "@/lib/import-guides";
 import { ImportSection } from "@/components/marketing/import-section";
+import { RelatedLinks } from "@/components/marketing/related-links";
+import { comparisonRelatedPages } from "@/lib/related-pages";
 
 /** The features shown with the landing's illustrations; the others are told in text. */
 const ILLUSTRATED = [
@@ -203,6 +205,7 @@ export default async function AlternativePage({ params }: { params: Promise<{ sl
               </article>
             ))}
           </div>
+          <RelatedLinks pages={comparisonRelatedPages(comparison)} className="mt-8" />
         </div>
       </section>
 

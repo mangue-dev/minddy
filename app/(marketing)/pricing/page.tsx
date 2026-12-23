@@ -13,6 +13,8 @@ import { getPlanPrices } from "@/lib/server/plan-prices";
 import { StructuredData } from "@/components/marketing/structured-data";
 import { PRICING_FAQ_KEYS } from "@/components/marketing/faq-keys";
 import { SectionHeading } from "@/components/marketing/section-heading";
+import { RelatedLinks } from "@/components/marketing/related-links";
+import { PRICING_RELATED } from "@/lib/related-pages";
 
 /** Public Cloud plans, feature comparison, and billing questions. */
 
@@ -63,6 +65,7 @@ export default async function PricingPage() {
           <SectionHeading title={t("comparisonTitle")} description={t("comparisonSubtitle")} />
 
           <PricingComparison />
+          <RelatedLinks pages={PRICING_RELATED} className="mt-8" />
         </div>
       </section>
 

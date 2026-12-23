@@ -280,6 +280,8 @@ export const TOOL_LISTS = [
   },
 ] as const satisfies ReadonlyArray<ToolList>;
 
+export type ToolListSlug = (typeof TOOL_LISTS)[number]["slug"];
+
 export function toolListBySlug(slug: string): ToolList | null {
   return TOOL_LISTS.find((list) => list.slug === slug) ?? null;
 }

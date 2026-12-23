@@ -41,7 +41,10 @@
     "language": "agent:claude-code (pt-BR MIN-1251 passages written from the English source with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR changed passages with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR MIN-673 summary translated from the English revision with the locale glossary and register; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-22"
   },
-  "related": [],
+  "related": [
+    "scheduled-routines",
+    "ai-settings-and-usage"
+  ],
   "aliases": [],
   "tags": [
     "Recriar uma automação de projeto como rotina"

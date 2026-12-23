@@ -2,6 +2,7 @@ import type { DocumentationArticle, DocumentationSearchEntry } from "./documenta
 import type { Locale } from "../i18n/config";
 export const documentationLocales: Locale[];
 export const documentationRoots: Record<Locale, string>;
+export const manualLinkPaths: ReadonlySet<string>;
 export function documentationPath(id: string | null, locale: Locale | string): string;
 export const OFFICIAL_DOCUMENTATION_ORIGIN: "https://www.minddy.app";
 export function documentationHref(

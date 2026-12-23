@@ -61,7 +61,8 @@
   "related": [
     "accounts",
     "projects",
-    "issues"
+    "issues",
+    "glossary-and-data-model"
   ],
   "aliases": [
     "core-tracker"

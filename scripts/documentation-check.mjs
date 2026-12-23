@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import MarkdownIt from "markdown-it";
-import { documentationBlocks, documentationLocales, parseDocumentation, isPublishedDocumentation, resolveDocumentationPath } from "../lib/documentation-core.mjs";
+import { documentationBlocks, documentationLocales, manualLinkPaths, parseDocumentation, isPublishedDocumentation, resolveDocumentationPath } from "../lib/documentation-core.mjs";
 
 const rootIndex = process.argv.indexOf("--root");
 if (rootIndex >= 0 && !process.argv[rootIndex + 1]) throw new Error("--root requires a repository path.");
@@ -48,8 +48,6 @@ function validDiagram(diagram) {
   return false;
 }
 const markdown = new MarkdownIt({ html: false });
-const publicPaths = new Set(["/self-hosting", "/self-hosting/install", "/pricing", "/mcp", "/feedback", "/login", "/signup"]);
-for (const installerPath of ["/fr/auto-hebergement/installer", "/de/selbst-hosten/installieren", "/es/autoalojamiento/instalar", "/it/hosting-autonomo/installa", "/pt-br/auto-hospedagem/instalar"]) publicPaths.add(installerPath);
 function markdownTargets(content) {
   const targets = [];
   const visit = tokens => tokens.forEach(token => {
@@ -172,7 +170,7 @@ for (const article of articles) {
     const [location, anchor] = target.split("#");
     const pathname = location.split("?")[0];
     const route = resolveDocumentationPath(pathname);
-    if ((route && !route.id && !anchor) || publicPaths.has(pathname)) continue;
+    if ((route && !route.id && !anchor) || manualLinkPaths.has(pathname)) continue;
     const destination = pathname ? route && byKey.get(`${article.locale}:${route.id}`) : article;
     if (!destination) { fail(`${context}: unresolved local link ${target}`); continue; }
     if (anchor && !destination.sections.some(section => section.id === anchor)) fail(`${context}: missing anchor ${target}`);
