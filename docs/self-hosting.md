@@ -237,7 +237,7 @@ needs Linux on x86-64 or arm64, Docker Engine and the Docker Compose plugin at
 the minimums of the [compatibility matrix](../deploy/self-hosted/compatibility.json),
 and nothing else. The installation from a clone and the local topology need:
 
-- Node.js 24.22.3 or a later 24.x and pnpm 10.28.0;
+- Node.js 24.22.3 or a later 24.x and pnpm 10.34.10;
 - Git and the [Supabase CLI](https://supabase.com/docs/guides/local-development);
 - `psql` for remote-stack verification;
 - Docker for the local Supabase topology, or an already-running managed or
@@ -348,7 +348,7 @@ This local topology starts Docker services from the versioned
 git clone https://github.com/mangue-dev/minddy.git
 cd minddy
 corepack enable
-corepack prepare pnpm@10.28.0 --activate
+corepack prepare pnpm@10.34.10 --activate
 pnpm install --frozen-lockfile
 ```
 

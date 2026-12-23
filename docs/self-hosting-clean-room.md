@@ -66,7 +66,7 @@ instruction by editing the release checkout.
 
 ## 1. Prepare the disposable host
 
-Install Node.js 24.22.3 or a later 24.x, pnpm 10.28.0, Docker, the Supabase CLI, PostgreSQL client
+Install Node.js 24.22.3 or a later 24.x, pnpm 10.34.10, Docker, the Supabase CLI, PostgreSQL client
 tools, Git, curl, and Cosign. Then open a shell that has no inherited minddy or provider
 configuration:
 
@@ -188,7 +188,7 @@ Use the pnpm installed with the prerequisites; enabling global Corepack shims
 is not needed and may require administrator access on a system Node install:
 
 ```bash
-test "$(pnpm --version)" = 10.28.0
+test "$(pnpm --version)" = 10.34.10
 if [ "$VALIDATION_MODE" = prepublication ]; then
   pnpm validate:self-hosted -- --prepublication \
     --from-ref "$FROM_REF" --to-ref "$TO_REF" \

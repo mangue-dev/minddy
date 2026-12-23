@@ -123,7 +123,7 @@ project for an interactive application.
 
 ```bash
 corepack enable
-corepack prepare pnpm@10.28.0 --activate
+corepack prepare pnpm@10.34.10 --activate
 pnpm install --frozen-lockfile
 cp .env.example .env
 pnpm dev
