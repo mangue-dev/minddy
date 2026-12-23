@@ -99,7 +99,7 @@ fi
 install -m 0600 "$MINDDY_ENV_FILE" "$TARGET_RELEASE_DIR/.env.local"
 cd "$TARGET_RELEASE_DIR"
 corepack enable
-corepack prepare pnpm@10.28.0 --activate
+corepack prepare pnpm@10.34.10 --activate
 pnpm install --frozen-lockfile
 pnpm build
 ```
