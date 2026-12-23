@@ -267,12 +267,61 @@ export async function createCodeSession(actorId: string,
   return { ok: true, row: data as unknown as CodeSessionRow };
 }
 
-/** Every member's sessions in one project, which only the server asks for. */
+/** The sessions of one project that count as shared with the caller, or theirs alone; only the server asks. */
 export interface ProjectCodeSessionsQuery {
   projectId: string;
-  /** Only the sessions this member started. */
-  ownerId?: string;
+  /** Only the sessions the caller started. */
+  mine?: boolean;
   limit: number;
+}
+
+type CodeSessionSharing = Pick<CodeSessionRow, "user_id" | "project_id" | "issue_id" | "pull_request_id">;
+
+/**
+ * Keeps the sessions `actorId` started and the ones shared with the whole
+ * project: those the Code tab of one of its issues lists, on the issue itself
+ * or on a pull request linked to it. Any other session of another member is
+ * personal. A repository can serve several projects, so an issue of another
+ * project does not share a session here.
+ */
+export async function ownOrSharedCodeSessions<T extends CodeSessionSharing>(actorId: string, rows: readonly T[]): Promise<T[]> {
+  const pullRequestIds = [...new Set(rows.flatMap((row) =>
+    row.user_id !== actorId && !row.issue_id && row.pull_request_id ? [row.pull_request_id] : []))];
+  const linked = new Set<string>();
+  if (pullRequestIds.length > 0) {
+    const client = service();
+    const { data: links, error } = await client.from("pull_request_issues")
+      .select("pull_request_id, issue_id").in("pull_request_id", pullRequestIds);
+    if (error) throw new Error("Unable to read the pull requests' issues");
+    const issueIds = [...new Set((links ?? []).map((link) => link.issue_id as string))];
+    const { data: issues, error: issueError } = issueIds.length === 0 ? { data: [], error: null }
+      : await issueStore(client, actorId).select("id, project_id").in("id", issueIds);
+    if (issueError) throw new Error("Unable to read the pull requests' issues");
+    const projectOf = new Map((issues as unknown as Array<{ id: string; project_id: string }> ?? [])
+      .map((issue) => [issue.id, issue.project_id]));
+    for (const link of links ?? []) linked.add(`${link.pull_request_id}:${projectOf.get(link.issue_id as string)}`);
+  }
+  return rows.filter((row) => row.user_id === actorId || row.issue_id !== null
+    || (row.pull_request_id !== null && linked.has(`${row.pull_request_id}:${row.project_id}`)));
+}
+
+const PROJECT_SESSION_PAGE = 100;
+
+/** Reads page after page until `limit` sessions remain once the personal ones are left out. */
+async function projectCodeSessionRows(actorId: string, scope: ProjectCodeSessionsQuery): Promise<CodeSessionRow[]> {
+  const kept = new Map<string, CodeSessionRow>();
+  for (let from = 0; ; from += PROJECT_SESSION_PAGE) {
+    const query = service().from("code_sessions").select(SESSION_COLUMNS).is("archived_at", null)
+      .eq("project_id", scope.projectId);
+    const { data, error } = await (scope.mine ? query.eq("user_id", actorId)
+      : query.or(`user_id.eq.${actorId},issue_id.not.is.null,pull_request_id.not.is.null`))
+      .order("updated_at", { ascending: false }).order("id", { ascending: true })
+      .range(from, from + PROJECT_SESSION_PAGE - 1);
+    if (error) throw new Error("Unable to list code sessions");
+    const page = (data ?? []) as unknown as CodeSessionRow[];
+    for (const row of await ownOrSharedCodeSessions(actorId, page)) kept.set(row.id, row);
+    if (kept.size >= scope.limit || page.length < PROJECT_SESSION_PAGE) return [...kept.values()].slice(0, scope.limit);
+  }
 }
 
 /**
@@ -284,6 +333,10 @@ export interface ProjectCodeSessionsQuery {
  */
 export async function listCodeSessions(actorId: string,
   scope: ListCodeSessionsQuery | ProjectCodeSessionsQuery): Promise<CodeSession[]> {
+  if ("projectId" in scope) {
+    if (!(await accessibleProjectIds(actorId, [scope.projectId])).has(scope.projectId)) return [];
+    return toViews(await projectCodeSessionRows(actorId, scope), actorId);
+  }
   const client = service();
   let query = client.from("code_sessions").select(SESSION_COLUMNS).is("archived_at", null);
   if ("issueId" in scope) {
@@ -294,9 +347,6 @@ export async function listCodeSessions(actorId: string,
     query = pullRequestIds.length
       ? query.or(`issue_id.eq.${scope.issueId},pull_request_id.in.(${pullRequestIds.join(",")})`)
       : query.eq("issue_id", scope.issueId);
-  } else if ("projectId" in scope) {
-    query = query.eq("project_id", scope.projectId);
-    if (scope.ownerId) query = query.eq("user_id", scope.ownerId);
   } else if ("workingOn" in scope) {
     query = query.eq("device_user_id", actorId).eq("device_id", scope.workingOn).in("status", WORKING_STATUSES);
   } else {
@@ -304,7 +354,7 @@ export async function listCodeSessions(actorId: string,
     query = query.eq("user_id", actorId).order("pinned_at", { ascending: false, nullsFirst: false });
   }
   const { data, error } = await query.order("updated_at", { ascending: false })
-    .limit("projectId" in scope ? scope.limit : CODE_SESSION_LIST_LIMIT);
+    .limit(CODE_SESSION_LIST_LIMIT);
   if (error) throw new Error("Unable to list code sessions");
   const rows = ((data ?? []) as unknown as CodeSessionRow[])
     .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));

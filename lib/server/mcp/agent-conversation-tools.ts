@@ -22,10 +22,11 @@ export function registerAgentConversationTools(server: McpServer): void {
     {
       title: "List agent conversations",
       description:
-        "List the conversations members hold with their code agents (Claude Code, " +
+        "List the conversations held with code agents (Claude Code, " +
         "Codex, OpenCode) in minddy, for an issue or a project, latest activity first. " +
         "With `issue`: those of the issue and of its linked " +
-        "pull requests; without it, every member's in `project_id`. Each has its id for " +
+        "pull requests; without it, yours in `project_id` and other members' on its " +
+        "issues or their pull requests; their other ones are private. Each has its id for " +
         "minddy_get_agent_conversation, title, agent, model, status " +
         "(idle/running/waiting_input/error), `task` (what the last turn was for: " +
         "plan/review/work), branch, owner, issue and pull request. Use it before " +

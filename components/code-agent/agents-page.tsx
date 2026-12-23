@@ -23,6 +23,7 @@ import {
 import { AppTabRouteBoundary, useAppTabActive, useAppTabRoute } from "@/lib/app-tab-route-context";
 import { agentSessionHref, isUuid } from "@/lib/app-urls";
 import { useAssistantContext } from "@/lib/assistant-panel-context";
+import { useAuthOptional } from "@/lib/auth-context";
 import {
   CODE_SESSION_ARRANGEMENT_META_KEY, CODE_SESSION_ARRANGEMENTS, resolveCodeSessionArrangement,
   type CodeSessionArrangement,
@@ -158,8 +159,11 @@ function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
     },
   });
 
-  // Numo sees the conversation being read (MIN-1253).
-  useAssistantContext(!browse && open
+  // Numo sees the conversation being read (MIN-1253), unless it is another
+  // member's personal one, which the server also keeps from it.
+  const userId = useAuthOptional()?.user?.id;
+  const numoReads = open && (open.owner.id === userId || open.issueId || open.pullRequestId);
+  useAssistantContext(!browse && numoReads
     ? { projectId: open.projectId, codeSessionId: open.id, codeSessionTitle: open.title ?? undefined }
     : null);
   usePublishCurrentView(browse ? null : { href: openId ? agentSessionHref(openId) : "/agents" });

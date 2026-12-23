@@ -1088,7 +1088,7 @@
   {
     "name": "minddy_list_agent_conversations",
     "title": "List agent conversations",
-    "description": "List the conversations members hold with their code agents (Claude Code, Codex, OpenCode) in minddy, for an issue or a project, latest activity first. With `issue`: those of the issue and of its linked pull requests; without it, every member's in `project_id`. Read-only; does not change Minddy data. Returns JSON text; failures use { error: { code, message } }.",
+    "description": "List the conversations held with code agents (Claude Code, Codex, OpenCode) in minddy, for an issue or a project, latest activity first. Read-only; does not change Minddy data. Returns JSON text; failures use { error: { code, message } }.",
     "inputSchema": {
       "type": "object",
       "$schema": "https://json-schema.org/draft/2020-12/schema",

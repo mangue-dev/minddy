@@ -15,17 +15,17 @@ export const AGENT_CONVERSATIONS_NUMO_TOOLS = [
       function: {
         name: "list_agent_conversations",
         description:
-          "List the conversations a project's members hold with their code agents (Claude Code, Codex, OpenCode) in minddy, the most recently active first: id, title, agent and model, status (idle, running, waiting_input, error), what the last turn was for (plan, review, work), owner, branch, and the issue or pull request it works on. Pass issue_id for the conversations of one issue, those on its linked pull requests included. Use it when the user asks what an agent did, decided or is doing on an issue, or refers to an agent conversation that is not in the page context; then read it with read_agent_conversation. These are not your own past conversations with the user: search_conversations finds those. Read-only.",
+          "List conversations held with code agents (Claude Code, Codex, OpenCode) in a project, the most recently active first: the user's own, and other members' when they are on an issue or on a pull request linked to one. A conversation another member started outside an issue is personal: it is never listed and cannot be read. Each has its id, title, agent and model, status (idle, running, waiting_input, error), what the last turn was for (plan, review, work), owner, branch, and the issue or pull request it works on. Pass issue_id for the conversations of one issue, those on its linked pull requests included. Use it when the user asks what an agent did, decided or is doing on an issue, or refers to an agent conversation that is not in the page context; then read it with read_agent_conversation. These are not your own past conversations with the user: search_conversations finds those. Read-only.",
         parameters: {
           type: "object",
           properties: {
             issue_id: {
               type: "string",
-              description: "Id of an issue, to list only its conversations. Omit it to list the project's.",
+              description: "Id of an issue, to list only its conversations. Omit it for the whole project.",
             },
             mine: {
               type: "boolean",
-              description: "true for only the conversations the user started; every member's by default.",
+              description: "true for only the conversations the user started; the other members' shared ones too by default.",
             },
             limit: {
               type: "number",

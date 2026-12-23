@@ -144,6 +144,7 @@ export async function startNumoIntent(
   } satisfies AssistantPageContext;
   const validated = await validateMessageContext(
     input.supabase,
+    input.userId,
     context,
     input.mentions ?? [],
   );

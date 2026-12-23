@@ -5,14 +5,16 @@ import type { CodeEvent, CodeEventType, CodeTool } from "@/lib/code-agent/events
 import { shownCodeStatus } from "@/lib/code-agent/running-agents";
 import type { CodeSession } from "@/lib/code-agent/sessions";
 import {
-  authorizeCodeSession, codeSessionView, listCodeSessions, readCodeEventsBackward,
+  authorizeCodeSession, codeSessionView, listCodeSessions, ownOrSharedCodeSessions, readCodeEventsBackward,
+  type CodeSessionRow,
 } from "./repository";
 
 /**
  * Agent conversations as a model reads them (MIN-1253): Numo's tools and the
  * MCP server share this module, so both see the same conversations in the
- * same shape. It goes through the repository, so what a person may read here
- * is what the Agents page shows them: every conversation of their projects.
+ * same shape: the caller's own, and those shared with their project, on an
+ * issue or a pull request linked to one. A conversation another member
+ * started outside an issue is personal, and reads here as missing.
  *
  * A conversation can hold thousands of events. A read returns one bounded
  * page, the latest first, and leaves out what the agent did between its
@@ -98,8 +100,9 @@ function summary(session: CodeSession, now: number): AgentConversationSummary {
 }
 
 /**
- * The agent conversations of a project, most recently active first. With an
- * issue, those started from it and those on the pull requests linked to it.
+ * The agent conversations of a project that a model may read for the caller,
+ * most recently active first. With an issue, those started from it and those
+ * on the pull requests linked to it.
  * The caller checks that the issue belongs to the project.
  */
 export async function listAgentConversations(actorId: string, query: {
@@ -115,7 +118,7 @@ export async function listAgentConversations(actorId: string, query: {
     ? (await listCodeSessions(actorId, { issueId: query.issueId }))
       .filter((session) => session.projectId === query.projectId && (!query.mine || session.owner.id === actorId))
     : await listCodeSessions(actorId, {
-      projectId: query.projectId, limit: limit + 1, ...(query.mine ? { ownerId: actorId } : {}),
+      projectId: query.projectId, limit: limit + 1, mine: query.mine,
     });
   const now = Date.now();
   return {
@@ -201,10 +204,22 @@ export interface AgentConversationPage {
   next_before: number | null;
 }
 
+/** The conversation when a model may read it for the caller, else null. */
+async function readableConversation(actorId: string, conversationId: string): Promise<CodeSessionRow | null> {
+  const access = await authorizeCodeSession(actorId, conversationId, "read");
+  if (!access.ok) return null;
+  return (await ownOrSharedCodeSessions(actorId, [access.row]))[0] ?? null;
+}
+
+/** Whether a model may read this conversation for the caller. */
+export async function canReadAgentConversation(actorId: string, conversationId: string): Promise<boolean> {
+  return (await readableConversation(actorId, conversationId)) !== null;
+}
+
 /**
- * One page of a conversation the caller may read: its last entries, or those
- * before the `before` cursor. Null when there is no such conversation for
- * them, or when it is outside `projectId`.
+ * One page of a conversation a model may read for the caller: its last
+ * entries, or those before the `before` cursor. Null when there is no such
+ * conversation for them, or when it is outside `projectId`.
  */
 export async function readAgentConversation(actorId: string, query: {
   conversationId: string;
@@ -212,12 +227,12 @@ export async function readAgentConversation(actorId: string, query: {
   before?: number | null;
   includeWork?: boolean;
 }): Promise<AgentConversationPage | null> {
-  const access = await authorizeCodeSession(actorId, query.conversationId, "read");
-  if (!access.ok || (query.projectId && access.row.project_id !== query.projectId)) return null;
+  const row = await readableConversation(actorId, query.conversationId);
+  if (!row || (query.projectId && row.project_id !== query.projectId)) return null;
 
   const entries: AgentConversationEntry[] = [];
   let size = 0;
-  const nextBefore = await readCodeEventsBackward(access.row, actorId, {
+  const nextBefore = await readCodeEventsBackward(row, actorId, {
     beforeSeq: query.before ?? null,
     kinds: query.includeWork ? [...MESSAGE_KINDS, ...WORK_KINDS] : MESSAGE_KINDS,
     take: (event) => {
@@ -232,7 +247,7 @@ export async function readAgentConversation(actorId: string, query: {
     },
   });
   return {
-    conversation: summary(await codeSessionView(access.row, actorId), Date.now()),
+    conversation: summary(await codeSessionView(row, actorId), Date.now()),
     entries: entries.toReversed(),
     next_before: nextBefore,
   };

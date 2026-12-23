@@ -32,7 +32,8 @@ function createDatabase() {
 
   function query(table: string) {
     const filters: Array<(row: Row) => boolean> = [];
-    let ordering: { column: string; ascending: boolean } | null = null;
+    const ordering: Array<{ column: string; ascending: boolean }> = [];
+    let offset = 0;
     let limit = Infinity;
     let mutation: { kind: "insert" | "upsert" | "update" | "delete"; values: Row | Row[]; options?: Row } | null = null;
 
@@ -58,14 +59,14 @@ function createDatabase() {
         for (const row of selected) Object.assign(row, mutation.values);
       }
       if (mutation?.kind === "delete") tables[table] = rows.filter((row) => !selected.includes(row));
-      if (ordering) {
-        const { column, ascending } = ordering;
+      // The sort is stable: the last column first, so the first one decides.
+      for (const { column, ascending } of ordering.toReversed()) {
         selected = [...selected].sort((a, b) =>
           (typeof a[column] === "number" ? (a[column] as number) - (b[column] as number)
             : String(a[column]) < String(b[column]) ? -1 : String(a[column]) > String(b[column]) ? 1 : 0) *
           (ascending ? 1 : -1));
       }
-      return { data: selected.slice(0, limit).map((row) => ({ ...row })), error: null };
+      return { data: selected.slice(offset, offset + limit).map((row) => ({ ...row })), error: null };
     };
 
     const builder: Record<string, unknown> = {
@@ -82,6 +83,11 @@ function createDatabase() {
       },
       in: (column: string, values: unknown[]) => { filters.push((row) => values.includes(row[column])); return builder; },
       or: (expression: string) => {
+        const visible = /^user_id\.eq\.([^,]+),issue_id\.not\.is\.null,pull_request_id\.not\.is\.null$/.exec(expression);
+        if (visible) {
+          filters.push((row) => row.user_id === visible[1] || (row.issue_id ?? null) !== null || (row.pull_request_id ?? null) !== null);
+          return builder;
+        }
         const match = /^issue_id\.eq\.([^,]+),pull_request_id\.in\.\((.*)\)$/.exec(expression);
         if (!match) throw new Error(`Unsupported or(): ${expression}`);
         const ids = match[2].split(",");
@@ -89,10 +95,11 @@ function createDatabase() {
         return builder;
       },
       order: (column: string, options?: { ascending?: boolean }) => {
-        ordering = { column, ascending: options?.ascending ?? true };
+        ordering.push({ column, ascending: options?.ascending ?? true });
         return builder;
       },
       limit: (count: number) => { limit = count; return builder; },
+      range: (from: number, to: number) => { offset = from; limit = to - from + 1; return builder; },
       insert: (values: Row | Row[]) => { mutation = { kind: "insert", values }; return builder; },
       upsert: (values: Row[], options: Row) => { mutation = { kind: "upsert", values, options }; return builder; },
       update: (values: Row) => { mutation = { kind: "update", values }; return builder; },
@@ -227,7 +234,7 @@ const autoFixRoute = await import("@/app/api/code-sessions/[id]/auto-fix/route")
 const { buildAutoFixMessage, checkCodeAutoFix } = await import("@/lib/server/code-sessions/auto-fix");
 const { findPullRequest } = await import("@/lib/server/agent/pull-requests");
 const { followPullRequests } = await import("@/lib/server/code-sessions/repository");
-const { AGENT_CONVERSATION_PAGE_CHARS, listAgentConversations, readAgentConversation } =
+const { AGENT_CONVERSATION_PAGE_CHARS, canReadAgentConversation, listAgentConversations, readAgentConversation } =
   await import("@/lib/server/code-sessions/agent-conversations");
 
 function request(path: string, method = "GET", body?: unknown) {
@@ -1158,17 +1165,18 @@ describe("agent conversations as a model reads them", () => {
   const start = async (input: Record<string, unknown> = { origin: "free" }) =>
     (await createSession(OWNER, input)).body.session.id;
 
-  it("lists every member's conversations of one project, newest first, or only the caller's", async () => {
+  it("lists the caller's conversations of one project and the shared ones, newest first, or only the caller's", async () => {
     const mine = await start({ origin: "free", title: "Spike" });
     const theirs = (await createSession(MEMBER, { origin: "issue", issueId: ISSUE })).body.session.id;
     await start({ origin: "free", projectId: OTHER_PROJECT });
     state.db.tables.code_sessions.find((row) => row.id === mine)!.updated_at = "2026-12-01T10:00:00.000Z";
 
-    const all = await listAgentConversations(READER, { projectId: PROJECT });
+    const all = await listAgentConversations(OWNER, { projectId: PROJECT });
     expect(all.conversations.map((item) => item.id)).toEqual([theirs, mine]);
     expect(all.has_more).toBe(false);
     expect(all.conversations[1]).toMatchObject({ title: "Spike", agent: "Claude Code", owner: { name: "Name 1" }, issue: null });
     expect((await listAgentConversations(OWNER, { projectId: PROJECT, mine: true })).conversations.map((item) => item.id)).toEqual([mine]);
+    expect((await listAgentConversations(READER, { projectId: PROJECT })).conversations.map((item) => item.id)).toEqual([theirs]);
     const first = await listAgentConversations(OWNER, { projectId: PROJECT, limit: 1 });
     expect(first.conversations).toHaveLength(1);
     expect(first.has_more).toBe(true);
@@ -1186,8 +1194,49 @@ describe("agent conversations as a model reads them", () => {
     expect((await listAgentConversations(OWNER, { projectId: OTHER_PROJECT, issueId: ISSUE })).conversations).toEqual([]);
   });
 
+  it("keeps a member's conversations outside issues from the other members, listed or read by id", async () => {
+    const free = await start();
+    const onPullRequest = await start({ origin: "pull_request", pullRequestId: PULL_REQUEST });
+    const listed = async (actor: string) =>
+      (await listAgentConversations(actor, { projectId: PROJECT })).conversations.map((item) => item.id);
+    const readable = async (actor: string, id: string) =>
+      (await readAgentConversation(actor, { conversationId: id })) !== null;
+
+    expect(await listed(MEMBER)).toEqual([]);
+    expect(await listed(OWNER)).toHaveLength(2);
+    for (const id of [free, onPullRequest]) {
+      expect(await readable(MEMBER, id)).toBe(false);
+      expect(await canReadAgentConversation(MEMBER, id)).toBe(false);
+      expect(await readable(OWNER, id)).toBe(true);
+    }
+    expect((await listAgentConversations(MEMBER, { projectId: PROJECT, mine: true })).conversations).toEqual([]);
+
+    // An issue of another project the repository also serves shares nothing here.
+    state.db.tables.pull_request_issues.push({ pull_request_id: PULL_REQUEST, issue_id: OTHER_ISSUE });
+    expect(await listed(MEMBER)).toEqual([]);
+
+    // The pull request is linked to an issue: the issue's Code tab now lists its conversation.
+    state.db.tables.pull_request_issues.push({ pull_request_id: PULL_REQUEST, issue_id: ISSUE });
+    expect(await listed(MEMBER)).toEqual([onPullRequest]);
+    expect(await readable(MEMBER, onPullRequest)).toBe(true);
+    expect(await readable(MEMBER, free)).toBe(false);
+  });
+
+  it("looks past a full page of personal conversations for the shared ones", async () => {
+    const shared = await start({ origin: "issue", issueId: ISSUE });
+    const row = state.db.tables.code_sessions[0];
+    row.updated_at = "2026-12-01T10:00:00.000Z";
+    for (let index = 0; index < 120; index += 1) {
+      state.db.tables.code_sessions.push({ ...row, id: crypto.randomUUID(), origin: "pull_request", issue_id: null,
+        pull_request_id: PULL_REQUEST, updated_at: "2026-12-10T10:00:00.000Z" });
+    }
+    const listed = await listAgentConversations(MEMBER, { projectId: PROJECT, limit: 1 });
+    expect(listed.conversations.map((item) => item.id)).toEqual([shared]);
+    expect(listed.has_more).toBe(false);
+  });
+
   it("returns the exchange, and the agent's work only when asked", async () => {
-    const id = await start();
+    const id = await start({ origin: "issue", issueId: ISSUE });
     await store(id, [
       event(0, { type: "user_message", text: "Fix the login", attachments: [
         { storage_path: "chat/u/f", file_name: "error.png", mime_type: "image/png", size_bytes: 12 }] }),

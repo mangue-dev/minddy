@@ -34,7 +34,7 @@ vi.mock("@/lib/server/assistant/conversation-config", () => ({
   }),
 }));
 vi.mock("@/lib/server/assistant/message-context", () => ({
-  validateMessageContext: async (_db: unknown, context: unknown) => ({ context, mentions: [] }),
+  validateMessageContext: async (_db: unknown, _userId: string, context: unknown) => ({ context, mentions: [] }),
 }));
 vi.mock("@/lib/server/assistant/long-message", () => ({ longMessageAttachment: async () => null }));
 vi.mock("@/lib/server/mention-access", () => ({ markdownForReader: async (_user: string, text: string) => text }));
