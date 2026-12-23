@@ -7,8 +7,11 @@ import { MetaList } from "@/components/ui/meta-list";
 import { UserAvatar } from "@/components/user-avatar";
 import { useAuthOptional } from "@/lib/auth-context";
 import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
+import { codeModelFullName } from "@/lib/code-agent/model-options";
 import type { RunningCodeAgent } from "@/lib/code-agent/running-agents";
 import type { CodeTurnKind } from "@/lib/code-agent/sessions";
+import { useCodeCapabilities } from "@/lib/code-agent/use-code-desktop";
+import { useCodeMachineCapabilities } from "@/lib/code-agent/use-code-machines";
 import type { MessageKey } from "@/lib/i18n-keys";
 import { codeEffortLabel } from "@/lib/reasoning-labels";
 import { cn } from "@/lib/utils";
@@ -28,7 +31,6 @@ const TURN_LABELS = {
  */
 export function RunningAgentPill({ agents }: { agents: readonly RunningCodeAgent[] }) {
   const t = useTranslations("CodeAgent");
-  const tAgent = useTranslations("Agent");
   const viewerId = useAuthOptional()?.user?.id ?? null;
   const shown = agents.find((agent) => agent.status === "running") ?? agents[0];
   if (!shown) return null;
@@ -46,14 +48,7 @@ export function RunningAgentPill({ agents }: { agents: readonly RunningCodeAgent
           {agents.map((agent) => (
             <span key={agent.sessionId} className="flex flex-col">
               <span>{sentence(agent)}</span>
-              <MetaList
-                className="text-muted-foreground"
-                items={[
-                  CODE_AGENT_CLI_LABELS[agent.cli],
-                  agent.model,
-                  agent.effort ? codeEffortLabel(agent.effort, tAgent) : null,
-                ]}
-              />
+              <RunningAgentSettings agent={agent} />
             </span>
           ))}
         </span>
@@ -91,5 +86,22 @@ export function RunningAgentPill({ agents }: { agents: readonly RunningCodeAgent
         </span>
       </span>
     </AppTooltip>
+  );
+}
+
+/** The CLI, model and reasoning of an agent. Mounted with the tooltip: a board reads no machine before. */
+function RunningAgentSettings({ agent }: { agent: RunningCodeAgent }) {
+  const tAgent = useTranslations("Agent");
+  const ownCapabilities = useCodeCapabilities(agent.cli, null);
+  const deviceCapabilities = useCodeMachineCapabilities(agent.deviceId, agent.cli, ownCapabilities === null);
+  return (
+    <MetaList
+      className="text-muted-foreground"
+      items={[
+        CODE_AGENT_CLI_LABELS[agent.cli],
+        codeModelFullName(ownCapabilities ?? deviceCapabilities, agent.model),
+        agent.effort ? codeEffortLabel(agent.effort, tAgent) : null,
+      ]}
+    />
   );
 }

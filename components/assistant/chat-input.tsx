@@ -388,6 +388,10 @@ export interface ChatInputProps {
     skills?: RepositorySkillSummary[],
   ) => void | boolean;
   onAbort?: () => void;
+  /**
+   * The whole composer is unavailable: no typing, files or dictation. The
+   * placeholder is what says why.
+   */
   disabled?: boolean;
   isStreaming?: boolean;
   noBorder?: boolean;
@@ -1919,9 +1923,9 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
           onTransitionEnd={(event) => {
             if (event.target === event.currentTarget && event.propertyName === "height") measureCaretAnchor();
           }}
-          {...(canAttach ? drop.handlers : {})}
+          {...(canAttach && !disabled ? drop.handlers : {})}
         >
-          <DropOverlay show={canAttach && drop.dragging} />
+          <DropOverlay show={canAttach && !disabled && drop.dragging} />
           <div ref={surfaceTopRef} className="shrink-0">
           {/* The host can merge semantic context and attachments into this
           single adaptive row. Concentric nesting: its rounded-md pills sit
@@ -1970,6 +1974,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
               contentEditable={!disabled}
               role="textbox"
               aria-multiline="true"
+              aria-disabled={disabled || undefined}
               // `aria-placeholder` is a hint, not a name (WCAG 4.1.2).
               aria-label={effectivePlaceholder}
               aria-placeholder={effectivePlaceholder}
@@ -1997,7 +2002,10 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                   onMentionQuery?.(false);
                 }, 120);
               }}
-              className="min-h-[24px] whitespace-pre-wrap break-words text-sm leading-relaxed outline-none [&:empty]:before:pointer-events-none [&:empty]:before:text-muted-foreground [&:empty]:before:content-[attr(aria-placeholder)]"
+              className={cn(
+                "min-h-[24px] whitespace-pre-wrap break-words text-sm leading-relaxed outline-none [&:empty]:before:pointer-events-none [&:empty]:before:text-muted-foreground [&:empty]:before:content-[attr(aria-placeholder)]",
+                disabled && "cursor-not-allowed",
+              )}
             />
           </div>
 
@@ -2046,7 +2054,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                             size="icon-sm"
                             variant="ghost"
                             disabled={disabled}
-                            className="h-8 w-8 shrink-0 rounded-full text-muted-foreground"
+                            className="h-8 w-8 shrink-0 rounded-full text-muted-foreground disabled:opacity-50"
                             aria-label={
                               hasSkillMenu
                                 ? t("addFilesContextOrSkills")
@@ -2182,7 +2190,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                             variant="ghost"
                             disabled={disabled || !userId}
                             onClick={() => fileInputRef.current?.click()}
-                            className="h-8 w-8 shrink-0 rounded-full text-muted-foreground"
+                            className="h-8 w-8 shrink-0 rounded-full text-muted-foreground disabled:opacity-50"
                             aria-label={tAttach("addFiles")}
                             aria-keyshortcuts="Meta+Shift+A Control+Shift+A"
                           >

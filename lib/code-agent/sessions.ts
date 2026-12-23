@@ -9,8 +9,8 @@ import type { PullRequestState } from "../pull-request-contract";
  * API accepts. Client-safe: the routes validate with these schemas and the
  * client is typed by them.
  *
- * Every member of the project reads a session with all its parameters; only
- * its owner writes it. Device paths never appear here.
+ * Every member of the project reads an issue's session with all its
+ * parameters, any other session is its owner's alone; only its owner writes it. Device paths never appear here.
  */
 
 /**

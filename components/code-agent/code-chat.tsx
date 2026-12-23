@@ -21,7 +21,7 @@ import { answersAskUser, buildAssistantBlocks, copyableMessageIds } from "@/lib/
 import type { AssistantMessage } from "@/lib/assistant-types";
 import type { AttachmentInput, Project } from "@/lib/types";
 import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
-import { codeModelLabel } from "@/lib/code-agent/model-options";
+import { codeModelLabel, lastTurnOnModel } from "@/lib/code-agent/model-options";
 import type { CodeEvent, CodeImage } from "@/lib/code-agent/events";
 import type { CodeTurnKind } from "@/lib/code-agent/sessions";
 import { codeCommandOf } from "@/lib/code-agent/commands";
@@ -523,7 +523,16 @@ export function CodeChat({
         <div data-keyboard-dock className={cn(CODE_COLUMN, "flex shrink-0 flex-col gap-2 pb-4")}>
           {showsCodeTodos(todos, working) ? <CodeTodoList todos={todos} /> : null}
           {controller.checking ? null : readOnlyNotice ? (
-            <p role="status" className="rounded-lg bg-surface-sunken px-3 py-2 text-sm text-muted-foreground">{readOnlyNotice}</p>
+            // The composer itself, unavailable, its placeholder saying why. The kept draft
+            // stays out of it: it would hide that text, and comes back with the real one.
+            <ChatInput
+              className="px-0 py-0 pb-0"
+              placeholder={readOnlyNotice}
+              disabled
+              autoFocus={false}
+              onSend={() => false}
+              {...attachProps}
+            />
           ) : (
             <>
               {startProblem ? (
@@ -614,6 +623,7 @@ export function CodeChat({
                   capabilities={capabilities}
                   model={session.model}
                   effort={session.effort}
+                  lastTurn={lastTurnOnModel(summaries, session.model)}
                   permissionMode={session.permissionMode}
                   onChange={(model, effort) => void controller.changeModel(model, effort)}
                   fast={session.fastMode}

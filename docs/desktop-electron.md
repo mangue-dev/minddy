@@ -431,7 +431,10 @@ Every conversation opens in the assistant's Code mode. An issue's Code tab
 lists every member's conversations on that issue, over the composer that
 starts a new one; a click, a link or a start from that composer opens the
 conversation in the assistant. The conversations popover of Code mode lists
-all of the person's own, issue conversations included. The Agents page
+all of the person's own, issue conversations included. A conversation outside
+an issue, or on a pull request linked to none, is personal: other members
+cannot open it, even from its link (`authorizeCodeSession`,
+`code_sessions_select`). The Agents page
 (`/agents`) lists them too, grouped by what they wait for, with its own open
 conversation and drafts. Code mode opens on a composer, and the app also offers it to an account without AI: it uses the
 person's own CLI. A browser shows the mode only with a conversation to read.

@@ -59,13 +59,16 @@ describe("MCP agent conversation tools", () => {
     expect(body.error.code).toBe("conversation_not_found");
   });
 
-  it("keeps a connection limited to one project inside it", async () => {
+  it("keeps a connection limited to one project inside it, and off personal conversations", async () => {
     h.read.mockResolvedValue({ conversation: { id: SESSION }, entries: [], next_before: null });
     await call("minddy_get_agent_conversation", { conversation_id: SESSION });
-    expect(h.read.mock.lastCall![1].projectId).toBeUndefined();
+    expect(h.read.mock.lastCall![1]).toMatchObject({ projectId: undefined, sharedOnly: false });
     await runWithProjectLimit("project", () =>
       call("minddy_get_agent_conversation", { conversation_id: SESSION, before: 12, include_work: true }));
     expect(h.read).toHaveBeenLastCalledWith("member",
-      { conversationId: SESSION, projectId: "project", before: 12, includeWork: true });
+      { conversationId: SESSION, projectId: "project", sharedOnly: true, before: 12, includeWork: true });
+    await runWithProjectLimit("project", () =>
+      call("minddy_list_agent_conversations", { project_id: "project", mine: true }));
+    expect(h.list).toHaveBeenLastCalledWith("member", expect.objectContaining({ mine: true, sharedOnly: true }));
   });
 });

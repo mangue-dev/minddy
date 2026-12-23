@@ -1,0 +1,77 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { NextIntlClientProvider } from "next-intl";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import messages from "@/messages/en.json";
+import { ThemeProvider } from "@/components/theme-provider";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { ChatInput } from "./chat-input";
+
+const addFiles = vi.hoisted(() => vi.fn());
+
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { id: "u1" } }), useAuthOptional: () => ({ user: { id: "u1" } }) }));
+vi.mock("@/lib/use-semantic-mentions", () => ({ useSemanticMentions: (filtered: unknown[]) => ({ options: [...filtered], status: null }) }));
+vi.mock("@/lib/use-ai-availability", () => ({ useDictationAvailable: () => true }));
+vi.mock("@/lib/use-attachment-uploads", () => ({
+  useAttachmentUploads: () => ({ pending: [], uploading: false, addFiles, remove: () => {}, clear: () => {} }),
+}));
+
+let host: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  // jsdom has no layout: the composer measures nothing here.
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  addFiles.mockClear();
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+async function render(disabled: boolean) {
+  await act(async () => root.render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <ThemeProvider>
+        <TooltipProvider>
+          <ChatInput placeholder="This computer is offline." onSend={() => true} disabled={disabled} />
+        </TooltipProvider>
+      </ThemeProvider>
+    </NextIntlClientProvider>,
+  ));
+}
+
+async function dropFile() {
+  const event = new Event("drop", { bubbles: true, cancelable: true });
+  Object.defineProperty(event, "dataTransfer", {
+    value: { files: [new File(["a"], "a.txt", { type: "text/plain" })], types: ["Files"] },
+  });
+  await act(async () => host.querySelector(".chat-input-surface")!.dispatchEvent(event));
+}
+
+it("turns off typing, files and dictation, and keeps the placeholder that says why", async () => {
+  await render(true);
+  const field = host.querySelector<HTMLElement>("[role=textbox]")!;
+  expect(field.getAttribute("contenteditable")).toBe("false");
+  expect(field.getAttribute("aria-disabled")).toBe("true");
+  expect(field.getAttribute("aria-placeholder")).toBe("This computer is offline.");
+  for (const label of ["Add files", "Voice dictation"]) {
+    expect(host.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)?.disabled).toBe(true);
+  }
+  await dropFile();
+  expect(addFiles).not.toHaveBeenCalled();
+});
+
+it("takes a dropped file when it is available", async () => {
+  await render(false);
+  await dropFile();
+  expect(addFiles).toHaveBeenCalledOnce();
+});

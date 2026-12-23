@@ -60,8 +60,8 @@ vi.mock("@/components/assistant/ask-user-card", () => ({
 }));
 vi.mock("@/components/assistant/chat-input", () => ({
   ChatInput: forwardRef(function ChatInput(
-    { placeholder, onAbort, onSend, isStreaming, alternateSends, commands }: {
-      placeholder: string; onAbort?: () => void; onSend: (text: string) => void; isStreaming?: boolean;
+    { placeholder, disabled, onAbort, onSend, isStreaming, alternateSends, commands }: {
+      placeholder: string; disabled?: boolean; onAbort?: () => void; onSend: (text: string) => void; isStreaming?: boolean;
       alternateSends?: { key: string; label: string; onSend: (text: string) => void }[]; commands?: unknown;
     },
     _ref,
@@ -69,7 +69,7 @@ vi.mock("@/components/assistant/chat-input", () => ({
     h.commands = commands;
     return (
       <div data-composer>
-        <textarea aria-label={placeholder} />
+        <textarea aria-label={placeholder} disabled={disabled} />
         {isStreaming && onAbort ? <button type="button" onClick={onAbort}>Stop</button> : null}
         <button type="button" onClick={() => onSend("Run the linter too")}>Send</button>
         <button type="button" onClick={() => onSend("/compact")}>Send /compact</button>
@@ -332,7 +332,7 @@ describe("CodeChat", () => {
     await render();
     const settings = [...host.querySelectorAll("[data-slot=meta-list]")].map((node) => node.textContent);
     expect(settings).toContain("Opus Deep");
-    expect(settings).toContain("claude-sonnet-5-5 Light");
+    expect(settings).toContain("Claude Sonnet 5.5 Light");
     expect(settings.filter((line) => line === "Opus Deep")).toHaveLength(1);
   });
 
@@ -437,15 +437,17 @@ describe("CodeChat", () => {
     expect(h.changeModel).toHaveBeenCalledWith("haiku", "high");
   });
 
-  it("lets another member read along, with no composer and no stop", async () => {
+  it("lets another member read along, with a disabled composer and no stop", async () => {
     h.controller = controller(events({ type: "user_message", text: "Go" }, { type: "turn_started", turnId: "t1" }), {
       session: { ...SESSION, owner: { id: "other", name: "Alex", avatarSeed: null } },
       readOnly: "other_member",
       busy: true,
     });
     await render();
-    expect(text()).toContain("Only Alex can write in this conversation.");
-    expect(host.querySelector("[data-composer]")).toBeNull();
+    const composer = host.querySelector<HTMLTextAreaElement>("[data-composer] textarea");
+    expect(composer?.getAttribute("aria-label")).toBe("Only Alex can write in this conversation.");
+    expect(composer?.disabled).toBe(true);
+    expect([...host.querySelectorAll("button")].map((el) => el.textContent)).not.toContain("Stop");
     // The project and the agent stay under it: the agent's settings open to be read, not changed.
     expect(text()).toContain("Website");
     vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
@@ -506,12 +508,31 @@ describe("CodeChat", () => {
     expect(text()).not.toContain("Run the linter too");
   });
 
-  it("says when the computer running the conversation is offline, with no composer", async () => {
+  it("says when the computer running the conversation is offline, in a disabled composer", async () => {
     h.controller = controller(events({ type: "user_message", text: "Go" }), { readOnly: "device_offline" });
     await render();
-    expect(host.querySelector("[role=status]")?.textContent).toBe(
+    const composer = host.querySelector<HTMLTextAreaElement>("[data-composer] textarea");
+    expect(composer?.getAttribute("aria-label")).toBe(
       "The computer running this conversation is offline. You can continue from here once it is back online.");
-    expect(host.querySelector("[data-composer]")).toBeNull();
+    expect(composer?.disabled).toBe(true);
+  });
+
+  it("names the model and thinking level of the last turn when no computer declares them (MIN-1262)", async () => {
+    h.controller = controller(events(
+      { type: "user_message", text: "Go" },
+      { type: "turn_started", turnId: "t1", model: "claude-opus-5-5", effort: "high" },
+      { type: "turn_finished", turnId: "t1", reason: "done" },
+    ), { readOnly: "device_offline", capabilities: null, session: { ...SESSION, effort: null } });
+    await render();
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    const picker = button("Claude Opus 5.5");
+    expect(picker.textContent).toContain("Deep");
+    await act(async () => picker.click());
+    const control = (label: string) =>
+      document.body.querySelector<HTMLButtonElement>(`[role='combobox'][aria-label='${label}']`);
+    expect(control("Model")?.textContent).toContain("Claude Opus 5.5");
+    expect(control("Reasoning")?.textContent).toContain("Deep");
+    expect(control("Reasoning")?.disabled).toBe(true);
   });
 
   it("shows a CLI error in its own words", async () => {

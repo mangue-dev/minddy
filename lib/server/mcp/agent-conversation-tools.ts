@@ -15,6 +15,10 @@ import {
  * surface, matching Numo's `list_agent_conversations` and
  * `read_agent_conversation`. Reading only: a conversation is written by the
  * computer that runs its agent.
+ *
+ * A connection limited to one project belongs to a conversation on a computer
+ * a teammate shares (MIN-1215), whose owner can use its token: it reaches the
+ * shared conversations alone, never the person's own personal ones.
  */
 export function registerAgentConversationTools(server: McpServer): void {
   server.registerTool(
@@ -22,10 +26,11 @@ export function registerAgentConversationTools(server: McpServer): void {
     {
       title: "List agent conversations",
       description:
-        "List the conversations members hold with their code agents (Claude Code, " +
+        "List the conversations held with code agents (Claude Code, " +
         "Codex, OpenCode) in minddy, for an issue or a project, latest activity first. " +
         "With `issue`: those of the issue and of its linked " +
-        "pull requests; without it, every member's in `project_id`. Each has its id for " +
+        "pull requests; without it, yours in `project_id` and other members' on its " +
+        "issues or their pull requests; their other ones are private. Each has its id for " +
         "minddy_get_agent_conversation, title, agent, model, status " +
         "(idle/running/waiting_input/error), `task` (what the last turn was for: " +
         "plan/review/work), branch, owner, issue and pull request. Use it before " +
@@ -57,6 +62,7 @@ export function registerAgentConversationTools(server: McpServer): void {
           projectId: scope.access.project.id,
           issueId,
           mine: args.mine,
+          sharedOnly: projectLimit() !== null,
           limit: args.limit,
         }));
       } catch {
@@ -96,6 +102,7 @@ export function registerAgentConversationTools(server: McpServer): void {
         const page = await readAgentConversation(auth.userId, {
           conversationId: args.conversation_id,
           projectId: projectLimit() ?? undefined,
+          sharedOnly: projectLimit() !== null,
           before: args.before,
           includeWork: args.include_work,
         });

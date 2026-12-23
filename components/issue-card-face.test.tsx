@@ -154,7 +154,7 @@ describe("IssueCardFace", () => {
   it("shows the code agent at work in a pill that takes the place of the plan, PR and comments (MIN-1216)", async () => {
     const agent = (sessionId: string, name: string, status: "running" | "waiting_input",
       turnKind: "plan" | "review" | "work" | null = null) => ({
-      sessionId, issueIds: ["issue"], status, cli: "claude" as const, model: "opus", effort: "high", turnKind,
+      sessionId, issueIds: ["issue"], status, cli: "claude" as const, deviceId: "d1", model: "opus", effort: "high", turnKind,
       owner: { id: name, name, avatarSeed: name },
     });
     const show = (agents: ReturnType<typeof agent>[]) => act(() => root.render(
@@ -197,7 +197,7 @@ describe("IssueCardFace", () => {
       <NextIntlClientProvider locale="en" messages={messages}>
         <TooltipProvider>
           <IssueCardBody {...base} issue={issue()} agents={[{
-            sessionId: "s1", issueIds: ["issue-1"], status: "running", cli: "codex", model: null, effort: null,
+            sessionId: "s1", issueIds: ["issue-1"], status: "running", cli: "codex", deviceId: "d1", model: null, effort: null,
             turnKind: "plan", owner: { id: "me", name: "Camille", avatarSeed: "camille" },
           }]} />
         </TooltipProvider>
