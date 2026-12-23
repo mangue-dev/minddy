@@ -74,7 +74,7 @@ export const PUBLIC_ROUTES = [
     localized: { de: "/de", "pt-BR": "/pt-br", it: "/it", es: "/es" },
     namespace: "Landing",
     titleIsAbsolute: true,
-    lastModified: "2026-12-22",
+    lastModified: "2026-12-23",
     priority: 1,
   },
   {
@@ -88,7 +88,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/precios",
     },
     namespace: "Pricing",
-    lastModified: "2026-11-30",
+    lastModified: "2026-12-23",
     priority: 0.8,
   },
   {
@@ -102,7 +102,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/mcp",
     },
     namespace: "Mcp",
-    lastModified: "2026-10-22",
+    lastModified: "2026-12-23",
     priority: 0.9,
   },
   // One setup page per MCP client (MIN-1136), under `/mcp`. Client names are
@@ -231,7 +231,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/autoalojamiento",
     },
     namespace: "SelfHosting",
-    lastModified: "2026-10-22",
+    lastModified: "2026-12-23",
     priority: 0.7,
   },
   // The installation wizard. A tool page rather than an argument page: it is
@@ -312,7 +312,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/alternativas/linear",
     },
     namespace: "AlternativeLinear",
-    lastModified: "2026-12-11",
+    lastModified: "2026-12-23",
     priority: 0.7,
   },
   {
@@ -340,7 +340,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/alternativas/jira",
     },
     namespace: "AlternativeJira",
-    lastModified: "2026-12-11",
+    lastModified: "2026-12-23",
     priority: 0.7,
   },
   {
@@ -354,7 +354,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/alternativas/github-issues",
     },
     namespace: "AlternativeGithubIssues",
-    lastModified: "2026-12-11",
+    lastModified: "2026-12-23",
     priority: 0.7,
   },
   {
@@ -368,7 +368,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/alternativas/shortcut",
     },
     namespace: "AlternativeShortcut",
-    lastModified: "2026-12-02",
+    lastModified: "2026-12-23",
     priority: 0.7,
   },
   {
@@ -382,7 +382,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/alternativas/plane",
     },
     namespace: "AlternativePlane",
-    lastModified: "2026-11-17",
+    lastModified: "2026-12-23",
     priority: 0.7,
   },
   {
@@ -396,7 +396,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/alternativas/openproject",
     },
     namespace: "AlternativeOpenProject",
-    lastModified: "2026-12-02",
+    lastModified: "2026-12-23",
     priority: 0.7,
   },
   {
@@ -410,7 +410,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/alternativas/taiga",
     },
     namespace: "AlternativeTaiga",
-    lastModified: "2026-11-17",
+    lastModified: "2026-12-23",
     priority: 0.7,
   },
   // Tool lists (MIN-1052): several products for one buyer question. Each

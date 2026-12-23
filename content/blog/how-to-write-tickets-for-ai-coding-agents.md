@@ -56,7 +56,7 @@ One ticket should produce one pull request you can review in one sitting. Split 
 
 Pasting the ticket into the agent's session works. What gets lost is the other direction: decisions made while chatting with the agent stay in that chat unless someone writes them back into the ticket. Two habits help:
 
-- **Connect the agent to your tracker through MCP**, so it reads the ticket itself and updates the plan as it goes. GitHub, Linear, Atlassian and minddy publish MCP servers for their trackers.
+- **Connect the agent to your tracker through MCP**, so it reads the ticket itself and updates the plan as it goes. GitHub, Linear, Atlassian and minddy publish MCP servers for their trackers; this [list of issue trackers for AI coding agents](/best/issue-trackers-for-ai-coding-agents) links to each vendor's own page.
 - **Put the ticket identifier in the branch name or the pull request**, for example `Fixes MIN-42`, so the pull request is linked back to the ticket.
 
-In minddy, the issue's **Copy as prompt** menu builds the prompt for you, with a choice of **Generate a plan**, **Implement the issue** or **Verify the implementation**. The plan is a Markdown checklist on the issue, and a connected agent marks its tasks in progress or done as it works. See [Maintain an implementation plan](/docs/issues#implementation-plans) and [Hand an issue to an external coding agent](/docs/code-work#external-coding-agents).
+In minddy, the issue's **Copy as prompt** menu builds the prompt for you, with a choice of **Generate a plan**, **Implement the issue** or **Verify the implementation**. The plan is a Markdown checklist on the issue, and an agent [connected through the minddy MCP server](/mcp) marks its tasks in progress or done as it works. See [Maintain an implementation plan](/docs/issues#implementation-plans) and [Hand an issue to an external coding agent](/docs/code-work#external-coding-agents).

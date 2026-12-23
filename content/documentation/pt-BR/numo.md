@@ -126,7 +126,8 @@
     "code-work",
     "minddy-mcp",
     "architecture-and-data-flows",
-    "integration-troubleshooting"
+    "integration-troubleshooting",
+    "repository-skills"
   ],
   "aliases": [
     "work-with-numo",

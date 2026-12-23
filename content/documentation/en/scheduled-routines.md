@@ -52,7 +52,10 @@
     "language": "agent:claude-code (en MIN-865 passage with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1100 sentences on routines living in each project, self-written in English; self-reviewed; agent review, not human acceptance); agent:claude-code (en changed passages with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-924 passage; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-983 passages, UI labels checked against messages/en.json; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-673 summary; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1068 sentence; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-863 passage written from the code with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1172 sentences on MCP connections in routines, self-written in English; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-15"
   },
-  "related": [],
+  "related": [
+    "repository-skills",
+    "automation-settings"
+  ],
   "aliases": [],
   "tags": [
     "Schedule and inspect a Numo routine"

@@ -23,6 +23,8 @@ import { AgentTerminal, MergedPullRequest, PromptMenu } from "@/components/marke
 import { IssueCommentFollowUp, IssuePullRequest, WebhookLog } from "@/components/marketing/figures/card-figures";
 import { StructuredData } from "@/components/marketing/structured-data";
 import { PlatformDownloadLink } from "@/components/marketing/platform-download-link";
+import { RelatedLinks } from "@/components/marketing/related-links";
+import { MCP_RELATED } from "@/lib/related-pages";
 import { localizedHref } from "@/lib/locale-href";
 import Link from "next/link";
 import { mcpClientPageByAgent } from "@/lib/mcp-client-pages";
@@ -205,6 +207,7 @@ export default async function McpPage() {
         <div className="mx-auto max-w-3xl">
           <h2 className="mb-8 text-3xl leading-tight font-medium tracking-[-0.035em] text-balance sm:text-4xl">{tl("faqTitle")}</h2>
           <FaqAccordion items={faqItems} footer={<FaqAskBox section="mcp" />} />
+          <RelatedLinks pages={MCP_RELATED} className="mt-8" />
         </div>
       </section>
       <SectionCta />

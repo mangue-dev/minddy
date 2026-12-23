@@ -23,12 +23,12 @@ The first row is the one teams hit first. When a support colleague needs to file
 
 ## Can you keep GitHub Issues and add something next to it?
 
-Yes, and for many teams that is enough. A shared document tool covers specifications, and a separate feedback form covers user requests. The cost is that work now lives in two or three places, and links between them are kept by hand.
+Yes, and for many teams that is enough. A shared document tool such as Notion covers specifications ([how minddy compares with Notion](/alternatives/notion)), and a separate feedback form covers user requests. The cost is that work now lives in two or three places, and links between them are kept by hand.
 
 The other route is a tracker that reads from GitHub, so pull requests and commits still update issues. Linear, Jira, Plane and minddy all link pull requests to their issues.
 
-minddy can also keep GitHub issues in sync in both directions: titles, descriptions, open and closed states, labels and comments. Issues imported from GitHub arrive in triage, and a pull request whose description says `Fixes MIN-42`, or whose branch name contains `min-42`, is linked to that issue. On top of that, minddy adds project pages for specifications, objectives that group issues, and a public feedback board where people vote without a GitHub account. See [Synchronize linked forge issues](/docs/git#forge-issue-sync) and the [comparison with GitHub Issues](/alternatives/github-issues).
+minddy can also keep GitHub issues in sync in both directions: titles, descriptions, open and closed states, labels and comments. Issues imported from GitHub arrive in triage, and a pull request whose description says `Fixes MIN-42`, or whose branch name contains `min-42`, is linked to that issue. On top of that, minddy adds [project pages](/docs/pages) for specifications, objectives that group issues, and a public [feedback board](/docs/feedback) where people vote without a GitHub account. See [Synchronize linked forge issues](/docs/git#forge-issue-sync) and the [comparison with GitHub Issues](/alternatives/github-issues).
 
 ## So should you switch?
 
-Stay on GitHub Issues if everyone who files and follows work already has access to the repository, specifications fit in issue descriptions, and milestones are enough to plan. Look at another tracker when one of the rows in the table above has become a weekly problem, not before.
+Stay on GitHub Issues if everyone who files and follows work already has access to the repository, specifications fit in issue descriptions, and milestones are enough to plan. Look at another tracker when one of the rows in the table above has become a weekly problem, not before. Two sourced lists can start the search: [self-hosted Jira alternatives](/best/self-hosted-jira-alternatives) if you want to run it yourself, and [Linear alternatives without per-seat pricing](/best/linear-alternatives-without-per-seat-pricing) if the cost per user is the concern.

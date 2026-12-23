@@ -63,7 +63,8 @@
   "related": [
     "authentication-and-email",
     "backups-and-restoration",
-    "instance-configuration"
+    "instance-configuration",
+    "first-project"
   ],
   "aliases": [
     "self-hosted-compatibility",

@@ -7894,6 +7894,7 @@
     "siteLink": "{name} website",
     "compareLink": "minddy vs {name}",
     "otherLists": "Other lists",
+    "seeAlso": "See also:",
     "tool_github": "Issues and Projects next to your code on GitHub. An issue can be assigned to Copilot with a paid Copilot plan.",
     "tool_itsaplan": "An open-source tracker where AI agents are project members that take issues when assigned, mentioned or on a schedule. Stable releases since v1.0.",
     "tool_jira": "Atlassian's tracker for teams of any size. Work items can be assigned to Rovo or third-party agents.",

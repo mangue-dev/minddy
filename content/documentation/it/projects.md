@@ -105,7 +105,8 @@
     "git",
     "trash-and-recovery",
     "notifications-and-inbox",
-    "permissions-and-public-links"
+    "permissions-and-public-links",
+    "glossary-and-data-model"
   ],
   "aliases": [
     "project-settings",

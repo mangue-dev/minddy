@@ -7894,6 +7894,7 @@
     "siteLink": "Website von {name}",
     "compareLink": "minddy vs. {name}",
     "otherLists": "Weitere Vergleiche",
+    "seeAlso": "Siehe auch:",
     "tool_github": "Issues und Projects direkt neben deinem Code auf GitHub. Ein Ticket kann mit einem kostenpflichtigen Copilot-Plan an Copilot übergeben werden.",
     "tool_itsaplan": "Ein Open-Source-Tracker, in dem KI-Agenten Projektmitglieder sind und Tickets übernehmen, wenn sie zugewiesen, erwähnt oder geplant werden. Stabile Versionen seit v1.0.",
     "tool_jira": "Der Tracker von Atlassian für Teams jeder Größe. Arbeitselemente lassen sich an Rovo oder Agenten von Drittanbietern übergeben.",

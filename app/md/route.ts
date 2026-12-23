@@ -30,6 +30,8 @@ import { COMMAND_MENU_SHORTCUT_TEXT, IMPORT_GUIDES, type ImportGuide } from "@/l
 import { APP_STORE_URL } from "@/lib/desktop/install-prompt";
 import { localizedHref } from "@/lib/locale-href";
 import { comparisonGuides } from "@/lib/server/comparison-guides";
+import { relatedLinks, type RelatedPages } from "@/lib/server/related-links";
+import { MCP_RELATED, PRICING_RELATED, SELF_HOSTING_RELATED, comparisonRelatedPages } from "@/lib/related-pages";
 import {
   PUBLIC_ROUTES,
   publicPathForLocale,
@@ -174,6 +176,14 @@ function header(
   return `# ${title}\n\n> ${description}\n\n${MARKDOWN_LOCALE_COPY[locale].canonical}: ${canonical}\n`;
 }
 
+/** The "See also" links of the HTML page, or nothing when it has none. */
+async function renderRelated(pages: RelatedPages, locale: Locale): Promise<string[]> {
+  const related = await relatedLinks(locale, pages);
+  if (related.length === 0) return [];
+  const t = await getTranslations({ locale, namespace: "ToolLists" });
+  return [`${t("seeAlso")}\n\n${related.map((link) => `- [${link.title}](${SITE_URL}${link.path})`).join("\n")}`];
+}
+
 async function renderLanding(locale: Locale, canonical: string): Promise<string> {
   const t = await getTranslations({ locale, namespace: "Landing" });
 
@@ -253,6 +263,7 @@ async function renderPricing(locale: Locale, canonical: string): Promise<string>
     t("byokNote"),
     "## FAQ",
     PRICING_FAQ_KEYS.map((k) => `### ${t(`faq_${k}_q`)}\n\n${t(`faq_${k}_a`)}`).join("\n\n"),
+    ...(await renderRelated(PRICING_RELATED, locale)),
     links(locale),
   ].join("\n\n") + "\n";
 }
@@ -388,6 +399,7 @@ async function renderMcp(locale: Locale, canonical: string): Promise<string> {
 
     "## FAQ",
     MCP_FAQ_KEYS.map((key) => `### ${t(`faq_${key}_q`)}\n\n${t(`faq_${key}_a`)}`).join("\n\n"),
+    ...(await renderRelated(MCP_RELATED, locale)),
     links(locale),
   ].join("\n\n") + "\n";
 }
@@ -445,6 +457,7 @@ async function renderSelfHosting(locale: Locale, canonical: string): Promise<str
     operations
       .map((key) => `- **${t(`operation_${key}_title`)}**: ${t(`operation_${key}_body`)}`)
       .join("\n"),
+    ...(await renderRelated(SELF_HOSTING_RELATED, locale)),
     links(locale),
   ].join("\n\n") + "\n";
 }
@@ -644,6 +657,7 @@ async function renderComparison(
     `## ${t("migrationTitle")}`,
     importGuide ? t("migrationNext") : t("migrationBody", { name: comparison.name }),
     `[${t("seeMcp")}](${page("mcp")})`,
+    ...(await renderRelated(comparisonRelatedPages(comparison), locale)),
     links(locale),
   ].join("\n\n") + "\n";
 }

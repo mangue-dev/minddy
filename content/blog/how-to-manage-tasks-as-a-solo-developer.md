@@ -24,7 +24,7 @@ Not at the start. Here is when each option stops being enough:
 | GitHub Issues | Your code is on GitHub and issues are public or private to you | Ideas and personal tasks clutter the repository, or several projects need one view |
 | An issue tracker | Several projects, user reports, an AI coding agent working on tasks, or a first collaborator | You spend more time sorting issues than closing them |
 
-The last column is the signal to move. Switching earlier adds fields to fill in without removing any work.
+The last column is the signal to move. Switching earlier adds fields to fill in without removing any work. If you are weighing the GitHub row, [Is GitHub Issues enough for project management?](/blog/is-github-issues-enough) goes through it need by need. If a coding agent will work on the tasks, [write the tickets for it](/blog/how-to-write-tickets-for-ai-coding-agents) first.
 
 ## How do you keep a quick list and a tracker in sync?
 

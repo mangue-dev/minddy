@@ -41,7 +41,11 @@
     "language": "agent:/root/min747 (en changed passages with catalog UI labels; retained-meaning self-review; agent review, not human acceptance); agent:claude-code (en manual figures rebuilt on the Aurora demo, catalog review labels and informal register; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-673 summary; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-11"
   },
-  "related": [],
+  "related": [
+    "numo",
+    "scheduled-routines",
+    "git"
+  ],
   "aliases": [],
   "tags": [
     "Use repository skills in a turn or routine"

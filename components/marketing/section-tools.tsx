@@ -1,4 +1,7 @@
-import { getTranslations } from "next-intl/server";
+import Link from "next/link";
+import { getLocale, getTranslations } from "next-intl/server";
+import type { Locale } from "@/i18n/config";
+import { localizedHref } from "@/lib/locale-href";
 import {
   ApiIcon,
   BubbleChatIcon,
@@ -30,7 +33,7 @@ import {
  * and the apps Numo connects to.
  */
 export async function SectionTools() {
-  const t = await getTranslations("Landing");
+  const [t, ta, locale] = await Promise.all([getTranslations("Landing"), getTranslations("Alternatives"), getLocale()]);
   return (
     <FeatureChapter
       id="agents"
@@ -118,7 +121,12 @@ export async function SectionTools() {
           shot: { node: <WebhookLog /> },
         },
       ]}
-      aside={t("agentsPlanNote")}
+      aside={
+        <>
+          {t("agentsPlanNote")}{" "}
+          <Link href={localizedHref("/mcp", locale as Locale)} className="rounded-sm font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{ta("seeMcp")}</Link>
+        </>
+      }
     />
   );
 }
