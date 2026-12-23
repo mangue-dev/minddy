@@ -178,6 +178,12 @@ services:
       # that server; validate-self-hosted-compose refuses a pinned Auth image
       # below the patched version without this setting.
       GOTRUE_OAUTH_SERVER_ENABLED: "false"
+      # Auth before 2.199.0 hands a session, without the password, to whoever
+      # signs up with the unconfirmed address or number of an account whose
+      # other identifier is confirmed (GHSA-r7g6-jjgr-mh3q). Linking a provider
+      # by hand can leave an account in that state; minddy never does it. The
+      # validator requires this setting and the phone one above.
+      GOTRUE_SECURITY_MANUAL_LINKING_ENABLED: "false"
       GOTRUE_PASSWORD_MIN_LENGTH: "8"
       GOTRUE_PASSWORD_REQUIRED_CHARACTERS: "abcdefghijklmnopqrstuvwxyz:ABCDEFGHIJKLMNOPQRSTUVWXYZ:0123456789"
       GOTRUE_PASSWORD_HIBP_ENABLED: "true"

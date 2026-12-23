@@ -180,6 +180,30 @@ export function assertAuthOAuthServerMitigation(upstreamCompose, overlayCompose)
   }
 }
 
+// First Auth version whose sign-up refuses an account confirmed by its other
+// identifier (GHSA-r7g6-jjgr-mh3q): before it, signing up with the unconfirmed
+// address of a phone-confirmed account, or the reverse, returned that account's
+// session. With an older pin, the complete profile must keep off both ways Auth
+// itself can produce such an account: manual linking and the phone provider.
+export const AUTH_PARTIAL_CONFIRMATION_PATCHED = "2.199.0";
+const AUTH_PARTIAL_CONFIRMATION_SETTINGS = [
+  "GOTRUE_SECURITY_MANUAL_LINKING_ENABLED",
+  "GOTRUE_EXTERNAL_PHONE_ENABLED",
+];
+
+export function assertAuthPartialConfirmationMitigation(upstreamCompose, overlayCompose) {
+  const tags = imageTags(upstreamCompose, "supabase/gotrue");
+  if (tags.length > 0 && tags.every((tag) => isVersionAtLeast(tag, AUTH_PARTIAL_CONFIRMATION_PATCHED))) return;
+  const auth = serviceBlock(overlayCompose, "auth");
+  for (const setting of AUTH_PARTIAL_CONFIRMATION_SETTINGS) {
+    if (new RegExp(`^\\s+${setting}:\\s*["']?false["']?\\s*$`, "m").test(auth)) continue;
+    throw new Error(
+      `the pinned upstream Compose file uses supabase/gotrue:${tags.join(", ") || "unknown"}, ` +
+        `below ${AUTH_PARTIAL_CONFIRMATION_PATCHED}; compose.full.yml must set ${setting}: "false" on auth`,
+    );
+  }
+}
+
 // First PostgreSQL minor of each major that fixes CVE-2026-6460 (type confusion
 // letting a role that can create objects run code as the server's OS user).
 export const POSTGRES_PATCHED_MINORS = { 14: 25, 15: 20, 16: 16, 17: 12, 18: 7 };

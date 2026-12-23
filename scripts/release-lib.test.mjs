@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   assertAuthOAuthServerMitigation,
+  assertAuthPartialConfirmationMitigation,
   assertOfficialSupabaseImages,
   assertPostgresPatched,
   assertReleaseCompatibility,
@@ -221,6 +222,25 @@ test("a pinned Auth image below the OAuth token fix requires the overlay to keep
     ),
     /GOTRUE_OAUTH_SERVER_ENABLED/,
   );
+});
+
+test("a pinned Auth image below the partial confirmation fix requires manual linking and the phone provider off", () => {
+  const upstream = (auth) => `services:\n  auth:\n    image: supabase/gotrue:${auth}\n`;
+  const overlay = (linking, phone) =>
+    "services:\n  auth:\n    environment:\n" +
+    `      GOTRUE_SECURITY_MANUAL_LINKING_ENABLED: ${linking}\n      GOTRUE_EXTERNAL_PHONE_ENABLED: ${phone}\n`;
+  assert.doesNotThrow(() => assertAuthPartialConfirmationMitigation(upstream("v2.198.0"), overlay('"false"', '"false"')));
+  assert.doesNotThrow(() => assertAuthPartialConfirmationMitigation(upstream("v2.199.0"), "services:\n"));
+  assert.throws(
+    () => assertAuthPartialConfirmationMitigation(upstream("v2.198.0"), overlay('"true"', '"false"')),
+    /gotrue:v2\.198\.0, below 2\.199\.0; compose\.full\.yml must set GOTRUE_SECURITY_MANUAL_LINKING_ENABLED/,
+  );
+  // A value read from the protected file could turn the provider back on.
+  assert.throws(
+    () => assertAuthPartialConfirmationMitigation(upstream("v2.198.0"), overlay('"false"', "${ENABLE_PHONE_SIGNUP}")),
+    /must set GOTRUE_EXTERNAL_PHONE_ENABLED/,
+  );
+  assert.throws(() => assertAuthPartialConfirmationMitigation("services:\n", "services:\n"), /gotrue:unknown/);
 });
 
 test("the complete profile must run a PostgreSQL image past CVE-2026-6460", () => {

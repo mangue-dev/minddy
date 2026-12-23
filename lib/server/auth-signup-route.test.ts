@@ -104,6 +104,19 @@ describe("POST /api/auth/signup (MIN-855)", () => {
     expect(mocks.updateUserById).not.toHaveBeenCalled();
   });
 
+  it("never takes over an account confirmed by phone whose address is not (GHSA-r7g6-jjgr-mh3q)", async () => {
+    mocks.createUser.mockResolvedValue({ data: null, error: { code: "email_exists", status: 422 } });
+    mocks.findByEmail.mockResolvedValue({
+      id: "u0",
+      email_confirmed_at: null,
+      phone_confirmed_at: "2026-01-01T00:00:00Z",
+    });
+    const response = await POST(signup(valid));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: "exists" });
+    expect(mocks.updateUserById).not.toHaveBeenCalled();
+  });
+
   it("completes an account an earlier sign-up left unconfirmed", async () => {
     mocks.createUser.mockResolvedValue({ data: null, error: { code: "email_exists", status: 422 } });
     mocks.findByEmail.mockResolvedValue({ id: "u0", email_confirmed_at: null, user_metadata: { avatar_seed: "seed" } });

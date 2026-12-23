@@ -121,6 +121,21 @@ from `[auth.oauth_server]` in `supabase/config.toml`. An operator-run Supabase
 behind the managed profile needs Auth 2.200.0 or later, or its OAuth server
 off.
 
+Auth before 2.199.0 also hands over a partially confirmed account
+(GHSA-r7g6-jjgr-mh3q): when only the phone number of an account is confirmed,
+or only its e-mail address, signing up with the other identifier returns that
+account's session without its password. minddy creates accounts by e-mail
+address only, already confirmed or confirmed by Auth, and never links a
+provider by hand. The full profile pins
+`GOTRUE_SECURITY_MANUAL_LINKING_ENABLED` and `GOTRUE_EXTERNAL_PHONE_ENABLED` to
+`"false"` on `auth`, and `validate-self-hosted-compose` refuses a pinned Auth
+image below `AUTH_PARTIAL_CONFIRMATION_PATCHED` without them
+(`assertAuthPartialConfirmationMitigation`). The local instance sets
+`enable_manual_linking = false` in `supabase/config.toml`, and the CLI leaves
+the phone provider off. Accounts an operator creates through the Admin API,
+Studio or SQL are outside these settings: confirm both identifiers, or set only
+one.
+
 Auth in the full profile signs sessions with its own P-256 key (ES256), kept
 in `JWT_KEYS`, and only `rest` and `realtime` receive the public half, in
 `JWT_JWKS`; `storage` keeps its empty set. The operations reference explains

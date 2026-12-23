@@ -117,7 +117,10 @@ Storage image below `STORAGE_SIGNED_URL_PATCHED` unless the overlay gives
 `storage` an empty `JWT_JWKS` set. `assertAuthOAuthServerMitigation` does the
 same for GHSA-3vm6-7667-4q5h: it refuses a pinned Auth image below
 `AUTH_OAUTH_TOKENS_PATCHED` unless the overlay sets
-`GOTRUE_OAUTH_SERVER_ENABLED: "false"` on `auth`. A fix that only a newer
+`GOTRUE_OAUTH_SERVER_ENABLED: "false"` on `auth`.
+`assertAuthPartialConfirmationMitigation` covers GHSA-r7g6-jjgr-mh3q: below
+`AUTH_PARTIAL_CONFIRMATION_PATCHED`, the overlay must keep manual linking and
+the phone provider off on `auth`. A fix that only a newer
 image of one service carries is pinned by digest on that service in the
 overlay instead: `assertPostgresPatched` refuses an effective `db` image (the
 overlay's, else upstream's) below the PostgreSQL minor of
