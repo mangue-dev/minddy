@@ -21,7 +21,7 @@
  * | The block ID (`blockId`) | It only makes sense within a document; a markdown from Numo does not carry any | A NEW ID, added during rereading (`stampBlockIds`) |
  * | The title of a subpage | It is never copied into the parent body, by construction: it is resolved on display (see blocks/subpage.ts) | `[[page:<id>]]`, therefore the target |
  * | The WEIGHT and type of a file | A markdown link only carries its text and address. These are two comfort indications, rereadable from `page_files`: the name and the file itself are there | `[nom](url)`, so the file |
- * | The GRID of a markdown table | Pages have no table block yet; without a rule the cells were glued into one paragraph (see components/pages/markdown-tables.ts) | One bullet per row: `**first cell** — Header: value · …` |
+ * | A block written in a table CELL (a list, a title, code) and a merged cell | A Markdown cell is one line of text, in a plain grid; only HTML can say more (see components/pages/table-html.ts) | Lines separated by `<br>`; empty cells beside the merged one |
  * | An EMPTY equation | It says nothing; the editor removes one saved empty, and the projection writes none (see blocks/math.ts) | The text around it |
  *
  * These losses apply to a WHOLE replacement. A targeted agent edit (append,
@@ -36,7 +36,8 @@
  *
  * Everything else — titles, lists, tasks and their four states, nesting,
  * quote, callout (including its icon and color), code, equations (`$latex$`
- * inline, a `$$` fence for a block; see blocks/math.ts), separator, leaflet,
+ * inline, a `$$` fence for a block; see blocks/math.ts), tables (alignment
+ * included; see blocks/table.ts), separator, leaflet,
  * subpage, bold/italic/code/link, the width of a resized image (its
  * `"width=60%"` title, see blocks/image.ts) —
  * returns identical, and lib/pages-markdown.test.ts plays it block by block, in

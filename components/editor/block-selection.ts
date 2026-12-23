@@ -37,6 +37,7 @@ import {
 } from "@tiptap/pm/state";
 import type { Mappable } from "@tiptap/pm/transform";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
+import { tableAround } from "@/components/pages/table-editing";
 
 /** The class each selected block carries (app/globals.css). */
 export const BLOCK_SELECTED_CLASS = "is-block-selected";
@@ -363,6 +364,10 @@ export function blockSelectionForDrag(
   const anchor = blockAt(doc, selection.anchor);
   if (anchor === null) return null;
   const pointer = gesture.pointer ?? null;
+  // From cell to cell, a drag selects cells (prosemirror-tables), not blocks.
+  const table = tableAround(doc.resolve(selection.anchor));
+  const reached = pointer ?? selection.head;
+  if (table && reached > table.pos && reached < table.pos + table.node.nodeSize) return null;
   if (pointer !== null && pointer !== anchor && !holdsBlock(doc, pointer, anchor)) {
     return BlockSelection.create(doc, anchor, pointer);
   }
@@ -502,6 +507,8 @@ function extend(view: EditorView, state: EditorState, dir: 1 | -1, vertical: boo
     return dispatchSelection(view, stepHead(doc, start, dir) ?? start);
   }
   if (!(selection instanceof TextSelection)) return false;
+  // In a table, ⇧-arrows go from cell to cell (prosemirror-tables).
+  if (tableAround(selection.$head)) return false;
   // Shrinking a text selection from its other end stays a text gesture.
   if (dir > 0 ? selection.head !== selection.to : selection.head !== selection.from) return false;
   const edge = vertical ? (dir > 0 ? "down" : "up") : dir > 0 ? "forward" : "backward";

@@ -1,0 +1,160 @@
+import type { Editor, Extensions, Range } from "@tiptap/core";
+import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
+import { Plugin } from "@tiptap/pm/state";
+import { tableEditingKey } from "@tiptap/pm/tables";
+import { TableIcon } from "@hugeicons/core-free-icons";
+import { TableEditing } from "@/components/pages/table-editing";
+import { isCollabRemoteTransaction } from "@/lib/page-collaboration-origin";
+import type {
+  MarkdownNode,
+  MarkdownState,
+  PageBlock,
+} from "@/components/pages/blocks/types";
+
+/**
+ * The TABLE (MIN-1260): four nodes from `@tiptap/extension-table`, held to what
+ * a GitHub Flavored Markdown table can say.
+ *
+ * Markdown is where a page, a description or a comment is read back from, so
+ * the block offers nothing that would be lost there: one header row, one
+ * alignment per column, no merged cell, no column width, and a cell made of
+ * lines of text and images. What a paste brings beyond that is rewritten on
+ * the way in (table-html.ts), and the keys and the shape every edit keeps are
+ * in table-editing.ts.
+ *
+ * In Markdown a cell is one line: a line break is written `<br>`, which GitHub
+ * and the app's own renderer (components/markdown.tsx) both read, and a pipe
+ * is written `\|`, in code too.
+ */
+
+/** What a cell holds. Paragraph first: it is what an empty cell is filled
+    with. */
+const CELL_CONTENT = "(paragraph | image)+";
+
+const PageTable = Table.extend({
+  addProseMirrorPlugins() {
+    return (this.parent?.() ?? []).map((plugin) => {
+      if (plugin.spec.key !== tableEditingKey) return plugin;
+      const { appendTransaction } = plugin.spec;
+      return new Plugin({
+        ...plugin.spec,
+        // Completing an uneven table after a collaborator's edit would be done
+        // by every open editor at once, each adding its own cells (MIN-688).
+        // The next local edit of that table completes it.
+        appendTransaction(transactions, oldState, state) {
+          if (transactions.some(isCollabRemoteTransaction)) return null;
+          return appendTransaction?.call(plugin, transactions, oldState, state);
+        },
+      });
+    });
+  },
+
+  // The wrapper scrolls a wide table inside its block, never the page.
+  renderHTML({ HTMLAttributes }) {
+    return ["div", { class: "page-table" }, ["table", HTMLAttributes, ["tbody", 0]]];
+  },
+}).configure({ resizable: false, View: null });
+
+const PageTableHeader = TableHeader.extend({ content: CELL_CONTENT });
+const PageTableCell = TableCell.extend({ content: CELL_CONTENT });
+
+/* ── Markdown: writing ──────────────────────────────────────────────────── */
+
+/** The parts of the serializer's state a table touches beyond the usual. */
+interface TableMarkdownState extends MarkdownState {
+  out: string;
+  closed: unknown;
+  /** Read by tiptap-markdown's line break: `<br>` rather than a new line. */
+  inTable: boolean;
+  /** Offsets in `out` of the marks still to trim (tiptap-markdown). */
+  inlines: unknown[];
+  render(node: MarkdownNode, parent: MarkdownNode, index: number): void;
+}
+
+const DELIMITERS: Record<string, string> = { left: ":---", center: ":---:", right: "---:" };
+
+/** The Markdown of one cell, on one line, with its pipes escaped. */
+function cellToMarkdown(state: TableMarkdownState, cell: MarkdownNode): string {
+  const { out, inlines } = state;
+  state.inlines = [];
+  const lines: string[] = [];
+  for (let index = 0; index < cell.childCount; index += 1) {
+    const start = state.out.length;
+    state.render(cell.child(index), cell, index);
+    // Closing a block asks for a blank line before the next one: not here.
+    state.closed = null;
+    const line = state.out
+      .slice(start)
+      .replace(/\s*\n\s*/g, " ")
+      // A dash or a number opens no list inside a cell.
+      .replace(/^\\([-+>#])/, "$1")
+      .replace(/^(\d+)\\\. /, "$1. ")
+      .replace(/\|/g, "\\|")
+      .trim();
+    if (line) lines.push(line);
+  }
+  state.out = out;
+  state.inlines = inlines;
+  return lines.join("<br>");
+}
+
+function tableToMarkdown(markdownState: MarkdownState, table: MarkdownNode): void {
+  const state = markdownState as TableMarkdownState;
+  const rows = Array.from({ length: table.childCount }, (_, index) => table.child(index));
+  const width = Math.max(0, ...rows.map((row) => row.childCount));
+  if (width === 0) return;
+  const writeRow = (cells: string[]) => {
+    state.write("|");
+    state.write(cells.map((cell) => (cell ? ` ${cell} |` : " |")).join(""));
+  };
+  // Flushes the blank line due before the table, so a cell never carries it.
+  state.write("");
+  state.inTable = true;
+  rows.forEach((row, rowIndex) => {
+    // An uneven table (two people editing it at once) is written complete.
+    const cells = Array.from({ length: width }, (_, column) =>
+      column < row.childCount ? cellToMarkdown(state, row.child(column)) : "");
+    if (rowIndex > 0) state.write("\n");
+    writeRow(cells);
+    if (rowIndex > 0) return;
+    state.write("\n");
+    writeRow(cells.map((_, column) =>
+      DELIMITERS[column < row.childCount ? String(row.child(column).attrs.align) : ""] ?? "---"));
+  });
+  state.inTable = false;
+  state.closeBlock(table);
+}
+
+/* ── The block ──────────────────────────────────────────────────────────── */
+
+/** Three columns and three rows, the caret in the first header cell. */
+function insertTable(editor: Editor, range: Range): void {
+  editor.chain().focus().deleteRange(range).insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
+}
+
+export const tableBlock: PageBlock = {
+  id: "table",
+  nodeName: "table",
+  extensions: [PageTable, TableRow, PageTableHeader, PageTableCell, TableEditing] as Extensions,
+  icon: TableIcon,
+  labelKey: "blockTable",
+  slash: {
+    group: "advanced",
+    order: 2.5,
+    keywords: ["table", "tableau", "grid", "grille", "columns", "colonnes", "rows", "lignes", "tabelle", "tabla", "tabella", "tabela"],
+  },
+  // A paragraph has no columns to become.
+  turnInto: false,
+  insert: insertTable,
+  isActive: (editor) => editor.isActive("table"),
+  markdown: {
+    sample: [
+      "| Plan | Seats | Price |",
+      "| --- | :---: | ---: |",
+      "| Free | 1 | 0 € |",
+      "| Pro \\| yearly | 1 to 10 | 12 € |",
+      "| Team | | - |",
+    ].join("\n"),
+    toMarkdown: tableToMarkdown,
+  },
+};

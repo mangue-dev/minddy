@@ -55,7 +55,10 @@ export function firstLineOffset(dom: HTMLElement): number {
     const triggerRect = languageTrigger.getBoundingClientRect();
     return Math.round(triggerRect.top - blockRect.top + (triggerRect.height - BUTTON_SIZE) / 2);
   }
-  const style = getComputedStyle(box);
+  // A table's first line is in its header cell, inset by that cell.
+  const style = getComputedStyle(
+    (box.classList.contains("page-table") && box.querySelector("th, td")) || box
+  );
   // Quotes, callouts and other framed blocks carry their own padding or border.
   const inset = parseFloat(style.paddingTop || "0") + parseFloat(style.borderTopWidth || "0");
   // `line-height: normal` cannot be read in pixels: the font height is still

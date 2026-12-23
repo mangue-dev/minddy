@@ -4,6 +4,7 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import { NodeSelection, Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { SigmaIcon } from "@hugeicons/core-free-icons";
 import katex from "katex";
+import { outsideTables } from "@/components/pages/table-editing";
 import type {
   MarkdownNode,
   MarkdownState,
@@ -410,6 +411,10 @@ const PageInlineMath = InlineMath.extend({
 const PageBlockMath = BlockMath.extend({
   addStorage(): MathEditStorage {
     return { ...this.parent?.(), edit: null };
+  },
+
+  addInputRules() {
+    return outsideTables(this.parent?.());
   },
 
   addNodeView() {

@@ -42,6 +42,24 @@ type HastNode = {
   children?: HastNode[];
 };
 
+type MdastNode = { type: string; value?: string; children?: MdastNode[] };
+
+/** Remark plugin: `<br>` is a line break. A table cell has no other way to
+    write one (components/pages/blocks/table.ts), and raw HTML is otherwise
+    dropped here. */
+function remarkBrTags() {
+  const visit = (node: MdastNode) => {
+    node.children?.forEach((child, index, children) => {
+      if (child.type === "html" && /^<br\s*\/?>$/i.test(child.value?.trim() ?? "")) {
+        children[index] = { type: "break" };
+      } else {
+        visit(child);
+      }
+    });
+  };
+  return visit;
+}
+
 /** Rehype plugin: turn "@Display Name" / "@numo" / "@MIN-42" tokens into
     <span data-mention-*> so the renderer can swap in a MentionChip. Runs on the
     HTML AST, so surrounding markdown formatting is preserved. The rule of this
@@ -472,7 +490,7 @@ function MarkdownRenderer({
       <ReactMarkdown
         // Conversational surfaces treat a single newline as a visible break.
         // Markdown files opt out to preserve standard Markdown paragraph rules.
-        remarkPlugins={[remarkGfm, ...(breaks ? [remarkBreaks] : [])]}
+        remarkPlugins={[remarkGfm, remarkBrTags, ...(breaks ? [remarkBreaks] : [])]}
         // `mention:` links are references the app renders (MIN-734); every
         // other address keeps react-markdown's own safety rules.
         urlTransform={keepMentionUrls}

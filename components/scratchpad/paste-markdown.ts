@@ -1,6 +1,7 @@
 import { Extension, type Editor } from "@tiptap/core";
 import { DOMParser as PMDOMParser, Slice } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { selectionInTable, sliceForCell } from "@/components/pages/table-editing";
 import {
   containsScratchpadMarkdown,
   containsScratchpadMarkdownBlock,
@@ -79,6 +80,13 @@ export function pasteScratchpadMarkdown(editor: Editor, text: string): boolean {
       : { preserveWhitespace: true, context: view.state.selection.$from }
   );
   if (slice.content.size === 0) return false;
+  if (selectionInTable(view.state)) {
+    const lines = sliceForCell(view.state.schema, slice);
+    // A table pasted in a table goes cell by cell (prosemirror-tables).
+    if (lines === slice) return false;
+    view.dispatch(view.state.tr.replaceSelection(lines).scrollIntoView().setMeta("paste", true).setMeta("uiEvent", "paste"));
+    return true;
+  }
 
   view.dispatch(
     view.state.tr

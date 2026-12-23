@@ -2940,6 +2940,60 @@ html.marquee-drawing * {
   }
 }
 
+/* A table (components/pages/blocks/table.ts), with the look of the read-only
+   tables (`.data-table`). The frame scrolls a wide one, so it never widens
+   the text column. The rules between cells are drawn here rather than shared
+   with `.data-table`: an editable cell holds paragraphs, wraps, and keeps an
+   edge on both sides so an empty table shows its grid. */
+.page-editor .page-table {
+  margin-block: 1.25rem 0.75rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+/* The selection box of a block reaches outside it: here the frame would clip
+   it, and scroll to it. */
+.page-editor .page-table.is-block-selected::after {
+  inset: 0;
+}
+.page-editor .page-table > table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+
+  & th,
+  & td {
+    position: relative;
+    min-width: 6rem;
+    padding: 0.625rem 0.5rem;
+    border-bottom: 1px solid var(--border-faint);
+    line-height: 1.25rem;
+    vertical-align: top;
+  }
+  & th {
+    border-bottom-color: var(--border-subtle);
+    color: var(--muted-foreground);
+    font-weight: 400;
+  }
+  & :is(th, td) + :is(th, td) {
+    border-left: 1px solid var(--border-faint);
+  }
+  /* The lines of a cell follow each other as its `<br>` do once published. */
+  & :is(th, td) > * {
+    margin-block: 0;
+  }
+  & .selectedCell::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: var(--selection-block);
+    pointer-events: none;
+  }
+  & .selectedCell ::selection {
+    background-color: transparent;
+  }
+}
+
 /* The placeholder of an empty block (MIN-270). The plugin
    (components/pages/block-placeholder.ts) sets `data-placeholder` and class
    `is-empty` on the cursor block — it doesn't paint anything itself. The notebook has its

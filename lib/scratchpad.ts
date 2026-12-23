@@ -63,7 +63,7 @@ export const TASK_MARKER_BY_STATE: Record<PlanTaskState, string> = {
 /** A markdown task line: a bullet (`-`, `*`, `+`) then one of the four
  * markers in the notebook. The `m` causes `^`/`$` to be carried on each line. */
 const MARKDOWN_TASK_LINE = /^[ \t]*[-*+][ \t]+\[[ xX~-]\](?=[ \t]|$)/m;
-const MARKDOWN_BLOCK = /(?:^|\n)[ \t]{0,3}(?:#{1,6}(?:[ \t]+|$)|[-*+][ \t]+|\d{1,9}[.)][ \t]+|>[ \t]?|`{3,}|~{3,}|(?:-{3,}|\*{3,}|_{3,})[ \t]*$)/m;
+const MARKDOWN_BLOCK = /(?:^|\n)[ \t]{0,3}(?:#{1,6}(?:[ \t]+|$)|[-*+][ \t]+|\d{1,9}[.)][ \t]+|>[ \t]?|`{3,}|~{3,}|\|?[ \t]*:?-{3,}:?[ \t]*\|[ \t:|-]*$|(?:-{3,}|\*{3,}|_{3,})[ \t]*$)/m;
 const MARKDOWN_INLINE = /(?:`[^`\n]+`|\*\*[^*\n]+\*\*|__[^_\n]+__|\[[^\]\n]+\]\([^\s)\n]+(?:\s+['"][^'"\n]+['"])?\))/;
 
 /** Whether the text contains at least one Markdown task line. */
