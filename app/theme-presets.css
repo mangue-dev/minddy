@@ -18,9 +18,9 @@
    (MIN-840). An unknown id, such as the retired `violet-*`, falls back to it.
 
    Only neutral surfaces, text, focus rings and the primary action move.
-   Borders are not set here: app/tokens.css draws them as a light veil of
-   `--foreground`, so each palette tints them with its own text color at the
-   same weight. Only the high-contrast presets draw them heavier. Status, priority, destructive, project, mention and rich-text colors
+   Borders are not set here: app/tokens.css mixes a small share of
+   `--foreground` into the surface, so each palette gets opaque lines tinted
+   with its own text color at the same weight. Only the high-contrast presets draw them heavier. Status, priority, destructive, project, mention and rich-text colors
    keep their meaning in every palette. Values are plain hexadecimal so
    `lib/theme-presets.test.ts` can measure each pair's WCAG contrast: normal
    text 4.5:1, focus ring 3:1, and 7:1 text with 3:1 borders for the
@@ -244,6 +244,12 @@ html:not(.dark)[data-theme-light="high-contrast-light"] {
   --accent: #e0e0e0;
   --accent-foreground: #000000;
   --border: #767676;
+  --border-subtle: #767676;
+  --border-faint: #767676;
+  --border-shaded: #767676;
+  --border-shaded-subtle: #767676;
+  --border-shaded-faint: #767676;
+  --border-chrome: #767676;
   --input: #767676;
   --ring: #0047b3;
   --sidebar: #f0f0f0;
@@ -383,6 +389,12 @@ html.dark[data-theme-dark="high-contrast-dark"] {
   --accent: #2b2b2b;
   --accent-foreground: #ffffff;
   --border: #8c8c8c;
+  --border-subtle: #8c8c8c;
+  --border-faint: #8c8c8c;
+  --border-shaded: #8c8c8c;
+  --border-shaded-subtle: #8c8c8c;
+  --border-shaded-faint: #8c8c8c;
+  --border-chrome: #8c8c8c;
   --input: #8c8c8c;
   --ring: #66b3ff;
   --sidebar: #0d0d0d;
@@ -548,13 +560,12 @@ html.dark[data-theme-dark="high-contrast-dark"] {
   background-color: rgb(0 0 0 / 55%);
 }
 
-/* Translucent borders (`border-border/60`, an issue card's
-   `border-foreground/10`…) lose the contrast the palette gives `--border`:
-   draw them at full strength. */
+/* An issue card keeps the palette's full-strength edge, whatever faint
+   border it sets. */
 :is(
   html:not(.dark)[data-theme-light="high-contrast-light"],
   html.dark[data-theme-dark="high-contrast-dark"]
-) :is([class*="border-border/"], [data-card-surface]) {
+) [data-card-surface] {
   border-color: var(--border);
 }
 

@@ -228,11 +228,11 @@ export function DatabaseSkeleton({ panel = false }: { panel?: boolean }) {
           </div>
         </div>
         <div className={cn("mt-1", panel ? "app-desktop:-mr-16 app-desktop:-ml-24" : "app-desktop:-mr-10 app-desktop:-ml-24")}>
-          <div className="flex h-[41px] items-center border-b border-border/50 pl-3 app-desktop:pl-[108px]">
+          <div className="flex h-[41px] items-center border-b border-border-subtle pl-3 app-desktop:pl-[108px]">
             <Skeleton className="h-3.5 w-12" />
           </div>
           {["w-40", "w-32", "w-36"].map((width) => (
-            <div key={width} className="flex h-[41px] items-center gap-2 border-b border-border/50 pl-2.5 app-desktop:pl-[106px]">
+            <div key={width} className="flex h-[41px] items-center gap-2 border-b border-border-subtle pl-2.5 app-desktop:pl-[106px]">
               <Skeleton className="size-4 rounded-sm" />
               <Skeleton className={cn("h-4", width)} />
             </div>

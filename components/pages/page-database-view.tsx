@@ -201,7 +201,7 @@ function SortableDatabaseColumn({ projectId, database, property, disabled, readO
 }) {
   const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id: property.id, disabled: disabled || readOnly });
   return <th ref={setNodeRef} scope="col" data-database-column={property.id}
-    className={`relative overflow-hidden whitespace-nowrap border-b border-border/50 bg-background p-0 font-normal ${isDragging ? "shadow-md" : ""}`}
+    className={`relative overflow-hidden whitespace-nowrap border-b border-border-subtle bg-background p-0 font-normal ${isDragging ? "shadow-md" : ""}`}
     // A translation only: dnd-kit's transform also scales the dragged header
     // to the width of the column under it, which stretched its text.
     style={{ transform: CSS.Translate.toString(transform), transition, zIndex: isDragging ? 1 : undefined }}>
@@ -567,18 +567,18 @@ function LoadingRows({ mobile, columns }: { mobile: boolean; columns: number }) 
     <tr key={width} aria-hidden data-loading-row className="h-10 pointer-coarse:h-12">
       {!mobile && <td />}
       {!mobile && <td />}
-      <td className="border-b border-border/40 px-2 py-0">
+      <td className="border-b border-border-faint px-2 py-0">
         <div className="flex items-center gap-2">
           <Skeleton className="size-4 shrink-0 rounded-sm" />
           <Skeleton className={cn("h-3.5", width)} />
         </div>
       </td>
       {Array.from({ length: columns }, (_, index) => (
-        <td key={index} className="border-b border-l border-border/30 px-2 py-0">
+        <td key={index} className="border-b border-l border-border-faint px-2 py-0">
           <Skeleton className="h-3.5 w-1/2" />
         </td>
       ))}
-      <td className="border-b border-l border-border/30 p-0" />
+      <td className="border-b border-l border-border-faint p-0" />
     </tr>
   ));
 }
@@ -1464,7 +1464,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
               )}
               <th
                 scope="col"
-                className="relative overflow-hidden border-b border-border/50 p-0 font-normal"
+                className="relative overflow-hidden border-b border-border-subtle p-0 font-normal"
               >
                 <DatabaseColumnName projectId={projectId} database={database} readOnly={!canWrite} />
                 <ColumnResizer id="title" name={database.database_title_name ?? t("name")} resize={resize} />
@@ -1474,7 +1474,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
               <th
                 scope="col"
                 data-create-property-column
-                className="w-14 border-b border-border/50 p-0 font-normal"
+                className="w-14 border-b border-border-subtle p-0 font-normal"
               >
                 {canWrite && <AppTooltip label={t("addProperty")}>
                   <button
@@ -1826,7 +1826,7 @@ const DatabaseRow = memo(function DatabaseRow({
         </div>
       </td>
       )}
-      <td className="h-10 overflow-hidden border-b border-border/40 p-0 pointer-coarse:h-12">
+      <td className="h-10 overflow-hidden border-b border-border-faint p-0 pointer-coarse:h-12">
         <button
           type="button"
           className="flex h-10 w-full min-w-0 items-center gap-2 overflow-hidden px-2 text-left transition-colors pointer-coarse:h-12 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
@@ -1845,7 +1845,7 @@ const DatabaseRow = memo(function DatabaseRow({
       {visible.map((property) => (
         <td
           key={property.id}
-          className="relative h-10 overflow-hidden border-b border-l border-border/30 p-0 pointer-coarse:h-12"
+          className="relative h-10 overflow-hidden border-b border-l border-border-faint p-0 pointer-coarse:h-12"
           {...databaseCellProps(database.id, entry.id, property.id, !readOnly)}
         >
           <DatabasePropertyCell
@@ -1860,7 +1860,7 @@ const DatabaseRow = memo(function DatabaseRow({
       ))}
       <td
         aria-hidden="true"
-        className="h-10 border-b border-l border-border/30 p-0 pointer-coarse:h-12"
+        className="h-10 border-b border-l border-border-faint p-0 pointer-coarse:h-12"
       />
     </tr>
   );

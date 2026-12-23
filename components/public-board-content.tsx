@@ -43,7 +43,7 @@ function TabSkeleton({ kind }: { kind: PublicSiteTab["kind"] }) {
     <div aria-hidden className="mx-auto flex w-full max-w-5xl gap-8 px-4 pb-16 pt-4 desktop:px-6">
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <Skeleton className="h-9 w-full rounded-full desktop:hidden" />
-        <div className="flex h-9 items-center justify-between border-b border-border/60 pb-3">
+        <div className="flex h-9 items-center justify-between border-b border-border-subtle pb-3">
           <Skeleton className="h-4 w-40" />
           <Skeleton className="h-4 w-36" />
         </div>

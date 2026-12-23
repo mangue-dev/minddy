@@ -257,7 +257,7 @@ export function ProviderCredentialsPanel({
         </div>
       )}
 
-      {adding && <div className="flex flex-col gap-3 rounded-lg border border-border/70 p-3">
+      {adding && <div className="flex flex-col gap-3 rounded-lg border border-border-subtle p-3">
         <SettingsRow
           label={editing ? tc("edit") : t(mode === "settings" ? "aiAddProvider" : "aiProviderTitle")}
           control={

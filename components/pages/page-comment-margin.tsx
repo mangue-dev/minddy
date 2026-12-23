@@ -266,7 +266,7 @@ function OpenCard({
           {...actions}
         />
         {fresh && canComment && (
-          <div className={cn("p-2", threads.length > 0 && "border-t border-border/60")}>
+          <div className={cn("p-2", threads.length > 0 && "border-t border-border-subtle")}>
             <NewThreadComposer
               target={target}
               members={actions.members}

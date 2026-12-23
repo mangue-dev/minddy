@@ -115,7 +115,7 @@ export function ColorInput({
               label ? `Open color picker for ${label}` : "Open color picker"
             }
             className={cn(
-              "relative aspect-square h-full shrink-0 cursor-pointer overflow-hidden outline-none ring-1 ring-inset ring-border/60 transition-shadow",
+              "relative aspect-square h-full shrink-0 cursor-pointer overflow-hidden outline-none ring-1 ring-inset ring-border-subtle transition-shadow",
                "hover:ring-foreground/20 focus-visible:outline-none focus-visible:ring-0",
               "disabled:cursor-not-allowed",
               swatchRadiusClass,

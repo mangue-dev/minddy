@@ -2040,14 +2040,14 @@ function FeedbackDetail({
             quote: it is a text that we reread, not one more field that we
             could edit. */}
         {rawDiffers && (
-          <details className="group rounded-md border border-border/60 px-3 py-2">
+          <details className="group rounded-md border border-border-subtle px-3 py-2">
             <summary className="flex list-none items-center gap-1.5 text-xs font-medium text-muted-foreground outline-none transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
               <HugeiconsIcon icon={ArrowRight01Icon} className="size-3.5 shrink-0 transition-transform group-open:rotate-90" />
               {t("rawTitle")}
             </summary>
             {/* ml-1.5 + pl-3: the net falls in the axis of the rafter, and the
                 text takes exactly the margin of the wording above. */}
-            <div className="content-selectable mt-2 ml-1.5 flex flex-col gap-1.5 border-l-2 border-border/60 pl-3 text-sm">
+            <div className="content-selectable mt-2 ml-1.5 flex flex-col gap-1.5 border-l-2 border-border-subtle pl-3 text-sm">
               <p className="font-medium">{post.submitted_title}</p>
               {post.submitted_body ? (
                 <p className="whitespace-pre-wrap text-muted-foreground">
@@ -2280,7 +2280,7 @@ function FeedbackDetail({
         )}
 
         {post.merge_events.length > 0 && (
-          <div className="flex flex-col gap-1.5 rounded-md border border-border/60 px-3 py-2">
+          <div className="flex flex-col gap-1.5 rounded-md border border-border-subtle px-3 py-2">
             <p className="text-xs font-medium text-muted-foreground">{t("merges")}</p>
             {post.merge_events.map((event) => (
               <div key={event.id} className="flex items-center justify-between gap-2 text-xs">

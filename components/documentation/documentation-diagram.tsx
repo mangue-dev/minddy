@@ -25,7 +25,7 @@ function DiagramItems({ items, sequence }: { items: NonNullable<Diagram["items"]
 export function DocumentationDiagram({ figure }: { figure: DocumentationFigure & { diagram: Diagram } }) {
   const diagram = figure.diagram;
   return <div className="my-5 block">
-    <div role="group" aria-label={figure.alt} className="block rounded-2xl border border-border/60 bg-muted/20 p-4 sm:p-6">
+    <div role="group" aria-label={figure.alt} className="block rounded-2xl border border-border-subtle bg-muted/20 p-4 sm:p-6">
       {diagram.title && <div className="mb-4 block text-sm font-semibold leading-6"><DocumentationInlineText>{diagram.title}</DocumentationInlineText></div>}
       {diagram.items && <DiagramItems items={diagram.items} sequence={diagram.layout === "sequence"} />}
       {diagram.columns && <div className="grid gap-5 sm:grid-cols-2">

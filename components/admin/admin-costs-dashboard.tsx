@@ -972,7 +972,7 @@ function RunRowItem({
                 </thead>
                 <tbody>
                   {calls.calls.map((c) => (
-                    <tr key={c.id} className="border-t border-border/50">
+                    <tr key={c.id} className="border-t border-border-subtle">
                       <td className="py-1 pr-3 tabular-nums text-muted-foreground">{c.seq + 1}</td>
                       <td className="py-1 pr-3">
                         {c.model ? <ModelBadge model={c.model} size={12} /> : <span className="text-muted-foreground">—</span>}

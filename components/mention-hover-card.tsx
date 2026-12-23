@@ -107,8 +107,9 @@ export function MentionHoverCard({
       <HoverCardContent
         side={side}
         align={align}
-        // The issue card brings its own surface, as on the board.
-        className={type === "issue" ? "w-80 bg-transparent p-0 shadow-none ring-0" : type === "pull_request" ? "w-72" : undefined}
+        // The issue card fills the popover edge to edge: the popover takes the
+        // card's radius, so its edge and shadow follow the card's corners.
+        className={type === "issue" ? "rounded-2xl p-0" : type === "pull_request" ? "w-72" : undefined}
       >
         {/* A click on the card does what a click on the mention does. */}
         <div className="cursor-default" onClick={activate}>
@@ -133,7 +134,7 @@ function MentionPreviewBody({
   const t = useTranslations("MentionPreview");
   const query = useMentionPreview(type, id, project, open);
   const loading = (
-    <div className={cn("flex flex-col gap-2", type === "issue" && "rounded-2xl bg-popover p-3 shadow-md ring-1 ring-border")}
+    <div className={cn("flex flex-col gap-2", type === "issue" && "p-3")}
       aria-busy="true" aria-label={t("loading")}>
       <Skeleton className="h-4 w-2/3" />
       <Skeleton className="h-3 w-full" />
@@ -143,7 +144,7 @@ function MentionPreviewBody({
   if (query.isPending) return loading;
   if (!query.data) {
     return (
-      <p className={cn("text-xs text-muted-foreground", type === "issue" && "rounded-2xl bg-popover p-3 shadow-md ring-1 ring-border")}>
+      <p className={cn("text-xs text-muted-foreground", type === "issue" && "p-3")}>
         {t("unavailable")}
       </p>
     );

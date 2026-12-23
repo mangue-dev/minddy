@@ -429,7 +429,7 @@ function FilterBar({
     // `min-h-6` freezes the height of the strip at 24 px — that of the triggers
     // filtered. It is on this strip, and not on the net, that the
     // “Share Feedback” button in the right column.
-    <div className="flex min-h-6 items-center gap-3 border-b border-border/60 pb-3">
+    <div className="flex min-h-6 items-center gap-3 border-b border-border-subtle pb-3">
       {searchable ? (
         <SidebarFilterField
           value={search}
@@ -896,7 +896,7 @@ function ComposerDialog({
           </p>
         )}
         {similar.length > 0 && (
-          <div className="mt-3 flex flex-col gap-1.5 rounded-md border border-border/60 bg-muted/40 px-3 py-2">
+          <div className="mt-3 flex flex-col gap-1.5 rounded-md border border-border-subtle bg-muted/40 px-3 py-2">
             <p className="text-xs font-medium text-muted-foreground">{t("similarTitle")}</p>
             {similar.map((s) => (
               <Link

@@ -157,8 +157,8 @@ export function StackedBarChart({
         </div>
         <div className="min-w-0 flex-1">
           <div className={cn("relative flex items-end border-b border-border", gap, height)}>
-            <div className="pointer-events-none absolute inset-x-0 top-0 border-t border-dashed border-border/70" aria-hidden />
-            <div className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed border-border/70" aria-hidden />
+            <div className="pointer-events-none absolute inset-x-0 top-0 border-t border-dashed border-border-subtle" aria-hidden />
+            <div className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed border-border-subtle" aria-hidden />
             {series.days.map((day, index) => (
               <Tooltip key={day.day}>
                 <TooltipTrigger asChild>

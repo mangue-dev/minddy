@@ -390,7 +390,7 @@ export function PageCommentThread({
           // The “⋯” menu of a comment and its confirmation live above it.
           onInteractOutside={keepOverlayOpenForPopper}
         >
-          <DialogHeader icon={null} className="shrink-0 border-b border-border/60 px-4 py-3">
+          <DialogHeader icon={null} className="shrink-0 border-b border-border-subtle px-4 py-3">
             <DialogTitle className="text-base">
               {fresh ? t("commentOnSelection") : t("comments")}
             </DialogTitle>
@@ -404,7 +404,7 @@ export function PageCommentThread({
           </MobileSheetScrollArea>
 
           {fresh && canComment && (
-            <div data-keyboard-dock className="relative shrink-0 border-t border-border/60 p-4">
+            <div data-keyboard-dock className="relative shrink-0 border-t border-border-subtle p-4">
               {composer}
             </div>
           )}
@@ -441,7 +441,7 @@ export function PageCommentThread({
         <div className="flex max-h-[min(70dvh,32rem)] min-h-0 flex-col overflow-y-auto scrollbar-quiet">
           {threadList(true)}
           {fresh && canComment && (
-            <div className={cn("p-2", threads.length > 0 && "border-t border-border/60")}>{composer}</div>
+            <div className={cn("p-2", threads.length > 0 && "border-t border-border-subtle")}>{composer}</div>
           )}
         </div>
       </PopoverContent>
@@ -505,7 +505,7 @@ function ThreadPanel({
   const inset = compact ? "px-3.5" : "px-4";
 
   return (
-    <div className="border-b border-border/60 last:border-b-0">
+    <div className="border-b border-border-subtle last:border-b-0">
       {/* The extract from the thread, as it read when we wrote it: the block could
           be rewritten since, and that's precisely what we want to see. */}
       {showQuote ? (
@@ -530,7 +530,7 @@ function ThreadPanel({
         />
       </div>
       {replies.map((reply) => (
-        <div key={reply.id} className={cn(inset, compact ? "pb-3" : "border-t border-border/60 py-3")}>
+        <div key={reply.id} className={cn(inset, compact ? "pb-3" : "border-t border-border-subtle py-3")}>
           <CommentBlock
             comment={reply}
             ctx={ctx}
@@ -548,7 +548,7 @@ function ThreadPanel({
         </div>
       ))}
       {!root.delivery && canReply && (
-        <div className="border-t border-border/60">
+        <div className="border-t border-border-subtle">
           <ReplyComposer
             members={members}
             mentions={mentions}

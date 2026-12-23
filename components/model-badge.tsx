@@ -43,7 +43,7 @@ export function ModelBadge({
   tooltip?: string;
 }) {
   const chip = cn(
-    "inline-flex min-w-0 items-center gap-1.5 rounded-md border border-border/60 bg-muted px-2 py-0.5 text-xs font-medium text-foreground/80",
+    "inline-flex min-w-0 items-center gap-1.5 rounded-md border border-border-subtle bg-muted px-2 py-0.5 text-xs font-medium text-foreground/80",
     className,
   );
 

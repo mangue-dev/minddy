@@ -9,8 +9,8 @@
   --cp-bg-secondary: var(--muted);
   --cp-fg: var(--popover-foreground);
   --cp-fg-secondary: var(--foreground);
-  --cp-border: var(--border);
-  --cp-border-light: var(--border-subtle, var(--border));
+  --cp-border: var(--border-shaded);
+  --cp-border-light: var(--border-shaded-subtle);
   --cp-border-hover: var(--ring);
   --cp-muted: var(--muted-foreground);
   --cp-hover: var(--accent);

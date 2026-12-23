@@ -216,7 +216,7 @@ function ObjectiveMomentumCard({ objective, issues }: ObjectiveMomentumProps) {
   return (
     <section
       aria-labelledby={titleId}
-      className="rounded-xl border border-border/70 bg-muted/20 p-4"
+      className="rounded-xl border border-border-subtle bg-muted/20 p-4"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
@@ -355,7 +355,7 @@ function ObjectiveMomentumCard({ objective, issues }: ObjectiveMomentumProps) {
         </div>
       ) : null}
 
-      <div className="mt-4 flex items-start gap-2 border-t border-border/60 pt-3 text-sm text-muted-foreground">
+      <div className="mt-4 flex items-start gap-2 border-t border-border-subtle pt-3 text-sm text-muted-foreground">
         <AppIcon icon={SummaryIcon} className="mt-0.5 size-4 shrink-0" />
         <p>{forecast}</p>
       </div>

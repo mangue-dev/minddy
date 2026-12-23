@@ -247,7 +247,7 @@ export default function InboxContent({
         {...contentFade.scrollProps}
         className="scrollbar-pane-inset min-h-0 flex-1 overflow-y-auto"
       >
-        <ul data-inbox-list className="w-full divide-y divide-border/60 py-1">
+        <ul data-inbox-list className="w-full divide-y divide-border-subtle py-1">
           {showInvitations && invitations.map((invitation) => (
             <InboxInvitationRow
               key={invitation.id}

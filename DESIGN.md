@@ -57,7 +57,7 @@ classes from spreading and the lavender out of the code.
 | Issue status and priority | `fill-status-done`, `bg-status-in-review`, `fill-priority-high`… |
 | Category colors | `Dot` (`components/ui/color-dot.tsx`), which darkens the pale hues in light mode |
 | Danger | `text-destructive`, `bg-destructive-surface`, `bg-destructive-button` |
-| Lines | `border-border`, `border-border-subtle` |
+| Lines | `border-border`, `border-border-subtle`, `border-border-faint`; `border-border-shaded` on a gray surface |
 | Page and mention palettes | named attributes such as `data-page-text="blue"` |
 
 - **Modes.** Light, dark or system, saved to the account and applied before
@@ -81,6 +81,14 @@ classes from spreading and the lavender out of the code.
   `app/tokens.css` and `app/globals.css` list the steps and
   `lib/theme-presets.test.ts` holds them, with 4.5:1 for secondary text on
   hovered fields and menu rows.
+- **Lines are opaque.** A border is a small share of the text color mixed into
+  the surface it sits on, never into `transparent`: a translucent edge changes
+  color wherever it crosses another line, as under an open menu. Use
+  `border-border-subtle` or `border-border-faint` for a lighter line, not
+  `border-border/60`. Floating surfaces, grouped cards and boxes filled with a
+  neutral gray (`bg-control`, `bg-muted`, `bg-accent`…) hand their content the shaded lines
+  by themselves (`app/tokens.css`); name `border-border-shaded` only on a tint
+  or a translucent fill, and `border-border-chrome` on the sidebar gray.
 - **High contrast** adds borders to controls, edges to floating surfaces and a
   forced focus ring. Check a new surface in it.
 - **Transparency.** Menus, popovers and `[data-floating-surface]` elements are
