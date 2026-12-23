@@ -191,6 +191,84 @@ describe("mouse", () => {
     expect(e.state.selection).toBeInstanceOf(TextSelection);
   });
 
+  // MIN-1254: a save merged with another window's edit, or an agent's write,
+  // shortens the note while a mouse button is down on one of its last lines.
+  describe("when the document changes under the pressed button", () => {
+    const BLOCKS = "<p>First</p><p>Second</p><hr><p>Last line</p>";
+    const mouse = (type: string, buttons: number) => new MouseEvent(type, { button: 0, buttons, bubbles: true });
+    /** Presses on the last line, then moves over the block at `pointer`. */
+    const pressLastLine = (e: Editor, pointer: number) => {
+      const line = posOf(e, "paragraph", 2);
+      textSelect(e, line + 2, line + 2);
+      const hit = vi.spyOn(e.view, "posAtCoords");
+      hit.mockReturnValue({ pos: line + 2, inside: line, affinity: 1 });
+      // The plugin's own handler, as `drag` above: ProseMirror's needs a layout.
+      const handlers = selectionPlugin(e).props.handleDOMEvents as {
+        mousedown: (view: EditorView, event: MouseEvent) => boolean;
+      };
+      handlers.mousedown(e.view, mouse("mousedown", 1));
+      hit.mockReturnValue({ pos: pointer, inside: pointer, affinity: 1 });
+      document.dispatchEvent(mouse("mousemove", 1));
+      return hit;
+    };
+    /** What the page shows is what the state holds. */
+    const expectInStep = (e: Editor) => {
+      const shown = (e.view as unknown as { docView: { node: { eq: (doc: unknown) => boolean } } }).docView.node;
+      expect(shown.eq(e.state.doc)).toBe(true);
+      expect(e.view.dom.textContent).toBe(e.state.doc.textContent);
+    };
+
+    it("updates the page when the block under the pointer is gone", () => {
+      vi.useFakeTimers();
+      try {
+        const e = mount(BLOCKS);
+        pressLastLine(e, posOf(e, "horizontalRule"));
+        const cut = posOf(e, "paragraph", 1);
+        e.view.dispatch(e.state.tr.delete(cut, e.state.doc.content.size));
+        expectInStep(e);
+        document.dispatchEvent(mouse("mouseup", 0));
+        vi.runAllTimers();
+        textSelect(e, 2, 4);
+        expectInStep(e);
+        expect(e.state.selection).toBeInstanceOf(TextSelection);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("does not select the block that took the old position", () => {
+      vi.useFakeTimers();
+      try {
+        const e = mount(BLOCKS);
+        const line = posOf(e, "paragraph", 2);
+        pressLastLine(e, line);
+        e.view.dispatch(e.state.tr.insert(0, e.schema.nodes.paragraph.create(null, e.schema.text("Added elsewhere"))));
+        document.dispatchEvent(mouse("mouseup", 0));
+        vi.runAllTimers();
+        expect(e.state.selection).toBeInstanceOf(TextSelection);
+        expect(e.state.selection.$from.parent.textContent).toBe("Last line");
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("ends a drag whose release never reached the page on the next move", () => {
+      vi.useFakeTimers();
+      try {
+        const e = mount(BLOCKS);
+        const hit = pressLastLine(e, posOf(e, "paragraph", 2));
+        document.dispatchEvent(mouse("mousemove", 0));
+        vi.runAllTimers();
+        hit.mockReturnValue({ pos: 1, inside: 0, affinity: 1 });
+        document.dispatchEvent(mouse("mousemove", 1));
+        e.view.dispatch(e.state.tr);
+        expect(e.view.dom.classList.contains(BLOCK_SELECTION_ROOT_CLASS)).toBe(false);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
   it("extends a block selection with a ⇧-click on the block handle", () => {
     const e = mount("<p>A</p><p>B</p><p>C</p>");
     selectBlockAt(e, 0);
