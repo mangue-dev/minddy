@@ -140,6 +140,11 @@ describe("the block menu's Agent submenu", () => {
     await act(async () => {
       root!.render(surface ? createElement(TaskSurfaceProvider, { value: surface, children: menu }) : menu);
     });
+    // The menu gives the focus to its search field a moment after it opens;
+    // landing later, that focus would close a submenu opened meanwhile.
+    await act(async () => {
+      await vi.waitFor(() => expect(document.activeElement?.tagName).toBe("INPUT"));
+    });
   }
   const agentTrigger = () => [...document.querySelectorAll('[role="menuitem"]')]
     .find((item) => item.textContent === "build");
