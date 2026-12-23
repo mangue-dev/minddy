@@ -27,9 +27,6 @@ function request(query: string) {
   return new NextRequest(`https://minddy.example/og/documentation?${query}`);
 }
 
-/** The words of a card without markup or spaces: each word and pill is its own box. */
-const plainText = (html: string) => html.replace(/<[^>]*>/g, "").replaceAll("&#x27;", "'").replace(/\s/g, "");
-
 describe("documentation sharing images", () => {
   beforeEach(() => {
     state.locale = "en";
@@ -55,7 +52,8 @@ describe("documentation sharing images", () => {
       const article = documentation.getPublishedDocumentation(locale).find(item => item.id === "issues")!;
       const response = await GET(request(`article=issues&locale=${locale}&v=2`));
       expect(response.status).toBe(200);
-      expect(plainText(await response.text())).toContain(article.title.replaceAll(" ", ""));
+      // One word in every language, so the card draws it in a single box.
+      expect(await response.text()).toContain(renderToStaticMarkup(<>{article.title}</>));
       expect(response.headers.get("Cache-Control")).toContain("s-maxage=86400");
     }
     const response = await GET(request("article=issues&locale=en&title=Injected"));
@@ -86,7 +84,7 @@ describe("documentation sharing images", () => {
     vi.spyOn(documentation, "getVisibleDocumentation").mockReturnValueOnce([plain]);
     const response = await GET(request("article=issues&locale=en&v=2"));
     expect(response.status).toBe(200);
-    expect(plainText(await response.text())).toContain(article.title);
+    expect(await response.text()).toContain(article.title);
   });
 
   it("does not expose missing or unpublished articles", async () => {
