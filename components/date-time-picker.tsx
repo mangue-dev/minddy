@@ -10,6 +10,7 @@ import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger }
 import { PointerAnchor } from "@/components/pointer-anchor";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon, RepeatIcon } from "@hugeicons/core-free-icons";
+import { CREATION_PILL_CLASS, CreationPillIcon } from "@/components/creation-pill";
 import { AppIcon } from "@/components/icon";
 import * as React from "react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
@@ -531,13 +532,11 @@ export function DateTimePicker({
       <button
         type="button"
         aria-label={triggerLabel}
-        // The creation form's pill, as `FIELD_TRIGGER.pill` in issue-field-pickers.tsx.
-        className={cn(
-          "flex h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full bg-control pr-3 pl-2.5 text-sm whitespace-nowrap text-foreground outline-none transition-colors hover:bg-control-hover focus-visible:bg-control-hover aria-expanded:bg-control-hover",
-          className,
-        )}
+        className={cn(CREATION_PILL_CLASS, className)}
       >
-        <AppIcon icon={TriggerIcon} className="size-[18px] shrink-0 text-muted-foreground" />
+        <CreationPillIcon>
+          <AppIcon icon={TriggerIcon} className="size-[18px] shrink-0 text-muted-foreground" />
+        </CreationPillIcon>
         <span className={cn("truncate", !label && "text-muted-foreground")}>
           {label ?? placeholderText}
         </span>

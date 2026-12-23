@@ -5034,9 +5034,16 @@ html[data-integrated-caption-controls] {
     gap: 0.5rem;
     font-size: 1rem;
   }
+  /* Concentric with the icon, as on the desktop: 9px around its 22px. */
   .creation-pills > button,
   .creation-pills > .contents > span {
-    padding-inline: 12px 14px;
+    padding-inline: 9px 12px;
+  }
+  /* A relation ends on its round remove button, 20px. */
+  .creation-pills > .contents > span { padding-inline-end: 10px; }
+  .creation-pills [data-slot="creation-pill-icon"] {
+    width: 22px;
+    height: 22px;
   }
   .creation-pills > button.aspect-square { padding: 0; }
   .creation-pills > button :is(svg, img, [data-slot="avatar"]) {
