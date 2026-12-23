@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, ArrowDown01Icon, Delete02Icon, Edit04Icon, LayoutGridIcon } from "@hugeicons/core-free-icons";
+import { Add01Icon, ArrowDown01Icon, Delete02Icon, Edit04Icon, LoaderCircleIcon } from "@hugeicons/core-free-icons";
 import { DndContext, DragOverlay, MouseSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { DragCursor } from "@/components/drag-cursor";
 import { DRAG_ACTIVATION_DISTANCE, DRAGGED_PILL_BG, HORIZONTAL_DRAG, SETTLE_DROP_ANIMATION } from "@/lib/drag-feel";
@@ -11,17 +11,15 @@ import { SortableContext, arrayMove, horizontalListSortingStrategy, useSortable 
 import { CSS } from "@dnd-kit/utilities";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import {
   IssueContextMenu,
   type ContextMenuAction,
 } from "@/components/issue-context-menu";
-import { FormDialog } from "@/components/form-dialog";
+import { ViewNameDialog } from "@/components/view-name-dialog";
 import { SearchSelect } from "@/components/search-select";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
-import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
 import { cn } from "@/lib/utils";
 import { useDragAnnouncements, useStripInstructions, dragAnnouncementHost } from "@/lib/use-drag-announcements";
 import {
@@ -32,12 +30,18 @@ import {
 
 // The issue board's tab pills, so both kinds of views read the same.
 const PILL_CLASS =
-  "flex max-w-48 shrink-0 items-center rounded-full px-3 py-1 text-sm transition-colors";
+  "flex max-w-48 shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm transition-colors";
 const pillTone = (active: boolean) =>
   active ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted";
 
-function ViewPill({ view, active, sortable, onSelect, onContextMenu }: {
-  view: SavedDatabaseView; active: boolean; sortable: boolean; onSelect: () => void;
+/** Numo is building this view from its description, as on the issue board. */
+function GeneratingMark() {
+  const t = useTranslations("Board");
+  return <HugeiconsIcon icon={LoaderCircleIcon} className="size-3 shrink-0 animate-spin" aria-label={t("viewGenerating")} />;
+}
+
+function ViewPill({ view, active, generating, sortable, onSelect, onContextMenu }: {
+  view: SavedDatabaseView; active: boolean; generating: boolean; sortable: boolean; onSelect: () => void;
   onContextMenu?: (event: React.MouseEvent) => void;
 }) {
   const { setNodeRef, attributes, listeners, transform, transition, isDragging } =
@@ -45,16 +49,19 @@ function ViewPill({ view, active, sortable, onSelect, onContextMenu }: {
   // A pill is a button: dnd-kit's English "draggable" role description would
   // replace that role's name for screen readers (3.1.2, 4.1.2).
   const { "aria-roledescription": _roleDescription, ...buttonAttributes } = attributes;
-  return (
+  const t = useTranslations("Board");
+  const pill = (
     <button type="button" ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       {...buttonAttributes} {...listeners} onClick={onSelect} onContextMenu={onContextMenu}
       aria-pressed={active}
       // The moving copy is the drag overlay; this pill marks the slot.
       className={cn(PILL_CLASS, pillTone(active), isDragging && "opacity-50")}>
+      {generating && <GeneratingMark />}
       <span className="truncate">{view.name}</span>
     </button>
   );
+  return generating ? <AppTooltip label={t("viewGenerating")}>{pill}</AppTooltip> : pill;
 }
 
 /**
@@ -91,59 +98,24 @@ function useStripOverflow(signature: string) {
   return { rowRef, stripRef, overflowing };
 }
 
-function ViewNameDialog({ open, onOpenChange, title, initialName, onSubmit }: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  title: string;
-  initialName: string;
-  onSubmit: (name: string) => Promise<void>;
-}) {
-  const [name, setName] = useState(initialName);
-  const [busy, setBusy] = useState(false);
-  const t = useTranslations("Board");
-  const tc = useTranslations("Common");
-  // `open` is controlled by the parent, so the field is seeded on each opening.
-  useEffect(() => {
-    if (open) setName(initialName);
-  }, [open, initialName]);
-  return (
-    <FormDialog icon={LayoutGridIcon} open={open} onOpenChange={onOpenChange} title={title}
-      className="sm:max-w-sm" submitLabel={tc("save")}
-      submitDisabled={!name.trim()} submitting={busy}
-      onSubmit={async () => {
-        const trimmed = name.trim();
-        if (!trimmed) return;
-        setBusy(true);
-        try {
-          await onSubmit(trimmed);
-          onOpenChange(false);
-        } catch (error) {
-          toast.error((error as Error).message);
-        } finally {
-          setBusy(false);
-        }
-      }}>
-      <Input autoFocus={allowInputAutoFocus()} value={name} maxLength={MAX_DATABASE_VIEW_NAME}
-        onChange={(event) => setName(event.target.value)}
-        placeholder={t("viewNamePlaceholder")} aria-label={t("viewNamePlaceholder")} />
-    </FormDialog>
-  );
-}
-
 /**
  * The views of a page database (MIN-764), shared by the project: members with
  * write access add, rename, delete and drag-reorder them; everyone switches.
  * Without a saved view, the default one stands alone.
  */
-export function DatabaseViewStrip({ views, activeId, canWrite, compact = false, onSelect, onCreate,
-  onRename, onDelete, onMove, renameRequest = 0 }: {
+export function DatabaseViewStrip({ views, activeId, canWrite, compact = false, withNumo = false,
+  generatingViewIds, onSelect, onCreate, onRename, onDelete, onMove, renameRequest = 0 }: {
   views: SavedDatabaseView[];
   activeId: string | null;
   canWrite: boolean;
   /** A database shown in a side panel: the phone's picker, at desktop size. */
   compact?: boolean;
+  /** Offer to describe a new view to Numo, which then builds it (MIN-1255). */
+  withNumo?: boolean;
+  /** The views Numo is building. */
+  generatingViewIds?: ReadonlySet<string>;
   onSelect: (id: string) => void;
-  onCreate: (name: string) => Promise<void>;
+  onCreate: (name: string, description?: string) => Promise<void>;
   onRename: (id: string, name: string) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
   onMove: (id: string, overId: string) => void;
@@ -221,12 +193,15 @@ export function DatabaseViewStrip({ views, activeId, canWrite, compact = false, 
       <IssueContextMenu position={menu ? { x: menu.x, y: menu.y } : null}
         onClose={() => setMenu(null)} actions={menuActions} searchable={false} />
       <ViewNameDialog open={createOpen} onOpenChange={setCreateOpen}
-        title={tBoard("newView")} initialName="" onSubmit={onCreate} />
+        title={tBoard("newView")} initialName="" onSubmit={onCreate} maxLength={MAX_DATABASE_VIEW_NAME}
+        descriptionPlaceholder={withNumo ? t("viewDescriptionPlaceholder") : undefined}
+        submitLabel={withNumo ? tc("continue") : undefined} />
       <ViewNameDialog open={renameDefault} onOpenChange={setRenameDefault}
-        title={tBoard("renameViewTitle")} initialName={name} onSubmit={onCreate} />
+        title={tBoard("renameViewTitle")} initialName={name}
+        maxLength={MAX_DATABASE_VIEW_NAME} onSubmit={(next) => onCreate(next)} />
       <ViewNameDialog open={renameTarget !== null}
         onOpenChange={(open) => { if (!open) setRenameTarget(null); }}
-        title={tBoard("renameViewTitle")} initialName={renameTarget?.name ?? ""}
+        title={tBoard("renameViewTitle")} initialName={renameTarget?.name ?? ""} maxLength={MAX_DATABASE_VIEW_NAME}
         onSubmit={(next) => renameTarget ? onRename(renameTarget.id, next) : Promise.resolve()} />
       <ConfirmDeleteDialog open={deleteTarget !== null}
         onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}
@@ -279,6 +254,7 @@ export function DatabaseViewStrip({ views, activeId, canWrite, compact = false, 
               className={mobile
                 ? "h-11 min-w-0 max-w-full justify-start gap-2 px-4 text-base"
                 : "-ml-2 h-8 min-w-0 max-w-full justify-start gap-1.5 px-2 text-sm"}>
+              {active && generatingViewIds?.has(active.id) && <GeneratingMark />}
               <span className="truncate">{name}</span>
               <HugeiconsIcon icon={ArrowDown01Icon} className="size-4 shrink-0" />
             </Button>
@@ -313,6 +289,7 @@ export function DatabaseViewStrip({ views, activeId, canWrite, compact = false, 
           <SortableContext items={orderedViews.map((view) => view.id)} strategy={horizontalListSortingStrategy}>
             {orderedViews.map((view) => (
               <ViewPill key={view.id} view={view} active={view.id === activeId}
+                generating={generatingViewIds?.has(view.id) ?? false}
                 sortable={canWrite && views.length > 1} onSelect={() => onSelect(view.id)}
                 onContextMenu={canWrite ? (event) => {
                   event.preventDefault();

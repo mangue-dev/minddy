@@ -865,6 +865,7 @@ export function TriagePage({ browse }: { browse?: SidebarBrowseTarget } = {}) {
         />
       )}
       <ConfirmDeleteDialog
+        repeatable="issue"
         open={trashTarget !== null}
         onOpenChange={(open) => {
           if (!open) setTrashTarget(null);

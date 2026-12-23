@@ -92,6 +92,34 @@ export function codeLanguageOptions(
     }));
 }
 
+/** Fences that ask for no highlighting; "plaintext" is the picker's own. */
+const PLAIN_TEXT_LANGUAGES = new Set(["", "plaintext", "plain", "text", "txt"]);
+
+/** What a block's header calls its language. The names of languages are the
+    same everywhere, but "Plain text" is a phrase: it comes from the catalogs
+    (`Common.codePlainText`). */
+export function codeLanguageLabel(
+  options: CodeLanguageOption[],
+  language: string | undefined,
+  plainText: string,
+): string {
+  if (!language || PLAIN_TEXT_LANGUAGES.has(language.toLowerCase())) return plainText;
+  return options.find((option) => option.value === language)?.label ?? language;
+}
+
+/** The picker's options with "Plain text" in the reader's language. The
+    English name still finds it. */
+export function localizedCodeLanguageOptions(
+  options: CodeLanguageOption[],
+  plainText: string,
+): CodeLanguageOption[] {
+  return options.map((option) =>
+    option.value === "plaintext"
+      ? { ...option, label: plainText, keywords: [...option.keywords, plainText] }
+      : option,
+  );
+}
+
 /* Read-only Markdown ships in the first load of most app routes, so it
    starts with the 37 common grammars, created on the first code block rather
    than at import. The complete catalog (code-block-full-language-catalog.ts)

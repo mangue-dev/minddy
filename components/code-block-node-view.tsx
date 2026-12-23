@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { useEditorEditable } from "@/components/editor/use-editor-editable";
 import type { AnyExtension, NodeViewRenderer } from "@tiptap/core";
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
@@ -13,8 +14,10 @@ import {
 import { useTranslations } from "next-intl";
 import { withCodeBlockNodeView, type CodeBlockLowlight } from "@/components/code-block-lowlight";
 import {
+  codeLanguageLabel,
   currentCodeLanguageCatalog,
   loadFullCodeLanguageCatalog,
+  localizedCodeLanguageOptions,
   subscribeToFullCatalog,
   useCodeLanguageCatalog,
 } from "@/components/code-block-language-catalog";
@@ -32,8 +35,8 @@ export function CodeBlockView({ node, editor, updateAttributes }: NodeViewProps)
   // The common grammars until the complete catalog is loaded: on a language
   // that is not common, or when the picker opens.
   const { options } = useCodeLanguageCatalog(language || undefined);
-  const selected = options.find((option) => option.value === language);
-  const languageLabel = selected?.label ?? (language || t("codePlainText"));
+  const plainText = t("codePlainText");
+  const localizedOptions = useMemo(() => localizedCodeLanguageOptions(options, plainText), [options, plainText]);
 
   return (
     <NodeViewWrapper as="div">
@@ -46,13 +49,13 @@ export function CodeBlockView({ node, editor, updateAttributes }: NodeViewProps)
             onOpenChange={(open) => {
               if (open) void loadFullCodeLanguageCatalog().catch(() => undefined);
             }}
-            options={options}
+            options={localizedOptions}
             searchPlaceholder={t("codeLanguageSearch")}
             emptyText={t("codeLanguageEmpty")}
             contentClassName="w-80 max-w-[calc(100vw-2rem)]"
             trigger={
               <CodeBlockLanguageTrigger
-                label={languageLabel}
+                label={codeLanguageLabel(options, language, plainText)}
                 disabled={!editable}
               />
             }

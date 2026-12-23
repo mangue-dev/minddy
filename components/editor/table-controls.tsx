@@ -634,6 +634,8 @@ export function TableControls({ editor }: { editor: Editor }) {
       </div>
       {/* Outside the layer, whose Escape and blur are not the dialog's. */}
       <ConfirmDeleteDialog
+        // The last line takes the whole table with it: that one always asks.
+        repeatable={deleted && lineCount(editor.state.doc, deleted) === 1 ? undefined : "tableLine"}
         open={deleting !== null}
         onOpenChange={(open) => {
           if (open) return;

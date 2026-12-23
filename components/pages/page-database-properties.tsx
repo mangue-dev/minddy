@@ -209,7 +209,7 @@ export function DatabasePropertyCell({
         page={page}
         database={database}
         property={property}
-        className={triggerClass}
+        className={table ? triggerClass : `${triggerClass} flex-wrap justify-end`}
         empty={emptyValue}
       />
     );
@@ -425,8 +425,11 @@ export function PageDatabaseProperties({
     <div className="my-5 border-y border-border-subtle py-3">
       {(database.database_schema ?? []).map((property) => (
         <PropertyRow key={property.id} label={property.name}>
+          {/* As wide as the room the label leaves, not as its content: the
+              value's button sticks out by its negative margin, so a box fitted
+              to it was 6px too narrow and cut every value (MIN-1258). */}
           <div
-            className="relative flex min-w-0 items-center justify-end"
+            className="relative flex min-w-0 flex-1 items-center justify-end"
             {...databaseCellProps(database.id, page.id, property.id, writable)}
           >
             <DatabasePropertyCell

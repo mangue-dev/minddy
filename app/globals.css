@@ -1643,33 +1643,26 @@ html[data-input-modality="keyboard"] :is(.sidebar-nav-panel, [role="tablist"]) :
   padding: 0;
 }
 
-/* ─── Read-only data tables (MIN-947) ────────────────────────────────────
-   The run history and the tables in Numo's answers look like a page
-   database's table view (components/pages/page-database-view.tsx): no frame, a
-   quiet header, 40px rows, and the app's own line between rows and columns. `.data-table` carries the look for the tables
-   we render; Streamdown owns the markup of Numo's tables, so they are matched
-   by their `data-streamdown` attributes, including the fullscreen view it
-   portals out of the message. Overriding Streamdown's `table` component
-   instead would drop its copy, download and fullscreen controls. */
+/* Streamdown frames its table in a second box: the table draws its own edge
+   (`.markdown-table`, below). This also covers the fullscreen view it portals
+   out of the message. */
 div:has(> [data-streamdown="table"]) {
   border: 0;
   border-radius: 0;
   background: transparent;
 }
 
-:is(.data-table, [data-streamdown="table"]) {
+/* ─── Read-only data tables (MIN-947) ────────────────────────────────────
+   A table of records we render ourselves, such as a routine's run history,
+   looks like a page database's table view
+   (components/pages/page-database-view.tsx): no frame, a quiet header, 40px
+   rows, and the app's own line between rows and columns. */
+.data-table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
   border: 0;
   text-align: left;
-
-  /* Streamdown separates its sections and rows with `divide-y` borders. */
-  & > :is(thead, tbody),
-  & > :is(thead, tbody) > tr {
-    border: 0;
-    background: transparent;
-  }
 
   & th,
   & td {
@@ -1919,7 +1912,7 @@ html[data-app-shell] {
    animated. Unlayered on purpose, to win over the `transition-*` utilities;
    app only, so the marketing pages keep their hover animations.
    `data-hover-fade` opts a control out: a card standing apart from its
-   neighbours has no such flicker, and its border reads better faded in. */
+   neighbours has no such flicker, and its fill reads better faded in. */
 @media (hover: hover) and (pointer: fine) {
   html[data-app-shell] :is(button, a, [role="button"], [role="tab"], summary):not([data-hover-fade]):hover {
     transition-duration: 0s;
@@ -2866,11 +2859,14 @@ html.marquee-drawing * {
 
 /* A table written in a text (MIN-1260): the one being edited
    (components/pages/blocks/table.ts) and the same Markdown read back in a
-   comment or a pull request (components/markdown.tsx). Every cell is drawn on
-   its four sides, or an empty table would not show. The first row has the gray
-   and the table the corners of a page's file block. Its lines are those of a
-   page's database (`.data-table`). */
-:is(.page-editor .page-table > table, .markdown-table) {
+   comment or a pull request (components/markdown-table.tsx), or in an answer
+   of Numo or a coding agent (MIN-1268). Streamdown owns the markup of those
+   answers: replacing its `table` component would drop its copy, download and
+   fullscreen controls. Every cell is drawn on its four sides, or an empty
+   table would not show. The first row has the gray and the table the corners
+   of a page's file block. Its lines are those of a page's database
+   (`.data-table`). */
+:is(.page-editor .page-table > table, .markdown-table, [data-streamdown="table"]) {
   --table-radius: var(--radius);
   width: 100%;
   border: 1px solid var(--border);
@@ -2920,6 +2916,30 @@ html.marquee-drawing * {
   & [colwidth] {
     overflow-wrap: anywhere;
   }
+}
+/* Streamdown's own classes give way to the look above: its section and row
+   fills and `divide-y` borders, its cells' size, and headers that never wrap.
+   The columns are measured as in components/markdown-table.tsx. */
+[data-streamdown="table"] {
+  min-width: max-content;
+
+  & > :is(thead, tbody),
+  & > :is(thead, tbody) > tr {
+    border: 0;
+    background: transparent;
+  }
+  & :is(th, td) {
+    max-width: 20rem;
+    font-size: inherit;
+    white-space: normal;
+  }
+}
+/* On the tinted bubble of a message sent to an agent, the lines and the header
+   are steps of that tint rather than of the page's gray. */
+.mention-on-tint .markdown-table {
+  --border: color-mix(in oklab, var(--primary) 30%, var(--background));
+  --table-head: color-mix(in oklab, var(--primary) 22%, var(--background));
+  --table-head-line: var(--border);
 }
 /* Every column has its own width (lib/table-column-widths.ts): the table is as
    wide as their sum, narrower or wider than the text. A column without one

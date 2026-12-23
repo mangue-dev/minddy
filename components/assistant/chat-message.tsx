@@ -39,6 +39,7 @@ import {
   AdaptiveContextRow,
   type AdaptiveContextItem,
 } from "@/components/assistant/adaptive-context-row";
+import { MARKDOWN_TABLE_COMPONENTS, remarkBrTags, remarkColumnWidths } from "@/components/markdown-table";
 import { PAGE_CODE_COMPONENTS } from "@/components/assistant/shared-code-renderer";
 import { TypedMentionChip } from "@/components/typed-mention-chip";
 import { keepMentionUrls, SANITIZE_SCHEMA } from "@/components/markdown";
@@ -357,7 +358,7 @@ function UserText({
   return (
     <div className="break-words whitespace-normal [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_blockquote]:my-2 [&_blockquote]:border-l-2 [&_blockquote]:border-background/40 [&_blockquote]:pl-3 [&_code]:rounded [&_code]:bg-background/15 [&_code]:px-1 [&_code]:font-mono [&_h1]:my-2 [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:my-2 [&_h2]:text-base [&_h2]:font-semibold [&_h3]:my-2 [&_h3]:font-semibold [&_li]:my-1 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:bg-background/15 [&_pre]:p-2 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [overflow-wrap:anywhere]">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkBreaks]}
+        remarkPlugins={[remarkGfm, remarkColumnWidths, remarkBrTags, remarkBreaks]}
         // No `rehypeRaw`: pasted/source HTML is displayed as text, while the
         // markdown syntax itself is still parsed into headings, lists and code.
         // A message sent since MIN-872 carries typed mention links: they
@@ -369,6 +370,7 @@ function UserText({
           ...(skills.length > 0 ? [rehypeUserSkills(skills)] : []),
         ]}
         components={{
+          ...MARKDOWN_TABLE_COMPONENTS,
           a: (props) => {
             const target = parseMentionHref(typeof props.href === "string" ? props.href : null);
             return target

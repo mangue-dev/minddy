@@ -1462,6 +1462,7 @@ export function IssueSidePanel({
         confirmLabel={tCommon("moveToTrash")}
         cancelLabel={tCommon("cancel")}
         onConfirm={handleDelete}
+        repeatable="issue"
       />
     </>
   );

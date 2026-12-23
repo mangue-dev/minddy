@@ -202,7 +202,7 @@ one; a variant with different behavior gets its own name.
 | Searchable single choice in a toolbar | `Combobox` |
 | Property row in a side panel | `PropertyRow` and the fields in `components/issue-property-fields.tsx` |
 | Small form in a modal | `FormDialog` (`components/form-dialog.tsx`) |
-| Confirmation of a destructive action | `ConfirmDeleteDialog` |
+| Confirmation of a destructive action | `ConfirmDeleteDialog`, with `repeatable` for recoverable items deleted in a row |
 | Other decision that blocks | `AlertDialog` |
 | Larger task in a modal | `Dialog` |
 | Detail next to a list | `SidePanel` |
@@ -326,6 +326,15 @@ is sent to the server.
 - **Errors keep the dialog honest.** For an action that can fail and is worth
   retrying, pass `closeOnConfirm={false}` and close the dialog only on
   success.
+
+- **Deletions in a row ask once.** For a selection, one dialog covers it all.
+  Items deleted one after the other can skip it: with `repeatable`,
+  `ConfirmDeleteDialog` offers **Don't ask again for 5 minutes**. The person
+  ticks it, for one kind of item, and it ends with the time or a reload
+  (`lib/repeat-deletions.ts`). Pass `repeatable` only when all three hold: the
+  trash or undo gives the item back, its removal shows on screen, and it goes
+  alone. Never for a selection, a page with subpages, the last line of a
+  table, a permanent deletion, access, a link or a session.
 
 Exceptions, which need no dialog:
 

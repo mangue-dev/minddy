@@ -377,6 +377,8 @@ export function usePageDocumentMenu({
           />
         ) : null}
         <ConfirmDeleteDialog
+          // A page that takes others with it always asks.
+          repeatable={trashTarget && countOf(trashTarget.id) > 0 ? undefined : "page"}
           open={trashTarget !== null}
           onOpenChange={(open) => {
             if (!open) setTrashTarget(null);

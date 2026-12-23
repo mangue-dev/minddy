@@ -2431,6 +2431,7 @@ function FeedbackDetail({
         }}
       />
       <ConfirmDeleteDialog
+        repeatable="feedback"
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         title={t("deletePostTitle", { title: post.title })}
