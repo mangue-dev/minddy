@@ -2,14 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
-import { MarketingNav } from "@/components/marketing/marketing-nav";
-import { MarketingFooter } from "@/components/marketing/marketing-footer";
+import { DeferredMarketingFooter, DeferredMarketingNav } from "@/components/marketing/deferred-chrome";
 import { appPageMetadata } from "@/lib/app-metadata";
 import { localizedHref } from "@/lib/locale-href";
 import type { Locale } from "@/i18n/config";
 
 /**
- * Vraie page 404 (MIN-88).
+ * The real 404 page (MIN-88).
  *
  * minddy had none, and didn't need one: the proxy protected
  * “anything but a whitelist”, so `/blog`, `/docs` or a typo
@@ -43,7 +42,7 @@ export default async function NotFound() {
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-background">
-      <MarketingNav />
+      <DeferredMarketingNav />
       <main className="flex flex-1 items-center justify-center px-6 py-20 sm:py-28">
         <div className="mx-auto w-full max-w-2xl text-center">
           <p className="mb-4 font-display text-[clamp(6rem,20vw,13rem)] leading-none font-semibold tracking-[-0.06em] text-muted-foreground/40 sm:mb-6">
@@ -60,7 +59,7 @@ export default async function NotFound() {
           </Button>
         </div>
       </main>
-      <MarketingFooter />
+      <DeferredMarketingFooter />
     </div>
   );
 }
