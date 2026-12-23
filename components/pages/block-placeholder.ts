@@ -28,6 +28,7 @@ import type { EditorState } from "@tiptap/pm/state";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import type { Node } from "@tiptap/pm/model";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { tableAround } from "@/components/pages/table-editing";
 import type { useTranslations } from "next-intl";
 
 type PagesTranslator = ReturnType<typeof useTranslations<"Pages">>;
@@ -102,6 +103,8 @@ export const BlockPlaceholder = Extension.create<BlockPlaceholderOptions>({
             if ($anchor.depth === 0) return null;
             const node = $anchor.parent;
             if (!node.type.isTextblock || node.content.size > 0) return null;
+            // The grid already shows where to write, and a cell takes no block.
+            if (tableAround($anchor)) return null;
 
             const text = options.text({ node, depth: $anchor.depth });
             if (!text) return null;

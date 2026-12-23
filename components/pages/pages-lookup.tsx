@@ -11,6 +11,7 @@
 // the sidebar, breadcrumbs and this block therefore read the same thing.
 
 import { createContext, useContext, type ReactNode } from "react";
+import type { TableText } from "@/lib/database-import/from-table";
 
 export interface PageSummary {
   id: string;
@@ -46,6 +47,10 @@ export interface PagesLookup {
   navigate?: (pageId: string) => void;
   /** Create a child page and render its id. Absent: the “/” menu places an empty block, which can be deleted. */
   create?: () => Promise<string | null>;
+  /** Create a database under the page from a table written in it, and return
+      its id (`null` if it failed, which it has said). Absent: the table's menu
+      does not offer it. */
+  createDatabase?: (input: { title: string; table: TableText }) => Promise<string | null>;
   /** The created page whose block has just been placed: save the parent, then
  open it. It is the caller who holds the autosave, so only he can do it in this order. */
   opened?: (pageId: string) => void;

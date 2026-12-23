@@ -15,7 +15,9 @@ import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
 import {
   BLOCK_MATH_NODE,
   isMathNode,
+  loadMath,
   mathError,
+  mathReady,
   renderMath,
 } from "@/components/pages/blocks/math";
 import { isImeComposing } from "@/lib/keyboard/ime";
@@ -202,15 +204,34 @@ function MathForm({
 }) {
   const previewRef = useRef<HTMLDivElement>(null);
   const latex = draft.trim();
-  const error = useMemo(() => (latex ? mathError(latex, display) : null), [latex, display]);
+  // The preview and the check wait for KaTeX, which may load with this form.
+  const [ready, setReady] = useState(mathReady);
+  const error = useMemo(
+    () => (ready && latex ? mathError(latex, display) : null),
+    [ready, latex, display]
+  );
   const errorId = `${inputId}-error`;
+
+  useEffect(() => {
+    if (ready) return;
+    let mounted = true;
+    loadMath().then(
+      () => {
+        if (mounted) setReady(true);
+      },
+      () => {}
+    );
+    return () => {
+      mounted = false;
+    };
+  }, [ready]);
 
   useEffect(() => {
     const preview = previewRef.current;
     if (!preview) return;
     if (latex) renderMath(latex, preview, display);
     else preview.textContent = "";
-  }, [latex, display]);
+  }, [ready, latex, display]);
 
   return (
     <form

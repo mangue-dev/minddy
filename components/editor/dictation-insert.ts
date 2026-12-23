@@ -1,4 +1,5 @@
 import type { Editor } from "@tiptap/core";
+import { insertMarkdownInCell, tableAround } from "@/components/pages/table-editing";
 
 /**
  * Writes a dictation taken from the mobile keyboard toolbar (MIN-984) where
@@ -8,6 +9,7 @@ import type { Editor } from "@tiptap/core";
  *
  * - On an empty top-level line the blocks replace that line, so a dictated
  *   list does not leave an empty paragraph above it.
+ * - In a table cell, which holds text only, it lands as lines of the cell.
  * - A single line dictated right after a word gets a space before it.
  */
 export function insertDictatedMarkdown(editor: Editor, at: number, markdown: string): boolean {
@@ -17,6 +19,7 @@ export function insertDictatedMarkdown(editor: Editor, at: number, markdown: str
   const pos = Math.max(0, Math.min(at, doc.content.size));
   const $pos = doc.resolve(pos);
   const parent = $pos.parent;
+  if (tableAround($pos)) return insertMarkdownInCell(editor, pos, text);
 
   if (parent.isTextblock && parent.content.size === 0 && $pos.depth === 1) {
     return editor

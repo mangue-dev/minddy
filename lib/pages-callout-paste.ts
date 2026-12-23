@@ -1,5 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import { normalizeNotionCalloutPaste } from "@/components/pages/blocks/callout";
+import { selectionInTable } from "@/components/pages/table-editing";
 import { bodyFromMarkdown } from "@/lib/pages-markdown";
 
 /**
@@ -16,7 +17,8 @@ export function insertNotionCalloutPaste(
   clipboardText: string
 ): boolean {
   const markdown = normalizeNotionCalloutPaste(clipboardText);
-  if (!markdown) return false;
+  // A cell holds no callout: the ordinary paste keeps its text as lines.
+  if (!markdown || selectionInTable(editor.state)) return false;
   const blocks = bodyFromMarkdown(markdown).content;
   if (!blocks?.length) return false;
   return editor.chain().focus().insertContent(blocks).run();

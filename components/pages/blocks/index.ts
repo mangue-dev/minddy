@@ -22,6 +22,7 @@ import {
   type Range,
 } from "@tiptap/core";
 import { turnBlocksInto } from "@/components/pages/block-actions";
+import { leaveTable, selectionInTable, tableAround } from "@/components/pages/table-editing";
 import type {
   BlockSet,
   PageBlock,
@@ -43,6 +44,7 @@ import { calloutBlock } from "@/components/pages/blocks/callout";
 import { codeBlock } from "@/components/pages/blocks/code";
 import { dividerBlock } from "@/components/pages/blocks/divider";
 import { detailsBlock } from "@/components/pages/blocks/details";
+import { tableBlock } from "@/components/pages/blocks/table";
 import { subpageBlock } from "@/components/pages/blocks/subpage";
 import { imageBlock } from "@/components/pages/blocks/image";
 import { videoBlock } from "@/components/pages/blocks/video";
@@ -88,6 +90,7 @@ export const PAGE_BLOCKS: readonly PageBlock[] = [
   mathBlock,
   dividerBlock,
   detailsBlock,
+  tableBlock,
   subpageBlock,
   imageBlock,
   videoBlock,
@@ -263,6 +266,13 @@ export function insertBlock(
   editor: Editor,
   range: Range
 ): void {
+  // A cell holds text only: the block goes on a line of its own, after the
+  // table.
+  if (tableAround(editor.state.selection.$from)) {
+    editor.commands.deleteRange(range);
+    leaveTable(editor);
+    range = { from: editor.state.selection.from, to: editor.state.selection.from };
+  }
   if (block.insert) {
     block.insert(editor, range);
     return;
@@ -323,6 +333,8 @@ export const PageBlockShortcuts = Extension.create({
 export function turnIntoItems(
   editor: Editor
 ): Array<{ block: PageBlock; active: boolean }> {
+  // The text of a cell has nothing it could become.
+  if (selectionInTable(editor.state)) return [];
   const items = slashItems().filter((block) => block.turnInto !== false);
   const current = currentTurnIntoBlock(editor, items);
   return items.map((block) => ({ block, active: block === current }));

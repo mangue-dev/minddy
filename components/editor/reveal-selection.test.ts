@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EditorView } from "@tiptap/pm/view";
 
-import { revealSelection } from "./mobile-editor-toolbar";
+import { revealSelection } from "./reveal-selection";
 
 // MIN-870: typing at the foot of the notebook scrolled the text twice, both
 // times instantly. One smooth scroll now keeps the caret above the strip.

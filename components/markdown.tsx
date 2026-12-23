@@ -24,6 +24,7 @@ import {
   mentionScanner,
   type MentionScan,
 } from "@/lib/mention-scan";
+import { parseColumnWidths } from "@/lib/table-column-widths";
 import { forgeImageSrc } from "@/lib/forge-image-assets";
 import { usePrEndpoint } from "@/lib/pr-endpoint-context";
 import type { RepositorySkillSummary } from "@/lib/repository-skills";
@@ -41,6 +42,63 @@ type HastNode = {
   properties?: Record<string, unknown>;
   children?: HastNode[];
 };
+
+type MdastNode = { type: string; value?: string; children?: MdastNode[]; data?: Record<string, unknown> };
+
+/** Remark plugin: `<br>` is a line break. A table cell has no other way to
+    write one (components/pages/blocks/table.ts), and raw HTML is otherwise
+    dropped here. */
+function remarkBrTags() {
+  const visit = (node: MdastNode) => {
+    node.children?.forEach((child, index, children) => {
+      if (child.type === "html" && /^<br\s*\/?>$/i.test(child.value?.trim() ?? "")) {
+        children[index] = { type: "break" };
+      } else {
+        visit(child);
+      }
+    });
+  };
+  return visit;
+}
+
+/** Remark plugin: the comment above a table that gives its columns their width
+    (lib/table-column-widths.ts). Raw HTML is dropped here, so the widths go on
+    the table itself, as numbers only. */
+function remarkColumnWidths() {
+  const visit = (node: MdastNode) => {
+    node.children?.forEach((child, index, children) => {
+      const comment = child.type === "table" && children[index - 1]?.type === "html"
+        ? /^<!--([\s\S]*)-->$/.exec(children[index - 1].value?.trim() ?? "")
+        : null;
+      const widths = comment && parseColumnWidths(comment[1]);
+      if (widths) child.data = { hProperties: { [COLUMN_WIDTHS]: widths.map((width) => width ?? "auto").join(",") } };
+      visit(child);
+    });
+  };
+  return visit;
+}
+
+const COLUMN_WIDTHS = "dataColumnWidths";
+
+/** The columns of a table that was given widths. All of them sized, the table
+    is as wide as their sum; otherwise the others share what is left. */
+function sizedColumns(node: HastNode | undefined): { columns: ReactNode; fixed: boolean } | null {
+  const value = node?.properties?.[COLUMN_WIDTHS];
+  const widths = typeof value === "string" ? parseColumnWidths(`column widths: ${value}`) : null;
+  if (!widths) return null;
+  const header = node?.children?.find((child) => child.tagName === "thead")
+    ?.children?.find((child) => child.tagName === "tr")
+    ?.children?.filter((child) => child.tagName === "th").length ?? 0;
+  const columns = Array.from({ length: header }, (_, index) => widths[index] ?? null);
+  return {
+    columns: (
+      <colgroup>
+        {columns.map((width, index) => <col key={index} style={width === null ? undefined : { width }} />)}
+      </colgroup>
+    ),
+    fixed: columns.every((width) => width !== null),
+  };
+}
 
 /** Rehype plugin: turn "@Display Name" / "@numo" / "@MIN-42" tokens into
     <span data-mention-*> so the renderer can swap in a MentionChip. Runs on the
@@ -154,6 +212,10 @@ export const SANITIZE_SCHEMA = {
   protocols: {
     ...defaultSchema.protocols,
     href: [...(defaultSchema.protocols?.href ?? []), "mention"],
+  },
+  attributes: {
+    ...defaultSchema.attributes,
+    table: [...(defaultSchema.attributes?.table ?? []), COLUMN_WIDTHS],
   },
 };
 
@@ -472,7 +534,7 @@ function MarkdownRenderer({
       <ReactMarkdown
         // Conversational surfaces treat a single newline as a visible break.
         // Markdown files opt out to preserve standard Markdown paragraph rules.
-        remarkPlugins={[remarkGfm, ...(breaks ? [remarkBreaks] : [])]}
+        remarkPlugins={[remarkGfm, remarkColumnWidths, remarkBrTags, ...(breaks ? [remarkBreaks] : [])]}
         // `mention:` links are references the app renders (MIN-734); every
         // other address keeps react-markdown's own safety rules.
         urlTransform={keepMentionUrls}
@@ -543,13 +605,22 @@ function MarkdownRenderer({
              around it. `min-w-max` lets the table keep its natural width inside
              that box instead of being squeezed into towering rows, while
              `w-full` still makes a small table fill the width; long cells stay
-             readable by wrapping at 20rem. `.data-table` (app/globals.css)
-             gives them the look of a page database's table. */
-          table: ({ node, ...props }) => (
-            <div className="my-3 max-w-full overflow-x-auto overscroll-x-contain">
-              <table className="data-table min-w-max" {...props} />
-            </div>
-          ),
+             readable by wrapping at 20rem. `.markdown-table` (app/globals.css)
+             gives them the look they had in the editor. */
+          table: ({ node, children, ...props }) => {
+            const sized = sizedColumns(node as HastNode | undefined);
+            return (
+              <div className="my-3 max-w-full overflow-x-auto overscroll-x-contain">
+                <table
+                  className={cn("markdown-table", sized?.fixed ? "is-sized" : "min-w-max")}
+                  {...props}
+                >
+                  {sized?.columns}
+                  {children}
+                </table>
+              </div>
+            );
+          },
           th: styled("th", "max-w-80"),
           td: styled("td", "max-w-80 align-top"),
           /* Six levels, and a ladder that IS SEEN — the three old ones fell

@@ -57,6 +57,7 @@ export type PageBlockId =
   | "equation"
   | "divider"
   | "details"
+  | "table"
   | "subpage"
   | "image"
   | "video"

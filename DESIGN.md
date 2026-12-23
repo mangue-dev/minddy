@@ -57,7 +57,8 @@ classes from spreading and the lavender out of the code.
 | Issue status and priority | `fill-status-done`, `bg-status-in-review`, `fill-priority-high`… |
 | Category colors | `Dot` (`components/ui/color-dot.tsx`), which darkens the pale hues in light mode |
 | Danger | `text-destructive`, `bg-destructive-surface`, `bg-destructive-button` |
-| Lines | `border-border`, `border-border-subtle`, `border-border-faint`; `border-border-shaded` on a gray surface |
+| Lines | `border-border`, also the grid of tables and databases; `border-border-subtle`; `border-border-shaded` on a gray surface |
+| Header of a text table | `--table-head`: the `--control` gray of a file block, one step further on a surface that is already gray |
 | Page and mention palettes | named attributes such as `data-page-text="blue"` |
 
 - **Modes.** Light, dark or system, saved to the account and applied before
@@ -84,8 +85,7 @@ classes from spreading and the lavender out of the code.
 - **Lines are opaque.** A border is a small share of the text color mixed into
   the surface it sits on, never into `transparent`: a translucent edge changes
   color wherever it crosses another line, as under an open menu. Use
-  `border-border-subtle` or `border-border-faint` for a lighter line, not
-  `border-border/60`. Floating surfaces, grouped cards and boxes filled with a
+  `border-border-subtle` for a lighter line, not `border-border/60`. Floating surfaces, grouped cards and boxes filled with a
   neutral gray (`bg-control`, `bg-muted`, `bg-accent`…) hand their content the shaded lines
   by themselves (`app/tokens.css`); name `border-border-shaded` only on a tint
   or a translucent fill, and `border-border-chrome` on the sidebar gray.
@@ -330,7 +330,8 @@ is sent to the server.
 Exceptions, which need no dialog:
 
 - edits inside a rich-text editor that `⌘Z` restores (removing a block that
-  holds a sub-page or database still confirms, because it trashes real pages);
+  holds a sub-page or database still confirms, because it trashes real pages,
+  and so does deleting a table's row or column from its menu);
 - removing something not yet saved or sent (a draft attachment, a wizard
   invitee before the project exists);
 - reversible toggles and navigation state (closing a tab, turning the

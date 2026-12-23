@@ -31,6 +31,7 @@ import {
   type PageBlock,
   type SlashGroup,
 } from "@/components/pages/blocks";
+import { tableAround } from "@/components/pages/table-editing";
 import { groupBySection, stepSuggestion } from "@/lib/suggestion-menu";
 import {
   SuggestionMenu,
@@ -393,6 +394,8 @@ export const PageSlashCommand = Extension.create<{
         // after the bare “/” ends it at once (the text stays): the same rule
         // as the “@” menu.
         allowSpaces: true,
+        // A cell holds text only: there, “/” is a character.
+        allow: ({ state, range }) => !tableAround(state.doc.resolve(range.from)),
         findSuggestionMatch: findSpacedSuggestionMatch,
         // The search chip (components/editor/suggestion-chip.ts).
         decorationClass: SUGGESTION_CHIP_CLASS,

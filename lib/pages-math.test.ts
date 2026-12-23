@@ -11,6 +11,7 @@ import {
   escapeMathDelimiters,
   inlineMathActive,
   matchInlineMath,
+  loadMath,
   mathError,
   toggleInlineMath,
 } from "@/components/pages/blocks/math";
@@ -227,10 +228,13 @@ describe("the equation view and its editor hook", () => {
     });
   }
 
-  it("renders KaTeX, draws invalid LaTeX instead of throwing, and labels an empty one", () => {
+  it("renders KaTeX, draws invalid LaTeX instead of throwing, and labels an empty one", async () => {
     const editor = liveEditor("Inline $\\frac{$ here\n\n$$\nx^2\n$$");
     try {
       const dom = editor.view.dom;
+      // KaTeX loads with the first equation, which shows its LaTeX meanwhile.
+      expect(dom.querySelector(".page-math-block")?.textContent).toBe("x^2");
+      await loadMath();
       expect(dom.querySelector(".page-math-block .page-math-scroll .katex-display")).not.toBeNull();
       expect(dom.querySelector(".page-math-inline .katex-error")).not.toBeNull();
       expect(mathError("\\frac{", false)).toEqual(expect.any(String));
@@ -244,6 +248,26 @@ describe("the equation view and its editor hook", () => {
     } finally {
       editor.destroy();
     }
+  });
+
+  it("turns typed `$$x$$` and a lone `$$$x$$$` into equations", () => {
+    const typed = (text: string) => {
+      const editor = liveEditor("");
+      try {
+        const { view } = editor;
+        for (const char of text) {
+          const { from, to } = view.state.selection;
+          const handled = view.someProp("handleTextInput", (handle) =>
+            handle(view, from, to, char, () => view.state.tr.insertText(char, from, to)));
+          if (!handled) view.dispatch(view.state.tr.insertText(char, from, to));
+        }
+        return bodyToMarkdown(editor.getJSON());
+      } finally {
+        editor.destroy();
+      }
+    };
+    expect(typed("so $$x^2$$ here")).toBe("so $x^2$ here");
+    expect(typed("$$$x^2$$$")).toBe("$$\nx^2\n$$");
   });
 
   it("opens the editor on a click or ↵ on an equation, only when editable", () => {

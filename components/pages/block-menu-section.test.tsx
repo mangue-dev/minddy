@@ -140,6 +140,20 @@ describe("the block menu's Agent submenu", () => {
     await act(async () => {
       root!.render(surface ? createElement(TaskSurfaceProvider, { value: surface, children: menu }) : menu);
     });
+    // Radix gives the focus to the search field, then the menu does it again on
+    // the next frame: landing later, that one would close a submenu opened
+    // meanwhile.
+    await act(async () => {
+      await vi.waitFor(() => expect(document.activeElement?.tagName).toBe("INPUT"));
+      await new Promise(requestAnimationFrame);
+    });
+  }
+  /** Radix hands the focus back in a timer: under load it ran after the next
+      menu had opened, and took the focus from its search field. */
+  async function closeMenu() {
+    await act(async () => root?.unmount());
+    root = undefined;
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
   }
   const agentTrigger = () => [...document.querySelectorAll('[role="menuitem"]')]
     .find((item) => item.textContent === "build");
@@ -171,7 +185,7 @@ describe("the block menu's Agent submenu", () => {
     caretIn(target, "heading", 0);
     await openMenu(target, null);
     expect(agentTrigger()).toBeUndefined();
-    await act(async () => root?.unmount());
+    await closeMenu();
 
     caretIn(target, "paragraph", 0);
     await openMenu(target, { copyPrompt: (markdown) => markdown, promote: vi.fn(), agent: null });

@@ -28,6 +28,7 @@ import {
   BLOCK_ID_ATTRIBUTE,
   type PageBlock,
 } from "@/components/pages/blocks/types";
+import { TABLE_NODE, selectionInTable } from "@/components/pages/table-editing";
 import { flashBlockAt } from "@/components/pages/block-flash";
 import { MAX_QUOTE_LENGTH } from "@/lib/page-comments";
 import { nodeRank, startPendingTasks } from "@/components/scratchpad/start-tasks";
@@ -418,6 +419,9 @@ function spreadOverBlocks(editor: Editor): boolean {
  */
 export function turnBlocksInto(editor: Editor, block: PageBlock): boolean {
   if (!block.turnInto) return false;
+  // Flattening a table would leave its cells as loose lines, and a cell holds
+  // no other block than text.
+  if (coversTable(editor)) return false;
   // Blocks selected as blocks stay selected as blocks once turned, so the
   // next action (a color, a format, another type) applies to them all.
   const asBlocks = isBlockSelection(editor.state.selection);
@@ -430,6 +434,20 @@ export function turnBlocksInto(editor: Editor, block: PageBlock): boolean {
     editor.view.dispatch(editor.state.tr.setSelection(BlockSelection.between(doc, selection.from, selection.to)));
   }
   return turned;
+}
+
+/** Whether the selection is in a table or takes one in. */
+function coversTable(editor: Editor): boolean {
+  if (selectionInTable(editor.state)) return true;
+  const range = blockRange(editor);
+  let found = false;
+  if (range) {
+    editor.state.doc.nodesBetween(range.from, range.to, (node) => {
+      if (node.type.name === TABLE_NODE) found = true;
+      return !found && !node.isTextblock;
+    });
+  }
+  return found;
 }
 
 /** What the block menu's actions can act on, in the selected blocks. */
@@ -464,7 +482,7 @@ export function blockMenuAbilities(editor: Editor): BlockMenuAbilities {
     return false;
   });
   const text = doc.textBetween(range.from, range.to, "\n", " ").trim() !== "";
-  return { turnInto, color, text };
+  return { turnInto: turnInto && !coversTable(editor), color, text };
 }
 
 /** Duplicate the selection JUST BELOW her, including children. */

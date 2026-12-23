@@ -22,6 +22,7 @@ import { hydrateMentions } from "@/components/markdown-mention";
 import type { MentionOption } from "@/components/mention-suggest";
 import type { MentionLinks } from "@/components/mention-links";
 import type { MentionScan } from "@/lib/mention-scan";
+import { insertMarkdownInCell, selectionInTable } from "@/components/pages/table-editing";
 import type { PageSlashItem } from "@/components/pages/page-slash-command";
 import { useIsSendShortcut } from "@/lib/keyboard/use-send-mode";
 import { documentForEditor } from "@/lib/pages-markdown";
@@ -272,7 +273,11 @@ export function DocumentEditor({
         });
       },
       insertMarkdown: (markdown) => {
-        if (!editor.isDestroyed) editor.commands.insertContent(markdown);
+        if (editor.isDestroyed) return;
+        const { selection } = editor.state;
+        // A cell holds text only: the Markdown lands there as lines.
+        if (selectionInTable(editor.state)) insertMarkdownInCell(editor, selection.from, markdown);
+        else editor.commands.insertContent(markdown);
       },
       focus: () => {
         if (!editor.isDestroyed) editor.commands.focus("end");

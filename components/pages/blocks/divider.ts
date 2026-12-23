@@ -1,6 +1,13 @@
 import { HorizontalRule } from "@tiptap/extension-horizontal-rule";
 import { MinusSignIcon as Minus } from "@hugeicons/core-free-icons";
+import { outsideTables } from "@/components/pages/table-editing";
 import type { PageBlock } from "@/components/pages/blocks/types";
+
+const PageDivider = HorizontalRule.extend({
+  addInputRules() {
+    return outsideTables(this.parent?.());
+  },
+});
 
 /**
  * The only block in the catalog that does not “transform”: a separator has no
@@ -13,7 +20,7 @@ import type { PageBlock } from "@/components/pages/blocks/types";
 export const dividerBlock: PageBlock = {
   id: "divider",
   nodeName: "horizontalRule",
-  extensions: [HorizontalRule],
+  extensions: [PageDivider],
   icon: Minus,
   labelKey: "blockDivider",
   slash: {

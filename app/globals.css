@@ -1644,15 +1644,13 @@ html[data-input-modality="keyboard"] :is(.sidebar-nav-panel, [role="tablist"]) :
 }
 
 /* ─── Read-only data tables (MIN-947) ────────────────────────────────────
-   The run history, Markdown tables in comments and pull request bodies, and
-   the tables in Numo's answers look like a page database's table view
-   (components/pages/page-database-view.tsx): no frame, a quiet header with a
-   hairline under it, 40px rows split by faint lines, body columns split by
-   fainter ones. `.data-table` carries the look for the tables we render;
-   Streamdown owns the markup of Numo's tables, so they are matched by their
-   `data-streamdown` attributes, including the fullscreen view it portals out
-   of the message. Overriding Streamdown's `table` component instead would
-   drop its copy, download and fullscreen controls. */
+   The run history and the tables in Numo's answers look like a page
+   database's table view (components/pages/page-database-view.tsx): no frame, a
+   quiet header, 40px rows, and the app's own line between rows and columns. `.data-table` carries the look for the tables
+   we render; Streamdown owns the markup of Numo's tables, so they are matched
+   by their `data-streamdown` attributes, including the fullscreen view it
+   portals out of the message. Overriding Streamdown's `table` component
+   instead would drop its copy, download and fullscreen controls. */
 div:has(> [data-streamdown="table"]) {
   border: 0;
   border-radius: 0;
@@ -1681,18 +1679,18 @@ div:has(> [data-streamdown="table"]) {
   }
 
   & th {
-    border-bottom: 1px solid var(--border-subtle);
+    border-bottom: 1px solid var(--border);
     color: var(--muted-foreground);
     font-weight: 400;
     white-space: nowrap;
   }
 
   & td {
-    border-bottom: 1px solid var(--border-faint);
+    border-bottom: 1px solid var(--border);
   }
 
   & td + td {
-    border-left: 1px solid var(--border-faint);
+    border-left: 1px solid var(--border);
   }
 }
 
@@ -2757,6 +2755,17 @@ html.block-dragging * {
   cursor: grabbing !important;
   user-select: none !important;
 }
+/* A table's column resized by its edge, or its rows and columns added by
+   dragging the buttons around it (components/editor/table-drag.ts). */
+html.table-resizing,
+html.table-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+html.table-resizing[data-table-resizing="row"],
+html.table-resizing[data-table-resizing="row"] * {
+  cursor: row-resize !important;
+}
 /* The selection rectangle drawn from beside a page's text
    (components/editor/block-marquee.ts), the board's one. It sits above
    dialogs, since the task notebook is one, like the dragged blocks' copy.
@@ -2938,6 +2947,128 @@ html.marquee-drawing * {
   .page-editor .page-details-toggle {
     transition: none;
   }
+}
+
+/* A table written in a text (MIN-1260): the one being edited
+   (components/pages/blocks/table.ts) and the same Markdown read back in a
+   comment or a pull request (components/markdown.tsx). Every cell is drawn on
+   its four sides, or an empty table would not show. The first row has the gray
+   and the table the corners of a page's file block. Its lines are those of a
+   page's database (`.data-table`). */
+:is(.page-editor .page-table > table, .markdown-table) {
+  --table-radius: var(--radius);
+  width: 100%;
+  border: 1px solid var(--border);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: var(--table-radius);
+  text-align: left;
+
+  & th,
+  & td {
+    padding: 0.4375rem 0.75rem;
+    border: 0 solid var(--border);
+    border-width: 0 1px 1px 0;
+    /* The text's own leading: a line holds a mention or inline code without
+       growing, so the text of a one-line row is centred in it. A taller row
+       keeps its text on top. */
+    line-height: 1.625;
+    vertical-align: top;
+  }
+  & th {
+    border-color: var(--table-head-line);
+    background-color: var(--table-head);
+    color: var(--foreground);
+    font-weight: 500;
+  }
+  /* The table draws the outer edge, and its corner cells follow it. */
+  & tr > :last-child {
+    border-right-width: 0;
+  }
+  & > :last-child > tr:last-child > * {
+    border-bottom-width: 0;
+  }
+  & > :is(thead, tbody:not(thead + tbody)) > tr:first-child > :first-child {
+    border-top-left-radius: calc(var(--table-radius) - 1px);
+  }
+  & > :is(thead, tbody:not(thead + tbody)) > tr:first-child > :last-child {
+    border-top-right-radius: calc(var(--table-radius) - 1px);
+  }
+  & > :last-child > tr:last-child > :first-child {
+    border-bottom-left-radius: calc(var(--table-radius) - 1px);
+  }
+  & > :last-child > tr:last-child > :last-child {
+    border-bottom-right-radius: calc(var(--table-radius) - 1px);
+  }
+  /* Its columns have the width they were given: a word longer than one
+     breaks instead of pushing it. */
+  & [colwidth] {
+    overflow-wrap: anywhere;
+  }
+}
+/* Every column has its own width (lib/table-column-widths.ts): the table is as
+   wide as their sum, narrower or wider than the text. A column without one
+   takes at least the default and shares what is left. */
+:is(
+  .page-editor .page-table.is-sized > table,
+  .page-editor .page-table > table:not(:has(> tbody > tr:first-child > :not([colwidth]))),
+  .markdown-table.is-sized
+) {
+  table-layout: fixed;
+  width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* While an edge is dragged (components/pages/table-editing.ts). */
+.page-editor .page-table.is-sized > table > tbody > tr:first-child > * {
+  width: var(--column-width) !important;
+}
+
+/* The frame scrolls a wide table, so it never widens the text column. The
+   bottom margin holds the bar that adds a row (components/editor/table-controls.tsx). */
+.page-editor .page-table {
+  margin-block: 1.25rem 1.625rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+/* The selection box of a block reaches outside it: here the frame would clip
+   it, and scroll to it. */
+.page-editor .page-table.is-block-selected::after {
+  inset: 0;
+  border-radius: var(--radius);
+}
+.page-editor .page-table > table {
+  & th,
+  & td {
+    position: relative;
+    /* DEFAULT_COLUMN_WIDTH: more columns scroll rather than shrink. */
+    min-width: 10rem;
+  }
+  /* The lines of a cell follow each other as its `<br>` do once published. */
+  & :is(th, td) > * {
+    margin-block: 0;
+  }
+  & .selectedCell::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-color: var(--selection-block);
+    pointer-events: none;
+  }
+  & .selectedCell ::selection {
+    background-color: transparent;
+  }
+}
+/* The cell being typed in (components/pages/table-editing.ts), outlined over
+   the lines around it. */
+.page-editor .ProseMirror-focused .page-table .is-active-cell::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--primary);
+  border-radius: inherit;
+  pointer-events: none;
 }
 
 /* The placeholder of an empty block (MIN-270). The plugin

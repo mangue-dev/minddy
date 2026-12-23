@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Editor } from "@tiptap/core";
 import { pageExtensions } from "@/components/pages/page-extensions";
+import { loadMath } from "@/components/pages/blocks/math";
 import { MathEditMenu } from "./math-edit-menu";
 
 const translate = vi.hoisted(() => (key: string) => key);
@@ -53,6 +54,7 @@ async function open(pos: number) {
   });
   const field = document.querySelector("textarea");
   if (!field) throw new Error("the LaTeX editor did not open");
+  await act(async () => loadMath());
   return field;
 }
 

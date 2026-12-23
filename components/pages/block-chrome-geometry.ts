@@ -27,6 +27,8 @@ export const GUTTER_EDGE_MIN = 8;
     It lives in the column's right reserve (`app-desktop:pr-10`). */
 export const COMMENT_BUTTON_SIZE = 24;
 const COMMENT_BUTTON_GAP = 6;
+/** Past the bar that adds a column to a table (components/editor/table-controls.tsx). */
+const TABLE_COMMENT_BUTTON_GAP = 24;
 
 /** The look of every button beside a block. */
 export const GUTTER_BUTTON = cn(
@@ -55,7 +57,10 @@ export function firstLineOffset(dom: HTMLElement): number {
     const triggerRect = languageTrigger.getBoundingClientRect();
     return Math.round(triggerRect.top - blockRect.top + (triggerRect.height - BUTTON_SIZE) / 2);
   }
-  const style = getComputedStyle(box);
+  // A table's first line is in its header cell, inset by that cell.
+  const style = getComputedStyle(
+    (box.classList.contains("page-table") && box.querySelector("th, td")) || box
+  );
   // Quotes, callouts and other framed blocks carry their own padding or border.
   const inset = parseFloat(style.paddingTop || "0") + parseFloat(style.borderTopWidth || "0");
   // `line-height: normal` cannot be read in pixels: the font height is still
@@ -75,9 +80,11 @@ export function firstLineOffset(dom: HTMLElement): number {
 export function commentButtonOffset(dom: HTMLElement): { top: number; left: number } {
   const block = dom.getBoundingClientRect();
   const room = scrollPane(dom).getBoundingClientRect().right - block.right;
-  const gap =
-    COMMENT_BUTTON_GAP +
-    Math.max(0, Math.min(GUTTER_GAP_EXTRA, room - COMMENT_BUTTON_SIZE - COMMENT_BUTTON_GAP - GUTTER_EDGE_MIN));
+  const free = room - COMMENT_BUTTON_SIZE;
+  const gap = styledBox(dom).classList.contains("page-table")
+    ? Math.max(COMMENT_BUTTON_GAP, Math.min(TABLE_COMMENT_BUTTON_GAP, free))
+    : COMMENT_BUTTON_GAP +
+      Math.max(0, Math.min(GUTTER_GAP_EXTRA, free - COMMENT_BUTTON_GAP - GUTTER_EDGE_MIN));
   return {
     top: Math.round(firstLineOffset(dom) + (BUTTON_SIZE - COMMENT_BUTTON_SIZE) / 2),
     left: Math.round(block.width + Math.floor(gap)),

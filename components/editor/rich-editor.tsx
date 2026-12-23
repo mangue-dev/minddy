@@ -113,6 +113,7 @@ import { TitleBridge } from "@/components/pages/title-bridge";
 import { EditorLinkPreview } from "@/components/editor/link-preview";
 import { MarkdownLinkMenu } from "@/components/markdown-link-menu";
 import { MathEditMenu } from "@/components/editor/math-edit-menu";
+import { DeferredMobileEditorToolbar, DeferredTableControls } from "@/components/editor/deferred-parts";
 import { setMathLabels } from "@/components/pages/blocks/math";
 import {
   PageCollaboration,
@@ -122,7 +123,7 @@ import {
 import { isCollabRemoteTransaction } from "@/lib/page-collaboration-origin";
 import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
 import { EDITABLE_CHANGED_META } from "@/components/editor/use-editor-editable";
-import { MobileEditorToolbar, revealSelection } from "@/components/editor/mobile-editor-toolbar";
+import { revealSelection } from "@/components/editor/reveal-selection";
 import { useMarginCaret } from "@/components/editor/margin-caret";
 import { isMobileLayout } from "@/lib/app-layout";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
@@ -896,7 +897,7 @@ export function RichEditor({
         <PageCommentBubble editor={editor} onComment={onComment} floating />
       )}
       {editor && editable && mobile && (
-        <MobileEditorToolbar
+        <DeferredMobileEditorToolbar
           editor={editor}
           slashItems={readSlashItems}
           mentionItems={mentionItems}
@@ -906,6 +907,8 @@ export function RichEditor({
         />
       )}
       {editor && hasFind && <FindBar editor={editor} editable={canEdit} />}
+      {/* The handles of a table's rows and columns, and the bars that add one. */}
+      {editor && canEdit && <DeferredTableControls editor={editor} />}
       <EditorContent editor={editor} className={contentClassName} />
       <MarkdownLinkMenu editor={editor} />
       <EditorLinkPreview editor={editor} />
