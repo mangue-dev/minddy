@@ -1,9 +1,7 @@
-import type { Editor, NodeViewRenderer } from "@tiptap/core";
-import { BlockMath, InlineMath } from "@tiptap/extension-mathematics";
+import { InputRule, Node, mergeAttributes, type Editor, type NodeViewRenderer } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { NodeSelection, Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { SigmaIcon } from "@hugeicons/core-free-icons";
-import katex from "katex";
 import { outsideTables } from "@/components/pages/table-editing";
 import type {
   MarkdownNode,
@@ -14,15 +12,14 @@ import type {
 /**
  * EQUATIONS, inline and as a block, rendered with KaTeX.
  *
- * The nodes are the ones of `@tiptap/extension-mathematics`: their schema
- * (`latex` attribute, `span[data-type="inline-math"]` and
- * `div[data-type="block-math"]`), commands and input rules (`$$x$$` typed in a
- * line, `$$$x$$$` alone on one). What this file adds is what Minddy needs
- * around them:
+ * The schema (`latex` attribute, `span[data-type="inline-math"]` and
+ * `div[data-type="block-math"]`) and the input rules (`$$x$$` typed in a line,
+ * `$$$x$$$` alone on one) are those of `@tiptap/extension-mathematics` (MIT).
+ * They are written here because that package imports KaTeX statically, and
+ * KaTeX (76 KB of gzip) then loads with every page: here it loads with the
+ * first equation shown. Around the nodes:
  *
- * - the MARKDOWN in both directions. The package's own Markdown hooks target
- *   `@tiptap/markdown`; this editor serializes with tiptap-markdown, so the
- *   rules live here. Inline math is `$latex$`, block math a `$$` fence on its
+ * - the MARKDOWN in both directions, for tiptap-markdown. Inline math is `$latex$`, block math a `$$` fence on its
  *   own lines. Reading follows Pandoc's `tex_math_dollars`: no whitespace just
  *   inside the delimiters and no digit right after the closing `$`, so
  *   “costs $5 and $10” stays text;
@@ -68,9 +65,35 @@ export function setMathLabels(next: { empty: string }): void {
 
 /* ── Rendering ──────────────────────────────────────────────────────────── */
 
+type Katex = typeof import("katex").default;
+
+let katex: Katex | null = null;
+let loading: Promise<void> | null = null;
+
+/** Whether KaTeX is there: before, an equation shows its LaTeX as text. */
+export const mathReady = (): boolean => katex !== null;
+
+/** Loads KaTeX once. A load that failed (offline) is tried again next time. */
+export function loadMath(): Promise<void> {
+  loading ??= import("katex").then(
+    (module) => {
+      katex = module.default;
+    },
+    (error: unknown) => {
+      loading = null;
+      throw error;
+    }
+  );
+  return loading;
+}
+
 /** Renders `latex` into `target`. Never throws: a parse error is drawn by
     KaTeX itself (`throwOnError: false`), anything else falls back to text. */
 export function renderMath(latex: string, target: HTMLElement, displayMode: boolean): void {
+  if (!katex) {
+    target.textContent = latex;
+    return;
+  }
   try {
     katex.render(latex, target, { throwOnError: false, displayMode });
   } catch {
@@ -78,8 +101,10 @@ export function renderMath(latex: string, target: HTMLElement, displayMode: bool
   }
 }
 
-/** The KaTeX error for `latex`, or `null` when it renders. */
+/** The KaTeX error for `latex`, or `null` when it renders (or cannot be
+    checked yet). */
 export function mathError(latex: string, displayMode: boolean): string | null {
+  if (!katex) return null;
   try {
     katex.renderToString(latex, { throwOnError: true, displayMode });
     return null;
@@ -101,6 +126,7 @@ function mathNodeView(displayMode: boolean): NodeViewRenderer {
       dom.append(target);
     }
     let current = node;
+    let destroyed = false;
     const render = () => {
       const latex = String(current.attrs.latex ?? "");
       dom.setAttribute("data-latex", latex);
@@ -111,6 +137,14 @@ function mathNodeView(displayMode: boolean): NodeViewRenderer {
       }
       dom.classList.remove("is-empty");
       renderMath(latex, target, displayMode);
+      if (mathReady()) return;
+      loadMath().then(
+        () => {
+          if (!destroyed) render();
+        },
+        // The LaTeX stays readable; the next change asks for KaTeX again.
+        () => {}
+      );
     };
     render();
     return {
@@ -124,6 +158,9 @@ function mathNodeView(displayMode: boolean): NodeViewRenderer {
       },
       // KaTeX owns the subtree; nothing in it is document content.
       ignoreMutation: () => true,
+      destroy() {
+        destroyed = true;
+      },
     };
   };
 }
@@ -396,25 +433,92 @@ function mathMarkdownIt(md: MarkdownIt): void {
 
 /* ── The nodes ──────────────────────────────────────────────────────────── */
 
-const PageInlineMath = InlineMath.extend({
+const latexAttribute = () => ({
+  latex: {
+    default: "",
+    parseHTML: (element: HTMLElement) => element.getAttribute("data-latex"),
+    renderHTML: (attributes: Record<string, unknown>) => ({ "data-latex": attributes.latex }),
+  },
+});
+
+/** The first `$$x$$` of the typed text that no other dollar touches. */
+function typedInlineMath(text: string) {
+  const pattern = /\$\$([^$\n]+?)\$\$(?!\$)/g;
+  for (let match = pattern.exec(text); match; match = pattern.exec(text)) {
+    if (text[match.index - 1] !== "$") {
+      return { index: match.index, text: match[0], data: { latex: match[1] } };
+    }
+    pattern.lastIndex = match.index + 1;
+  }
+  return null;
+}
+
+const PageInlineMath = Node.create({
+  name: INLINE_MATH_NODE,
+  group: "inline",
+  inline: true,
+  atom: true,
+  addAttributes: latexAttribute,
+  parseHTML() {
+    return [{ tag: 'span[data-type="inline-math"]' }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ["span", mergeAttributes(HTMLAttributes, { "data-type": "inline-math" })];
+  },
   addStorage() {
-    return {
-      ...this.parent?.(),
-      markdown: { serialize: inlineMathToMarkdown, parse: {} },
-    };
+    return { markdown: { serialize: inlineMathToMarkdown, parse: {} } };
+  },
+  addInputRules() {
+    return [
+      new InputRule({
+        find: typedInlineMath,
+        handler: ({ state, range, match }) => {
+          state.tr.replaceWith(range.from, range.to, this.type.create({ latex: match.data?.latex }));
+        },
+      }),
+    ];
   },
   addNodeView() {
     return mathNodeView(false);
   },
 });
 
-const PageBlockMath = BlockMath.extend({
+const PageBlockMath = Node.create({
+  name: BLOCK_MATH_NODE,
+  group: "block",
+  atom: true,
+  addAttributes: latexAttribute,
+  parseHTML() {
+    return [{ tag: 'div[data-type="block-math"]' }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ["div", mergeAttributes(HTMLAttributes, { "data-type": "block-math" })];
+  },
   addStorage(): MathEditStorage {
-    return { ...this.parent?.(), edit: null };
+    return { edit: null };
   },
 
   addInputRules() {
-    return outsideTables(this.parent?.());
+    return outsideTables([
+      new InputRule({
+        find: /^\$\$\$([^$]+)\$\$\$$/,
+        handler: ({ state, range, match }) => {
+          const $from = state.doc.resolve(range.from);
+          // Alone on its line, the equation takes the paragraph's place.
+          const alone =
+            $from.depth > 0 &&
+            $from.parent.isTextblock &&
+            range.from === $from.start() &&
+            range.to === $from.end() &&
+            $from.node(-1).canReplaceWith($from.index(-1), $from.indexAfter(-1), this.type);
+          state.tr.replaceWith(
+            alone ? $from.before() : range.from,
+            alone ? $from.after() : range.to,
+            this.type.create({ latex: match[1] })
+          );
+        },
+      }),
+    ]);
   },
 
   addNodeView() {
@@ -439,7 +543,6 @@ const PageBlockMath = BlockMath.extend({
   addProseMirrorPlugins() {
     const editor = this.editor;
     return [
-      ...(this.parent?.() ?? []),
       new Plugin({
         key: new PluginKey("pageMathEdit"),
         props: {

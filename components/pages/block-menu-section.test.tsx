@@ -146,6 +146,13 @@ describe("the block menu's Agent submenu", () => {
       await vi.waitFor(() => expect(document.activeElement?.tagName).toBe("INPUT"));
     });
   }
+  /** Radix hands the focus back in a timer: under load it ran after the next
+      menu had opened, and took the focus from its search field. */
+  async function closeMenu() {
+    await act(async () => root?.unmount());
+    root = undefined;
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+  }
   const agentTrigger = () => [...document.querySelectorAll('[role="menuitem"]')]
     .find((item) => item.textContent === "build");
 
@@ -176,7 +183,7 @@ describe("the block menu's Agent submenu", () => {
     caretIn(target, "heading", 0);
     await openMenu(target, null);
     expect(agentTrigger()).toBeUndefined();
-    await act(async () => root?.unmount());
+    await closeMenu();
 
     caretIn(target, "paragraph", 0);
     await openMenu(target, { copyPrompt: (markdown) => markdown, promote: vi.fn(), agent: null });
