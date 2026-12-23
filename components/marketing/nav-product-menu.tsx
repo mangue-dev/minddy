@@ -14,14 +14,11 @@ import { PLATFORM_NAMES, useInstallPlatform } from "./platform-download-link";
 export type ProductEntryKey =
   | "ai"
   | "tracker"
-  | "speed"
   | "agents"
   | "pages"
-  | "more"
   | "mcp"
   | "selfHosting"
   | "compare"
-  | "changelog"
   | "download";
 
 export type ProductEntry = {
@@ -30,11 +27,11 @@ export type ProductEntry = {
   href: string;
 };
 
-/** The landing's six sections in its order, three by three, then the product's own pages. */
+/** The landing's sections in its order, two by two, then the product's own pages. */
 const GROUPS: ReadonlyArray<ReadonlyArray<ProductEntryKey>> = [
-  ["agents", "ai", "tracker"],
-  ["pages", "speed", "more"],
-  ["mcp", "selfHosting", "compare", "changelog"],
+  ["agents", "ai"],
+  ["tracker", "pages"],
+  ["mcp", "selfHosting", "compare"],
 ];
 const CLOSE_DELAY_MS = 140;
 
@@ -94,7 +91,7 @@ export function NavProductMenu({
   }, [open]);
 
   return (
-    <div ref={rootRef} className={cn("flex h-16 items-center", className)}
+    <div ref={rootRef} className={cn("flex h-[76px] items-center", className)}
       onPointerEnter={event => {
         if (event.pointerType !== "mouse") return;
         cancelClose();
@@ -129,13 +126,13 @@ export function NavProductMenu({
 
       {/* Position against the full-width header so long translations cannot push the panel offscreen. */}
       <div ref={panelRef} id={panelId} inert={!open} aria-hidden={!open}
-        className={cn("absolute top-full left-1/2 z-50 w-[min(calc(100vw-3rem),58rem)] -translate-x-1/2 pt-2 whitespace-normal", !open && "pointer-events-none")}>
+        className={cn("absolute top-full left-1/2 z-50 w-[min(calc(100vw-3rem),58rem)] -translate-x-1/2 whitespace-normal", !open && "pointer-events-none")}>
         <div className={cn(
           "overflow-hidden rounded-[calc(var(--radius-xl)+9px)] border border-border bg-popover p-2 shadow-xl shadow-black/10",
           "origin-top transition-[opacity,transform,visibility] duration-200 motion-reduce:transition-none",
           open ? "visible translate-y-0 opacity-100" : "invisible -translate-y-2 opacity-0",
         )}>
-          <div className="grid grid-cols-[1fr_1fr_0.9fr] rounded-xl bg-[#f3f5ef] py-5 dark:bg-[#252b27]">
+          <div className="grid grid-cols-[1fr_1fr_0.9fr] py-4">
             {GROUPS.map((group, index) => (
               <ul key={group[0]} className={cn("min-w-0 space-y-1 px-4", index > 0 && "border-l border-foreground/10")}>
                 {group.map(key => {
@@ -160,9 +157,9 @@ export function NavProductMenu({
                   return (
                     <li key={key}>
                       <a href={localizedHref(entry.href, locale)} onClick={() => setOpen(false)}
-                        className="block rounded-lg px-3 py-3 transition-colors hover:bg-background/65 focus-visible:bg-background/65 focus-visible:outline-2 focus-visible:outline-ring">
+                        className="block rounded-lg px-3 py-3 transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
                         <span className="block text-sm leading-snug font-medium text-foreground">{t(`navMenu_${key}_title`)}</span>
-                        {index < 2 && key !== "changelog" && <span className="mt-1.5 block text-[0.8125rem] leading-relaxed text-pretty text-muted-foreground">{t(`navMenu_${key}_desc`)}</span>}
+                        {index < 2 && <span className="mt-1.5 block text-[0.8125rem] leading-relaxed text-pretty text-muted-foreground">{t(`navMenu_${key}_desc`)}</span>}
                       </a>
                     </li>
                   );
@@ -171,7 +168,7 @@ export function NavProductMenu({
             ))}
           </div>
           {download && <a href={localizedHref(download.href, locale) + (platform === "unsupported" ? "" : `#${platform}`)} onClick={() => setOpen(false)}
-            className="mt-2 flex items-center justify-between gap-6 rounded-xl px-7 py-4 transition-colors hover:bg-[#eaf0f4] focus-visible:bg-[#eaf0f4] focus-visible:outline-2 focus-visible:outline-ring dark:hover:bg-[#283139] dark:focus-visible:bg-[#283139]">
+            className="mt-2 flex items-center justify-between gap-6 rounded-xl px-7 py-4 transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
             <span className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
               <span className="flex items-center gap-2 text-sm leading-none font-medium text-foreground">
                 {platform !== "unsupported" && <span className="flex size-4 shrink-0 items-center justify-center" aria-hidden><PlatformLogo platform={platform} /></span>}

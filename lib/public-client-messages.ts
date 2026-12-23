@@ -12,8 +12,7 @@
  *
  * On a page whose LCP is an image waiting behind the queue
  * download, these bytes go BEFORE it. It was the first position of
- * budget, far ahead of the client borders of animations (13.9 KB raw at
- * all of them, cf. `components/marketing/reveal.tsx`'s comment).
+ * budget, far ahead of the client borders of animations.
  *
  * The six public pages (and the 404, which renders the same chrome) only need
  * of these four namespaces. Everything else — authenticated app, screens

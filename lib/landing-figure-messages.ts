@@ -10,20 +10,13 @@
  * when one translates a namespace missing here.
  */
 export const LANDING_FIGURE_NAMESPACES = [
-  "Activity",
   "Agent",
-  "Board",
-  "Categories",
-  "CodeAgent",
-  "CodeMachines",
   "Creation",
   "Cycles",
   "Field",
   "IssueUI",
   "ObjectiveStatus",
-  "Pages",
   "Priority",
-  "PromptDelivery",
   "Relations",
   "Status",
 ] as const;

@@ -1,0 +1,64 @@
+{
+  "version": "0.30.1",
+  "sha": "a8d925f58e0e1ce56dafe69a16f66fabddd67086",
+  "revisedAt": "2026-12-23",
+  "copy": {
+    "en": {
+      "title": "0.30 on Windows",
+      "summary": "The Windows app catches up with the other platforms."
+    },
+    "fr": {
+      "title": "La 0.30 sur Windows",
+      "summary": "L'app Windows rejoint les autres plateformes."
+    },
+    "de": {
+      "title": "Die 0.30 für Windows",
+      "summary": "Die Windows-App zieht mit den anderen Plattformen gleich."
+    },
+    "pt-BR": {
+      "title": "A 0.30 no Windows",
+      "summary": "O app para Windows alcança as outras plataformas."
+    },
+    "it": {
+      "title": "La 0.30 su Windows",
+      "summary": "L'app per Windows raggiunge le altre piattaforme."
+    },
+    "es": {
+      "title": "La 0.30 en Windows",
+      "summary": "La app de Windows alcanza a las demás plataformas."
+    }
+  },
+  "features": [],
+  "changes": [
+    {
+      "id": "windows-app-0301",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "All of 0.30 in the Windows app",
+          "summary": "The Microsoft Store installs the update on its own."
+        },
+        "fr": {
+          "title": "Toute la 0.30 dans l'app Windows",
+          "summary": "Le Microsoft Store installe la mise à jour tout seul."
+        },
+        "de": {
+          "title": "Die ganze 0.30 in der Windows-App",
+          "summary": "Der Microsoft Store installiert das Update von selbst."
+        },
+        "pt-BR": {
+          "title": "Toda a 0.30 no app para Windows",
+          "summary": "A Microsoft Store instala a atualização sozinha."
+        },
+        "it": {
+          "title": "Tutta la 0.30 nell'app per Windows",
+          "summary": "Il Microsoft Store installa l'aggiornamento da solo."
+        },
+        "es": {
+          "title": "Toda la 0.30 en la app de Windows",
+          "summary": "La Microsoft Store instala la actualización por sí sola."
+        }
+      }
+    }
+  ]
+}

@@ -16,6 +16,11 @@ export function changelogVersionPath(version: string, locale: Locale): string {
   return `${publicPathForLocale(routeByKey("changelog"), locale)}/${version}`;
 }
 
+/** Anchor of one version in the list of releases (`#v0-45-0`). */
+export function releaseAnchor(version: string): string {
+  return `v${version.replaceAll(".", "-")}`;
+}
+
 export interface ChangelogVersionMatch {
   version: string;
   locale: Locale;

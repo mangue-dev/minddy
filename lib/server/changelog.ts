@@ -1,14 +1,15 @@
 import "server-only";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { cache } from "react";
 import type { Locale } from "@/i18n/config";
-import type { ChangelogFeatureDetail, ChangelogIndexEntry, ChangelogPageContent, ChangelogRelease, ChangelogReleaseSummary } from "@/lib/changelog-types";
-import { validateIndex, validateRelease, toIndexEntry, isSupportedChangelogVersion, releasesUpTo, MAX_RELEASE_BYTES, MAX_PAGE_BYTES } from "@/scripts/changelog-lib.mjs";
+import type { ChangelogAnnouncement, ChangelogFeatureLocation, ChangelogIndexEntry, ChangelogPageContent, ChangelogRelease, ChangelogReleaseSummary, ChangelogRevision } from "@/lib/changelog-types";
+import { validateIndex, validateRelease, validateRevision, revisionMatches, toIndexEntry, isSupportedChangelogVersion, releasesUpTo, MAX_RELEASE_BYTES, MAX_PAGE_BYTES } from "@/scripts/changelog-lib.mjs";
 import historicalIndex from "@/content/changelog/index.json";
 
 export const CHANGELOG_PAGE_SIZE = 4;
 const HISTORY_ROOT = path.join(process.cwd(), "content/changelog/releases");
+const REVISIONS_ROOT = path.join(process.cwd(), "content/changelog/revisions");
 const PUBLIC_CACHE = { next: { revalidate: 60 } };
 
 function catalogBase(): string | null {
@@ -48,8 +49,35 @@ export function embeddedHistory(version = process.env.NEXT_PUBLIC_APP_VERSION): 
   return releasesUpTo(validateIndex(historicalIndex).filter(r => isSupportedChangelogVersion(r.version)), version);
 }
 
+/**
+ * The rewritten announcements shipped with this build, by version. They only
+ * change how a published release reads: visibility, dates and feature IDs
+ * still come from its publication record.
+ */
+async function readRevisions(): Promise<Map<string, ChangelogRevision>> {
+  const revisions = new Map<string, ChangelogRevision>();
+  const files = await readdir(REVISIONS_ROOT).catch(() => []);
+  await Promise.all(files.filter(file => file.endsWith(".json")).map(async file => {
+    try {
+      const revision = validateRevision(JSON.parse(await readFile(path.join(REVISIONS_ROOT, file), "utf8")));
+      revisions.set(revision.version, revision);
+    } catch { /* The published record still announces this version. */ }
+  }));
+  return revisions;
+}
+let shippedRevisions: ReturnType<typeof readRevisions> | undefined;
+/** The files are part of the build; only development rereads them. */
+function revisions() {
+  if (process.env.NODE_ENV === "development") return readRevisions();
+  return shippedRevisions ??= readRevisions();
+}
+async function revisionOf(entry: ChangelogIndexEntry): Promise<ChangelogRevision | null> {
+  const revision = (await revisions()).get(entry.version);
+  return revision && revisionMatches(revision, entry) ? revision : null;
+}
+
 /** Only the publication index can make a release visible; draft files are never read. */
-export const getChangelogIndex = cache(async (): Promise<ChangelogIndexEntry[]> => {
+const getPublishedIndex = cache(async (): Promise<ChangelogIndexEntry[]> => {
   const remote = await remoteJson("index.json", 1024 * 1024);
   if (remote) {
     try {
@@ -60,9 +88,16 @@ export const getChangelogIndex = cache(async (): Promise<ChangelogIndexEntry[]> 
   return embeddedHistory();
 });
 
-export const getChangelogRelease = cache(async (version: string): Promise<ChangelogRelease | null> => {
-  const entry = (await getChangelogIndex()).find(r => r.version === version);
-  if (!entry) return null;
+/** The published releases, newest first, titled as readers see them. */
+export const getChangelogIndex = cache(async (): Promise<ChangelogIndexEntry[]> =>
+  Promise.all((await getPublishedIndex()).map(async entry => {
+    const revision = await revisionOf(entry);
+    return revision ? { ...entry, copy: revision.copy, revisedAt: revision.revisedAt } : entry;
+  })));
+
+/** The immutable record of a release, checked against its index entry. */
+async function publishedRecord(entry: ChangelogIndexEntry): Promise<ChangelogRelease | null> {
+  const { version } = entry;
   const remote = await remoteJson(`releases/${version}.json`, MAX_RELEASE_BYTES);
   const candidates: unknown[] = remote ? [remote] : [];
   if (historicalIndex.some(r => r.version === version)) {
@@ -75,14 +110,31 @@ export const getChangelogRelease = cache(async (version: string): Promise<Change
     } catch { /* Never expose content that disagrees with its publication record. */ }
   }
   return null;
+}
+
+export const getChangelogRelease = cache(async (version: string): Promise<ChangelogAnnouncement | null> => {
+  const entry = (await getPublishedIndex()).find(r => r.version === version);
+  if (!entry) return null;
+  const { publishedAt } = entry;
+  const revision = await revisionOf(entry);
+  if (revision) return { version, publishedAt, copy: revision.copy, features: revision.features, changes: revision.changes };
+  const release = await publishedRecord(entry);
+  if (!release) return null;
+  // A record in the retired format ranked nothing: its features read as a plain list.
+  return release.changes
+    ? { version, publishedAt, copy: release.copy, features: release.features, changes: release.changes }
+    : { version, publishedAt, copy: release.copy, features: [],
+      changes: release.features.map(({ id, copy }) => ({ id, category: null, copy })) };
 });
 
-export function summarizeRelease(release: ChangelogRelease, locale: Locale): ChangelogReleaseSummary {
+export function summarizeRelease(release: ChangelogAnnouncement, locale: Locale): ChangelogReleaseSummary {
   return {
-    version: release.version, publishedAt: release.publishedAt, layout: release.layout,
-    ...release.copy[locale],
-    features: release.features.map(f => ({ id: f.id, illustration: f.illustration,
-      title: f.copy[locale].title, details: f.copy[locale].details })),
+    version: release.version, publishedAt: release.publishedAt,
+    title: release.copy[locale].title, summary: release.copy[locale].summary,
+    features: release.features.map(({ id, illustration, copy }) => ({ id, illustration,
+      title: copy[locale].title, summary: copy[locale].summary, details: copy[locale].details })),
+    changes: release.changes.map(({ id, category, copy }) => ({ id, category,
+      title: copy[locale].title, summary: copy[locale].summary })),
   };
 }
 
@@ -110,11 +162,35 @@ export async function getChangelogPage(locale: Locale, after?: string): Promise<
   return page;
 }
 
-export async function getChangelogFeature(id: string, locale: Locale): Promise<ChangelogFeatureDetail | null> {
+/** How long a page that only mentions the changelog waits for it. */
+const HIGHLIGHT_BUDGET_MS = 1000;
+
+/**
+ * The first illustrated highlight of the newest release that has one: a
+ * patch release announces only fixes, so the last major change stays. Null when the
+ * catalog does not answer in time, because the landing never waits for it.
+ */
+export async function getLatestHighlight(locale: Locale): Promise<ChangelogFeatureLocation | null> {
+  const search = async () => {
+    for (const { version } of (await getChangelogIndex()).slice(0, CHANGELOG_PAGE_SIZE)) {
+      const highlight = (await getChangelogRelease(version))?.features[0];
+      if (highlight) return { id: highlight.id, version, title: highlight.copy[locale].title };
+    }
+    return null;
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), HIGHLIGHT_BUDGET_MS); });
+  try {
+    return await Promise.race([search().catch(() => null), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function getChangelogFeature(id: string, locale: Locale): Promise<ChangelogFeatureLocation | null> {
   const entry = (await getChangelogIndex()).find(r => r.featureIds.includes(id));
   if (!entry) return null;
   const release = await getChangelogRelease(entry.version);
-  const feature = release?.features.find(f => f.id === id);
-  return feature ? { id, version: entry.version, illustration: feature.illustration,
-    title: feature.copy[locale].title, details: feature.copy[locale].details } : null;
+  const feature = release && [...release.features, ...release.changes].find(f => f.id === id);
+  return feature ? { id, version: entry.version, title: feature.copy[locale].title } : null;
 }

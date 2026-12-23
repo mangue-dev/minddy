@@ -1,0 +1,64 @@
+{
+  "version": "0.20.1",
+  "sha": "2f7baf6ee816a16c35306d2e6390177063096f8f",
+  "revisedAt": "2026-12-23",
+  "copy": {
+    "en": {
+      "title": "Security update for self-hosted instances",
+      "summary": "minddy Cloud is not affected."
+    },
+    "fr": {
+      "title": "Mise à jour de sécurité pour les instances auto-hébergées",
+      "summary": "minddy Cloud n'est pas concerné."
+    },
+    "de": {
+      "title": "Sicherheitsupdate für selbst gehostete Instanzen",
+      "summary": "minddy Cloud ist nicht betroffen."
+    },
+    "pt-BR": {
+      "title": "Atualização de segurança para instâncias auto-hospedadas",
+      "summary": "O minddy Cloud não é afetado."
+    },
+    "it": {
+      "title": "Aggiornamento di sicurezza per le istanze self-hosted",
+      "summary": "minddy Cloud non è interessato."
+    },
+    "es": {
+      "title": "Actualización de seguridad para instancias autoalojadas",
+      "summary": "minddy Cloud no está afectado."
+    }
+  },
+  "features": [],
+  "changes": [
+    {
+      "id": "self-hosted-supabase-security-0201",
+      "category": "self-hosting",
+      "copy": {
+        "en": {
+          "title": "Supabase Storage and Realtime fixes",
+          "summary": "If you run the complete profile, update promptly to Supabase v0.8.3."
+        },
+        "fr": {
+          "title": "Correctifs de Supabase Storage et Realtime",
+          "summary": "Avec le profil complet, passez rapidement à Supabase v0.8.3."
+        },
+        "de": {
+          "title": "Korrekturen für Supabase Storage und Realtime",
+          "summary": "Mit dem vollständigen Profil solltest du zügig auf Supabase v0.8.3 aktualisieren."
+        },
+        "pt-BR": {
+          "title": "Correções do Supabase Storage e Realtime",
+          "summary": "Com o perfil completo, atualize logo para o Supabase v0.8.3."
+        },
+        "it": {
+          "title": "Correzioni di Supabase Storage e Realtime",
+          "summary": "Con il profilo completo, aggiorna presto a Supabase v0.8.3."
+        },
+        "es": {
+          "title": "Correcciones de Supabase Storage y Realtime",
+          "summary": "Con el perfil completo, actualiza pronto a Supabase v0.8.3."
+        }
+      }
+    }
+  ]
+}

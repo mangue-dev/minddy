@@ -7,8 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { PlatformDownloadLink } from "./platform-download-link";
-import { GithubStarButton } from "./github-star-button";
+import { TrackedCta } from "./tracked-cta";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -17,7 +16,7 @@ import styles from "./nav-wordmark.module.css";
 import { WordmarkLetters } from "./wordmark-letters";
 import { NavProductMenu, type ProductEntry } from "./nav-product-menu";
 import { PreviewEnvBanner } from "@/components/preview-env-banner";
-import { ENV_LOGO_TINT, getAppEnv } from "@/lib/env";
+import { ENV_LOGO_TINT, getAppEnv, signupHref } from "@/lib/env";
 import { localizedHref } from "@/lib/locale-href";
 import type { Locale } from "@/i18n/config";
 import type { MessageKey } from "@/lib/i18n-keys";
@@ -25,7 +24,7 @@ import type { MessageKey } from "@/lib/i18n-keys";
 /**
  * Public site navigation bar (MIN-73) — landing, prices, legal pages.
  *
- * Full-width sticky bar with a `1fr auto 1fr` grid so the links remain
+ * Sticky bar, transparent at the top of the page, with a `1fr auto 1fr` grid so the links remain
  * optically centered regardless of the logo and account actions. It stays
  * visible across the whole marketing surface so navigation and conversion
  * actions remain available on long pages.
@@ -39,26 +38,22 @@ type NavLink = {
 /** Shared destinations for the desktop product menu and mobile drawer. */
 const PRODUCT_ENTRIES: ReadonlyArray<ProductEntry> = [
   // The landing's sections, in its order, then the product's own pages.
-  { key: "ai", href: "/#ai" },
   { key: "agents", href: "/#agents" },
+  { key: "ai", href: "/#ai" },
   { key: "tracker", href: "/#tracker" },
   { key: "pages", href: "/#pages" },
-  { key: "speed", href: "/#speed" },
-  { key: "more", href: "/#more" },
   { key: "mcp", href: "/mcp" },
   { key: "selfHosting", href: "/self-hosting/install" },
   { key: "compare", href: "/alternatives/linear" },
-  { key: "changelog", href: "/changelog" },
-  // The desktop app is last because it describes where Minddy runs rather than
-  // what it does. It remains discoverable without displacing the product story.
+  // The apps come last: they say where minddy runs rather than what it does.
   { key: "download", href: "/download" },
 ];
 
-/** Direct navigation complements the product menu with an overview and pricing. */
+/** The pages a visitor looks for by name, next to the product menu. */
 const LINKS: ReadonlyArray<NavLink> = [
   { href: "/docs", key: "navDocumentation" },
-  { href: "/#ai", key: "navHowItWorks" },
   { href: "/pricing", key: "navPricing" },
+  { href: "/changelog", key: "footerChangelog" },
 ];
 
 const MOBILE_ROW =
@@ -94,6 +89,18 @@ function useSession(): [boolean, boolean, (v: boolean) => void] {
   return [hasSession, probe, setHasSession];
 }
 
+/** Whether the page has left its top, where the bar sits on the page's own color. */
+function useScrolled(): boolean {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 8);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+  return scrolled;
+}
+
 export function MarketingNav() {
   const t = useTranslations("Landing");
   // Links are written once in canonical English; on `/fr` they must
@@ -109,6 +116,7 @@ export function MarketingNav() {
     return () => desktop.removeEventListener("change", closeOnDesktop);
   }, []);
   const [hasSession, probeSession, setHasSession] = useSession();
+  const scrolled = useScrolled();
 
   // On the landing, clicking the logo does not trigger any navigation (we are there
   // already): we therefore go back explicitly, and we delete the anchor so that the URL
@@ -130,8 +138,13 @@ export function MarketingNav() {
       {probeSession && <SessionProbe onChange={setHasSession} />}
       {/* Above the sticky bar and scrolled away with the page: only preview shows it. */}
       <PreviewEnvBanner />
-      <header className="sticky top-0 z-50 border-b border-border bg-background/95 text-foreground backdrop-blur-md">
-        <div className="mx-auto grid h-16 w-full max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 sm:px-6 lg:px-10">
+      <header
+        className={cn(
+          "sticky top-0 z-50 h-[76px] border-b text-foreground transition-colors duration-200",
+          scrolled ? "border-border bg-background/95 backdrop-blur-md" : "border-transparent",
+        )}
+      >
+        <div className="mx-auto grid h-full w-full max-w-[1288px] grid-cols-[1fr_auto_1fr] items-center gap-3 px-6">
           <Link
             href={href("/")}
             onClick={handleLogoClick}
@@ -141,41 +154,38 @@ export function MarketingNav() {
             <NavLogo />
           </Link>
 
-          <nav aria-label={t("navLabel")} className="hidden items-center gap-5 text-sm whitespace-nowrap text-muted-foreground lg:flex lg:gap-7">
+          <nav aria-label={t("navLabel")} className="hidden items-center gap-5 text-[15px] whitespace-nowrap text-foreground/75 lg:flex lg:gap-8">
             <NavProductMenu entries={PRODUCT_ENTRIES} label={t("navProduct")} locale={locale} />
-            {LINKS.map((link) =>
-              link.href.startsWith("/#") ? (
-                <a key={link.href} href={href(link.href)} className="transition-colors hover:text-foreground">
-                  {t(link.key)}
-                </a>
-              ) : (
-                <Link
-                  key={link.href}
-                  href={href(link.href)}
-                  className="transition-colors hover:text-foreground"
-                >
-                  {t(link.key)}
-                </Link>
-              ),
-            )}
+            {LINKS.map((link) => (
+              <Link key={link.href} href={href(link.href)} className="transition-colors hover:text-foreground">
+                {t(link.key)}
+              </Link>
+            ))}
           </nav>
 
-          {/* Sign in, the GitHub star, then the download; the drawer trigger closes the row below lg. */}
+          {/* Sign in, then sign up; the drawer trigger closes the row below lg. */}
           <div className="col-start-3 flex items-center gap-2 justify-self-end">
-            <Button asChild variant="ghost" size="sm" className="hidden px-3 sm:inline-flex">
-              <Link href={hasSession ? "/home" : "/login"}>
-                {t(hasSession ? "navOpenApp" : "navSignIn")}
-              </Link>
-            </Button>
-            <GithubStarButton label={t("navGithubStar")} accessibleLabel={t("navGithubStarLabel")} />
-            <Button asChild size="sm" className="hidden px-4 sm:inline-flex">
-              <PlatformDownloadLink href={href("/download")} location="nav" />
-            </Button>
+            <Link
+              href={hasSession ? "/home" : "/login"}
+              className="hidden rounded-full px-3.5 py-2 text-[15px] font-medium transition-colors hover:text-foreground/70 focus-visible:outline-2 focus-visible:outline-ring sm:block"
+            >
+              {t(hasSession ? "navOpenApp" : "navSignIn")}
+            </Link>
+            {!hasSession && (
+              <TrackedCta
+                href={signupHref()}
+                location="nav"
+                className="flex h-10 items-center rounded-full bg-foreground px-4 text-[15px] font-medium whitespace-nowrap text-background transition-colors hover:bg-foreground/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <span className="sm:hidden">{t("navStart")}</span>
+                <span className="max-sm:hidden">{t("heroCtaPrimary")}</span>
+              </TrackedCta>
+            )}
             <SheetTrigger asChild>
               <button
                 type="button"
                 aria-label={t("mobileMenuOpen")}
-                className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground lg:hidden"
+                className="flex h-11 w-11 items-center justify-center -mr-2.5 rounded-full transition-colors hover:bg-foreground/5 lg:hidden"
               >
                 <AppIcon icon={Equal} className="h-5 w-5" />
               </button>
@@ -199,7 +209,7 @@ export function MarketingNav() {
         className="flex min-h-0 flex-col gap-0 bg-background p-0 data-[side=right]:h-dvh data-[side=right]:w-full data-[side=right]:sm:max-w-[26rem] motion-reduce:animate-none motion-reduce:transition-none"
       >
         <SheetTitle className="sr-only">{t("mobileMenuTitle")}</SheetTitle>
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-6">
+        <div className="flex h-[76px] shrink-0 items-center justify-between px-6">
           <Link href={href("/")} aria-label="minddy"
             className="rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
             onClick={event => {
@@ -230,7 +240,7 @@ export function MarketingNav() {
           </ul>
           <p className="mt-7 mb-3 text-sm text-muted-foreground">{t("navProduct")}</p>
           <ul>
-            {PRODUCT_ENTRIES.filter(entry => entry.key !== "download" && entry.key !== "compare").map(entry => (
+            {PRODUCT_ENTRIES.filter(entry => entry.key !== "compare").map(entry => (
               <li key={entry.href}>
                 <SheetClose asChild>
                   <a href={href(entry.href)} className={MOBILE_ROW}>
@@ -242,11 +252,15 @@ export function MarketingNav() {
           </ul>
         </nav>
 
-        <div className="flex shrink-0 flex-col gap-2 border-t border-border bg-[#f3f5ef] px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:bg-[#252b27]">
+        <div className="flex shrink-0 flex-col gap-2 px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <SheetClose asChild>
-            <Button asChild size="lg" className="min-h-11 w-full rounded-full">
-              <PlatformDownloadLink href={href("/download")} location="nav" />
-            </Button>
+            <TrackedCta
+              href={signupHref()}
+              location="nav"
+              className="flex min-h-12 items-center justify-center rounded-full bg-foreground text-base font-medium text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              {t("heroCtaPrimary")}
+            </TrackedCta>
           </SheetClose>
           <SheetClose asChild>
             <Button asChild variant="ghost" size="lg" className="min-h-11 w-full rounded-full">

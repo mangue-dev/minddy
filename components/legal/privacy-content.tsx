@@ -4,7 +4,7 @@ import { CONTACT_EMAIL } from "@/lib/site";
 import {
   ExternalLink,
   Intro,
-  LegalTitle,
+  LegalDocument,
   List,
   MailLink,
   P,
@@ -14,6 +14,7 @@ import {
 
 export async function PrivacyContent({ locale }: { locale: Locale }) {
   const t = await getTranslations({ locale, namespace: "Privacy" });
+  const contents = await getTranslations({ locale, namespace: "Documentation" });
 
   const collected = [
     { term: t("dataAccount"), desc: t("dataAccountDesc") },
@@ -49,10 +50,8 @@ export async function PrivacyContent({ locale }: { locale: Locale }) {
   ];
 
   return (
-    <>
-      <LegalTitle title={t("title")} updated={t("lastUpdated")} />
-
-      <Section title={t("controllerTitle")}>
+    <LegalDocument title={t("title")} updated={t("lastUpdated")} contentsLabel={contents("contents")}>
+      <Section id="controller" title={t("controllerTitle")}>
         <P>
           {t.rich("controllerText", {
             name: (chunks) => <span className="font-medium">{chunks}</span>,
@@ -61,12 +60,12 @@ export async function PrivacyContent({ locale }: { locale: Locale }) {
         </P>
       </Section>
 
-      <Section title={t("collectedTitle")}>
+      <Section id="collected" title={t("collectedTitle")}>
         <Intro>{t("collectedIntro")}</Intro>
-        <TermList locale={locale} items={collected} />
+        <TermList items={collected} />
       </Section>
 
-      <Section title={t("purposesTitle")}>
+      <Section id="purposes" title={t("purposesTitle")}>
         <List>
           <li>{t("purpose1")}</li>
           <li>{t("purpose2")}</li>
@@ -76,15 +75,15 @@ export async function PrivacyContent({ locale }: { locale: Locale }) {
         </List>
       </Section>
 
-      <Section title={t("legalBasisTitle")}>
-        <TermList locale={locale} items={legalBases} />
+      <Section id="legal-basis" title={t("legalBasisTitle")}>
+        <TermList items={legalBases} />
       </Section>
 
-      <Section title={t("retentionTitle")}>
-        <TermList locale={locale} items={retention} />
+      <Section id="retention" title={t("retentionTitle")}>
+        <TermList items={retention} />
       </Section>
 
-      <Section title={t("transfersTitle")}>
+      <Section id="transfers" title={t("transfersTitle")}>
         <P>{t("transfersText")}</P>
         <P>
           {t.rich("transfersProcessors", {
@@ -106,7 +105,7 @@ export async function PrivacyContent({ locale }: { locale: Locale }) {
         <P>{t("transfersAuth")}</P>
       </Section>
 
-      <Section title={t("processorTitle")}>
+      <Section id="processor" title={t("processorTitle")}>
         <P>{t("processorP1")}</P>
         <P>{t("processorP2")}</P>
         {/* MIN-119: public feedback is processed by AI providers for moderation,
@@ -118,7 +117,7 @@ export async function PrivacyContent({ locale }: { locale: Locale }) {
 
       {/* MIN-747: Numo no longer runs code; disclose what the Git provider
           connection still processes (pull requests, skill files). */}
-      <Section title={t("pullRequestsTitle")}>
+      <Section id="pull-requests" title={t("pullRequestsTitle")}>
         <P>{t("pullRequestsText")}</P>
       </Section>
 
@@ -126,7 +125,7 @@ export async function PrivacyContent({ locale }: { locale: Locale }) {
           whose retention policy may differ. Article 13 requires disclosing the
           recipient beyond the gateway. Describe this processing without making
           retention guarantees that Minddy cannot enforce. */}
-      <Section title={t("aiProvidersTitle")}>
+      <Section id="ai-providers" title={t("aiProvidersTitle")}>
         <P>{t("aiProvidersGateway")}</P>
         <P>{t("aiProvidersRetention")}</P>
         <P>{t("aiProvidersChoice")}</P>
@@ -135,7 +134,7 @@ export async function PrivacyContent({ locale }: { locale: Locale }) {
       {/* MIN-78: explain analytics in a dedicated section because collection
           differs before a consent choice, after acceptance, and after rejection.
           Include the initial state as well as the two explicit choices. */}
-      <Section title={t("analyticsTitle")}>
+      <Section id="analytics" title={t("analyticsTitle")}>
         <Intro>{t("analyticsIntro")}</Intro>
         <P>{t("analyticsAnonymous")}</P>
         <P>{t("analyticsAccepted")}</P>
@@ -143,11 +142,11 @@ export async function PrivacyContent({ locale }: { locale: Locale }) {
         <P>{t("analyticsMinimization")}</P>
       </Section>
 
-      <Section title={t("thirdPartyTitle")}>
+      <Section id="third-party" title={t("thirdPartyTitle")}>
         <P>{t("thirdPartyText")}</P>
       </Section>
 
-      <Section title={t("rightsTitle")}>
+      <Section id="rights" title={t("rightsTitle")}>
         <Intro>{t("rightsIntro")}</Intro>
         <List>
           <li>{t("rightAccess")}</li>
@@ -169,7 +168,7 @@ export async function PrivacyContent({ locale }: { locale: Locale }) {
       {/* MIN-119: distinguish legal rights from the app controls for exercising
           them. State that account deletion also deletes owned projects so readers
           understand the consequences before using the deletion control. */}
-      <Section title={t("selfServiceTitle")}>
+      <Section id="self-service" title={t("selfServiceTitle")}>
         <Intro>{t("selfServiceIntro")}</Intro>
         <List>
           <li>{t("selfServiceExport")}</li>
@@ -179,9 +178,9 @@ export async function PrivacyContent({ locale }: { locale: Locale }) {
         <P>{t("selfServiceOther")}</P>
       </Section>
 
-      <Section title={t("breachTitle")}>
+      <Section id="breach" title={t("breachTitle")}>
         <P>{t("breachText")}</P>
       </Section>
-    </>
+    </LegalDocument>
   );
 }

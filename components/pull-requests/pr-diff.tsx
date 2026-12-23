@@ -54,9 +54,9 @@ import { PrImageDiff } from "@/components/pull-requests/pr-image-diff";
 import { PrFileTreeButton } from "@/components/pull-requests/pr-file-tree";
 import {
   DiffCounters,
-  DiffStatBar,
   FilePathLabel,
 } from "@/components/pull-requests/pr-file-marks";
+import { DiffStatBar } from "@/components/pull-requests/diff-stat-bar";
 import {
   fileAnchorId,
   fileStatusOf,

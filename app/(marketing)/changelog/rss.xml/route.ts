@@ -18,8 +18,11 @@ export async function GET(request: NextRequest): Promise<Response> {
   const releases = await Promise.all(index.map(r => getChangelogRelease(r.version)));
   const items = index.map((entry, i) => {
     const release = releases[i];
-    const description = [entry.copy[locale].summary, ...(release?.features.map(f =>
-      `${f.copy[locale].title}: ${f.copy[locale].details.join(" ")}`) ?? [])].join("\n\n");
+    const description = [
+      entry.copy[locale].summary,
+      ...(release?.features.map(f => `${f.copy[locale].title}: ${f.copy[locale].details.join(" ")}`) ?? []),
+      ...(release?.changes.map(c => `${c.copy[locale].title}: ${c.copy[locale].summary}`) ?? []),
+    ].join("\n\n");
     return [
       "    <item>",
       `      <title>${escapeXml(`v${entry.version} · ${entry.copy[locale].title}`)}</title>`,

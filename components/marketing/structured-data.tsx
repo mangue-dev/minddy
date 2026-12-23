@@ -55,8 +55,8 @@ import { BLOG_ARTICLES, BLOG_DESCRIPTION, BLOG_ROOT, BLOG_TITLE, blogArticlePath
  * from the URL.
  */
 
-/** The six areas of the product, as the nav already names them — same order. */
-const FEATURE_KEYS = ["ai", "agents", "tracker", "pages", "speed", "numo"] as const;
+/** The areas of the product, as the nav names them, in the order of the landing. */
+const FEATURE_KEYS = ["agents", "ai", "tracker", "pages"] as const;
 
 const LANG_TAG: Record<Locale, string> = { en: "en-US", fr: "fr-FR",
   de: "de-DE",
@@ -277,7 +277,7 @@ export async function StructuredData({
             ...software,
             url: pageUrl,
             inLanguage,
-            // The six areas of the product, named only once — the menu
+            // The areas of the product, named only once: the menu
             // “Product” from the nav reads the same keys.
             featureList: FEATURE_KEYS.map((key) => t(`navMenu_${key}_title`)),
           },
@@ -471,7 +471,10 @@ export async function ChangelogStructuredData({ releases }: { releases: readonly
  * the changelog in its breadcrumb. Its date is the production publication
  * time that the sitemap and the feed also give.
  */
-export async function ChangelogVersionStructuredData({ release }: { release: ChangelogReleaseSummary }) {
+export async function ChangelogVersionStructuredData({ release, modifiedAt }: {
+  release: ChangelogReleaseSummary;
+  modifiedAt: string;
+}) {
   const locale = (await getLocale()) as Locale;
   const t = await getTranslations("Changelog");
   const pageUrl = `${SITE_URL}${changelogVersionPath(release.version, locale)}`;
@@ -488,7 +491,7 @@ export async function ChangelogVersionStructuredData({ release }: { release: Cha
       description: release.summary,
       inLanguage: LANG_TAG[locale],
       datePublished: release.publishedAt,
-      dateModified: release.publishedAt,
+      dateModified: modifiedAt,
       image: ogImageUrl("changelog", locale),
       about: { "@id": `${SITE_URL}/#software` },
       isPartOf: { "@id": `${changelogUrl}#webpage` },

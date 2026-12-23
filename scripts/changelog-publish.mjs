@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { validateDraft, validateIndex, validateRelease, mergeIndex, VERSION_PATTERN, isSupportedChangelogVersion } from "./changelog-lib.mjs";
+import { validateNewDraft, validateIndex, validateRelease, mergeIndex, VERSION_PATTERN, isSupportedChangelogVersion } from "./changelog-lib.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export function verifyProof(proof, sha) {
@@ -20,7 +20,7 @@ export async function publishRelease({ draft, sha, proof, index, upload }) {
   if (!isSupportedChangelogVersion(draft.version)) throw new Error("Version predates the public changelog");
   const existing = index.find(r => r.version === draft.version);
   if (existing) return { index, published: false };
-  validateDraft(draft);
+  validateNewDraft(draft);
   const release = validateRelease({ ...draft, sha, deploymentId: proof.deploymentId, publishedAt: proof.publishedAt });
   const next = mergeIndex(index, release);
   await upload(`releases/${draft.version}.json`, release, false);
@@ -111,10 +111,10 @@ async function main() {
   // Configuration and content are checked before promotion; this mode has no side effects.
   const existing = await storage.index();
   if (existing?.some(r => r.version === version)) { console.log(`v${version} is already published; keeping its original entry.`); return; }
-  const draft = validateDraft(JSON.parse(await readFile(path.join(root, `content/changelog/drafts/${version}.json`), "utf8")));
+  const draft = validateNewDraft(JSON.parse(await readFile(path.join(root, `content/changelog/drafts/${version}.json`), "utf8")));
   if (draft.version !== version) throw new Error("Draft version does not match package.json");
   const publishedIds = new Set((existing ?? historical).flatMap(r => r.featureIds));
-  if (draft.features.some(f => publishedIds.has(f.id))) throw new Error("A feature slug is already published; choose a distinct slug for this update");
+  if ([...draft.features, ...draft.changes].some(f => publishedIds.has(f.id))) throw new Error("A feature slug is already published; choose a distinct slug for this update");
   for (const commit of draft.evidence.commits) execFileSync("git", ["merge-base", "--is-ancestor", commit, sha], { cwd: root });
   if (check) { console.log(`Validated changelog draft for v${version}.`); return; }
   const proof = await productionProof(sha);

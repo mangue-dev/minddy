@@ -27,3 +27,19 @@ export const SOFT_TONES = {
 } as const;
 
 export type SoftTone = keyof typeof SOFT_TONES;
+
+/**
+ * The flat fills of the large surfaces: page bands and the cells of the closing
+ * mosaic. Stronger than `CARD_TONES`, since they hold little text; dark mode
+ * uses the same deep shades as the cards. `brand` is the one saturated cell.
+ */
+export const BAND_TONES = {
+  sage: "bg-[#ddebdd] text-[#263c2c] dark:bg-[#222e25] dark:text-[#dce8dc]",
+  sky: "bg-[#d3e2f3] text-[#293d56] dark:bg-[#232e3c] dark:text-[#dce7f4]",
+  lavender: "bg-[#ded5f2] text-[#4c3f70] dark:bg-[#2e2638] dark:text-[#e8dff2]",
+  peach: "bg-[#f9dcc6] text-[#573e28] dark:bg-[#342b22] dark:text-[#f1e1ce]",
+  butter: "bg-[#fbe3b0] text-[#514b28] dark:bg-[#302e22] dark:text-[#eeebce]",
+  brand: "bg-[#7059c4] text-white",
+} as const;
+
+export type BandTone = keyof typeof BAND_TONES;

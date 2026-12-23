@@ -4,7 +4,7 @@ import { CONTACT_EMAIL } from "@/lib/site";
 import {
   CookieTable,
   Intro,
-  LegalTitle,
+  LegalDocument,
   List,
   MailLink,
   P,
@@ -13,6 +13,7 @@ import {
 
 export async function CookiesContent({ locale }: { locale: Locale }) {
   const t = await getTranslations({ locale, namespace: "Cookies" });
+  const contents = await getTranslations({ locale, namespace: "Documentation" });
 
   const headers = {
     name: t("thCookie"),
@@ -21,19 +22,16 @@ export async function CookiesContent({ locale }: { locale: Locale }) {
   };
 
   return (
-    <>
-      <LegalTitle title={t("title")} updated={t("lastUpdated")} />
-
-      <Section title={t("whatTitle")}>
+    <LegalDocument title={t("title")} updated={t("lastUpdated")} contentsLabel={contents("contents")}>
+      <Section id="what" title={t("whatTitle")}>
         <P>{t("whatText")}</P>
       </Section>
 
-      <Section title={t("usedTitle")}>
-        <div className="space-y-8">
+      <Section id="used" title={t("usedTitle")}>
+        <div className="space-y-14">
           <CookieTable
             caption={t("essentialName")}
             badge={t("required")}
-            badgeTone="required"
             description={t("essentialDesc")}
             headers={headers}
             rows={[
@@ -72,7 +70,6 @@ export async function CookiesContent({ locale }: { locale: Locale }) {
           <CookieTable
             caption={t("analyticName")}
             badge={t("optional")}
-            badgeTone="optional"
             description={t("analyticDesc")}
             headers={headers}
             rows={[
@@ -121,15 +118,15 @@ export async function CookiesContent({ locale }: { locale: Locale }) {
         </div>
       </Section>
 
-      <Section title={t("noCookieTitle")}>
+      <Section id="no-cookie" title={t("noCookieTitle")}>
         <P>{t("noCookieText")}</P>
       </Section>
 
-      <Section title={t("thirdPartyTitle")}>
+      <Section id="third-party" title={t("thirdPartyTitle")}>
         <P>{t("thirdPartyText")}</P>
       </Section>
 
-      <Section title={t("preferencesTitle")}>
+      <Section id="preferences" title={t("preferencesTitle")}>
         <Intro>{t("preferencesText")}</Intro>
         <List>
           <li>{t("preferencesOption1")}</li>
@@ -142,6 +139,6 @@ export async function CookiesContent({ locale }: { locale: Locale }) {
         </List>
         <P>{t("preferencesNote")}</P>
       </Section>
-    </>
+    </LegalDocument>
   );
 }

@@ -2,16 +2,16 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon, type AppIcon as AppIconType } from "@/components/icon";
-import { ArrowDown01Icon, ArrowLeft01Icon, ArrowRight01Icon, BotIcon, CheckIcon, DatabaseIcon, Download01Icon, Globe02Icon as Globe2, HardDriveIcon, LaptopIcon, LinkSquare01Icon, Mail01Icon, Notification01Icon, ServerIcon as Server, ShieldCheckIcon as ShieldCheck, SquareTerminalIcon as TerminalSquare } from "@hugeicons/core-free-icons";
+import { ArrowLeft01Icon, ArrowRight01Icon, BotIcon, CheckIcon, DatabaseIcon, Download01Icon, Globe02Icon as Globe2, HardDriveIcon, LaptopIcon, LinkSquare01Icon, Mail01Icon, Notification01Icon, ServerIcon as Server, ShieldCheckIcon as ShieldCheck, SquareTerminalIcon as TerminalSquare } from "@hugeicons/core-free-icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { Messages } from "next-intl";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { McpAvatar } from "@/components/actor-avatars";
 import { CopyButton } from "@/components/marketing/copy-button";
-import { CARD_TONES } from "@/components/marketing/card-tones";
+import { BAND_TONES, type BandTone } from "@/components/marketing/card-tones";
+import { INK_COPY, QUIET_PILL, TEXT } from "@/components/marketing/landing-layout";
 import { useDocumentationWizardContext } from "@/components/documentation/documentation-help-context";
 import type { SelfHostingHelpStep } from "@/lib/self-hosting-help-context";
 import {
@@ -58,6 +58,8 @@ interface SelfHostingInstallWizardProps {
   copy: SelfHostingInstallCopy;
   links: GuideLinks;
   guidePath: string;
+  /** Opens the help panel; the page owns it, since it needs the documentation session. */
+  help?: ReactNode;
   emailTemplates: WizardEmailTemplates;
   repositoryUrl: string;
   releaseTag: string;
@@ -67,13 +69,20 @@ interface SelfHostingInstallWizardProps {
 }
 
 interface Step {
-  id: SelfHostingHelpStep;
+  id: Exclude<SelfHostingHelpStep, "overview">;
   title: string;
   body?: string;
   canContinue: boolean;
   continueLabel?: string;
   content: ReactNode;
 }
+
+/** The steps the reader sees listed, in the three phases of an installation. */
+const PHASES: { label: "groupChoose" | "groupInstall" | "groupVerify"; ids: Step["id"][] }[] = [
+  { label: "groupChoose", ids: ["desktop-app", "route", "encryption-choice", "migration-choice", "migration-export", "team-access", "team-backend"] },
+  { label: "groupInstall", ids: ["capacity", "local-app", "method", "agent", "team-prepare", "team-installer", "team-email"] },
+  { label: "groupVerify", ids: ["local-verify", "team-verify", "team-open", "migration-import", "done"] },
+];
 
 function replaceTokens(template: string, values: Record<string, string>) {
   return template.replace(/MINDDY_[A-Z_]+/g, (token) => values[token] ?? token);
@@ -96,23 +105,28 @@ function isPrivateIpv4(value: string) {
     (parts[0] === 169 && parts[1] === 254);
 }
 
-const PANEL = "min-w-0 rounded-2xl bg-[#f3f5ef] p-6 sm:p-8 dark:bg-[#202821]";
-const HIGHLIGHT_PANEL = `min-w-0 rounded-2xl p-6 sm:p-8 ${CARD_TONES.sky}`;
-const COPY_BUTTON = "min-h-11 w-fit justify-center rounded-full border-current/15 bg-background/70 px-4 text-current hover:bg-background hover:text-current disabled:cursor-not-allowed disabled:opacity-50";
+const PANEL = "min-w-0 rounded-[28px] bg-control p-6 sm:p-8";
+const COPY_BUTTON = cn(INK_COPY, "w-fit shrink-0 disabled:cursor-not-allowed disabled:opacity-50");
+const DISCLOSURE = "min-h-14 items-center gap-4 py-4 text-base font-medium lg:text-[17px]";
+const PRIMARY = "inline-flex h-[50px] items-center justify-center rounded-full bg-foreground px-6 text-base font-medium text-background transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-35 lg:h-12";
+/** What a step's code block shows: the terminal's own face, not the interface's. */
+const CODE = "font-[family-name:ui-monospace,SFMono-Regular,Menlo,monospace]";
 
 function CommandBlock({
   command,
   copy,
+  className = "mt-4 rounded-2xl bg-background",
 }: {
   command: string;
   copy: SelfHostingInstallCopy;
+  className?: string;
 }) {
   return (
-    <div className="mt-4 flex min-w-0 flex-col items-start gap-4 rounded-xl bg-background/70 p-4">
-      <pre tabIndex={0} role="region" aria-label={copy.copyContentLabel} className="max-h-96 w-full min-w-0 overflow-auto overscroll-contain rounded-sm font-mono text-xs leading-relaxed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+    <div className={cn("flex min-w-0 flex-col gap-4 p-5 sm:flex-row sm:items-end", className)}>
+      <pre tabIndex={0} role="region" aria-label={copy.copyContentLabel} className={cn("max-h-96 w-full min-w-0 overflow-auto overscroll-contain rounded-sm text-[13px] leading-[1.75] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", CODE)}>
         <code>{command}</code>
       </pre>
-      <CopyButton text={command} label={copy.copy} copiedLabel={copy.copied} failedLabel={copy.copyFailed} className={COPY_BUTTON} />
+      <CopyButton text={command} label={copy.copy} copiedLabel={copy.copied} failedLabel={copy.copyFailed} className={cn(COPY_BUTTON, "max-sm:w-full")} />
     </div>
   );
 }
@@ -122,7 +136,7 @@ function Checklist({ items }: { items: string[] }) {
     <ul className="mt-4 space-y-2">
       {items.map((item) => (
         <li key={item} className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground">
-          <HugeiconsIcon icon={CheckIcon} className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+          <HugeiconsIcon icon={CheckIcon} className="mt-0.5 h-4 w-4 shrink-0 text-foreground" aria-hidden />
           {item}
         </li>
       ))}
@@ -147,12 +161,12 @@ function ResourceLink({ href, children }: { href: string; children: ReactNode })
 function OptionCard({
   selected,
   onSelect,
-  icon: Icon,
+  icon,
   title,
   body,
   badge,
   describedBy,
-  tone = CARD_TONES.sage,
+  tone = "sky",
 }: {
   selected: boolean;
   onSelect: () => void;
@@ -161,7 +175,7 @@ function OptionCard({
   body: string;
   badge?: string;
   describedBy?: string;
-  tone?: string;
+  tone?: BandTone;
 }) {
   return (
     <button
@@ -170,22 +184,19 @@ function OptionCard({
       aria-describedby={describedBy}
       onClick={onSelect}
       className={cn(
-        "group min-w-0 rounded-2xl border-2 p-6 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:p-7",
-        tone,
-        selected ? "border-current/60" : "border-transparent hover:border-current/20",
+        "flex min-w-0 flex-col rounded-[28px] p-6 text-left transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:p-7 lg:min-h-[250px]",
+        BAND_TONES[tone],
       )}
     >
-      <div className="flex items-start justify-between gap-4">
-        <AppIcon icon={Icon} className="size-6 shrink-0" strokeWidth={1.5} />
-        <div className="flex min-w-0 items-center gap-3">
-          {badge && <span className="text-right text-xs font-medium opacity-75">{badge}</span>}
-          <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-full border", selected ? "border-current bg-background/70" : "border-current/25")} aria-hidden>
-            {selected && <HugeiconsIcon icon={CheckIcon} className="size-4" />}
-          </span>
-        </div>
-      </div>
-      <h3 className="mt-6 text-2xl leading-tight font-medium tracking-tight">{title}</h3>
-      <p className="mt-3 text-sm leading-relaxed opacity-80">{body}</p>
+      <span className="flex w-full items-start justify-between gap-4">
+        <AppIcon icon={icon} className="size-6 shrink-0 text-foreground" strokeWidth={1.5} />
+        <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-full", selected ? "bg-foreground text-background" : "border-[1.5px] border-current/35")} aria-hidden>
+          {selected && <HugeiconsIcon icon={CheckIcon} className="size-4" strokeWidth={2} />}
+        </span>
+      </span>
+      <h3 className="mt-7 text-[22px] leading-[1.2] font-medium tracking-[-0.03em] text-balance text-foreground lg:mt-auto lg:pt-10">{title}</h3>
+      <p className="mt-2 text-base leading-normal text-pretty">{body}</p>
+      {badge && <p className="mt-2 text-sm font-medium">{badge}</p>}
     </button>
   );
 }
@@ -210,7 +221,7 @@ function PromptCard({
   disabled: boolean;
 }) {
   return (
-    <div className={cn("min-w-0 rounded-2xl p-6 sm:p-8", CARD_TONES.lavender)}>
+    <div className={PANEL}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="max-w-xl">
           <div className="flex items-center gap-3">
@@ -248,7 +259,7 @@ function PromptCard({
         <AccordionItem value="installation-prompt">
           <AccordionTrigger className="min-h-11 items-center gap-4 py-4">{copy.reviewPrompt}</AccordionTrigger>
           <AccordionContent animated className="pb-4">
-            <pre tabIndex={0} role="region" aria-label={copy.copyContentLabel} className="max-h-96 overflow-auto overscroll-contain whitespace-pre-wrap rounded-xl bg-background/70 p-4 font-mono text-xs leading-relaxed [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-ring">
+            <pre tabIndex={0} role="region" aria-label={copy.copyContentLabel} className="max-h-96 overflow-auto overscroll-contain whitespace-pre-wrap rounded-xl bg-background/70 p-4 font-[family-name:ui-monospace,SFMono-Regular,Menlo,monospace] text-xs leading-relaxed [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-ring">
               {prompt}
             </pre>
           </AccordionContent>
@@ -279,7 +290,7 @@ function EmailTemplateCard({
       </div>
       <details className="mt-3 rounded-lg border border-border p-3">
         <summary className="text-xs font-medium text-muted-foreground">{copy.emailReviewTemplate}</summary>
-        <pre tabIndex={0} role="region" aria-label={copy.emailReviewTemplate} className="mt-3 max-h-80 overflow-auto overscroll-contain whitespace-pre-wrap font-mono text-xs leading-relaxed [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-ring">{template.body}</pre>
+        <pre tabIndex={0} role="region" aria-label={copy.emailReviewTemplate} className="mt-3 max-h-80 overflow-auto overscroll-contain whitespace-pre-wrap font-[family-name:ui-monospace,SFMono-Regular,Menlo,monospace] text-xs leading-relaxed [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-ring">{template.body}</pre>
       </details>
     </div>
   );
@@ -308,7 +319,7 @@ function EmailConfiguration({
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="space-y-4">
         <section className={PANEL}>
           <h3 className="font-medium">{copy.emailUrlsTitle}</h3>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{mode === "managed" ? copy.emailCloudLocation : copy.emailFullLocation}</p>
@@ -324,7 +335,7 @@ function EmailConfiguration({
       <section className={PANEL}>
         <h3 className="font-medium">{copy.emailTemplatesTitle}</h3>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{mode === "managed" ? copy.emailTemplatesManagedBody : copy.emailTemplatesFullBody}</p>
-        <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-4">
           <EmailTemplateCard title={copy.emailConfirmTitle} template={templates.confirmSignup} copy={copy} />
           <EmailTemplateCard title={copy.emailResetTitle} template={templates.resetPassword} copy={copy} />
         </div>
@@ -344,11 +355,11 @@ function ClientAccess({
 }) {
   return (
     <section className="space-y-4" aria-labelledby="desktop-source-title">
-      <div className={HIGHLIGHT_PANEL}>
+      <div className={PANEL}>
         <div className="flex items-start gap-3">
-          <HugeiconsIcon icon={LaptopIcon} className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
+          <HugeiconsIcon icon={LaptopIcon} className="mt-0.5 h-5 w-5 shrink-0 text-foreground" aria-hidden />
           <div>
-            <h2 id="desktop-source-title" className="font-medium">{copy.desktopAppTitle}</h2>
+            <h3 id="desktop-source-title" className="font-medium">{copy.desktopAppTitle}</h3>
             <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{copy.desktopAppBody}</p>
           </div>
         </div>
@@ -356,7 +367,7 @@ function ClientAccess({
         <ol className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
           <li className="rounded-xl border border-border bg-background p-4 sm:p-5">
             <div className="flex items-start gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground" aria-hidden>1</span>
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground text-sm font-medium text-background" aria-hidden>1</span>
               <div>
                 <h3 className="font-medium">{copy.desktopMenuStepTitle}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{copy.desktopMenuStepBody}</p>
@@ -382,7 +393,7 @@ function ClientAccess({
 
           <li className="rounded-xl border border-border bg-background p-4 sm:p-5">
             <div className="flex items-start gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground" aria-hidden>2</span>
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground text-sm font-medium text-background" aria-hidden>2</span>
               <div>
                 <h3 className="font-medium">{copy.desktopServerPathTitle}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
@@ -405,7 +416,7 @@ function ClientAccess({
             </div>
 
             <div className="mt-4 flex items-start gap-2 rounded-lg bg-muted/50 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
-              <AppIcon icon={Server} className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden={true} />
+              <AppIcon icon={Server} className="mt-0.5 h-4 w-4 shrink-0 text-foreground" aria-hidden={true} />
               <span>{copy.desktopServerChoiceNote}</span>
             </div>
           </li>
@@ -419,17 +430,17 @@ function ClientAccess({
 function LocalAppInstall({ copy, manualGuide }: { copy: SelfHostingInstallCopy; manualGuide: string }) {
   const steps = [copy.localAppStepOpen, copy.localAppStepInstall, copy.localAppStepWait, copy.localAppStepOpened];
   return (
-    <div className={HIGHLIGHT_PANEL}>
+    <div className={PANEL}>
       <ol className="space-y-3">
         {steps.map((step, index) => (
-          <li key={step} className="flex items-start gap-3 rounded-xl bg-background/70 p-4">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground" aria-hidden>{index + 1}</span>
+          <li key={step} className="flex items-start gap-3 rounded-xl bg-background p-4">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground text-sm font-medium text-background" aria-hidden>{index + 1}</span>
             <p className="pt-0.5 text-sm leading-relaxed">{step}</p>
           </li>
         ))}
       </ol>
       <p className="mt-5 flex items-start gap-2 text-sm leading-relaxed text-muted-foreground">
-        <AppIcon icon={ShieldCheck} className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+        <AppIcon icon={ShieldCheck} className="mt-0.5 h-4 w-4 shrink-0 text-foreground" aria-hidden />
         {copy.localAppEncryption}
       </p>
       <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{copy.localAppManual}</p>
@@ -443,6 +454,7 @@ export function SelfHostingInstallWizard({
   copy,
   links,
   guidePath,
+  help,
   emailTemplates,
   repositoryUrl,
   releaseTag,
@@ -459,9 +471,6 @@ export function SelfHostingInstallWizard({
   const [email, setEmail] = useState("");
   const [optionalFeatures, setOptionalFeatures] = useState<OptionalFeature[]>([]);
   const [stepIndex, setStepIndex] = useState(0);
-  const [progressOpen, setProgressOpen] = useState(false);
-  const progressStepRef = useRef<HTMLLIElement>(null);
-  const navigatingFromProgress = useRef(false);
 
   const enteredHost = normalizeHostname(domain);
   const domainValid = isHostname(enteredHost);
@@ -548,9 +557,9 @@ export function SelfHostingInstallWizard({
       canContinue: true,
       continueLabel: copy.confirmDesktop,
       content: (
-        <div className={HIGHLIGHT_PANEL}>
+        <div className={PANEL}>
           <div className="flex items-start gap-3">
-            <HugeiconsIcon icon={LaptopIcon} className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
+            <HugeiconsIcon icon={LaptopIcon} className="mt-0.5 h-5 w-5 shrink-0 text-foreground" aria-hidden />
             <div>
               <p className="font-medium">{copy.desktopSetupPlatformTitle}</p>
               <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{copy.desktopSetupPlatformBody}</p>
@@ -569,13 +578,15 @@ export function SelfHostingInstallWizard({
       content: (
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <OptionCard selected={path === "local"} onSelect={() => selectPath("local")} icon={HardDriveIcon} title={copy.localTitle} body={copy.localBody} badge={copy.recommended} describedBy="local-mcp-access-help" />
-            <OptionCard tone={CARD_TONES.sky} selected={path === "team"} onSelect={() => selectPath("team")} icon={Server} title={copy.teamTitle} body={copy.teamBody} />
+            <OptionCard selected={path === "local"} onSelect={() => selectPath("local")} icon={HardDriveIcon} title={copy.localTitle} body={copy.localBody} badge={copy.recommended} describedBy={path === "local" ? "local-mcp-access-help" : undefined} />
+            <OptionCard tone="lavender" selected={path === "team"} onSelect={() => selectPath("team")} icon={Server} title={copy.teamTitle} body={copy.teamBody} />
           </div>
-          <div id="local-mcp-access-help" className="rounded-xl bg-muted/50 p-4">
-            <p className="mb-3 text-sm leading-relaxed text-muted-foreground">{copy.localMcpAccessHelp}</p>
-            <ResourceLink href={links.mcpAccess}>{copy.mcpAccessGuide}</ResourceLink>
-          </div>
+          {path === "local" && (
+            <div id="local-mcp-access-help" className="rounded-[20px] bg-control p-5">
+              <p className="mb-3 text-sm leading-relaxed text-muted-foreground">{copy.localMcpAccessHelp}</p>
+              <ResourceLink href={links.mcpAccess}>{copy.mcpAccessGuide}</ResourceLink>
+            </div>
+          )}
         </div>
       ),
     },
@@ -600,8 +611,8 @@ export function SelfHostingInstallWizard({
       canContinue: migrate !== null,
       content: (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <OptionCard tone={CARD_TONES.lavender} selected={migrate === true} onSelect={() => setMigrate(true)} icon={Download01Icon} title={copy.migrateYes} body={copy.migrateYesHint} />
-          <OptionCard tone={CARD_TONES.sky} selected={migrate === false} onSelect={() => setMigrate(false)} icon={ArrowRight01Icon} title={copy.migrateNo} body={copy.migrateNoHint} />
+          <OptionCard tone="sky" selected={migrate === true} onSelect={() => setMigrate(true)} icon={Download01Icon} title={copy.migrateYes} body={copy.migrateYesHint} />
+          <OptionCard tone="lavender" selected={migrate === false} onSelect={() => setMigrate(false)} icon={ArrowRight01Icon} title={copy.migrateNo} body={copy.migrateNoHint} />
         </div>
       ),
     },
@@ -612,11 +623,11 @@ export function SelfHostingInstallWizard({
       canContinue: true,
       continueLabel: copy.confirmExport,
       content: (
-        <div className={HIGHLIGHT_PANEL}>
+        <div className={PANEL}>
           <p className="text-sm font-medium">{copy.exportHeading}</p>
           <Checklist items={[copy.exportOne, copy.exportTwo]} />
           <p className="mt-4 flex items-start gap-2 text-sm leading-relaxed text-muted-foreground">
-            <AppIcon icon={ShieldCheck} className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+            <AppIcon icon={ShieldCheck} className="mt-0.5 h-4 w-4 shrink-0 text-foreground" aria-hidden />
             {copy.exportNote}
           </p>
           <CompletionNote copy={copy} criterion={copy.exportDone} />
@@ -630,13 +641,13 @@ export function SelfHostingInstallWizard({
         body: copy.accessBody,
         canContinue: serverSetupValid,
         content: (
-          <div className={cn("space-y-5", PANEL)}>
+          <div className="space-y-6">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <OptionCard selected={serverAccess === "private"} onSelect={() => setServerAccess("private")} icon={ShieldCheck} title={copy.privateAccessTitle} body={copy.privateAccessBody} badge={copy.privateAccessBadge} describedBy={serverAccess === "private" ? "private-mcp-access-help" : undefined} />
-              <OptionCard tone={CARD_TONES.sky} selected={serverAccess === "public"} onSelect={() => setServerAccess("public")} icon={Globe2} title={copy.publicAccessTitle} body={copy.publicAccessBody} />
+              <OptionCard tone="lavender" selected={serverAccess === "public"} onSelect={() => setServerAccess("public")} icon={Globe2} title={copy.publicAccessTitle} body={copy.publicAccessBody} />
             </div>
             {serverAccess === "private" && (
-              <div id="private-mcp-access-help" className="rounded-xl bg-background/70 p-4">
+              <div id="private-mcp-access-help" className="rounded-[20px] bg-control p-5">
                 <p className="mb-3 text-sm leading-relaxed text-muted-foreground">{copy.privateMcpAccessHelp}</p>
                 <ResourceLink href={links.mcpAccess}>{copy.mcpAccessGuide}</ResourceLink>
               </div>
@@ -665,22 +676,22 @@ export function SelfHostingInstallWizard({
         body: copy.backendBody,
         canContinue: true,
         content: (
-          <div className={cn("space-y-5", PANEL)}>
+          <div className="space-y-6">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <OptionCard selected={supabaseMode === "managed"} onSelect={() => setSupabaseMode("managed")} icon={DatabaseIcon} title={copy.managedTitle} body={copy.managedBody} badge={copy.managedBadge} />
-              <OptionCard tone={CARD_TONES.lavender} selected={supabaseMode === "full"} onSelect={() => setSupabaseMode("full")} icon={Server} title={copy.fullTitle} body={copy.fullBody} badge={copy.fullBadge} />
+              <OptionCard tone="lavender" selected={supabaseMode === "full"} onSelect={() => setSupabaseMode("full")} icon={Server} title={copy.fullTitle} body={copy.fullBody} badge={copy.fullBadge} />
             </div>
-            <p className="rounded-xl bg-muted/50 p-3 text-sm leading-relaxed text-muted-foreground">{supabaseMode === "managed" && serverAccess === "private" ? copy.privateSupabaseManagedNotice : supabaseMode === "full" && serverAccess === "private" ? copy.privateSupabaseFullNotice : supabaseMode === "managed" ? copy.managedNeed : copy.fullNeed}</p>
+            <p className="rounded-[20px] bg-control p-5 text-sm leading-relaxed text-muted-foreground">{supabaseMode === "managed" && serverAccess === "private" ? copy.privateSupabaseManagedNotice : supabaseMode === "full" && serverAccess === "private" ? copy.privateSupabaseFullNotice : supabaseMode === "managed" ? copy.managedNeed : copy.fullNeed}</p>
             <div>
               <h3 className="font-medium">{copy.featuresTitle}</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{copy.featuresBody}</p>
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {featureCatalog.map(({ id, title, body, icon: Icon }) => (
-                    <button key={id} type="button" aria-pressed={optionalFeatures.includes(id)} onClick={() => toggleFeature(id)} className={cn("min-h-11 rounded-xl border-2 p-5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", optionalFeatures.includes(id) ? "border-current/60 bg-background/75" : "border-transparent bg-background/40 hover:bg-background/60")}>
+                    <button key={id} type="button" aria-pressed={optionalFeatures.includes(id)} onClick={() => toggleFeature(id)} className={cn("flex min-h-11 flex-col rounded-[20px] border-2 bg-control p-5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", optionalFeatures.includes(id) ? "border-foreground" : "border-transparent hover:bg-control-hover")}>
                       <div className="flex items-start gap-3">
-                        <AppIcon icon={Icon} className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden={true} />
+                        <AppIcon icon={Icon} className="mt-0.5 h-5 w-5 shrink-0 text-foreground" aria-hidden={true} />
                         <span><span className="font-medium">{title}</span><span className="mt-1.5 block text-sm leading-relaxed text-muted-foreground">{body}</span></span>
-                        {optionalFeatures.includes(id) && <HugeiconsIcon icon={CheckIcon} className="ml-auto h-4 w-4 shrink-0 text-primary" aria-hidden />}
+                        {optionalFeatures.includes(id) && <HugeiconsIcon icon={CheckIcon} className="ml-auto h-4 w-4 shrink-0 text-foreground" aria-hidden />}
                       </div>
                     </button>
                   ))}
@@ -703,9 +714,10 @@ export function SelfHostingInstallWizard({
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{copy.specsAvailable}</p>
           <dl className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="rounded-xl border border-border bg-background p-4"><dt className="text-xs font-medium text-muted-foreground">{copy.specsMinimum}</dt><dd className="mt-1 text-sm font-medium">{capacity[0]}</dd></div>
-            <div className={cn("rounded-xl p-4", CARD_TONES.sky)}><dt className="text-xs font-medium text-primary">{copy.specsRecommended}</dt><dd className="mt-1 text-sm font-medium">{capacity[1]}</dd></div>
+            <div className="rounded-xl border border-border bg-background p-4"><dt className="text-xs font-medium text-muted-foreground">{copy.specsRecommended}</dt><dd className="mt-1 text-sm font-medium">{capacity[1]}</dd></div>
           </dl>
           <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{copy.specsStorageNote}</p>
+          {links.compatibility && path === "team" && <div className="mt-4"><ResourceLink href={links.compatibility}>{copy.releaseRequirements}</ResourceLink></div>}
           <CompletionNote copy={copy} criterion={copy.capacityDone} />
         </div>
       ),
@@ -725,8 +737,8 @@ export function SelfHostingInstallWizard({
       canContinue: method !== null,
       content: (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <OptionCard tone={CARD_TONES.lavender} selected={method === "agent"} onSelect={() => setMethod("agent")} icon={BotIcon} title={copy.methodAgentTitle} body={copy.methodAgentBody} badge={copy.methodAgentBadge} />
-          <OptionCard tone={CARD_TONES.peach} selected={method === "manual"} onSelect={() => setMethod("manual")} icon={TerminalSquare} title={copy.methodManualTitle} body={copy.methodManualBody} badge={copy.methodManualBadge} />
+          <OptionCard tone="sky" selected={method === "agent"} onSelect={() => setMethod("agent")} icon={BotIcon} title={copy.methodAgentTitle} body={copy.methodAgentBody} badge={copy.methodAgentBadge} />
+          <OptionCard tone="lavender" selected={method === "manual"} onSelect={() => setMethod("manual")} icon={TerminalSquare} title={copy.methodManualTitle} body={copy.methodManualBody} badge={copy.methodManualBadge} />
         </div>
       ),
     }] : []),
@@ -754,7 +766,7 @@ export function SelfHostingInstallWizard({
           <div className={cn("space-y-5", PANEL)}>
             <p className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] p-4 text-sm leading-relaxed text-muted-foreground"><AppIcon icon={ShieldCheck} className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />{networkSetup}</p>
             <Checklist items={serverAccess === "private" ? [copy.serverChecklistDocker, networkSetup, copy.serverChecklistSmtp] : [copy.serverChecklistDocker, copy.serverChecklistDns, copy.serverChecklistPorts, copy.serverChecklistSmtp]} />
-            {serverAccess === "public" && <div className="rounded-xl border border-border bg-background p-4"><div className="flex items-center gap-2 text-sm font-medium"><AppIcon icon={Globe2} className="h-4 w-4 text-primary" aria-hidden />{copy.dnsTitle}</div><dl className="mt-3 space-y-2 font-mono text-xs"><div className="flex flex-wrap justify-between gap-3"><dt>{copy.dnsApp}</dt><dd className="[overflow-wrap:anywhere]">{host} → {copy.dnsTarget}</dd></div>{supabaseMode === "full" && <div className="flex flex-wrap justify-between gap-3"><dt>{copy.dnsSupabase}</dt><dd className="[overflow-wrap:anywhere]">supabase.{host} → {copy.dnsTarget}</dd></div>}</dl></div>}
+            {serverAccess === "public" && <div className="rounded-xl border border-border bg-background p-4"><div className="flex items-center gap-2 text-sm font-medium"><AppIcon icon={Globe2} className="h-4 w-4 text-foreground" aria-hidden />{copy.dnsTitle}</div><dl className="mt-3 space-y-2 font-mono text-xs"><div className="flex flex-wrap justify-between gap-3"><dt>{copy.dnsApp}</dt><dd className="[overflow-wrap:anywhere]">{host} → {copy.dnsTarget}</dd></div>{supabaseMode === "full" && <div className="flex flex-wrap justify-between gap-3"><dt>{copy.dnsSupabase}</dt><dd className="[overflow-wrap:anywhere]">supabase.{host} → {copy.dnsTarget}</dd></div>}</dl></div>}
             <CompletionNote copy={copy} criterion={copy.prepareDone} />
           </div>
         ),
@@ -766,19 +778,26 @@ export function SelfHostingInstallWizard({
         canContinue: true,
         continueLabel: copy.confirmInstaller,
         content: (
-          <div className="space-y-5">
-            <div className={HIGHLIGHT_PANEL}>
-              <CommandBlock command={installServer} copy={copy} />
-              <p className="mt-4 flex items-start gap-2 text-sm leading-relaxed text-muted-foreground"><AppIcon icon={ShieldCheck} className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />{copy.installerSafe}</p>
-              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{encryptionKeyNote}</p>
-              {selectedFeatures.length > 0 && <div className="mt-4 rounded-xl border border-border bg-background p-4"><p className="text-sm font-medium">{copy.selectedServicesPrompt}</p><Checklist items={selectedFeatures.map(({ title, setup }) => `${title}: ${setup}`)} /></div>}
-              <CompletionNote copy={copy} criterion={copy.installerDone} />
-            </div>
-            <section className={PANEL}>
-              <h3 className="font-medium">{copy.installerVerifyTitle}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{installerVerifyBody}</p>
-              <CommandBlock command={verifiedInstall} copy={copy} />
-            </section>
+          <div>
+            <CommandBlock command={installServer} copy={copy} className="rounded-[28px] bg-control lg:p-7" />
+            {selectedFeatures.length > 0 && <div className={cn(PANEL, "mt-4")}><Checklist items={selectedFeatures.map(({ title, setup }) => `${title}: ${setup}`)} /></div>}
+            <Accordion type="multiple" className="mt-7 border-y border-border motion-reduce:[&_[data-slot=accordion-content]]:animate-none">
+              <AccordionItem value="verify">
+                <AccordionTrigger className={DISCLOSURE}>{copy.installerVerifyTitle}</AccordionTrigger>
+                <AccordionContent animated className="pb-5">
+                  <p className="text-base leading-relaxed text-pretty text-muted-foreground">{installerVerifyBody}</p>
+                  <CommandBlock command={verifiedInstall} copy={copy} className="mt-4 rounded-[20px] bg-control" />
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="writes">
+                <AccordionTrigger className={DISCLOSURE}>{copy.installerWritesTitle}</AccordionTrigger>
+                <AccordionContent animated className="space-y-3 pb-5 text-base leading-relaxed text-pretty text-muted-foreground">
+                  <p>{copy.installerSafe}</p>
+                  <p>{encryptionKeyNote}</p>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+            <CompletionNote copy={copy} criterion={copy.installerDone} />
           </div>
         ),
       },
@@ -798,7 +817,7 @@ export function SelfHostingInstallWizard({
       canContinue: true,
       continueLabel: copy.confirmChecks,
       content: (
-        <div className={HIGHLIGHT_PANEL}>
+        <div className={PANEL}>
           <Checklist items={[copy.testProject, copy.testAttachment]} />
           <CompletionNote copy={copy} criterion={copy.verifyLocalDone} />
         </div>
@@ -810,7 +829,7 @@ export function SelfHostingInstallWizard({
       body: copy.verifyTeamBody,
       canContinue: true,
       continueLabel: copy.confirmChecks,
-      content: <div className={HIGHLIGHT_PANEL}><CommandBlock command={DOCTOR_COMMAND} copy={copy} /><Checklist items={serverAccess === "private" ? [copy.doctorPass, copy.emailPass, copy.backupPass] : [copy.doctorPass, copy.httpsPass, copy.emailPass, copy.backupPass]} /><CompletionNote copy={copy} criterion={copy.verifyTeamDone} /></div>,
+      content: <div className={PANEL}><CommandBlock command={DOCTOR_COMMAND} copy={copy} /><Checklist items={serverAccess === "private" ? [copy.doctorPass, copy.emailPass, copy.backupPass] : [copy.doctorPass, copy.httpsPass, copy.emailPass, copy.backupPass]} /><CompletionNote copy={copy} criterion={copy.verifyTeamDone} /></div>,
     }] : []),
     ...(path === "team" && migrate === false ? [{
       id: "team-open" as const,
@@ -834,10 +853,10 @@ export function SelfHostingInstallWizard({
       content: (
         <div className="space-y-5">
           {path === "team" && <ClientAccess serverOrigin={serverOrigin} privateNetwork={serverAccess === "private"} copy={copy} />}
-          <div className={HIGHLIGHT_PANEL}>
+          <div className={PANEL}>
             <p className="text-sm font-medium">{copy.importHeading}</p>
             <Checklist items={[copy.importOne, copy.importTwo]} />
-            <p className="mt-4 flex items-start gap-2 text-sm leading-relaxed text-muted-foreground"><HugeiconsIcon icon={DatabaseIcon} className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />{copy.importNote}</p>
+            <p className="mt-4 flex items-start gap-2 text-sm leading-relaxed text-muted-foreground"><HugeiconsIcon icon={DatabaseIcon} className="mt-0.5 h-4 w-4 shrink-0 text-foreground" aria-hidden />{copy.importNote}</p>
             <CompletionNote copy={copy} criterion={copy.importDone} />
           </div>
         </div>
@@ -848,8 +867,8 @@ export function SelfHostingInstallWizard({
       title: path === "local" ? copy.doneLocalTitle : copy.doneTeamTitle,
       canContinue: false,
       content: (
-        <div className={cn("space-y-5", HIGHLIGHT_PANEL)}>
-          <div className="flex items-start gap-3"><AppIcon icon={CheckIcon} className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden /><p className="text-sm leading-relaxed">{path === "local" ? copy.localTeamAnswer : copy.answerUpdates}</p></div>
+        <div className={cn("space-y-5", PANEL)}>
+          <div className="flex items-start gap-3"><AppIcon icon={CheckIcon} className="mt-0.5 h-5 w-5 shrink-0 text-foreground" aria-hidden /><p className="text-sm leading-relaxed">{path === "local" ? copy.localTeamAnswer : copy.answerUpdates}</p></div>
           {path === "local" && <Checklist items={[copy.desktopStopInstruction, copy.desktopRestartInstruction]} />}
           {path === "local" && <ResourceLink href={`${links.guide}?route=team`}>{copy.installServer}</ResourceLink>}
           {path === "team" && <div className="flex flex-wrap gap-2"><ResourceLink href={links.operations}>{copy.openOperationsGuide}</ResourceLink></div>}
@@ -882,80 +901,85 @@ export function SelfHostingInstallWizard({
   };
 
   const jumpBack = (target: number) => {
-    if (target >= currentIndex) return;
-    navigatingFromProgress.current = true;
-    setProgressOpen(false);
-    setStepIndex(target);
+    if (target < currentIndex) setStepIndex(target);
   };
 
-  const progressLabel = copy.stepProgress.replace("{current}", String(currentIndex + 1)).replace("{total}", String(stages.length));
+  const phases = PHASES.map(({ label, ids }) => ({
+    label: copy[label],
+    steps: stages.flatMap((stage, index) => ids.includes(stage.id) ? [{ id: stage.id, index }] : []),
+  })).filter(({ steps }) => steps.length > 0);
+  const phase = phases.find(({ steps }) => steps.some(({ index }) => index === currentIndex))!;
+  const progress = (current: number, total: number) => copy.progressOf.replace("{current}", String(current)).replace("{total}", String(total));
 
   return (
-    <section className="min-h-[calc(100dvh-4rem)] px-4 pt-6 pb-16 sm:px-6 sm:pt-8 sm:pb-24">
-      <div className="mx-auto w-full max-w-4xl">
-        <header className="flex items-center justify-between gap-2">
-          <Link href={guidePath} aria-label={copy.backToGuide} className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:justify-start">
-            <HugeiconsIcon icon={ArrowLeft01Icon} className="size-4 shrink-0" aria-hidden /><span className="hidden sm:inline">{copy.backToGuide}</span>
-          </Link>
-          <div className="flex items-center gap-2">
-            <Popover open={progressOpen} onOpenChange={setProgressOpen}>
-              <PopoverTrigger asChild>
-                <button type="button" aria-label={`${copy.progressTitle}: ${progressLabel}`} className="inline-flex min-h-11 items-center gap-3 rounded-full bg-[#f3f5ef] px-4 text-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring dark:bg-[#202821]">
-                  {progressLabel}<HugeiconsIcon icon={ArrowDown01Icon} className="size-4 shrink-0" aria-hidden />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent align="end" sideOffset={8} collisionPadding={16}
-                onOpenAutoFocus={event => {
-                  event.preventDefault();
-                  const step = progressStepRef.current;
-                  const nav = step?.closest("nav");
-                  step?.focus({ preventScroll: true });
-                  if (step && nav) nav.scrollTop = step.offsetTop - nav.offsetTop;
-                }}
-                onCloseAutoFocus={event => {
-                  if (!navigatingFromProgress.current) return;
-                  event.preventDefault();
-                  navigatingFromProgress.current = false;
-                  headingRef.current?.focus({ preventScroll: true });
-                }}
-                className="w-80 max-w-[calc(100vw-2rem)] rounded-2xl p-3 motion-reduce:animate-none">
-                <h2 className="px-2 pt-2 text-base font-medium tracking-tight">{copy.progressTitle}</h2>
-                <div role="progressbar" aria-label={copy.progressTitle} aria-valuemin={1} aria-valuemax={stages.length} aria-valuenow={currentIndex + 1} aria-valuetext={progressLabel} className="mx-2 mt-3 mb-4 h-1.5 overflow-hidden rounded-full bg-foreground/10">
-                  <div className="h-full rounded-full bg-foreground/65" style={{ width: `${((currentIndex + 1) / stages.length) * 100}%` }} />
-                </div>
-                <nav aria-label={copy.progressTitle} className="max-h-[min(24rem,50dvh)] overflow-y-auto overscroll-contain">
-                  <ol className="space-y-1">
-                    {stages.map((stage, index) => {
-                      const contents = <><span aria-hidden className={cn("flex size-6 shrink-0 items-center justify-center rounded-full text-xs", index === currentIndex ? "bg-foreground text-background" : "bg-foreground/5")}>{index < currentIndex ? <HugeiconsIcon icon={CheckIcon} className="size-3.5" /> : index + 1}</span><span className="text-sm leading-snug">{stage.title}</span></>;
-                      return <li key={stage.id} ref={index === currentIndex ? progressStepRef : undefined} tabIndex={index === currentIndex ? -1 : undefined} aria-current={index === currentIndex ? "step" : undefined} className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-                        {index < currentIndex ? <button type="button" onClick={() => jumpBack(index)} className="flex min-h-11 w-full items-center gap-3 rounded-xl p-2 text-left text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-ring">{contents}</button>
-                          : <div className={cn("flex min-h-11 items-center gap-3 rounded-xl p-2", index === currentIndex ? "bg-muted font-medium" : "text-muted-foreground")}>{contents}</div>}
-                      </li>;
-                    })}
-                  </ol>
-                </nav>
-              </PopoverContent>
-            </Popover>
-          </div>
-        </header>
-
-        <div className="mt-6 sm:mt-10">
-          <div className="min-w-0">
-            <div key={currentStage.id} className="animate-in fade-in duration-200 motion-reduce:animate-none">
-              <h1 ref={headingRef} tabIndex={-1} className="max-w-3xl text-[clamp(2rem,3.8vw,3.25rem)] leading-[1.1] font-medium tracking-[-0.045em] text-balance outline-none">{currentStage.title}</h1>
-              {links.compatibility && path !== "local" && <p className="mt-4 text-sm leading-relaxed"><a href={links.compatibility} className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">{copy.releaseRequirements}</a></p>}
-              {currentStage.body && <p className="mt-5 max-w-2xl text-base leading-relaxed text-pretty text-muted-foreground">{currentStage.body}</p>}
-              <div className="mt-8 min-w-0">{currentStage.content}</div>
-            </div>
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-              <button type="button" onClick={goBack} disabled={currentIndex === 0} className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-0">
-                {copy.backLabel}
-              </button>
-              {currentIndex < stages.length - 1 && <button type="button" onClick={continueWizard} disabled={!currentStage.canContinue} className="inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-center text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-35">{currentStage.continueLabel ?? copy.continueLabel}</button>}
-            </div>
-          </div>
-        </div>
+    <div className={cn(TEXT, "pt-24 pb-24 lg:pt-32 lg:pb-32")}>
+      <div className="flex items-center justify-between gap-4">
+        <Link href={guidePath} className="-ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-full pr-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
+          <HugeiconsIcon icon={ArrowLeft01Icon} className="size-4" aria-hidden />{copy.backToGuide}
+        </Link>
+        {help}
       </div>
-    </section>
+      <h1 className="mt-4 text-[2.5rem] leading-[1.06] font-medium tracking-[-0.055em] text-balance max-lg:sr-only lg:mt-6 lg:text-[clamp(3.5rem,5.4vw,4.75rem)]">{copy.pageTitle}</h1>
+
+      <div className="lg:mt-14 lg:grid lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:gap-16">
+        <div className="mt-4 lg:hidden">
+          <div role="progressbar" aria-label={copy.progressTitle} aria-valuemin={1} aria-valuemax={stages.length} aria-valuenow={currentIndex + 1} aria-valuetext={progress(currentIndex + 1, stages.length)} className="h-1.5 overflow-hidden rounded-full bg-control">
+            <div className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${((currentIndex + 1) / stages.length) * 100}%` }} />
+          </div>
+          <p className="mt-3 flex justify-between gap-4 text-sm" aria-hidden>
+            <span className="font-medium">{phase.label}</span>
+            <span className="text-muted-foreground tabular-nums">{progress(currentIndex + 1, stages.length)}</span>
+          </p>
+        </div>
+        <nav aria-label={copy.progressTitle} className="max-lg:hidden">
+          <ol className="divide-y divide-border border-y border-border">
+            {phases.map(({ label, steps }) => {
+              const active = label === phase.label;
+              const done = steps[steps.length - 1].index < currentIndex;
+              return (
+                <li key={label} className="py-5">
+                  <p className={cn("flex min-h-6 items-center justify-between gap-4 text-lg", active || done ? "font-medium" : "text-muted-foreground")}>
+                    {label}
+                    {active && <span className="text-base font-normal text-muted-foreground tabular-nums">{progress(currentIndex - steps[0].index + 1, steps.length)}</span>}
+                    {done && <HugeiconsIcon icon={CheckIcon} className="size-5 text-success" aria-hidden />}
+                  </p>
+                  {active && (
+                    <ol className="mt-3 -mx-3">
+                      {steps.map(({ id, index }) => {
+                        const row = "flex min-h-11 w-full items-center gap-3 rounded-full px-4 text-left text-base";
+                        const mark = index < currentIndex
+                          ? <HugeiconsIcon icon={CheckIcon} className="size-4 shrink-0 text-success" aria-hidden />
+                          : <span className="flex size-4 shrink-0 items-center justify-center" aria-hidden><span className={cn("size-2 rounded-full", index === currentIndex ? "bg-foreground" : "bg-foreground/20")} /></span>;
+                        return (
+                          <li key={id} aria-current={index === currentIndex ? "step" : undefined}>
+                            {index < currentIndex ? (
+                              <button type="button" onClick={() => jumpBack(index)} className={cn(row, "text-muted-foreground transition-colors hover:bg-control hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring")}>{mark}{copy[`nav_${id}`]}</button>
+                            ) : (
+                              <span className={cn(row, index === currentIndex ? "bg-control font-medium" : "text-muted-foreground")}>{mark}{copy[`nav_${id}`]}</span>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+
+        <section className="min-w-0 max-lg:mt-9" aria-labelledby="install-step">
+          <div key={currentStage.id} className="animate-in fade-in duration-200 motion-reduce:animate-none">
+            <h2 id="install-step" ref={headingRef} tabIndex={-1} className="text-[32px] leading-[1.1] font-medium tracking-[-0.045em] text-balance outline-none lg:text-[40px]">{currentStage.title}</h2>
+            {currentStage.body && <p className="mt-4 max-w-2xl text-base leading-normal text-pretty text-muted-foreground lg:text-lg">{currentStage.body}</p>}
+            <div className="mt-8 min-w-0">{currentStage.content}</div>
+          </div>
+          <div className="mt-9 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
+            {currentIndex > 0 && <button type="button" onClick={goBack} className={cn(QUIET_PILL, "px-6")}>{copy.backLabel}</button>}
+            {currentIndex < stages.length - 1 && <button type="button" onClick={continueWizard} disabled={!currentStage.canContinue} className={cn(PRIMARY, "sm:ml-auto")}>{currentStage.continueLabel ?? copy.continueLabel}</button>}
+          </div>
+        </section>
+      </div>
+    </div>
   );
 }

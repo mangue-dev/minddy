@@ -56,11 +56,11 @@ export function LanguageSwitcher() {
  value ("French"), so a screen reader announced a
  drop-down list without knowing what it sets — and the
  `button-name` audit failed on all public pages. */}
-      {/* `-ml-3.5` cancels the trigger's inner padding (`px-3.5`): the
-          language name lines up with the left edge of the tagline above it. */}
+      {/* The negative margin cancels the trigger's inner padding (`px-3.5`):
+          the label and its chevron end on the footer's right edge. */}
       <SelectTrigger
         aria-label={tLang("title")}
-        className="-ml-3.5 h-8 w-auto self-start bg-transparent text-xs"
+        className="-mr-3.5 h-8 w-auto bg-transparent text-[15px] font-medium text-foreground md:text-sm"
       >
         <SelectValue />
       </SelectTrigger>

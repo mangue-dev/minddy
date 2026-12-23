@@ -2177,20 +2177,10 @@ html[data-app-shell] textarea {
   }
 }
 
-/* ─── Landing: hero entrance and scroll appearances ───────────────────
-   Everything is pure CSS: the sections of the landing are Server Components
-   and must remain so. The only JavaScript is one IntersectionObserver per block
-   (components/marketing/reveal.tsx) which sets `data-revealed` — no library
-   animation does not enter the public site bundle.
-
-   Common curve: cubic-bezier(0.16, 1, 0.3, 1) — a very “ease-out”
-   pronounced that starts quickly and stops smoothly. This is what makes a
-   appearance is noticeable without making the visitor wait for it. */
-
 /* ─── Hero: load-time cascade, no JS ─────────────────────────────────────
-   Above the fold, so played on display and not on
-   scroll: the hero is already visible when the page arrives, an observer
-   would only add hydration latency.
+   Above the fold, so played on display: the hero is already visible when the
+   page arrives. One curve throughout, a pronounced ease-out that starts
+   quickly and stops smoothly.
 
    Non-cosmetic detail of the keyframe: the title starts from `opacity: 0.1`, NOT 0.
    Chrome excludes elements with zero opacity from the LCP calculation and would push back
@@ -2253,114 +2243,20 @@ html[data-app-shell] textarea {
   transform-origin: 50% 0;
 }
 
-/* ─── Blocs qui apparaissent au scroll (<Reveal>, <RevealGroup>) ─────────
-   Without JS and in server rendering, nothing is hidden: `.reveal-ready` is not set
-   only during editing, so the landing remains entirely readable if the script does not
-   don't leave. `[data-revealed]` is set by the observer on the first pass.
-
-   FILLING `backwards`, NOT `both` — here as in the hero. An animation
-   in `both` retains its arrival state: the landing thus kept 114 elements
-   (including 51 title words) under `filter: blur(0px)` once the scroll has passed.
-   `blur(0)` is not `none`: each filtered element remains a layer that the
-   browser rasterizes separately, and a change of zoom redoes them all at once
-   suddenly — hence the collapse in fluidity when zooming after scrolling.
-
-   Removing `filter` from the last keyframe IS NOT ENOUGH: the browser generates
-   then an implicit keyframe from the base value, and interpolation to
-   `none` calcule justement `blur(0px)`, que `both` fige. Il faut donc que
-   the animation DROPS the element at the end. `backwards` only fills the deadline
-   waiting; the final state is carried by the base style (`opacity: 1`), which
-   does not declare any filter. */
-@keyframes reveal-in {
+/* The line beside the open step of the landing (step-flow.tsx). It fills up
+   from the top; with reduced motion it is full, and the step stays. */
+.step-progress {
+  animation: step-progress linear both;
+  transform-origin: top;
+}
+@keyframes step-progress {
   from {
-    opacity: 0;
-    transform: translateY(18px);
-    filter: blur(6px);
+    transform: scaleY(0);
   }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.reveal.reveal-ready {
-  opacity: 0;
-}
-.reveal.reveal-ready[data-revealed="true"] {
-  opacity: 1;
-  animation: reveal-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  animation-delay: calc(var(--reveal-d, 0) * 1s);
-}
-
-/* Group: only one observe for the container, direct children enter
-   cascade. The offset lives in `--reveal-i` set by nth-child, which avoids
-   to wrap each map of a grid in its own client component (and
-   therefore to add a <div> which would break the grid). */
-.reveal-group.reveal-ready > * {
-  opacity: 0;
-}
-.reveal-group.reveal-ready[data-revealed="true"] > * {
-  opacity: 1;
-  animation: reveal-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  animation-delay: calc(
-    var(--reveal-d, 0) * 1s + var(--reveal-i, 0) * var(--reveal-step, 0.09s)
-  );
-}
-.reveal-group > *:nth-child(2) { --reveal-i: 1; }
-.reveal-group > *:nth-child(3) { --reveal-i: 2; }
-.reveal-group > *:nth-child(4) { --reveal-i: 3; }
-.reveal-group > *:nth-child(5) { --reveal-i: 4; }
-.reveal-group > *:nth-child(6) { --reveal-i: 5; }
-/* Beyond six, the offset is capped: a long list must not
-   end up waiting a second after the first element. */
-.reveal-group > *:nth-child(n + 7) { --reveal-i: 6; }
-
-/* ─── Landing figure scenes (components/marketing/figures/story.tsx) ───
-   The active scene's progress bar. Its duration and play state are set
-   inline: it pauses with the figure's clock when the figure leaves the screen. */
-@keyframes story-progress {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-.story-progress {
-  animation-name: story-progress;
-  animation-timing-function: linear;
-  animation-fill-mode: forwards;
 }
 @media (prefers-reduced-motion: reduce) {
-  .story-progress {
+  .step-progress {
     animation: none;
-  }
-}
-
-/* ─── Section titles, verbatim (<RevealHeading>) ─────────────────────
-   Same principle: observe on the title, the offset per word in CSS via
-   `--reveal-i` placed inline. The readable text is carried by aria-label, the
-   cutout in <span> is hidden from screen readers. */
-.reveal-word {
-  display: inline-block;
-}
-.reveal-heading.reveal-ready .reveal-word {
-  opacity: 0;
-}
-.reveal-heading.reveal-ready[data-revealed="true"] .reveal-word {
-  opacity: 1;
-  animation: reveal-word-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  animation-delay: calc(var(--reveal-i, 0) * var(--reveal-step, 0.05s));
-}
-@keyframes reveal-word-in {
-  from {
-    opacity: 0;
-    transform: translateY(0.35em);
-    filter: blur(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
   }
 }
 
@@ -2382,12 +2278,12 @@ html[data-app-shell] textarea {
   opacity: 0;
 }
 
-.faq-accordion-chevron {
-  transition: rotate 280ms ease;
+.faq-accordion-mark {
+  transition: scale 280ms ease;
 }
 
-.faq-accordion > details[open] .faq-accordion-chevron {
-  rotate: 180deg;
+.faq-accordion > details[open] .faq-accordion-mark {
+  scale: 1 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -2397,11 +2293,35 @@ html[data-app-shell] textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .faq-accordion-chevron {
+  .faq-accordion-mark {
     transition: none;
   }
   .app-shell > div.flex.min-h-0.min-w-0.flex-1.flex-col {
     transition: none;
+  }
+}
+
+/* ─── Mention rows of the public footer ─────────────────────────────
+   components/marketing/mention-rows.tsx. `--mention-shift` is where the row
+   starts, as a share of its width. A row holds five identical sequences and
+   moves by one of them, so the loop has no seam. */
+.mention-row {
+  transform: translateX(calc(var(--mention-shift) * -100%));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mention-row {
+    animation: mention-drift 60s linear infinite;
+  }
+  .mention-row:nth-child(even) {
+    animation-direction: reverse;
+  }
+  .mention-row[data-paused] {
+    animation-play-state: paused;
+  }
+}
+@keyframes mention-drift {
+  to {
+    translate: -20%;
   }
 }
 
@@ -2443,12 +2363,7 @@ html[data-app-shell] textarea {
    the delay of each word — so a vague title until it starts. */
 @media (prefers-reduced-motion: reduce) {
   .hero-word,
-  .hero-reveal,
-  .reveal.reveal-ready,
-  .reveal.reveal-ready[data-revealed="true"],
-  .reveal-group.reveal-ready > *,
-  .reveal-group.reveal-ready[data-revealed="true"] > *,
-  .reveal-heading.reveal-ready .reveal-word {
+  .hero-reveal {
     opacity: 1;
     filter: none;
     transform: none;

@@ -29,13 +29,13 @@ import {
   type FaqItem,
   type FaqSection,
 } from "@/lib/server/faq-answer";
-import { FAQ_KEYS, PRICING_FAQ_KEYS, MCP_FAQ_KEYS } from "@/components/marketing/faq-keys";
+import { FAQ_KEYS, PRICING_FAQ_KEYS, MCP_FAQ_KEYS, SELF_HOSTING_FAQ_KEYS } from "@/components/marketing/faq-keys";
 import { providerErrorFromResponse, reportProviderError } from "@/lib/server/ai-provider-errors";
 import { aiConsentRefusal } from "@/lib/server/ai-consent";
 
 /**
  * The FAQ ask box (MIN-590): an anonymous visitor types their own question on
- * a page that carries a FAQ section (`/`, `/pricing`, `/mcp`), and gets an
+ * a page that carries a FAQ section (`/`, `/pricing`, `/mcp`, `/self-hosting`), and gets an
  * answer from one completion grounded on the page's FAQ entries plus the whole
  * product knowledge base (`content/knowledge/*.md`, read inline by
  * `lib/server/faq-answer.ts` — no retrieval step).
@@ -63,6 +63,7 @@ const SECTION_KEYS = {
   landing: { namespace: "Landing", keys: FAQ_KEYS },
   pricing: { namespace: "Pricing", keys: PRICING_FAQ_KEYS },
   mcp: { namespace: "Mcp", keys: MCP_FAQ_KEYS },
+  selfHosting: { namespace: "SelfHosting", keys: SELF_HOSTING_FAQ_KEYS },
 } as const satisfies Record<FaqSection, { namespace: string; keys: readonly string[] }>;
 
 /** Client answer ceiling — the model's own bound lives in the prompt. */

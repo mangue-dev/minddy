@@ -54,8 +54,8 @@ describe("mobile home install hint", () => {
     vi.stubGlobal("navigator", { userAgent: "Android", platform: "Linux", maxTouchPoints: 5 });
     await render(); await openGuide();
     const guide = document.querySelector('[data-pwa-install-guide="android"]');
-    expect(guide?.querySelector("li")?.textContent).toContain(messages.DownloadMobile.androidMenuBody);
-    expect(guide?.querySelectorAll("li")).toHaveLength(2);
+    expect(guide?.querySelectorAll("li")).toHaveLength(3);
+    expect(guide?.querySelectorAll("li")[1]?.textContent).toContain(messages.DownloadMobile.step_add_body);
   });
 
   it("consumes Android's native prompt from a tap and hides the hint after installation", async () => {
@@ -76,7 +76,7 @@ describe("mobile home install hint", () => {
     await act(() => window.dispatchEvent(Object.assign(new Event("beforeinstallprompt", { cancelable: true }), { prompt: vi.fn().mockResolvedValue({ outcome: "dismissed" }) })));
     const button = [...document.querySelectorAll<HTMLButtonElement>('[data-pwa-install-guide] button')].find(node => node.textContent === messages.Download.installUiInstallApp)!;
     await act(() => button.click());
-    expect(document.querySelector('[data-pwa-install-guide="android"]')?.textContent).toContain(messages.DownloadMobile.androidMenuBody);
+    expect(document.querySelector('[data-pwa-install-guide="android"]')?.textContent).toContain(messages.DownloadMobile.step_add_body);
     expect(container.querySelector("[data-home-pwa-hint]")).not.toBeNull();
   });
 

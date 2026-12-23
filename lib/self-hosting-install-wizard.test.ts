@@ -13,12 +13,6 @@ vi.mock("@/components/actor-avatars", () => ({ McpAvatar: () => null }));
 vi.mock("@/components/marketing/copy-button", () => ({
   CopyButton: ({ text }: { text: string }) => createElement("button", { "data-copy": text }, "Copy"),
 }));
-vi.mock("@/components/ui/popover", async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  Popover: ({ children }: { children: React.ReactNode }) => children,
-  PopoverTrigger: ({ children }: { children: React.ReactNode }) => children,
-  PopoverContent: () => null,
-}));
 vi.mock("@/components/ui/accordion", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   Accordion: ({ children }: { children: React.ReactNode }) => children,
@@ -68,12 +62,12 @@ function clickCard(title: string) {
 function next() {
   const button = host.querySelectorAll<HTMLButtonElement>("button");
   const last = button[button.length - 1];
-  expect(last.disabled, host.querySelector("h1")?.textContent ?? "stage").toBe(false);
+  expect(last.disabled, host.querySelector("h2#install-step")?.textContent ?? "stage").toBe(false);
   act(() => last.click());
 }
 
 function reach(title: string) {
-  for (let index = 0; index < 20 && host.querySelector("h1")?.textContent !== title; index++) {
+  for (let index = 0; index < 20 && host.querySelector("h2#install-step")?.textContent !== title; index++) {
     // Populate the server address and administrator inputs at their real stage.
     for (const input of host.querySelectorAll<HTMLInputElement>("input")) {
       const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
@@ -84,7 +78,7 @@ function reach(title: string) {
     }
     next();
   }
-  expect(host.querySelector("h1")?.textContent).toBe(title);
+  expect(host.querySelector("h2#install-step")?.textContent).toBe(title);
 }
 
 function choose(method: "agent" | "manual", full = false) {
@@ -135,7 +129,7 @@ describe("published self-hosting installation capabilities", () => {
     expect(host.textContent).not.toContain(copy.desktopServerAddressLabel);
     expect(copiedText()).toBe("");
     reach(copy.doneLocalTitle);
-    const titles = [...host.querySelectorAll("h1")].map((heading) => heading.textContent);
+    const titles = [...host.querySelectorAll("h2#install-step")].map((heading) => heading.textContent);
     expect(titles).not.toContain(copy.methodTitle);
   });
   for (const path of ["team", "full"] as const) {

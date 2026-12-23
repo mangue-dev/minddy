@@ -55,7 +55,8 @@ function clock(seconds: number) {
  * seek, sound, captions, full screen) that fades while the film plays and the
  * pointer rests. Captions are drawn here too, from the hidden text track.
  * Before hydration, and without JavaScript, the native controls show instead.
- * Playback starts only on a click, with sound, so nothing moves on its own.
+ * Playback starts only on a click, here or on the control that opened the player
+ * (`autoStart`), with sound, so nothing moves on its own.
  */
 export function FilmPlayer({
   src,
@@ -66,6 +67,7 @@ export function FilmPlayer({
   captionsOn,
   seconds,
   labels,
+  autoStart = false,
 }: {
   src: string;
   poster: string;
@@ -78,6 +80,8 @@ export function FilmPlayer({
   /** The length cut to whole seconds, shown before the metadata loads. */
   seconds: number;
   labels: FilmPlayerLabels;
+  /** Play at once: the click that opened the player already asked for the film. */
+  autoStart?: boolean;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -154,6 +158,12 @@ export function FilmPlayer({
     wake();
     void videoRef.current?.play().catch(() => {});
   }
+
+  // A browser that refuses to play keeps the large button in place.
+  useEffect(() => {
+    if (!autoStart) return;
+    void videoRef.current?.play().then(wake).catch(() => {});
+  }, [autoStart, wake]);
 
   function togglePlay() {
     const video = videoRef.current;

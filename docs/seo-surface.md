@@ -21,7 +21,7 @@ Each route family below is published in English, French, German, Brazilian Portu
 
 | Route family | Search intent | Decision |
 | --- | --- | --- |
-| Home | Open-source issue tracker and project workspace; what minddy is and whether it is free | Retain and refresh positioning, headings, metadata, social preview, and product links. The FAQ opens with the definition and the open-source answer |
+| Home | Open-source issue tracker and project workspace; what minddy is and whether it is free | Retain and refresh positioning, headings, metadata, social preview, and product links. The definition of minddy opens the Markdown version (`Landing.faq_what_a`); the FAQ only covers what the page does not say |
 | Pricing | Minddy Cloud plans and the self-hosted boundary | Retain and refresh metadata and open-source context |
 | MCP | MCP issue tracker for coding agents | Retain and refresh software entity references |
 | Self-hosting | Self-hosted issue tracker; run Minddy on controlled infrastructure | Retain and keep repository, license, and installation paths prominent. The footer links to this guide, not to the installer |
@@ -29,14 +29,14 @@ Each route family below is published in English, French, German, Brazilian Portu
 | Downloads | All supported desktop and PWA options | Retain as the single platform hub for macOS, Linux, Windows, and the PWA |
 | Mobile PWA | Install Minddy on phones and tablets | Retain as the Android guide; iPhone and iPad visitors are sent to the App Store |
 | Changelog | Current product and release history | Retain; freshness comes from the release catalog |
-| Linear comparison | Open-source alternative to Linear | Retain and refresh positioning |
-| Notion comparison | Open-source issue-tracking alternative to Notion | Retain and refresh positioning |
-| Jira comparison | Alternative to Jira for a small software team | Retain; contrasts a configurable suite with ready-to-use, open-source issue tracking |
-| GitHub Issues comparison | Alternative to GitHub Issues for a small software team | Retain; GitHub Issues was the tracker Claude recommended most in the December 2026 AEO audit, so the page names what minddy adds beside the code |
-| Shortcut comparison | Alternative to Shortcut for a small software team | Retain; contrasts a hosted, per-user product with self-hostable, open-source tracking |
-| Plane comparison | Alternative to Plane for a small software team | Retain; both products are open source, so the page compares editions, per-seat cost, and feedback boards |
-| OpenProject comparison | Alternative to OpenProject for a small software team | Retain; contrasts classic project management with issue tracking |
-| Taiga comparison | Alternative to Taiga for a small software team | Retain; contrasts Scrum and Kanban tooling with ready-to-use issue tracking |
+| Linear comparison | Linear alternative with a flat price and self-hosting | Retain; argues Smart Fill on every plan, the monthly bill by team size and self-hosting |
+| Notion comparison | Track issues without building the tracker in Notion | Retain; argues a tracker that is ready, status from pull requests and a wiki beside the issues |
+| Jira comparison | Jira alternative without administration; self-hosting after Data Center | Retain; contrasts a configurable suite with fixed statuses and a built-in wiki |
+| GitHub Issues comparison | Run a project around GitHub issues, with people who have no GitHub account | Retain; the page presents minddy as a companion, because GitHub Issues was the tracker Claude recommended most in the December 2026 AEO audit, so the page names what minddy adds beside the code |
+| Shortcut comparison | minddy or Shortcut: team iterations or continuous work | Retain; one argument, planning by iteration |
+| Plane comparison | minddy or Plane, two open-source trackers | Retain; compares what each installable edition contains |
+| OpenProject comparison | minddy or OpenProject: software tracking or scheduled projects | Retain; one argument, code review in the tracker |
+| Taiga comparison | minddy or Taiga: Scrum or a board that follows the repository | Retain; one argument, how cards move |
 | Self-hosted Jira alternatives (list) | Jira alternatives to run on your own servers, now that Data Center is no longer sold to new customers | Retain; several sourced tools, minddy among them and labeled as ours |
 | Issue trackers for AI coding agents (list) | Trackers with an official MCP server for Claude Code, Codex and Cursor | Retain; several sourced tools, minddy among them and labeled as ours |
 | Linear alternatives without per-seat pricing (list) | Trackers that do not charge per user | Retain; several sourced tools, minddy among them and labeled as ours |
@@ -48,19 +48,21 @@ The former macOS, Linux, and Windows installation pages are retired. `DESKTOP_GU
 
 Documentation lives under `/docs` in English and under a localized root in the other locales (`documentationRoots` in `lib/documentation-core.mjs`). Only guides that `getPublishedDocumentation()` returns are public; drafts are neither linked nor listed. The legacy `/<locale>/docs` and `/<locale>/docs/<article>` URLs redirect permanently to the localized root, and `content/documentation/legacy-routes.json` maps retired guide IDs to their current article and section.
 
-The tool lists in `lib/tool-lists.ts` answer one buyer question with several products, under `/best/<slug>` in English and a translated slug in each other locale. They follow the comparison rules below: a source per cell, text values rather than ticks, alphabetical order, and minddy labeled as our product rather than ranked first.
+The tool lists in `lib/tool-lists.ts` answer one buyer question with several products, under `/best/<slug>` in English and a translated slug in each other locale. They follow the comparison rules below: a source per cell, text values rather than ticks, alphabetical order, and minddy labeled as our product rather than ranked first. Each tool gets one sentence under its name. A fact every listed tool shares (`criterion`, such as the official MCP server) has no column; its sources stay with the others.
 
 Each comparison in `lib/comparisons.ts` carries its own `reviewedAt` date and one official source per table row. Compare with a product only while it is maintained and its official pages agree with its repository, and state what an open-source competitor's free edition includes rather than calling minddy the open-source option.
 
-Comparison pages link each feature they claim to its published guide (`COMPARISON_FEATURE_GUIDES` in `lib/comparisons.ts`), in HTML and in the Markdown export, so a reader can check a claim against the manual.
+A comparison page opens on its own title and a picture of minddy, then gives the arguments that hold against this product, the sourced table, when the other product is the better choice, the import steps when minddy reads that product's export, and links to the other comparisons. Its entry in `lib/comparisons.ts` chooses the arguments (`reasons`), the pictures (`figure`, `reasonFigures`), the table rows (`rows`) and the number of cases for the other product (`stays`). Every argument is written for one page: `lib/comparisons.test.ts` fails when two pages share a title. A less searched product gets one argument rather than three padded ones. minddy's own numbers come from `lib/billing-plans.ts` through `lib/comparison-copy.ts`, never from the catalogs.
+
+The sources of a comparison or a list are folded under its table ("See the sources"), in a `<details>` element that is always in the HTML. On a comparison they include the published guides behind minddy's column (`COMPARISON_GUIDES` in `lib/comparisons.ts`), so a claim can be checked against the manual. The Markdown export links each source from its table cell.
 
 ## Blog
 
-`/blog` answers questions that no product page can: how to do something, or whether a tool is enough. The registry in `lib/blog.ts` lists each article's slug, title, description and dates; its body is Markdown in `content/blog/<slug>.md`.
+`/blog` answers questions that no product page can: how to do something, or whether a tool is enough. The registry in `lib/blog.ts` lists each article's slug, title, description, dates, illustration and color; its body is Markdown in `content/blog/<slug>.md`. Each article has its own drawing in `components/blog/blog-illustration.tsx`, made of real interface components and shown on its card and above its text. The table of contents comes from the body's `##` headings.
 
 - **English only.** These questions are asked in English, and an article is useful only while its facts are current; six hand-kept copies would drift. The blog is therefore not in `PUBLIC_ROUTES`: each article has one URL, its sitemap entry names itself as `en` and `x-default`, and the footer labels the link as English in the other locales.
 - **Answer first.** The first two sentences answer the title's question. Section headings are questions. A comparison is a table with a source per row and the date it was checked, and the page shows the date of the last change of substance (`updatedAt`).
-- **One presentation sentence.** Every article closes with `MINDDY_ONE_LINER`, which `lib/blog.test.ts` keeps identical to the start of the landing's answer to "What is minddy?". Use the same sentence in store listings and directories.
+- **One presentation sentence.** Every article closes with `MINDDY_ONE_LINER`, which `lib/blog.test.ts` keeps identical to the start of the definition in the landing's Markdown version (`Landing.faq_what_a`). Use the same sentence in store listings and directories.
 - **Honest about minddy.** An article names minddy's gaps as plainly as other tools' (for example, no Android store app), and mentions minddy in one section at most.
 
 Add an article only for a question that brings impressions or that assistants are asked, and that the comparison and list pages do not answer already.
@@ -119,7 +121,8 @@ A recurring pass looks for passages that already state a query another page rank
 
 The pages that hold no Markdown link to one another through fixed blocks instead:
 
-- **"See also" block:** `RelatedLinks` (`components/marketing/related-links.tsx`) closes the pricing, MCP, self-hosting and comparison pages. `lib/related-pages.ts` chooses its targets: a comparison links to every tool list that includes the product or is about leaving it. Blog articles appear in English only. The Markdown version of each page carries the same links.
+- **"See also" block:** `RelatedLinks` (`components/marketing/related-links.tsx`) closes the pricing, MCP and self-hosting pages. `lib/related-pages.ts` chooses its targets. Blog articles appear in English only. The Markdown version of each page carries the same links.
+- **"Other comparisons" section:** `OtherComparisons` (`components/marketing/other-comparisons.tsx`) closes the comparisons and the tool lists. A comparison links to all the others and to every list that includes the product or is about leaving it, plus the blog article that goes further on it in English. A list links to the other lists, and its table links each tool to its comparison.
 - **Related articles in the manual:** the `related` field of an article, identical in the six locales. Every published article must be named by at least one other article, in its text or in this field.
 
 A new list, comparison or article needs an incoming link from one of these blocks or from a paragraph, in the same pull request; the footer alone does not say what the page is about.

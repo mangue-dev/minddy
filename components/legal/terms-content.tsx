@@ -3,7 +3,7 @@ import type { Locale } from "@/i18n/config";
 import { CONTACT_EMAIL } from "@/lib/site";
 import {
   Intro,
-  LegalTitle,
+  LegalDocument,
   List,
   MailLink,
   P,
@@ -12,18 +12,17 @@ import {
 
 export async function TermsContent({ locale }: { locale: Locale }) {
   const t = await getTranslations({ locale, namespace: "Terms" });
+  const contents = await getTranslations({ locale, namespace: "Documentation" });
 
   return (
-    <>
-      <LegalTitle title={t("title")} updated={t("lastUpdated")} />
-
-      <Section title={t("serviceTitle")}>
+    <LegalDocument title={t("title")} updated={t("lastUpdated")} contentsLabel={contents("contents")}>
+      <Section id="service" title={t("serviceTitle")}>
         <P>{t("serviceP1")}</P>
         <P>{t("serviceP2")}</P>
         <P>{t("serviceP3")}</P>
       </Section>
 
-      <Section title={t("accessTitle")}>
+      <Section id="access" title={t("accessTitle")}>
         <List>
           <li>{t("accessI1")}</li>
           <li>{t("accessI2")}</li>
@@ -31,7 +30,7 @@ export async function TermsContent({ locale }: { locale: Locale }) {
         </List>
       </Section>
 
-      <Section title={t("pricingTitle")}>
+      <Section id="pricing" title={t("pricingTitle")}>
         <List>
           <li>{t("pricingI1")}</li>
           <li>{t("pricingI2")}</li>
@@ -41,7 +40,7 @@ export async function TermsContent({ locale }: { locale: Locale }) {
         </List>
       </Section>
 
-      <Section title={t("acceptableTitle")}>
+      <Section id="acceptable" title={t("acceptableTitle")}>
         <Intro>{t("acceptableIntro")}</Intro>
         <List>
           <li>{t("acceptableI1")}</li>
@@ -52,38 +51,38 @@ export async function TermsContent({ locale }: { locale: Locale }) {
         </List>
       </Section>
 
-      <Section title={t("contentTitle")}>
+      <Section id="content" title={t("contentTitle")}>
         <P>{t("contentP1")}</P>
         <P>{t("contentP2")}</P>
       </Section>
 
-      <Section title={t("aiTitle")}>
+      <Section id="ai" title={t("aiTitle")}>
         <P>{t("aiP1")}</P>
         <P>{t("aiP2")}</P>
         <P>{t("aiP3")}</P>
       </Section>
 
-      <Section title={t("feedbackTitle")}>
+      <Section id="feedback" title={t("feedbackTitle")}>
         <P>{t("feedbackP1")}</P>
         <P>{t("feedbackP2")}</P>
       </Section>
 
-      <Section title={t("mcpTitle")}>
+      <Section id="mcp" title={t("mcpTitle")}>
         <P>{t("mcpP1")}</P>
         <P>{t("mcpP2")}</P>
       </Section>
 
-      <Section title={t("liabilityTitle")}>
+      <Section id="liability" title={t("liabilityTitle")}>
         <P>{t("liabilityP1")}</P>
         <P>{t("liabilityP2")}</P>
       </Section>
 
-      <Section title={t("ipTitle")}>
+      <Section id="ip" title={t("ipTitle")}>
         <P>{t("ipP1")}</P>
         <P>{t("ipP2")}</P>
       </Section>
 
-      <Section title={t("terminationTitle")}>
+      <Section id="termination" title={t("terminationTitle")}>
         <List>
           <li>{t("terminationI1")}</li>
           <li>{t("terminationI2")}</li>
@@ -91,22 +90,22 @@ export async function TermsContent({ locale }: { locale: Locale }) {
         </List>
       </Section>
 
-      <Section title={t("withdrawalTitle")}>
+      <Section id="withdrawal" title={t("withdrawalTitle")}>
         <P>{t("withdrawalP1")}</P>
         <P>{t("withdrawalP2")}</P>
       </Section>
 
-      <Section title={t("lawTitle")}>
+      <Section id="law" title={t("lawTitle")}>
         <P>{t("lawText")}</P>
       </Section>
 
-      <Section title={t("contactTitle")}>
+      <Section id="contact" title={t("contactTitle")}>
         <P>
           {t.rich("contactText", {
             email: () => <MailLink address={CONTACT_EMAIL} />,
           })}
         </P>
       </Section>
-    </>
+    </LegalDocument>
   );
 }

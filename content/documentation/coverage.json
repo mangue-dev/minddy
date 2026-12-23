@@ -959,7 +959,7 @@
       "member"
     ],
     "type": "guide",
-    "source": "`components/marketing/mobile-pwa-install-guide.tsx`; `components/marketing/mobile-install-guide-copy.ts`; `public/sw.js`",
+    "source": "`components/marketing/android-install-steps.tsx`; `app/(marketing)/download/[platform]/page.tsx`; `public/sw.js`",
     "gaps": "Browser/platform requirements, iOS/Android steps, offline/cache promise, updates and push prerequisites",
     "illustration": "New localized OS/browser install steps",
     "requiresFigures": true,

@@ -1,49 +1,31 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowRight01Icon, CodeSimpleIcon as Code2, File02Icon, ImportIcon as Import, LinkSquare01Icon, MessageMultiple01Icon, Mic01Icon, Target01Icon, CheckIcon } from "@hugeicons/core-free-icons";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { publicPageMetadata } from "@/lib/seo";
 import type { Locale } from "@/i18n/config";
-import { COMPARISONS, COMPARISON_FEATURES, COMPARISON_POINTS, COMPARISON_ROWS, comparisonBySlug } from "@/lib/comparisons";
-import { localizedHref } from "@/lib/locale-href";
-import { CARD_TONES } from "@/components/marketing/card-tones";
-import { SectionHeading } from "@/components/marketing/section-heading";
-import type { ReactNode } from "react";
-import { FigureScope } from "@/components/marketing/figure-scope";
-import { PointGrid } from "@/components/marketing/feature-chapter";
-import { AgentTerminal } from "@/components/marketing/figures/agent-figures";
-import { DictationPill, FeedbackRows, MentionBento, NumoComposer, RoutineExcerpt } from "@/components/marketing/figures/card-figures";
-import { MCP_ICON, ROUTINE_ICON } from "@/components/feature-icons";
-import { NumoFace } from "@/components/numo-face";
-import { PlatformDownloadLink } from "@/components/marketing/platform-download-link";
-import { Github } from "@/components/git/provider-icons";
-import { AppIcon } from "@/components/icon";
-import { MINDDY_REPOSITORY_URL } from "@/lib/brand-constants";
-import { comparisonGuides } from "@/lib/server/comparison-guides";
-import { PageStructuredData } from "@/components/marketing/structured-data";
+import { comparisonCopy, comparisonFacts, seatPrices, stayPoints } from "@/lib/comparison-copy";
+import { COMPARISONS, comparisonBySlug } from "@/lib/comparisons";
+import { signupHref } from "@/lib/env";
 import { IMPORT_GUIDES } from "@/lib/import-guides";
-import { ImportSection } from "@/components/marketing/import-section";
-import { RelatedLinks } from "@/components/marketing/related-links";
+import { localizedHref } from "@/lib/locale-href";
 import { comparisonRelatedPages } from "@/lib/related-pages";
-
-/** The features shown with the landing's illustrations; the others are told in text. */
-const ILLUSTRATED = [
-  { key: "agents", icon: MCP_ICON, figure: <AgentTerminal /> },
-  { key: "numo", icon: NumoFace, figure: <NumoComposer /> },
-  { key: "capture", icon: Mic01Icon, figure: <DictationPill /> },
-  { key: "pages", icon: File02Icon, figure: <MentionBento /> },
-  { key: "routines", icon: ROUTINE_ICON, figure: <RoutineExcerpt /> },
-  { key: "feedback", icon: MessageMultiple01Icon, figure: <FeedbackRows /> },
-] as const satisfies readonly { key: (typeof COMPARISON_FEATURES)[number]; icon: AppIcon; figure: ReactNode }[];
-
-const TEXT_FEATURES = [
-  { key: "planning", icon: Target01Icon, tone: CARD_TONES.sage },
-  { key: "openSource", icon: Code2, tone: CARD_TONES.lavender },
-] as const satisfies readonly { key: (typeof COMPARISON_FEATURES)[number]; icon: AppIcon; tone: string }[];
+import { publicPageMetadata } from "@/lib/seo";
+import { comparisonGuides } from "@/lib/server/comparison-guides";
+import { getPlanPrices } from "@/lib/server/plan-prices";
+import { relatedLinks } from "@/lib/server/related-links";
+import { cn } from "@/lib/utils";
+import { BAND_TONES } from "@/components/marketing/card-tones";
+import { ComparisonFigure } from "@/components/marketing/comparison-figure";
+import { FigureScope } from "@/components/marketing/figure-scope";
+import { ImportSection } from "@/components/marketing/import-section";
+import { TEXT, WIDE } from "@/components/marketing/landing-layout";
+import { OtherComparisons } from "@/components/marketing/other-comparisons";
+import { PageHeader } from "@/components/marketing/page-header";
+import { SectionCta } from "@/components/marketing/section-cta";
+import { SourceLink, SourcesDetails } from "@/components/marketing/sources-details";
+import { PageStructuredData } from "@/components/marketing/structured-data";
+import { ToolLogo } from "@/components/marketing/tool-logo";
+import { TrackedCta } from "@/components/marketing/tracked-cta";
 
 export function generateStaticParams() {
   return COMPARISONS.map(comparison => ({ slug: comparison.slug }));
@@ -55,171 +37,184 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return publicPageMetadata({ routeKey: comparison.routeKey, locale: (await getLocale()) as Locale });
 }
 
-/** One sourced comparison layout serves every competitor and locale. */
+const MINDDY = { slug: "minddy", name: "minddy" };
+
+/** Three columns: what is compared, minddy on its lavender panel, the other product. */
+const ROW = "md:grid md:grid-cols-[minmax(0,330fr)_minmax(0,455fr)_minmax(0,455fr)]";
+/** On a phone the two products stack under the row's name, told apart by their marks. */
+const CELL = "flex items-center gap-3.5 text-base leading-snug font-medium md:block md:text-[17px]";
+
+/** A section's title in the page's text, smaller than the landing's. */
+const HEADING = "text-[32px] leading-[1.08] font-medium tracking-[-0.045em] text-balance lg:text-[44px]";
+/** The title on the left, its text on the right. */
+const SPLIT = "grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-16";
+
+/**
+ * A comparison reads like a short guide: what separates the two products, the
+ * arguments that hold for this one (`reasons`), a sourced table of the rows its
+ * reader decides on, and when the other product is the better choice. The
+ * catalog entry chooses the arguments, pictures and rows, so two pages share
+ * their frame and not their content.
+ */
 export default async function AlternativePage({ params }: { params: Promise<{ slug: string }> }) {
   const comparison = comparisonBySlug((await params).slug);
   if (!comparison) notFound();
   const locale = (await getLocale()) as Locale;
-  const [t, tc] = await Promise.all([getTranslations("Alternatives"), getTranslations(comparison.namespace)]);
+  const [t, tc, tl, prices] = await Promise.all([
+    getTranslations("Alternatives"),
+    getTranslations(comparison.namespace).then(comparisonCopy),
+    getTranslations("Landing"),
+    getPlanPrices(),
+  ]);
+  const facts = comparisonFacts(prices, locale);
   const reviewedDate = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${comparison.reviewedAt}T12:00:00Z`));
-  const downloadHref = localizedHref("/download", locale);
-  const guides = comparisonGuides(locale);
+  const title = tc("heroTitle");
   const importGuide = IMPORT_GUIDES.find(guide => guide.id === comparison.importGuide) ?? null;
+  const links = await relatedLinks(locale, comparisonRelatedPages(comparison));
 
   return (
     <>
-      <PageStructuredData routeKey={comparison.routeKey} breadcrumbName={tc("heroTitle")} compared={{ name: comparison.name, url: comparison.siteUrl }} />
-      <section className="px-4 pt-24 pb-12 sm:px-6 sm:pt-32 sm:pb-16">
-        <div className="mx-auto max-w-6xl">
-          <nav aria-label={t("compareNavLabel")} className="mb-8 flex flex-wrap gap-2">
-            {COMPARISONS.map(item => (
-              <Link key={item.slug} href={localizedHref(`/alternatives/${item.slug}`, locale)} aria-current={item.slug === comparison.slug ? "page" : undefined}
-                className={cn("inline-flex min-h-11 items-center rounded-full px-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", item.slug === comparison.slug ? "bg-[#f3f5ef] font-medium dark:bg-[#202821]" : "text-muted-foreground hover:bg-muted/50 hover:text-foreground")}>
-                {item.name}
-              </Link>
-            ))}
-          </nav>
-          <h1 className="max-w-5xl text-[clamp(2.5rem,5.8vw,5rem)] leading-[1.06] font-medium tracking-[-0.055em] text-balance">{tc("heroTitle")}</h1>
-          <p className="mt-7 max-w-2xl text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">{tc("heroSubtitle")}</p>
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            <Button asChild size="lg" className="rounded-full">
-              <PlatformDownloadLink href={downloadHref} location="comparison" />
-            </Button>
-            <a href="#comparison" className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-              {t("compareTitle")}<HugeiconsIcon icon={ArrowRight01Icon} className="size-4" aria-hidden />
-            </a>
-          </div>
-        </div>
-      </section>
+      <PageStructuredData routeKey={comparison.routeKey} breadcrumbName={title} compared={{ name: comparison.name, url: comparison.siteUrl }} />
 
-      <section className="px-4 pb-16 sm:px-6 sm:pb-20">
-        <div className="mx-auto grid max-w-6xl gap-4 md:grid-cols-2">
-          {[
-            { title: t("betterThemTitle", { name: comparison.name }), body: tc("verdictThem"), tone: CARD_TONES.sky },
-            { title: t("betterUsTitle"), body: tc("verdictUs"), tone: CARD_TONES.sage },
-          ].map(point => (
-            <article key={point.title} className={cn("rounded-2xl p-6 sm:p-8", point.tone)}>
-              <h2 className="text-2xl leading-tight font-medium tracking-tight">{point.title}</h2>
-              <p className="mt-4 text-sm leading-relaxed opacity-80">{point.body}</p>
-            </article>
+      <div className={cn(TEXT, "pt-10 pb-12 md:pt-24 md:pb-20 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-end")}>
+        <PageHeader title={title} description={tc("heroSubtitle", facts)} />
+        <TrackedCta
+          location="comparison"
+          href={signupHref()}
+          className="mt-6 flex h-[52px] items-center justify-center rounded-full bg-foreground px-6 text-base font-medium whitespace-nowrap text-background transition-colors hover:bg-foreground/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-[58px] md:w-fit lg:mt-0"
+        >
+          {tl("heroCtaPrimary")}
+        </TrackedCta>
+      </div>
+
+      <FigureScope>
+        <div className={WIDE}><ComparisonFigure kind={comparison.figure} /></div>
+        <div className="flex flex-col gap-16 pt-16 lg:gap-28 lg:pt-28">
+          {comparison.reasons.map(reason => (
+            <section key={reason} aria-labelledby={`reason-${reason}`}>
+              <div className={cn(TEXT, SPLIT)}>
+                <h2 id={`reason-${reason}`} className={HEADING}>{tc(`reason_${reason}_title`)}</h2>
+                <p className="max-w-2xl text-lg leading-relaxed text-pretty text-muted-foreground lg:pt-1.5 lg:text-xl lg:leading-relaxed">{tc(`reason_${reason}_body`, facts)}</p>
+              </div>
+              {comparison.reasonFigures?.[reason] && (
+                <div className={cn(WIDE, "pt-9 lg:pt-14")}><ComparisonFigure kind={comparison.reasonFigures[reason]} /></div>
+              )}
+            </section>
           ))}
-
         </div>
-      </section>
+      </FigureScope>
 
-      <section id="comparison" className="scroll-mt-24 px-4 py-12 sm:px-6 sm:py-16">
-        <div className="mx-auto max-w-6xl">
-          <SectionHeading title={t("compareTitle")} description={t("compareSubtitle")} />
-          <div role="region" aria-label={tc("heroTitle")} tabIndex={0} className="overflow-x-auto rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4">
-            <table aria-describedby="comparison-sources" className="w-full min-w-[720px] table-fixed border-separate border-spacing-0 text-sm">
-              <caption className="sr-only">{tc("heroTitle")}</caption>
-              <thead>
-                <tr>
-                  <th scope="col" className="sticky left-0 z-10 w-[24%] bg-[#f7f7f4] px-5 py-6 text-left text-base font-medium dark:bg-[#222321]">{t("group_compare")}</th>
-                  <th scope="col" className={cn("px-5 py-6 text-left text-xl font-medium tracking-tight", CARD_TONES.sage)}>{t("columnUs")}</th>
-                  <th scope="col" className={cn("px-5 py-6 text-left text-xl font-medium tracking-tight", CARD_TONES.sky)}>{comparison.name}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {COMPARISON_ROWS.map(row => (
-                  <tr key={row}>
-                    <th scope="row" className="sticky left-0 z-10 border-t border-black/5 bg-[#f7f7f4] px-5 py-5 text-left font-medium dark:border-white/5 dark:bg-[#222321]">{t(`row_${row}`)}</th>
-                    <td className={cn("border-t border-black/5 px-5 py-5 leading-relaxed dark:border-white/5", CARD_TONES.sage)}>{t(`minddy_${row}`)}</td>
-                    <td className={cn("border-t border-black/5 px-5 py-5 leading-relaxed dark:border-white/5", CARD_TONES.sky)}>
-                      {tc(`them_${row}`)}{" "}
-                      {comparison.sources[row] && <a href={comparison.sources[row]} target="_blank" rel="noopener noreferrer" aria-label={t("sourceFor", { name: comparison.name, feature: t(`row_${row}`) })} className="inline-flex size-6 translate-y-1 items-center justify-center rounded-full opacity-65 transition-opacity hover:opacity-100 focus-visible:outline-2 focus-visible:outline-current"><HugeiconsIcon icon={LinkSquare01Icon} className="size-3.5" aria-hidden /></a>}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {comparison.seats && (
+        <section aria-labelledby="seats-title" className={cn(TEXT, SPLIT, "pt-16 lg:pt-28")}>
+          <div>
+            <h2 id="seats-title" className={HEADING}>{t("seatsTitle")}</h2>
+            <p className="mt-4 max-w-md text-base leading-relaxed text-pretty text-muted-foreground lg:mt-6">{t("seatsNote", { name: comparison.name, plan: comparison.seats.plan })}</p>
           </div>
-          <p className="mt-5 max-w-3xl text-sm leading-relaxed text-muted-foreground">{t("billingNote")} <Link href={localizedHref("/pricing", locale)} className="font-medium text-foreground underline underline-offset-4">{t("seePricing")}</Link></p>
-          <div id="comparison-sources" className="mt-4 text-xs leading-relaxed text-muted-foreground">
-            <p>{t("checkedNote", { date: reviewedDate })}</p>
-            <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
-              {[[comparison.docsUrl, t("checkedDocsLink", { name: comparison.name })], [comparison.pricingUrl, t("checkedLink", { name: comparison.name })]].map(([href, label]) => (
-                <a key={href} href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{label}<HugeiconsIcon icon={LinkSquare01Icon} className="size-3.5" aria-hidden /></a>
+          <table className="w-full text-left text-base font-medium tabular-nums lg:text-lg">
+            <thead>
+              <tr className="text-muted-foreground">
+                <td className="pb-4" />
+                <th scope="col" className="pb-4 pl-4 text-right font-medium">minddy Cloud</th>
+                <th scope="col" className="pb-4 pl-4 text-right font-medium">{comparison.name}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {seatPrices(comparison.seats, prices, locale).map(line => (
+                <tr key={line.people} className="border-t border-border">
+                  <th scope="row" className="py-5 font-medium">{t("seatsPeople", { count: line.people })}</th>
+                  <td className="py-5 pl-4 text-right">{line.minddy}</td>
+                  <td className="py-5 pl-4 text-right text-muted-foreground">{line.them}</td>
+                </tr>
               ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
+      <section id="comparison" aria-labelledby="comparison-title" className={cn(TEXT, "scroll-mt-20 pt-16 lg:pt-32")}>
+        <h2 id="comparison-title" className={cn(HEADING, "mb-8 lg:mb-10")}>{t("compareTitle", { name: comparison.name })}</h2>
+        {/* The rows are grids, so the table roles are spelled out: `display` would drop them. */}
+        <table role="table" className="block w-full text-left">
+          <caption className="sr-only">{t("compareTitle", { name: comparison.name })}</caption>
+          <thead role="rowgroup" className="block max-md:sr-only">
+            <tr role="row" className={ROW}>
+              <td role="cell" />
+              {[MINDDY, comparison].map(({ slug, name }, index) => (
+                <th key={slug} role="columnheader" scope="col"
+                  className={cn("flex h-24 items-center gap-3 px-8 text-2xl font-medium tracking-[-0.03em]", index === 0 && cn("rounded-t-[32px] text-foreground", BAND_TONES.lavender))}>
+                  <ToolLogo slug={slug} name={name} className={index === 0 ? "w-7" : "size-6"} />
+                  {name}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody role="rowgroup" className="block max-md:border-b max-md:border-border">
+            {comparison.rows.map(row => (
+              <tr key={row} role="row" className={cn("group block border-t border-border py-5 md:border-0 md:py-0", ROW)}>
+                <th role="rowheader" scope="row" className="block pb-3 text-[15px] font-medium text-muted-foreground md:border-t md:border-border md:py-7 md:pr-6 md:text-[17px]">{t(`row_${row}`)}</th>
+                <td role="cell" className={cn(CELL, "md:bg-[#ded5f2] md:px-8 md:group-last:rounded-b-[32px] md:dark:bg-[#2e2638]")}>
+                  <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-foreground md:hidden", BAND_TONES.lavender)}>
+                    <ToolLogo slug="minddy" name="minddy" className="w-[18px]" />
+                  </span>
+                  <span className="min-w-0 text-foreground md:block md:border-t md:border-[#433352]/12 md:py-7 md:dark:border-[#e8dff2]/12">{t(`minddy_${row}`, facts)}</span>
+                </td>
+                <td role="cell" className={cn(CELL, "mt-1.5 max-md:text-muted-foreground md:mt-0 md:border-t md:border-border md:py-7 md:pl-8")}>
+                  <span className="flex size-8 shrink-0 items-center justify-center text-foreground md:hidden">
+                    <ToolLogo slug={comparison.slug} name={comparison.name} className="size-[18px]" />
+                  </span>
+                  <span className="min-w-0">{tc(`them_${row}`)}</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        <SourcesDetails note={t("checkedNote", { date: reviewedDate })}>
+          <div className="grid gap-8 md:grid-cols-[minmax(0,330fr)_minmax(0,455fr)_minmax(0,455fr)] md:gap-0">
+            <p className="text-pretty text-muted-foreground md:pr-10">{t("billingNote")}</p>
+            <div className="md:px-8">
+              <h3 className="font-medium">minddy</h3>
+              <ul className="mt-2">
+                {comparisonGuides(locale).map(guide => <li key={guide.id}><SourceLink href={guide.path}>{guide.title}</SourceLink></li>)}
+                <li><SourceLink href={localizedHref("/pricing", locale)}>{t("seePricing")}</SourceLink></li>
+                <li><SourceLink href={localizedHref("/mcp", locale)}>{t("seeMcp")}</SourceLink></li>
+              </ul>
+            </div>
+            <div className="md:pl-8">
+              <h3 className="font-medium">{comparison.name}</h3>
+              <ul className="mt-2">
+                {comparison.rows.map(row => comparison.sources[row] && <li key={row}><SourceLink href={comparison.sources[row]}>{t(`row_${row}`)}</SourceLink></li>)}
+                <li><SourceLink href={comparison.docsUrl}>{t("checkedDocsLink", { name: comparison.name })}</SourceLink></li>
+                <li><SourceLink href={comparison.pricingUrl}>{t("checkedLink", { name: comparison.name })}</SourceLink></li>
+              </ul>
             </div>
           </div>
-        </div>
+        </SourcesDetails>
       </section>
 
-      {importGuide && <ImportSection guide={importGuide} downloadHref={downloadHref} className="pb-16 sm:pb-20" />}
-
-      <section id="product" className="bg-[#f4f6f9] px-4 py-16 sm:px-6 sm:py-20 dark:bg-[#12171d]">
-        <div className="mx-auto max-w-6xl">
-          <SectionHeading title={t("productTitle")} description={t("productSubtitle")} />
-          <FigureScope>
-            <PointGrid
-              className="mt-0"
-              tone={["lavender", "butter", "peach", "sky", "sage", "sky"]}
-              points={ILLUSTRATED.map(feature => ({
-                icon: feature.icon,
-                title: t(`feature_${feature.key}_title`),
-                body: t(`feature_${feature.key}_body`),
-                shot: { node: feature.figure },
-              }))}
-            />
-          </FigureScope>
-          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-            {TEXT_FEATURES.map(feature => (
-              <article key={feature.key} className={cn("flex min-w-0 flex-col rounded-2xl p-6 sm:p-8", feature.tone)}>
-                <AppIcon icon={feature.icon} className="mb-5 size-6" strokeWidth={1.5} aria-hidden />
-                <h3 className="text-2xl leading-tight font-medium tracking-tight">{t(`feature_${feature.key}_title`)}</h3>
-                <p className="mt-3 text-sm leading-relaxed opacity-80">{t(`feature_${feature.key}_body`)}</p>
-                {feature.key === "openSource" && <a href={MINDDY_REPOSITORY_URL} target="_blank" rel="noopener noreferrer" className="mt-auto inline-flex min-h-11 w-fit items-center gap-2 rounded-sm pt-5 text-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"><Github className="size-4" aria-hidden />{t("viewSource")}<HugeiconsIcon icon={LinkSquare01Icon} className="size-3.5" aria-hidden /></a>}
-              </article>
-            ))}
-          </div>
-          <p className="mt-5 max-w-3xl text-sm leading-relaxed text-muted-foreground">{t("aiNote")}</p>
-          {guides.length > 0 && (
-            <nav aria-labelledby="comparison-guides" className="mt-4 text-sm leading-relaxed text-muted-foreground">
-              <p id="comparison-guides">{t("guidesLabel")}</p>
-              <ul className="mt-1 flex flex-wrap gap-x-5">
-                {guides.map(guide => (
-                  <li key={guide.id}>
-                    <Link href={guide.path} className="inline-flex min-h-11 items-center rounded-sm font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{guide.title}</Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          )}
-        </div>
+      <section aria-labelledby="stay-title" className={cn(TEXT, SPLIT, "pt-16 pb-16 lg:pt-32 lg:pb-28")}>
+        <h2 id="stay-title" className={HEADING}>{tc("stayTitle")}</h2>
+        <ul className="max-w-2xl divide-y divide-border text-lg leading-relaxed text-pretty lg:text-xl lg:leading-relaxed">
+          {stayPoints(comparison).map(point => <li key={point} className="py-5 first:pt-0 last:pb-0">{tc(`stay_${point}`)}</li>)}
+        </ul>
       </section>
 
-      <section className="px-4 py-16 sm:px-6 sm:py-20">
-        <div className="mx-auto max-w-6xl">
-          <SectionHeading title={t("verdictTitle")} description={t("verdictSubtitle")} />
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {[
-              { title: t("betterThemTitle", { name: comparison.name }), prefix: "betterThem" as const, tone: CARD_TONES.sky },
-              { title: t("betterUsTitle"), prefix: "betterUs" as const, tone: CARD_TONES.sage },
-            ].map(point => (
-              <article key={point.prefix} className={cn("rounded-2xl p-6 sm:p-8", point.tone)}>
-                <h3 className="text-2xl font-medium tracking-tight">{point.title}</h3>
-                <ul className="mt-6 space-y-5">
-                  {COMPARISON_POINTS.map(index => <li key={index} className="flex gap-3 text-sm leading-relaxed"><HugeiconsIcon icon={CheckIcon} className="mt-0.5 size-4 shrink-0" aria-hidden />{tc(`${point.prefix}_${index}`)}</li>)}
-                </ul>
-              </article>
-            ))}
-          </div>
-          <RelatedLinks pages={comparisonRelatedPages(comparison)} className="mt-8" />
-        </div>
-      </section>
+      {importGuide && <ImportSection guide={importGuide} />}
 
-      <section className="px-4 pt-4 pb-20 sm:px-6 sm:pb-28">
-        <div className={cn("mx-auto max-w-6xl rounded-2xl p-6 sm:p-10", CARD_TONES.peach)}>
-          <AppIcon icon={Import} className="mb-5 size-6" strokeWidth={1.5} aria-hidden />
-          <h2 className="max-w-3xl text-3xl leading-tight font-medium tracking-[-0.035em] sm:text-4xl">{t("migrationTitle")}</h2>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed opacity-80">{importGuide ? t("migrationNext") : t("migrationBody", { name: comparison.name })}</p>
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <Button asChild size="lg" className="rounded-full"><PlatformDownloadLink href={downloadHref} location="comparison" /></Button>
-            <Link href={localizedHref("/mcp", locale)} className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current">{t("seeMcp")}<HugeiconsIcon icon={ArrowRight01Icon} className="size-4" aria-hidden /></Link>
-          </div>
-        </div>
-      </section>
+      <OtherComparisons links={links}>
+        <ul className="flex flex-wrap gap-2 lg:gap-2.5">
+          {COMPARISONS.filter(item => item.slug !== comparison.slug).map(item => (
+            <li key={item.slug}>
+              <Link href={localizedHref(`/alternatives/${item.slug}`, locale)}
+                className="inline-flex h-12 items-center rounded-full bg-secondary px-5 text-base font-medium transition-colors hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                {item.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </OtherComparisons>
+
+      <SectionCta />
     </>
   );
 }

@@ -1,0 +1,563 @@
+{
+  "version": "0.50.0",
+  "sha": "b729901f25e45d444740c32571b42bf1dabe275f",
+  "revisedAt": "2026-12-23",
+  "copy": {
+    "en": {
+      "title": "Invite your team, share with your clients",
+      "summary": "Your project opens to the right people, and your agents share one memory."
+    },
+    "fr": {
+      "title": "Invitez votre équipe, partagez avec vos clients",
+      "summary": "Votre projet s'ouvre aux bonnes personnes, et vos agents partagent une mémoire commune."
+    },
+    "de": {
+      "title": "Lade dein Team ein, teile mit deinen Kunden",
+      "summary": "Dein Projekt öffnet sich für die richtigen Personen, und deine Agenten teilen ein gemeinsames Gedächtnis."
+    },
+    "pt-BR": {
+      "title": "Convide sua equipe, compartilhe com seus clientes",
+      "summary": "Seu projeto se abre para as pessoas certas, e seus agentes compartilham a mesma memória."
+    },
+    "it": {
+      "title": "Invita il tuo team, condividi con i clienti",
+      "summary": "Il tuo progetto si apre alle persone giuste e i tuoi agenti condividono la stessa memoria."
+    },
+    "es": {
+      "title": "Invita a tu equipo, comparte con tus clientes",
+      "summary": "Tu proyecto se abre a las personas adecuadas y tus agentes comparten una misma memoria."
+    }
+  },
+  "features": [
+    {
+      "id": "member-invitations-0500",
+      "illustration": {
+        "kind": "code",
+        "name": "invite"
+      },
+      "copy": {
+        "en": {
+          "title": "Invite by email or by link",
+          "summary": "Each project has its link, with the role you choose.",
+          "details": [
+            "Any member can invite by email, not only the owner. A resent invitation stays valid for 30 more days.",
+            "The invite link gives the role you pick. Reset it, and the old one stops working."
+          ]
+        },
+        "fr": {
+          "title": "Invitez par e-mail ou par lien",
+          "summary": "Chaque projet a son lien, avec le rôle de votre choix.",
+          "details": [
+            "Tout membre peut inviter par e-mail, pas seulement le propriétaire. Une invitation renvoyée reste valable 30 jours de plus.",
+            "Le lien d'invitation donne le rôle que vous choisissez. Réinitialisez-le, et l'ancien cesse de fonctionner."
+          ]
+        },
+        "de": {
+          "title": "Per E-Mail oder Link einladen",
+          "summary": "Jedes Projekt hat seinen Link, mit der Rolle deiner Wahl.",
+          "details": [
+            "Jedes Mitglied kann per E-Mail einladen, nicht nur der Eigentümer. Eine erneut gesendete Einladung gilt 30 Tage länger.",
+            "Der Einladungslink vergibt die Rolle, die du wählst. Setzt du ihn zurück, funktioniert der alte nicht mehr."
+          ]
+        },
+        "pt-BR": {
+          "title": "Convide por e-mail ou por link",
+          "summary": "Cada projeto tem seu link, com a função que você escolher.",
+          "details": [
+            "Qualquer membro pode convidar por e-mail, não só o proprietário. Um convite reenviado vale por mais 30 dias.",
+            "O link de convite dá a função que você escolhe. Ao redefini-lo, o antigo deixa de funcionar."
+          ]
+        },
+        "it": {
+          "title": "Invita per e-mail o con un link",
+          "summary": "Ogni progetto ha il suo link, con il ruolo che scegli.",
+          "details": [
+            "Ogni membro può invitare per e-mail, non solo il proprietario. Un invito reinviato vale altri 30 giorni.",
+            "Il link di invito assegna il ruolo che scegli. Se lo reimposti, quello vecchio smette di funzionare."
+          ]
+        },
+        "es": {
+          "title": "Invita por correo o con un enlace",
+          "summary": "Cada proyecto tiene su enlace, con el rol que elijas.",
+          "details": [
+            "Cualquier miembro puede invitar por correo, no solo el propietario. Una invitación reenviada vale 30 días más.",
+            "El enlace de invitación da el rol que eliges. Si lo restableces, el anterior deja de funcionar."
+          ]
+        }
+      }
+    },
+    {
+      "id": "guest-sharing-0500",
+      "illustration": {
+        "kind": "code",
+        "name": "guest-comment"
+      },
+      "copy": {
+        "en": {
+          "title": "Guests in your pages",
+          "summary": "They comment or edit without creating an account.",
+          "details": [
+            "You choose who opens the link and what each person can do there: read, comment or edit.",
+            "Guests sign with their name and use the same page as you, carets included."
+          ]
+        },
+        "fr": {
+          "title": "Des invités dans vos pages",
+          "summary": "Ils commentent ou modifient sans créer de compte.",
+          "details": [
+            "Vous choisissez qui ouvre le lien et ce que chacun peut y faire : lire, commenter ou modifier.",
+            "Les invités signent avec leur nom et utilisent la même page que vous, curseurs compris."
+          ]
+        },
+        "de": {
+          "title": "Gäste in deinen Seiten",
+          "summary": "Sie kommentieren oder bearbeiten, ohne ein Konto anzulegen.",
+          "details": [
+            "Du bestimmst, wer den Link öffnet und was dort möglich ist: lesen, kommentieren oder bearbeiten.",
+            "Gäste geben ihren Namen an und nutzen dieselbe Seite wie du, Cursor inklusive."
+          ]
+        },
+        "pt-BR": {
+          "title": "Convidados nas suas páginas",
+          "summary": "Eles comentam ou editam sem criar uma conta.",
+          "details": [
+            "Você escolhe quem abre o link e o que cada pessoa pode fazer: ler, comentar ou editar.",
+            "Os convidados assinam com o nome e usam a mesma página que você, com cursores e tudo."
+          ]
+        },
+        "it": {
+          "title": "Ospiti nelle tue pagine",
+          "summary": "Commentano o modificano senza creare un account.",
+          "details": [
+            "Scegli tu chi apre il link e cosa può fare: leggere, commentare o modificare.",
+            "Gli ospiti firmano con il loro nome e usano la tua stessa pagina, cursori compresi."
+          ]
+        },
+        "es": {
+          "title": "Invitados en tus páginas",
+          "summary": "Comentan o editan sin crear una cuenta.",
+          "details": [
+            "Tú eliges quién abre el enlace y qué puede hacer: leer, comentar o editar.",
+            "Los invitados firman con su nombre y usan la misma página que tú, cursores incluidos."
+          ]
+        }
+      }
+    },
+    {
+      "id": "auto-router-0500",
+      "illustration": {
+        "kind": "code",
+        "name": "model-tiers"
+      },
+      "copy": {
+        "en": {
+          "title": "Numo picks its model",
+          "summary": "A light model for sorting, a stronger one for planning.",
+          "details": [
+            "A short question goes to a fast model, a long piece of work to a stronger one.",
+            "With your own API key, you choose the model of each tier."
+          ]
+        },
+        "fr": {
+          "title": "Numo choisit son modèle",
+          "summary": "Un modèle léger pour trier, un plus puissant pour planifier.",
+          "details": [
+            "Une question courte part vers un modèle rapide, un long travail vers un modèle plus puissant.",
+            "Avec votre propre clé API, vous choisissez le modèle de chaque niveau."
+          ]
+        },
+        "de": {
+          "title": "Numo wählt sein Modell",
+          "summary": "Ein leichtes Modell zum Sortieren, ein stärkeres zum Planen.",
+          "details": [
+            "Eine kurze Frage geht an ein schnelles Modell, eine lange Arbeit an ein stärkeres.",
+            "Mit deinem eigenen API-Schlüssel wählst du das Modell jeder Stufe."
+          ]
+        },
+        "pt-BR": {
+          "title": "O Numo escolhe o modelo",
+          "summary": "Um modelo leve para triar, um mais potente para planejar.",
+          "details": [
+            "Uma pergunta curta vai para um modelo rápido; um trabalho longo, para um mais potente.",
+            "Com sua própria chave de API, você escolhe o modelo de cada nível."
+          ]
+        },
+        "it": {
+          "title": "Numo sceglie il suo modello",
+          "summary": "Un modello leggero per smistare, uno più potente per pianificare.",
+          "details": [
+            "Una domanda breve va a un modello veloce, un lavoro lungo a uno più potente.",
+            "Con la tua chiave API scegli il modello di ogni livello."
+          ]
+        },
+        "es": {
+          "title": "Numo elige su modelo",
+          "summary": "Un modelo ligero para clasificar, uno más potente para planificar.",
+          "details": [
+            "Una pregunta corta va a un modelo rápido; un trabajo largo, a uno más potente.",
+            "Con tu propia clave API, eliges el modelo de cada nivel."
+          ]
+        }
+      }
+    },
+    {
+      "id": "agent-memory-setup-0500",
+      "illustration": {
+        "kind": "code",
+        "name": "agent-conversation"
+      },
+      "copy": {
+        "en": {
+          "title": "A memory for your agents",
+          "summary": "They read your pages before working and note their decisions there.",
+          "details": [
+            "Copy a prompt into Claude Code, Codex or Cursor. Your agent connects to minddy and keeps its instructions.",
+            "It reads the issue and the linked pages, then notes its decisions where they belong."
+          ]
+        },
+        "fr": {
+          "title": "Une mémoire pour vos agents",
+          "summary": "Ils lisent vos pages avant de travailler et y notent leurs décisions.",
+          "details": [
+            "Copiez un prompt dans Claude Code, Codex ou Cursor. Votre agent se connecte à minddy et garde ses consignes.",
+            "Il lit le ticket et les pages liées, puis note ses décisions au bon endroit."
+          ]
+        },
+        "de": {
+          "title": "Ein Gedächtnis für deine Agenten",
+          "summary": "Sie lesen deine Seiten vor der Arbeit und halten dort ihre Entscheidungen fest.",
+          "details": [
+            "Kopiere einen Prompt in Claude Code, Codex oder Cursor. Dein Agent verbindet sich mit minddy und behält seine Anweisungen.",
+            "Er liest das Ticket und die verknüpften Seiten und notiert seine Entscheidungen an der passenden Stelle."
+          ]
+        },
+        "pt-BR": {
+          "title": "Uma memória para seus agentes",
+          "summary": "Eles leem suas páginas antes de trabalhar e anotam ali as decisões.",
+          "details": [
+            "Copie um prompt no Claude Code, Codex ou Cursor. Seu agente se conecta ao minddy e guarda as instruções.",
+            "Ele lê o ticket e as páginas vinculadas e anota as decisões no lugar certo."
+          ]
+        },
+        "it": {
+          "title": "Una memoria per i tuoi agenti",
+          "summary": "Leggono le tue pagine prima di lavorare e vi annotano le decisioni.",
+          "details": [
+            "Copia un prompt in Claude Code, Codex o Cursor. Il tuo agente si collega a minddy e conserva le istruzioni.",
+            "Legge il ticket e le pagine collegate, poi annota le decisioni al posto giusto."
+          ]
+        },
+        "es": {
+          "title": "Una memoria para tus agentes",
+          "summary": "Leen tus páginas antes de trabajar y anotan ahí sus decisiones.",
+          "details": [
+            "Copia un prompt en Claude Code, Codex o Cursor. Tu agente se conecta a minddy y conserva sus instrucciones.",
+            "Lee la incidencia y las páginas vinculadas, y anota sus decisiones donde corresponde."
+          ]
+        }
+      }
+    }
+  ],
+  "changes": [
+    {
+      "id": "collaboration-board-0500",
+      "category": "collaboration",
+      "copy": {
+        "en": {
+          "title": "One board for your public links",
+          "summary": "Your shared links sit in tabs, at a single address."
+        },
+        "fr": {
+          "title": "Un tableau pour vos liens publics",
+          "summary": "Vos liens partagés se rangent en onglets, à une seule adresse."
+        },
+        "de": {
+          "title": "Ein Board für deine öffentlichen Links",
+          "summary": "Deine geteilten Links liegen in Tabs unter einer einzigen Adresse."
+        },
+        "pt-BR": {
+          "title": "Um quadro para seus links públicos",
+          "summary": "Seus links compartilhados ficam em abas, em um só endereço."
+        },
+        "it": {
+          "title": "Una bacheca per i tuoi link pubblici",
+          "summary": "I link condivisi stanno in schede, a un solo indirizzo."
+        },
+        "es": {
+          "title": "Un tablero para tus enlaces públicos",
+          "summary": "Tus enlaces compartidos se ordenan en pestañas, en una sola dirección."
+        }
+      }
+    },
+    {
+      "id": "project-share-panel-0500",
+      "category": "collaboration",
+      "copy": {
+        "en": {
+          "title": "A Share button on every project screen",
+          "summary": "It holds the members, their roles and the link of the open screen."
+        },
+        "fr": {
+          "title": "Un bouton Partager sur chaque écran",
+          "summary": "Il réunit les membres, leurs rôles et le lien de l'écran ouvert."
+        },
+        "de": {
+          "title": "Ein Teilen-Button auf jedem Projektbildschirm",
+          "summary": "Er vereint die Mitglieder, ihre Rollen und den Link der geöffneten Ansicht."
+        },
+        "pt-BR": {
+          "title": "Um botão Compartilhar em cada tela",
+          "summary": "Ele reúne os membros, suas funções e o link da tela aberta."
+        },
+        "it": {
+          "title": "Un pulsante Condividi in ogni schermata",
+          "summary": "Riunisce i membri, i loro ruoli e il link della schermata aperta."
+        },
+        "es": {
+          "title": "Un botón Compartir en cada pantalla",
+          "summary": "Reúne a los miembros, sus roles y el enlace de la pantalla abierta."
+        }
+      }
+    },
+    {
+      "id": "member-welcome-0500",
+      "category": "collaboration",
+      "copy": {
+        "en": {
+          "title": "A simpler first day",
+          "summary": "New members land on a welcome card."
+        },
+        "fr": {
+          "title": "Un premier jour plus simple",
+          "summary": "Les nouveaux membres arrivent sur une carte de bienvenue."
+        },
+        "de": {
+          "title": "Ein einfacherer erster Tag",
+          "summary": "Neue Mitglieder beginnen mit einer Willkommenskarte."
+        },
+        "pt-BR": {
+          "title": "Um primeiro dia mais simples",
+          "summary": "Os novos membros começam por um cartão de boas-vindas."
+        },
+        "it": {
+          "title": "Un primo giorno più semplice",
+          "summary": "I nuovi membri iniziano da una scheda di benvenuto."
+        },
+        "es": {
+          "title": "Un primer día más sencillo",
+          "summary": "Los nuevos miembros empiezan con una tarjeta de bienvenida."
+        }
+      }
+    },
+    {
+      "id": "pull-request-states-0500",
+      "category": "code",
+      "copy": {
+        "en": {
+          "title": "Merge from an issue",
+          "summary": "Checks and reviews read at a glance."
+        },
+        "fr": {
+          "title": "Fusionnez depuis un ticket",
+          "summary": "Les checks et les reviews se lisent d'un coup d'œil."
+        },
+        "de": {
+          "title": "Aus einem Ticket zusammenführen",
+          "summary": "Checks und Reviews liest du auf einen Blick."
+        },
+        "pt-BR": {
+          "title": "Mescle a partir de um ticket",
+          "summary": "Checks e reviews são lidos de relance."
+        },
+        "it": {
+          "title": "Unisci da un ticket",
+          "summary": "Check e review si leggono a colpo d'occhio."
+        },
+        "es": {
+          "title": "Fusiona desde una incidencia",
+          "summary": "Los checks y las reviews se leen de un vistazo."
+        }
+      }
+    },
+    {
+      "id": "commit-links-0500",
+      "category": "code",
+      "copy": {
+        "en": {
+          "title": "Link a commit by hand",
+          "summary": "For a commit whose message did not name the issue."
+        },
+        "fr": {
+          "title": "Liez un commit à la main",
+          "summary": "Pour un commit dont le message ne nommait pas le ticket."
+        },
+        "de": {
+          "title": "Einen Commit von Hand verknüpfen",
+          "summary": "Für einen Commit, dessen Nachricht das Ticket nicht nannte."
+        },
+        "pt-BR": {
+          "title": "Vincule um commit à mão",
+          "summary": "Para um commit cuja mensagem não citava o ticket."
+        },
+        "it": {
+          "title": "Collega un commit a mano",
+          "summary": "Per un commit il cui messaggio non citava il ticket."
+        },
+        "es": {
+          "title": "Vincula un commit a mano",
+          "summary": "Para un commit cuyo mensaje no nombraba la incidencia."
+        }
+      }
+    },
+    {
+      "id": "recurrence-intervals-0500",
+      "category": "issues",
+      "copy": {
+        "en": {
+          "title": "More flexible repeats",
+          "summary": "Every N days, weeks, months or years."
+        },
+        "fr": {
+          "title": "Des répétitions plus souples",
+          "summary": "Tous les N jours, semaines, mois ou années."
+        },
+        "de": {
+          "title": "Flexiblere Wiederholungen",
+          "summary": "Alle N Tage, Wochen, Monate oder Jahre."
+        },
+        "pt-BR": {
+          "title": "Repetições mais flexíveis",
+          "summary": "A cada N dias, semanas, meses ou anos."
+        },
+        "it": {
+          "title": "Ripetizioni più flessibili",
+          "summary": "Ogni N giorni, settimane, mesi o anni."
+        },
+        "es": {
+          "title": "Repeticiones más flexibles",
+          "summary": "Cada N días, semanas, meses o años."
+        }
+      }
+    },
+    {
+      "id": "project-routines-0500",
+      "category": "issues",
+      "copy": {
+        "en": {
+          "title": "Routines live in their project",
+          "summary": "They move from Home to a tab next to Triage."
+        },
+        "fr": {
+          "title": "Les routines dans leur projet",
+          "summary": "Elles quittent l'accueil pour un onglet à côté de Triage."
+        },
+        "de": {
+          "title": "Routinen in ihrem Projekt",
+          "summary": "Sie ziehen von der Startseite in einen Tab neben Triage."
+        },
+        "pt-BR": {
+          "title": "As rotinas no projeto delas",
+          "summary": "Elas saem da página inicial para uma aba ao lado de Triagem."
+        },
+        "it": {
+          "title": "Le routine nel loro progetto",
+          "summary": "Passano dalla Home a una scheda accanto a Triage."
+        },
+        "es": {
+          "title": "Las rutinas, en su proyecto",
+          "summary": "Pasan de Inicio a una pestaña junto a Clasificación."
+        }
+      }
+    },
+    {
+      "id": "files-and-exports-0500",
+      "category": "pages",
+      "copy": {
+        "en": {
+          "title": "Files up to 20 MB",
+          "summary": "And a database exports as a CSV table."
+        },
+        "fr": {
+          "title": "Fichiers jusqu'à 20 Mo",
+          "summary": "Et l'export d'une base de données en tableau CSV."
+        },
+        "de": {
+          "title": "Dateien bis 20 MB",
+          "summary": "Und der Export einer Datenbank als CSV-Tabelle."
+        },
+        "pt-BR": {
+          "title": "Arquivos de até 20 MB",
+          "summary": "E um banco de dados é exportado como tabela CSV."
+        },
+        "it": {
+          "title": "File fino a 20 MB",
+          "summary": "E un database si esporta come tabella CSV."
+        },
+        "es": {
+          "title": "Archivos de hasta 20 MB",
+          "summary": "Y una base de datos se exporta como tabla CSV."
+        }
+      }
+    },
+    {
+      "id": "app-store-0500",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "minddy on the App Store",
+          "summary": "For iPhone and iPad."
+        },
+        "fr": {
+          "title": "minddy sur l'App Store",
+          "summary": "Pour iPhone et iPad."
+        },
+        "de": {
+          "title": "minddy im App Store",
+          "summary": "Für iPhone und iPad."
+        },
+        "pt-BR": {
+          "title": "minddy na App Store",
+          "summary": "Para iPhone e iPad."
+        },
+        "it": {
+          "title": "minddy sull'App Store",
+          "summary": "Per iPhone e iPad."
+        },
+        "es": {
+          "title": "minddy en la App Store",
+          "summary": "Para iPhone y iPad."
+        }
+      }
+    },
+    {
+      "id": "faster-and-one-accent-0500",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "Faster screens",
+          "summary": "And your accent color across the whole interface."
+        },
+        "fr": {
+          "title": "Des écrans plus rapides",
+          "summary": "Et votre couleur d'accent dans toute l'interface."
+        },
+        "de": {
+          "title": "Schnellere Bildschirme",
+          "summary": "Und deine Akzentfarbe in der ganzen Oberfläche."
+        },
+        "pt-BR": {
+          "title": "Telas mais rápidas",
+          "summary": "E sua cor de destaque em toda a interface."
+        },
+        "it": {
+          "title": "Schermate più veloci",
+          "summary": "E il tuo colore d'accento in tutta l'interfaccia."
+        },
+        "es": {
+          "title": "Pantallas más rápidas",
+          "summary": "Y tu color de acento en toda la interfaz."
+        }
+      }
+    }
+  ]
+}

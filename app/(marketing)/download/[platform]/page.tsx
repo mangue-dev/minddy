@@ -1,21 +1,18 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowLeft01Icon, ArrowRight01Icon, GlobeIcon, LinkSquare01Icon, SmartPhone01Icon, Tablet01Icon, CheckIcon } from "@hugeicons/core-free-icons";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Button } from "@/components/ui/button";
-import { Github } from "@/components/git/provider-icons";
 import type { Locale } from "@/i18n/config";
-import { MINDDY_LICENSE_URL, MINDDY_REPOSITORY_URL } from "@/lib/brand-constants";
+import { AndroidInstallSteps } from "@/components/marketing/android-install-steps";
+import { AppStoreBadge } from "@/components/marketing/app-store-badge";
+import { BAND_TONES } from "@/components/marketing/card-tones";
+import { PhoneConversation, PhoneNumo } from "@/components/marketing/figures/phone-apps";
+import { QUIET_PILL, SECTION_TITLE, TEXT, WIDE } from "@/components/marketing/landing-layout";
+import { PageHeader } from "@/components/marketing/page-header";
+import { DownloadPlatformStructuredData } from "@/components/marketing/structured-data";
 import { publicPathForLocale, routeByKey } from "@/lib/public-routes";
 import { publicPageMetadata } from "@/lib/seo";
-import { CARD_TONES } from "@/components/marketing/card-tones";
-import { MobilePwaGuideSteps } from "@/components/marketing/mobile-pwa-install-guide";
-import { standaloneMobileInstallGuideCopy } from "@/components/marketing/mobile-install-guide-copy";
-import { DownloadPlatformStructuredData } from "@/components/marketing/structured-data";
-import { signupHref } from "@/lib/env";
-import { AppStoreBadge } from "@/components/marketing/app-store-badge";
+import { cn } from "@/lib/utils";
 
 export function generateStaticParams() {
   return [{ platform: "mobile-pwa" }];
@@ -29,74 +26,41 @@ export async function generateMetadata({ params }: { params: Promise<{ platform:
 export default async function DownloadPlatformPage({ params }: { params: Promise<{ platform: string }> }) {
   if ((await params).platform !== "mobile-pwa") notFound();
   const locale = (await getLocale()) as Locale;
-  const [t, td] = await Promise.all([getTranslations("DownloadMobile"), getTranslations("Download")]);
-  const downloadHub = publicPathForLocale(routeByKey("download"), locale);
-  const copy = standaloneMobileInstallGuideCopy(td, t);
+  const [t, td, tl] = await Promise.all([getTranslations("DownloadMobile"), getTranslations("Download"), getTranslations("Landing")]);
 
   return (
     <>
       <DownloadPlatformStructuredData routeKey="downloadMobile" />
-      <section className="px-4 pt-24 pb-10 sm:px-6 sm:pt-32 sm:pb-14">
-        <div className="mx-auto max-w-6xl">
-          <Link href={downloadHub} className="mb-7 inline-flex min-h-11 items-center gap-2 rounded-full text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-            <HugeiconsIcon icon={ArrowLeft01Icon} className="size-4" aria-hidden />{t("allDownloads")}
-          </Link>
-          <h1 className="max-w-5xl text-[clamp(2.5rem,5.8vw,5rem)] leading-[1.06] font-medium tracking-[-0.055em] text-balance">{t("heroTitle")}</h1>
-          <p className="mt-7 max-w-2xl text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">{t("heroSubtitle")}</p>
-          <nav aria-label={t("installTitle")} className="mt-8 flex flex-wrap gap-3">
-            <Button asChild size="lg" className="rounded-full"><a href="#ios-install"><HugeiconsIcon icon={Tablet01Icon} data-icon="inline-start" />{td("iosGuideEyebrow")}<HugeiconsIcon icon={ArrowRight01Icon} data-icon="inline-end" /></a></Button>
-            <Button asChild size="lg" variant="outline" className="rounded-full"><a href="#android-install"><HugeiconsIcon icon={SmartPhone01Icon} data-icon="inline-start" />{td("androidGuideEyebrow")}<HugeiconsIcon icon={ArrowRight01Icon} data-icon="inline-end" /></a></Button>
-          </nav>
+      <section className={cn(TEXT, "pt-24 lg:pt-32")}>
+        <PageHeader back={{ href: publicPathForLocale(routeByKey("download"), locale), label: t("allDownloads") }} title={t("heroTitle")} description={t("heroSubtitle")} />
+      </section>
+
+      <section id="ios-install" aria-labelledby="ios-title" className={cn(WIDE, "scroll-mt-20 pt-12 lg:pt-16")}>
+        <div className={cn("relative overflow-hidden rounded-[28px] lg:h-[600px] lg:rounded-[40px]", BAND_TONES.peach)}>
+          <div className="flex flex-col items-start px-6 pt-8 lg:h-full lg:px-[60px] lg:pt-[60px] lg:pb-[68px]">
+            <h2 id="ios-title" className="text-[2.5rem] leading-[1.06] font-medium tracking-[-0.05em] text-foreground lg:text-[52px]">{td("iosGuideEyebrow")}</h2>
+            <p className="mt-4 max-w-[19em] text-lg leading-normal text-pretty lg:text-xl">{t("iosBody")}</p>
+            <AppStoreBadge locale={locale} alt={td("appStoreBadge")} className="mt-7 lg:mt-auto" />
+          </div>
+          <div aria-hidden className="relative h-[430px] select-none lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[760px]">
+            <PhoneConversation className="absolute top-[190px] left-0 h-[724px] max-lg:hidden" />
+            <PhoneNumo className="mx-auto mt-10 h-[724px] max-lg:origin-top max-lg:scale-[0.92] lg:absolute lg:top-[76px] lg:right-[60px] lg:mt-0" />
+          </div>
         </div>
       </section>
 
-      <section id="ios-install" className="scroll-mt-24 px-4 pb-4 sm:px-6">
-        <div className="mx-auto max-w-6xl">
-          <div className={`flex flex-col gap-6 rounded-2xl p-6 sm:p-8 md:flex-row md:items-center md:justify-between ${CARD_TONES.rose}`}>
-            <div className="max-w-2xl">
-              <h2 className="text-3xl font-medium tracking-[-0.035em] text-balance sm:text-4xl">{td("iosGuideEyebrow")}</h2>
-              <p className="mt-4 leading-relaxed text-pretty opacity-80">{t("iosBody")}</p>
-            </div>
-            <AppStoreBadge locale={locale} alt={td("appStoreBadge")} />
-          </div>
-        </div>
-      </section>
-      <section className="px-4 pb-6 sm:px-6">
-        <div className={`mx-auto flex max-w-6xl flex-col gap-6 rounded-2xl p-6 sm:p-8 md:flex-row md:items-center md:justify-between ${CARD_TONES.sage}`}>
-          <div className="max-w-2xl">
-            <h2 className="text-xl font-medium tracking-tight">{t("availabilityTitle")}</h2>
-            <p className="mt-3 text-sm leading-relaxed opacity-80">{t("availabilityBody")}</p>
-          </div>
-          <Button asChild size="lg" className="w-fit shrink-0 rounded-full"><a href={signupHref()}>{t("secondaryCta")}<HugeiconsIcon icon={ArrowRight01Icon} data-icon="inline-end" /></a></Button>
-        </div>
+      <section id="android-install" aria-labelledby="android-title" className="scroll-mt-20 pt-24 lg:pt-40">
+        <h2 id="android-title" className={SECTION_TITLE}><span className="block max-w-[8em]">{t("androidTitle")}</span></h2>
+        <div className={cn(TEXT, "mt-9 lg:mt-12")}><AndroidInstallSteps /></div>
       </section>
 
-      <div className="bg-[#f4f6f9] dark:bg-[#12171d]">
-        <MobilePwaGuideSteps copy={copy} locale={locale} id="android-install" manualAndroid />
-      </div>
-
-      <section className="px-4 py-12 sm:px-6 sm:py-16">
-        <div className="mx-auto max-w-6xl">
-          <div className={`rounded-2xl p-6 sm:p-8 ${CARD_TONES.peach}`}>
-            <HugeiconsIcon icon={CheckIcon} className="mb-5 size-6" strokeWidth={1.5} aria-hidden />
-            <h2 className="text-3xl font-medium tracking-[-0.035em] sm:text-4xl">{t("finishTitle")}</h2>
-            <p className="mt-4 max-w-2xl text-base leading-relaxed opacity-80">{t("finishBody")}</p>
+      <section aria-labelledby="self-host-title" className={cn(TEXT, "py-24 lg:py-36")}>
+        <div className="flex flex-col items-start gap-6 lg:flex-row lg:items-center lg:justify-between lg:border-y lg:border-border lg:py-10">
+          <div>
+            <h2 id="self-host-title" className="text-[26px] leading-tight font-medium tracking-[-0.04em] text-balance lg:text-[28px]">{t("selfHostTitle")}</h2>
+            <p className="mt-2 text-base leading-normal text-pretty text-muted-foreground lg:text-[17px]">{t("selfHostBody")}</p>
           </div>
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <article className={`rounded-2xl p-6 sm:p-8 ${CARD_TONES.sky}`}>
-              <HugeiconsIcon icon={GlobeIcon} className="mb-5 size-6" strokeWidth={1.5} aria-hidden />
-              <h2 className="text-2xl font-medium tracking-tight">{t("noteTitle")}</h2>
-              <p className="mt-3 text-sm leading-relaxed opacity-80">{t("noteBody")}</p>
-            </article>
-            <article className={`rounded-2xl p-6 sm:p-8 ${CARD_TONES.lavender}`}>
-              <Github className="mb-5 size-6" aria-hidden />
-              <h2 className="text-2xl font-medium tracking-tight">{t("openSourceTitle")}</h2>
-              <p className="mt-3 text-sm leading-relaxed opacity-80">{t("openSourceBody")}</p>
-              <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2">
-                {[[MINDDY_REPOSITORY_URL, "GitHub"], [MINDDY_LICENSE_URL, "GNU AGPL v3.0"]].map(([href, label]) => <a key={href} href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-sm text-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current">{label}<HugeiconsIcon icon={LinkSquare01Icon} className="size-3.5" aria-hidden /></a>)}
-              </div>
-            </article>
-          </div>
+          <Link href={publicPathForLocale(routeByKey("selfHosting"), locale)} className={cn(QUIET_PILL, "max-lg:w-full")}>{tl("navMenu_selfHosting_title")}</Link>
         </div>
       </section>
     </>

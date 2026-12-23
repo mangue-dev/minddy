@@ -1,0 +1,536 @@
+{
+  "version": "0.20.0",
+  "sha": "2c0e9b956e620e5cb8b7245ceeb9b24ddbe7ea70",
+  "revisedAt": "2026-12-23",
+  "copy": {
+    "en": {
+      "title": "Work together in real time",
+      "summary": "Write together, search by meaning, and let routines react to events."
+    },
+    "fr": {
+      "title": "Travailler ensemble en temps réel",
+      "summary": "Écrivez à plusieurs, cherchez par le sens et laissez les routines réagir."
+    },
+    "de": {
+      "title": "Zusammen in Echtzeit arbeiten",
+      "summary": "Schreibe mit anderen, suche nach Bedeutung und lass Routinen auf Ereignisse reagieren."
+    },
+    "pt-BR": {
+      "title": "Trabalhar juntos em tempo real",
+      "summary": "Escreva com outras pessoas, busque por significado e deixe as rotinas reagirem."
+    },
+    "it": {
+      "title": "Lavorare insieme in tempo reale",
+      "summary": "Scrivi con altre persone, cerca per significato e lascia reagire le routine."
+    },
+    "es": {
+      "title": "Trabajar juntos en tiempo real",
+      "summary": "Escribe con otras personas, busca por significado y deja que las rutinas reaccionen."
+    }
+  },
+  "features": [
+    {
+      "id": "live-collaboration-0200",
+      "illustration": {
+        "kind": "code",
+        "name": "live-page"
+      },
+      "copy": {
+        "en": {
+          "title": "Several people on one page",
+          "summary": "Each caret shows a name and a color.",
+          "details": [
+            "Pages, descriptions and plans accept several editors at once, down to the same paragraph. Edits by Numo or your agents show as they are written.",
+            "If your connection drops, keep the page open: your changes are sent when it returns."
+          ]
+        },
+        "fr": {
+          "title": "Plusieurs personnes sur une même page",
+          "summary": "Chaque curseur porte un nom et une couleur.",
+          "details": [
+            "Les pages, les descriptions et les plans se modifient à plusieurs, jusque dans le même paragraphe. Les textes de Numo ou de vos agents s'affichent à mesure.",
+            "Si la connexion se coupe, gardez la page ouverte : vos modifications partent à son retour."
+          ]
+        },
+        "de": {
+          "title": "Mehrere Personen auf einer Seite",
+          "summary": "Jeder Cursor trägt einen Namen und eine Farbe.",
+          "details": [
+            "Seiten, Beschreibungen und Pläne lassen sich gemeinsam bearbeiten, bis in denselben Absatz. Texte von Numo oder deinen Agenten erscheinen, während sie entstehen.",
+            "Bricht die Verbindung ab, lass die Seite offen: Deine Änderungen werden später gesendet."
+          ]
+        },
+        "pt-BR": {
+          "title": "Várias pessoas na mesma página",
+          "summary": "Cada cursor tem um nome e uma cor.",
+          "details": [
+            "Páginas, descrições e planos aceitam vários editores, até no mesmo parágrafo. O que o Numo ou seus agentes escrevem aparece na hora.",
+            "Se a conexão cair, deixe a página aberta: suas alterações são enviadas quando ela voltar."
+          ]
+        },
+        "it": {
+          "title": "Più persone sulla stessa pagina",
+          "summary": "Ogni cursore ha un nome e un colore.",
+          "details": [
+            "Pagine, descrizioni e piani si modificano in più persone, anche nello stesso paragrafo. I testi di Numo o dei tuoi agenti appaiono mentre vengono scritti.",
+            "Se cade la connessione, tieni aperta la pagina: le modifiche partono al suo ritorno."
+          ]
+        },
+        "es": {
+          "title": "Varias personas en una misma página",
+          "summary": "Cada cursor lleva un nombre y un color.",
+          "details": [
+            "Las páginas, las descripciones y los planes admiten varios editores, incluso en el mismo párrafo. Lo que escriben Numo o tus agentes aparece al momento.",
+            "Si se corta la conexión, deja la página abierta: tus cambios se envían cuando vuelva."
+          ]
+        }
+      }
+    },
+    {
+      "id": "issues-by-meaning-0200",
+      "illustration": {
+        "kind": "code",
+        "name": "search"
+      },
+      "copy": {
+        "en": {
+          "title": "Search by meaning",
+          "summary": "Describe an issue, even without its words.",
+          "details": [
+            "The search also lists issues with a close meaning, after exact matches. It works in the command palette, mentions and relations.",
+            "Smart Fill can link a new issue to the work it relates to."
+          ]
+        },
+        "fr": {
+          "title": "Cherchez par le sens",
+          "summary": "Décrivez un ticket, même sans ses mots exacts.",
+          "details": [
+            "La recherche propose aussi les tickets de sens proche, après les résultats exacts. Elle marche dans la palette de commandes, les mentions et les relations.",
+            "Smart Fill peut lier un nouveau ticket au travail auquel il se rapporte."
+          ]
+        },
+        "de": {
+          "title": "Nach Bedeutung suchen",
+          "summary": "Beschreibe ein Ticket, auch ohne die genauen Wörter.",
+          "details": [
+            "Nach den genauen Treffern listet die Suche auch Tickets mit ähnlicher Bedeutung. Das gilt in der Befehlspalette, bei Erwähnungen und Beziehungen.",
+            "Smart Fill kann ein neues Ticket mit der passenden Arbeit verknüpfen."
+          ]
+        },
+        "pt-BR": {
+          "title": "Busque por significado",
+          "summary": "Descreva um ticket, mesmo sem as palavras exatas.",
+          "details": [
+            "Depois dos resultados exatos, a busca lista tickets de significado próximo. Funciona na paleta de comandos, nas menções e nas relações.",
+            "O Smart Fill pode vincular um novo ticket ao trabalho relacionado."
+          ]
+        },
+        "it": {
+          "title": "Cerca per significato",
+          "summary": "Descrivi un ticket, anche senza le sue parole.",
+          "details": [
+            "Dopo i risultati esatti, la ricerca propone i ticket di significato vicino. Funziona nella palette dei comandi, nelle menzioni e nelle relazioni.",
+            "Smart Fill può collegare un nuovo ticket al lavoro a cui si riferisce."
+          ]
+        },
+        "es": {
+          "title": "Busca por significado",
+          "summary": "Describe una incidencia, aunque no uses sus palabras.",
+          "details": [
+            "Tras los resultados exactos, la búsqueda propone incidencias de significado cercano. Funciona en la paleta de comandos, las menciones y las relaciones.",
+            "Smart Fill puede vincular una nueva incidencia con el trabajo relacionado."
+          ]
+        }
+      }
+    },
+    {
+      "id": "event-routines-0200",
+      "illustration": {
+        "kind": "code",
+        "name": "routine"
+      },
+      "copy": {
+        "en": {
+          "title": "Routines that react",
+          "summary": "A new issue, a comment or feedback can start one.",
+          "details": [
+            "Choose Event instead of Scheduled, then the status, person or database to watch.",
+            "Add conditions, and a delay of up to two hours before it starts."
+          ]
+        },
+        "fr": {
+          "title": "Des routines qui réagissent",
+          "summary": "Un nouveau ticket, un commentaire ou un retour peut en lancer une.",
+          "details": [
+            "Choisissez Événement au lieu de Programmé, puis le statut, la personne ou la base de données à surveiller.",
+            "Ajoutez des conditions, et un délai de deux heures au plus avant le lancement."
+          ]
+        },
+        "de": {
+          "title": "Routinen, die reagieren",
+          "summary": "Ein neues Ticket, ein Kommentar oder Feedback kann eine starten.",
+          "details": [
+            "Wähle Ereignis statt Geplant und dann den Status, die Person oder die Datenbank, auf die sie achtet.",
+            "Füge Bedingungen hinzu und eine Verzögerung von bis zu zwei Stunden."
+          ]
+        },
+        "pt-BR": {
+          "title": "Rotinas que reagem",
+          "summary": "Um novo ticket, um comentário ou um feedback pode iniciar uma.",
+          "details": [
+            "Escolha Evento em vez de Agendado e depois o status, a pessoa ou o banco de dados a observar.",
+            "Adicione condições e um atraso de até duas horas antes de começar."
+          ]
+        },
+        "it": {
+          "title": "Routine che reagiscono",
+          "summary": "Un nuovo ticket, un commento o un feedback può avviarne una.",
+          "details": [
+            "Scegli Evento invece di Programmato, poi lo stato, la persona o il database da osservare.",
+            "Aggiungi condizioni e un ritardo fino a due ore prima dell'avvio."
+          ]
+        },
+        "es": {
+          "title": "Rutinas que reaccionan",
+          "summary": "Una nueva incidencia, un comentario o un feedback puede iniciar una.",
+          "details": [
+            "Elige Evento en lugar de Programado, y luego el estado, la persona o la base de datos que vigilar.",
+            "Añade condiciones y un retraso de hasta dos horas antes de empezar."
+          ]
+        }
+      }
+    }
+  ],
+  "changes": [
+    {
+      "id": "project-roles-0200",
+      "category": "collaboration",
+      "copy": {
+        "en": {
+          "title": "Owners, members and readers",
+          "summary": "Each person gets the right access to a project."
+        },
+        "fr": {
+          "title": "Propriétaires, membres et lecteurs",
+          "summary": "Chacun a le bon accès à un projet."
+        },
+        "de": {
+          "title": "Eigentümer, Mitglieder und Leser",
+          "summary": "Jede Person erhält den passenden Zugriff auf ein Projekt."
+        },
+        "pt-BR": {
+          "title": "Proprietários, membros e leitores",
+          "summary": "Cada pessoa tem o acesso certo a um projeto."
+        },
+        "it": {
+          "title": "Proprietari, membri e lettori",
+          "summary": "Ognuno ha l'accesso giusto a un progetto."
+        },
+        "es": {
+          "title": "Propietarios, miembros y lectores",
+          "summary": "Cada persona tiene el acceso adecuado a un proyecto."
+        }
+      }
+    },
+    {
+      "id": "coding-agent-handoff-0200",
+      "category": "code",
+      "copy": {
+        "en": {
+          "title": "Hand an issue to your coding agent",
+          "summary": "Numo no longer writes code. The copied prompt includes the repository and the pull request."
+        },
+        "fr": {
+          "title": "Confiez un ticket à votre agent de code",
+          "summary": "Numo n'écrit plus de code. Le prompt copié contient le dépôt et la pull request."
+        },
+        "de": {
+          "title": "Übergib ein Ticket an deinen Coding-Agenten",
+          "summary": "Numo schreibt keinen Code mehr. Der kopierte Prompt enthält Repository und Pull Request."
+        },
+        "pt-BR": {
+          "title": "Passe um ticket ao seu agente de código",
+          "summary": "O Numo não escreve mais código. O prompt copiado inclui o repositório e a pull request."
+        },
+        "it": {
+          "title": "Affida un ticket al tuo agente di codice",
+          "summary": "Numo non scrive più codice. Il prompt copiato include il repository e la pull request."
+        },
+        "es": {
+          "title": "Pasa una incidencia a tu agente de código",
+          "summary": "Numo ya no escribe código. El prompt copiado incluye el repositorio y la pull request."
+        }
+      }
+    },
+    {
+      "id": "pull-requests-on-boards-0200",
+      "category": "code",
+      "copy": {
+        "en": {
+          "title": "Pull requests on your boards",
+          "summary": "A card shows the number and whether it can be merged."
+        },
+        "fr": {
+          "title": "Les pull requests sur vos boards",
+          "summary": "Une carte affiche le numéro et si la fusion est possible."
+        },
+        "de": {
+          "title": "Pull Requests auf deinen Boards",
+          "summary": "Eine Karte zeigt die Nummer und ob die Zusammenführung möglich ist."
+        },
+        "pt-BR": {
+          "title": "As pull requests nos seus quadros",
+          "summary": "Um cartão mostra o número e se ela pode ser mesclada."
+        },
+        "it": {
+          "title": "Le pull request sulle tue board",
+          "summary": "Una scheda mostra il numero e se si può unire."
+        },
+        "es": {
+          "title": "Las pull requests en tus tableros",
+          "summary": "Una tarjeta muestra el número y si se puede fusionar."
+        }
+      }
+    },
+    {
+      "id": "faster-issue-creation-0200",
+      "category": "issues",
+      "copy": {
+        "en": {
+          "title": "Faster issue creation",
+          "summary": "Pick the project in the dialog and see the issue's identifier."
+        },
+        "fr": {
+          "title": "Une création de ticket plus rapide",
+          "summary": "Choisissez le projet dans la fenêtre et voyez l'identifiant du ticket."
+        },
+        "de": {
+          "title": "Tickets schneller erstellen",
+          "summary": "Wähle das Projekt im Dialog und sieh die Kennung des Tickets."
+        },
+        "pt-BR": {
+          "title": "Criação de tickets mais rápida",
+          "summary": "Escolha o projeto na janela e veja o identificador do ticket."
+        },
+        "it": {
+          "title": "Creazione dei ticket più veloce",
+          "summary": "Scegli il progetto nella finestra e vedi l'identificativo del ticket."
+        },
+        "es": {
+          "title": "Creación de incidencias más rápida",
+          "summary": "Elige el proyecto en la ventana y mira el identificador de la incidencia."
+        }
+      }
+    },
+    {
+      "id": "attachment-cards-0200",
+      "category": "pages",
+      "copy": {
+        "en": {
+          "title": "Attachments as cards",
+          "summary": "Preview, rename or mention a file."
+        },
+        "fr": {
+          "title": "Les pièces jointes en cartes",
+          "summary": "Prévisualisez, renommez ou mentionnez un fichier."
+        },
+        "de": {
+          "title": "Anhänge als Karten",
+          "summary": "Sieh eine Datei an, benenne sie um oder erwähne sie."
+        },
+        "pt-BR": {
+          "title": "Os anexos em cartões",
+          "summary": "Pré-visualize, renomeie ou mencione um arquivo."
+        },
+        "it": {
+          "title": "Gli allegati come schede",
+          "summary": "Visualizza, rinomina o menziona un file."
+        },
+        "es": {
+          "title": "Los adjuntos en tarjetas",
+          "summary": "Previsualiza, renombra o menciona un archivo."
+        }
+      }
+    },
+    {
+      "id": "numo-page-context-0200",
+      "category": "numo",
+      "copy": {
+        "en": {
+          "title": "Numo starts from the open page",
+          "summary": "It suggests what to do next, and turns a page into an issue."
+        },
+        "fr": {
+          "title": "Numo part de la page ouverte",
+          "summary": "Il propose la suite et transforme une page en ticket."
+        },
+        "de": {
+          "title": "Numo geht von der offenen Seite aus",
+          "summary": "Er schlägt vor, was folgt, und macht aus einer Seite ein Ticket."
+        },
+        "pt-BR": {
+          "title": "O Numo parte da página aberta",
+          "summary": "Ele sugere o próximo passo e transforma uma página em ticket."
+        },
+        "it": {
+          "title": "Numo parte dalla pagina aperta",
+          "summary": "Propone il passo successivo e trasforma una pagina in ticket."
+        },
+        "es": {
+          "title": "Numo parte de la página abierta",
+          "summary": "Propone qué hacer y convierte una página en incidencia."
+        }
+      }
+    },
+    {
+      "id": "mobile-layout-0200",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "minddy on your phone",
+          "summary": "Navigation, dialogs and pickers adapt to small screens."
+        },
+        "fr": {
+          "title": "minddy sur votre téléphone",
+          "summary": "La navigation, les fenêtres et les sélecteurs s'adaptent aux petits écrans."
+        },
+        "de": {
+          "title": "minddy auf deinem Handy",
+          "summary": "Navigation, Dialoge und Auswahlen passen sich kleinen Bildschirmen an."
+        },
+        "pt-BR": {
+          "title": "minddy no seu celular",
+          "summary": "Navegação, janelas e seletores se adaptam a telas pequenas."
+        },
+        "it": {
+          "title": "minddy sul tuo telefono",
+          "summary": "Navigazione, finestre e selettori si adattano agli schermi piccoli."
+        },
+        "es": {
+          "title": "minddy en tu móvil",
+          "summary": "La navegación, las ventanas y los selectores se adaptan a pantallas pequeñas."
+        }
+      }
+    },
+    {
+      "id": "theme-palettes-0200",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "A palette for each mode",
+          "summary": "One for light, one for dark, high contrast included."
+        },
+        "fr": {
+          "title": "Une palette pour chaque mode",
+          "summary": "Une pour le clair, une pour le sombre, contraste élevé compris."
+        },
+        "de": {
+          "title": "Eine Palette pro Modus",
+          "summary": "Eine für hell, eine für dunkel, auch mit hohem Kontrast."
+        },
+        "pt-BR": {
+          "title": "Uma paleta para cada modo",
+          "summary": "Uma para o claro, uma para o escuro, alto contraste incluído."
+        },
+        "it": {
+          "title": "Una palette per ogni modalità",
+          "summary": "Una per il chiaro, una per lo scuro, alto contrasto compreso."
+        },
+        "es": {
+          "title": "Una paleta para cada modo",
+          "summary": "Una para el claro, otra para el oscuro, alto contraste incluido."
+        }
+      }
+    },
+    {
+      "id": "everyday-polish-0200",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "Safer everyday actions",
+          "summary": "A confirmation precedes every deletion, and boards open on current work."
+        },
+        "fr": {
+          "title": "Des actions plus sûres",
+          "summary": "Une confirmation précède chaque suppression, et les boards s'ouvrent sur le travail en cours."
+        },
+        "de": {
+          "title": "Sicherere Aktionen im Alltag",
+          "summary": "Vor jedem Löschen kommt eine Bestätigung, und Boards zeigen zuerst die laufende Arbeit."
+        },
+        "pt-BR": {
+          "title": "Ações mais seguras",
+          "summary": "Cada exclusão pede confirmação, e os quadros abrem no trabalho em andamento."
+        },
+        "it": {
+          "title": "Azioni più sicure",
+          "summary": "Ogni eliminazione chiede conferma, e le board si aprono sul lavoro in corso."
+        },
+        "es": {
+          "title": "Acciones más seguras",
+          "summary": "Cada eliminación pide confirmación, y los tableros se abren con el trabajo en curso."
+        }
+      }
+    },
+    {
+      "id": "desktop-reliability-0200",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "A steadier desktop app",
+          "summary": "It keeps your session and recovers from a crashed window."
+        },
+        "fr": {
+          "title": "Une app de bureau plus stable",
+          "summary": "Elle garde votre session et se relève d'une fenêtre plantée."
+        },
+        "de": {
+          "title": "Eine stabilere Desktop-App",
+          "summary": "Sie behält deine Sitzung und erholt sich von einem abgestürzten Fenster."
+        },
+        "pt-BR": {
+          "title": "Um app de desktop mais estável",
+          "summary": "Ele mantém sua sessão e se recupera de uma janela travada."
+        },
+        "it": {
+          "title": "Un'app desktop più stabile",
+          "summary": "Conserva la sessione e si riprende da una finestra bloccata."
+        },
+        "es": {
+          "title": "Una app de escritorio más estable",
+          "summary": "Conserva tu sesión y se recupera de una ventana bloqueada."
+        }
+      }
+    },
+    {
+      "id": "settings-and-sessions-0200",
+      "category": "account",
+      "copy": {
+        "en": {
+          "title": "Clearer settings",
+          "summary": "One tab per subject, and you can sign out your other devices."
+        },
+        "fr": {
+          "title": "Des paramètres plus clairs",
+          "summary": "Un onglet par sujet, et la déconnexion de vos autres appareils."
+        },
+        "de": {
+          "title": "Klarere Einstellungen",
+          "summary": "Ein Tab pro Thema, und du kannst deine anderen Geräte abmelden."
+        },
+        "pt-BR": {
+          "title": "Configurações mais claras",
+          "summary": "Uma aba por assunto, e você pode desconectar seus outros dispositivos."
+        },
+        "it": {
+          "title": "Impostazioni più chiare",
+          "summary": "Una scheda per argomento, e puoi disconnettere gli altri dispositivi."
+        },
+        "es": {
+          "title": "Ajustes más claros",
+          "summary": "Una pestaña por tema, y puedes cerrar sesión en tus otros dispositivos."
+        }
+      }
+    }
+  ]
+}

@@ -1,9 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { embeddedHistory, getChangelogFeature, getChangelogIndex, getChangelogPage, getChangelogRelease } from "./changelog";
+import { embeddedHistory, getChangelogFeature, getChangelogIndex, getChangelogPage, getChangelogRelease, getLatestHighlight } from "./changelog";
 import index from "@/content/changelog/index.json";
-import legacy from "@/content/changelog/legacy.json";
 const release = JSON.parse(readFileSync("content/changelog/releases/0.11.0.json", "utf8"));
+const revision = JSON.parse(readFileSync("content/changelog/revisions/0.11.0.json", "utf8"));
+/** The checked-in index, titled by the revision of each release. */
+const revisedIndex = index.map((entry) => {
+  const { copy, revisedAt } = JSON.parse(readFileSync(`content/changelog/revisions/${entry.version}.json`, "utf8"));
+  return { ...entry, copy, revisedAt };
+});
+/** A release in the current format: one highlight, the rest in `changes`. */
+const highlighted = (version: string, day: number) => {
+  const { layout: _layout, ...value } = structuredClone(release);
+  const [highlight] = structuredClone(revision.features);
+  highlight.id = `new-${version.replaceAll(".", "-")}`;
+  return { ...value, version, publishedAt: `2026-10-0${day}T12:00:00Z`, copy: structuredClone(revision.copy), features: [highlight], changes: [] as unknown[] };
+};
 
 beforeEach(() => { vi.stubEnv("MINDDY_CHANGELOG_URL", "https://catalog.example.test"); });
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
@@ -12,7 +24,7 @@ const unavailable = () => vi.stubGlobal("fetch", vi.fn(async () => new Response(
 describe("public changelog content", () => {
   it("uses verified history if the remote index is unavailable", async () => {
     unavailable();
-    expect(await getChangelogIndex()).toEqual(index);
+    expect(await getChangelogIndex()).toEqual(revisedIndex);
   });
   it("includes ready-to-open details in one locale and omits private evidence", async () => {
     unavailable();
@@ -25,10 +37,10 @@ describe("public changelog content", () => {
     } while (after);
     const oldest = pages.at(-1)!.releases.at(-1)!;
     expect(oldest.version).toBe("0.11.0");
-    expect(oldest.title).toBe("Un espace plus privé et mieux connecté");
+    expect(oldest.title).toBe(revision.copy.fr.title);
     expect(oldest.features[0]).not.toHaveProperty("copy");
-    expect(oldest.features[0].details).toEqual(release.features[0].copy.fr.details);
-    expect(oldest.features[0]).not.toHaveProperty("summary");
+    expect(oldest.features[0].details).toEqual(revision.features[0].copy.fr.details);
+    expect(oldest.changes[0]).not.toHaveProperty("copy");
     expect(oldest).not.toHaveProperty("evidence");
     for (const page of pages) expect(Buffer.byteLength(JSON.stringify(page))).toBeLessThan(48 * 1024);
     await expect(getChangelogPage("fr", "99.0.0")).rejects.toThrow("Unknown changelog cursor");
@@ -42,25 +54,42 @@ describe("public changelog content", () => {
     // A development build has no stable version to bound the history by.
     expect(embeddedHistory("").map(r => r.version)).toEqual(index.map(r => r.version));
   });
+  it("points the landing at the newest highlight, past a release of fixes", async () => {
+    unavailable();
+    const newest = revisedIndex[0].version;
+    const latest = await getLatestHighlight("fr");
+    const [first] = (await getChangelogRelease(newest))!.features;
+    expect(latest).toEqual({ id: first.id, version: newest, title: first.copy.fr.title });
+    const { toIndexEntry } = await import("@/scripts/changelog-lib.mjs");
+    const major = highlighted("1.0.0", 1);
+    const patch = { ...highlighted("1.0.1", 2), features: [], changes: structuredClone(revision.changes).map((change: { id: string }, i: number) => ({ ...change, id: `fix-${i}` })) };
+    const files: Record<string, unknown> = { "index.json": [patch, major].map(toIndexEntry), "releases/1.0.1.json": patch, "releases/1.0.0.json": major };
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      const file = files[url.replace("https://catalog.example.test/", "")];
+      return file ? Response.json(file) : new Response("", { status: 404 });
+    }));
+    expect(await getLatestHighlight("de")).toMatchObject({ id: major.features[0].id, version: "1.0.0" });
+  });
+  it("does not make the landing wait for a slow catalog", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+      const latest = getLatestHighlight("en");
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(await latest).toBeNull();
+    } finally { vi.useRealTimers(); }
+  });
   it("preserves retained feature anchors and rejects retired features and releases", async () => {
     unavailable();
-    const feature = await getChangelogFeature("encrypted-workspace-content", "de");
-    expect(feature?.details).toContain(legacy.find(f => f.id === "encrypted-workspace-content")!.copy.de.body);
-    expect(feature).not.toHaveProperty("evidence");
+    for (const { version, featureIds } of index) {
+      for (const id of featureIds) expect(await getChangelogFeature(id, "de")).toMatchObject({ id, version });
+    }
     expect(await getChangelogFeature("notebook-agent", "de")).toBeNull();
     expect(await getChangelogRelease("0.10.25")).toBeNull();
   });
   it("filters obsolete remote versions while retaining later releases and localized pagination", async () => {
     const old = { ...structuredClone(release), version: "0.10.100", publishedAt: "2026-09-01T12:00:00Z", layout: "compact", features: [] };
-    const future = Array.from({ length: 4 }, (_, i) => {
-      const value = structuredClone(release);
-      value.version = `0.11.${4 - i}`;
-      value.publishedAt = `2026-10-0${4 - i}T12:00:00Z`;
-      value.features = [value.features[0]];
-      value.layout = "compact";
-      value.features[0].id = `new-${i}`;
-      return value;
-    });
+    const future = [4, 3, 2, 1].map(n => highlighted(`0.11.${n}`, n));
     const { toIndexEntry } = await import("@/scripts/changelog-lib.mjs");
     const catalog = [...future, release, old];
     vi.stubGlobal("fetch", vi.fn(async (url: string) => Response.json(url.endsWith("index.json")
@@ -68,7 +97,7 @@ describe("public changelog content", () => {
     expect((await getChangelogIndex()).map(r => r.version)).toEqual(["0.11.4", "0.11.3", "0.11.2", "0.11.1", "0.11.0"]);
     const first = await getChangelogPage("de");
     expect(first.releases).toHaveLength(4);
-    expect(first.releases[0].features[0].details).toEqual(release.features[0].copy.de.details);
+    expect(first.releases[0].features[0].details).toEqual(revision.features[0].copy.de.details);
     const second = await getChangelogPage("de", first.next!);
     expect(second.releases.map(r => r.version)).toEqual(["0.11.0"]);
     expect(second.next).toBeNull();
@@ -82,14 +111,11 @@ describe("public changelog content", () => {
   });
   it("uses shorter pages when ready-to-open details would exceed the payload budget", async () => {
     const future = [2, 1].map(n => {
-      const value = structuredClone(release);
-      value.version = `0.11.${n}`;
-      value.publishedAt = `2026-10-0${n}T12:00:00Z`;
-      value.features = value.features.slice(0, 4);
-      value.features.forEach((f: typeof release.features[number], i: number) => {
-        f.id = `large-${n}-${i}`;
-        for (const copy of Object.values(f.copy) as { details: string[] }[]) copy.details = Array(6).fill("x".repeat(1000));
-      });
+      const value = highlighted(`0.11.${n}`, n);
+      value.changes = Array.from({ length: 60 }, (_, i) => ({
+        id: `large-${n}-${i}`, category: "apps",
+        copy: Object.fromEntries(Object.keys(release.copy).map(locale => [locale, { title: "é".repeat(70), summary: "é".repeat(140) }])),
+      }));
       return value;
     });
     const { toIndexEntry } = await import("@/scripts/changelog-lib.mjs");
@@ -104,15 +130,24 @@ describe("public changelog content", () => {
     expect(second.next).toBeNull();
     for (const page of [first, second]) expect(Buffer.byteLength(JSON.stringify(page))).toBeLessThan(48 * 1024);
   });
+  it("reads a record in the retired format as a plain list when no revision ships with it", async () => {
+    const retired = { ...structuredClone(release), version: "0.11.2", publishedAt: "2026-10-08T12:00:00Z" };
+    retired.features.forEach((feature: { id: string }) => { feature.id = `${feature.id}-retired`; });
+    const { toIndexEntry } = await import("@/scripts/changelog-lib.mjs");
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => Response.json(url.endsWith("index.json") ? [toIndexEntry(retired)] : retired)));
+    const announced = (await getChangelogRelease("0.11.2"))!;
+    expect(announced.features).toEqual([]);
+    expect(announced.changes.map(({ id, category }) => ({ id, category }))).toEqual(retired.features.map(({ id }: { id: string }) => ({ id, category: null })));
+  });
   it("ignores remote content whose publication metadata disagrees with its index", async () => {
     const historical = JSON.parse(readFileSync("content/changelog/releases/0.11.0.json", "utf8"));
     const mismatch = { ...historical, sha: "f".repeat(40), copy: { ...historical.copy, en: { title: "Wrong release", summary: "Wrong" } } };
     vi.stubGlobal("fetch", vi.fn(async (url: string) => Response.json(url.endsWith("index.json") ? index : mismatch)));
-    expect((await getChangelogRelease("0.11.0"))!.copy.en.title).toBe(historical.copy.en.title);
+    expect((await getChangelogRelease("0.11.0"))!.copy.en.title).toBe(revision.copy.en.title);
   });
   it("rejects remote duplicate versions without losing verified history", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json([index[0], index[0]])));
-    expect(await getChangelogIndex()).toEqual(index);
+    expect(await getChangelogIndex()).toEqual(revisedIndex);
   });
   it("keeps every historical page under the bounded payload budget", async () => {
     unavailable();

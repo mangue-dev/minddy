@@ -5,15 +5,13 @@ import { getLocale } from "next-intl/server";
 import { publicPageMetadata } from "@/lib/seo";
 import type { Locale } from "@/i18n/config";
 import { Hero } from "@/components/marketing/hero";
-import { SectionEditions } from "@/components/marketing/section-editions";
-import { SectionFilm } from "@/components/marketing/section-film";
-import { SectionAi } from "@/components/marketing/section-ai";
-import { SectionTools } from "@/components/marketing/section-tools";
-import { SectionTracker } from "@/components/marketing/section-tracker";
-import { SectionPages } from "@/components/marketing/section-pages";
-import { SectionSpeed } from "@/components/marketing/section-speed";
-import { SectionDetails } from "@/components/marketing/section-details";
+import { SectionSteps } from "@/components/marketing/section-steps";
 import { SectionPricingTeaser } from "@/components/marketing/section-pricing-teaser";
+import { SectionMaker } from "@/components/marketing/section-maker";
+import { SectionNumo } from "@/components/marketing/section-numo";
+import { SectionProject } from "@/components/marketing/section-project";
+import { SectionSource } from "@/components/marketing/section-source";
+import { SectionUpkeep } from "@/components/marketing/section-upkeep";
 import { SectionFaq } from "@/components/marketing/section-faq";
 import { SectionCta } from "@/components/marketing/section-cta";
 import { StructuredData } from "@/components/marketing/structured-data";
@@ -40,20 +38,17 @@ export default async function LandingPage() {
     <>
       <StructuredData />
       <LandingViewed />
-      {/* The figures render real app components: one scope serves them all. */}
+      {/* The board's cards are the app's own client components: they need the scope. */}
       <FigureScope>
         <Hero />
-        <Deferred size={SIZE.film}><SectionFilm /></Deferred>
-        {/* What sets minddy apart first, the code agent leading, then the foundations it rests on. */}
-        <Deferred size={SIZE.tools}><SectionTools /></Deferred>
-        <Deferred size={SIZE.ai}><SectionAi /></Deferred>
-        <Deferred size={SIZE.tracker}><SectionTracker /></Deferred>
-        <Deferred size={SIZE.pages}><SectionPages /></Deferred>
-        <Deferred size={SIZE.speed}><SectionSpeed /></Deferred>
-        <Deferred size={SIZE.details}><SectionDetails /></Deferred>
+        <SectionUpkeep />
+        <SectionSteps />
       </FigureScope>
-      <Deferred size={SIZE.editions}><SectionEditions /></Deferred>
+      <Deferred size={SIZE.project}><SectionProject /></Deferred>
+      <Deferred size={SIZE.ai}><SectionNumo /></Deferred>
       <Deferred size={SIZE.pricing}><SectionPricingTeaser /></Deferred>
+      <Deferred size={SIZE.maker}><SectionMaker /></Deferred>
+      <SectionSource />
       <Deferred size={SIZE.faq}><SectionFaq /></Deferred>
       <Deferred size={SIZE.cta}><SectionCta /></Deferred>
     </>
@@ -61,30 +56,25 @@ export default async function LandingPage() {
 }
 
 /**
- * Each section's height estimate, phone then `sm:` and up, measured on the
- * rendered landing (390 and 1280 px wide). The browser reserves it while the section is far from the
+ * Each section's height estimate, phone then wide screens, measured on the
+ * rendered landing (390 and 1440 px wide). The browser reserves it while the section is far from the
  * viewport, then remembers the real height (`auto`) once it has been laid
  * out; a close estimate keeps the scrollbar and `#anchor` jumps steady.
  * Tailwind reads class names literally, so they are written out in full.
  */
 const SIZE = {
-  film: "[contain-intrinsic-size:auto_none_auto_390px] sm:[contain-intrinsic-size:auto_none_auto_820px]",
-  ai: "[contain-intrinsic-size:auto_none_auto_3600px] sm:[contain-intrinsic-size:auto_none_auto_1900px]",
-  tools: "[contain-intrinsic-size:auto_none_auto_4200px] sm:[contain-intrinsic-size:auto_none_auto_1850px]",
-  tracker: "[contain-intrinsic-size:auto_none_auto_2770px] sm:[contain-intrinsic-size:auto_none_auto_1540px]",
-  pages: "[contain-intrinsic-size:auto_none_auto_2820px] sm:[contain-intrinsic-size:auto_none_auto_1610px]",
-  speed: "[contain-intrinsic-size:auto_none_auto_1250px] sm:[contain-intrinsic-size:auto_none_auto_780px]",
-  details: "[contain-intrinsic-size:auto_none_auto_2060px] sm:[contain-intrinsic-size:auto_none_auto_920px]",
-  editions: "[contain-intrinsic-size:auto_none_auto_1960px] sm:[contain-intrinsic-size:auto_none_auto_1160px]",
-  pricing: "[contain-intrinsic-size:auto_none_auto_2440px] sm:[contain-intrinsic-size:auto_none_auto_1080px]",
-  faq: "[contain-intrinsic-size:auto_none_auto_730px] sm:[contain-intrinsic-size:auto_none_auto_780px]",
-  cta: "[contain-intrinsic-size:auto_none_auto_550px] sm:[contain-intrinsic-size:auto_none_auto_630px]",
+  ai: "[contain-intrinsic-size:auto_none_auto_2134px] lg:[contain-intrinsic-size:auto_none_auto_1000px]",
+  project: "[contain-intrinsic-size:auto_none_auto_2683px] lg:[contain-intrinsic-size:auto_none_auto_2765px]",
+  pricing: "[contain-intrinsic-size:auto_none_auto_1730px] lg:[contain-intrinsic-size:auto_none_auto_1111px]",
+  maker: "[contain-intrinsic-size:auto_none_auto_809px] lg:[contain-intrinsic-size:auto_none_auto_728px]",
+  faq: "[contain-intrinsic-size:auto_none_auto_919px] lg:[contain-intrinsic-size:auto_none_auto_782px]",
+  cta: "[contain-intrinsic-size:auto_none_auto_625px] lg:[contain-intrinsic-size:auto_none_auto_720px]",
 } as const;
 
 /**
  * A landing section below the hero, rendered only as it nears the viewport
  * (`content-visibility: auto`): the figures are real app components, and
- * laying out all ten up front delays the first interaction. The content stays
+ * laying them out up front delays the first interaction. The content stays
  * in the HTML, so find-in-page, `#anchor` links and focus still reach it; the
  * hero is never wrapped, being what the first paint shows.
  */

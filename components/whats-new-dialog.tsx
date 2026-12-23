@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { Locale } from "@/i18n/config";
-import { ChangelogEntries } from "@/components/changelog-entries";
+import { ChangelogEntries } from "@/components/changelog/entries";
 import { useScrollFade } from "@/lib/use-scroll-fade";
 
 /** Load published versions when the in-app changelog opens. */
@@ -61,11 +61,7 @@ export function WhatsNewDialog({
             <DialogTitle className="mb-10 text-3xl leading-[1.05] font-semibold tracking-tighter text-balance">
               {t("heroTitle")}
             </DialogTitle>
-            <ChangelogEntries
-              locale={locale}
-              labels={{ more: t("more"), loading: t("loading"), error: t("error"),
-                retry: t("retry"), details: t("details") }}
-            />
+            <ChangelogEntries locale={locale} />
           </div>
         </div>
       </DialogContent>

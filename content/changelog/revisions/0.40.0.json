@@ -1,0 +1,653 @@
+{
+  "version": "0.40.0",
+  "sha": "4d356ffae48f7f03b894ee5c06537b93663299ff",
+  "revisedAt": "2026-12-23",
+  "copy": {
+    "en": {
+      "title": "Numo works alongside you",
+      "summary": "It acts when you are away, and minddy comes to iPhone."
+    },
+    "fr": {
+      "title": "Numo travaille à vos côtés",
+      "summary": "Il agit quand vous n'êtes pas là, et minddy arrive sur iPhone."
+    },
+    "de": {
+      "title": "Numo arbeitet an deiner Seite",
+      "summary": "Er handelt, wenn du nicht da bist, und minddy kommt auf das iPhone."
+    },
+    "pt-BR": {
+      "title": "O Numo trabalha ao seu lado",
+      "summary": "Ele age quando você não está, e o minddy chega ao iPhone."
+    },
+    "it": {
+      "title": "Numo lavora al tuo fianco",
+      "summary": "Agisce quando non ci sei, e minddy arriva su iPhone."
+    },
+    "es": {
+      "title": "Numo trabaja a tu lado",
+      "summary": "Actúa cuando no estás, y minddy llega al iPhone."
+    }
+  },
+  "features": [
+    {
+      "id": "numo-background-0400",
+      "illustration": {
+        "kind": "code",
+        "name": "numo-home"
+      },
+      "copy": {
+        "en": {
+          "title": "Numo works in the background",
+          "summary": "It acts within your limits, then tells you what is waiting.",
+          "details": [
+            "An assignment, a mention, a review request or a failed CI run wakes it a few minutes later. In a shared project, it changes only what is yours.",
+            "Sensitive actions, such as acting on a pull request, need a memory where you allowed them. Home opens on what it did."
+          ]
+        },
+        "fr": {
+          "title": "Numo travaille en arrière-plan",
+          "summary": "Il agit dans vos limites, puis vous dit ce qui vous attend.",
+          "details": [
+            "Une assignation, une mention, une demande de review ou une CI en échec le réveille quelques minutes plus tard. Dans un projet partagé, il ne modifie que ce qui est à vous.",
+            "Les actions sensibles, comme agir sur une pull request, demandent une mémoire où vous les avez autorisées. L'accueil s'ouvre sur ce qu'il a fait."
+          ]
+        },
+        "de": {
+          "title": "Numo arbeitet im Hintergrund",
+          "summary": "Er handelt in deinen Grenzen und sagt dir dann, was wartet.",
+          "details": [
+            "Eine Zuweisung, eine Erwähnung, eine Review-Anfrage oder ein CI-Fehler weckt ihn wenige Minuten später. In einem geteilten Projekt ändert er nur, was dir gehört.",
+            "Heikle Aktionen, etwa an einem Pull Request, brauchen eine Erinnerung, in der du sie erlaubt hast. Die Startseite beginnt mit dem, was er getan hat."
+          ]
+        },
+        "pt-BR": {
+          "title": "O Numo trabalha em segundo plano",
+          "summary": "Ele age dentro dos seus limites e depois diz o que espera por você.",
+          "details": [
+            "Uma atribuição, uma menção, um pedido de review ou uma CI com falha o acorda alguns minutos depois. Em um projeto compartilhado, ele só altera o que é seu.",
+            "Ações sensíveis, como agir em uma pull request, exigem uma memória em que você as permitiu. A página inicial se abre com o que ele fez."
+          ]
+        },
+        "it": {
+          "title": "Numo lavora in background",
+          "summary": "Agisce entro i tuoi limiti, poi ti dice cosa ti aspetta.",
+          "details": [
+            "Un'assegnazione, una menzione, una richiesta di review o una CI fallita lo sveglia pochi minuti dopo. In un progetto condiviso modifica solo ciò che è tuo.",
+            "Le azioni delicate, come intervenire su una pull request, richiedono un ricordo in cui le hai autorizzate. La Home si apre su ciò che ha fatto."
+          ]
+        },
+        "es": {
+          "title": "Numo trabaja en segundo plano",
+          "summary": "Actúa dentro de tus límites y luego te dice qué te espera.",
+          "details": [
+            "Una asignación, una mención, una petición de review o una CI fallida lo despierta unos minutos después. En un proyecto compartido solo cambia lo que es tuyo.",
+            "Las acciones delicadas, como actuar sobre una pull request, exigen un recuerdo en el que las permitiste. Inicio se abre con lo que ha hecho."
+          ]
+        }
+      }
+    },
+    {
+      "id": "ios-app-0400",
+      "illustration": {
+        "kind": "code",
+        "name": "phone"
+      },
+      "copy": {
+        "en": {
+          "title": "minddy on iPhone and iPad",
+          "summary": "A native app, with notifications and dictation.",
+          "details": [
+            "It opens minddy Cloud or your own server. minddy links open in the app, and you sign in with Apple, Google or GitHub.",
+            "The microphone inserts your dictation as formatted text. On first launch, you can decline the AI features."
+          ]
+        },
+        "fr": {
+          "title": "minddy sur iPhone et iPad",
+          "summary": "Une app native, avec notifications et dictée.",
+          "details": [
+            "Elle ouvre minddy Cloud ou votre propre serveur. Les liens minddy s'ouvrent dans l'app, et vous vous connectez avec Apple, Google ou GitHub.",
+            "Le micro insère votre dictée en texte mis en forme. Au premier lancement, vous pouvez refuser les fonctions d'IA."
+          ]
+        },
+        "de": {
+          "title": "minddy auf iPhone und iPad",
+          "summary": "Eine native App mit Mitteilungen und Diktat.",
+          "details": [
+            "Sie öffnet minddy Cloud oder deinen eigenen Server. minddy-Links öffnen sich in der App, und du meldest dich mit Apple, Google oder GitHub an.",
+            "Das Mikrofon fügt dein Diktat als formatierten Text ein. Beim ersten Start kannst du die KI-Funktionen ablehnen."
+          ]
+        },
+        "pt-BR": {
+          "title": "minddy no iPhone e no iPad",
+          "summary": "Um app nativo, com notificações e ditado.",
+          "details": [
+            "Ele abre o minddy Cloud ou seu próprio servidor. Os links do minddy abrem no app, e você entra com Apple, Google ou GitHub.",
+            "O microfone insere seu ditado como texto formatado. Na primeira abertura, você pode recusar os recursos de IA."
+          ]
+        },
+        "it": {
+          "title": "minddy su iPhone e iPad",
+          "summary": "Un'app nativa, con notifiche e dettatura.",
+          "details": [
+            "Apre minddy Cloud o il tuo server. I link di minddy si aprono nell'app, e accedi con Apple, Google o GitHub.",
+            "Il microfono inserisce la dettatura come testo formattato. Al primo avvio puoi rifiutare le funzioni IA."
+          ]
+        },
+        "es": {
+          "title": "minddy en iPhone y iPad",
+          "summary": "Una app nativa, con notificaciones y dictado.",
+          "details": [
+            "Abre minddy Cloud o tu propio servidor. Los enlaces de minddy se abren en la app, y entras con Apple, Google o GitHub.",
+            "El micrófono inserta tu dictado como texto con formato. En el primer inicio puedes rechazar las funciones de IA."
+          ]
+        }
+      }
+    },
+    {
+      "id": "coding-agent-prompts-0400",
+      "illustration": {
+        "kind": "code",
+        "name": "open-in-agent"
+      },
+      "copy": {
+        "en": {
+          "title": "An issue, your agent",
+          "summary": "Open Claude Code, Codex or Cursor with the right prompt.",
+          "details": [
+            "Pick your agent in your preferences. An issue's prompt then opens in its app, and is still copied to the clipboard.",
+            "The prompt only names the issue: your agent reads the plan and the comments through minddy's MCP server."
+          ]
+        },
+        "fr": {
+          "title": "Un ticket, votre agent",
+          "summary": "Ouvrez Claude Code, Codex ou Cursor avec le bon prompt.",
+          "details": [
+            "Choisissez votre agent dans vos préférences. Le prompt d'un ticket s'ouvre alors dans son app, et reste copié dans le presse-papiers.",
+            "Le prompt nomme seulement le ticket : votre agent lit le plan et les commentaires par le serveur MCP de minddy."
+          ]
+        },
+        "de": {
+          "title": "Ein Ticket, dein Agent",
+          "summary": "Öffne Claude Code, Codex oder Cursor mit dem richtigen Prompt.",
+          "details": [
+            "Wähle deinen Agenten in den Einstellungen. Der Prompt eines Tickets öffnet sich dann in seiner App und landet weiterhin in der Zwischenablage.",
+            "Der Prompt nennt nur das Ticket: Plan und Kommentare liest dein Agent über den MCP-Server von minddy."
+          ]
+        },
+        "pt-BR": {
+          "title": "Um ticket, seu agente",
+          "summary": "Abra o Claude Code, o Codex ou o Cursor com o prompt certo.",
+          "details": [
+            "Escolha seu agente nas preferências. O prompt de um ticket então abre no app dele e continua copiado para a área de transferência.",
+            "O prompt só cita o ticket: seu agente lê o plano e os comentários pelo servidor MCP do minddy."
+          ]
+        },
+        "it": {
+          "title": "Un ticket, il tuo agente",
+          "summary": "Apri Claude Code, Codex o Cursor con il prompt giusto.",
+          "details": [
+            "Scegli il tuo agente nelle preferenze. Il prompt di un ticket si apre nella sua app e resta copiato negli appunti.",
+            "Il prompt cita solo il ticket: il tuo agente legge il piano e i commenti dal server MCP di minddy."
+          ]
+        },
+        "es": {
+          "title": "Una incidencia, tu agente",
+          "summary": "Abre Claude Code, Codex o Cursor con el prompt adecuado.",
+          "details": [
+            "Elige tu agente en tus preferencias. El prompt de una incidencia se abre en su app y se sigue copiando al portapapeles.",
+            "El prompt solo nombra la incidencia: tu agente lee el plan y los comentarios por el servidor MCP de minddy."
+          ]
+        }
+      }
+    },
+    {
+      "id": "page-databases-0400",
+      "illustration": {
+        "kind": "code",
+        "name": "database"
+      },
+      "copy": {
+        "en": {
+          "title": "Databases that calculate",
+          "summary": "Totals, calculations in cells and dates that repeat.",
+          "details": [
+            "Type 14 + 2 in a number cell, and the database keeps the result. Under a column, choose the sum, average, minimum, maximum or count.",
+            "A date can repeat, and every change can be undone."
+          ]
+        },
+        "fr": {
+          "title": "Des bases de données qui calculent",
+          "summary": "Totaux, calculs dans les cellules et dates qui se répètent.",
+          "details": [
+            "Tapez 14 + 2 dans une cellule de nombre, et la base garde le résultat. Sous une colonne, choisissez la somme, la moyenne, le minimum, le maximum ou le nombre.",
+            "Une date peut se répéter, et chaque modification s'annule."
+          ]
+        },
+        "de": {
+          "title": "Datenbanken, die rechnen",
+          "summary": "Summen, Rechnungen in Zellen und wiederkehrende Daten.",
+          "details": [
+            "Tippe 14 + 2 in eine Zahlenzelle, und die Datenbank behält das Ergebnis. Unter einer Spalte wählst du Summe, Durchschnitt, Minimum, Maximum oder Anzahl.",
+            "Ein Datum kann sich wiederholen, und jede Änderung lässt sich rückgängig machen."
+          ]
+        },
+        "pt-BR": {
+          "title": "Bancos de dados que calculam",
+          "summary": "Totais, cálculos nas células e datas que se repetem.",
+          "details": [
+            "Digite 14 + 2 em uma célula numérica e o banco guarda o resultado. Embaixo de uma coluna, escolha soma, média, mínimo, máximo ou contagem.",
+            "Uma data pode se repetir, e cada alteração pode ser desfeita."
+          ]
+        },
+        "it": {
+          "title": "Database che calcolano",
+          "summary": "Totali, calcoli nelle celle e date che si ripetono.",
+          "details": [
+            "Scrivi 14 + 2 in una cella numerica e il database conserva il risultato. Sotto una colonna, scegli somma, media, minimo, massimo o conteggio.",
+            "Una data può ripetersi, e ogni modifica si annulla."
+          ]
+        },
+        "es": {
+          "title": "Bases de datos que calculan",
+          "summary": "Totales, cálculos en las celdas y fechas que se repiten.",
+          "details": [
+            "Escribe 14 + 2 en una celda numérica y la base guarda el resultado. Bajo una columna, elige la suma, la media, el mínimo, el máximo o el recuento.",
+            "Una fecha puede repetirse, y cada cambio se puede deshacer."
+          ]
+        }
+      }
+    }
+  ],
+  "changes": [
+    {
+      "id": "issue-graph-0400",
+      "category": "issues",
+      "copy": {
+        "en": {
+          "title": "The issue graph, full screen",
+          "summary": "Up to 600 issues, with zoom and pan."
+        },
+        "fr": {
+          "title": "Le graphe des tickets en plein écran",
+          "summary": "Jusqu'à 600 tickets, avec zoom et déplacement."
+        },
+        "de": {
+          "title": "Der Ticket-Graph im Vollbild",
+          "summary": "Bis zu 600 Tickets, mit Zoom und Verschieben."
+        },
+        "pt-BR": {
+          "title": "O grafo de tickets em tela cheia",
+          "summary": "Até 600 tickets, com zoom e deslocamento."
+        },
+        "it": {
+          "title": "Il grafo dei ticket a schermo intero",
+          "summary": "Fino a 600 ticket, con zoom e spostamento."
+        },
+        "es": {
+          "title": "El grafo de incidencias a pantalla completa",
+          "summary": "Hasta 600 incidencias, con zoom y desplazamiento."
+        }
+      }
+    },
+    {
+      "id": "routines-home-0400",
+      "category": "issues",
+      "copy": {
+        "en": {
+          "title": "Describe a routine to create it",
+          "summary": "Say what Numo should do and when, or start from an example."
+        },
+        "fr": {
+          "title": "Décrivez une routine pour la créer",
+          "summary": "Dites à Numo quoi faire et quand, ou partez d'un exemple."
+        },
+        "de": {
+          "title": "Beschreibe eine Routine, um sie anzulegen",
+          "summary": "Sag Numo, was wann zu tun ist, oder starte mit einem Beispiel."
+        },
+        "pt-BR": {
+          "title": "Descreva uma rotina para criá-la",
+          "summary": "Diga ao Numo o que fazer e quando, ou parta de um exemplo."
+        },
+        "it": {
+          "title": "Descrivi una routine per crearla",
+          "summary": "Di' a Numo cosa fare e quando, o parti da un esempio."
+        },
+        "es": {
+          "title": "Describe una rutina para crearla",
+          "summary": "Dile a Numo qué hacer y cuándo, o parte de un ejemplo."
+        }
+      }
+    },
+    {
+      "id": "smart-rules-and-objectives-0400",
+      "category": "issues",
+      "copy": {
+        "en": {
+          "title": "Smart Fill follows your team's rules",
+          "summary": "A working language and instructions per project, objectives included."
+        },
+        "fr": {
+          "title": "Smart Fill suit les règles de votre équipe",
+          "summary": "Une langue de travail et des consignes par projet, objectifs compris."
+        },
+        "de": {
+          "title": "Smart Fill folgt den Regeln deines Teams",
+          "summary": "Arbeitssprache und Anweisungen pro Projekt, auch für Ziele."
+        },
+        "pt-BR": {
+          "title": "O Smart Fill segue as regras da sua equipe",
+          "summary": "Um idioma de trabalho e instruções por projeto, objetivos incluídos."
+        },
+        "it": {
+          "title": "Smart Fill segue le regole del tuo team",
+          "summary": "Una lingua di lavoro e istruzioni per progetto, obiettivi compresi."
+        },
+        "es": {
+          "title": "Smart Fill sigue las reglas de tu equipo",
+          "summary": "Un idioma de trabajo e instrucciones por proyecto, objetivos incluidos."
+        }
+      }
+    },
+    {
+      "id": "numo-memory-0400",
+      "category": "numo",
+      "copy": {
+        "en": {
+          "title": "Numo remembers what you tell it",
+          "summary": "Your preferences and instructions, for one project or for all."
+        },
+        "fr": {
+          "title": "Numo retient ce que vous lui dites",
+          "summary": "Vos préférences et vos consignes, pour un projet ou pour tous."
+        },
+        "de": {
+          "title": "Numo merkt sich, was du sagst",
+          "summary": "Deine Vorlieben und Anweisungen, für ein Projekt oder für alle."
+        },
+        "pt-BR": {
+          "title": "O Numo lembra o que você diz",
+          "summary": "Suas preferências e instruções, para um projeto ou para todos."
+        },
+        "it": {
+          "title": "Numo ricorda ciò che gli dici",
+          "summary": "Le tue preferenze e istruzioni, per un progetto o per tutti."
+        },
+        "es": {
+          "title": "Numo recuerda lo que le dices",
+          "summary": "Tus preferencias e instrucciones, para un proyecto o para todos."
+        }
+      }
+    },
+    {
+      "id": "numo-reminders-0400",
+      "category": "numo",
+      "copy": {
+        "en": {
+          "title": "Reminders from Numo",
+          "summary": "It watches an issue, an objective or a date, then tells you or acts."
+        },
+        "fr": {
+          "title": "Des rappels par Numo",
+          "summary": "Il surveille un ticket, un objectif ou une date, puis vous prévient ou agit."
+        },
+        "de": {
+          "title": "Erinnerungen von Numo",
+          "summary": "Er behält ein Ticket, ein Ziel oder ein Datum im Blick und meldet sich oder handelt."
+        },
+        "pt-BR": {
+          "title": "Lembretes do Numo",
+          "summary": "Ele acompanha um ticket, um objetivo ou uma data e avisa você ou age."
+        },
+        "it": {
+          "title": "Promemoria da Numo",
+          "summary": "Tiene d'occhio un ticket, un obiettivo o una data, poi ti avvisa o agisce."
+        },
+        "es": {
+          "title": "Recordatorios de Numo",
+          "summary": "Vigila una incidencia, un objetivo o una fecha, y te avisa o actúa."
+        }
+      }
+    },
+    {
+      "id": "numo-conversations-0400",
+      "category": "numo",
+      "copy": {
+        "en": {
+          "title": "Conversations that are easier to follow",
+          "summary": "Each step links to what it touched, and long requests finish."
+        },
+        "fr": {
+          "title": "Des conversations plus faciles à suivre",
+          "summary": "Chaque étape mène à ce qu'elle a modifié, et les longues demandes aboutissent."
+        },
+        "de": {
+          "title": "Gespräche, denen du leichter folgst",
+          "summary": "Jeder Schritt führt zu dem, was er geändert hat, und lange Anfragen werden fertig."
+        },
+        "pt-BR": {
+          "title": "Conversas mais fáceis de acompanhar",
+          "summary": "Cada etapa leva ao que ela alterou, e pedidos longos são concluídos."
+        },
+        "it": {
+          "title": "Conversazioni più facili da seguire",
+          "summary": "Ogni passo porta a ciò che ha modificato, e le richieste lunghe finiscono."
+        },
+        "es": {
+          "title": "Conversaciones más fáciles de seguir",
+          "summary": "Cada paso enlaza con lo que tocó, y las peticiones largas terminan."
+        }
+      }
+    },
+    {
+      "id": "numo-conversation-search-0400",
+      "category": "numo",
+      "copy": {
+        "en": {
+          "title": "Numo finds earlier conversations",
+          "summary": "Write “as we decided last week”, and it looks it up."
+        },
+        "fr": {
+          "title": "Numo retrouve vos conversations",
+          "summary": "Écrivez « comme décidé la semaine dernière », et il cherche."
+        },
+        "de": {
+          "title": "Numo findet frühere Gespräche",
+          "summary": "Schreib „wie letzte Woche beschlossen“, und er sucht danach."
+        },
+        "pt-BR": {
+          "title": "O Numo encontra conversas anteriores",
+          "summary": "Escreva “como decidimos na semana passada” e ele procura."
+        },
+        "it": {
+          "title": "Numo ritrova le conversazioni passate",
+          "summary": "Scrivi «come deciso la settimana scorsa» e lui la cerca."
+        },
+        "es": {
+          "title": "Numo encuentra conversaciones anteriores",
+          "summary": "Escribe «como decidimos la semana pasada» y la busca."
+        }
+      }
+    },
+    {
+      "id": "ai-usage-and-models-0400",
+      "category": "numo",
+      "copy": {
+        "en": {
+          "title": "Your AI budget forecast",
+          "summary": "Numo warns you before it runs out."
+        },
+        "fr": {
+          "title": "La prévision de votre budget IA",
+          "summary": "Numo vous prévient avant qu'il soit épuisé."
+        },
+        "de": {
+          "title": "Die Prognose für dein KI-Budget",
+          "summary": "Numo warnt dich, bevor es aufgebraucht ist."
+        },
+        "pt-BR": {
+          "title": "A previsão do seu orçamento de IA",
+          "summary": "O Numo avisa você antes que ele acabe."
+        },
+        "it": {
+          "title": "La previsione del tuo budget IA",
+          "summary": "Numo ti avvisa prima che finisca."
+        },
+        "es": {
+          "title": "La previsión de tu presupuesto de IA",
+          "summary": "Numo te avisa antes de que se agote."
+        }
+      }
+    },
+    {
+      "id": "inbox-0400",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "A quieter Inbox",
+          "summary": "Each line says who did what. Page edits no longer notify you."
+        },
+        "fr": {
+          "title": "Une Inbox plus calme",
+          "summary": "Chaque ligne dit qui a fait quoi. Les modifications de pages ne vous notifient plus."
+        },
+        "de": {
+          "title": "Ein ruhigerer Posteingang",
+          "summary": "Jede Zeile sagt, wer was getan hat. Seitenänderungen melden sich nicht mehr."
+        },
+        "pt-BR": {
+          "title": "Uma caixa de entrada mais calma",
+          "summary": "Cada linha diz quem fez o quê. Edições de páginas não notificam mais."
+        },
+        "it": {
+          "title": "Una Posta in arrivo più calma",
+          "summary": "Ogni riga dice chi ha fatto cosa. Le modifiche alle pagine non notificano più."
+        },
+        "es": {
+          "title": "Una bandeja de entrada más tranquila",
+          "summary": "Cada línea dice quién hizo qué. Los cambios en páginas ya no notifican."
+        }
+      }
+    },
+    {
+      "id": "project-navigation-0400",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "Switch and reorder projects",
+          "summary": "A searchable picker, and your order in the sidebar."
+        },
+        "fr": {
+          "title": "Changez de projet et rangez-les",
+          "summary": "Un sélecteur avec recherche, et votre ordre dans la barre latérale."
+        },
+        "de": {
+          "title": "Projekte wechseln und sortieren",
+          "summary": "Eine Auswahl mit Suche und deine Reihenfolge in der Seitenleiste."
+        },
+        "pt-BR": {
+          "title": "Troque de projeto e reordene",
+          "summary": "Um seletor com busca e a sua ordem na barra lateral."
+        },
+        "it": {
+          "title": "Cambia progetto e riordinali",
+          "summary": "Un selettore con ricerca e il tuo ordine nella barra laterale."
+        },
+        "es": {
+          "title": "Cambia de proyecto y ordénalos",
+          "summary": "Un selector con búsqueda y tu orden en la barra lateral."
+        }
+      }
+    },
+    {
+      "id": "smaller-changes-0400",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "An XXL effort size",
+          "summary": "Along with lighter board cards and a Help menu."
+        },
+        "fr": {
+          "title": "Une taille d'effort XXL",
+          "summary": "Avec des cartes plus légères sur les boards et un menu Aide."
+        },
+        "de": {
+          "title": "Eine Aufwandsgröße XXL",
+          "summary": "Dazu schlankere Board-Karten und ein Hilfe-Menü."
+        },
+        "pt-BR": {
+          "title": "Um tamanho de esforço XXL",
+          "summary": "Com cartões mais leves nos quadros e um menu Ajuda."
+        },
+        "it": {
+          "title": "Un livello di impegno XXL",
+          "summary": "Con schede più leggere nelle board e un menu Aiuto."
+        },
+        "es": {
+          "title": "Un tamaño de esfuerzo XXL",
+          "summary": "Con tarjetas más ligeras en los tableros y un menú Ayuda."
+        }
+      }
+    },
+    {
+      "id": "sign-in-0400",
+      "category": "account",
+      "copy": {
+        "en": {
+          "title": "One sign-in screen, with Apple",
+          "summary": "Enter your email, and the right step follows."
+        },
+        "fr": {
+          "title": "Un seul écran de connexion, avec Apple",
+          "summary": "Saisissez votre e-mail, et la bonne étape suit."
+        },
+        "de": {
+          "title": "Ein Anmeldebildschirm, mit Apple",
+          "summary": "Gib deine E-Mail ein, und der richtige Schritt folgt."
+        },
+        "pt-BR": {
+          "title": "Uma só tela de login, com a Apple",
+          "summary": "Digite seu e-mail e a etapa certa aparece."
+        },
+        "it": {
+          "title": "Una sola schermata di accesso, con Apple",
+          "summary": "Inserisci la tua e-mail e segue il passo giusto."
+        },
+        "es": {
+          "title": "Una sola pantalla de acceso, con Apple",
+          "summary": "Escribe tu correo y llega el paso adecuado."
+        }
+      }
+    },
+    {
+      "id": "self-hosting-0400",
+      "category": "self-hosting",
+      "copy": {
+        "en": {
+          "title": "Supabase v0.8.4 and PostgreSQL 17.12",
+          "summary": "The complete profile includes the Storage security fixes."
+        },
+        "fr": {
+          "title": "Supabase v0.8.4 et PostgreSQL 17.12",
+          "summary": "Le profil complet intègre les correctifs de sécurité de Storage."
+        },
+        "de": {
+          "title": "Supabase v0.8.4 und PostgreSQL 17.12",
+          "summary": "Das vollständige Profil enthält die Sicherheitskorrekturen für Storage."
+        },
+        "pt-BR": {
+          "title": "Supabase v0.8.4 e PostgreSQL 17.12",
+          "summary": "O perfil completo inclui as correções de segurança do Storage."
+        },
+        "it": {
+          "title": "Supabase v0.8.4 e PostgreSQL 17.12",
+          "summary": "Il profilo completo include le correzioni di sicurezza di Storage."
+        },
+        "es": {
+          "title": "Supabase v0.8.4 y PostgreSQL 17.12",
+          "summary": "El perfil completo incluye las correcciones de seguridad de Storage."
+        }
+      }
+    }
+  ]
+}
