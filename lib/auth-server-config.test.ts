@@ -22,4 +22,9 @@ describe("Auth server configuration", () => {
   it("keeps Auth's own OAuth server off (GHSA-3vm6-7667-4q5h)", () => {
     expect(config).toContain("[auth.oauth_server]\nenabled = false");
   });
+
+  it("keeps manual account linking off (GHSA-r7g6-jjgr-mh3q)", () => {
+    const auth = /^\[auth\]\n([\s\S]*?)(?=^\[)/m.exec(config)?.[1];
+    expect(auth).toMatch(/^enable_manual_linking = false$/m);
+  });
 });

@@ -15,7 +15,9 @@ documented outbound access to `api.pwnedpasswords.com`.
 
 The overlay also turns phone sign-up off, whatever `ENABLE_PHONE_SIGNUP` and
 `ENABLE_PHONE_AUTOCONFIRM` say: the upstream example enables both, which would
-create confirmed accounts for unverified numbers.
+create confirmed accounts for unverified numbers. It keeps manual account
+linking off too: before 2.199.0, Auth hands over an account with one confirmed
+and one unconfirmed identifier (GHSA-r7g6-jjgr-mh3q).
 
 In the protected environment, configure `SITE_URL`, `API_EXTERNAL_URL`,
 `SUPABASE_PUBLIC_URL` and `ADDITIONAL_REDIRECT_URLS` for your selected origins.
@@ -45,7 +47,10 @@ password requirements as the application: eight characters with lowercase,
 uppercase and digits. Enable compromised-password protection where supported;
 record any provider limitation instead of claiming equivalent protection.
 
-Keep the phone provider disabled: minddy has no phone sign-in.
+Keep the phone provider and manual account linking disabled: minddy uses
+neither. On an Auth service you run yourself, below 2.199.0, an account with one
+confirmed and one unconfirmed identifier can be taken over
+(GHSA-r7g6-jjgr-mh3q).
 
 Enable TOTP enrollment and verification. Review and record the provider's
 session lifetime, refresh-token rotation, revocation behavior and authentication
@@ -66,7 +71,8 @@ With Auth mail off:
   through the Auth admin API, already confirmed, then the screen signs in with
   the password. The route keeps Auth's `disable_signup`, the application
   password policy and per-client and per-address rate limits. An account an
-  earlier sign-up left unconfirmed is completed rather than refused. Keep
+  earlier sign-up left unconfirmed is completed rather than refused, unless its
+  phone number is confirmed. Keep
   confirmation enabled in Auth itself: the route does not need it off, and a
   direct call to Auth's own sign-up then cannot produce a confirmed account.
 - **Forgot your password?** sends the person to an administrator. In the admin

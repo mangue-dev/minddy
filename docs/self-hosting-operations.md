@@ -654,6 +654,27 @@ no longer renews the sessions of OAuth clients; the access tokens they already
 hold stay valid until `JWT_EXPIRY` has passed. Do not upgrade the Auth image
 alone.
 
+### Partially confirmed accounts advisory
+
+Auth before 2.199.0 gives a session to whoever signs up with the unconfirmed
+identifier of an account whose other identifier, e-mail address or phone number,
+is confirmed (GHSA-r7g6-jjgr-mh3q); `self-hosted/v0.8.6` is the first official
+release with the fix. minddy never creates such an account; the Admin API,
+Studio, SQL or manual account linking can. Releases after v0.50.0 pin
+`GOTRUE_SECURITY_MANUAL_LINKING_ENABLED: "false"` on `auth` in
+`compose.full.yml`. On v0.50.0 or earlier, the first command must print `false`
+or `not set`. On any release that ships Auth below 2.199.0, the second must
+print `0`:
+
+```bash
+compose exec auth printenv GOTRUE_SECURITY_MANUAL_LINKING_ENABLED || echo "not set"
+compose exec db psql -U postgres -Atc "select count(*) from auth.users where email <> '' and phone <> '' and (email_confirmed_at is null) <> (phone_confirmed_at is null)"
+```
+
+Otherwise set the variable to `"false"` under `auth` as above. For each account
+the second command counts, check the unconfirmed address or number with its
+owner, then confirm or remove that address or number.
+
 ## Restore the full profile to a blank target
 
 Restore with the release that made the backup and its saved upstream commit.

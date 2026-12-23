@@ -3,7 +3,11 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
 
-import { assertAuthOAuthServerMitigation, assertStorageSignedUrlMitigation } from "./release-lib.mjs";
+import {
+  assertAuthOAuthServerMitigation,
+  assertAuthPartialConfirmationMitigation,
+  assertStorageSignedUrlMitigation,
+} from "./release-lib.mjs";
 import {
   assertReleaseReferences,
   createDisposableEnvironment,
@@ -145,6 +149,13 @@ test("the full profile keeps Auth's OAuth server off while the pinned Auth preda
   // self-hosted/v0.8.4 ships gotrue v2.197.0, below 2.200.0 (GHSA-3vm6-7667-4q5h).
   const upstream = "services:\n  auth:\n    image: supabase/gotrue:v2.197.0\n";
   assert.doesNotThrow(() => assertAuthOAuthServerMitigation(upstream, profile));
+});
+
+test("the full profile keeps Auth from producing partially confirmed accounts while the pinned Auth predates the fix", () => {
+  const profile = readFileSync(resolve(root, "deploy/self-hosted/compose.full.yml"), "utf8");
+  // self-hosted/v0.8.4 ships gotrue v2.197.0, below 2.199.0 (GHSA-r7g6-jjgr-mh3q).
+  const upstream = "services:\n  auth:\n    image: supabase/gotrue:v2.197.0\n";
+  assert.doesNotThrow(() => assertAuthPartialConfirmationMitigation(upstream, profile));
 });
 
 test("the full profile publishes the Supabase APIs only, never Studio or postgres-meta", () => {

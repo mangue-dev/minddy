@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   assertAuthOAuthServerMitigation,
+  assertAuthPartialConfirmationMitigation,
   assertOfficialSupabaseImages,
   assertOfficialSupabaseRelease,
   assertPostgresPatched,
@@ -144,6 +145,7 @@ export async function validate({ checkPlatforms = true } = {}) {
     assertStorageS3ProtocolMitigation(upstreamCompose, overlayCompose);
     assertStorageSignedUrlMitigation(upstreamCompose, overlayCompose);
     assertAuthOAuthServerMitigation(upstreamCompose, overlayCompose);
+    assertAuthPartialConfirmationMitigation(upstreamCompose, overlayCompose);
     assertPostgresPatched(upstreamCompose, overlayCompose);
     assertStudioPatched(upstreamCompose, overlayCompose);
     const upstreamDirectory = join(temporaryDirectory, "supabase/docker");

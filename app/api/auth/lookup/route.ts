@@ -47,10 +47,11 @@ export async function POST(request: NextRequest) {
   if (!status) return NextResponse.json({ error: "Lookup failed" }, { status: 500 });
   // Without Auth mail (MIN-855), an account an earlier sign-up left
   // unconfirmed can never sign in: the screen offers to create it again, and
-  // `/api/auth/signup` completes it.
+  // `/api/auth/signup` completes it. One confirmed by phone is refused there,
+  // so it stays an existing account here.
   if (status === "password" && !capability("authEmail").configured) {
     const account = await findAuthUserByEmail(getServiceClient(), normalized).catch(() => null);
-    if (account && !account.email_confirmed_at) status = "new";
+    if (account && !account.email_confirmed_at && !account.phone_confirmed_at) status = "new";
   }
   return NextResponse.json(
     { status },

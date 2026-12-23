@@ -99,10 +99,12 @@ export async function POST(request: NextRequest) {
   }
 
   // An account left unconfirmed by an earlier sign-up, from when Auth still
-  // tried to send mail, proves nothing: it is completed with this password,
-  // as Auth itself does when an unconfirmed address signs up again.
+  // tried to send mail, proves nothing: it is completed with this password.
+  // An account confirmed by phone belongs to someone, even with an unconfirmed
+  // address: a new password would hand it over (GHSA-r7g6-jjgr-mh3q, fixed in
+  // Auth 2.199.0).
   const existing = await findAuthUserByEmail(service, email).catch(() => null);
-  if (!existing || existing.email_confirmed_at) return refuse("exists", 409);
+  if (!existing || existing.email_confirmed_at || existing.phone_confirmed_at) return refuse("exists", 409);
   const { error: updateError } = await service.auth.admin.updateUserById(existing.id, {
     password,
     email_confirm: true,
