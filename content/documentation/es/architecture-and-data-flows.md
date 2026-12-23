@@ -3,6 +3,18 @@
   "id": "architecture-and-data-flows",
   "locale": "es",
   "title": "Arquitectura y flujos de datos",
+  "shareHighlights": [
+    {
+      "text": "Arquitectura",
+      "tone": "sky",
+      "icon": "server"
+    },
+    {
+      "text": "flujos de datos",
+      "tone": "lavender",
+      "icon": "share"
+    }
+  ],
   "summary": "Dónde guarda una instancia de minddy sus datos persistentes, cómo pasa una solicitud por la aplicación y Supabase, y qué servicios externos reciben datos.",
   "topic": "Conceptos técnicos",
   "type": "explanation",

@@ -3,6 +3,13 @@
   "id": "update-an-instance",
   "locale": "it",
   "title": "Aggiornamenti dell’istanza",
+  "shareHighlights": [
+    {
+      "text": "Aggiornamenti",
+      "tone": "sage",
+      "icon": "cycle"
+    }
+  ],
   "summary": "Aggiorna un’istanza minddy self-hosted una release pubblicata alla volta: esegui il backup, applica le migrazioni e verifica il recupero prima di riaprire il servizio.",
   "topic": "Gestire un’istanza",
   "type": "guide",

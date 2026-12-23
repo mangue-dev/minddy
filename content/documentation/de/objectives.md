@@ -3,6 +3,13 @@
   "id": "objectives",
   "locale": "de",
   "title": "Ziele",
+  "shareHighlights": [
+    {
+      "text": "Ziele",
+      "tone": "lavender",
+      "icon": "objective"
+    }
+  ],
   "summary": "Bündle die Tickets eines minddy-Projekts mit einem Ziel um ein Ergebnis, lies Fortschritt, Abhängigkeiten und Momentum und verknüpfe das Ziel mit Feedback.",
   "topic": "Projekte und Tickets",
   "type": "guide",

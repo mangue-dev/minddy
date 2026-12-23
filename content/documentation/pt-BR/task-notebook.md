@@ -3,6 +3,13 @@
   "id": "task-notebook",
   "locale": "pt-BR",
   "title": "Caderno de tarefas",
+  "shareHighlights": [
+    {
+      "text": "Caderno",
+      "tone": "butter",
+      "icon": "note"
+    }
+  ],
   "summary": "Escreva notas rápidas e caixas de seleção no seu caderno pessoal do minddy e transforme uma tarefa em ticket de projeto com o Numo quando precisar de acompanhamento.",
   "topic": "Planejar e encontrar trabalho",
   "type": "guide",

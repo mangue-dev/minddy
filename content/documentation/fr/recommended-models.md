@@ -3,6 +3,13 @@
   "id": "recommended-models",
   "locale": "fr",
   "title": "Configuration de modèles recommandée",
+  "shareHighlights": [
+    {
+      "text": "modèles",
+      "tone": "peach",
+      "icon": "model"
+    }
+  ],
   "summary": "Téléchargez la configuration de modèles IA utilisée par minddy Cloud, importez-la sur votre instance auto-hébergée ou publiez la configuration de votre propre instance.",
   "topic": "Exploiter une instance",
   "type": "guide",

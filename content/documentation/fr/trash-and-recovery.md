@@ -3,6 +3,13 @@
   "id": "trash-and-recovery",
   "locale": "fr",
   "title": "Corbeille et restauration",
+  "shareHighlights": [
+    {
+      "text": "Corbeille",
+      "tone": "peach",
+      "icon": "trash"
+    }
+  ],
   "summary": "Retrouvez un ticket, un objectif, une page ou un projet supprimé dans la corbeille minddy, restaurez-le avec ses dépendances et repérez les suppressions définitives.",
   "topic": "Planifier et retrouver le travail",
   "type": "guide",

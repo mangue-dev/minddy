@@ -3,6 +3,13 @@
   "id": "scheduled-routines",
   "locale": "es",
   "title": "Rutinas",
+  "shareHighlights": [
+    {
+      "text": "Rutinas",
+      "tone": "lavender",
+      "icon": "routine"
+    }
+  ],
   "summary": "Inicia Numo con un horario, un evento de incidencia, feedback o una entrada nueva de base de datos: crea una rutina, añade condiciones y revisa sus ejecuciones.",
   "topic": "Numo e integraciones",
   "type": "guide",

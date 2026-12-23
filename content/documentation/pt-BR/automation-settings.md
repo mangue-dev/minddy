@@ -3,6 +3,13 @@
   "id": "automation-settings",
   "locale": "pt-BR",
   "title": "Das automações às rotinas",
+  "shareHighlights": [
+    {
+      "text": "rotinas",
+      "tone": "lavender",
+      "icon": "routine"
+    }
+  ],
   "summary": "As automações de projeto foram substituídas por rotinas. Veja o que aconteceu com suas regras e recrie um fluxo como rotina controlada pelo proprietário.",
   "topic": "Conta e aplicativos",
   "type": "guide",

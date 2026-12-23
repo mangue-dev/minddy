@@ -3,6 +3,13 @@
   "id": "installation",
   "locale": "it",
   "title": "Riferimento per l’installazione",
+  "shareHighlights": [
+    {
+      "text": "installazione",
+      "tone": "sage",
+      "icon": "checklist"
+    }
+  ],
   "summary": "Scegli una versione e un profilo verificati, installa il profilo completo, gestito o dai sorgenti e verifica i suoi limiti operativi.",
   "topic": "Gestire un’istanza",
   "type": "guide",

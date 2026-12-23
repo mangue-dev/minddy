@@ -3,6 +3,13 @@
   "id": "code-agent",
   "locale": "en",
   "title": "Code agent",
+  "shareHighlights": [
+    {
+      "text": "agent",
+      "tone": "peach",
+      "icon": "agent"
+    }
+  ],
   "summary": "Run Claude Code, Codex or OpenCode from the minddy desktop app: start a conversation on an issue, a pull request or a project, follow the agent's work and answer its requests.",
   "topic": "Numo and integrations",
   "type": "guide",

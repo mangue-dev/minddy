@@ -3,6 +3,13 @@
   "id": "instance-configuration",
   "locale": "de",
   "title": "Instanzkonfiguration",
+  "shareHighlights": [
+    {
+      "text": "Instanzkonfiguration",
+      "tone": "sky",
+      "icon": "settings"
+    }
+  ],
   "summary": "Konfiguriere Origins, Geheimnisse und optionale Anbieter, stelle die vorgesehenen Netzwerkendpunkte bereit und halte geplante Jobs in Betrieb.",
   "topic": "Instanz betreiben",
   "type": "guide",

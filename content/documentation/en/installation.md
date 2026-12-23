@@ -3,6 +3,13 @@
   "id": "installation",
   "locale": "en",
   "title": "Installation reference",
+  "shareHighlights": [
+    {
+      "text": "Installation",
+      "tone": "sage",
+      "icon": "checklist"
+    }
+  ],
   "summary": "Choose a verified release and installation profile, install the full, managed or source profile and check its operating limits.",
   "topic": "Operate an instance",
   "type": "guide",

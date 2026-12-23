@@ -3,6 +3,18 @@
   "id": "choose-an-instance",
   "locale": "es",
   "title": "Instancias Cloud y autoalojadas",
+  "shareHighlights": [
+    {
+      "text": "Cloud",
+      "tone": "sky",
+      "icon": "cloud"
+    },
+    {
+      "text": "autoalojadas",
+      "tone": "sage",
+      "icon": "server"
+    }
+  ],
   "summary": "Compara minddy Cloud y minddy autoalojado: quién gestiona el servicio, adónde van tus datos, cuánto cuesta cada opción y qué proveedores opcionales configuras.",
   "topic": "Primeros pasos",
   "type": "explanation",

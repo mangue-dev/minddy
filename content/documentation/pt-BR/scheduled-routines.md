@@ -3,6 +3,13 @@
   "id": "scheduled-routines",
   "locale": "pt-BR",
   "title": "Rotinas",
+  "shareHighlights": [
+    {
+      "text": "Rotinas",
+      "tone": "lavender",
+      "icon": "routine"
+    }
+  ],
   "summary": "Inicie o Numo por agenda, evento de ticket, feedback ou nova entrada de banco de dados: crie uma rotina, adicione condições e revise as execuções.",
   "topic": "Numo e integrações",
   "type": "guide",

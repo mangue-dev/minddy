@@ -3,6 +3,13 @@
   "id": "navigation",
   "locale": "de",
   "title": "Navigation und Suche",
+  "shareHighlights": [
+    {
+      "text": "Navigation",
+      "tone": "sky",
+      "icon": "compass"
+    }
+  ],
   "summary": "Navigiere durch persönliche Arbeit und Projekte, nutze Tabs und Panels und finde zugängliche Inhalte mit Suche und Tastenkürzeln.",
   "topic": "Erste Schritte",
   "type": "guide",

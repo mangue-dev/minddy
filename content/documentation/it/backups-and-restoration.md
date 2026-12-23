@@ -3,6 +3,13 @@
   "id": "backups-and-restoration",
   "locale": "it",
   "title": "Backup e ripristino",
+  "shareHighlights": [
+    {
+      "text": "Backup",
+      "tone": "sage",
+      "icon": "database"
+    }
+  ],
   "summary": "Eseguire il backup di un server minddyctl senza fermarlo e ripristinarlo sullo stesso server o su uno nuovo, oppure conservare a mano database, Storage, configurazione e chiavi e ripristinarli su una destinazione vuota.",
   "topic": "Gestire un’istanza",
   "type": "guide",

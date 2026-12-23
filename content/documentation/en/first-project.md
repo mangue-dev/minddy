@@ -3,6 +3,13 @@
   "id": "first-project",
   "locale": "en",
   "title": "Getting started",
+  "shareHighlights": [
+    {
+      "text": "Getting started",
+      "tone": "peach",
+      "icon": "rocket"
+    }
+  ],
   "summary": "Start with minddy: create or join a project, record a first issue, close it once its result is verified, and recover when something unexpected happens.",
   "topic": "Get started",
   "type": "tutorial",

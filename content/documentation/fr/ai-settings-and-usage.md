@@ -3,6 +3,18 @@
   "id": "ai-settings-and-usage",
   "locale": "fr",
   "title": "Réglages et consommation IA",
+  "shareHighlights": [
+    {
+      "text": "Réglages",
+      "tone": "peach",
+      "icon": "model"
+    },
+    {
+      "text": "consommation IA",
+      "tone": "sky",
+      "icon": "chart"
+    }
+  ],
   "summary": "Configurez vos clés IA personnelles et les modèles par défaut, dictez du texte et comprenez comment les offres minddy Cloud limitent et comptent la consommation d’IA.",
   "topic": "Compte et applications",
   "type": "guide",

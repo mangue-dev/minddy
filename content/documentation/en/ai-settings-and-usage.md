@@ -3,6 +3,18 @@
   "id": "ai-settings-and-usage",
   "locale": "en",
   "title": "AI settings and usage",
+  "shareHighlights": [
+    {
+      "text": "AI settings",
+      "tone": "peach",
+      "icon": "model"
+    },
+    {
+      "text": "usage",
+      "tone": "sky",
+      "icon": "chart"
+    }
+  ],
   "summary": "Configure personal AI keys and model defaults, dictate text, and understand how minddy Cloud plans limit and account for AI usage.",
   "topic": "Account and apps",
   "type": "guide",

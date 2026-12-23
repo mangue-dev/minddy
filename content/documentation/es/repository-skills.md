@@ -3,6 +3,13 @@
   "id": "repository-skills",
   "locale": "es",
   "title": "Skills del repositorio",
+  "shareHighlights": [
+    {
+      "text": "Skills",
+      "tone": "peach",
+      "icon": "code"
+    }
+  ],
   "summary": "Publica instrucciones reutilizables como archivos SKILL.md en el repositorio vinculado y selecciona hasta cinco skills para Numo en una conversación o una rutina.",
   "topic": "Numo e integraciones",
   "type": "guide",

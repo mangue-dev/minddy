@@ -35,6 +35,8 @@ describe("the accent is the interface's one color", () => {
     // An email cannot know the recipient's palette: the default accent,
     // shared by the invitation and product emails.
     "lib/server/email-theme.ts": "email",
+    // PNG sharing images of the public pages: the renderer reads no CSS token.
+    "lib/server/share-image/theme.ts": "sharing images",
   };
 
   it("never paints the lavender outside app/tokens.css", () => {

@@ -3,6 +3,13 @@
   "id": "feedback",
   "locale": "fr",
   "title": "Retours",
+  "shareHighlights": [
+    {
+      "text": "Retours",
+      "tone": "lavender",
+      "icon": "chat"
+    }
+  ],
   "summary": "Publiez un espace de retours, suivez les demandes, modérez les contributions et reliez les retours retenus au travail du projet.",
   "topic": "Retours et demandes",
   "type": "guide",

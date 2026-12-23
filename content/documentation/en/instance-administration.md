@@ -3,6 +3,13 @@
   "id": "instance-administration",
   "locale": "en",
   "title": "Instance administration",
+  "shareHighlights": [
+    {
+      "text": "administration",
+      "tone": "lavender",
+      "icon": "shield"
+    }
+  ],
   "summary": "Administer a minddy instance: get administrator access with MFA, support accounts, track costs, choose AI models and check the instance's health, back it up, restart it and edit its variables.",
   "topic": "Operate an instance",
   "type": "guide",

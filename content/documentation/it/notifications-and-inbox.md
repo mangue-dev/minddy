@@ -3,6 +3,18 @@
   "id": "notifications-and-inbox",
   "locale": "it",
   "title": "Posta in arrivo e notifiche",
+  "shareHighlights": [
+    {
+      "text": "arrivo",
+      "tone": "sky",
+      "icon": "inbox"
+    },
+    {
+      "text": "notifiche",
+      "tone": "peach",
+      "icon": "notification"
+    }
+  ],
   "summary": "Leggi attività non letta, menzioni e inviti nella tua Posta in arrivo di minddy, poi scegli quali categorie di notifica ricevere e attraverso quali canali.",
   "topic": "Pianificare e trovare lavoro",
   "type": "guide",

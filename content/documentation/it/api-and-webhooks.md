@@ -3,6 +3,18 @@
   "id": "api-and-webhooks",
   "locale": "it",
   "title": "API, webhook e SSO del feedback",
+  "shareHighlights": [
+    {
+      "text": "API",
+      "tone": "sky",
+      "icon": "api"
+    },
+    {
+      "text": "feedback",
+      "tone": "lavender",
+      "icon": "chat"
+    }
+  ],
   "summary": "Crea ticket o feedback tramite l’API di integrazione, verifica i webhook firmati e autentica i visitatori del feedback con SSO.",
   "topic": "Concetti tecnici",
   "type": "guide",

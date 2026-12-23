@@ -3,6 +3,13 @@
   "id": "code-runner",
   "locale": "de",
   "title": "Persönlicher Cloud-Runner",
+  "shareHighlights": [
+    {
+      "text": "Cloud-Runner",
+      "tone": "sky",
+      "icon": "cloud"
+    }
+  ],
   "summary": "Mach aus einem gemieteten Server oder einem Computer bei dir zu Hause einen eigenen Computer für den Code-Agenten von minddy, so eingerichtet, dass der Agent nur erreicht, was du ihm gibst.",
   "topic": "Numo und Integrationen",
   "type": "guide",

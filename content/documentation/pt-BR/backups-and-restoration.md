@@ -3,6 +3,13 @@
   "id": "backups-and-restoration",
   "locale": "pt-BR",
   "title": "Backups e restauração",
+  "shareHighlights": [
+    {
+      "text": "Backups",
+      "tone": "sage",
+      "icon": "database"
+    }
+  ],
   "summary": "Fazer o backup de um servidor minddyctl sem pará-lo e restaurá-lo no mesmo servidor ou em um novo, ou preservar à mão banco, Storage, configuração e chaves e restaurá-los em um destino vazio.",
   "topic": "Operar uma instância",
   "type": "guide",

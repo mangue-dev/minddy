@@ -3,6 +3,18 @@
   "id": "git",
   "locale": "en",
   "title": "Git repositories and issue sync",
+  "shareHighlights": [
+    {
+      "text": "Git",
+      "tone": "sky",
+      "icon": "git"
+    },
+    {
+      "text": "issue",
+      "tone": "butter",
+      "icon": "issue"
+    }
+  ],
   "summary": "Connect a personal Git account to minddy, let the project owner link a repository, and synchronize its issues with the Git provider.",
   "topic": "Numo and integrations",
   "type": "guide",

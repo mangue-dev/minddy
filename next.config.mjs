@@ -474,9 +474,14 @@ const nextConfig = {
    *
    * `content/knowledge/` — the articles Numo retrieves with `get_help`. They are
    * intentionally outside the source graph so product updates stay Markdown-only.
+   *
+   * `app/fonts/share-image/` — the static fonts of the sharing images, which
+   * `lib/server/share-image/fonts.ts` reads from disk (MIN-1256).
    */
   outputFileTracingIncludes: {
     "/api/**": ["content/knowledge/**"],
+    "/og": ["app/fonts/share-image/*.ttf"],
+    "/og/documentation": ["app/fonts/share-image/*.ttf"],
     "/**": [".pages-md/**", "content/changelog/releases/*.json", "content/documentation/**/*.md", "content/blog/*.md"],
   },
   // Bridge Vercel's server-only VERCEL_ENV into a public var so client

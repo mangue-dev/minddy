@@ -3,6 +3,13 @@
   "id": "code-runner",
   "locale": "en",
   "title": "Personal cloud runner",
+  "shareHighlights": [
+    {
+      "text": "cloud runner",
+      "tone": "sky",
+      "icon": "cloud"
+    }
+  ],
   "summary": "Turn a server you rent or a computer at home into a dedicated computer for minddy's code agent, set up so that the agent reaches only what you give it.",
   "topic": "Numo and integrations",
   "type": "guide",

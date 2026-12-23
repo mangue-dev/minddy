@@ -3,6 +3,13 @@
   "id": "instance-administration",
   "locale": "it",
   "title": "Amministrazione dell’istanza",
+  "shareHighlights": [
+    {
+      "text": "Amministrazione",
+      "tone": "lavender",
+      "icon": "shield"
+    }
+  ],
   "summary": "Amministra un’istanza minddy: ottieni l’accesso amministratore con MFA, assisti gli account, controlla i costi, scegli i modelli IA e controlla lo stato dell’istanza, esegui il backup, riavviala e modifica le sue variabili.",
   "topic": "Gestire un’istanza",
   "type": "guide",

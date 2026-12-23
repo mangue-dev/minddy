@@ -3,6 +3,13 @@
   "id": "trash-and-recovery",
   "locale": "es",
   "title": "Papelera y recuperación",
+  "shareHighlights": [
+    {
+      "text": "Papelera",
+      "tone": "peach",
+      "icon": "trash"
+    }
+  ],
   "summary": "Encuentra una incidencia, un objetivo, una página o un proyecto eliminado en la papelera de minddy, restáuralo con sus dependencias y distingue la eliminación definitiva.",
   "topic": "Planificar y encontrar trabajo",
   "type": "guide",

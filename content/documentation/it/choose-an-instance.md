@@ -3,6 +3,18 @@
   "id": "choose-an-instance",
   "locale": "it",
   "title": "Istanze Cloud e self-hosted",
+  "shareHighlights": [
+    {
+      "text": "Cloud",
+      "tone": "sky",
+      "icon": "cloud"
+    },
+    {
+      "text": "self-hosted",
+      "tone": "sage",
+      "icon": "server"
+    }
+  ],
   "summary": "Confronta minddy Cloud e minddy self-hosted: chi gestisce il servizio, dove vanno i tuoi dati, quanto costa ogni opzione e quali fornitori opzionali configuri.",
   "topic": "Primi passi",
   "type": "explanation",

@@ -3,6 +3,13 @@
   "id": "trash-and-recovery",
   "locale": "it",
   "title": "Cestino e ripristino",
+  "shareHighlights": [
+    {
+      "text": "Cestino",
+      "tone": "peach",
+      "icon": "trash"
+    }
+  ],
   "summary": "Trova un ticket, un obiettivo, una pagina o un progetto eliminato nel Cestino di minddy, ripristinalo con le sue dipendenze e riconosci l’eliminazione definitiva.",
   "topic": "Pianificare e trovare lavoro",
   "type": "guide",

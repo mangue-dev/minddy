@@ -3,6 +3,13 @@
   "id": "automation-settings",
   "locale": "de",
   "title": "Von Automatisierungen zu Routinen",
+  "shareHighlights": [
+    {
+      "text": "Routinen",
+      "tone": "lavender",
+      "icon": "routine"
+    }
+  ],
   "summary": "Projektautomatisierungen wurden durch Routinen ersetzt. Erfahre, was aus deinen Regeln geworden ist, und bilde einen Workflow als vom Eigentümer gesteuerte Routine neu ab.",
   "topic": "Konto und Apps",
   "type": "guide",

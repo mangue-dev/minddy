@@ -3,6 +3,18 @@
   "id": "notifications-and-inbox",
   "locale": "pt-BR",
   "title": "Caixa de entrada e notificações",
+  "shareHighlights": [
+    {
+      "text": "entrada",
+      "tone": "sky",
+      "icon": "inbox"
+    },
+    {
+      "text": "notificações",
+      "tone": "peach",
+      "icon": "notification"
+    }
+  ],
   "summary": "Leia a atividade não lida, as menções e os convites na sua caixa de entrada do minddy e escolha quais categorias de notificação receber e por quais canais.",
   "topic": "Planejar e encontrar trabalho",
   "type": "guide",

@@ -3,6 +3,13 @@
   "id": "issues",
   "locale": "en",
   "title": "Issues",
+  "shareHighlights": [
+    {
+      "text": "Issues",
+      "tone": "butter",
+      "icon": "issue"
+    }
+  ],
   "summary": "Create and organize issues, track their lifecycle, maintain dependencies and plans, and import or update work in bulk.",
   "topic": "Projects and issues",
   "type": "guide",

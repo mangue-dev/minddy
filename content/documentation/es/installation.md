@@ -3,6 +3,13 @@
   "id": "installation",
   "locale": "es",
   "title": "Referencia de instalación",
+  "shareHighlights": [
+    {
+      "text": "instalación",
+      "tone": "sage",
+      "icon": "checklist"
+    }
+  ],
   "summary": "Elige una versión y un perfil verificados, instala el perfil completo, gestionado o desde el código fuente y comprueba sus límites de funcionamiento.",
   "topic": "Administrar una instancia",
   "type": "guide",

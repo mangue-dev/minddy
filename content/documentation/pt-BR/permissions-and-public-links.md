@@ -3,6 +3,18 @@
   "id": "permissions-and-public-links",
   "locale": "pt-BR",
   "title": "Permissões e links públicos",
+  "shareHighlights": [
+    {
+      "text": "Permissões",
+      "tone": "lavender",
+      "icon": "team"
+    },
+    {
+      "text": "links públicos",
+      "tone": "sky",
+      "icon": "share"
+    }
+  ],
   "summary": "Como o minddy confere os papéis de projeto em cada operação, o que um link público ou uma página compartilhada expõe e como verificar se a revogação funcionou.",
   "topic": "Conceitos técnicos",
   "type": "explanation",

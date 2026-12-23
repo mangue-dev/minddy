@@ -3,6 +3,13 @@
   "id": "encryption-and-data-boundaries",
   "locale": "en",
   "title": "Encryption and data boundaries",
+  "shareHighlights": [
+    {
+      "text": "Encryption",
+      "tone": "sage",
+      "icon": "lock"
+    }
+  ],
   "summary": "When configured and migrated, minddy encrypts workspace content and files before durable writes with authenticated server-side encryption.",
   "topic": "Technical concepts",
   "type": "explanation",

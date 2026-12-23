@@ -3,6 +3,13 @@
   "id": "encryption-and-data-boundaries",
   "locale": "pt-BR",
   "title": "Criptografia e limites de proteção de dados",
+  "shareHighlights": [
+    {
+      "text": "Criptografia",
+      "tone": "sage",
+      "icon": "lock"
+    }
+  ],
   "summary": "Após a configuração e a migração previstas, o minddy cifra conteúdos e arquivos antes das gravações persistentes usando criptografia autenticada no servidor.",
   "topic": "Conceitos técnicos",
   "type": "explanation",

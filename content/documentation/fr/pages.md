@@ -3,6 +3,13 @@
   "id": "pages",
   "locale": "fr",
   "title": "Pages",
+  "shareHighlights": [
+    {
+      "text": "Pages",
+      "tone": "sky",
+      "icon": "file"
+    }
+  ],
   "summary": "Créez un wiki de projet, rédigez et commentez les pages, gérez les fichiers et l’historique, partagez ou exportez le contenu et retrouvez le parcours d’import des bases.",
   "topic": "Pages et bases de données",
   "type": "guide",

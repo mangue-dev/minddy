@@ -3,6 +3,18 @@
   "id": "choose-an-instance",
   "locale": "en",
   "title": "Cloud and self-hosted instances",
+  "shareHighlights": [
+    {
+      "text": "Cloud",
+      "tone": "sky",
+      "icon": "cloud"
+    },
+    {
+      "text": "self-hosted",
+      "tone": "sage",
+      "icon": "server"
+    }
+  ],
   "summary": "Compare minddy Cloud and self-hosted minddy: who operates the service, where your data goes, what each one costs and which optional providers you configure.",
   "topic": "Get started",
   "type": "explanation",

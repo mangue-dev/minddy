@@ -3,6 +3,13 @@
   "id": "trash-and-recovery",
   "locale": "en",
   "title": "Trash and recovery",
+  "shareHighlights": [
+    {
+      "text": "Trash",
+      "tone": "peach",
+      "icon": "trash"
+    }
+  ],
   "summary": "Find a deleted issue, objective, page or project in the minddy Trash, restore it with its dependencies, and know when a deletion is permanent.",
   "topic": "Plan and find work",
   "type": "guide",

@@ -1,4 +1,5 @@
 import type { Locale } from "@/i18n/config";
+import type { ShareHighlight } from "@/lib/documentation-core.mjs";
 export { documentationPath } from "@/lib/documentation-core.mjs";
 
 export type DocumentationAudience = "member" | "owner" | "visitor" | "operator" | "integrator";
@@ -30,6 +31,8 @@ export interface DocumentationArticle {
   id: string;
   locale: Locale;
   title: string;
+  /** Words of the title shown as pills on the article's sharing image. */
+  shareHighlights?: ShareHighlight[];
   summary: string;
   topic: string;
   type: "tutorial" | "guide" | "explanation" | "reference" | "troubleshooting";

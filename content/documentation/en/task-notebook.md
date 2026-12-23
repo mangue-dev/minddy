@@ -3,6 +3,13 @@
   "id": "task-notebook",
   "locale": "en",
   "title": "Task notebook",
+  "shareHighlights": [
+    {
+      "text": "notebook",
+      "tone": "butter",
+      "icon": "note"
+    }
+  ],
   "summary": "Write quick notes and checkboxes in your personal minddy notebook, then promote a task to a project issue with Numo when it needs tracking.",
   "topic": "Plan and find work",
   "type": "guide",

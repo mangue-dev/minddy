@@ -128,3 +128,17 @@ test("screenshot publication rejects dark themes, PNG figures and falsely declar
   assert.match(check(screenshotFixture("light", 2, 200)).output, /pixels do not match declared density/);
   assert.match(check(screenshotFixture("light", 2, 400, "png")).output, /ship as lossless WebP/);
 });
+test("sharing highlights quote whole words of the title and match across languages", () => {
+  const highlighted = (shareHighlights, only) => fixture(article => (!only || article.locale === only
+    ? { ...article, title: "Inbox and notifications", shareHighlights } : article));
+  const inbox = { text: "Inbox", tone: "sky", icon: "inbox" };
+  const notifications = { text: "notifications", tone: "peach", icon: "notification" };
+  assert.equal(check(highlighted([inbox, notifications])).status, 0);
+  assert.match(check(highlighted([notifications, inbox])).output, /in its order/);
+  assert.match(check(highlighted([{ ...inbox, text: "Outbox" }])).output, /quote words of the title/);
+  assert.match(check(highlighted([{ ...inbox, text: "box" }])).output, /cuts a word/);
+  assert.match(check(highlighted([{ ...inbox, tone: "red" }])).output, /unknown shareHighlights tone red/);
+  assert.match(check(highlighted([{ ...inbox, icon: "tray" }])).output, /unknown shareHighlights icon tray/);
+  assert.match(check(highlighted([])).output, /one or two entries/);
+  assert.match(check(highlighted([inbox], "fr")).output, /differ from the English article/);
+});

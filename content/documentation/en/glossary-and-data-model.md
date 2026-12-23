@@ -3,6 +3,18 @@
   "id": "glossary-and-data-model",
   "locale": "en",
   "title": "Glossary and data model",
+  "shareHighlights": [
+    {
+      "text": "Glossary",
+      "tone": "lavender",
+      "icon": "book"
+    },
+    {
+      "text": "data model",
+      "tone": "sky",
+      "icon": "database"
+    }
+  ],
   "summary": "A project is the shared workspace for members, issues, categories, saved views, pages, integrations and its feedback board.",
   "topic": "Technical concepts",
   "type": "explanation",

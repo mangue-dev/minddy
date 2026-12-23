@@ -3,6 +3,13 @@
   "id": "issues",
   "locale": "fr",
   "title": "Tickets",
+  "shareHighlights": [
+    {
+      "text": "Tickets",
+      "tone": "butter",
+      "icon": "issue"
+    }
+  ],
   "summary": "Créez et organisez les tickets, suivez leur cycle de vie, gérez les dépendances et les plans, puis importez ou modifiez le travail en masse.",
   "topic": "Projets et tickets",
   "type": "guide",

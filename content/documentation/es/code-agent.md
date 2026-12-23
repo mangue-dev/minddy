@@ -3,6 +3,13 @@
   "id": "code-agent",
   "locale": "es",
   "title": "Agente de código",
+  "shareHighlights": [
+    {
+      "text": "Agente",
+      "tone": "peach",
+      "icon": "agent"
+    }
+  ],
   "summary": "Ejecuta Claude Code, Codex u OpenCode desde la aplicación de escritorio de minddy: inicia una conversación sobre una incidencia, una pull request o un proyecto, sigue el trabajo del agente y responde a sus solicitudes.",
   "topic": "Numo e integraciones",
   "type": "guide",

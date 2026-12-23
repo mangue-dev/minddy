@@ -3,6 +3,13 @@
   "id": "repository-skills",
   "locale": "de",
   "title": "Repository-Skills",
+  "shareHighlights": [
+    {
+      "text": "Skills",
+      "tone": "peach",
+      "icon": "code"
+    }
+  ],
   "summary": "Stelle wiederverwendbare Anweisungen als SKILL.md-Dateien im verknüpften Repository bereit und wähle bis zu fünf Skills für Numo in einer Unterhaltung oder Routine aus.",
   "topic": "Numo und Integrationen",
   "type": "guide",

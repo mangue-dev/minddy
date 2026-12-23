@@ -3,6 +3,13 @@
   "id": "backups-and-restoration",
   "locale": "de",
   "title": "Sicherungen und Wiederherstellung",
+  "shareHighlights": [
+    {
+      "text": "Sicherungen",
+      "tone": "sage",
+      "icon": "database"
+    }
+  ],
   "summary": "Einen minddyctl-Server im laufenden Betrieb sichern und auf demselben oder einem neuen Server wiederherstellen, oder Datenbank, Storage, Konfiguration und Schlüssel von Hand sichern und auf einem leeren Ziel wiederherstellen.",
   "topic": "Instanz betreiben",
   "type": "guide",

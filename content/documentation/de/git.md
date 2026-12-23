@@ -3,6 +3,18 @@
   "id": "git",
   "locale": "de",
   "title": "Git-Repositories und Issue-Synchronisierung",
+  "shareHighlights": [
+    {
+      "text": "Git",
+      "tone": "sky",
+      "icon": "git"
+    },
+    {
+      "text": "Issue",
+      "tone": "butter",
+      "icon": "issue"
+    }
+  ],
   "summary": "Verbinde ein persönliches Git-Konto mit minddy, lass den Projekteigentümer ein Repository verknüpfen und synchronisiere dessen Issues mit dem Git-Anbieter.",
   "topic": "Numo und Integrationen",
   "type": "guide",

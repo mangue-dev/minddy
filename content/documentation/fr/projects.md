@@ -3,6 +3,18 @@
   "id": "projects",
   "locale": "fr",
   "title": "Projets et membres",
+  "shareHighlights": [
+    {
+      "text": "Projets",
+      "tone": "lavender",
+      "icon": "folder"
+    },
+    {
+      "text": "membres",
+      "tone": "sage",
+      "icon": "team"
+    }
+  ],
   "summary": "Configurez un projet minddy, invitez des collaborateurs, choisissez ce que peuvent faire son propriétaire, ses membres et ses lecteurs, et transférez sa propriété.",
   "topic": "Premiers pas",
   "type": "guide",

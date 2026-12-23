@@ -3,6 +3,18 @@
   "id": "choose-an-instance",
   "locale": "pt-BR",
   "title": "Instâncias Cloud e auto-hospedadas",
+  "shareHighlights": [
+    {
+      "text": "Cloud",
+      "tone": "sky",
+      "icon": "cloud"
+    },
+    {
+      "text": "auto-hospedadas",
+      "tone": "sage",
+      "icon": "server"
+    }
+  ],
   "summary": "Compare o minddy Cloud e o minddy auto-hospedado: quem opera o serviço, para onde vão seus dados, quanto custa cada opção e quais provedores opcionais você configura.",
   "topic": "Primeiros passos",
   "type": "explanation",

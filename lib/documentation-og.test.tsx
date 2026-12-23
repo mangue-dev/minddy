@@ -50,31 +50,41 @@ describe("documentation sharing images", () => {
   it("renders the corpus title in each supported language without accepting title overrides", async () => {
     for (const locale of locales) {
       const article = documentation.getPublishedDocumentation(locale).find(item => item.id === "issues")!;
-      const response = await GET(request(`article=issues&locale=${locale}`));
+      const response = await GET(request(`article=issues&locale=${locale}&v=2`));
       expect(response.status).toBe(200);
+      // One word in every language, so the card draws it in a single box.
       expect(await response.text()).toContain(renderToStaticMarkup(<>{article.title}</>));
       expect(response.headers.get("Cache-Control")).toContain("s-maxage=86400");
     }
     const response = await GET(request("article=issues&locale=en&title=Injected"));
     expect(response.status).toBe(308);
-    expect(response.headers.get("Location")).toBe("https://minddy.example/og/documentation?article=issues&locale=en");
+    expect(response.headers.get("Location")).toBe("https://minddy.example/og/documentation?article=issues&locale=en&v=2");
   });
 
   it("canonicalizes legacy links and uses the same image in legacy page metadata", async () => {
     const response = await GET(request("article=create-an-issue&locale=en"));
     expect(response.status).toBe(308);
-    expect(response.headers.get("Location")).toContain("article=issues&locale=en");
+    expect(response.headers.get("Location")).toContain("article=issues&locale=en&v=2");
     const metadata = await generateMetadata({ params: Promise.resolve({ slug: ["create-an-issue"] }) });
     expect(metadata.twitter).toMatchObject({ images: [documentationOgImageUrl("issues", "en")] });
     expect(metadata.robots).toMatchObject({ index: false });
   });
 
-  it("normalizes unsupported locales and duplicate or reordered parameters before rendering", async () => {
-    for (const query of ["article=issues&locale=unknown", "locale=en&article=issues", "article=issues&locale=en&locale=fr"]) {
+  it("normalizes the addresses of the previous design, unsupported locales and duplicate or reordered parameters before rendering", async () => {
+    for (const query of ["article=issues&locale=en", "article=issues&locale=unknown", "locale=en&article=issues&v=2", "article=issues&locale=en&v=1", "article=issues&locale=en&locale=fr"]) {
       const response = await GET(request(query));
       expect(response.status).toBe(308);
-      expect(response.headers.get("Location")).toContain("article=issues&locale=en");
+      expect(response.headers.get("Location")).toContain("article=issues&locale=en&v=2");
     }
+  });
+
+  it("keeps an image for an article without highlighted words", async () => {
+    const article = documentation.getPublishedDocumentation("en").find(item => item.id === "issues")!;
+    const { shareHighlights: _, ...plain } = article;
+    vi.spyOn(documentation, "getVisibleDocumentation").mockReturnValueOnce([plain]);
+    const response = await GET(request("article=issues&locale=en&v=2"));
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain(article.title);
   });
 
   it("does not expose missing or unpublished articles", async () => {
@@ -82,14 +92,14 @@ describe("documentation sharing images", () => {
       expect((await GET(request(`article=${encodeURIComponent(id)}&locale=en`))).status).toBe(404);
     }
     vi.spyOn(documentation, "getVisibleDocumentation").mockReturnValueOnce([]);
-    expect((await GET(request("article=issues&locale=en"))).status).toBe(404);
+    expect((await GET(request("article=issues&locale=en&v=2"))).status).toBe(404);
   });
 
   it("keeps preview images out of public caches and respects rendering limits", async () => {
     vi.spyOn(documentation, "isDocumentationPreview").mockReturnValue(true);
-    const response = await GET(request("article=issues&locale=en"));
+    const response = await GET(request("article=issues&locale=en&v=2"));
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     state.limited = true;
-    expect((await GET(request("article=issues&locale=en"))).status).toBe(429);
+    expect((await GET(request("article=issues&locale=en&v=2"))).status).toBe(429);
   });
 });

@@ -3,6 +3,13 @@
   "id": "views",
   "locale": "en",
   "title": "Views and filters",
+  "shareHighlights": [
+    {
+      "text": "filters",
+      "tone": "lavender",
+      "icon": "filter"
+    }
+  ],
   "summary": "Save a filtered view of the issues you can access in minddy, share a project view through a read-only public link, and revoke it when needed.",
   "topic": "Plan and find work",
   "type": "guide",

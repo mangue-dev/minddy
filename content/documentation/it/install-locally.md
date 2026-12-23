@@ -3,6 +3,13 @@
   "id": "install-locally",
   "locale": "it",
   "title": "Istanze locali",
+  "shareHighlights": [
+    {
+      "text": "locali",
+      "tone": "sage",
+      "icon": "computer"
+    }
+  ],
   "summary": "Installa un’istanza locale privata che l’app desktop esegue in Docker, aggiorna e salva, oppure apri un clone preparato.",
   "topic": "Gestire un’istanza",
   "type": "tutorial",

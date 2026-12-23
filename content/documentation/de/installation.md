@@ -3,6 +3,13 @@
   "id": "installation",
   "locale": "de",
   "title": "Installationsreferenz",
+  "shareHighlights": [
+    {
+      "text": "Installationsreferenz",
+      "tone": "sage",
+      "icon": "checklist"
+    }
+  ],
   "summary": "Wähle eine geprüfte Version und ein Installationsprofil, installiere das vollständige, verwaltete oder Quellcode-Profil und prüfe dessen Betriebsgrenzen.",
   "topic": "Instanz betreiben",
   "type": "guide",

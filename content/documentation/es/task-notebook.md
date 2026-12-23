@@ -3,6 +3,13 @@
   "id": "task-notebook",
   "locale": "es",
   "title": "Cuaderno de tareas",
+  "shareHighlights": [
+    {
+      "text": "Cuaderno",
+      "tone": "butter",
+      "icon": "note"
+    }
+  ],
   "summary": "Escribe notas rápidas y casillas en tu cuaderno personal de minddy, y convierte una tarea en incidencia de proyecto con Numo cuando necesite seguimiento.",
   "topic": "Planificar y encontrar trabajo",
   "type": "guide",

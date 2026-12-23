@@ -3,6 +3,13 @@
   "id": "update-an-instance",
   "locale": "fr",
   "title": "Mises à jour d’instance",
+  "shareHighlights": [
+    {
+      "text": "Mises à jour",
+      "tone": "sage",
+      "icon": "cycle"
+    }
+  ],
   "summary": "Mettez à jour une instance minddy auto-hébergée une version publiée à la fois : sauvegardez, appliquez les migrations, puis vérifiez la récupération avant de rouvrir.",
   "topic": "Exploiter une instance",
   "type": "guide",

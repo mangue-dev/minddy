@@ -3,6 +3,13 @@
   "id": "instance-configuration",
   "locale": "it",
   "title": "Configurazione dell’istanza",
+  "shareHighlights": [
+    {
+      "text": "Configurazione",
+      "tone": "sky",
+      "icon": "settings"
+    }
+  ],
   "summary": "Configura origini, segreti e provider opzionali, esponi gli endpoint di rete previsti e mantieni in esecuzione i processi pianificati.",
   "topic": "Gestire un’istanza",
   "type": "guide",

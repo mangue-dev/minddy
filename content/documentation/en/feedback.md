@@ -3,6 +3,13 @@
   "id": "feedback",
   "locale": "en",
   "title": "Feedback",
+  "shareHighlights": [
+    {
+      "text": "Feedback",
+      "tone": "lavender",
+      "icon": "chat"
+    }
+  ],
   "summary": "Publish a feedback board, follow requests, moderate submissions and connect accepted feedback to project work.",
   "topic": "Feedback and requests",
   "type": "guide",

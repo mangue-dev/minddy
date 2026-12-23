@@ -3,6 +3,13 @@
   "id": "self-hosted-diagnostics",
   "locale": "es",
   "title": "Diagnóstico de la instancia",
+  "shareHighlights": [
+    {
+      "text": "Diagnóstico",
+      "tone": "peach",
+      "icon": "tool"
+    }
+  ],
   "summary": "Diagnostica una instancia autoalojada de minddy: ejecuta doctor, de solo lectura, desde la versión instalada y asocia cada síntoma a una comprobación segura.",
   "topic": "Administrar una instancia",
   "type": "troubleshooting",

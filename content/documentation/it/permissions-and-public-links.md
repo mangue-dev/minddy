@@ -3,6 +3,18 @@
   "id": "permissions-and-public-links",
   "locale": "it",
   "title": "Autorizzazioni e link pubblici",
+  "shareHighlights": [
+    {
+      "text": "Autorizzazioni",
+      "tone": "lavender",
+      "icon": "team"
+    },
+    {
+      "text": "link pubblici",
+      "tone": "sky",
+      "icon": "share"
+    }
+  ],
   "summary": "Come minddy controlla i ruoli di progetto a ogni operazione, che cosa espone un link pubblico o una pagina condivisa e come verificare che la revoca funzioni.",
   "topic": "Concetti tecnici",
   "type": "explanation",

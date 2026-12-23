@@ -3,6 +3,13 @@
   "id": "views",
   "locale": "es",
   "title": "Vistas y filtros",
+  "shareHighlights": [
+    {
+      "text": "filtros",
+      "tone": "lavender",
+      "icon": "filter"
+    }
+  ],
   "summary": "Guarda una vista filtrada de las incidencias a las que accedes en minddy, comparte una vista de proyecto con un enlace público de solo lectura y revócalo si hace falta.",
   "topic": "Planificar y encontrar trabajo",
   "type": "guide",

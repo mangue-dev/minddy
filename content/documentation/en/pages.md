@@ -3,6 +3,13 @@
   "id": "pages",
   "locale": "en",
   "title": "Pages",
+  "shareHighlights": [
+    {
+      "text": "Pages",
+      "tone": "sky",
+      "icon": "file"
+    }
+  ],
   "summary": "Build a project wiki, edit and discuss pages, manage files and history, share or export content, and find the supported database import workflow.",
   "topic": "Pages and databases",
   "type": "guide",

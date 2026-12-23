@@ -3,6 +3,13 @@
   "id": "update-an-instance",
   "locale": "de",
   "title": "Instanzaktualisierungen",
+  "shareHighlights": [
+    {
+      "text": "Instanzaktualisierungen",
+      "tone": "sage",
+      "icon": "cycle"
+    }
+  ],
   "summary": "Aktualisiere eine selbst gehostete minddy-Instanz jeweils um eine veröffentlichte Version: sichern, Migrationen anwenden, Wiederherstellung prüfen, dann wieder öffnen.",
   "topic": "Instanz betreiben",
   "type": "guide",

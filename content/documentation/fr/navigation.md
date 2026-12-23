@@ -3,6 +3,13 @@
   "id": "navigation",
   "locale": "fr",
   "title": "Navigation et recherche",
+  "shareHighlights": [
+    {
+      "text": "Navigation",
+      "tone": "sky",
+      "icon": "compass"
+    }
+  ],
   "summary": "Parcourez votre travail personnel et les projets, utilisez les onglets et les panneaux, et retrouvez les éléments accessibles avec la recherche et les raccourcis clavier.",
   "topic": "Premiers pas",
   "type": "guide",

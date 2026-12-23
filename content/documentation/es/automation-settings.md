@@ -3,6 +3,13 @@
   "id": "automation-settings",
   "locale": "es",
   "title": "De automatizaciones a rutinas",
+  "shareHighlights": [
+    {
+      "text": "rutinas",
+      "tone": "lavender",
+      "icon": "routine"
+    }
+  ],
   "summary": "Las automatizaciones de proyecto se han sustituido por rutinas. Consulta qué ocurrió con tus reglas y recrea un flujo como rutina controlada por el propietario.",
   "topic": "Cuenta y aplicaciones",
   "type": "guide",

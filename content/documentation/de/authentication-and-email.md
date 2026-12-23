@@ -3,6 +3,18 @@
   "id": "authentication-and-email",
   "locale": "de",
   "title": "Authentifizierung und E-Mail",
+  "shareHighlights": [
+    {
+      "text": "Authentifizierung",
+      "tone": "sage",
+      "icon": "lock"
+    },
+    {
+      "text": "E-Mail",
+      "tone": "sky",
+      "icon": "mail"
+    }
+  ],
   "summary": "Richte die Auth-Origins einer selbst gehosteten minddy-Instanz ein, ergänze SMTP für Bestätigungs- und Wiederherstellungs-E-Mails oder betreib sie ohne Auth-E-Mails, und teste Registrierung und Anmeldung.",
   "topic": "Instanz betreiben",
   "type": "guide",

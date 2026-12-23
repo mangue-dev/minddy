@@ -3,6 +3,13 @@
   "id": "personal-statistics",
   "locale": "en",
   "title": "Personal statistics",
+  "shareHighlights": [
+    {
+      "text": "statistics",
+      "tone": "sage",
+      "icon": "chart"
+    }
+  ],
   "summary": "Find your statistics in your minddy profile, compare completed work and time measurements within their actual scope, and interpret sparse or changed data.",
   "topic": "Plan and find work",
   "type": "explanation",

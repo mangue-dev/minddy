@@ -3,6 +3,13 @@
   "id": "scheduled-routines",
   "locale": "en",
   "title": "Routines",
+  "shareHighlights": [
+    {
+      "text": "Routines",
+      "tone": "lavender",
+      "icon": "routine"
+    }
+  ],
   "summary": "Run Numo on a schedule, an issue event, feedback or a new database entry: create a routine, add conditions and review its runs.",
   "topic": "Numo and integrations",
   "type": "guide",

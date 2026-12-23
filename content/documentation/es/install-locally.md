@@ -3,6 +3,13 @@
   "id": "install-locally",
   "locale": "es",
   "title": "Instancias locales",
+  "shareHighlights": [
+    {
+      "text": "locales",
+      "tone": "sage",
+      "icon": "computer"
+    }
+  ],
   "summary": "Instala una instancia local privada que la aplicación de escritorio ejecuta en Docker, actualiza y respalda, o abre un clon que preparaste.",
   "topic": "Administrar una instancia",
   "type": "tutorial",

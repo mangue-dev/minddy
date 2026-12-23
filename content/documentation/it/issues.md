@@ -3,6 +3,13 @@
   "id": "issues",
   "locale": "it",
   "title": "Ticket",
+  "shareHighlights": [
+    {
+      "text": "Ticket",
+      "tone": "butter",
+      "icon": "issue"
+    }
+  ],
   "summary": "Crea e organizza i ticket, segui il loro ciclo di vita, gestisci dipendenze e piani e importa o modifica il lavoro in blocco.",
   "topic": "Progetti e ticket",
   "type": "guide",

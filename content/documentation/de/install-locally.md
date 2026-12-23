@@ -3,6 +3,13 @@
   "id": "install-locally",
   "locale": "de",
   "title": "Lokale Instanzen",
+  "shareHighlights": [
+    {
+      "text": "Lokale",
+      "tone": "sage",
+      "icon": "computer"
+    }
+  ],
   "summary": "Installiere eine private lokale Instanz, die die Desktop-App in Docker betreibt, aktualisiert und sichert, oder öffne einen vorbereiteten Klon.",
   "topic": "Instanz betreiben",
   "type": "tutorial",

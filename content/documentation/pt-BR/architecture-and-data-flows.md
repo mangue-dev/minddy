@@ -3,6 +3,18 @@
   "id": "architecture-and-data-flows",
   "locale": "pt-BR",
   "title": "Arquitetura e fluxos de dados",
+  "shareHighlights": [
+    {
+      "text": "Arquitetura",
+      "tone": "sky",
+      "icon": "server"
+    },
+    {
+      "text": "fluxos de dados",
+      "tone": "lavender",
+      "icon": "share"
+    }
+  ],
   "summary": "Onde uma instância do minddy guarda os dados persistentes, como uma solicitação passa pelo aplicativo e pelo Supabase e quais serviços externos recebem dados.",
   "topic": "Conceitos técnicos",
   "type": "explanation",

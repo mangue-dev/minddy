@@ -3,6 +3,18 @@
   "id": "choose-an-instance",
   "locale": "fr",
   "title": "Instances Cloud et auto-hébergées",
+  "shareHighlights": [
+    {
+      "text": "Cloud",
+      "tone": "sky",
+      "icon": "cloud"
+    },
+    {
+      "text": "auto-hébergées",
+      "tone": "sage",
+      "icon": "server"
+    }
+  ],
   "summary": "Comparez minddy Cloud et minddy auto-hébergé : qui exploite le service, où vont vos données, ce que coûte chaque option et quels fournisseurs optionnels vous configurez.",
   "topic": "Premiers pas",
   "type": "explanation",

@@ -3,6 +3,18 @@
   "id": "authentication-and-email",
   "locale": "pt-BR",
   "title": "Autenticação e e-mail",
+  "shareHighlights": [
+    {
+      "text": "Autenticação",
+      "tone": "sage",
+      "icon": "lock"
+    },
+    {
+      "text": "e-mail",
+      "tone": "sky",
+      "icon": "mail"
+    }
+  ],
   "summary": "Configure as origens do Auth de uma instância auto-hospedada do minddy, adicione SMTP para os e-mails de confirmação e de recuperação ou funcione sem e-mails do Auth e teste o cadastro e o login.",
   "topic": "Operar uma instância",
   "type": "guide",

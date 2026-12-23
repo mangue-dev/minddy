@@ -3,6 +3,18 @@
   "id": "glossary-and-data-model",
   "locale": "it",
   "title": "Glossario e modello dei dati",
+  "shareHighlights": [
+    {
+      "text": "Glossario",
+      "tone": "lavender",
+      "icon": "book"
+    },
+    {
+      "text": "modello dei dati",
+      "tone": "sky",
+      "icon": "database"
+    }
+  ],
   "summary": "Comprendi il ruolo di progetti, ticket, obiettivi, cicli personali, pagine, database e feedback e le loro relazioni.",
   "topic": "Concetti tecnici",
   "type": "explanation",

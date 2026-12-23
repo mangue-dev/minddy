@@ -3,6 +3,13 @@
   "id": "encryption-and-data-boundaries",
   "locale": "de",
   "title": "Verschlüsselung und Datengrenzen",
+  "shareHighlights": [
+    {
+      "text": "Verschlüsselung",
+      "tone": "sage",
+      "icon": "lock"
+    }
+  ],
   "summary": "Nach Konfiguration und Migration verschlüsselt minddy Arbeitsbereichsinhalte und Dateien vor dauerhaften Schreibvorgängen authentifiziert auf dem Server.",
   "topic": "Technische Grundlagen",
   "type": "explanation",

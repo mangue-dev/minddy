@@ -3,6 +3,13 @@
   "id": "install-locally",
   "locale": "fr",
   "title": "Instances locales",
+  "shareHighlights": [
+    {
+      "text": "locales",
+      "tone": "sage",
+      "icon": "computer"
+    }
+  ],
   "summary": "Installez une instance locale privée que l’application de bureau fait tourner dans Docker, met à jour et sauvegarde, ou ouvrez un clone préparé.",
   "topic": "Exploiter une instance",
   "type": "tutorial",

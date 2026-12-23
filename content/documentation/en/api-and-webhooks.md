@@ -3,6 +3,18 @@
   "id": "api-and-webhooks",
   "locale": "en",
   "title": "API, webhooks and feedback SSO",
+  "shareHighlights": [
+    {
+      "text": "API",
+      "tone": "sky",
+      "icon": "api"
+    },
+    {
+      "text": "feedback",
+      "tone": "lavender",
+      "icon": "chat"
+    }
+  ],
   "summary": "Create issues or feedback through the integration API, verify signed webhooks and authenticate feedback visitors with SSO.",
   "topic": "Technical concepts",
   "type": "guide",

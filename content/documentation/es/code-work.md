@@ -3,6 +3,13 @@
   "id": "code-work",
   "locale": "es",
   "title": "Trabajo con código y pull requests",
+  "shareHighlights": [
+    {
+      "text": "pull requests",
+      "tone": "sky",
+      "icon": "git"
+    }
+  ],
   "summary": "Encarga una incidencia a tu propio agente de código con el botón Agente y minddy MCP, y después revisa y fusiona la pull request vinculada.",
   "topic": "Numo e integraciones",
   "type": "guide",

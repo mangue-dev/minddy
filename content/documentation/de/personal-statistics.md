@@ -3,6 +3,13 @@
   "id": "personal-statistics",
   "locale": "de",
   "title": "Persönliche Statistiken",
+  "shareHighlights": [
+    {
+      "text": "Statistiken",
+      "tone": "sage",
+      "icon": "chart"
+    }
+  ],
   "summary": "Finde deine Statistiken im minddy-Profil, vergleiche Abschlüsse und Zeitmessungen in ihrem tatsächlichen Geltungsbereich und deute lückenhafte oder geänderte Daten.",
   "topic": "Arbeit planen und finden",
   "type": "explanation",

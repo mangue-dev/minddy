@@ -3,6 +3,13 @@
   "id": "personal-statistics",
   "locale": "es",
   "title": "Estadísticas personales",
+  "shareHighlights": [
+    {
+      "text": "Estadísticas",
+      "tone": "sage",
+      "icon": "chart"
+    }
+  ],
   "summary": "Encuentra tus estadísticas en tu perfil de minddy, compara trabajo completado y mediciones de tiempo dentro de su alcance real e interpreta datos escasos o modificados.",
   "topic": "Planificar y encontrar trabajo",
   "type": "explanation",

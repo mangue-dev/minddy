@@ -3,6 +3,13 @@
   "id": "issues",
   "locale": "pt-BR",
   "title": "Tickets",
+  "shareHighlights": [
+    {
+      "text": "Tickets",
+      "tone": "butter",
+      "icon": "issue"
+    }
+  ],
   "summary": "Crie e organize tickets, acompanhe seu ciclo de vida, gerencie dependências e planos e importe ou atualize o trabalho em massa.",
   "topic": "Projetos e tickets",
   "type": "guide",

@@ -3,6 +3,13 @@
   "id": "feedback",
   "locale": "es",
   "title": "Sugerencias",
+  "shareHighlights": [
+    {
+      "text": "Sugerencias",
+      "tone": "lavender",
+      "icon": "chat"
+    }
+  ],
   "summary": "Publica un tablero de sugerencias, sigue las solicitudes, modera las aportaciones y vincula las solicitudes aceptadas al trabajo del proyecto.",
   "topic": "Comentarios y solicitudes",
   "type": "guide",

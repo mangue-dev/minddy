@@ -3,6 +3,13 @@
   "id": "personal-cycle",
   "locale": "en",
   "title": "Personal cycles",
+  "shareHighlights": [
+    {
+      "text": "cycles",
+      "tone": "lavender",
+      "icon": "cycle"
+    }
+  ],
   "summary": "Plan one or two weeks of work across your minddy projects in a personal cycle: configure it, fill it with your issues, then finish or adjust the period.",
   "topic": "Plan and find work",
   "type": "guide",

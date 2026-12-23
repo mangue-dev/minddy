@@ -3,6 +3,13 @@
   "id": "views",
   "locale": "fr",
   "title": "Vues et filtres",
+  "shareHighlights": [
+    {
+      "text": "filtres",
+      "tone": "lavender",
+      "icon": "filter"
+    }
+  ],
   "summary": "Enregistrez une vue filtrée des tickets qui vous sont accessibles dans minddy, partagez une vue de projet par un lien public en lecture seule et révoquez-le au besoin.",
   "topic": "Planifier et retrouver le travail",
   "type": "guide",

@@ -3,6 +3,13 @@
   "id": "instance-administration",
   "locale": "fr",
   "title": "Administration d’instance",
+  "shareHighlights": [
+    {
+      "text": "Administration",
+      "tone": "lavender",
+      "icon": "shield"
+    }
+  ],
   "summary": "Administrez une instance minddy : accès administrateur avec MFA, assistance aux comptes, suivi des coûts, choix des modèles IA et état de l’instance, sauvegarde, redémarrage et variables de l’instance.",
   "topic": "Exploiter une instance",
   "type": "guide",

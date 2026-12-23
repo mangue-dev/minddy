@@ -3,6 +3,13 @@
   "id": "feedback",
   "locale": "pt-BR",
   "title": "Feedback",
+  "shareHighlights": [
+    {
+      "text": "Feedback",
+      "tone": "lavender",
+      "icon": "chat"
+    }
+  ],
   "summary": "Publique um quadro de feedback, acompanhe solicitações, modere contribuições e vincule o feedback aceito ao trabalho do projeto.",
   "topic": "Feedback e solicitações",
   "type": "guide",

@@ -3,6 +3,13 @@
   "id": "install-locally",
   "locale": "pt-BR",
   "title": "Instâncias locais",
+  "shareHighlights": [
+    {
+      "text": "locais",
+      "tone": "sage",
+      "icon": "computer"
+    }
+  ],
   "summary": "Instale uma instância local privada que o aplicativo desktop roda no Docker, atualiza e faz backup, ou abra um clone que você preparou.",
   "topic": "Operar uma instância",
   "type": "tutorial",

@@ -3,6 +3,13 @@
   "id": "pages",
   "locale": "it",
   "title": "Pagine",
+  "shareHighlights": [
+    {
+      "text": "Pagine",
+      "tone": "sky",
+      "icon": "file"
+    }
+  ],
   "summary": "Organizza e modifica le pagine, gestisci discussioni, file e cronologia, condividi o esporta documenti e importa archivi di database in un database vuoto.",
   "topic": "Pagine e database",
   "type": "guide",

@@ -3,6 +3,18 @@
   "id": "git",
   "locale": "it",
   "title": "Repository Git e sincronizzazione dei ticket",
+  "shareHighlights": [
+    {
+      "text": "Git",
+      "tone": "sky",
+      "icon": "git"
+    },
+    {
+      "text": "ticket",
+      "tone": "butter",
+      "icon": "issue"
+    }
+  ],
   "summary": "Collega un account Git personale a minddy, lascia che il proprietario del progetto associ un repository e sincronizza i suoi ticket con il provider Git.",
   "topic": "Numo e integrazioni",
   "type": "guide",

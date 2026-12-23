@@ -130,14 +130,31 @@ export function metaExcerpt(raw: string, max = 160): string {
   return `${(lastSpace > max / 2 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
 }
 
+/**
+ * Design version of the sharing images. Slack, X and LinkedIn keep an image by
+ * its address, so a redesign has to change every address to be seen: raise this
+ * number then. Older addresses redirect to the current one.
+ */
+const OG_IMAGE_VERSION = "2";
+
+/** The one query string `app/og/route.tsx` renders for a page; it redirects the others here. */
+export function ogImageSearch(routeKey: PublicRouteKey, locale: Locale): string {
+  return new URLSearchParams({ route: routeKey, locale, v: OG_IMAGE_VERSION }).toString();
+}
+
+/** The same for an article, in `app/og/documentation/route.tsx`. */
+export function documentationOgImageSearch(articleId: string, locale: Locale): string {
+  return new URLSearchParams({ article: articleId, locale, v: OG_IMAGE_VERSION }).toString();
+}
+
 /** Absolute URL of a page's sharing thumbnail, in its language. */
 export function ogImageUrl(routeKey: PublicRouteKey, locale: Locale): string {
-  return `${SITE_URL}/og?route=${routeKey}&locale=${locale}`;
+  return `${SITE_URL}/og?${ogImageSearch(routeKey, locale)}`;
 }
 
 /** Article thumbnails use stable IDs; their titles come from the localized corpus. */
 export function documentationOgImageUrl(articleId: string, locale: Locale): string {
-  return `${SITE_URL}/og/documentation?${new URLSearchParams({ article: articleId, locale })}`;
+  return `${SITE_URL}/og/documentation?${documentationOgImageSearch(articleId, locale)}`;
 }
 
 export async function publicPageMetadata({

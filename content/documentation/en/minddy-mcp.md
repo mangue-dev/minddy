@@ -3,6 +3,13 @@
   "id": "minddy-mcp",
   "locale": "en",
   "title": "minddy MCP",
+  "shareHighlights": [
+    {
+      "text": "MCP",
+      "tone": "peach",
+      "icon": "plug"
+    }
+  ],
   "summary": "Connect an external assistant to minddy, control its access and discover the available MCP tools and safe update patterns.",
   "topic": "Numo and integrations",
   "type": "guide",

@@ -3,6 +3,18 @@
   "id": "api-and-webhooks",
   "locale": "es",
   "title": "API, webhooks y SSO de sugerencias",
+  "shareHighlights": [
+    {
+      "text": "API",
+      "tone": "sky",
+      "icon": "api"
+    },
+    {
+      "text": "sugerencias",
+      "tone": "lavender",
+      "icon": "chat"
+    }
+  ],
   "summary": "Crea incidencias o sugerencias mediante la API de integración, verifica los webhooks firmados y autentica a los visitantes del tablero con SSO.",
   "topic": "Conceptos técnicos",
   "type": "guide",

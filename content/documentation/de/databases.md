@@ -3,6 +3,13 @@
   "id": "databases",
   "locale": "de",
   "title": "Datenbanken",
+  "shareHighlights": [
+    {
+      "text": "Datenbanken",
+      "tone": "sky",
+      "icon": "database"
+    }
+  ],
   "summary": "Erstelle eine Datenbank in einem minddy-Projekt, bearbeite Werte und Eintragsseiten, ändere das Schema mit Bedacht und importiere eine vollständige Datenbank.",
   "topic": "Seiten und Datenbanken",
   "type": "guide",

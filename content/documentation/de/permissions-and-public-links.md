@@ -3,6 +3,18 @@
   "id": "permissions-and-public-links",
   "locale": "de",
   "title": "Berechtigungen und öffentliche Links",
+  "shareHighlights": [
+    {
+      "text": "Berechtigungen",
+      "tone": "lavender",
+      "icon": "team"
+    },
+    {
+      "text": "öffentliche Links",
+      "tone": "sky",
+      "icon": "share"
+    }
+  ],
   "summary": "Wie minddy Projektrollen bei jedem Vorgang prüft, was ein öffentlicher Link oder eine geteilte Seite offenlegt und wie du einen Widerruf überprüfst.",
   "topic": "Technische Grundlagen",
   "type": "explanation",

@@ -3,6 +3,13 @@
   "id": "accounts",
   "locale": "fr",
   "title": "Comptes",
+  "shareHighlights": [
+    {
+      "text": "Comptes",
+      "tone": "lavender",
+      "icon": "user"
+    }
+  ],
   "summary": "Créez votre compte minddy, protégez-le par l’authentification à deux facteurs, récupérez votre accès, modifiez vos préférences et vérifiez ce qu’implique sa suppression.",
   "topic": "Premiers pas",
   "type": "guide",

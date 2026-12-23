@@ -3,6 +3,13 @@
   "id": "applications",
   "locale": "de",
   "title": "Web-, Mobil- und Desktop-Apps",
+  "shareHighlights": [
+    {
+      "text": "Apps",
+      "tone": "sky",
+      "icon": "computer"
+    }
+  ],
   "summary": "minddy im Browser nutzen, die iOS-App, die Web-App oder die Desktop-App installieren und Gerätebenachrichtigungen einrichten.",
   "topic": "Konto und Apps",
   "type": "guide",

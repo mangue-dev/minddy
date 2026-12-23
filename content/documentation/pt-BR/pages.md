@@ -3,6 +3,13 @@
   "id": "pages",
   "locale": "pt-BR",
   "title": "Páginas",
+  "shareHighlights": [
+    {
+      "text": "Páginas",
+      "tone": "sky",
+      "icon": "file"
+    }
+  ],
   "summary": "Organize e edite páginas, gerencie discussões, arquivos e histórico, compartilhe ou exporte documentos e importe arquivos de banco de dados em um banco vazio.",
   "topic": "Páginas e bancos de dados",
   "type": "guide",

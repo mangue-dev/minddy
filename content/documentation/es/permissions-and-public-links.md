@@ -3,6 +3,18 @@
   "id": "permissions-and-public-links",
   "locale": "es",
   "title": "Permisos y enlaces públicos",
+  "shareHighlights": [
+    {
+      "text": "Permisos",
+      "tone": "lavender",
+      "icon": "team"
+    },
+    {
+      "text": "enlaces públicos",
+      "tone": "sky",
+      "icon": "share"
+    }
+  ],
   "summary": "Cómo comprueba minddy los roles de proyecto en cada operación, qué expone un enlace público o una página compartida y cómo verificar que una revocación ha surtido efecto.",
   "topic": "Conceptos técnicos",
   "type": "explanation",

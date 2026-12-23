@@ -191,7 +191,7 @@ describe("newly rate-limited surfaces", () => {
 
   it("borne /og par ADRESSE IP — la route n'a pas d'utilisateur", async () => {
     const request = () =>
-      new NextRequest("https://minddy.app/og?route=home&locale=en", {
+      new NextRequest("https://minddy.app/og?route=home&locale=en&v=2", {
         headers: { "x-forwarded-for": "203.0.113.9" },
       });
     const rank = await refusedAt(60, async () => await ogRoute.GET(request()));
@@ -202,14 +202,24 @@ describe("newly rate-limited surfaces", () => {
     // The CDN indexes on the entire URL: without that, `&cache_buster=n` produces
     // as many new entries as requests, therefore as many renderings.
     const response = await ogRoute.GET(
-      new NextRequest("https://minddy.app/og?route=home&locale=en&x=1", {
+      new NextRequest("https://minddy.app/og?route=home&locale=en&v=2&x=1", {
         headers: { "x-forwarded-for": "203.0.113.10" },
       })
     );
     expect(response.status).toBe(308);
     expect(response.headers.get("location")).toBe(
-      "https://minddy.app/og?route=home&locale=en"
+      "https://minddy.app/og?route=home&locale=en&v=2"
     );
+  });
+
+  it("redirects the addresses of the previous sharing images to the current design", async () => {
+    const response = await ogRoute.GET(
+      new NextRequest("https://minddy.app/og?route=pricing&locale=fr", {
+        headers: { "x-forwarded-for": "203.0.113.12" },
+      })
+    );
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe("https://minddy.app/og?route=pricing&locale=fr&v=2");
   });
 
   it("limits /og/orb per IP address — the invitation email's orb (MIN-963)", async () => {

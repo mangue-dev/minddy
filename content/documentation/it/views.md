@@ -3,6 +3,13 @@
   "id": "views",
   "locale": "it",
   "title": "Viste e filtri",
+  "shareHighlights": [
+    {
+      "text": "filtri",
+      "tone": "lavender",
+      "icon": "filter"
+    }
+  ],
   "summary": "Salva una vista filtrata dei ticket a cui hai accesso in minddy, condividi una vista di progetto con un link pubblico in sola lettura e revocalo quando necessario.",
   "topic": "Pianificare e trovare lavoro",
   "type": "guide",

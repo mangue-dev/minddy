@@ -3,6 +3,18 @@
   "id": "projects",
   "locale": "en",
   "title": "Projects and members",
+  "shareHighlights": [
+    {
+      "text": "Projects",
+      "tone": "lavender",
+      "icon": "folder"
+    },
+    {
+      "text": "members",
+      "tone": "sage",
+      "icon": "team"
+    }
+  ],
   "summary": "Configure a minddy project, invite collaborators, choose what its owner, members and readers can do, and transfer its ownership.",
   "topic": "Get started",
   "type": "guide",

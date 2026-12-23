@@ -3,6 +3,13 @@
   "id": "personal-statistics",
   "locale": "fr",
   "title": "Statistiques personnelles",
+  "shareHighlights": [
+    {
+      "text": "Statistiques",
+      "tone": "sage",
+      "icon": "chart"
+    }
+  ],
   "summary": "Retrouvez vos statistiques dans votre profil minddy, comparez travail terminé et temps mesurés dans leur périmètre réel, et interprétez des données rares ou modifiées.",
   "topic": "Planifier et retrouver le travail",
   "type": "explanation",

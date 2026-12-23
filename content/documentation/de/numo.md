@@ -3,6 +3,13 @@
   "id": "numo",
   "locale": "de",
   "title": "Numo",
+  "shareHighlights": [
+    {
+      "text": "Numo",
+      "tone": "butter",
+      "icon": "numo"
+    }
+  ],
   "summary": "Arbeite mit Numo, verstehe Berechtigungen und Ausführung, verbinde MCP-Dienste und setze wartende oder unterbrochene Arbeit fort.",
   "topic": "Numo und Integrationen",
   "type": "guide",

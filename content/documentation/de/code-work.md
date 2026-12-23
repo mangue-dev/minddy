@@ -3,6 +3,13 @@
   "id": "code-work",
   "locale": "de",
   "title": "Code-Arbeit und Pull Requests",
+  "shareHighlights": [
+    {
+      "text": "Pull Requests",
+      "tone": "sky",
+      "icon": "git"
+    }
+  ],
   "summary": "Übergib ein Ticket mit der Schaltfläche „Agent“ und minddy MCP an deinen eigenen Coding-Agenten, prüfe und merge dann den verknüpften Pull Request.",
   "topic": "Numo und Integrationen",
   "type": "guide",
