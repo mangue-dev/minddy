@@ -1,8 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { normalizeDatabaseView, type SavedDatabaseView } from "./page-databases";
 
 interface ViewStamp { id: string; updated_at: string }
+/** A database view has no date of its own: its content tells when Numo changed it. */
+export function databaseViewStamp({ id, name, view }: SavedDatabaseView): ViewStamp {
+  return { id, updated_at: JSON.stringify([name, normalizeDatabaseView(view)]) };
+}
+
 interface PendingView { updatedAt: string; expiresAt: number }
 
 /** Preserve deadlines while Activity pauses effects, without hidden timers. */

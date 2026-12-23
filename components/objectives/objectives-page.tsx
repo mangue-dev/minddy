@@ -846,6 +846,7 @@ function ObjectivesInner({ projectId: browseProjectId, browse, board }: {
 
   const trashDialog = (
     <ConfirmDeleteDialog
+      repeatable="objective"
       open={trashTarget !== null}
       onOpenChange={(open) => {
         if (!open) setTrashTarget(null);

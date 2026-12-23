@@ -247,10 +247,15 @@ export function usePageDatabaseViews(projectId: string, pageId: string, canWrite
   // A change still waiting when the page closes is saved right away.
   useEffect(() => flush, [projectId, pageId, flush]);
 
-  /** A new view starts from the configuration on screen. */
-  const create = useCallback(async (name: string) => {
+  /**
+   * A new view starts from the configuration on screen, or `blank`: every
+   * entry, unsorted, for a view Numo sets up from its description. Column
+   * widths follow in both cases.
+   */
+  const create = useCallback(async (name: string, { blank = false } = {}) => {
     flush();
     const { config: current } = latest.current;
+    const view = blank ? { ...DEFAULT_DATABASE_VIEW, widths: current.widths } : current;
     let created: SavedDatabaseView | null = null;
     await enqueue(async () => {
       // The default view on screen becomes the first saved one, so creating
@@ -261,11 +266,12 @@ export function usePageDatabaseViews(projectId: string, pageId: string, canWrite
         setCached((views) => [...views, first.view]);
       }
       const body = await request<{ view: SavedDatabaseView }>(base, { method: "POST",
-        body: JSON.stringify({ name, view: current }) }, t("saveFailed"));
+        body: JSON.stringify({ name, view }) }, t("saveFailed"));
       setCached((views) => [...views, body.view]);
       created = body.view;
     }, { rethrow: true });
     if (created) select((created as SavedDatabaseView).id);
+    return created as SavedDatabaseView | null;
   }, [flush, enqueue, cached, setCached, base, t, select]);
 
   const rename = useCallback(async (viewId: string, name: string) => {

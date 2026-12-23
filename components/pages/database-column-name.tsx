@@ -259,6 +259,7 @@ export function DatabaseColumnName({
     )}
     {property && (
       <ConfirmDeleteDialog
+        repeatable="databaseProperty"
         open={removeBase !== null}
         onOpenChange={(open) => {
           if (!open) setRemoveBase(null);

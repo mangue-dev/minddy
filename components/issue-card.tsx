@@ -1243,6 +1243,7 @@ const IssueCardContent = memo(function IssueCardContent({
           confirmLabel={tCommon("moveToTrash")}
           cancelLabel={tCommon("cancel")}
           onConfirm={handleDelete}
+          repeatable="issue"
         />
       </div>
       <IssueShortcutMenu

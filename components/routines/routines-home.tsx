@@ -7,6 +7,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon, ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { AppContentHeader } from "@/components/app-content-header";
 import { Button } from "@/components/ui/button";
+import { GROUP_SURFACE } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { AssistantShell, type AssistantShellHandle } from "@/components/assistant/assistant-shell";
@@ -199,9 +200,11 @@ function ExampleCard({ example, onPick }: { example: RoutineExample; onPick: () 
       type="button"
       onClick={onPick}
       data-routine-example={example.id}
-      // The border fades in on hover instead of landing at once.
+      // The hover gray fades in instead of landing at once.
       data-hover-fade=""
-      className="flex w-full flex-col gap-3 rounded-xl border border-border bg-card p-4 text-left outline-none transition-colors hover:border-primary/40 hover:bg-muted/30 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+      // The composer's gray, with no edge of its own.
+      {...GROUP_SURFACE}
+      className="flex w-full flex-col gap-3 rounded-xl bg-control p-4 text-left outline-none transition-colors hover:bg-control-hover focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <HugeiconsIcon icon={example.icon} className={cn("size-5 shrink-0", example.tone)} />
       <span className="flex flex-1 flex-col gap-1">

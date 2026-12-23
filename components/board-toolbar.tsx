@@ -3,10 +3,9 @@
 import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { FilterMenu, filterFacet, filterToggle } from "@/components/filter-menu";
 import { ObjectivePill } from "@/components/objective-label";
-import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
-import { Add01Icon, ArrowDown01Icon, ArrangeByLettersAZIcon, AiAutoRotateIcon as CycleIcon, ArrowUpRight01Icon, Delete02Icon, FilterIcon, FloppyDiskIcon, LinkSquare01Icon, LoaderCircleIcon, LockIcon, MoreHorizontalIcon, Edit04Icon, Plug01Icon, Upload06Icon, TriangleIcon, UserCircleIcon, LayoutGridIcon } from "@hugeicons/core-free-icons";
+import { Add01Icon, ArrowDown01Icon, ArrangeByLettersAZIcon, AiAutoRotateIcon as CycleIcon, ArrowUpRight01Icon, Delete02Icon, FilterIcon, FloppyDiskIcon, LinkSquare01Icon, LoaderCircleIcon, LockIcon, MoreHorizontalIcon, Edit04Icon, Plug01Icon, Upload06Icon, TriangleIcon, UserCircleIcon } from "@hugeicons/core-free-icons";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -37,9 +36,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { SplitButton } from "@/components/ui/split-button";
-import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
@@ -61,7 +58,7 @@ import { ProjectShareButton } from "@/components/project-share-button";
 import { projectLinkQuery } from "@/lib/project-share-panel";
 import { fetchViewShareApi } from "@/lib/views-api";
 import { useQueryClient } from "@tanstack/react-query";
-import { FormDialog } from "@/components/form-dialog";
+import { ViewNameDialog } from "@/components/view-name-dialog";
 import { useDragAnnouncements, useStripInstructions, dragAnnouncementHost } from "@/lib/use-drag-announcements";
 import {
   PRIORITIES,
@@ -83,7 +80,6 @@ import { useOptionalAppTabSession } from "@/lib/app-tabs-context";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 import { displayName } from "@/lib/display-name";
 import { isOpenObjectiveStatus } from "@/lib/objective-order";
-import { useSubmitShortcut } from "@/lib/keyboard/use-submit-shortcut";
 import type {
   Category,
   Member,
@@ -526,97 +522,6 @@ function FiltersPopover({
         </Button>
       }
     />
-  );
-}
-
-function ViewNameDialog({
-  open,
-  onOpenChange,
-  title,
-  initialName,
-  onSubmit,
-  withDescription = false,
-  submitLabel,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  title: string;
-  initialName: string;
-  onSubmit: (name: string, description?: string) => Promise<void>;
-  /** Show a "describe the view to Numo" field (create flow only). */
-  withDescription?: boolean;
-  submitLabel?: string;
-}) {
-  const [name, setName] = useState(initialName);
-  const [description, setDescription] = useState("");
-  const [busy, setBusy] = useState(false);
-  const tc = useTranslations("Common");
-  const t = useTranslations("Board");
-  // ⌘/Ctrl + Enter validates the view — from the name as well as from the instruction
-  // to Numo, where Enter only moves to line.
-  const submitShortcut = useSubmitShortcut();
-
-  // Start from `initialName` each time you open. `open` is controlled from the
-  // parent (setting `renameTarget` is enough to open): Radix then does NOT call
-  // `onOpenChange`, so seeding it there left the “Rename” field empty.
-  useEffect(() => {
-    if (!open) return;
-    setName(initialName);
-    setDescription("");
-  }, [open, initialName]);
-
-  return (
-    <FormDialog icon={LayoutGridIcon}
-      open={open}
-      onOpenChange={onOpenChange}
-      title={title}
-      className="sm:max-w-sm"
-      formProps={submitShortcut}
-      submitLabel={submitLabel ?? tc("save")}
-      submitDisabled={!name.trim()}
-      submitting={busy}
-      onSubmit={async () => {
-        const trimmed = name.trim();
-        if (!trimmed) return;
-        setBusy(true);
-        try {
-          await onSubmit(trimmed, withDescription ? description.trim() || undefined : undefined);
-          onOpenChange(false);
-        } catch (err) {
-          toast.error((err as Error).message);
-        } finally {
-          setBusy(false);
-        }
-      }}
-      dictation={withDescription ? {
-        context: "agent_instruction",
-        onTranscription: (text) => setDescription((value) => `${value}${value ? " " : ""}${text}`),
-        disabled: busy,
-      } : undefined}
-    >
-          <Input
-            autoFocus={allowInputAutoFocus()}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={t("viewNamePlaceholder")}
-            aria-label={t("viewNamePlaceholder")}
-          />
-          {withDescription && (
-            <div className="flex flex-col gap-1.5">
-              <label className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                <NumoIcon animated={false} className="size-3.5 text-primary" />
-                {t("aiDescribeView")}
-              </label>
-              <Textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder={t("viewDescriptionPlaceholder")}
-                rows={3}
-                className="resize-none"
-              />
-            </div>
-          )}
-    </FormDialog>
   );
 }
 
@@ -1156,7 +1061,7 @@ export function BoardToolbar({
         title={t("newView")}
         initialName=""
         onSubmit={(name, description) => onCreateView ? onCreateView(name, description) : Promise.resolve()}
-        withDescription={withNumo}
+        descriptionPlaceholder={withNumo ? t("viewDescriptionPlaceholder") : undefined}
         submitLabel={withNumo ? tc("continue") : undefined}
       />
       <ViewNameDialog

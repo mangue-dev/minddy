@@ -8,6 +8,7 @@ import {
   CodeBlockSurface,
 } from "@/components/code-block-surface";
 import {
+  codeLanguageLabel,
   useCodeLanguageCatalog,
   type CodeBlockHighlighter,
 } from "@/components/code-block-language-catalog";
@@ -65,8 +66,7 @@ export function ReadOnlyCodeBlock({
 }) {
   const t = useTranslations("Common");
   const { highlighter, options } = useCodeLanguageCatalog(language);
-  const selected = options.find((option) => option.value === language);
-  const languageLabel = selected?.label ?? (language || t("codePlainText"));
+  const languageLabel = codeLanguageLabel(options, language, t("codePlainText"));
   return (
     <CodeBlockSurface
       code={code}

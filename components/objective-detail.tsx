@@ -752,6 +752,7 @@ export function ObjectiveDetail({
       )}
 
       <ConfirmDeleteDialog
+        repeatable="objective"
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
         title={t("deleteConfirmTitle", { name: objective.name })}

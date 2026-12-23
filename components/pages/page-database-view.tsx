@@ -75,6 +75,7 @@ import { NumoIcon } from "@/components/numo-icon";
 import { useMembersQuery } from "@/lib/use-members-query";
 import { usePageDatabase } from "@/lib/use-page-database";
 import { usePageDatabaseViews } from "@/lib/use-page-database-views";
+import { databaseViewStamp, useGeneratingViews } from "@/lib/use-generating-views";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 import { useDragAnnouncements, dragAnnouncementHost } from "@/lib/use-drag-announcements";
 import { DatabaseViewStrip } from "./database-view-strip";
@@ -513,6 +514,7 @@ function PropertySettings({
         />
       )}
       <ConfirmDeleteDialog
+        repeatable="databaseProperty"
         open={!!remove}
         onOpenChange={(open) => {
           if (!open) setRemove(null);
@@ -654,6 +656,8 @@ export const PageDatabaseView = memo(function PageDatabaseView({
   const [query, setQuery] = useState("");
   const databaseViews = usePageDatabaseViews(projectId, database.id, canWrite,
     database.database_schema ?? undefined);
+  const { generatingViewIds, beginGenerating } = useGeneratingViews(
+    useMemo(() => databaseViews.views.map(databaseViewStamp), [databaseViews.views]));
   const { sort, descending, filters, hidden } = databaseViews.config;
   const calculations = databaseViews.config.calculations ?? {};
   const widths = databaseViews.config.widths ?? {};
@@ -808,6 +812,21 @@ export const PageDatabaseView = memo(function PageDatabaseView({
       projectId,
       pageContext: { projectId, ...selectedItemsPageContext("page", selectedRows) },
     });
+  // A described view is built by Numo (MIN-1255), as on the issue board: it is
+  // created empty, then Numo sets the filters, sort and columns of that view.
+  // The page it is told about is this database, wherever it is shown.
+  const createView = async (name: string, description?: string) => {
+    const view = await databaseViews.create(name, { blank: !!description });
+    if (!view || !description) return;
+    beginGenerating(databaseViewStamp(view));
+    openNumo({
+      source: "page",
+      action: "custom",
+      projectId,
+      prompt: tBoard("aiBuildViewPrompt", { name, description }),
+      pageContext: { projectId, pageId: database.id, pageTitle: database.title, pageIcon: database.icon, pageDatabase: true },
+    });
+  };
   const entryActions: EntityBulkAction[] = canWrite
     ? [
           // Promoting hands the entries to Numo: not offered without AI (MIN-851).
@@ -1242,7 +1261,10 @@ export const PageDatabaseView = memo(function PageDatabaseView({
             canWrite={canWrite}
             compact={panelToolbar}
             onSelect={databaseViews.select}
-            onCreate={databaseViews.create}
+            // Numo is the project members' own: a share guest names views only.
+            withNumo={numoAvailable && !share}
+            generatingViewIds={generatingViewIds}
+            onCreate={createView}
             onRename={databaseViews.rename}
             onDelete={databaseViews.remove}
             onMove={databaseViews.move}
@@ -1650,39 +1672,21 @@ export const PageDatabaseView = memo(function PageDatabaseView({
           <AlertDialogAction onClick={() => { duplicate(duplicateTargets); setDuplicateTargets([]); }}>{t("duplicate")}</AlertDialogAction>
         </AlertDialogFooter></AlertDialogContent>
       </AlertDialog>
-      <AlertDialog
+      <ConfirmDeleteDialog
+        // A selection, or an entry with subpages, always asks.
+        repeatable={remove.length > 1 || remove.some((entry) => pages.some((page) => page.parent_id === entry.id))
+          ? undefined : "page"}
         open={remove.length > 0}
         onOpenChange={(open) => {
           if (!open) setRemove([]);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader icon={Delete02Icon} tone="destructive">
-            <AlertDialogTitle>
-              {remove.length > 1
-                ? t("deleteEntries", { count: remove.length })
-                : t("deleteEntry")}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("deleteEntryBody")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{tCommon("cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={(e) => {
-                e.preventDefault();
-                const targets = remove;
-                setRemove([]);
-                void trashEntries(targets);
-              }}
-            >
-              {tCommon("moveToTrash")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={remove.length > 1 ? t("deleteEntries", { count: remove.length }) : t("deleteEntry")}
+        description={t("deleteEntryBody")}
+        confirmLabel={tCommon("moveToTrash")}
+        cancelLabel={tCommon("cancel")}
+        // The entries leave the table at once; the dialog does not wait.
+        onConfirm={() => { void trashEntries(remove); }}
+      />
     </div>
   );
 });

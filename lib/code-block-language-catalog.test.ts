@@ -6,7 +6,7 @@ import { flushSync } from "react-dom";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { ReadOnlyCodeBlock } from "@/components/assistant/shared-code-renderer";
-import { loadFullCodeLanguageCatalog } from "@/components/code-block-language-catalog";
+import { codeLanguageLabel, loadFullCodeLanguageCatalog, localizedCodeLanguageOptions } from "@/components/code-block-language-catalog";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) =>
@@ -122,5 +122,23 @@ describe("read-only code block grammars", () => {
     expect(onRecoverableError).not.toHaveBeenCalled();
     flushSync(() => root.unmount());
     host.remove();
+  });
+});
+
+describe("plain text label", () => {
+  const options = [
+    { value: "plaintext", label: "Plain text", keywords: ["plaintext"] },
+    { value: "python", label: "Python", keywords: ["python"] },
+  ];
+
+  it("follows the interface language, whatever name the block gives it", () => {
+    for (const language of ["", "plaintext", "text", "txt"])
+      expect(codeLanguageLabel(options, language, "Texte brut")).toBe("Texte brut");
+    expect(codeLanguageLabel(options, "python", "Texte brut")).toBe("Python");
+  });
+
+  it("is translated in the picker", () => {
+    expect(localizedCodeLanguageOptions(options, "Texte brut").map((option) => option.label))
+      .toEqual(["Texte brut", "Python"]);
   });
 });

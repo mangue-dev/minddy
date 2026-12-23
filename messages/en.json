@@ -1717,6 +1717,7 @@
     "mcpTools": "{count, plural, one {# tool} other {# tools}}"
   },
   "Common": {
+    "skipConfirmation": "Don't ask again for {minutes} minutes",
     "mentionUnavailable": "Unavailable",
     "mentionScratchpad": "Task notebook",
     "mentionCycle": "Cycle",
@@ -8130,6 +8131,7 @@
     "configured": "Configured and authenticated"
   },
   "PageDatabase": {
+    "viewDescriptionPlaceholder": "Which entries should this view show, and in what order?",
     "searchPropertyTypes": "Search column types",
     "optionNamesUnique": "Use a different name for each option.",
     "number": "Number",

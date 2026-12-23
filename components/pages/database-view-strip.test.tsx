@@ -95,3 +95,31 @@ it("gives way to the picker when the pills overflow, and comes back", async () =
   expect(strip()).toBeNull();
   expect(picker()).not.toBeNull();
 });
+
+it("hands the description of a new view over to Numo, and marks the view it is building", async () => {
+  rowWidth = 800;
+  const onCreate = vi.fn(async () => {});
+  await act(async () => {
+    root.render(
+      <NextIntlClientProvider locale="en" messages={en}>
+        <TooltipProvider>
+          <DatabaseViewStrip views={views} activeId="v0" canWrite withNumo generatingViewIds={new Set(["v1"])}
+            onSelect={vi.fn()} onCreate={onCreate} onRename={vi.fn()} onDelete={vi.fn()} onMove={vi.fn()} />
+        </TooltipProvider>
+      </NextIntlClientProvider>,
+    );
+  });
+  const marks = [...host.querySelectorAll(`[aria-label="${en.Board.viewGenerating}"]`)];
+  expect(marks.map((mark) => mark.closest("button")?.textContent)).toEqual(["This week"]);
+
+  await act(async () => host.querySelector<HTMLElement>(`button[aria-label="${en.Board.newView}"]`)!.click());
+  const dialog = document.querySelector('[role="dialog"]')!;
+  const type = (field: HTMLInputElement | HTMLTextAreaElement, value: string) => act(async () => {
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value")!.set!.call(field, value);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await type(dialog.querySelector("input")!, "Late");
+  await type(dialog.querySelector("textarea")!, "Entries past their date");
+  await act(async () => dialog.querySelector("form")!.requestSubmit());
+  expect(onCreate).toHaveBeenCalledWith("Late", "Entries past their date");
+});

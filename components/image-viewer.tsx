@@ -8,7 +8,9 @@ import { TooltipPortalContainer } from "@/components/ui/tooltip";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
+import { useImageZoom } from "@/components/use-image-zoom";
 import type { PreviewNavigation } from "@/lib/preview-collection";
+import { cn } from "@/lib/utils";
 
 export const IMAGE_HERO_TRANSITION = {
   layout: { duration: 0.55, ease: [0.22, 1, 0.36, 1] as const },
@@ -314,6 +316,7 @@ export function useHeroFlight(layoutId: string | undefined, open: boolean, onOpe
     hero,
     onOpenChange: requestOpenChange,
     figure: {
+      returning,
       ref: flight,
       layoutId: hero && !returning ? layoutId : undefined,
       style: { x, y, scaleX, scaleY },
@@ -322,16 +325,18 @@ export function useHeroFlight(layoutId: string | undefined, open: boolean, onOpe
   };
 }
 
-/** The image a reader shows, carried by the flight of `useHeroFlight`. */
+/** The image a reader shows, carried by the flight of `useHeroFlight`, zoomed with the wheel or a pinch. */
 export function HeroImage({ figure, src, alt, zoomOut = false }: {
   figure: ReturnType<typeof useHeroFlight>["figure"];
   src: string;
   alt: string;
   zoomOut?: boolean;
 }) {
+  const zoomed = useImageZoom(figure.ref, src, figure.returning);
   return <motion.div ref={figure.ref} layoutId={figure.layoutId} layoutCrossfade={false}
     style={figure.style} transition={figure.transition}
-    className={zoomOut ? "cursor-zoom-out overflow-hidden" : "overflow-hidden"}>
+    // Enlarged, the image takes the whole screen, under the reader's controls.
+    className={cn("touch-none", zoomed ? "cursor-grab active:cursor-grabbing" : "overflow-hidden", zoomOut && !zoomed && "cursor-zoom-out")}>
     {/* A new element per file: the previous image never shows at the next one's size. */}
     <img key={src} src={src} alt={alt} draggable={false}
       className="block max-h-[calc(100dvh-9rem)] max-w-[calc(100vw-1rem)] select-none object-contain sm:max-w-[calc(100vw-4rem)]" />

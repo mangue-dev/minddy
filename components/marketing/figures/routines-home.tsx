@@ -23,7 +23,7 @@ export function RoutinesHome({ className }: { className?: string }) {
         {SHOWN.map((id, index) => {
           const example = ROUTINE_EXAMPLES.find((entry) => entry.id === id)!;
           return (
-            <div key={id} className={cn("flex flex-col gap-3 rounded-[22px] border border-border bg-card p-4", index > 3 && "max-sm:hidden")}>
+            <div key={id} className={cn("flex flex-col gap-3 rounded-[22px] bg-control p-4", index > 3 && "max-sm:hidden")}>
               <HugeiconsIcon icon={example.icon} className={cn("size-5", example.tone)} />
               <span className="flex flex-1 flex-col gap-1">
                 <span className="font-medium">{t(`example_${id}_title`)}</span>
