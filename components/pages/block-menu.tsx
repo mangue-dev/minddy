@@ -20,7 +20,7 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
-import { CheckIcon, CodeSimpleIcon, ColorPickerIcon, Copy01Icon, Delete02Icon, Link02Icon, MessageAdd01Icon, RepeatOne02Icon } from "@hugeicons/core-free-icons";
+import { CheckIcon, CodeSimpleIcon, ColorPickerIcon, Copy01Icon, DatabaseIcon, Delete02Icon, Link02Icon, MessageAdd01Icon, RepeatOne02Icon } from "@hugeicons/core-free-icons";
 import * as React from "react";
 import { useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -84,6 +84,8 @@ import {
   takeSelectedSection,
   turnBlocksInto,
 } from "@/components/pages/block-actions";
+import { headingAbove, linkDatabase, selectedTable, tableHasImage, tableText } from "@/components/pages/table-to-database";
+import { usePagesLookup } from "@/components/pages/pages-lookup";
 import { PageColorName, type PageCommentAnchor } from "@/components/pages/page-comment-bubble";
 import { ActionMenuSearchField, ActionPathLabel, useActionMenuSearch, type ContextMenuAction } from "@/components/issue-context-menu";
 import { searchActionTree } from "@/lib/action-menu-search";
@@ -297,6 +299,14 @@ function BlockMenuBody({
   const showTurnInto = plain && can.turnInto;
   const showColor = plain && can.color;
   const canComment = Boolean(onComment) && count === 1;
+  // A table alone in the selection, where a database can be created.
+  const pages = usePagesLookup();
+  const createDatabase = pages?.createDatabase;
+  const isTable = useHeldWhileClosed(
+    open,
+    useMemo(() => (open ? selectedTable(editor) !== null : false), [open, editor])
+  );
+  const showToDatabase = Boolean(createDatabase) && isTable;
   // The selected blocks' text, as the selection toolbar sends a passage;
   // absent where Numo is not.
   const askNumo = useAskNumoAboutSelection();
@@ -315,6 +325,19 @@ function BlockMenuBody({
     useMemo(() => (open && sectionAgent ? selectedSectionRange(editor) !== null : false), [open, editor, sectionAgent])
   );
   const showAgent = sectionAgent !== null && isSection;
+  const convertToDatabase = async () => {
+    // Read before the menu closes; the selection can move during the round trip.
+    const table = selectedTable(editor);
+    close();
+    if (!table || !createDatabase) return;
+    const id = await createDatabase({
+      title: headingAbove(editor.state.doc, table.pos) || t("blockTable"),
+      table: tableText(editor, table),
+    });
+    if (!id || !linkDatabase(editor, table, id)) return;
+    if (tableHasImage(table.node)) toast.info(t("tableKeptForImages"));
+    pages?.opened?.(id);
+  };
   const sendSection = (onSelect: (() => void) | undefined) => () => {
     onSelect?.();
     onOpenChange(false);
@@ -322,7 +345,7 @@ function BlockMenuBody({
 
   // The separator divides the actions from Delete: with nothing above it (an
   // image or a file without a block link), it would underline nothing.
-  const hasActionsAbove = showTurnInto || showColor || !mediaOnly || blockLinks || canComment || showAgent;
+  const hasActionsAbove = showTurnInto || showToDatabase || showColor || !mediaOnly || blockLinks || canComment || showAgent;
 
   const duplicateSubpage = async (pageId: string) => {
     const duplicate = editor.storage.subpage?.duplicate;
@@ -442,6 +465,12 @@ function BlockMenuBody({
     </DropdownMenuSub>
   );
 
+  const toDatabaseNode = (
+    <DropdownMenuItem onSelect={() => void convertToDatabase()}>
+      <HugeiconsIcon icon={DatabaseIcon} />
+      <span className="truncate">{t("tableToDatabase")}</span>
+    </DropdownMenuItem>
+  );
   const copyNode = (
     <DropdownMenuItem onSelect={copyOrDuplicate}>
       <HugeiconsIcon icon={Copy01Icon} />
@@ -540,6 +569,7 @@ function BlockMenuBody({
         onSelect: () => turnInto(block),
       })),
     }] : []),
+    ...(showToDatabase ? [{ id: "to-database", label: t("tableToDatabase"), node: toDatabaseNode }] : []),
     ...(showColor ? [{
       id: "color",
       label: t("color"),
@@ -620,8 +650,9 @@ function BlockMenuBody({
         ) : (
           <>
             {showTurnInto && turnIntoNode}
+            {showToDatabase && toDatabaseNode}
             {showColor && colorNode}
-            {(showTurnInto || showColor) && <DropdownMenuSeparator />}
+            {(showTurnInto || showToDatabase || showColor) && <DropdownMenuSeparator />}
             {!mediaOnly && copyNode}
             {blockLinks && linkNode}
             {canComment && commentNode}

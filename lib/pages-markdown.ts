@@ -37,7 +37,7 @@
  * Everything else — titles, lists, tasks and their four states, nesting,
  * quote, callout (including its icon and color), code, equations (`$latex$`
  * inline, a `$$` fence for a block; see blocks/math.ts), tables (alignment
- * included; see blocks/table.ts), separator, leaflet,
+ * and column widths included; see blocks/table.ts), separator, leaflet,
  * subpage, bold/italic/code/link, the width of a resized image (its
  * `"width=60%"` title, see blocks/image.ts) —
  * returns identical, and lib/pages-markdown.test.ts plays it block by block, in

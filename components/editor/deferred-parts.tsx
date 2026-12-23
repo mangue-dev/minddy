@@ -3,6 +3,7 @@
 import { useEffect, useState, type ComponentProps, type ComponentType } from "react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
+import { onEditorDom } from "@/components/editor/editor-dom";
 import { tableAround } from "@/components/pages/table-editing";
 
 /**
@@ -34,16 +35,29 @@ function usePart<Props>(
   return part?.Component ?? null;
 }
 
-const loadTableMenu = () => import("@/components/editor/table-menu").then((module) => module.TableMenu);
+const loadTableControls = () =>
+  import("@/components/editor/table-controls").then((module) => module.TableControls);
 
-/** The table menu, from the first time the caret is in a table. */
-export function DeferredTableMenu({ editor }: { editor: Editor }) {
+/** The handles of a table, from the first time the caret or the pointer is in
+    one. */
+export function DeferredTableControls({ editor }: { editor: Editor }) {
+  const [pointed, setPointed] = useState(false);
   const inTable = useEditorState({
     editor,
     selector: ({ editor: current }) => tableAround(current.state.selection.$from) !== null,
   });
-  const TableMenu = usePart(inTable, loadTableMenu);
-  return TableMenu && <TableMenu editor={editor} />;
+  useEffect(() => {
+    if (pointed) return;
+    return onEditorDom(editor, (dom) => {
+      const over = (event: PointerEvent) => {
+        if (event.target instanceof Element && event.target.closest(".page-table")) setPointed(true);
+      };
+      dom.addEventListener("pointerover", over, { passive: true });
+      return () => dom.removeEventListener("pointerover", over);
+    });
+  }, [editor, pointed]);
+  const TableControls = usePart(inTable || pointed, loadTableControls);
+  return TableControls && <TableControls editor={editor} />;
 }
 
 type MobileToolbar = typeof import("@/components/editor/mobile-editor-toolbar").MobileEditorToolbar;

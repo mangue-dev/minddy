@@ -13,6 +13,10 @@ describe("plainMarkdown", () => {
       "first last"
     );
   });
+
+  it("removes the column widths written above a table", () => {
+    expect(plainMarkdown("Sizes\n\n<!-- column widths: 120, auto -->\n| A |\n| --- |")).not.toMatch(/widths|<!--/);
+  });
 });
 
 describe("plain previews with typed mentions (MIN-734)", () => {

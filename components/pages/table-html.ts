@@ -9,7 +9,11 @@
 // - a merged cell becomes its cell followed by empty ones;
 // - paragraphs, lists, code and nested tables become lines of the cell;
 // - a caption becomes a paragraph above the table;
-// - the first row is the header, and gives each column its alignment.
+// - the first row is the header, and gives each column its alignment and its
+//   width. The widths another app's table states are left out: a spreadsheet
+//   writes one for every column, most of them its default.
+
+import { clampColumnWidth, parseColumnWidths } from "@/lib/table-column-widths";
 
 const BLOCK_TAGS = new Set([
   "address", "article", "aside", "blockquote", "center", "dd", "details", "div", "dl", "dt",
@@ -42,6 +46,8 @@ export function normalizePastedTables(html: string): string {
 
 function normalizeTable(table: HTMLTableElement): void {
   const doc = table.ownerDocument;
+  const widths = takeColumnWidths(table);
+  for (const group of Array.from(table.querySelectorAll("colgroup"))) group.remove();
   const { caption } = table;
   if (caption) {
     const paragraph = doc.createElement("p");
@@ -67,6 +73,32 @@ function normalizeTable(table: HTMLTableElement): void {
     for (const cell of Array.from(row.cells)) retag(cell, index === 0 ? "th" : "td");
   });
   alignColumns(rows);
+  sizeColumns(rows, widths);
+}
+
+/** The widths in the comment right above a table, which is removed. */
+function takeColumnWidths(table: HTMLTableElement): (number | null)[] | null {
+  let previous = table.previousSibling;
+  while (previous?.nodeType === 3 && !previous.textContent?.trim()) previous = previous.previousSibling;
+  const widths = previous?.nodeType === 8 ? parseColumnWidths(previous.textContent ?? "") : null;
+  if (widths) previous?.remove();
+  return widths;
+}
+
+/** One width per column: the comment's, or the header's own when the table
+    was copied from an editor of the app. */
+function sizeColumns(rows: HTMLTableRowElement[], widths: (number | null)[] | null): void {
+  const header = Array.from(rows[0].cells, (cell) => {
+    const width = Number(cell.getAttribute("colwidth"));
+    return width > 0 && Number.isFinite(width) ? clampColumnWidth(width) : null;
+  });
+  for (const row of rows) {
+    Array.from(row.cells).forEach((cell, column) => {
+      const width = (widths ?? header)[column] ?? null;
+      if (width === null) cell.removeAttribute("colwidth");
+      else cell.setAttribute("colwidth", String(width));
+    });
+  }
 }
 
 function spreadMergedCells(rows: HTMLTableRowElement[]): void {

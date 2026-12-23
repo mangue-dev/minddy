@@ -113,7 +113,7 @@ import { TitleBridge } from "@/components/pages/title-bridge";
 import { EditorLinkPreview } from "@/components/editor/link-preview";
 import { MarkdownLinkMenu } from "@/components/markdown-link-menu";
 import { MathEditMenu } from "@/components/editor/math-edit-menu";
-import { DeferredMobileEditorToolbar, DeferredTableMenu } from "@/components/editor/deferred-parts";
+import { DeferredMobileEditorToolbar, DeferredTableControls } from "@/components/editor/deferred-parts";
 import { setMathLabels } from "@/components/pages/blocks/math";
 import {
   PageCollaboration,
@@ -907,8 +907,8 @@ export function RichEditor({
         />
       )}
       {editor && hasFind && <FindBar editor={editor} editable={canEdit} />}
-      {/* The rows and columns of the table the caret is in (blocks/table.ts). */}
-      {editor && canEdit && <DeferredTableMenu editor={editor} />}
+      {/* The handles of a table's rows and columns, and the bars that add one. */}
+      {editor && canEdit && <DeferredTableControls editor={editor} />}
       <EditorContent editor={editor} className={contentClassName} />
       <MarkdownLinkMenu editor={editor} />
       <EditorLinkPreview editor={editor} />

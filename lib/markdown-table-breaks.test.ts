@@ -24,6 +24,16 @@ describe("a table in read-only Markdown", () => {
     expect(cell?.textContent?.replace(/\s/g, "")).toBe("onetwothreefour");
   });
 
+  it("gives its columns the widths written above it, and shows no comment", () => {
+    const sized = render("Text\n<!-- column widths: 120, 240 -->\n| A | B |\n| --- | --- |\n| 1 | 2 |");
+    expect([...sized.querySelectorAll("col")].map((col) => col.style.width)).toEqual(["120px", "240px"]);
+    expect(sized.querySelector("table")!.classList.contains("is-sized")).toBe(true);
+    expect(sized.textContent).not.toContain("widths");
+    const partly = render("<!-- column widths: 120, auto -->\n| A | B |\n| --- | --- |");
+    expect(partly.querySelector("table")!.classList.contains("is-sized")).toBe(false);
+    expect(render("| A |\n| --- |").querySelector("colgroup")).toBeNull();
+  });
+
   it("keeps other tags out, and <br> in code as text", () => {
     const host = render("| A |\n| --- |\n| <img src=x onerror=alert(1)><br onclick=alert(1)>`<br>` |");
     expect(host.querySelector("td img, td br, [onclick], [onerror]")).toBeNull();

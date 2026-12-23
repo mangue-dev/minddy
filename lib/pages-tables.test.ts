@@ -14,6 +14,7 @@ import { blockById, insertBlock, turnIntoItems } from "@/components/pages/blocks
 import { blockMenuAbilities, turnBlocksInto } from "@/components/pages/block-actions";
 import { insertUploadBlock } from "@/components/pages/insert-upload-block";
 import { alignColumns, columnAlign } from "@/components/pages/table-editing";
+import { insertLine, moveLine } from "@/components/pages/table-commands";
 import { insertDictatedMarkdown } from "@/components/editor/dictation-insert";
 import {
   BlockSelection,
@@ -493,5 +494,66 @@ describe("blocks and a table", () => {
     editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, at)));
     editor.commands.deleteSelection();
     expect(md(editor)).toBe(table("| A |", "| --- |", "| |"));
+  });
+});
+
+describe("column widths", () => {
+  const SIZED = table("<!-- column widths: 120, auto -->", "| A | B |", "| --- | --- |", "| 1 | 2 |");
+  const widths = (editor: Editor) => {
+    const rows: unknown[] = [];
+    editor.state.doc.firstChild!.forEach((row) => {
+      const cells: unknown[] = [];
+      row.forEach((cell) => cells.push(cell.attrs.colwidth?.[0] ?? null));
+      rows.push(cells);
+    });
+    return rows;
+  };
+
+  it("come back from Markdown, on every cell of their column", () => {
+    expect(roundTrip(`Before\n\n${SIZED}\n\nAfter`)).toBe(`Before\n\n${SIZED}\n\nAfter`);
+    expect(documentRoundTrip(SIZED)).toBe(SIZED);
+    expect(widths(makeEditor(SIZED))).toEqual([[120, null], [120, null]]);
+  });
+
+  it.each([
+    ["inside a list", "- item\n\n  <!-- column widths: 120, 90 -->\n  | A | B |\n  | --- | --- |\n  | 1 | 2 |"],
+    ["after a table without any", `${table("| X |", "| --- |", "| y |")}\n\n${SIZED}`],
+  ])("keep their table: %s", (_, markdown) => {
+    expect(roundTrip(markdown)).toBe(markdown);
+  });
+
+  it("are bounded, and another comment is not one", () => {
+    expect(widths(makeEditor(SIZED.replace("120", "5")))[0]).toEqual([60, null]);
+    expect(widths(makeEditor(SIZED.replace("120", "99999")))[0]).toEqual([1200, null]);
+    expect(roundTrip(SIZED.replace("column widths", "note"))).not.toContain("<!--");
+  });
+
+  it("follow the row that becomes the header, and a new row", () => {
+    const editor = makeEditor(SIZED);
+    moveLine({ axis: "row", tablePos: 0, index: 1 }, 0)(editor.state, editor.view.dispatch);
+    insertLine({ axis: "row", tablePos: 0, index: 2 })(editor.state, editor.view.dispatch);
+    expect(widths(editor)).toEqual([[120, null], [120, null], [120, null]]);
+  });
+
+  it("give a new column the default one where every other has its own", () => {
+    const editor = makeEditor(SIZED.replace("auto", "90"));
+    insertLine({ axis: "column", tablePos: 0, index: 1 })(editor.state, editor.view.dispatch);
+    expect(widths(editor)[0]).toEqual([120, 160, 90]);
+    const free = makeEditor(SIZED);
+    insertLine({ axis: "column", tablePos: 0, index: 1 })(free.state, free.view.dispatch);
+    expect(widths(free)[0]).toEqual([120, null, null]);
+  });
+
+  it("are left out of a spreadsheet's table", () => {
+    const editor = makeEditor();
+    editor.view.pasteHTML('<table><colgroup><col width="100"><col width="100"></colgroup><tr><td>1</td><td>2</td></tr></table>');
+    expect(md(editor)).not.toContain("column widths");
+  });
+
+  it("follow a table copied from an editor", () => {
+    const from = makeEditor(SIZED);
+    const editor = makeEditor();
+    editor.view.pasteHTML(from.getHTML());
+    expect(md(editor).trim()).toBe(SIZED);
   });
 });

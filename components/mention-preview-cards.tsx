@@ -292,13 +292,13 @@ function DatabaseRows({ database }: { database: NonNullable<Extract<MentionPrevi
           </colgroup>
           <thead>
             <tr className="text-left text-muted-foreground">
-              <th scope="col" className="border-b border-border-subtle p-1 font-normal">
+              <th scope="col" className="border-b border-border p-1 font-normal">
                 <span className="flex h-8 items-center gap-2 px-2">
                   <span className="min-w-0 truncate">{database.titleName ?? tDatabase("name")}</span>
                 </span>
               </th>
               {database.columns.map((column, index) => (
-                <th key={index} scope="col" className="border-b border-border-subtle p-1 font-normal">
+                <th key={index} scope="col" className="border-b border-border p-1 font-normal">
                   <span className="flex h-8 items-center gap-2 px-2">
                     <AppIcon icon={PROPERTY_ICONS[column.type]} className="size-3.5 shrink-0" />
                     <span className="min-w-0 truncate">{column.name}</span>
@@ -310,7 +310,7 @@ function DatabaseRows({ database }: { database: NonNullable<Extract<MentionPrevi
           <tbody>
             {database.rows.map((row, index) => (
               <tr key={index} className="h-10">
-                <td className="h-10 overflow-hidden border-b border-border-faint p-0">
+                <td className="h-10 overflow-hidden border-b border-border p-0">
                   <span className="flex h-10 min-w-0 items-center gap-2 overflow-hidden px-2">
                     <PageIconGlyph icon={row.icon} className="size-4"
                       fallback={<HugeiconsIcon icon={File02Icon} className="size-4 shrink-0 text-muted-foreground" />} />
@@ -318,7 +318,7 @@ function DatabaseRows({ database }: { database: NonNullable<Extract<MentionPrevi
                   </span>
                 </td>
                 {row.cells.map((cell, column) => (
-                  <td key={column} className="h-10 overflow-hidden border-b border-l border-border-faint p-0">
+                  <td key={column} className="h-10 overflow-hidden border-b border-l border-border p-0">
                     <span className="flex h-10 min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap px-2">
                       {cell.kind === "options" ? cell.options.map((option, item) => (
                         <OptionBadge key={item} option={{ id: String(item), ...option }} single={cell.single} />

@@ -140,10 +140,12 @@ describe("the block menu's Agent submenu", () => {
     await act(async () => {
       root!.render(surface ? createElement(TaskSurfaceProvider, { value: surface, children: menu }) : menu);
     });
-    // The menu gives the focus to its search field a moment after it opens;
-    // landing later, that focus would close a submenu opened meanwhile.
+    // Radix gives the focus to the search field, then the menu does it again on
+    // the next frame: landing later, that one would close a submenu opened
+    // meanwhile.
     await act(async () => {
       await vi.waitFor(() => expect(document.activeElement?.tagName).toBe("INPUT"));
+      await new Promise(requestAnimationFrame);
     });
   }
   /** Radix hands the focus back in a timer: under load it ran after the next

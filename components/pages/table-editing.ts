@@ -18,7 +18,7 @@ import {
   type Transaction,
 } from "@tiptap/pm/state";
 import { CellSelection, TableMap, addRow, removeRow, selectedRect } from "@tiptap/pm/tables";
-import type { EditorView } from "@tiptap/pm/view";
+import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { normalizePastedTables, normalizeTables } from "@/components/pages/table-html";
 import { isCollabRemoteTransaction } from "@/lib/page-collaboration-origin";
 
@@ -64,7 +64,7 @@ interface CellSpot {
 }
 
 /** The cell the caret (or the head of a cell selection) is in. */
-function currentCell(selection: Selection): CellSpot | null {
+export function currentCell(selection: Selection): CellSpot | null {
   const $pos = selection instanceof CellSelection
     ? selection.$headCell.doc.resolve(selection.$headCell.pos + 1)
     : selection.$from;
@@ -84,17 +84,17 @@ function currentCell(selection: Selection): CellSpot | null {
   };
 }
 
-function cellPos(table: PMNode, tablePos: number, row: number, column: number): number {
+export function cellPos(table: PMNode, tablePos: number, row: number, column: number): number {
   return tablePos + 1 + TableMap.get(table).positionAt(row, column, table);
 }
 
-function caretAtEndOfCell(tr: Transaction, pos: number): Transaction {
+export function caretAtEndOfCell(tr: Transaction, pos: number): Transaction {
   const cell = tr.doc.nodeAt(pos);
   if (!cell) return tr;
   return tr.setSelection(Selection.near(tr.doc.resolve(pos + cell.nodeSize - 1), -1)).scrollIntoView();
 }
 
-const isBlank = (cell: PMNode) =>
+export const isBlank = (cell: PMNode) =>
   cell.childCount === 1 && cell.firstChild?.isTextblock === true && cell.firstChild.content.size === 0;
 
 /* ── Enter, Backspace, arrows ───────────────────────────────────────────── */
@@ -449,6 +449,34 @@ export function alignColumns(align: ColumnAlign): Command {
   };
 }
 
+/* ── Column widths ──────────────────────────────────────────────────────── */
+
+/** The widths shown while a column's edge is dragged (table-drag.ts). They are
+    in the editor's state only: the document, its history and its other
+    editors get one change, on release. */
+interface WidthPreview {
+  tablePos: number;
+  widths: number[];
+}
+
+export const tableShapeKey = new PluginKey<WidthPreview | null>("tableShape");
+
+function previewDecorations(doc: PMNode, { tablePos, widths }: WidthPreview): Decoration[] {
+  const table = doc.nodeAt(tablePos);
+  const header = table?.type.name === TABLE_NODE ? table.firstChild : null;
+  if (!table || !header) return [];
+  // A variable, read by app/globals.css: ProseMirror removes the properties of
+  // a decoration's style when it goes, the cell's own width among them.
+  const decorations = [Decoration.node(tablePos, tablePos + table.nodeSize, { class: "is-sized" })];
+  let pos = tablePos + 2;
+  header.forEach((cell, _offset, column) => {
+    const width = widths[column];
+    if (width) decorations.push(Decoration.node(pos, pos + cell.nodeSize, { style: `--column-width: ${width}px` }));
+    pos += cell.nodeSize;
+  });
+  return decorations;
+}
+
 /* ── The shape every table keeps ────────────────────────────────────────── */
 
 /**
@@ -522,8 +550,27 @@ export const TableEditing = Extension.create({
   addProseMirrorPlugins() {
     return [
       new Plugin({
-        key: new PluginKey("tableShape"),
+        key: tableShapeKey,
+        state: {
+          init: () => null,
+          apply: (tr, preview: WidthPreview | null) => {
+            const next = tr.getMeta(tableShapeKey) as WidthPreview | null | undefined;
+            if (next !== undefined) return next;
+            return preview && tr.docChanged ? { ...preview, tablePos: tr.mapping.map(preview.tablePos) } : preview;
+          },
+        },
         props: {
+          decorations: (state) => {
+            const { doc, selection } = state;
+            const cell = selection instanceof TextSelection ? currentCell(selection) : null;
+            const preview = tableShapeKey.getState(state);
+            if (!cell && !preview) return null;
+            return DecorationSet.create(doc, [
+              // The cell being typed in, outlined by app/globals.css.
+              ...(cell ? [Decoration.node(cell.pos, cell.pos + cell.node.nodeSize, { class: "is-active-cell" })] : []),
+              ...(preview ? previewDecorations(doc, preview) : []),
+            ]);
+          },
           transformPastedHTML: normalizePastedTables,
           transformPasted: (slice, view) =>
             selectionInTable(view.state) ? sliceForCell(view.state.schema, slice) : slice,

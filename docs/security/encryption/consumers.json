@@ -1498,6 +1498,13 @@
     "storage": false
   },
   {
+    "file": "components/pages/table-commands.ts",
+    "operation": "from",
+    "resource": null,
+    "line": 256,
+    "storage": false
+  },
+  {
     "file": "components/pages/table-editing.ts",
     "operation": "from",
     "resource": null,

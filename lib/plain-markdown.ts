@@ -4,6 +4,8 @@ import { splitMentionLinks, stripCutMention, type MentionLink } from "@/lib/ment
 export function plainMarkdown(md: string): string {
   return md
     .replace(/```[\s\S]*?```/g, " ")
+    // The column widths of a table (lib/table-column-widths.ts), among others.
+    .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/`([^`]+)`/g, "$1")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")

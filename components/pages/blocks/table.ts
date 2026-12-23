@@ -6,6 +6,7 @@ import { tableEditingKey } from "@tiptap/pm/tables";
 import { TableIcon } from "@hugeicons/core-free-icons";
 import { TableEditing } from "@/components/pages/table-editing";
 import { isCollabRemoteTransaction } from "@/lib/page-collaboration-origin";
+import { cellWidth, columnWidthsComment } from "@/lib/table-column-widths";
 import type {
   MarkdownNode,
   MarkdownState,
@@ -18,8 +19,9 @@ import type {
  *
  * Markdown is where a page, a description or a comment is read back from, so
  * the block offers nothing that would be lost there: one header row, one
- * alignment per column, no merged cell, no column width, and a cell made of
- * lines of text and images. What a paste brings beyond that is rewritten on
+ * alignment per column, no merged cell, and a cell made of lines of text and
+ * images. The width of a column, which Markdown does not have, goes in a
+ * comment above the table (lib/table-column-widths.ts). What a paste brings beyond that is rewritten on
  * the way in (table-html.ts), and the keys and the shape every edit keeps are
  * in table-editing.ts.
  *
@@ -56,8 +58,28 @@ const PageTable = Table.extend({
   },
 }).configure({ resizable: false, View: null });
 
-const PageTableHeader = TableHeader.extend({ content: CELL_CONTENT });
-const PageTableCell = TableCell.extend({ content: CELL_CONTENT });
+/** The column's width, drawn by its cells: app/globals.css holds the default. */
+const colwidth = {
+  renderHTML: (attrs: Record<string, unknown>) => {
+    const width = cellWidth(attrs);
+    return width === null ? {} : { colwidth: String(width), style: `width: ${width}px; min-width: ${width}px` };
+  },
+};
+
+const PageTableHeader = TableHeader.extend({
+  content: CELL_CONTENT,
+  addAttributes() {
+    const attributes = this.parent?.() ?? {};
+    return { ...attributes, colwidth: { ...attributes.colwidth, ...colwidth } };
+  },
+});
+const PageTableCell = TableCell.extend({
+  content: CELL_CONTENT,
+  addAttributes() {
+    const attributes = this.parent?.() ?? {};
+    return { ...attributes, colwidth: { ...attributes.colwidth, ...colwidth } };
+  },
+});
 
 /* ── Markdown: writing ──────────────────────────────────────────────────── */
 
@@ -147,6 +169,12 @@ function tableToMarkdown(markdownState: MarkdownState, table: MarkdownNode): voi
   };
   // Flushes the blank line due before the table, so a cell never carries it.
   state.write("");
+  const widths = columnWidthsComment(Array.from({ length: width }, (_, column) =>
+    column < rows[0].childCount ? cellWidth(rows[0].child(column).attrs) : null));
+  if (widths) {
+    state.write(widths);
+    state.write("\n");
+  }
   state.inTable = true;
   rows.forEach((row, rowIndex) => {
     // An uneven table (two people editing it at once) is written complete.

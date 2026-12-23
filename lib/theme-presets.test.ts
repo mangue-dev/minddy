@@ -390,10 +390,8 @@ describe("lines are opaque (MIN-1257)", () => {
   const LINES: Record<string, string> = {
     "--border": "--background",
     "--border-subtle": "--background",
-    "--border-faint": "--background",
     "--border-shaded": "--control",
     "--border-shaded-subtle": "--control",
-    "--border-shaded-faint": "--control",
     "--border-chrome": "--sidebar",
     "--sidebar-border": "--sidebar",
     "--input": "--control",
@@ -415,7 +413,6 @@ describe("lines are opaque (MIN-1257)", () => {
     if (THEME_PRESETS[id].highContrast) return;
     for (const set of ["--border", "--border-shaded"]) {
       expect(step(set), set).toBeGreaterThan(step(`${set}-subtle`));
-      expect(step(`${set}-subtle`), `${set}-subtle`).toBeGreaterThan(step(`${set}-faint`));
     }
   });
 

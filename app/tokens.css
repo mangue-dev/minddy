@@ -247,7 +247,6 @@
   --color-surface-type-screenshot: var(--surface-type-screenshot);
   --color-surface-type-locked: var(--surface-type-locked);
   --color-border-subtle: var(--border-subtle);
-  --color-border-faint: var(--border-faint);
   --color-border-shaded: var(--border-shaded);
   --color-border-chrome: var(--border-chrome);
   --color-status-triage: var(--status-triage);
@@ -563,10 +562,9 @@
    on, never into `transparent`. A translucent edge takes the color of whatever
    lies under it, so a menu, a popover or a dialog open over another line
    changed color wherever the two crossed.
-     --border          6%, the general line
+     --border          6%, the general line, and the grid of tables and databases
      --border-subtle   4%, rows and sections inside a surface
-     --border-faint    2%, the grid of a table's cells
-   These three are measured on the page. The `shaded` set is the same weight on
+   These two are measured on the page. The `shaded` set is the same weight on
    the `--control` gray, and `--border-chrome` on the sidebar gray, for the edge
    the content pane draws there. Every palette gets its own lines from its text
    and surfaces; only the high-contrast ones set them. `.dark` repeats the
@@ -575,11 +573,13 @@
 .dark {
   --border: color-mix(in oklab, var(--foreground) 6%, var(--background));
   --border-subtle: color-mix(in oklab, var(--foreground) 4%, var(--background));
-  --border-faint: color-mix(in oklab, var(--foreground) 2%, var(--background));
   --border-shaded: color-mix(in oklab, var(--foreground) 6%, var(--control));
   --border-shaded-subtle: color-mix(in oklab, var(--foreground) 4%, var(--control));
-  --border-shaded-faint: color-mix(in oklab, var(--foreground) 2%, var(--control));
   --border-chrome: color-mix(in oklab, var(--foreground) 6%, var(--sidebar));
+  /* The header of a table written in a text and the lines on it: the gray of a
+     file block. On a surface that already has it, the next one. */
+  --table-head: var(--control);
+  --table-head-line: var(--border-shaded);
 }
 
 /* Lines on a gray surface: menus and popovers, comment cards, grouped cards,
@@ -607,7 +607,8 @@
 ) {
   --border: var(--border-shaded);
   --border-subtle: var(--border-shaded-subtle);
-  --border-faint: var(--border-shaded-faint);
+  --table-head: var(--control-hover);
+  --table-head-line: color-mix(in oklab, var(--foreground) 6%, var(--border-shaded));
 }
 
 @supports (color: color-mix(in oklab, red, blue)) {

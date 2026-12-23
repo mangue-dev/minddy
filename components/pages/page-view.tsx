@@ -64,6 +64,7 @@ import { ancestorsOf, descendantIds, type Page } from "@/lib/pages";
 import {
   PAGE_NAVIGATION_FRESH_MS,
   pageKey,
+  pagesKey,
   usePageSurfaceReady,
   createPageSurfaceRead,
   PageWriteBasisError,
@@ -353,6 +354,8 @@ function PageSurface({
   const t = useTranslations("Pages");
   const tCommon = useTranslations("Common");
   const tPublish = useTranslations("PublishPage");
+  const tDatabase = useTranslations("PageDatabase");
+  const shareViewer = useShare();
   const queryClient = useQueryClient();
   const { siteName } = useRuntimeConfig();
   const { user } = useAuth();
@@ -726,6 +729,38 @@ function PageSurface({
           return null;
         }
       },
+      // Under a page, never under a database, and by a member: the import that
+      // fills it is not open to the guests of a share.
+      createDatabase: !canWrite || shareViewer || byId.get(pageId)?.database_schema != null ? undefined : async ({ title, table }) => {
+        const progress = toast.loading(t("tableConverting"));
+        let created: string | null = null;
+        try {
+          const { planTableImport, importTable } = await import("@/lib/database-import/from-table");
+          const plan = planTableImport(table, (number) => t("tableColumnName", { number }));
+          const database = await createPage({ parent_id: pageId, title, database_schema: [] });
+          created = database.id;
+          const { database_revision } = await database.settled;
+          await importTable({ projectId, databaseId: created, revision: database_revision ?? 0 }, plan);
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: pagesKey(projectId) }),
+            queryClient.invalidateQueries({ queryKey: pageKey(created) }),
+          ]);
+          return created;
+        } catch (err) {
+          // The table is still there: an empty database beside it is noise.
+          if (created) await trashPage(created).catch(() => {});
+          const reason = err instanceof Error ? err.message : "";
+          toast.error(t("tableConvertFailed"), {
+            description:
+              reason === "importLongText" ? tDatabase("importLongText")
+                : reason === "importInvalidMapping" ? t("tableTooWide")
+                  : reason === "importFailed" ? undefined : reason,
+          });
+          return null;
+        } finally {
+          toast.dismiss(progress);
+        }
+      },
       opened: (id) => {
         // The mention has just been placed in THIS document: we write it
         // BEFORE the subpage opens. Without this `flush`, a navigation unmounts
@@ -759,7 +794,7 @@ function PageSurface({
         }
       },
     }),
-    [pagesLoaded, byId, base, createPage, duplicatePage, pageId, restorePage, openPage, pagePanel, projectId, t]
+    [pagesLoaded, byId, base, canWrite, shareViewer, createPage, duplicatePage, trashPage, pageId, restorePage, openPage, pagePanel, projectId, queryClient, t, tDatabase]
   );
 
   /* ── Delete block moves page to trash ─────────────────────── */
@@ -865,7 +900,6 @@ function PageSurface({
     ? null : (summary?.updated_guest_id ?? page?.updated_guest_id ?? null);
   const lastGuestName = [summary, page].find((source) =>
     source?.updated_guest_id === lastGuestId)?.updated_guest_name ?? null;
-  const shareViewer = useShare();
   const shareGuestMode = !!shareViewer;
   // A link that only reads has no thread to open and no one to follow: its
   // reader gets neither the comments nor who edited last.
