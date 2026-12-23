@@ -1,0 +1,596 @@
+{
+  "version": "0.30.0",
+  "sha": "26349d0022d631b53539a71a6929a487ded72fc1",
+  "revisedAt": "2026-12-23",
+  "copy": {
+    "en": {
+      "title": "Describe the work, minddy fills in the rest",
+      "summary": "Smart Fill names your issues, and pull request discussions reach them."
+    },
+    "fr": {
+      "title": "Décrivez le travail, minddy complète le reste",
+      "summary": "Smart Fill nomme vos tickets, et les discussions des pull requests y arrivent."
+    },
+    "de": {
+      "title": "Beschreibe die Arbeit, minddy ergänzt den Rest",
+      "summary": "Smart Fill benennt deine Tickets, und Diskussionen aus Pull Requests landen dort."
+    },
+    "pt-BR": {
+      "title": "Descreva o trabalho, o minddy completa o resto",
+      "summary": "O Smart Fill dá título aos seus tickets, e as conversas das pull requests chegam a eles."
+    },
+    "it": {
+      "title": "Descrivi il lavoro, minddy completa il resto",
+      "summary": "Smart Fill dà un titolo ai tuoi ticket, e le discussioni delle pull request arrivano lì."
+    },
+    "es": {
+      "title": "Describe el trabajo, minddy completa el resto",
+      "summary": "Smart Fill da nombre a tus incidencias, y las conversaciones de las pull requests llegan a ellas."
+    }
+  },
+  "features": [
+    {
+      "id": "smart-fill-titles-0300",
+      "illustration": {
+        "kind": "code",
+        "name": "smart-fill"
+      },
+      "copy": {
+        "en": {
+          "title": "Smart Fill names the issue",
+          "summary": "Describe it: the title, priority and categories follow.",
+          "details": [
+            "Leave the title empty, and Smart Fill writes it when the issue is created, along with the effort and the objective.",
+            "A value you set by hand is never overwritten."
+          ]
+        },
+        "fr": {
+          "title": "Smart Fill nomme le ticket",
+          "summary": "Décrivez-le : le titre, la priorité et les catégories suivent.",
+          "details": [
+            "Laissez le titre vide, et Smart Fill l'écrit à la création, avec l'effort et l'objectif.",
+            "Une valeur que vous choisissez à la main n'est jamais remplacée."
+          ]
+        },
+        "de": {
+          "title": "Smart Fill benennt das Ticket",
+          "summary": "Beschreibe es: Titel, Priorität und Kategorien folgen.",
+          "details": [
+            "Lass den Titel leer, und Smart Fill schreibt ihn beim Erstellen, zusammen mit Aufwand und Ziel.",
+            "Ein Wert, den du von Hand setzt, wird nie überschrieben."
+          ]
+        },
+        "pt-BR": {
+          "title": "O Smart Fill dá título ao ticket",
+          "summary": "Descreva-o: título, prioridade e categorias vêm em seguida.",
+          "details": [
+            "Deixe o título vazio e o Smart Fill o escreve na criação, junto com o esforço e o objetivo.",
+            "Um valor que você define à mão nunca é substituído."
+          ]
+        },
+        "it": {
+          "title": "Smart Fill dà il titolo al ticket",
+          "summary": "Descrivilo: titolo, priorità e categorie arrivano da sé.",
+          "details": [
+            "Lascia vuoto il titolo e Smart Fill lo scrive alla creazione, insieme all'impegno e all'obiettivo.",
+            "Un valore scelto a mano non viene mai sostituito."
+          ]
+        },
+        "es": {
+          "title": "Smart Fill da nombre a la incidencia",
+          "summary": "Descríbela: el título, la prioridad y las categorías llegan solos.",
+          "details": [
+            "Deja el título vacío y Smart Fill lo escribe al crearla, junto con el esfuerzo y el objetivo.",
+            "Un valor que eliges a mano nunca se sustituye."
+          ]
+        }
+      }
+    },
+    {
+      "id": "pull-request-comments-0300",
+      "illustration": {
+        "kind": "code",
+        "name": "pr-comments"
+      },
+      "copy": {
+        "en": {
+          "title": "Pull request discussions in your issues",
+          "summary": "Read and answer reviews without leaving the issue.",
+          "details": [
+            "Comments and reviews from a linked pull request appear in the issue, code excerpts included.",
+            "Your reply is posted on GitHub or GitLab, under your own account."
+          ]
+        },
+        "fr": {
+          "title": "Les pull requests se discutent dans vos tickets",
+          "summary": "Lisez les reviews et répondez-y sans quitter le ticket.",
+          "details": [
+            "Les commentaires et les reviews d'une pull request liée s'affichent dans le ticket, extraits de code compris.",
+            "Votre réponse est publiée sur GitHub ou GitLab, sous votre propre compte."
+          ]
+        },
+        "de": {
+          "title": "Pull-Request-Diskussionen in deinen Tickets",
+          "summary": "Lies und beantworte Reviews, ohne das Ticket zu verlassen.",
+          "details": [
+            "Kommentare und Reviews eines verknüpften Pull Requests erscheinen im Ticket, samt Codeausschnitten.",
+            "Deine Antwort wird auf GitHub oder GitLab unter deinem eigenen Konto veröffentlicht."
+          ]
+        },
+        "pt-BR": {
+          "title": "As pull requests são discutidas nos seus tickets",
+          "summary": "Leia e responda às reviews sem sair do ticket.",
+          "details": [
+            "Comentários e reviews de uma pull request vinculada aparecem no ticket, com os trechos de código.",
+            "Sua resposta é publicada no GitHub ou no GitLab com a sua própria conta."
+          ]
+        },
+        "it": {
+          "title": "Le pull request si discutono nei tuoi ticket",
+          "summary": "Leggi le review e rispondi senza lasciare il ticket.",
+          "details": [
+            "Commenti e review di una pull request collegata compaiono nel ticket, con gli estratti di codice.",
+            "La tua risposta viene pubblicata su GitHub o GitLab con il tuo account."
+          ]
+        },
+        "es": {
+          "title": "Las pull requests se comentan en tus incidencias",
+          "summary": "Lee y responde las reviews sin salir de la incidencia.",
+          "details": [
+            "Los comentarios y las reviews de una pull request vinculada aparecen en la incidencia, con sus fragmentos de código.",
+            "Tu respuesta se publica en GitHub o GitLab con tu propia cuenta."
+          ]
+        }
+      }
+    },
+    {
+      "id": "mention-hover-cards-0300",
+      "illustration": {
+        "kind": "code",
+        "name": "mention-card"
+      },
+      "copy": {
+        "en": {
+          "title": "Mentions that show their target",
+          "summary": "Hover an issue, an objective or a page to see its card.",
+          "details": [
+            "An issue shows its board card, an objective its progress, a page its first lines.",
+            "Type @ and a date in plain words, such as next Friday, to insert it."
+          ]
+        },
+        "fr": {
+          "title": "Des mentions qui montrent leur cible",
+          "summary": "Survolez un ticket, un objectif ou une page pour voir sa carte.",
+          "details": [
+            "Un ticket montre sa carte du board, un objectif sa progression, une page ses premières lignes.",
+            "Tapez @ puis une date en toutes lettres, comme vendredi prochain, pour l'insérer."
+          ]
+        },
+        "de": {
+          "title": "Erwähnungen, die ihr Ziel zeigen",
+          "summary": "Fahre über ein Ticket, ein Ziel oder eine Seite, um die Karte zu sehen.",
+          "details": [
+            "Ein Ticket zeigt seine Board-Karte, ein Ziel seinen Fortschritt, eine Seite ihre ersten Zeilen.",
+            "Tippe @ und ein Datum in Worten, etwa nächsten Freitag, um es einzufügen."
+          ]
+        },
+        "pt-BR": {
+          "title": "Menções que mostram o alvo",
+          "summary": "Passe o cursor sobre um ticket, um objetivo ou uma página para ver o cartão.",
+          "details": [
+            "Um ticket mostra seu cartão do quadro, um objetivo seu progresso, uma página suas primeiras linhas.",
+            "Digite @ e uma data por extenso, como próxima sexta, para inseri-la."
+          ]
+        },
+        "it": {
+          "title": "Menzioni che mostrano il loro elemento",
+          "summary": "Passa il cursore su un ticket, un obiettivo o una pagina per vederne la scheda.",
+          "details": [
+            "Un ticket mostra la sua scheda della board, un obiettivo i suoi progressi, una pagina le prime righe.",
+            "Scrivi @ e una data a parole, come venerdì prossimo, per inserirla."
+          ]
+        },
+        "es": {
+          "title": "Menciones que muestran su destino",
+          "summary": "Pasa el cursor por una incidencia, un objetivo o una página para ver su tarjeta.",
+          "details": [
+            "Una incidencia muestra su tarjeta del tablero, un objetivo su progreso, una página sus primeras líneas.",
+            "Escribe @ y una fecha con palabras, como el próximo viernes, para insertarla."
+          ]
+        }
+      }
+    }
+  ],
+  "changes": [
+    {
+      "id": "selection-actions-0300",
+      "category": "issues",
+      "copy": {
+        "en": {
+          "title": "Act on a whole selection",
+          "summary": "One change applies to every selected issue, and one undo reverts it."
+        },
+        "fr": {
+          "title": "Agissez sur toute une sélection",
+          "summary": "Une modification s'applique à tous les tickets sélectionnés et s'annule d'un coup."
+        },
+        "de": {
+          "title": "Die ganze Auswahl bearbeiten",
+          "summary": "Eine Änderung gilt für alle ausgewählten Tickets und lässt sich auf einmal zurücknehmen."
+        },
+        "pt-BR": {
+          "title": "Aja sobre toda uma seleção",
+          "summary": "Uma alteração vale para todos os tickets selecionados e é desfeita de uma vez."
+        },
+        "it": {
+          "title": "Agisci su un'intera selezione",
+          "summary": "Una modifica vale per tutti i ticket selezionati e si annulla in un colpo."
+        },
+        "es": {
+          "title": "Actúa sobre toda una selección",
+          "summary": "Un cambio se aplica a todas las incidencias seleccionadas y se deshace de una vez."
+        }
+      }
+    },
+    {
+      "id": "drafts-tray-0300",
+      "category": "issues",
+      "copy": {
+        "en": {
+          "title": "Drafts that wait for you",
+          "summary": "Close the form: what you wrote is kept."
+        },
+        "fr": {
+          "title": "Des brouillons qui vous attendent",
+          "summary": "Fermez le formulaire : ce que vous avez écrit est gardé."
+        },
+        "de": {
+          "title": "Entwürfe, die auf dich warten",
+          "summary": "Schließ das Formular: Was du geschrieben hast, bleibt."
+        },
+        "pt-BR": {
+          "title": "Rascunhos que esperam por você",
+          "summary": "Feche o formulário: o que você escreveu fica guardado."
+        },
+        "it": {
+          "title": "Bozze che ti aspettano",
+          "summary": "Chiudi il modulo: ciò che hai scritto resta."
+        },
+        "es": {
+          "title": "Borradores que te esperan",
+          "summary": "Cierra el formulario: lo que escribiste se conserva."
+        }
+      }
+    },
+    {
+      "id": "project-statistics-0300",
+      "category": "issues",
+      "copy": {
+        "en": {
+          "title": "Project statistics",
+          "summary": "Momentum, delivery time and a finish forecast for objectives."
+        },
+        "fr": {
+          "title": "Les statistiques du projet",
+          "summary": "Le rythme, les délais et une prévision de fin pour les objectifs."
+        },
+        "de": {
+          "title": "Projektstatistiken",
+          "summary": "Tempo, Lieferzeiten und eine Prognose für das Ende von Zielen."
+        },
+        "pt-BR": {
+          "title": "As estatísticas do projeto",
+          "summary": "O ritmo, os prazos e uma previsão de conclusão para os objetivos."
+        },
+        "it": {
+          "title": "Le statistiche del progetto",
+          "summary": "Il ritmo, i tempi di consegna e una previsione di fine per gli obiettivi."
+        },
+        "es": {
+          "title": "Las estadísticas del proyecto",
+          "summary": "El ritmo, los plazos y una previsión de fin para los objetivos."
+        }
+      }
+    },
+    {
+      "id": "pages-side-panel-0300",
+      "category": "pages",
+      "copy": {
+        "en": {
+          "title": "Pages beside your work",
+          "summary": "They open in a side panel, and databases get shared views."
+        },
+        "fr": {
+          "title": "Les pages à côté de votre travail",
+          "summary": "Elles s'ouvrent dans un panneau, et les bases de données ont des vues partagées."
+        },
+        "de": {
+          "title": "Seiten neben deiner Arbeit",
+          "summary": "Sie öffnen sich in einem Seitenpanel, und Datenbanken bekommen geteilte Ansichten."
+        },
+        "pt-BR": {
+          "title": "As páginas ao lado do seu trabalho",
+          "summary": "Elas abrem em um painel lateral, e os bancos de dados têm visualizações compartilhadas."
+        },
+        "it": {
+          "title": "Le pagine accanto al tuo lavoro",
+          "summary": "Si aprono in un pannello laterale, e i database hanno viste condivise."
+        },
+        "es": {
+          "title": "Las páginas junto a tu trabajo",
+          "summary": "Se abren en un panel lateral, y las bases de datos tienen vistas compartidas."
+        }
+      }
+    },
+    {
+      "id": "numo-files-0300",
+      "category": "numo",
+      "copy": {
+        "en": {
+          "title": "Numo writes files",
+          "summary": "CSV, PDF or calendar, attached to an issue if you ask."
+        },
+        "fr": {
+          "title": "Numo écrit des fichiers",
+          "summary": "CSV, PDF ou calendrier, joints à un ticket si vous le demandez."
+        },
+        "de": {
+          "title": "Numo schreibt Dateien",
+          "summary": "CSV, PDF oder Kalender, auf Wunsch an ein Ticket angehängt."
+        },
+        "pt-BR": {
+          "title": "O Numo cria arquivos",
+          "summary": "CSV, PDF ou calendário, anexados a um ticket se você pedir."
+        },
+        "it": {
+          "title": "Numo scrive file",
+          "summary": "CSV, PDF o calendario, allegati a un ticket se lo chiedi."
+        },
+        "es": {
+          "title": "Numo crea archivos",
+          "summary": "CSV, PDF o calendario, adjuntos a una incidencia si lo pides."
+        }
+      }
+    },
+    {
+      "id": "ai-provider-per-use-0300",
+      "category": "numo",
+      "copy": {
+        "en": {
+          "title": "A provider for each AI use",
+          "summary": "Your own key for Numo, minddy Cloud for Smart Fill."
+        },
+        "fr": {
+          "title": "Un fournisseur pour chaque usage d'IA",
+          "summary": "Votre propre clé pour Numo, minddy Cloud pour Smart Fill."
+        },
+        "de": {
+          "title": "Ein Anbieter für jede KI-Nutzung",
+          "summary": "Dein eigener Schlüssel für Numo, minddy Cloud für Smart Fill."
+        },
+        "pt-BR": {
+          "title": "Um provedor para cada uso de IA",
+          "summary": "Sua própria chave para o Numo, o minddy Cloud para o Smart Fill."
+        },
+        "it": {
+          "title": "Un fornitore per ogni uso dell'IA",
+          "summary": "La tua chiave per Numo, minddy Cloud per Smart Fill."
+        },
+        "es": {
+          "title": "Un proveedor para cada uso de IA",
+          "summary": "Tu propia clave para Numo, minddy Cloud para Smart Fill."
+        }
+      }
+    },
+    {
+      "id": "new-look-0300",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "A new look",
+          "summary": "New logo, lavender accent and a home page built around Numo."
+        },
+        "fr": {
+          "title": "Une nouvelle apparence",
+          "summary": "Nouveau logo, accent lavande et un accueil centré sur Numo."
+        },
+        "de": {
+          "title": "Ein neues Aussehen",
+          "summary": "Neues Logo, Lavendel als Akzent und eine Startseite rund um Numo."
+        },
+        "pt-BR": {
+          "title": "Um novo visual",
+          "summary": "Novo logo, destaque lavanda e uma página inicial em torno do Numo."
+        },
+        "it": {
+          "title": "Un nuovo aspetto",
+          "summary": "Nuovo logo, accento lavanda e una Home costruita attorno a Numo."
+        },
+        "es": {
+          "title": "Un nuevo aspecto",
+          "summary": "Nuevo logo, acento lavanda y un Inicio centrado en Numo."
+        }
+      }
+    },
+    {
+      "id": "keyboard-and-screen-readers-0300",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "Everything from the keyboard",
+          "summary": "minddy was checked against WCAG 2.2 AA, screen readers included."
+        },
+        "fr": {
+          "title": "Tout au clavier",
+          "summary": "minddy a été vérifié selon les règles WCAG 2.2 AA, lecteurs d'écran compris."
+        },
+        "de": {
+          "title": "Alles per Tastatur",
+          "summary": "minddy wurde nach WCAG 2.2 AA geprüft, Screenreader eingeschlossen."
+        },
+        "pt-BR": {
+          "title": "Tudo pelo teclado",
+          "summary": "O minddy foi verificado segundo as WCAG 2.2 AA, leitores de tela incluídos."
+        },
+        "it": {
+          "title": "Tutto da tastiera",
+          "summary": "minddy è stato verificato secondo le WCAG 2.2 AA, screen reader compresi."
+        },
+        "es": {
+          "title": "Todo desde el teclado",
+          "summary": "minddy se revisó según WCAG 2.2 AA, lectores de pantalla incluidos."
+        }
+      }
+    },
+    {
+      "id": "command-palette-0300",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "A command palette that finds more",
+          "summary": "Routines, pull requests, views and notifications."
+        },
+        "fr": {
+          "title": "Une palette de commandes plus complète",
+          "summary": "Routines, pull requests, vues et notifications."
+        },
+        "de": {
+          "title": "Eine Befehlspalette, die mehr findet",
+          "summary": "Routinen, Pull Requests, Ansichten und Mitteilungen."
+        },
+        "pt-BR": {
+          "title": "Uma paleta de comandos mais completa",
+          "summary": "Rotinas, pull requests, visualizações e notificações."
+        },
+        "it": {
+          "title": "Una palette dei comandi più completa",
+          "summary": "Routine, pull request, viste e notifiche."
+        },
+        "es": {
+          "title": "Una paleta de comandos más completa",
+          "summary": "Rutinas, pull requests, vistas y notificaciones."
+        }
+      }
+    },
+    {
+      "id": "faster-navigation-0300",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "Faster screens",
+          "summary": "The destination shows as soon as you click."
+        },
+        "fr": {
+          "title": "Des écrans plus rapides",
+          "summary": "La destination s'affiche dès le clic."
+        },
+        "de": {
+          "title": "Schnellere Bildschirme",
+          "summary": "Das Ziel erscheint sofort nach dem Klick."
+        },
+        "pt-BR": {
+          "title": "Telas mais rápidas",
+          "summary": "O destino aparece assim que você clica."
+        },
+        "it": {
+          "title": "Schermate più veloci",
+          "summary": "La destinazione appare appena fai clic."
+        },
+        "es": {
+          "title": "Pantallas más rápidas",
+          "summary": "El destino aparece en cuanto haces clic."
+        }
+      }
+    },
+    {
+      "id": "mobile-0300",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "More natural on phones",
+          "summary": "Swipe a sheet down to close it."
+        },
+        "fr": {
+          "title": "Plus naturel sur téléphone",
+          "summary": "Glissez un panneau vers le bas pour le fermer."
+        },
+        "de": {
+          "title": "Natürlicher auf dem Handy",
+          "summary": "Wische ein Panel nach unten, um es zu schließen."
+        },
+        "pt-BR": {
+          "title": "Mais natural no celular",
+          "summary": "Deslize um painel para baixo para fechá-lo."
+        },
+        "it": {
+          "title": "Più naturale sul telefono",
+          "summary": "Scorri un pannello verso il basso per chiuderlo."
+        },
+        "es": {
+          "title": "Más natural en el móvil",
+          "summary": "Desliza un panel hacia abajo para cerrarlo."
+        }
+      }
+    },
+    {
+      "id": "desktop-0300",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "A translucent desktop window",
+          "summary": "On macOS and Windows 11, the sidebar lets your desktop show through."
+        },
+        "fr": {
+          "title": "Une fenêtre de bureau translucide",
+          "summary": "Sur macOS et Windows 11, la barre latérale laisse voir votre bureau."
+        },
+        "de": {
+          "title": "Ein durchscheinendes Desktop-Fenster",
+          "summary": "Unter macOS und Windows 11 schimmert dein Schreibtisch durch die Seitenleiste."
+        },
+        "pt-BR": {
+          "title": "Uma janela translúcida no desktop",
+          "summary": "No macOS e no Windows 11, a barra lateral deixa ver sua área de trabalho."
+        },
+        "it": {
+          "title": "Una finestra desktop traslucida",
+          "summary": "Su macOS e Windows 11 la barra laterale lascia intravedere la scrivania."
+        },
+        "es": {
+          "title": "Una ventana de escritorio translúcida",
+          "summary": "En macOS y Windows 11, la barra lateral deja ver tu escritorio."
+        }
+      }
+    },
+    {
+      "id": "instance-administration-0300",
+      "category": "self-hosting",
+      "copy": {
+        "en": {
+          "title": "Instance variables in the admin area",
+          "summary": "Administrators edit them without touching the server files."
+        },
+        "fr": {
+          "title": "Les variables d'instance dans l'administration",
+          "summary": "Les administrateurs les modifient sans toucher aux fichiers du serveur."
+        },
+        "de": {
+          "title": "Instanzvariablen im Adminbereich",
+          "summary": "Administratoren ändern sie, ohne die Serverdateien anzufassen."
+        },
+        "pt-BR": {
+          "title": "As variáveis da instância na administração",
+          "summary": "Os administradores as editam sem tocar nos arquivos do servidor."
+        },
+        "it": {
+          "title": "Le variabili dell'istanza nell'area admin",
+          "summary": "Gli amministratori le modificano senza toccare i file del server."
+        },
+        "es": {
+          "title": "Las variables de la instancia, en administración",
+          "summary": "Los administradores las cambian sin tocar los archivos del servidor."
+        }
+      }
+    }
+  ]
+}

@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { avatarImageUrl, githubAuthorAvatarUrl, isForgeBotLogin, uploadedAvatarSource, uploadedAvatarUrl } from "./avatar-source";
+import { avatarDataUri } from "./avatar";
+import { DEMO_PORTRAIT_SEEDS, avatarImageUrl, demoPortraitSource, githubAuthorAvatarUrl, isForgeBotLogin, uploadedAvatarSource, uploadedAvatarUrl } from "./avatar-source";
 
 describe("uploaded avatar sources", () => {
   it("round-trips a same-origin user avatar path", () => {
@@ -14,6 +16,20 @@ describe("uploaded avatar sources", () => {
     "uploaded:javascript:alert(1)",
   ])("rejects an untrusted source: %s", (source) => {
     expect(uploadedAvatarUrl(source)).toBeNull();
+  });
+});
+
+describe("example teammates of the public pages", () => {
+  it.each(Object.entries(DEMO_PORTRAIT_SEEDS))("serves the portrait of %s as drawn from its seed", (name, seed) => {
+    const path = uploadedAvatarUrl(demoPortraitSource(name as keyof typeof DEMO_PORTRAIT_SEEDS));
+    const svg = decodeURIComponent(avatarDataUri(seed).replace(/^data:image\/svg\+xml;utf8,/, ""));
+    expect(path).toBe(`/marketing/portraits/${name}.svg`);
+    expect(readFileSync(`public${path}`, "utf8")).toBe(svg);
+  });
+
+  it("serves no other file through an avatar source", () => {
+    expect(uploadedAvatarUrl(uploadedAvatarSource("/marketing/portraits/../../logo.svg"))).toBeNull();
+    expect(uploadedAvatarUrl(uploadedAvatarSource("/marketing/portraits/mallory.svg"))).toBeNull();
   });
 });
 

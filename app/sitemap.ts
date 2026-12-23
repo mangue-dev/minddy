@@ -59,12 +59,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly" as const, priority: 0.7, alternates: { languages } }));
   });
   // One page per published version (MIN-1136), dated by its publication: a
-  // release page does not change once published.
-  const versions = releases.flatMap(({ version, publishedAt }) => {
+  // release page changes only when its text is revised.
+  const versions = releases.flatMap(({ version, publishedAt, revisedAt }) => {
     const languages = Object.fromEntries(locales.map(locale => [locale, `${SITE_URL}${changelogVersionPath(version, locale)}`]));
     languages["x-default"] = `${SITE_URL}${changelogVersionPath(version, "en")}`;
     return locales.map(locale => ({ url: `${SITE_URL}${changelogVersionPath(version, locale)}`,
-      lastModified: publishedAt, changeFrequency: "yearly" as const, priority: 0.5, alternates: { languages } }));
+      lastModified: revisedAt ?? publishedAt, changeFrequency: "yearly" as const, priority: 0.5, alternates: { languages } }));
   });
   // The blog is English only (MIN-1177): each URL is its own default.
   const blog = [

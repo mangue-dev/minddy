@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ArrowUp02Icon } from "@hugeicons/core-free-icons";
 import { MAX_QUESTION_CHARS } from "@/lib/faq-question-limits";
 
 /** The pages that carry a FAQ section, mirroring `FAQ_SECTIONS` on the server. */
-export type FaqAskSection = "landing" | "pricing" | "mcp";
+export type FaqAskSection = "landing" | "pricing" | "mcp" | "selfHosting";
 
 export interface FaqAskStrings {
   placeholder: string;
@@ -20,19 +22,11 @@ type Status =
   | { kind: "failed" };
 
 /**
- * The question box of a FAQ section (MIN-590), rendered as the LAST ROW of
- * the accordion (`FaqAccordion`'s trailing child): not collapsible, no
- * chevron, no card, no button — just the question typed in place, styled
- * like a trigger (`py-6 text-base font-medium`, transparent border, the
- * trigger's focus ring), and the answer written underneath exactly like an
- * accordion answer (`text-sm leading-relaxed text-muted-foreground`).
- *
- * It sits inside the accordion root so the separators stay honest: the last
- * FAQ item reads `not-last:border-b` against it and closes the list above
- * the input. The strings cross as props, not through `useTranslations`:
- * this is a marketing page, and the public browser feed carries only the
- * whitelisted namespaces (`lib/public-client-messages.ts`) — same envelope
- * as the dictation demo.
+ * The question box under a FAQ (MIN-590): one field, and the answer written
+ * under it like the accordion's own. The strings cross as props, not through
+ * `useTranslations`: this is a marketing page, and the public browser feed
+ * carries only the whitelisted namespaces (`lib/public-client-messages.ts`),
+ * the same envelope as the dictation demo.
  */
 export function FaqAsk({
   section,
@@ -71,40 +65,37 @@ export function FaqAsk({
     }
   };
 
+  const note = "px-6 pt-5 text-base leading-relaxed text-pretty lg:text-[17px]";
   return (
-    <div data-slot="faq-ask">
-      <form onSubmit={(event) => void ask(event)}>
+    <div data-slot="faq-ask" className="mt-7">
+      <form
+        onSubmit={(event) => void ask(event)}
+        className="flex h-[60px] items-center gap-3 rounded-full bg-control pr-2.5 pl-6 focus-within:ring-3 focus-within:ring-ring/50"
+      >
         <input
           value={question}
           placeholder={strings.placeholder}
+          aria-label={strings.placeholder}
           maxLength={MAX_QUESTION_CHARS}
           autoComplete="off"
+          enterKeyHint="send"
           disabled={status.kind === "loading"}
-          className="w-full rounded-lg border border-transparent bg-transparent py-6 text-base font-medium text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-50"
+          className="h-full min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-50 lg:text-[17px]"
           onChange={(event) => setQuestion(event.target.value)}
         />
-        {/* Implicit submission: Enter asks. The sr-only submit keeps the
-            gesture working on browsers that require a submit button. */}
-        <button type="submit" className="sr-only">
-          {strings.submitAria}
+        <button
+          type="submit"
+          aria-label={strings.submitAria}
+          disabled={status.kind === "loading"}
+          className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-foreground text-background transition-colors hover:bg-foreground/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+        >
+          <HugeiconsIcon icon={ArrowUp02Icon} className="size-[18px]" aria-hidden />
         </button>
       </form>
       <div aria-live="polite">
-        {status.kind === "loading" ? (
-          <p className="pb-6 text-sm leading-relaxed text-muted-foreground">
-            {strings.loading}
-          </p>
-        ) : null}
-        {status.kind === "answered" ? (
-          <p className="pb-6 text-sm leading-relaxed text-muted-foreground">
-            {status.answer}
-          </p>
-        ) : null}
-        {status.kind === "failed" ? (
-          <p role="alert" className="pb-6 text-sm leading-relaxed text-destructive">
-            {strings.error}
-          </p>
-        ) : null}
+        {status.kind === "loading" ? <p className={`${note} text-muted-foreground`}>{strings.loading}</p> : null}
+        {status.kind === "answered" ? <p className={`${note} text-muted-foreground`}>{status.answer}</p> : null}
+        {status.kind === "failed" ? <p role="alert" className={`${note} text-destructive`}>{strings.error}</p> : null}
       </div>
     </div>
   );

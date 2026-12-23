@@ -482,7 +482,7 @@ const nextConfig = {
     "/api/**": ["content/knowledge/**"],
     "/og": ["app/fonts/share-image/*.ttf"],
     "/og/documentation": ["app/fonts/share-image/*.ttf"],
-    "/**": [".pages-md/**", "content/changelog/releases/*.json", "content/documentation/**/*.md", "content/blog/*.md"],
+    "/**": [".pages-md/**", "content/changelog/releases/*.json", "content/changelog/revisions/*.json", "content/documentation/**/*.md", "content/blog/*.md"],
   },
   // Bridge Vercel's server-only VERCEL_ENV into a public var so client
   // components (e.g. the sidebar env badge) can tell prod/preview/local apart.

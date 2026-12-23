@@ -1,99 +1,180 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import type { CSSProperties } from "react";
+import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Button } from "@/components/ui/button";
-import { Github } from "@/components/git/provider-icons";
-import { PlatformDownloadLink } from "./platform-download-link";
-import { HeroApp } from "./figures/hero-app";
-import { PROJECT_NAV_TABS } from "@/components/project-nav-model";
-import { MINDDY_REPOSITORY_URL } from "@/lib/brand-constants";
-
-import { localizedHref } from "@/lib/locale-href";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import ClaudeCode from "@lobehub/icons/es/ClaudeCode/components/Mono";
+import Codex from "@lobehub/icons/es/Codex/components/Mono";
+import Cursor from "@lobehub/icons/es/Cursor/components/Mono";
+import GeminiCli from "@lobehub/icons/es/GeminiCLI/components/Mono";
+import OpenCode from "@lobehub/icons/es/OpenCode/components/Mono";
+import Windsurf from "@lobehub/icons/es/Windsurf/components/Mono";
 import type { Locale } from "@/i18n/config";
+import { AppIcon } from "@/components/icon";
+import { getLatestHighlight } from "@/lib/server/changelog";
+import { signupHref } from "@/lib/env";
+import { localizedHref } from "@/lib/locale-href";
+import { cn } from "@/lib/utils";
+import { BAND_TONES } from "./card-tones";
+import { FilmButton } from "./film-button";
+import { HeroApp } from "./figures/hero-app";
+import { TrackedCta } from "./tracked-cta";
 
 /**
- * The title and the two calls to action, aligned left on the page's column,
- * then minddy itself, rebuilt from the app's components: Aurora's board, its
- * wiki and Home, one tab each.
+ * The narrated versions of the landing film, rendered from `video/landing/`
+ * and published to `public/videos/landing/` by `video/tools/publish.mjs`
+ * (docs/marketing-video.md). The length is cut to whole seconds, as a player
+ * shows it.
+ */
+const FILM_SECONDS: Record<Locale, number> = { en: 78, fr: 79, de: 79, es: 79, it: 78, "pt-BR": 78 };
+
+const CTA =
+  "flex h-[54px] items-center justify-center gap-2.5 rounded-full px-5 text-[17px] font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+
+const TOOL_LINK = "rounded-sm transition-opacity hover:opacity-65 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+
+/** What the visitor already uses: the three agents minddy launches, then the MCP clients. Each opens its setup page. */
+const TOOLS = [
+  { name: "Claude Code", path: "/mcp/claude-code", Logo: ClaudeCode },
+  { name: "Codex", path: "/mcp/codex", Logo: Codex },
+  { name: "OpenCode", path: "/mcp/opencode", Logo: OpenCode },
+  { name: "Cursor", path: "/mcp/cursor", Logo: Cursor },
+  { name: "Gemini CLI", path: "/mcp/gemini-cli", Logo: GeminiCli },
+  { name: "Windsurf", path: "/mcp/windsurf", Logo: Windsurf },
+  { name: "VS Code", path: "/mcp/vs-code", Logo: null },
+] as const;
+
+/**
+ * The title and the two calls to action on a band of color that starts under
+ * the navigation, then minddy itself, which fades into the page below.
  */
 export async function Hero() {
-  const t = await getTranslations("Landing");
-  const tNav = await getTranslations("Nav");
-  const tPlan = await getTranslations("Plan");
-  const tResources = await getTranslations("Resources");
-  const tTimeline = await getTranslations("Timeline");
-  const tHome = await getTranslations("Home");
-  // The chrome's labels cross as props: these namespaces are not sent to the
-  // public pages (lib/landing-figure-messages.ts).
-  const NAME_SLOT = "\u0000";
-  const appLabels = {
-    nav: Object.fromEntries(PROJECT_NAV_TABS.map((tab) => [tab.key, tNav(tab.labelKey)])),
-    newIssue: tNav("newIssue"),
-    pages: tNav("pages"),
-    home: tNav("home"),
-    allIssues: tNav("myIssues"),
-    codeReview: tNav("pullRequests"),
-    newProject: tNav("newProject"),
-    // The figure's members live in a client module: the greeting comes in two
-    // halves and the figure puts its member's name between them.
-    greeting: tHome("greetMorning", { name: NAME_SLOT }).split(NAME_SLOT) as [string, string],
-    descriptionTab: tPlan("tabDescription"),
-    planTab: tPlan("tabPlan"),
-    resources: tResources("sectionTitle"),
-    comment: tTimeline("commentPlaceholder"),
-  };
-  const locale = await getLocale() as Locale;
+  const locale = (await getLocale()) as Locale;
+  const [t, tLanding, news] = await Promise.all([
+    getTranslations("LandingPage"),
+    getTranslations("Landing"),
+    getLatestHighlight(locale),
+  ]);
   const title = t("heroTitle");
   const words = title.split(/\s+/).filter(Boolean);
   // The buttons start as the last word lands (0.06 s per word).
   const wordsDelay = Math.min(words.length, 8) * 0.06;
+  const seconds = FILM_SECONDS[locale];
+  const film = `/videos/landing/${locale}`;
+  const language = new Intl.DisplayNames([locale], { type: "language" }).of(locale) ?? locale;
 
   return (
-    <section className="px-4 pt-20 pb-0 sm:px-6 sm:pt-32 lg:px-10 lg:pt-40">
-      {/* The column of the navigation bar, so the window spans the page's width. */}
-      <div className="mx-auto w-full max-w-[1440px]">
-        {/* The title comes in word by word, then the buttons and the stage
-            follow (`hero-word`, `hero-reveal` in globals.css): played on load,
-            above the fold, with no observer. The full sentence stays in
-            aria-label, the words are hidden from screen readers. */}
-        <h1
-          aria-label={title}
-          className="max-w-2xl text-[clamp(2rem,4vw,3.25rem)] leading-[1.08] font-medium tracking-[-0.04em] text-balance"
-        >
-          <span aria-hidden="true">
-            {words.map((word, i) => (
-              <span key={i}>
-                {i > 0 ? " " : null}
-                <span className="hero-word" style={{ "--hero-i": i } as CSSProperties}>
-                  {word}
+    <>
+      {/* Pulled up behind the navigation bar, which is transparent at the top of the page. */}
+      <section className={cn("relative -mt-[76px] overflow-hidden pt-[76px]", BAND_TONES.sky)}>
+        <div className="mx-auto w-full max-w-[1288px] px-6 pt-8 md:pt-[68px] md:text-center">
+          {news && (
+            <Link
+              href={`${localizedHref("/changelog", locale)}#${news.id}`}
+              className="hero-reveal group mb-6 inline-flex min-h-11 max-w-full items-center gap-2 rounded-full bg-background py-2 pr-3 pl-2 text-sm font-medium text-foreground transition-colors hover:bg-background/80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring md:mb-8 md:gap-2.5 md:pr-4 md:text-[15px]"
+            >
+              <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[13px] md:text-sm", BAND_TONES.lavender)}>{t("newsLabel")}</span>
+              <span className="min-w-0 truncate">{news.title}</span>
+              <AppIcon icon={ArrowRight01Icon} className="size-4 shrink-0 text-muted-foreground transition-transform max-md:hidden group-hover:translate-x-0.5 motion-reduce:transform-none" />
+            </Link>
+          )}
+          {/* The title comes in word by word, then the rest follows
+              (`hero-word`, `hero-reveal` in globals.css): played on load,
+              above the fold, with no observer. The full sentence stays in
+              aria-label, the words are hidden from screen readers. */}
+          <h1
+            aria-label={title}
+            className="mx-auto max-w-[9.4em] text-[clamp(3rem,6.67vw,6rem)] leading-[1.06] font-medium tracking-[-0.055em] text-balance text-foreground md:leading-none"
+          >
+            <span aria-hidden="true">
+              {words.map((word, i) => (
+                <span key={i}>
+                  {i > 0 ? " " : null}
+                  <span className="hero-word" style={{ "--hero-i": i } as CSSProperties}>
+                    {word}
+                  </span>
                 </span>
-              </span>
-            ))}
-          </span>
-        </h1>
-        <div
-          className="hero-reveal mt-8 flex flex-wrap items-center gap-3"
-          style={{ "--hero-d": wordsDelay } as CSSProperties}
-        >
-          <Button asChild size="lg" className="rounded-full shadow-lg shadow-primary/20">
-            <PlatformDownloadLink href={localizedHref("/download", locale)} location="hero" />
-          </Button>
-          <Button asChild variant="outline" size="lg" className="rounded-full">
-            <a href={MINDDY_REPOSITORY_URL} target="_blank" rel="noreferrer">
-              <Github className="size-4" aria-hidden />
-              {t("heroCtaSecondary")}
-              <HugeiconsIcon icon={ArrowUpRight01Icon} className="size-3.5" aria-hidden />
-            </a>
-          </Button>
+              ))}
+            </span>
+          </h1>
+          <p
+            className="hero-reveal mt-4 text-[17px] leading-[1.55] font-medium text-pretty text-[#3b5068] md:mx-auto md:mt-8 md:max-w-[600px] md:text-[21px] md:leading-normal md:text-balance dark:text-[#b9c9dc]"
+            style={{ "--hero-d": wordsDelay - 0.12 } as CSSProperties}
+          >
+            {t("heroSubtitle")}
+          </p>
+          <div
+            className="hero-reveal mt-5 flex flex-col gap-2.5 md:mt-8 md:flex-row md:justify-center md:gap-3.5"
+            style={{ "--hero-d": wordsDelay } as CSSProperties}
+          >
+            <TrackedCta location="hero" href={signupHref()} className={cn(CTA, "bg-foreground text-background hover:bg-foreground/85 md:min-w-[240px]")}>
+              {tLanding("heroCtaPrimary")}
+            </TrackedCta>
+            <FilmButton
+              className={cn(CTA, "bg-background text-foreground hover:bg-background/80 md:min-w-[224px]")}
+              film={{
+                src: `${film}.mp4`,
+                poster: `${film}-poster.webp`,
+                captions: `${film}.vtt`,
+                language: locale,
+                captionsLabel: language.charAt(0).toLocaleUpperCase(locale) + language.slice(1),
+                seconds,
+                title: tLanding("filmTitle"),
+                labels: {
+                  start: tLanding("filmPlay"),
+                  play: tLanding("filmResume"),
+                  pause: tLanding("filmPause"),
+                  mute: tLanding("filmMute"),
+                  unmute: tLanding("filmUnmute"),
+                  showCaptions: tLanding("filmShowCaptions"),
+                  hideCaptions: tLanding("filmHideCaptions"),
+                  fullscreen: tLanding("filmFullscreen"),
+                  exitFullscreen: tLanding("filmExitFullscreen"),
+                  seek: tLanding("filmSeek"),
+                  // The player fills the two times in as the film plays.
+                  time: tLanding("filmTime", { current: "{current}", total: "{total}" }),
+                },
+              }}
+            >
+              <svg viewBox="0 0 12 14" aria-hidden className="h-3.5 w-3 fill-current">
+                <path d="M0 2.2C0 .6 1.6-.4 2.9.4l7.8 4.6a2.4 2.4 0 0 1 0 4L2.9 13.6C1.6 14.4 0 13.4 0 11.8Z" />
+              </svg>
+              {t("watchVideo")}
+              <time dateTime={`PT${Math.floor(seconds / 60)}M${seconds % 60}S`} className="text-muted-foreground tabular-nums">
+                {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+              </time>
+            </FilmButton>
+          </div>
         </div>
         <div
           style={{ "--hero-d": wordsDelay + 0.12 } as CSSProperties}
-          className="hero-reveal hero-reveal-media mt-12 sm:mt-16"
+          className="hero-reveal hero-reveal-media mt-10 md:mt-[60px] md:px-6"
         >
-          <HeroApp labels={appLabels} />
+          <HeroApp />
         </div>
-      </div>
-    </section>
+        {/* The picture has no lower edge: the band dissolves into the page. */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[250px] bg-linear-to-t from-background from-10% to-transparent max-md:h-[180px]" />
+      </section>
+
+      <section aria-labelledby="works-with" className="mx-auto w-full max-w-[1288px] overflow-hidden px-6 py-9 md:py-14 xl:flex xl:items-center xl:justify-between">
+        <h2 id="works-with" className="text-[15px] font-medium text-muted-foreground md:text-base">
+          <Link href={localizedHref("/mcp", locale)} className={TOOL_LINK}>{t("worksWith")}</Link>
+        </h2>
+        {/* On a narrow screen the row runs off to the right and scrolls. */}
+        <ul className="-mx-6 mt-5 flex gap-7 overflow-x-auto px-6 [scrollbar-width:none] md:gap-10 xl:mx-0 xl:mt-0 xl:overflow-visible xl:px-0">
+          {TOOLS.map(({ name, path, Logo }) => (
+            <li key={name} className="shrink-0">
+              <Link href={localizedHref(path, locale)} className={cn(TOOL_LINK, "flex min-h-8 items-center gap-2.5 text-base font-medium whitespace-nowrap md:text-[17px]")}>
+              {Logo ? (
+                <Logo aria-hidden size={22} />
+              ) : (
+                <span aria-hidden className="size-[22px] bg-current [mask:url(/agents/vscode.svg)_center/contain_no-repeat]" />
+              )}
+              {name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
   );
 }

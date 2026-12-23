@@ -38,7 +38,6 @@ const PLAIN_TEXT_OUTPUTS: Record<string, { glyphs: number; why: string }> = {
   "app/(marketing)/changelog/rss.css/route.ts": { glyphs: 1, why: "comment inside the served stylesheet" },
   "app/md/route.ts": { glyphs: 2, why: "Markdown export for agents" },
   "app/llms-full.txt/route.ts": { glyphs: 1, why: "plain-text guide for agents" },
-  "components/changelog-illustration.tsx": { glyphs: 1, why: "diff gutter mark for an unchanged line" },
   "lib/instance-variables.ts": { glyphs: 8, why: "masked secret" },
   "lib/server/env-secrets.ts": { glyphs: 1, why: "list marker in a CLI error" },
   "lib/server/assistant/markdown-pdf.ts": { glyphs: 2, why: "list marker in a generated PDF" },

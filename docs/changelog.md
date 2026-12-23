@@ -1,9 +1,10 @@
 # Production release changelog
 
-The changelog announces one version at a time. Small updates use compact text;
-substantial releases use an illustrated Masonry bento. Its plus controls replace
-each card’s illustration and title with the feature details, using the same
-native disclosure as the landing.
+The changelog announces one version at a time. A version shows a few
+highlights, each with a piece of the real interface, then every other change as
+one line in a closed list grouped by category. A release that only fixes things
+has no highlight and shows its changes directly. The public list opens the
+latest versions in full and names the earlier ones, which have their own page.
 The public page, in-app dialog, menu preview, RSS, Markdown, and sitemap read the
 same confirmed publication index.
 Each published version also has its own public page, `/changelog/<version>`
@@ -13,6 +14,9 @@ titles on the public list, RSS items and sitemap entries point to it; a version
 absent from the publication index answers 404. The proxy recognizes these paths
 by shape through `lib/changelog-routes.ts`, since versions are not rows of
 `lib/public-routes.ts`.
+The landing's hero links to the first highlight of the newest version that has
+one (`getLatestHighlight`), so a release of fixes leaves the previous highlight
+in place. The link is left out when the catalog does not answer within a second.
 The public history starts at version 0.11.0, including when a remote catalog
 still contains older announcements.
 
@@ -21,53 +25,55 @@ still contains older announcements.
 `content/changelog/drafts/<version>.json` contains a prepared release:
 
 - `version`: stable SemVer without `v`;
-- `layout`: `compact` or `bento`, selected by the substance of the update;
 - `copy`: one `{ title, summary }` object for each of `en`, `fr`, `de`, `pt-BR`,
   `it`, and `es`;
-- `features`: stable `id`, `illustration`, and localized `{ title, summary,
-  details: string[] }` copy;
+- `features`: up to four highlights, each with a stable `id`, an `illustration`
+  and localized `{ title, summary, details: string[] }` copy;
+- `changes`: everything else, each with a stable `id`, a `category` and
+  localized `{ title, summary }` copy. The categories are `collaboration`,
+  `code`, `issues`, `pages`, `numo`, `apps`, `account` and `self-hosting`;
 - `evidence`: full shipped `commits` and resolved `issues` identifiers.
 
-Illustrations use `{ kind: "code", name }`, `{ kind: "icon", name }`, or
-`{ kind: "image", url, width, height }`. Code/icon names are `shield`, `board`,
-`assistant`, `pages`, `connections`, `activity`, `desktop`, `smart-fill`,
-`smart-assign`, `microphone`, `relations`, `pull-request`, `tabs`, `triage`,
-`providers`, `performance`, `merge`, `deadline`, `phone`, `memory`,
-`reminder`, `inbox`, `database`, `search`, `conversation`, `routines`, `graph`,
-`sidebar`, `coding-agent`, and `forecast`. All figures
-share the same small renderer. Images require external HTTPS, real dimensions,
-and optimized assets up to 1600 px per side. Aim for at most 80 KiB per image.
-The browser loads them lazily and keeps the tile text if an image fails.
+A highlight is a change that alters how people use minddy: something new to
+open, or a habit it replaces. A faster screen, a setting, a fix or a refinement
+goes into `changes`, however long it took to build. When a version has nothing
+of that kind, leave `features` empty.
 
-Choose the feature's own mark for focused improvements: `assistant` renders
-the official Numo face, and `smart-fill` and `smart-assign` reuse the product
-icons. Use `kind: "icon"` for a standalone symbol. Use `kind: "code"` for
-restrained interface excerpts such as the board, relations, PR diff/checks,
-workspace tabs, usage meter, or document. A release that ships a capability no
-existing excerpt shows adds one: declare the name in `lib/changelog-types.ts`
-and `scripts/changelog-lib.mjs`, its aspect ratio in
-`lib/changelog-illustrations.ts`, and its icon and excerpt in
-`components/changelog-illustration.tsx`. These excerpts use Minddy's theme
-tokens and omit labels so they work across locales. Avoid decorative gradients,
-tilted windows, or unrelated stock imagery. The approach follows the focused
-product imagery in [Linear's changelog](https://linear.app/changelog) and the
-contextual simplicity of [Atlassian's illustration guidance](https://atlassian.design/guidelines/brand/illustrations/).
+A highlight shows `{ kind: "code", name }`, a fragment of the interface built in
+`components/changelog/figures.tsx`, or `{ kind: "image", url, width, height }`.
+A fragment copies the screen it announces, with the app's own components,
+its catalog labels and the demo workspace of the landing (Camille Roy, the
+Aurora project, `AUR-42`). It never draws a screen that does not exist. Add a
+new one to that file, then declare its name in `ChangelogFigureName`
+(`lib/changelog-types.ts`) and `CHANGELOG_FIGURES`
+(`scripts/changelog-lib.mjs`). Images require external HTTPS, real dimensions,
+and optimized assets up to 1600 px per side, at most 80 KiB each if possible.
 
-`lib/changelog-illustrations.ts` selects improved artwork for the existing
-0.11.0 features and the prepared 0.11.1 features at display time. This applies to
-both local history and remote catalogs without rewriting immutable publication
-records, feature anchors, or translations. Explicit images/icons retain the
-release author's selection; unknown feature IDs use their declared preset.
-
-The validator caps a complete six-locale release at 192 KiB, 64 features,
-90-character titles, 320-character summaries, and six 1200-character detail
+The validator caps a version at 192 KiB, four highlights, 64 other changes,
+70-character titles, 140-character summaries and three 400-character detail
 paragraphs. Historical content lives in server files; it is never imported into
 a client bundle. `/api/changelog` returns one locale and at most four releases
-per page, with a 48 KiB JSON budget. Each page includes its locale's feature
-details, rendered inside native disclosures before opening. Opening a loaded
-tile requires no network request or translation loading. API and catalog caches
-refresh within 60 seconds; publication index replacement uses a 60-second cache.
-RSS and Markdown include the latest 50 versions and their feature details.
+per page, with a 48 KiB JSON budget. API and catalog caches refresh within
+60 seconds; publication index replacement uses a 60-second cache. RSS and
+Markdown include the latest 50 versions.
+
+## Retired format and revisions
+
+Versions published up to 0.50.0 were records of another shape: a `layout`
+(`compact` or `bento`) and one illustrated card per feature. A published record
+is immutable, so those files still validate and are never edited.
+
+`content/changelog/revisions/<version>.json` holds the rewritten announcement of
+a published version, in the current format. It ships with the application and
+replaces what readers see on every surface, for the live catalog and for the
+checked-in history alike. The record keeps deciding whether a version is
+visible, and its date. `validateRevision` and `revisionMatches` refuse a
+revision that names another SHA or that adds, removes or renames a feature ID,
+so every link and anchor keeps its target. A version without a matching
+revision is still readable: its features appear as a plain list.
+
+To correct a published announcement, edit or add its revision and set
+`revisedAt`. The sitemap reads that date.
 
 Prepare and preview with the existing skill at
 [`.claude/skills/changelog/SKILL.md`](../.claude/skills/changelog/SKILL.md):
@@ -80,7 +86,7 @@ npm run test:changelog
 
 The writer verifies all locales, budgets, stable feature IDs, and commit
 ancestry. Drafts cannot claim publication timestamps. The dry run prints the
-ordered bento tiles and full content; saving only creates a draft. Include the
+highlights, then the other changes by category; saving only creates a draft. Include the
 draft in the release preparation commit. It can be authored before bumping
 `package.json`; production promotion requires it to match the selected version.
 
@@ -147,7 +153,7 @@ only versions from 0.11.0 onward. It retains 13 features in the current release
 and excludes the 50 earlier features. It writes the release files, a small index,
 sitemap fallback metadata, and `backfill-report.json`, and removes generated
 release files below the cutoff. The final dry run must report zero changed files.
-Retained features keep their full original translated bodies in the details.
+The records keep the full original translated bodies in the details.
 
 Thirty early features can only be mapped to the first surviving confirmed
 version, 0.9.5. Earlier deployment SHAs are unavailable after history rewrites;
@@ -158,6 +164,7 @@ commit dates are not substituted for production dates.
 
 The new RSS GUID is `minddy:release:<version>`. Feed readers see the migrated
 history once as release announcements. Retained feature anchors remain usable:
-opening `#<feature-id>` opens its details, loading its release first if needed.
+opening `#<feature-id>` leads to the change, opening the list that holds it and
+loading its release first if needed.
 Version anchors use `#v0-11-0` and keep working on the list, but links to a
 release use its version page; versions below the cutoff are not served.

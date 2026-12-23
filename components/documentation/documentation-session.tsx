@@ -22,6 +22,7 @@ import type { DocumentationArticle } from "@/lib/documentation";
 import { DocumentationHelpContext, preserveDocumentationPosition } from "./documentation-help-context";
 import { SELF_HOSTING_OVERVIEW, type SelfHostingHelpContext } from "@/lib/self-hosting-help-context";
 import { signupHref } from "@/lib/env";
+import { cn } from "@/lib/utils";
 
 type ArticleContext = { articleId: string | null; sections: DocumentationArticle["sections"] };
 const DocumentationNumo = dynamic(() => import("./documentation-numo").then(m => m.DocumentationNumo), { ssr: false });
@@ -48,15 +49,21 @@ export function DocumentationSession({ children, locale, selfHosting }: { childr
   return <AuthProvider discoverOAuthProviders={false}><AccountQueryProvider>{session}</AccountQueryProvider></AuthProvider>;
 }
 
+/** Opens Numo beside the page; `labelled` keeps the button's text on phones. */
+export function DocumentationHelpLauncher({ labelled, className }: { labelled?: boolean; className?: string }) {
+  const session = useContext(DocumentationHelpContext);
+  const t = useTranslations("Documentation");
+  return <Button variant="ghost" size="sm" aria-label={t("help")} aria-expanded={session?.open ?? false} aria-controls="documentation-numo" onClick={() => session?.setOpen(true)} data-documentation-numo-launcher className={cn("min-h-11 min-w-11 px-2 sm:min-h-9 sm:min-w-0 sm:px-3", className)}>
+    <NumoFace className="size-5" /><span className={cn(!labelled && "hidden sm:inline")}>{t("help")}</span>
+  </Button>;
+}
+
 export function DocumentationAccountActions({ currentId, sections, locale }: { currentId: string | null; sections: DocumentationArticle["sections"]; locale: Locale }) {
   const auth = useAuthOptional();
   const session = useContext(DocumentationHelpContext);
-  const t = useTranslations("Documentation");
   useEffect(() => session?.setArticle({ articleId: currentId, sections }), [currentId, sections, session?.setArticle]);
   return <div className="flex items-center gap-1 sm:gap-2">
-    <Button variant="ghost" size="sm" aria-label={t("help")} aria-expanded={session?.open ?? false} aria-controls="documentation-numo" onClick={() => session?.setOpen(true)} data-documentation-numo-launcher className="min-h-11 min-w-11 px-2 sm:min-h-9 sm:min-w-0 sm:px-3">
-      <NumoFace className="size-5" /><span className="hidden sm:inline">{t("help")}</span>
-    </Button>
+    <DocumentationHelpLauncher />
     {auth ? <SessionAccountActions currentId={currentId} locale={locale} /> : <DocumentationGuestActions currentId={currentId} locale={locale} />}
   </div>;
 }

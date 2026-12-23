@@ -10,7 +10,7 @@ import MarkdownIt from "markdown-it";
 import { createElement } from "react";
 import { CookieTable } from "@/components/legal/prose";
 import { legalProseMarkdown } from "@/lib/server/legal-markdown";
-import { COMPARISONS, COMPARISON_FEATURE_GUIDES, type Comparison } from "@/lib/comparisons";
+import { COMPARISONS, COMPARISON_GUIDES, type Comparison } from "@/lib/comparisons";
 import { TOOL_LISTS, listTools, type ToolList } from "@/lib/tool-lists";
 import { routeByKey } from "@/lib/public-routes";
 import { documentationPath } from "@/lib/documentation-core.mjs";
@@ -66,7 +66,7 @@ describe("public site Markdown content", () => {
     }
     expect(terms).toContain("mailto:");
     expect(privacy).toContain("https://www.cnil.fr");
-    expect(privacy).toContain("- Account data:");
+    expect(privacy).toContain("- **Account data**:");
     const tokens = new MarkdownIt().parse(cookies, {});
     expect(tokens.filter(token => token.type === "table_open")).toHaveLength(3);
     expect(tokens.filter(token => token.type === "td_open")).toHaveLength(33);
@@ -91,8 +91,7 @@ describe("public site Markdown content", () => {
       const body = await (await GET(new NextRequest(`${SITE_URL}${publicMarkdownPath(path)}`))).text();
       expect(body, comparison.slug).toContain(`[${t("seePricing")}](${page("pricing")})`);
       expect(body, comparison.slug).toContain(`[${t("seeMcp")}](${page("mcp")})`);
-      expect(body, comparison.slug).toContain(t("guidesLabel"));
-      for (const id of Object.values(COMPARISON_FEATURE_GUIDES)) {
+      for (const id of COMPARISON_GUIDES) {
         const article = getDocumentationArticle(id, locale);
         const link = `(${SITE_URL}${documentationPath(id, locale)})`;
         if (article) expect(body, `${comparison.slug} ${id}`).toContain(`[${article.title}]${link}`);
@@ -110,7 +109,7 @@ describe("public site Markdown content", () => {
         expect(body, comparison.slug).toContain(`## ${title}`);
         if (guide.command) expect(body, comparison.slug).toContain(guide.command);
       } else {
-        expect(body, comparison.slug).not.toContain(t("importBody"));
+        expect(body, comparison.slug).not.toContain(t("importStepCheck"));
       }
     }
   }, PAGE_LOOP_TIMEOUT_MS);
@@ -151,7 +150,7 @@ describe("public site Markdown content", () => {
       const rows = new MarkdownIt().parse(body, {}).filter(token => token.type === "tr_open");
       expect(rows, list.slug).toHaveLength(listTools(list).length + 1);
       for (const tool of listTools(list)) {
-        expect(body, `${list.slug} ${tool.id}`).toContain(`### ${tool.name}`);
+        expect(body, `${list.slug} ${tool.id}`).toContain(`- **${tool.name}`);
         for (const column of list.columns) {
           const source = tool.sources[column];
           if (source && !source.startsWith("/")) expect(body, `${list.slug} ${tool.id} ${column}`).toContain(`](${source})`);
@@ -160,8 +159,8 @@ describe("public site Markdown content", () => {
       // A list about leaving Jira or Linear ends with that tool's export steps.
       const guide = IMPORT_GUIDES.find((item) => item.id === (list as ToolList).importGuide);
       if (guide?.command) expect(body, list.slug).toContain(guide.command);
-      else if (guide) expect(body, list.slug).toContain(t("importBody"));
-      else expect(body, list.slug).not.toContain(t("importBody"));
+      else if (guide) expect(body, list.slug).toContain(t("importStepCheck"));
+      else expect(body, list.slug).not.toContain(t("importStepCheck"));
     }
   }, PAGE_LOOP_TIMEOUT_MS);
 

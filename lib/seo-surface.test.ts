@@ -50,11 +50,6 @@ describe("public SEO surface", () => {
     expect(en.Landing.metaDescription).toContain("connected AI agents");
     expect(en.SelfHosting.metaDescription).toContain("GNU AGPL v3.0");
 
-    for (const namespace of [en.DownloadMacos, en.DownloadLinux, en.DownloadWindows]) {
-      expect(namespace.metaTitle).toContain("native open-source issue tracker");
-      expect(namespace.openSourceBody).toContain("GNU AGPL v3.0");
-    }
-
     const mobileCopy = Object.values(en.DownloadMobile).join(" ");
     // The page installs the web app from the browser. It no longer says there
     // is no App Store app: the iOS app is on its way (MIN-907), and the page

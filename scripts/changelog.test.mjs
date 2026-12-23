@@ -4,17 +4,20 @@ import { cpSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writ
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { CHANGELOG_LOCALES, validateDraft, validateRelease, validateIndex, toIndexEntry, isSupportedChangelogVersion } from "./changelog-lib.mjs";
+import { CHANGELOG_CATEGORIES, CHANGELOG_LOCALES, revisionMatches, validateDraft, validateNewDraft, validateRevision, validateRelease, validateIndex, toIndexEntry, isSupportedChangelogVersion } from "./changelog-lib.mjs";
 import { publishRelease, createStorage } from "./changelog-publish.mjs";
 import { syncHistory } from "./changelog-sync-history.mjs";
 const read = file => JSON.parse(readFileSync(new URL(`../content/changelog/${file}`, import.meta.url), "utf8"));
 const seed = read("releases/0.11.0.json");
-const draft = () => {
-  const { publishedAt, sha, deploymentId, ...value } = structuredClone(seed);
-  value.version = "0.12.0";
-  value.features.forEach(f => { f.id = `new-${f.id}`; });
-  return value;
-};
+const everyLocale = value => Object.fromEntries(CHANGELOG_LOCALES.map(locale => [locale, structuredClone(value)]));
+const draft = () => ({
+  version: "0.12.0",
+  copy: everyLocale({ title: "Invite your team", summary: "Your project opens to the right people." }),
+  features: [{ id: "invite-link", illustration: { kind: "code", name: "invite" },
+    copy: everyLocale({ title: "Invite by link", summary: "Each project has its own.", details: ["Reset it at any time."] }) }],
+  changes: [{ id: "larger-files", category: "pages", copy: everyLocale({ title: "Larger files", summary: "Up to 20 MB each." }) }],
+  evidence: { commits: ["c".repeat(40)], issues: ["MIN-1"] },
+});
 const sha = "a".repeat(40);
 const proof = { sha, deploymentId: 123, state: "success", environment: "Production", publishedAt: "2026-10-03T12:00:00Z" };
 
@@ -108,11 +111,42 @@ test("drafts reject missing locales, bundled images, invalid dates, and oversize
   assert.throws(() => validateDraft(missing), /six supported locales/);
   const image = draft(); image.features[0].illustration = { kind: "image", url: "/bundled.png", width: 400, height: 300 };
   assert.throws(() => validateDraft(image));
-  const details = draft(); details.features[0].copy.en.details = ["x".repeat(1201)];
-  assert.throws(() => validateDraft(details), /1200/);
+  const details = draft(); details.features[0].copy.en.details = ["x".repeat(401)];
+  assert.throws(() => validateDraft(details), /400/);
   assert.throws(() => validateRelease({ ...draft(), sha, deploymentId: 123, publishedAt: "invalid" }), /timestamp/);
   const extra = draft(); extra.copy.en.internalNotes = "Private issue text";
   assert.throws(() => validateDraft(extra), /unknown fields/);
+});
+
+test("a new release has a few illustrated highlights and sorts the rest by category", () => {
+  assert.deepEqual(toIndexEntry({ ...draft(), sha, publishedAt: proof.publishedAt, deploymentId: 1 }).featureIds, ["invite-link", "larger-files"]);
+  const small = draft(); small.features = [];
+  assert.doesNotThrow(() => validateNewDraft(small));
+  const crowded = draft(); crowded.features = Array.from({ length: 5 }, (_, i) => ({ ...draft().features[0], id: `highlight-${i}` }));
+  assert.throws(() => validateNewDraft(crowded), /at most 4 highlights/);
+  const unsorted = draft(); unsorted.changes[0].category = "misc";
+  assert.throws(() => validateNewDraft(unsorted), /unknown change category/);
+  const drawing = draft(); drawing.features[0].illustration.name = "shield";
+  assert.throws(() => validateNewDraft(drawing), /unknown illustration name/);
+  const repeated = draft(); repeated.changes[0].id = "invite-link";
+  assert.throws(() => validateNewDraft(repeated), /unique/);
+  // The retired format stays readable, for the records already published in it, and unusable for a new release.
+  const { publishedAt, sha: _, deploymentId, ...retired } = structuredClone(seed);
+  assert.doesNotThrow(() => validateDraft(retired));
+  assert.throws(() => validateNewDraft(retired), /everything else in changes/);
+});
+
+test("every revision rewrites a published release without losing or renaming a feature", () => {
+  const index = validateIndex(read("index.json"));
+  const files = readdirSync(new URL("../content/changelog/revisions/", import.meta.url));
+  for (const file of files) {
+    const revision = validateRevision(read(`revisions/${file}`));
+    assert.equal(file, `${revision.version}.json`);
+    const entry = index.find(r => r.version === revision.version);
+    assert.ok(entry && revisionMatches(revision, entry), `${file} must announce the published features of the same SHA`);
+    const order = revision.changes.map(c => CHANGELOG_CATEGORIES.indexOf(c.category));
+    assert.deepEqual(order, [...order].sort((a, b) => a - b), `${file} lists its changes by category`);
+  }
 });
 
 test("a failed or preview deployment cannot publish anything", async () => {

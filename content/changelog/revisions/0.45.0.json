@@ -1,0 +1,446 @@
+{
+  "version": "0.45.0",
+  "sha": "341cd2be6d364ff63d3e16771adf0f7826db940f",
+  "revisedAt": "2026-12-23",
+  "copy": {
+    "en": {
+      "title": "Your issues follow your code",
+      "summary": "Nothing to update after a commit, and mentions reach across projects."
+    },
+    "fr": {
+      "title": "Vos tickets suivent votre code",
+      "summary": "Plus rien à mettre à jour après un commit, et tout se mentionne d'un projet à l'autre."
+    },
+    "de": {
+      "title": "Deine Tickets folgen deinem Code",
+      "summary": "Nach einem Commit musst du nichts mehr aktualisieren, und Erwähnungen reichen über Projekte hinweg."
+    },
+    "pt-BR": {
+      "title": "Seus tickets acompanham seu código",
+      "summary": "Nada a atualizar depois de um commit, e as menções vão de um projeto a outro."
+    },
+    "it": {
+      "title": "I tuoi ticket seguono il tuo codice",
+      "summary": "Niente da aggiornare dopo un commit, e tutto si menziona da un progetto all'altro."
+    },
+    "es": {
+      "title": "Tus incidencias siguen tu código",
+      "summary": "Nada que actualizar tras un commit, y todo se menciona de un proyecto a otro."
+    }
+  },
+  "features": [
+    {
+      "id": "commit-tracking-0450",
+      "illustration": {
+        "kind": "code",
+        "name": "commits"
+      },
+      "copy": {
+        "en": {
+          "title": "Issues follow your commits",
+          "summary": "Even without a pull request, on GitHub and GitLab.",
+          "details": [
+            "A commit that names an issue, such as MIN-42, starts it. With Fixes MIN-42, the issue is done once the commit reaches the default branch.",
+            "Pull requests, branches and commits linked to an issue now decide its status together."
+          ]
+        },
+        "fr": {
+          "title": "Les tickets suivent vos commits",
+          "summary": "Même sans pull request, sur GitHub et GitLab.",
+          "details": [
+            "Un commit qui nomme un ticket, comme MIN-42, le démarre. Avec Fixes MIN-42, il est terminé dès que le commit atteint la branche par défaut.",
+            "Les pull requests, les branches et les commits liés à un ticket décident ensemble de son statut."
+          ]
+        },
+        "de": {
+          "title": "Tickets folgen deinen Commits",
+          "summary": "Auch ohne Pull Request, auf GitHub und GitLab.",
+          "details": [
+            "Ein Commit, der ein Ticket wie MIN-42 nennt, startet es. Mit Fixes MIN-42 ist es erledigt, sobald der Commit den Standard-Branch erreicht.",
+            "Pull Requests, Branches und Commits eines Tickets bestimmen nun gemeinsam seinen Status."
+          ]
+        },
+        "pt-BR": {
+          "title": "Os tickets acompanham seus commits",
+          "summary": "Mesmo sem pull request, no GitHub e no GitLab.",
+          "details": [
+            "Um commit que cita um ticket, como MIN-42, o inicia. Com Fixes MIN-42, ele é concluído quando o commit chega à branch padrão.",
+            "Pull requests, branches e commits ligados a um ticket decidem juntos o status dele."
+          ]
+        },
+        "it": {
+          "title": "I ticket seguono i tuoi commit",
+          "summary": "Anche senza pull request, su GitHub e GitLab.",
+          "details": [
+            "Un commit che cita un ticket, come MIN-42, lo avvia. Con Fixes MIN-42, il ticket è completato quando il commit arriva sul branch predefinito.",
+            "Pull request, branch e commit collegati a un ticket ne decidono insieme lo stato."
+          ]
+        },
+        "es": {
+          "title": "Las incidencias siguen tus commits",
+          "summary": "Incluso sin pull request, en GitHub y GitLab.",
+          "details": [
+            "Un commit que nombra una incidencia, como MIN-42, la inicia. Con Fixes MIN-42, queda hecha cuando el commit llega a la rama predeterminada.",
+            "Las pull requests, ramas y commits de una incidencia deciden juntos su estado."
+          ]
+        }
+      }
+    },
+    {
+      "id": "mentions-everywhere-0450",
+      "illustration": {
+        "kind": "code",
+        "name": "mention-menu"
+      },
+      "copy": {
+        "en": {
+          "title": "Mention across projects",
+          "summary": "The people and pages of all your projects.",
+          "details": [
+            "The @ menu starts with the current project, then offers everyone you share another project with, and the pages of those projects.",
+            "A mention keeps up with its target. Someone who cannot open it sees Unavailable, not its name."
+          ]
+        },
+        "fr": {
+          "title": "Mentionnez d'un projet à l'autre",
+          "summary": "Les personnes et les pages de tous vos projets.",
+          "details": [
+            "Le menu @ commence par le projet en cours, puis propose les personnes et les pages de vos autres projets.",
+            "Une mention suit sa cible. Une personne qui n'y a pas accès voit Indisponible, pas son nom."
+          ]
+        },
+        "de": {
+          "title": "Projektübergreifend erwähnen",
+          "summary": "Personen und Seiten aus all deinen Projekten.",
+          "details": [
+            "Das @-Menü beginnt mit dem aktuellen Projekt und bietet dann die Personen und Seiten deiner anderen Projekte an.",
+            "Eine Erwähnung folgt ihrem Ziel. Wer es nicht öffnen darf, sieht „Nicht verfügbar“ statt des Namens."
+          ]
+        },
+        "pt-BR": {
+          "title": "Mencione de um projeto a outro",
+          "summary": "As pessoas e as páginas de todos os seus projetos.",
+          "details": [
+            "O menu @ começa pelo projeto atual e segue com as pessoas e as páginas dos seus outros projetos.",
+            "Uma menção acompanha o alvo. Quem não pode abri-lo vê Indisponível, não o nome."
+          ]
+        },
+        "it": {
+          "title": "Menziona da un progetto all'altro",
+          "summary": "Le persone e le pagine di tutti i tuoi progetti.",
+          "details": [
+            "Il menu @ parte dal progetto corrente, poi propone le persone e le pagine degli altri tuoi progetti.",
+            "Una menzione segue il suo elemento. Chi non può aprirlo vede Non disponibile, non il nome."
+          ]
+        },
+        "es": {
+          "title": "Menciona de un proyecto a otro",
+          "summary": "Las personas y las páginas de todos tus proyectos.",
+          "details": [
+            "El menú @ empieza por el proyecto actual y sigue con las personas y las páginas de tus otros proyectos.",
+            "Una mención sigue a su destino. Quien no puede abrirlo ve No disponible, no su nombre."
+          ]
+        }
+      }
+    },
+    {
+      "id": "attachment-library-0450",
+      "illustration": {
+        "kind": "code",
+        "name": "library"
+      },
+      "copy": {
+        "en": {
+          "title": "All your files in one place",
+          "summary": "Each file keeps the link to its issue or page.",
+          "details": [
+            "The Library lists the attachments, page files, images and Numo files of your projects. Open it from the account menu.",
+            "Usage & billing shows how much of your storage is taken, by category."
+          ]
+        },
+        "fr": {
+          "title": "Tous vos fichiers réunis",
+          "summary": "Chaque fichier garde le lien vers son ticket ou sa page.",
+          "details": [
+            "La bibliothèque réunit les pièces jointes, les fichiers des pages, les images et les fichiers de Numo de vos projets. Ouvrez-la depuis le menu du compte.",
+            "La page Usage & facturation montre la part de stockage utilisée, par catégorie."
+          ]
+        },
+        "de": {
+          "title": "Alle deine Dateien an einem Ort",
+          "summary": "Jede Datei behält den Link zu ihrem Ticket oder ihrer Seite.",
+          "details": [
+            "Die Bibliothek listet Anhänge, Seitendateien, Bilder und Numo-Dateien deiner Projekte. Du öffnest sie über das Kontomenü.",
+            "Unter Nutzung & Abrechnung siehst du den belegten Speicher nach Kategorie."
+          ]
+        },
+        "pt-BR": {
+          "title": "Todos os seus arquivos reunidos",
+          "summary": "Cada arquivo guarda o link para o ticket ou a página dele.",
+          "details": [
+            "A biblioteca reúne anexos, arquivos de páginas, imagens e arquivos do Numo dos seus projetos. Abra-a pelo menu da conta.",
+            "A página Uso e faturamento mostra o armazenamento ocupado, por categoria."
+          ]
+        },
+        "it": {
+          "title": "Tutti i tuoi file insieme",
+          "summary": "Ogni file conserva il link al suo ticket o alla sua pagina.",
+          "details": [
+            "La libreria riunisce allegati, file delle pagine, immagini e file di Numo dei tuoi progetti. Aprila dal menu dell'account.",
+            "La pagina Utilizzo e fatturazione mostra lo spazio occupato, per categoria."
+          ]
+        },
+        "es": {
+          "title": "Todos tus archivos juntos",
+          "summary": "Cada archivo conserva el enlace a su incidencia o página.",
+          "details": [
+            "La biblioteca reúne los adjuntos, los archivos de páginas, las imágenes y los archivos de Numo de tus proyectos. Ábrela desde el menú de la cuenta.",
+            "La página Uso y facturación muestra el almacenamiento ocupado, por categoría."
+          ]
+        }
+      }
+    }
+  ],
+  "changes": [
+    {
+      "id": "effort-estimates-0450",
+      "category": "issues",
+      "copy": {
+        "en": {
+          "title": "Durations for every effort size",
+          "summary": "An estimate appears before you finish an issue of that size."
+        },
+        "fr": {
+          "title": "Une durée pour chaque taille d'effort",
+          "summary": "Une estimation s'affiche avant votre premier ticket terminé de cette taille."
+        },
+        "de": {
+          "title": "Dauer für jede Aufwandsgröße",
+          "summary": "Eine Schätzung erscheint, bevor du ein Ticket dieser Größe erledigt hast."
+        },
+        "pt-BR": {
+          "title": "Duração para cada tamanho de esforço",
+          "summary": "A estimativa aparece antes de você concluir um ticket daquele tamanho."
+        },
+        "it": {
+          "title": "Una durata per ogni livello di impegno",
+          "summary": "La stima appare prima di completare un ticket di quel livello."
+        },
+        "es": {
+          "title": "Duración para cada tamaño de esfuerzo",
+          "summary": "La estimación aparece antes de completar una incidencia de ese tamaño."
+        }
+      }
+    },
+    {
+      "id": "page-comment-threads-0450",
+      "category": "pages",
+      "copy": {
+        "en": {
+          "title": "Page comments you can resolve",
+          "summary": "A thread opens next to its passage and can be reopened."
+        },
+        "fr": {
+          "title": "Des commentaires de page à résoudre",
+          "summary": "Un fil s'ouvre à côté de son passage et peut être rouvert."
+        },
+        "de": {
+          "title": "Seitenkommentare zum Abschließen",
+          "summary": "Ein Thread öffnet sich neben seiner Textstelle und lässt sich wieder öffnen."
+        },
+        "pt-BR": {
+          "title": "Comentários de página para resolver",
+          "summary": "Uma conversa se abre ao lado do trecho e pode ser reaberta."
+        },
+        "it": {
+          "title": "Commenti di pagina da risolvere",
+          "summary": "Una discussione si apre accanto al suo passaggio e può essere riaperta."
+        },
+        "es": {
+          "title": "Comentarios de página que se resuelven",
+          "summary": "Un hilo se abre junto a su pasaje y se puede reabrir."
+        }
+      }
+    },
+    {
+      "id": "comment-images-0450",
+      "category": "pages",
+      "copy": {
+        "en": {
+          "title": "Images in comments",
+          "summary": "Paste or drop an image into the text."
+        },
+        "fr": {
+          "title": "Des images dans les commentaires",
+          "summary": "Collez ou déposez une image dans le texte."
+        },
+        "de": {
+          "title": "Bilder in Kommentaren",
+          "summary": "Füge ein Bild in den Text ein oder ziehe es hinein."
+        },
+        "pt-BR": {
+          "title": "Imagens nos comentários",
+          "summary": "Cole ou solte uma imagem no texto."
+        },
+        "it": {
+          "title": "Immagini nei commenti",
+          "summary": "Incolla o trascina un'immagine nel testo."
+        },
+        "es": {
+          "title": "Imágenes en los comentarios",
+          "summary": "Pega o suelta una imagen en el texto."
+        }
+      }
+    },
+    {
+      "id": "numo-and-agents-0450",
+      "category": "numo",
+      "copy": {
+        "en": {
+          "title": "Numo's reasoning level",
+          "summary": "You set it in your AI settings, and long replies finish."
+        },
+        "fr": {
+          "title": "Le niveau de raisonnement de Numo",
+          "summary": "Il se règle dans vos paramètres d'IA, et les longues réponses vont au bout."
+        },
+        "de": {
+          "title": "Numos Reasoning-Stufe",
+          "summary": "Du stellst sie in den KI-Einstellungen ein, und lange Antworten werden fertig."
+        },
+        "pt-BR": {
+          "title": "O nível de raciocínio do Numo",
+          "summary": "Você o define nas configurações de IA, e respostas longas chegam ao fim."
+        },
+        "it": {
+          "title": "Il livello di ragionamento di Numo",
+          "summary": "Si sceglie nelle impostazioni IA, e le risposte lunghe arrivano in fondo."
+        },
+        "es": {
+          "title": "El nivel de razonamiento de Numo",
+          "summary": "Se elige en tus ajustes de IA, y las respuestas largas llegan al final."
+        }
+      }
+    },
+    {
+      "id": "feature-tutorials-0450",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "A short tutorial the first time",
+          "summary": "Smart Fill, plans and git tracking show how they work."
+        },
+        "fr": {
+          "title": "Un court tutoriel la première fois",
+          "summary": "Smart Fill, les plans et le suivi git montrent comment ils marchent."
+        },
+        "de": {
+          "title": "Ein kurzes Tutorial beim ersten Mal",
+          "summary": "Smart Fill, Pläne und Git-Tracking zeigen, wie sie funktionieren."
+        },
+        "pt-BR": {
+          "title": "Um tutorial curto na primeira vez",
+          "summary": "Smart Fill, planos e acompanhamento do git mostram como funcionam."
+        },
+        "it": {
+          "title": "Un breve tutorial la prima volta",
+          "summary": "Smart Fill, i piani e il monitoraggio git mostrano come funzionano."
+        },
+        "es": {
+          "title": "Un breve tutorial la primera vez",
+          "summary": "Smart Fill, los planes y el seguimiento de git muestran cómo funcionan."
+        }
+      }
+    },
+    {
+      "id": "sign-in-and-devices-0450",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "Passwords filled on iPhone",
+          "summary": "And a signed-out device stops receiving notifications."
+        },
+        "fr": {
+          "title": "Les mots de passe se remplissent sur iPhone",
+          "summary": "Et un appareil déconnecté ne reçoit plus de notifications."
+        },
+        "de": {
+          "title": "Passwörter werden auf dem iPhone ausgefüllt",
+          "summary": "Und ein abgemeldetes Gerät bekommt keine Mitteilungen mehr."
+        },
+        "pt-BR": {
+          "title": "Senhas preenchidas no iPhone",
+          "summary": "E um dispositivo desconectado deixa de receber notificações."
+        },
+        "it": {
+          "title": "Password compilate su iPhone",
+          "summary": "E un dispositivo disconnesso non riceve più notifiche."
+        },
+        "es": {
+          "title": "Contraseñas rellenadas en iPhone",
+          "summary": "Y un dispositivo sin sesión deja de recibir notificaciones."
+        }
+      }
+    },
+    {
+      "id": "smaller-changes-0450",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "Priority as signal bars",
+          "summary": "Along with a calmer sidebar and icons for your MCP servers."
+        },
+        "fr": {
+          "title": "La priorité en barres de signal",
+          "summary": "Avec une barre latérale plus calme et des icônes pour vos serveurs MCP."
+        },
+        "de": {
+          "title": "Priorität als Signalbalken",
+          "summary": "Dazu eine ruhigere Seitenleiste und Symbole für deine MCP-Server."
+        },
+        "pt-BR": {
+          "title": "A prioridade em barras de sinal",
+          "summary": "Com uma barra lateral mais calma e ícones para seus servidores MCP."
+        },
+        "it": {
+          "title": "La priorità come barre di segnale",
+          "summary": "Con una barra laterale più calma e icone per i tuoi server MCP."
+        },
+        "es": {
+          "title": "La prioridad en barras de señal",
+          "summary": "Con una barra lateral más tranquila e iconos para tus servidores MCP."
+        }
+      }
+    },
+    {
+      "id": "cloud-plan-0450",
+      "category": "account",
+      "copy": {
+        "en": {
+          "title": "One paid plan: Cloud",
+          "summary": "It replaces Go and Pro. Free stays."
+        },
+        "fr": {
+          "title": "Une seule offre payante : Cloud",
+          "summary": "Elle remplace Go et Pro. Free reste."
+        },
+        "de": {
+          "title": "Ein bezahlter Plan: Cloud",
+          "summary": "Er ersetzt Go und Pro. Free bleibt."
+        },
+        "pt-BR": {
+          "title": "Um único plano pago: Cloud",
+          "summary": "Ele substitui Go e Pro. O Free continua."
+        },
+        "it": {
+          "title": "Un solo piano a pagamento: Cloud",
+          "summary": "Sostituisce Go e Pro. Free resta."
+        },
+        "es": {
+          "title": "Un solo plan de pago: Cloud",
+          "summary": "Sustituye a Go y Pro. Free se mantiene."
+        }
+      }
+    }
+  ]
+}

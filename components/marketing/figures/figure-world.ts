@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
+import { demoPortraitSource } from "@/lib/avatar-source";
 import { DEFAULT_CATEGORIES, type DefaultCategoryKey } from "@/lib/default-categories";
 import type { IssueCardCategory, IssueCardIssue, Member } from "@/lib/types";
 
@@ -31,9 +32,9 @@ function member(user_id: string, full_name: string, avatar_seed: string): Member
 
 /** Portraits picked in distinct background families, so they read apart at 24 px. */
 export const FIGURE_MEMBERS = {
-  camille: member("camille", "Camille Roy", "camille-aurora"),
-  tom: member("tom", "Tom Martin", "tom"),
-  alice: member("alice", "Alice Moreau", "alice"),
+  camille: member("camille", "Camille Roy", demoPortraitSource("camille")),
+  tom: member("tom", "Tom Martin", demoPortraitSource("tom")),
+  alice: member("alice", "Alice Moreau", demoPortraitSource("alice")),
 } as const;
 
 /**

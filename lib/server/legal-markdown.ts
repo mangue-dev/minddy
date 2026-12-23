@@ -1,6 +1,7 @@
 import "server-only";
 import { Fragment, isValidElement, type ReactNode } from "react";
 import * as prose from "@/components/legal/prose";
+import { ContentsLayout } from "@/components/marketing/contents-layout";
 import { LegalContent } from "@/components/legal/legal-content";
 import { TermsContent } from "@/components/legal/terms-content";
 import { PrivacyContent } from "@/components/legal/privacy-content";
@@ -31,6 +32,8 @@ export async function legalProseMarkdown(node: ReactNode): Promise<string> {
     return legalProseMarkdown(await render(props));
   }
   const children = await legalProseMarkdown(node.props.children);
+  // The table of contents is navigation of the page: the export keeps the text beside it.
+  if (node.type === ContentsLayout) return children;
   if (node.type === Fragment || node.type === "span") return children;
   if (typeof node.type !== "string") throw new Error("Unsupported legal component");
   if (/^h[1-6]$/.test(node.type)) return `\n\n${"#".repeat(Number(node.type[1]))} ${children.trim()}\n\n`;

@@ -1,0 +1,356 @@
+{
+  "version": "0.11.1",
+  "sha": "fc2d751d7e00082221c69858f712b0e21f0ee1c8",
+  "revisedAt": "2026-12-23",
+  "copy": {
+    "en": {
+      "title": "Smoother work, from planning to delivery",
+      "summary": "Clearer reviews, a visible AI budget and objectives that follow their date."
+    },
+    "fr": {
+      "title": "Un travail plus fluide, du plan à la livraison",
+      "summary": "Des reviews plus claires, un budget IA visible et des objectifs qui suivent leur date."
+    },
+    "de": {
+      "title": "Flüssiger arbeiten, vom Plan bis zur Lieferung",
+      "summary": "Klarere Reviews, ein sichtbares KI-Budget und Ziele, die ihr Datum im Blick haben."
+    },
+    "pt-BR": {
+      "title": "Um trabalho mais fluido, do plano à entrega",
+      "summary": "Reviews mais claras, um orçamento de IA visível e objetivos que seguem a data."
+    },
+    "it": {
+      "title": "Un lavoro più fluido, dal piano alla consegna",
+      "summary": "Review più chiare, un budget IA visibile e obiettivi che seguono la loro data."
+    },
+    "es": {
+      "title": "Un trabajo más fluido, del plan a la entrega",
+      "summary": "Reviews más claras, un presupuesto de IA visible y objetivos que siguen su fecha."
+    }
+  },
+  "features": [
+    {
+      "id": "clearer-code-reviews-0111",
+      "illustration": {
+        "kind": "code",
+        "name": "review"
+      },
+      "copy": {
+        "en": {
+          "title": "Code reviews in one place",
+          "summary": "Conversations, decisions and linked issues.",
+          "details": [
+            "Threads are grouped by reviewer, with past decisions and pending requests.",
+            "Request a review from the pull request page, and link it to several issues."
+          ]
+        },
+        "fr": {
+          "title": "Vos code reviews au même endroit",
+          "summary": "Les conversations, les décisions et les tickets liés.",
+          "details": [
+            "Les fils sont regroupés par reviewer, avec les décisions passées et les demandes en attente.",
+            "Demandez une review depuis la page de la pull request, et liez-la à plusieurs tickets."
+          ]
+        },
+        "de": {
+          "title": "Code Reviews an einem Ort",
+          "summary": "Diskussionen, Entscheidungen und verknüpfte Tickets.",
+          "details": [
+            "Threads sind nach Reviewer gruppiert, mit früheren Entscheidungen und offenen Anfragen.",
+            "Fordere ein Review auf der Seite des Pull Requests an und verknüpfe ihn mit mehreren Tickets."
+          ]
+        },
+        "pt-BR": {
+          "title": "As code reviews em um só lugar",
+          "summary": "As conversas, as decisões e os tickets vinculados.",
+          "details": [
+            "As conversas são agrupadas por reviewer, com as decisões passadas e os pedidos pendentes.",
+            "Peça uma review na página da pull request e vincule-a a vários tickets."
+          ]
+        },
+        "it": {
+          "title": "Le code review in un solo posto",
+          "summary": "Conversazioni, decisioni e ticket collegati.",
+          "details": [
+            "Le discussioni sono raggruppate per reviewer, con le decisioni passate e le richieste in sospeso.",
+            "Richiedi una review dalla pagina della pull request e collegala a più ticket."
+          ]
+        },
+        "es": {
+          "title": "Las code reviews en un solo lugar",
+          "summary": "Las conversaciones, las decisiones y las incidencias vinculadas.",
+          "details": [
+            "Los hilos se agrupan por reviewer, con las decisiones pasadas y las peticiones pendientes.",
+            "Pide una review desde la página de la pull request y vincúlala a varias incidencias."
+          ]
+        }
+      }
+    },
+    {
+      "id": "ai-budget-overview-0111",
+      "illustration": {
+        "kind": "code",
+        "name": "usage"
+      },
+      "copy": {
+        "en": {
+          "title": "Your AI budget at a glance",
+          "summary": "What is left, and what uses it.",
+          "details": [
+            "The page starts with what is left and the date it renews.",
+            "Switch between the running total and daily usage to see where it goes."
+          ]
+        },
+        "fr": {
+          "title": "Votre budget IA en un coup d'œil",
+          "summary": "Ce qui reste, et ce qui le consomme.",
+          "details": [
+            "La page s'ouvre sur ce qui reste et sur la date de renouvellement.",
+            "Passez du total cumulé à l'usage par jour pour voir où il part."
+          ]
+        },
+        "de": {
+          "title": "Dein KI-Budget auf einen Blick",
+          "summary": "Was übrig ist und was es verbraucht.",
+          "details": [
+            "Die Seite beginnt mit dem Rest und dem Datum der Erneuerung.",
+            "Wechsle zwischen Gesamtverbrauch und täglicher Nutzung, um zu sehen, wohin es geht."
+          ]
+        },
+        "pt-BR": {
+          "title": "Seu orçamento de IA de relance",
+          "summary": "O que resta e o que o consome.",
+          "details": [
+            "A página começa pelo que resta e pela data de renovação.",
+            "Alterne entre o total acumulado e o uso diário para ver para onde ele vai."
+          ]
+        },
+        "it": {
+          "title": "Il tuo budget IA a colpo d'occhio",
+          "summary": "Quanto resta e cosa lo consuma.",
+          "details": [
+            "La pagina si apre su quanto resta e sulla data di rinnovo.",
+            "Passa dal totale cumulato all'uso giornaliero per vedere dove va."
+          ]
+        },
+        "es": {
+          "title": "Tu presupuesto de IA de un vistazo",
+          "summary": "Lo que queda y lo que lo consume.",
+          "details": [
+            "La página empieza por lo que queda y la fecha de renovación.",
+            "Alterna entre el total acumulado y el uso diario para ver en qué se va."
+          ]
+        }
+      }
+    },
+    {
+      "id": "objective-deadline-progress-0111",
+      "illustration": {
+        "kind": "code",
+        "name": "objective"
+      },
+      "copy": {
+        "en": {
+          "title": "Progress tied to your deadline",
+          "summary": "An objective shows whether it is on track.",
+          "details": [
+            "Its chart runs from creation to target date and compares the work done with the time elapsed.",
+            "A finish estimate appears once there is enough completed work."
+          ]
+        },
+        "fr": {
+          "title": "Une progression liée à l'échéance",
+          "summary": "Un objectif montre s'il tient son rythme.",
+          "details": [
+            "Son graphique va de la création à la date cible et compare le travail fait au temps écoulé.",
+            "Une estimation de fin s'affiche quand assez de travail est terminé."
+          ]
+        },
+        "de": {
+          "title": "Fortschritt mit Blick auf die Frist",
+          "summary": "Ein Ziel zeigt, ob es im Plan liegt.",
+          "details": [
+            "Sein Diagramm reicht von der Erstellung bis zum Zieldatum und vergleicht erledigte Arbeit mit verstrichener Zeit.",
+            "Sobald genug erledigt ist, erscheint eine Schätzung für das Ende."
+          ]
+        },
+        "pt-BR": {
+          "title": "Progresso ligado ao prazo",
+          "summary": "Um objetivo mostra se está no ritmo.",
+          "details": [
+            "O gráfico vai da criação à data prevista e compara o trabalho feito com o tempo decorrido.",
+            "Uma estimativa de conclusão aparece quando há trabalho concluído suficiente."
+          ]
+        },
+        "it": {
+          "title": "Progressi legati alla scadenza",
+          "summary": "Un obiettivo mostra se è in linea.",
+          "details": [
+            "Il grafico va dalla creazione alla data prevista e confronta il lavoro fatto con il tempo trascorso.",
+            "Una stima di fine appare quando c'è abbastanza lavoro completato."
+          ]
+        },
+        "es": {
+          "title": "Un progreso ligado a la fecha límite",
+          "summary": "Un objetivo muestra si va a buen ritmo.",
+          "details": [
+            "Su gráfico va de la creación a la fecha objetivo y compara el trabajo hecho con el tiempo transcurrido.",
+            "Aparece una estimación de fin cuando hay suficiente trabajo completado."
+          ]
+        }
+      }
+    }
+  ],
+  "changes": [
+    {
+      "id": "relations-at-creation-0111",
+      "category": "issues",
+      "copy": {
+        "en": {
+          "title": "Relations from the start",
+          "summary": "Link an issue or an objective while you create it."
+        },
+        "fr": {
+          "title": "Des relations dès la création",
+          "summary": "Liez un ticket ou un objectif pendant que vous le créez."
+        },
+        "de": {
+          "title": "Beziehungen von Anfang an",
+          "summary": "Verknüpfe ein Ticket oder ein Ziel schon beim Erstellen."
+        },
+        "pt-BR": {
+          "title": "Relações desde a criação",
+          "summary": "Vincule um ticket ou um objetivo enquanto o cria."
+        },
+        "it": {
+          "title": "Relazioni fin dalla creazione",
+          "summary": "Collega un ticket o un obiettivo mentre lo crei."
+        },
+        "es": {
+          "title": "Relaciones desde la creación",
+          "summary": "Vincula una incidencia o un objetivo mientras lo creas."
+        }
+      }
+    },
+    {
+      "id": "creation-and-csv-previews-0111",
+      "category": "pages",
+      "copy": {
+        "en": {
+          "title": "CSV files open in the preview",
+          "summary": "And Smart Fill works with one or two categories."
+        },
+        "fr": {
+          "title": "Les fichiers CSV s'ouvrent en aperçu",
+          "summary": "Et Smart Fill marche avec une ou deux catégories."
+        },
+        "de": {
+          "title": "CSV-Dateien öffnen sich in der Vorschau",
+          "summary": "Und Smart Fill funktioniert auch mit ein oder zwei Kategorien."
+        },
+        "pt-BR": {
+          "title": "Arquivos CSV abrem na pré-visualização",
+          "summary": "E o Smart Fill funciona com uma ou duas categorias."
+        },
+        "it": {
+          "title": "I file CSV si aprono in anteprima",
+          "summary": "E Smart Fill funziona con una o due categorie."
+        },
+        "es": {
+          "title": "Los archivos CSV se abren en la vista previa",
+          "summary": "Y Smart Fill funciona con una o dos categorías."
+        }
+      }
+    },
+    {
+      "id": "numo-delivery-follow-up-0111",
+      "category": "numo",
+      "copy": {
+        "en": {
+          "title": "Unread answers from Numo",
+          "summary": "A badge shows when there is something new to read."
+        },
+        "fr": {
+          "title": "Les réponses non lues de Numo",
+          "summary": "Un badge indique qu'il y a du nouveau à lire."
+        },
+        "de": {
+          "title": "Ungelesene Antworten von Numo",
+          "summary": "Ein Badge zeigt, wenn es etwas Neues zu lesen gibt."
+        },
+        "pt-BR": {
+          "title": "Respostas do Numo não lidas",
+          "summary": "Um selo mostra quando há algo novo para ler."
+        },
+        "it": {
+          "title": "Risposte di Numo non lette",
+          "summary": "Un badge indica quando c'è qualcosa di nuovo da leggere."
+        },
+        "es": {
+          "title": "Respuestas de Numo sin leer",
+          "summary": "Un indicador avisa cuando hay algo nuevo que leer."
+        }
+      }
+    },
+    {
+      "id": "steadier-workspace-0111",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "Steadier boards",
+          "summary": "Cards stay on screen while the board refreshes."
+        },
+        "fr": {
+          "title": "Des boards plus stables",
+          "summary": "Les cartes restent à l'écran pendant l'actualisation."
+        },
+        "de": {
+          "title": "Stabilere Boards",
+          "summary": "Karten bleiben sichtbar, während sich das Board aktualisiert."
+        },
+        "pt-BR": {
+          "title": "Quadros mais estáveis",
+          "summary": "Os cartões continuam na tela enquanto o quadro atualiza."
+        },
+        "it": {
+          "title": "Board più stabili",
+          "summary": "Le schede restano visibili durante l'aggiornamento."
+        },
+        "es": {
+          "title": "Tableros más estables",
+          "summary": "Las tarjetas siguen en pantalla mientras el tablero se actualiza."
+        }
+      }
+    },
+    {
+      "id": "workspace-navigation-0111",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "Tabs and sidebars from the keyboard",
+          "summary": "A view that is already open is reused."
+        },
+        "fr": {
+          "title": "Onglets et barres latérales au clavier",
+          "summary": "Une vue déjà ouverte est réutilisée."
+        },
+        "de": {
+          "title": "Tabs und Seitenleisten per Tastatur",
+          "summary": "Eine bereits geöffnete Ansicht wird wiederverwendet."
+        },
+        "pt-BR": {
+          "title": "Abas e barras laterais pelo teclado",
+          "summary": "Uma visualização já aberta é reaproveitada."
+        },
+        "it": {
+          "title": "Schede e barre laterali da tastiera",
+          "summary": "Una vista già aperta viene riutilizzata."
+        },
+        "es": {
+          "title": "Pestañas y barras laterales desde el teclado",
+          "summary": "Una vista ya abierta se reutiliza."
+        }
+      }
+    }
+  ]
+}

@@ -1,31 +1,63 @@
-import type { Locale } from "@/i18n/config";
-import type { ReactNode } from "react";
-import { getLocale } from "next-intl/server";
+import { Children, isValidElement, type ComponentProps, type ReactNode } from "react";
+import { ContentsLayout } from "@/components/marketing/contents-layout";
 
 /**
  * Layout primitives for legal pages (mentions, CGU, confidentiality,
- * cookies). Server-safe: no interactivity, these pages are pure text.
+ * cookies). Server-safe: no interactivity, these pages are pure text. The
+ * Markdown export renders the same primitives (lib/server/legal-markdown.ts).
  */
 
 export function LegalTitle({ title, updated }: { title: string; updated: string }) {
   return (
-    <div>
-      <h1 className="font-display text-2xl font-semibold tracking-tight">{title}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">{updated}</p>
+    <div className="mb-9 lg:mb-16">
+      <h1 className="max-w-[1100px] text-[clamp(2.75rem,5.6vw,5rem)] leading-[1.03] font-medium tracking-[-0.05em] text-balance hyphens-auto lg:hyphens-manual">{title}</h1>
+      <p className="mt-4 text-base tracking-[-0.008em] text-muted-foreground lg:mt-6 lg:text-lg">{updated}</p>
     </div>
   );
 }
 
+/**
+ * A whole legal page: its title, then its contents beside its sections. The
+ * contents list the `Section` children, so a section cannot be missing there.
+ */
+export function LegalDocument({
+  title,
+  updated,
+  contentsLabel,
+  children,
+}: {
+  title: string;
+  updated: string;
+  contentsLabel: string;
+  children: ReactNode;
+}) {
+  const sections = Children.toArray(children).flatMap((child) =>
+    isValidElement<ComponentProps<typeof Section>>(child) && child.type === Section
+      ? [{ id: child.props.id, title: child.props.title }]
+      : []);
+  return (
+    <>
+      <LegalTitle title={title} updated={updated} />
+      <ContentsLayout sections={sections} label={contentsLabel}>
+        <div className="max-w-[758px] space-y-14 lg:space-y-20 lg:pt-3">{children}</div>
+      </ContentsLayout>
+    </>
+  );
+}
+
 export function Section({
+  id,
   title,
   children,
 }: {
+  /** The section's anchor, the same in every language so that a link survives a language change. */
+  id: string;
   title: string;
   children: ReactNode;
 }) {
   return (
-    <section className="space-y-3">
-      <h2 className="border-b border-border pb-2 text-base font-semibold">{title}</h2>
+    <section id={id} className="scroll-mt-24 space-y-4 lg:space-y-5">
+      <h2 className="text-[26px] leading-[1.2] font-medium tracking-[-0.03em] text-balance lg:text-[34px]">{title}</h2>
       {children}
     </section>
   );
@@ -33,72 +65,45 @@ export function Section({
 
 /** Current paragraph of legal pages. */
 export function P({ children }: { children: ReactNode }) {
-  return <p className="text-sm leading-relaxed text-foreground">{children}</p>;
+  return <p className={BODY}>{children}</p>;
 }
 
-/** Introductory text for a list (one tone below the body). */
+const BODY = "text-[17px] leading-[1.65] tracking-[-0.007em] text-foreground/80 lg:text-[19px]";
+
+/** Introductory text for a list. */
 export function Intro({ children }: { children: ReactNode }) {
-  return <p className="text-sm text-muted-foreground">{children}</p>;
+  return <p className={BODY}>{children}</p>;
 }
 
 export function List({ children }: { children: ReactNode }) {
   return (
-    <ul className="list-outside list-disc space-y-2 pl-5 text-sm text-foreground">
+    <ul className={`list-outside list-disc space-y-3 pl-6 marker:text-muted-foreground/70 ${BODY}`}>
       {children}
     </ul>
   );
 }
 
-/** Bulleted list “term — description”, used for data and durations. */
-/**
- * “Term: definition” list of legal pages.
- *
- * The separator follows the typography of the language served: colon pasted in
- * English, preceded by a space in French. It was written in hard copy (`— `), this
- * which placed an em dash on the thirty-six entries on the page
- * confidentiality, in both languages.
- *
- * `async` rather than a passed `separator` prop by the caller: component
- * is server-safe by construction (see file header), and language
- * is not a layout decision that goes back to the page.
- */
-export async function TermList({
-  items,
-  locale: requestedLocale,
-}: {
-  locale?: Locale;
-  items: { term: string; desc: string }[];
-}) {
-  const locale = requestedLocale ?? await getLocale();
-  const separator = locale === "fr" ? " : " : ": ";
-
+/** “Term, then its definition” rows, used for data, legal bases and durations. */
+export function TermList({ items }: { items: { term: string; desc: string }[] }) {
   return (
-    <ul className="list-outside list-disc space-y-2 pl-5 text-sm">
-      {items.map((item) => (
-        <li key={item.term}>
-          <span className="font-medium text-foreground">{item.term}</span>
-          <span className="text-muted-foreground">
-            {separator}
-            {item.desc}
-          </span>
-        </li>
-      ))}
-    </ul>
+    <Rows>
+      {items.map((item) => <Row key={item.term} label={item.term} value={item.desc} />)}
+    </Rows>
   );
 }
 
-/** “Label / value” line of the legal notices. */
-export function Row({ label, value }: { label: string; value: string }) {
+/** “Label / value” line, side by side on a wide screen and stacked on a phone. */
+export function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="flex flex-wrap gap-x-2 gap-y-0.5">
-      <dt className="w-40 shrink-0 text-muted-foreground">{label}</dt>
-      <dd className="text-foreground">{value}</dd>
+    <div className="grid gap-y-1 border-b border-border py-5 text-[17px] leading-[1.6] tracking-[-0.008em] sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-x-10 lg:text-lg">
+      <dt className="font-medium text-foreground">{label}</dt>
+      <dd className="min-w-0 break-words text-foreground/80">{value}</dd>
     </div>
   );
 }
 
 export function Rows({ children }: { children: ReactNode }) {
-  return <dl className="space-y-1 text-sm">{children}</dl>;
+  return <dl className="border-t border-border">{children}</dl>;
 }
 
 /** External link to legal pages (subcontractors, CNIL, etc.). */
@@ -108,7 +113,7 @@ export function ExternalLink({ href, children }: { href: string; children: React
       href={href}
       target="_blank"
       rel="noreferrer noopener"
-      className="underline underline-offset-4 transition-colors hover:text-muted-foreground"
+      className="text-foreground underline underline-offset-4 transition-colors hover:text-muted-foreground"
     >
       {children}
     </a>
@@ -119,18 +124,21 @@ export function MailLink({ address }: { address: string }) {
   return (
     <a
       href={`mailto:${address}`}
-      className="underline underline-offset-4 transition-colors hover:text-muted-foreground"
+      className="text-foreground underline underline-offset-4 transition-colors hover:text-muted-foreground"
     >
       {address}
     </a>
   );
 }
 
-/** Table of cookies: name, purpose, duration, with a mandatory/optional badge. */
+/**
+ * Table of cookies: name, purpose, duration, with a mandatory/optional label.
+ * On a phone each row stacks, so nothing scrolls sideways; the explicit roles
+ * keep it a table there, where `display` would otherwise take them away.
+ */
 export function CookieTable({
   caption,
   badge,
-  badgeTone = "required",
   description,
   headers,
   rows,
@@ -138,54 +146,38 @@ export function CookieTable({
   caption: string;
   /** Omitted for local storage, which is not a consent category. */
   badge?: string;
-  badgeTone?: "required" | "optional";
   description: string;
   headers: { name: string; purpose: string; duration: string };
   rows: { name: string; purpose: string; duration: string }[];
 }) {
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-sm font-medium text-foreground">{caption}</h3>
-        {badge && (
-          <span
-            className={
-              badgeTone === "required"
-                ? "rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"
-                : "rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground"
-            }
-          >
-            {badge}
-          </span>
-        )}
-      </div>
-      <p className="text-sm text-muted-foreground">{description}</p>
-      {/* The table scrolls horizontally on mobile rather than expanding the page. */}
-      <div className="overflow-x-auto">
-        {/* Fixed widths: the three tables on the page align with each other. */}
-        <table className="w-full min-w-[32rem] table-fixed border-collapse text-sm">
-          <thead>
-            <tr className="border-b border-border text-left text-xs text-muted-foreground">
-              <th className="w-[30%] py-2 pr-4 font-medium">{headers.name}</th>
-              <th className="w-[47%] py-2 pr-4 font-medium">{headers.purpose}</th>
-              <th className="w-[23%] py-2 font-medium">{headers.duration}</th>
+    <div>
+      <h3 className="text-xl leading-snug font-medium tracking-[-0.02em] lg:text-[23px]">{caption}</h3>
+      {badge && <p className="mt-1.5 text-base font-medium text-primary">{badge}</p>}
+      <div className="mt-2"><P>{description}</P></div>
+      {/* Fixed widths: the three tables on the page align with each other. */}
+      <table role="table" className="mt-5 block w-full border-collapse border-t border-border text-left tracking-[-0.007em] sm:table sm:table-fixed sm:border-t-0">
+        <thead role="rowgroup" className="max-sm:sr-only">
+          <tr role="row" className="border-b border-border text-[15px] text-muted-foreground">
+            <th role="columnheader" scope="col" className="w-[30%] py-3 pr-5 font-normal">{headers.name}</th>
+            <th role="columnheader" scope="col" className="w-[47%] py-3 pr-5 font-normal">{headers.purpose}</th>
+            <th role="columnheader" scope="col" className="w-[23%] py-3 font-normal">{headers.duration}</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup" className="block sm:table-row-group">
+          {rows.map((row) => (
+            <tr role="row" key={row.name} className="block border-b border-border py-5 sm:table-row">
+              <td role="cell" className="block align-top [font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace] text-[15px] leading-[1.6] break-words sm:table-cell sm:py-5 sm:pr-5 sm:text-sm sm:leading-[1.8]">
+                {row.name}
+              </td>
+              <td role="cell" className="mt-1 block align-top leading-[1.55] text-foreground/80 sm:table-cell sm:py-5 sm:pr-5 lg:text-[17px]">
+                {row.purpose}
+              </td>
+              <td role="cell" className="mt-1 block align-top text-[15px] leading-[1.55] text-muted-foreground sm:table-cell sm:py-5 sm:text-base sm:text-foreground/80 lg:text-[17px]">{row.duration}</td>
             </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.name} className="border-b border-border-subtle last:border-0">
-                <td className="py-2 pr-4 align-top font-mono text-xs break-words text-foreground">
-                  {row.name}
-                </td>
-                <td className="py-2 pr-4 align-top text-muted-foreground">
-                  {row.purpose}
-                </td>
-                <td className="py-2 align-top text-muted-foreground">{row.duration}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

@@ -3,6 +3,26 @@ const UPLOADED_AVATAR_PREFIX = "uploaded:";
 /** Public bucket containing normalized user avatar images. */
 export const USER_AVATAR_BUCKET = "user-avatars";
 
+/**
+ * The teammates of the example workspace shown on the public pages. Their
+ * portraits are files, so a page that repeats the same four faces dozens of
+ * times loads each one once instead of carrying its drawing in every tag.
+ */
+export const DEMO_PORTRAIT_SEEDS = {
+  alice: "alice",
+  camille: "camille-aurora",
+  noah: "noah",
+  tom: "tom",
+} as const;
+const DEMO_PORTRAIT_PATH_RE = new RegExp(
+  `^/marketing/portraits/(?:${Object.keys(DEMO_PORTRAIT_SEEDS).join("|")})\\.svg$`,
+);
+
+/** The avatar source of an example teammate, for the figures of the public pages. */
+export function demoPortraitSource(name: keyof typeof DEMO_PORTRAIT_SEEDS): string {
+  return uploadedAvatarSource(`/marketing/portraits/${name}.svg`);
+}
+
 /** Encodes a same-origin avatar route for legacy avatar-seed fields. */
 export function uploadedAvatarSource(path: string): string {
   return `${UPLOADED_AVATAR_PREFIX}${path}`;
@@ -18,6 +38,7 @@ export function uploadedAvatarUrl(source: string | null | undefined): string | n
   try {
     const value = source.slice(UPLOADED_AVATAR_PREFIX.length);
     if (!value.startsWith("/")) return null;
+    if (DEMO_PORTRAIT_PATH_RE.test(value)) return value;
     const url = new URL(value, "https://minddy.invalid");
     if (!/^\/api\/avatars\/[0-9a-f-]{36}$/i.test(url.pathname)) {
       return null;

@@ -152,7 +152,7 @@ export const TOOLS = [
       license: "https://github.com/opf/openproject",
       selfHost: "https://www.openproject.org/download-and-installation/",
       pricing: "https://www.openproject.org/pricing/",
-      mcp: "https://www.openproject.org/docs/system-admin-guide/ai/mcp-server/",
+      mcp: "https://www.openproject.org/docs/release-notes/18-0-0/",
     },
     comparisonSlug: "openproject",
   },
@@ -243,8 +243,15 @@ export interface ToolList {
   namespace: Namespace;
   /** Day the facts were last checked, in short ISO. */
   reviewedAt: string;
-  /** The three columns shown, in order. */
-  columns: readonly [ToolColumn, ToolColumn, ToolColumn];
+  /** The columns shown, in order: two or three. */
+  columns: readonly ToolColumn[];
+  /**
+   * What every listed tool has in common, so what the list is about: it needs
+   * no column, but its sources are still given.
+   */
+  criterion?: ToolColumn;
+  /** Where the page's button leads: sign-up, unless the list is about connecting an agent. */
+  action?: "mcp";
   /** The tools listed, by id; displayed alphabetically. */
   tools: readonly ToolId[];
   /** The tool readers are leaving, when the list is about replacing one: its export steps follow the list (MIN-1136). */
@@ -256,7 +263,7 @@ export const TOOL_LISTS = [
     slug: "self-hosted-jira-alternatives",
     routeKey: "listSelfHostedJira",
     namespace: "ListSelfHostedJira",
-    reviewedAt: "2026-12-02",
+    reviewedAt: "2026-12-23",
     columns: ["license", "selfHost", "mcp"],
     tools: ["itsaplan", "kaneo", "minddy", "openproject", "plane", "redmine", "taiga", "youtrack"],
     importGuide: "jira",
@@ -265,15 +272,17 @@ export const TOOL_LISTS = [
     slug: "issue-trackers-for-ai-coding-agents",
     routeKey: "listAgentTrackers",
     namespace: "ListAgentTrackers",
-    reviewedAt: "2026-12-02",
-    columns: ["mcp", "selfHost", "pricing"],
+    reviewedAt: "2026-12-23",
+    columns: ["selfHost", "pricing"],
+    criterion: "mcp",
+    action: "mcp",
     tools: ["github", "itsaplan", "jira", "kaneo", "linear", "minddy", "plane", "shortcut", "youtrack"],
   },
   {
     slug: "linear-alternatives-without-per-seat-pricing",
     routeKey: "listNoPerSeat",
     namespace: "ListNoPerSeat",
-    reviewedAt: "2026-12-02",
+    reviewedAt: "2026-12-23",
     columns: ["pricing", "selfHost", "license"],
     tools: ["itsaplan", "kaneo", "minddy", "plane", "redmine", "taiga"],
     importGuide: "linear",
@@ -295,6 +304,11 @@ export function listTools(list: ToolList): Tool[] {
   return list.tools
     .map((id) => toolById(id as ToolId))
     .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+}
+
+/** The facts a list states about its tools, each with its source: the columns, then the criterion. */
+export function listFacts(list: ToolList): ToolColumn[] {
+  return list.criterion ? [...list.columns, list.criterion] : [...list.columns];
 }
 
 /** The catalog key of a cell: `license_proprietary`, `selfHost_free`… or null for a license name. */

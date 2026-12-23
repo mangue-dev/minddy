@@ -19,7 +19,12 @@ export type PlanFeatureTranslator = ReturnType<typeof useTranslations<"Billing">
 
 const BYTES_PER_GB = 1024 * 1024 * 1024;
 
-export function planFeatureLabels(plan: BillingPlan, t: PlanFeatureTranslator): string[] {
+export function planStorageGb(plan: BillingPlan): number {
+  return plan.maxStorageBytes / BYTES_PER_GB;
+}
+
+/** What the plans differ in: the AI budget and the quantities. */
+export function planLimitLabels(plan: BillingPlan, t: PlanFeatureTranslator): string[] {
   return [
     plan.id === "free"
       ? t("featureBaseUsage")
@@ -37,7 +42,13 @@ export function planFeatureLabels(plan: BillingPlan, t: PlanFeatureTranslator): 
       ? t("featureUnlimitedMembers")
       : t("featureMaxMembers", { n: plan.maxMembersPerProject }),
     // Storage is counted on the project owner's plan (MIN-348).
-    t("featureStorage", { n: plan.maxStorageBytes / BYTES_PER_GB }),
+    t("featureStorage", { n: planStorageGb(plan) }),
+  ];
+}
+
+export function planFeatureLabels(plan: BillingPlan, t: PlanFeatureTranslator): string[] {
+  return [
+    ...planLimitLabels(plan, t),
     // Every current plan offers provider keys for compatible AI features.
     ...(plan.allowAgents ? [t("featureByok")] : []),
   ];

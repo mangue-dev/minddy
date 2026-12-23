@@ -1,0 +1,506 @@
+{
+  "version": "0.11.0",
+  "sha": "316e30460d6b8adcf6ae1400c958077195de5245",
+  "revisedAt": "2026-12-23",
+  "copy": {
+    "en": {
+      "title": "Tabs, more connections and encrypted content",
+      "summary": "Work on several screens, connect your tools and link your objectives."
+    },
+    "fr": {
+      "title": "Des onglets, plus de connexions et des contenus chiffrés",
+      "summary": "Travaillez sur plusieurs écrans, connectez vos outils et liez vos objectifs."
+    },
+    "de": {
+      "title": "Tabs, mehr Verbindungen und verschlüsselte Inhalte",
+      "summary": "Arbeite auf mehreren Bildschirmen, verbinde deine Tools und verknüpfe deine Ziele."
+    },
+    "pt-BR": {
+      "title": "Abas, mais conexões e conteúdo criptografado",
+      "summary": "Trabalhe em várias telas, conecte suas ferramentas e vincule seus objetivos."
+    },
+    "it": {
+      "title": "Schede, più connessioni e contenuti cifrati",
+      "summary": "Lavora su più schermate, collega i tuoi strumenti e i tuoi obiettivi."
+    },
+    "es": {
+      "title": "Pestañas, más conexiones y contenido cifrado",
+      "summary": "Trabaja en varias pantallas, conecta tus herramientas y vincula tus objetivos."
+    }
+  },
+  "features": [
+    {
+      "id": "app-tabs",
+      "illustration": {
+        "kind": "code",
+        "name": "tabs"
+      },
+      "copy": {
+        "en": {
+          "title": "Work in tabs",
+          "summary": "Your board, a pull request and a conversation side by side.",
+          "details": [
+            "minddy opens its pages in tabs, like a browser.",
+            "Your tabs are still there when you come back."
+          ]
+        },
+        "fr": {
+          "title": "Travaillez avec des onglets",
+          "summary": "Votre board, une pull request et une conversation côte à côte.",
+          "details": [
+            "minddy ouvre ses pages dans des onglets, comme un navigateur.",
+            "Vos onglets sont toujours là quand vous revenez."
+          ]
+        },
+        "de": {
+          "title": "Mit Tabs arbeiten",
+          "summary": "Dein Board, ein Pull Request und ein Gespräch nebeneinander.",
+          "details": [
+            "minddy öffnet seine Seiten in Tabs, wie ein Browser.",
+            "Deine Tabs sind noch da, wenn du zurückkommst."
+          ]
+        },
+        "pt-BR": {
+          "title": "Trabalhe com abas",
+          "summary": "Seu quadro, uma pull request e uma conversa lado a lado.",
+          "details": [
+            "O minddy abre suas páginas em abas, como um navegador.",
+            "Suas abas continuam lá quando você volta."
+          ]
+        },
+        "it": {
+          "title": "Lavora con le schede",
+          "summary": "La tua board, una pull request e una conversazione fianco a fianco.",
+          "details": [
+            "minddy apre le sue pagine in schede, come un browser.",
+            "Le tue schede sono ancora lì quando torni."
+          ]
+        },
+        "es": {
+          "title": "Trabaja con pestañas",
+          "summary": "Tu tablero, una pull request y una conversación, una al lado de otra.",
+          "details": [
+            "minddy abre sus páginas en pestañas, como un navegador.",
+            "Tus pestañas siguen ahí cuando vuelves."
+          ]
+        }
+      }
+    },
+    {
+      "id": "mcp-catalog",
+      "illustration": {
+        "kind": "code",
+        "name": "connections"
+      },
+      "copy": {
+        "en": {
+          "title": "More tools for Numo",
+          "summary": "A searchable list of ready-made connections.",
+          "details": [
+            "Choose a service, sign in, and Numo can use it. There is no server address to type.",
+            "Numo can also set up a connection for you."
+          ]
+        },
+        "fr": {
+          "title": "Plus d'outils pour Numo",
+          "summary": "Une liste de connexions prêtes à l'emploi, avec recherche.",
+          "details": [
+            "Choisissez un service, connectez-vous, et Numo peut s'en servir. Aucune adresse de serveur à saisir.",
+            "Numo peut aussi configurer une connexion pour vous."
+          ]
+        },
+        "de": {
+          "title": "Mehr Tools für Numo",
+          "summary": "Eine durchsuchbare Liste fertiger Verbindungen.",
+          "details": [
+            "Wähle einen Dienst, melde dich an, und Numo kann ihn nutzen. Eine Serveradresse musst du nicht eingeben.",
+            "Numo kann eine Verbindung auch für dich einrichten."
+          ]
+        },
+        "pt-BR": {
+          "title": "Mais ferramentas para o Numo",
+          "summary": "Uma lista de conexões prontas, com busca.",
+          "details": [
+            "Escolha um serviço, faça login e o Numo pode usá-lo. Não é preciso digitar endereço de servidor.",
+            "O Numo também pode configurar uma conexão para você."
+          ]
+        },
+        "it": {
+          "title": "Più strumenti per Numo",
+          "summary": "Un elenco di connessioni pronte, con ricerca.",
+          "details": [
+            "Scegli un servizio, accedi e Numo può usarlo. Nessun indirizzo di server da digitare.",
+            "Numo può anche configurare una connessione per te."
+          ]
+        },
+        "es": {
+          "title": "Más herramientas para Numo",
+          "summary": "Una lista de conexiones preparadas, con búsqueda.",
+          "details": [
+            "Elige un servicio, inicia sesión y Numo podrá usarlo. No hay que escribir ninguna dirección de servidor.",
+            "Numo también puede configurar una conexión por ti."
+          ]
+        }
+      }
+    },
+    {
+      "id": "objective-relations",
+      "illustration": {
+        "kind": "code",
+        "name": "relations"
+      },
+      "copy": {
+        "en": {
+          "title": "Link objectives and issues",
+          "summary": "See which one is holding up the other.",
+          "details": [
+            "Blocked by, blocks and related now work between objectives, and between an objective and an issue.",
+            "Each link shows on both sides."
+          ]
+        },
+        "fr": {
+          "title": "Liez objectifs et tickets",
+          "summary": "Voyez lequel retient l'autre.",
+          "details": [
+            "Les relations bloqué par, bloque et lié marchent entre objectifs, et entre un objectif et un ticket.",
+            "Chaque lien s'affiche des deux côtés."
+          ]
+        },
+        "de": {
+          "title": "Ziele und Tickets verknüpfen",
+          "summary": "Sieh, was das andere aufhält.",
+          "details": [
+            "Blockiert von, blockiert und verwandt gelten jetzt zwischen Zielen und zwischen einem Ziel und einem Ticket.",
+            "Jede Verknüpfung erscheint auf beiden Seiten."
+          ]
+        },
+        "pt-BR": {
+          "title": "Vincule objetivos e tickets",
+          "summary": "Veja qual está segurando o outro.",
+          "details": [
+            "As relações bloqueado por, bloqueia e relacionado funcionam entre objetivos, e entre um objetivo e um ticket.",
+            "Cada vínculo aparece dos dois lados."
+          ]
+        },
+        "it": {
+          "title": "Collega obiettivi e ticket",
+          "summary": "Vedi quale trattiene l'altro.",
+          "details": [
+            "Le relazioni bloccato da, blocca e correlato valgono tra obiettivi, e tra un obiettivo e un ticket.",
+            "Ogni collegamento appare da entrambi i lati."
+          ]
+        },
+        "es": {
+          "title": "Vincula objetivos e incidencias",
+          "summary": "Mira cuál frena a cuál.",
+          "details": [
+            "Las relaciones bloqueado por, bloquea y relacionado funcionan entre objetivos, y entre un objetivo y una incidencia.",
+            "Cada vínculo aparece en ambos lados."
+          ]
+        }
+      }
+    }
+  ],
+  "changes": [
+    {
+      "id": "pr-page",
+      "category": "code",
+      "copy": {
+        "en": {
+          "title": "A clearer pull request page",
+          "summary": "Live checks, and discussions you edit in place."
+        },
+        "fr": {
+          "title": "Une page de pull request plus claire",
+          "summary": "Des checks en direct et des discussions modifiables sur place."
+        },
+        "de": {
+          "title": "Eine klarere Pull-Request-Seite",
+          "summary": "Checks in Echtzeit und Diskussionen, die du direkt bearbeitest."
+        },
+        "pt-BR": {
+          "title": "Uma página de pull request mais clara",
+          "summary": "Checks ao vivo e conversas editáveis no próprio lugar."
+        },
+        "it": {
+          "title": "Una pagina della pull request più chiara",
+          "summary": "Check in tempo reale e discussioni da modificare sul posto."
+        },
+        "es": {
+          "title": "Una página de pull request más clara",
+          "summary": "Checks en directo y conversaciones que se editan ahí mismo."
+        }
+      }
+    },
+    {
+      "id": "merge-readiness",
+      "category": "code",
+      "copy": {
+        "en": {
+          "title": "What holds up a pull request",
+          "summary": "Missing approvals, open discussions and pending checks."
+        },
+        "fr": {
+          "title": "Ce qui retient une pull request",
+          "summary": "Les approbations manquantes, les discussions ouvertes et les checks en attente."
+        },
+        "de": {
+          "title": "Was einen Pull Request aufhält",
+          "summary": "Fehlende Freigaben, offene Diskussionen und ausstehende Checks."
+        },
+        "pt-BR": {
+          "title": "O que segura uma pull request",
+          "summary": "Aprovações que faltam, conversas abertas e checks pendentes."
+        },
+        "it": {
+          "title": "Cosa trattiene una pull request",
+          "summary": "Approvazioni mancanti, discussioni aperte e check in sospeso."
+        },
+        "es": {
+          "title": "Qué frena una pull request",
+          "summary": "Aprobaciones que faltan, conversaciones abiertas y checks pendientes."
+        }
+      }
+    },
+    {
+      "id": "family-boards",
+      "category": "issues",
+      "copy": {
+        "en": {
+          "title": "A board for one family of issues",
+          "summary": "A parent issue and its sub-issues, on their own."
+        },
+        "fr": {
+          "title": "Un board pour une famille de tickets",
+          "summary": "Un ticket parent et ses sous-tickets, seuls à l'écran."
+        },
+        "de": {
+          "title": "Ein Board für eine Ticketfamilie",
+          "summary": "Ein übergeordnetes Ticket und seine Untertickets, für sich allein."
+        },
+        "pt-BR": {
+          "title": "Um quadro para uma família de tickets",
+          "summary": "Um ticket pai e seus subtickets, sozinhos na tela."
+        },
+        "it": {
+          "title": "Una board per una famiglia di ticket",
+          "summary": "Un ticket principale e i suoi sottoticket, da soli."
+        },
+        "es": {
+          "title": "Un tablero para una familia de incidencias",
+          "summary": "Una incidencia principal y sus subincidencias, por separado."
+        }
+      }
+    },
+    {
+      "id": "smart-triage",
+      "category": "issues",
+      "copy": {
+        "en": {
+          "title": "A smart sort for your boards",
+          "summary": "By priority, relations and urgency."
+        },
+        "fr": {
+          "title": "Un tri intelligent pour vos boards",
+          "summary": "Par priorité, relations et urgence."
+        },
+        "de": {
+          "title": "Eine smarte Sortierung für deine Boards",
+          "summary": "Nach Priorität, Beziehungen und Dringlichkeit."
+        },
+        "pt-BR": {
+          "title": "Uma ordenação inteligente para seus quadros",
+          "summary": "Por prioridade, relações e urgência."
+        },
+        "it": {
+          "title": "Un ordinamento smart per le tue board",
+          "summary": "Per priorità, relazioni e urgenza."
+        },
+        "es": {
+          "title": "Un orden inteligente para tus tableros",
+          "summary": "Por prioridad, relaciones y urgencia."
+        }
+      }
+    },
+    {
+      "id": "smart-fill-everywhere",
+      "category": "issues",
+      "copy": {
+        "en": {
+          "title": "Smart Fill for existing issues",
+          "summary": "It fills in what is missing on the issues you already have."
+        },
+        "fr": {
+          "title": "Smart Fill sur vos tickets existants",
+          "summary": "Il complète ce qui manque sur ceux que vous avez déjà."
+        },
+        "de": {
+          "title": "Smart Fill für bestehende Tickets",
+          "summary": "Es ergänzt, was bei deinen vorhandenen Tickets fehlt."
+        },
+        "pt-BR": {
+          "title": "Smart Fill nos tickets existentes",
+          "summary": "Ele completa o que falta nos que você já tem."
+        },
+        "it": {
+          "title": "Smart Fill sui ticket esistenti",
+          "summary": "Completa ciò che manca in quelli che hai già."
+        },
+        "es": {
+          "title": "Smart Fill en las incidencias existentes",
+          "summary": "Completa lo que falta en las que ya tienes."
+        }
+      }
+    },
+    {
+      "id": "unified-numo",
+      "category": "numo",
+      "copy": {
+        "en": {
+          "title": "One Numo",
+          "summary": "The assistant and the code agent become one."
+        },
+        "fr": {
+          "title": "Un seul Numo",
+          "summary": "L'assistant et l'agent de code ne font plus qu'un."
+        },
+        "de": {
+          "title": "Ein einziger Numo",
+          "summary": "Assistent und Coding-Agent werden eins."
+        },
+        "pt-BR": {
+          "title": "Um só Numo",
+          "summary": "O assistente e o agente de código se tornam um."
+        },
+        "it": {
+          "title": "Un solo Numo",
+          "summary": "L'assistente e l'agente di codice diventano uno."
+        },
+        "es": {
+          "title": "Un solo Numo",
+          "summary": "El asistente y el agente de código pasan a ser uno."
+        }
+      }
+    },
+    {
+      "id": "byok-providers",
+      "category": "numo",
+      "copy": {
+        "en": {
+          "title": "Several AI providers at once",
+          "summary": "Pick a model for chat, transcription or images."
+        },
+        "fr": {
+          "title": "Plusieurs fournisseurs d'IA à la fois",
+          "summary": "Choisissez un modèle pour le chat, la transcription ou les images."
+        },
+        "de": {
+          "title": "Mehrere KI-Anbieter gleichzeitig",
+          "summary": "Wähle ein Modell für Chat, Transkription oder Bilder."
+        },
+        "pt-BR": {
+          "title": "Vários provedores de IA ao mesmo tempo",
+          "summary": "Escolha um modelo para chat, transcrição ou imagens."
+        },
+        "it": {
+          "title": "Più fornitori IA insieme",
+          "summary": "Scegli un modello per la chat, la trascrizione o le immagini."
+        },
+        "es": {
+          "title": "Varios proveedores de IA a la vez",
+          "summary": "Elige un modelo para el chat, la transcripción o las imágenes."
+        }
+      }
+    },
+    {
+      "id": "voice-dictation",
+      "category": "numo",
+      "copy": {
+        "en": {
+          "title": "Dictate anywhere",
+          "summary": "Your words land where you are, from a title to a message to Numo."
+        },
+        "fr": {
+          "title": "Dictez partout",
+          "summary": "Vos mots s'écrivent là où vous êtes, d'un titre à un message pour Numo."
+        },
+        "de": {
+          "title": "Überall diktieren",
+          "summary": "Deine Worte landen, wo du gerade bist, vom Titel bis zur Nachricht an Numo."
+        },
+        "pt-BR": {
+          "title": "Dite em qualquer lugar",
+          "summary": "Suas palavras entram onde você está, de um título a uma mensagem ao Numo."
+        },
+        "it": {
+          "title": "Detta ovunque",
+          "summary": "Le tue parole arrivano dove sei, da un titolo a un messaggio per Numo."
+        },
+        "es": {
+          "title": "Dicta donde quieras",
+          "summary": "Tus palabras se escriben donde estás, de un título a un mensaje para Numo."
+        }
+      }
+    },
+    {
+      "id": "performance",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "Fast on large projects",
+          "summary": "Boards and lists stay smooth with thousands of issues."
+        },
+        "fr": {
+          "title": "Rapide sur les grands projets",
+          "summary": "Les boards et les listes restent fluides avec des milliers de tickets."
+        },
+        "de": {
+          "title": "Schnell bei großen Projekten",
+          "summary": "Boards und Listen bleiben auch mit Tausenden Tickets flüssig."
+        },
+        "pt-BR": {
+          "title": "Rápido em projetos grandes",
+          "summary": "Quadros e listas continuam fluidos com milhares de tickets."
+        },
+        "it": {
+          "title": "Veloce sui grandi progetti",
+          "summary": "Board ed elenchi restano fluidi con migliaia di ticket."
+        },
+        "es": {
+          "title": "Rápido en proyectos grandes",
+          "summary": "Los tableros y las listas siguen fluidos con miles de incidencias."
+        }
+      }
+    },
+    {
+      "id": "encrypted-workspace-content",
+      "category": "account",
+      "copy": {
+        "en": {
+          "title": "Your content is encrypted at rest",
+          "summary": "Projects, issues, pages, comments and AI history."
+        },
+        "fr": {
+          "title": "Vos contenus sont chiffrés au repos",
+          "summary": "Projets, tickets, pages, commentaires et historique de l'IA."
+        },
+        "de": {
+          "title": "Deine Inhalte sind im Ruhezustand verschlüsselt",
+          "summary": "Projekte, Tickets, Seiten, Kommentare und KI-Verlauf."
+        },
+        "pt-BR": {
+          "title": "Seu conteúdo é criptografado em repouso",
+          "summary": "Projetos, tickets, páginas, comentários e histórico de IA."
+        },
+        "it": {
+          "title": "I tuoi contenuti sono cifrati a riposo",
+          "summary": "Progetti, ticket, pagine, commenti e cronologia IA."
+        },
+        "es": {
+          "title": "Tu contenido se cifra en reposo",
+          "summary": "Proyectos, incidencias, páginas, comentarios e historial de IA."
+        }
+      }
+    }
+  ]
+}

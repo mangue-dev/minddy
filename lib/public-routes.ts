@@ -119,7 +119,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/mcp/claude-code",
     },
     namespace: "McpClaudeCode",
-    lastModified: "2026-12-11",
+    lastModified: "2026-12-23",
     priority: 0.7,
   },
   {
@@ -133,7 +133,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/mcp/claude-desktop",
     },
     namespace: "McpClaudeDesktop",
-    lastModified: "2026-12-11",
+    lastModified: "2026-12-23",
     priority: 0.7,
   },
   {
@@ -147,7 +147,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/mcp/codex",
     },
     namespace: "McpCodex",
-    lastModified: "2026-12-11",
+    lastModified: "2026-12-23",
     priority: 0.7,
   },
   {
@@ -161,7 +161,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/mcp/cursor",
     },
     namespace: "McpCursor",
-    lastModified: "2026-12-11",
+    lastModified: "2026-12-23",
     priority: 0.7,
   },
   {
@@ -175,7 +175,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/mcp/gemini-cli",
     },
     namespace: "McpGeminiCli",
-    lastModified: "2026-12-11",
+    lastModified: "2026-12-23",
     priority: 0.7,
   },
   {
@@ -189,7 +189,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/mcp/opencode",
     },
     namespace: "McpOpencode",
-    lastModified: "2026-12-11",
+    lastModified: "2026-12-23",
     priority: 0.7,
   },
   {
@@ -203,7 +203,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/mcp/vs-code",
     },
     namespace: "McpVsCode",
-    lastModified: "2026-12-11",
+    lastModified: "2026-12-23",
     priority: 0.7,
   },
   {
@@ -217,7 +217,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/mcp/windsurf",
     },
     namespace: "McpWindsurf",
-    lastModified: "2026-12-11",
+    lastModified: "2026-12-23",
     priority: 0.7,
   },
   {
@@ -249,7 +249,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/autoalojamiento/instalar",
     },
     namespace: "SelfHostingInstall",
-    lastModified: "2026-11-17",
+    lastModified: "2026-12-23",
     priority: 0.5,
   },
   // Platform hub: desktop apps, the iOS App Store app and the Android web app.
@@ -264,7 +264,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/descargar",
     },
     namespace: "Download",
-    lastModified: "2026-12-10",
+    lastModified: "2026-12-23",
     priority: 0.9,
   },
   {
@@ -278,7 +278,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/descargar/pwa-movil",
     },
     namespace: "DownloadMobile",
-    lastModified: "2026-12-10",
+    lastModified: "2026-12-23",
     priority: 0.8,
   },
   // Only page whose `lastModified` is NOT hand-held: here,
@@ -326,7 +326,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/alternativas/notion",
     },
     namespace: "AlternativeNotion",
-    lastModified: "2026-12-11",
+    lastModified: "2026-12-23",
     priority: 0.7,
   },
   {
@@ -426,7 +426,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/comparativas/alternativas-jira-autoalojadas",
     },
     namespace: "ListSelfHostedJira",
-    lastModified: "2026-12-11",
+    lastModified: "2026-12-23",
     priority: 0.7,
   },
   {
@@ -440,7 +440,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/comparativas/gestores-de-incidencias-para-agentes-de-codigo",
     },
     namespace: "ListAgentTrackers",
-    lastModified: "2026-12-02",
+    lastModified: "2026-12-23",
     priority: 0.7,
   },
   {
@@ -454,7 +454,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/comparativas/alternativas-linear-sin-precio-por-usuario",
     },
     namespace: "ListNoPerSeat",
-    lastModified: "2026-12-11",
+    lastModified: "2026-12-23",
     priority: 0.7,
   },
   {

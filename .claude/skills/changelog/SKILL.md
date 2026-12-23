@@ -1,6 +1,6 @@
 ---
 name: changelog
-description: Prepare Minddy's version-based product changelog from shipped commits and resolved tickets, with illustrated bentos for substantial releases and compact text for small updates. Use for changelog preparation, release notes, or historical backfill. Implementation completion alone does not publish an announcement.
+description: Prepare Minddy's version-based product changelog from shipped commits and resolved tickets, with a few illustrated highlights and a categorized list for everything else. Use for changelog preparation, release notes, or historical backfill. Implementation completion alone does not publish an announcement.
 ---
 
 # Minddy release changelog
@@ -28,28 +28,32 @@ briefly even when there are no new features: every newly versioned production
 release needs an entry. Do not expose private issue text, internal operational
 information, provider keys, or exploit details in public copy.
 
-## Choose the presentation and write the content
+## Choose the highlights and write the content
 
-Use `compact` for a small change or isolated fixes. Use `bento` when several
-meaningful additions benefit from separate illustrated tiles. Decide from the
-substance, not just the SemVer component. A bento needs at least two tiles.
+Sort the changes before writing. A highlight changes how people use minddy: a
+new thing to open, or a habit it replaces. Keep two to four, never more. A
+fix, a setting, a faster screen or a refinement goes into `changes`, grouped by
+category, however long it took to build. Leave `features` empty for a version
+that has nothing of that kind. When you hesitate, it is not a highlight.
 
 Write all six locales: English, French, German, Brazilian Portuguese, Italian,
-and Spanish. Match the existing public-site tone. Use short, useful titles,
-concrete summaries, and fuller feature details explaining what changed and how
-to use it. New features should normally have at least two useful detail
-paragraphs; do not pad a minor fix to meet that guideline. Keep historical copy
-when evidence does not support an expansion. Avoid em dashes, emoji, internal
-jargon, keyboard shortcut lists, or unsupported marketing claims.
+and Spanish. Follow `docs/localization-and-copy.md` and the `no-slop-writing`
+skill. A title names what people can now do, in a few words. A summary is one
+sentence that says something the title does not. A highlight adds one or two
+short detail paragraphs for its version page: what it does, then a limit or a
+condition worth knowing. A change needs a title and one sentence. Avoid em
+dashes, emoji, internal jargon, keyboard shortcuts and unsupported claims.
 
-Put the most useful feature first. Cards use a Masonry layout with varied
-illustration proportions and the landing’s native in-card disclosure. Choose a
-lightweight code illustration or icon from the supported names. External HTTPS
-images are also supported: pre-optimize them to WebP/AVIF, at most 1600 px per
-side and preferably below 80 KiB, store them outside the app build, and record
-their actual dimensions. Do not add per-release bitmap assets to `public/` or
-import images into application code. Check contrast, mobile layout, and the
-readable fallback for a failed image.
+Put the most useful highlight first: the landing links to it by its title, on
+one line, so keep that title under about 30 characters. Each one shows a piece of the real
+interface, copied from the running app or its components with the landing's demo
+workspace: never an invented screen, never an abstract drawing. Reuse a
+fragment of `components/changelog/figures.tsx` or add one there, and declare
+its name as `docs/changelog.md` describes. External HTTPS images are also
+supported: pre-optimize them to WebP/AVIF, at most 1600 px per side and
+preferably below 80 KiB, store them outside the app build, and record their
+actual dimensions. Do not add per-release bitmap assets to `public/`. Check
+light and dark themes, a phone width, and German, whose texts run longest.
 
 Release and feature content lives in `content/changelog/drafts/<version>.json`,
 not the translation catalogs or `lib/changelog.ts`. Stable feature slugs are
@@ -69,8 +73,8 @@ Construct the complete localized JSON draft, then preview it:
 node scripts/changelog-add.mjs --file /path/to/release.json --dry-run
 ```
 
-The preview prints the chosen layout, ordered tiles, illustration kinds, and
-feature details in each language. Iterate on accuracy and usefulness. Save the
+The preview prints the highlights with their illustration, then the other
+changes by category, in each language. Iterate on accuracy and usefulness. Save the
 reviewable draft using the same command without `--dry-run`; it validates all
 locales, budgets, and commit ancestry, and never publishes it.
 
@@ -92,6 +96,10 @@ show the checked-in history, bounded by their own version. Once a version is
 published, run `npm run changelog:sync-history` to copy it into
 `content/changelog/index.json` and `releases/`, and commit the result with the
 release record so the next release ships it.
+
+A published record never changes. To rewrite how a past version reads, add or
+edit its revision in `content/changelog/revisions/<version>.json`: same SHA,
+same feature IDs, current format.
 
 For historical backfill, use successful production deployment records, shipped
 commits, and verified equivalent patches across rewritten histories. Run

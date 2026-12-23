@@ -1,0 +1,154 @@
+{
+  "version": "0.45.1",
+  "sha": "dd65919baef2db744d650e64cb13456a22d33166",
+  "revisedAt": "2026-12-23",
+  "copy": {
+    "en": {
+      "title": "Fixes for 0.45",
+      "summary": "Accounts, iPhone and self-hosted instances."
+    },
+    "fr": {
+      "title": "Correctifs de la 0.45",
+      "summary": "Comptes, iPhone et instances auto-hébergées."
+    },
+    "de": {
+      "title": "Korrekturen für 0.45",
+      "summary": "Konten, iPhone und selbst gehostete Instanzen."
+    },
+    "pt-BR": {
+      "title": "Correções da 0.45",
+      "summary": "Contas, iPhone e instâncias auto-hospedadas."
+    },
+    "it": {
+      "title": "Correzioni per la 0.45",
+      "summary": "Account, iPhone e istanze self-hosted."
+    },
+    "es": {
+      "title": "Correcciones de la 0.45",
+      "summary": "Cuentas, iPhone e instancias autoalojadas."
+    }
+  },
+  "features": [],
+  "changes": [
+    {
+      "id": "sync-and-sign-in-0451",
+      "category": "code",
+      "copy": {
+        "en": {
+          "title": "Commits and sign-in",
+          "summary": "Commits reach their issues within 15 minutes."
+        },
+        "fr": {
+          "title": "Commits et connexion",
+          "summary": "Les commits rejoignent leurs tickets en 15 minutes au plus."
+        },
+        "de": {
+          "title": "Commits und Anmeldung",
+          "summary": "Commits erreichen ihre Tickets innerhalb von 15 Minuten."
+        },
+        "pt-BR": {
+          "title": "Commits e login",
+          "summary": "Os commits chegam aos tickets em até 15 minutos."
+        },
+        "it": {
+          "title": "Commit e accesso",
+          "summary": "I commit raggiungono i loro ticket entro 15 minuti."
+        },
+        "es": {
+          "title": "Commits e inicio de sesión",
+          "summary": "Los commits llegan a sus incidencias en 15 minutos como máximo."
+        }
+      }
+    },
+    {
+      "id": "ios-first-launch-0451",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "A steady first launch on iPhone",
+          "summary": "The app no longer reloads after signing in with Apple."
+        },
+        "fr": {
+          "title": "Un premier lancement stable sur iPhone",
+          "summary": "L'app ne se recharge plus après la connexion avec Apple."
+        },
+        "de": {
+          "title": "Ein stabiler erster Start auf dem iPhone",
+          "summary": "Die App lädt nach der Anmeldung mit Apple nicht mehr neu."
+        },
+        "pt-BR": {
+          "title": "Uma primeira abertura estável no iPhone",
+          "summary": "O app não recarrega mais após o login com a Apple."
+        },
+        "it": {
+          "title": "Un primo avvio stabile su iPhone",
+          "summary": "L'app non si ricarica più dopo l'accesso con Apple."
+        },
+        "es": {
+          "title": "Un primer inicio estable en iPhone",
+          "summary": "La app ya no se recarga tras iniciar sesión con Apple."
+        }
+      }
+    },
+    {
+      "id": "account-deletion-0451",
+      "category": "account",
+      "copy": {
+        "en": {
+          "title": "Deleting an account works again",
+          "summary": "It failed as soon as a project held an issue."
+        },
+        "fr": {
+          "title": "La suppression de compte fonctionne",
+          "summary": "Elle échouait dès qu'un projet contenait un ticket."
+        },
+        "de": {
+          "title": "Konto löschen funktioniert wieder",
+          "summary": "Es schlug fehl, sobald ein Projekt ein Ticket enthielt."
+        },
+        "pt-BR": {
+          "title": "Excluir a conta voltou a funcionar",
+          "summary": "Falhava assim que um projeto tinha um ticket."
+        },
+        "it": {
+          "title": "L'eliminazione dell'account funziona di nuovo",
+          "summary": "Falliva appena un progetto conteneva un ticket."
+        },
+        "es": {
+          "title": "Eliminar una cuenta vuelve a funcionar",
+          "summary": "Fallaba en cuanto un proyecto tenía una incidencia."
+        }
+      }
+    },
+    {
+      "id": "self-hosted-studio-0451",
+      "category": "self-hosting",
+      "copy": {
+        "en": {
+          "title": "Supabase Studio stays private",
+          "summary": "The complete self-hosted profile no longer exposes it."
+        },
+        "fr": {
+          "title": "Supabase Studio reste privé",
+          "summary": "Le profil auto-hébergé complet ne l'expose plus."
+        },
+        "de": {
+          "title": "Supabase Studio bleibt privat",
+          "summary": "Das vollständige Self-Hosting-Profil gibt es nicht mehr nach außen frei."
+        },
+        "pt-BR": {
+          "title": "O Supabase Studio fica privado",
+          "summary": "O perfil auto-hospedado completo não o expõe mais."
+        },
+        "it": {
+          "title": "Supabase Studio resta privato",
+          "summary": "Il profilo self-hosted completo non lo espone più."
+        },
+        "es": {
+          "title": "Supabase Studio queda privado",
+          "summary": "El perfil autoalojado completo ya no lo expone."
+        }
+      }
+    }
+  ]
+}

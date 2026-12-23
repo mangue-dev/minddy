@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getLocale } from "next-intl/server";
 import { publicPageMetadata } from "@/lib/seo";
 import type { Locale } from "@/i18n/config";
+import { LegalDocumentPage } from "@/components/legal/legal-page";
 import { PrivacyContent } from "@/components/legal/privacy-content";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -9,5 +10,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PrivacyPage() {
-  return <PrivacyContent locale={(await getLocale()) as Locale} />;
+  const locale = (await getLocale()) as Locale;
+  return <LegalDocumentPage current="privacy" locale={locale}><PrivacyContent locale={locale} /></LegalDocumentPage>;
 }

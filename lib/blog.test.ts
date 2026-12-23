@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import en from "@/messages/en.json";
 import {
-  BLOG_ARTICLES, BLOG_LAST_MODIFIED, BLOG_PATHS, MINDDY_ONE_LINER, blogArticleBySlug,
+  BLOG_ARTICLES, BLOG_LAST_MODIFIED, BLOG_PATHS, MINDDY_ONE_LINER, blogArticleBySlug, blogSections,
 } from "@/lib/blog";
 
 vi.mock("server-only", () => ({}));
@@ -73,5 +73,17 @@ describe("blog Markdown delivery (MIN-1177)", () => {
     const index = await blogMarkdownResponse("https://www.minddy.app/blog.md").text();
     for (const article of BLOG_ARTICLES) expect(index).toContain(`/blog/${article.slug}.md`);
     expect(blogMarkdownResponse("https://www.minddy.app/blog/unknown.md").status).toBe(404);
+  });
+});
+
+describe("blog table of contents (MIN-1246)", () => {
+  it("lists an article's sections, not the headings of its code examples", () => {
+    expect(blogSections("Answer.\n\n## Is it *enough*?\n\n```markdown\n## Problem\n```\n\n### Detail\n\n## Et après ?\n")).toEqual([
+      { id: "is-it-enough", title: "Is it enough?" },
+      { id: "et-apres", title: "Et après ?" },
+    ]);
+    const sections = blogSections(body("how-to-write-tickets-for-ai-coding-agents"));
+    expect(sections.map(({ title }) => title)).not.toContain("Problem");
+    expect(new Set(sections.map(({ id }) => id)).size).toBe(sections.length);
   });
 });

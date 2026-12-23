@@ -1,21 +1,27 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowRight01Icon, LinkSquare01Icon } from "@hugeicons/core-free-icons";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { publicPageMetadata } from "@/lib/seo";
 import type { Locale } from "@/i18n/config";
-import { TOOL_LISTS, listTools, toolCellKey, toolListBySlug, type Tool, type ToolColumn } from "@/lib/tool-lists";
-import { localizedHref } from "@/lib/locale-href";
-import { CARD_TONES } from "@/components/marketing/card-tones";
-import { PlatformDownloadLink } from "@/components/marketing/platform-download-link";
-import { PageStructuredData } from "@/components/marketing/structured-data";
-import { SITE_URL } from "@/lib/site";
+import { signupHref } from "@/lib/env";
 import { IMPORT_GUIDES } from "@/lib/import-guides";
+import { localizedHref } from "@/lib/locale-href";
+import { publicPageMetadata } from "@/lib/seo";
+import { relatedLinks } from "@/lib/server/related-links";
+import { SITE_URL } from "@/lib/site";
+import { TOOL_LISTS, listFacts, listTools, toolCellKey, toolListBySlug, type Tool, type ToolColumn } from "@/lib/tool-lists";
+import { cn } from "@/lib/utils";
 import { ImportSection } from "@/components/marketing/import-section";
+import { TEXT } from "@/components/marketing/landing-layout";
+import { OtherComparisons } from "@/components/marketing/other-comparisons";
+import { PageHeader } from "@/components/marketing/page-header";
+import { SectionCta } from "@/components/marketing/section-cta";
+import { SourceLink, SourcesDetails } from "@/components/marketing/sources-details";
+import { PageStructuredData } from "@/components/marketing/structured-data";
+import { ToolLogo } from "@/components/marketing/tool-logo";
+import { TrackedCta } from "@/components/marketing/tracked-cta";
 
 export function generateStaticParams() {
   return TOOL_LISTS.map((list) => ({ slug: list.slug }));
@@ -32,15 +38,23 @@ function toolHref(url: string, locale: Locale): string {
   return url.startsWith("/") ? localizedHref(url, locale) : url;
 }
 
+/** The tool, its two or three columns, then the link to its comparison. */
+const ROW = {
+  two: "md:grid md:grid-cols-[minmax(0,600fr)_minmax(0,280fr)_minmax(0,220fr)_140px] md:items-center",
+  three: "md:grid md:grid-cols-[minmax(0,440fr)_minmax(0,220fr)_minmax(0,220fr)_minmax(0,220fr)_140px] md:items-center",
+};
+
 /** One sourced list layout serves every buyer question and locale (MIN-1052). */
 export default async function ToolListPage({ params }: { params: Promise<{ slug: string }> }) {
   const list = toolListBySlug((await params).slug);
   if (!list) notFound();
   const locale = (await getLocale()) as Locale;
-  const [t, tl, ta] = await Promise.all([
+  const [t, tl, ta, tLanding] = await Promise.all([
     getTranslations("ToolLists"),
-    getTranslations(list.namespace),
+    // Every list namespace has the same keys; one of them keeps the types shallow.
+    getTranslations(list.namespace as "ListAgentTrackers"),
     getTranslations("Alternatives"),
+    getTranslations("Landing"),
   ]);
   const tools = listTools(list);
   const reviewedDate = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${list.reviewedAt}T12:00:00Z`));
@@ -49,9 +63,8 @@ export default async function ToolListPage({ params }: { params: Promise<{ slug:
     return key ? t(key as Parameters<typeof t>[0]) : tool.license;
   };
   const importGuide = IMPORT_GUIDES.find((guide) => guide.id === list.importGuide) ?? null;
-  const downloadHref = localizedHref("/download", locale);
-  const others = TOOL_LISTS.filter((other) => other.slug !== list.slug);
-  const otherTitles = await Promise.all(others.map(async (other) => (await getTranslations(other.namespace))("heroTitle")));
+  const others = await relatedLinks(locale, { lists: TOOL_LISTS.filter((other) => other.slug !== list.slug).map((other) => other.slug) });
+  const row = list.columns.length > 2 ? ROW.three : ROW.two;
 
   return (
     <>
@@ -60,108 +73,96 @@ export default async function ToolListPage({ params }: { params: Promise<{ slug:
         breadcrumbName={tl("heroTitle")}
         listed={tools.map((tool) => ({ name: tool.name, url: tool.siteUrl.startsWith("/") ? `${SITE_URL}${toolHref(tool.siteUrl, locale)}` : tool.siteUrl }))}
       />
-      <section className="px-4 pt-24 pb-12 sm:px-6 sm:pt-32 sm:pb-16">
-        <div className="mx-auto max-w-6xl">
-          <h1 className="max-w-5xl text-[clamp(2.5rem,5.8vw,5rem)] leading-[1.06] font-medium tracking-[-0.055em] text-balance">{tl("heroTitle")}</h1>
-          <p className="mt-7 max-w-3xl text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">{tl("heroSubtitle")}</p>
-        </div>
-      </section>
 
-      <section id="tools-table" className="scroll-mt-24 px-4 pb-12 sm:px-6 sm:pb-16">
-        <div className="mx-auto max-w-6xl">
-          <div role="region" aria-label={tl("heroTitle")} tabIndex={0} className="overflow-x-auto rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4">
-            <table aria-describedby="tools-sources" className="w-full min-w-[720px] table-fixed border-separate border-spacing-0 text-sm">
-              <caption className="sr-only">{tl("heroTitle")}</caption>
-              <thead>
-                <tr>
-                  <th scope="col" className="sticky left-0 z-10 w-[22%] bg-[#f7f7f4] px-5 py-6 text-left text-base font-medium dark:bg-[#222321]">{t("columnTool")}</th>
-                  {list.columns.map((column) => (
-                    <th key={column} scope="col" className={cn("px-5 py-6 text-left text-base font-medium", CARD_TONES.sky)}>{t(`col_${column}`)}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {tools.map((tool) => (
-                  <tr key={tool.id}>
-                    <th scope="row" className={cn("sticky left-0 z-10 border-t border-black/5 px-5 py-5 text-left font-medium dark:border-white/5", tool.ours ? CARD_TONES.sage : "bg-[#f7f7f4] dark:bg-[#222321]")}>
-                      {tool.name}
-                      {tool.ours && <span className="mt-1 block text-xs font-normal opacity-70">{t("ours")}</span>}
-                    </th>
-                    {list.columns.map((column) => {
-                      const source = tool.sources[column];
-                      return (
-                        <td key={column} className={cn("border-t border-black/5 px-5 py-5 leading-relaxed dark:border-white/5", tool.ours ? CARD_TONES.sage : CARD_TONES.sky)}>
-                          {cell(tool, column)}{" "}
-                          {source && (
-                            <a href={toolHref(source, locale)} target={source.startsWith("/") ? undefined : "_blank"} rel={source.startsWith("/") ? undefined : "noopener noreferrer"} aria-label={t("sourceFor", { name: tool.name, column: t(`col_${column}`) })} className="inline-flex size-6 translate-y-1 items-center justify-center rounded-full opacity-65 transition-opacity hover:opacity-100 focus-visible:outline-2 focus-visible:outline-current">
-                              <HugeiconsIcon icon={LinkSquare01Icon} className="size-3.5" aria-hidden />
-                            </a>
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div id="tools-sources" className="mt-5 max-w-3xl space-y-1 text-xs leading-relaxed text-muted-foreground">
-            <p>{tl("criteria")}</p>
-            <p>{t("checkedNote", { date: reviewedDate })}</p>
-          </div>
-        </div>
-      </section>
+      <div className={cn(TEXT, "pt-10 pb-12 md:pt-24 md:pb-16 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-end")}>
+        <PageHeader title={tl("heroTitle")} description={tl("heroSubtitle", { count: tools.length })} />
+        <TrackedCta
+          location="comparison"
+          href={list.action === "mcp" ? localizedHref("/mcp", locale) : signupHref()}
+          className="mt-6 flex h-[52px] items-center justify-center rounded-full bg-foreground px-6 text-base font-medium whitespace-nowrap text-background transition-colors hover:bg-foreground/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-[58px] md:w-fit lg:mt-0"
+        >
+          {list.action === "mcp" ? ta("seeMcp") : tLanding("heroCtaPrimary")}
+        </TrackedCta>
+      </div>
 
-      <section className="bg-[#f4f6f9] px-4 py-16 sm:px-6 sm:py-20 dark:bg-[#12171d]">
-        <div className="mx-auto max-w-6xl">
-          <h2 className="text-3xl leading-tight font-medium tracking-[-0.035em] sm:text-4xl">{t("toolsTitle")}</h2>
-          <ul className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
+      <section id="tools-table" className={cn(TEXT, "scroll-mt-20")}>
+        {/* The rows are grids, so the table roles are spelled out: `display` would drop them. */}
+        <table role="table" className="block w-full text-left font-medium">
+          <caption className="sr-only">{tl("heroTitle")}</caption>
+          <thead role="rowgroup" className="block max-md:sr-only">
+            <tr role="row" className={cn(row, "pb-4 text-base text-muted-foreground")}>
+              <th role="columnheader" scope="col" className="font-medium">{t("columnTool")}</th>
+              {list.columns.map((column) => <th key={column} role="columnheader" scope="col" className="font-medium">{t(`col_${column}`)}</th>)}
+              <th role="columnheader" scope="col" className="font-medium"><span className="sr-only">{t("compare")}</span></th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup" className="block border-b border-border">
             {tools.map((tool) => (
-              <li key={tool.id} className={cn("flex min-w-0 flex-col rounded-2xl p-6 sm:p-8", tool.ours ? CARD_TONES.sage : CARD_TONES.sky)}>
-                <h3 className="text-2xl leading-tight font-medium tracking-tight">
-                  {tool.name}
-                  {tool.ours && <span className="ml-2 align-middle text-xs font-normal opacity-70">{t("ours")}</span>}
-                </h3>
-                <p className="mt-3 text-sm leading-relaxed opacity-80">{t(`tool_${tool.id}` as Parameters<typeof t>[0])}</p>
-                <div className="mt-auto flex flex-wrap gap-x-5 pt-4 text-sm font-medium">
-                  {!tool.ours && (
-                    <a href={tool.siteUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current">
-                      {t("siteLink", { name: tool.name })}<HugeiconsIcon icon={LinkSquare01Icon} className="size-3.5" aria-hidden />
-                    </a>
-                  )}
+              <tr
+                key={tool.id}
+                role="row"
+                className={cn(
+                  "relative block border-t border-border py-6 md:py-[22px]",
+                  row,
+                  // Our row's panel is wider than the table and covers the hairlines around it.
+                  tool.ours && "z-0 border-transparent before:absolute before:-inset-x-3 before:-top-px before:-bottom-px before:-z-10 before:rounded-[28px] before:bg-[#ded5f2] md:before:-inset-x-8 xl:before:rounded-[32px] dark:before:bg-[#2e2638] [&+tr]:border-transparent",
+                )}
+              >
+                <th role="rowheader" scope="row" className="block pr-10 font-medium md:pr-6">
+                  <span className="flex flex-wrap items-center gap-x-3 text-[22px] leading-tight tracking-[-0.03em]">
+                    {tool.ours && <ToolLogo slug="minddy" name="minddy" className="w-6" />}
+                    {tool.name}
+                    {tool.ours && <span className="text-[15px] font-medium tracking-normal text-[#5b46a8] dark:text-[#c4b5f0]">{t("ours")}</span>}
+                  </span>
+                  <span className={cn("mt-2 block text-base leading-snug text-pretty md:mt-1.5", tool.ours ? "text-[#433352] dark:text-[#e8dff2]" : "text-muted-foreground")}>{t(`tool_${tool.id}` as Parameters<typeof t>[0])}</span>
+                </th>
+                {list.columns.map((column, index) => (
+                  <td key={column} role="cell" className={cn("flex justify-between gap-6 text-[15px] leading-snug md:block md:pr-6 md:text-base", index === 0 ? "mt-4 md:mt-0" : "mt-2 md:mt-0")}>
+                    <span aria-hidden className={cn("shrink-0 md:hidden", tool.ours ? "text-[#433352] dark:text-[#e8dff2]" : "text-muted-foreground")}>{t(`col_${column}`)}</span>
+                    <span className="max-md:text-right">{cell(tool, column)}</span>
+                  </td>
+                ))}
+                <td role="cell" className="md:text-right">
                   {tool.comparisonSlug && (
-                    <Link href={localizedHref(`/alternatives/${tool.comparisonSlug}`, locale)} className="inline-flex min-h-11 items-center gap-2 rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current">
-                      {t("compareLink", { name: tool.name })}<HugeiconsIcon icon={ArrowRight01Icon} className="size-4" aria-hidden />
+                    <Link
+                      href={localizedHref(`/alternatives/${tool.comparisonSlug}`, locale)}
+                      className="max-md:absolute max-md:inset-0 max-md:flex max-md:justify-end max-md:rounded-sm max-md:pt-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:inline-flex md:h-10 md:items-center md:rounded-full md:bg-secondary md:px-4.5 md:text-[15px] md:transition-colors md:hover:bg-secondary/70"
+                    >
+                      <span aria-hidden className="max-md:hidden">{t("compare")}</span>
+                      <span className="sr-only">{t("compareLink", { name: tool.name })}</span>
+                      <HugeiconsIcon icon={ArrowRight01Icon} className="mt-1 size-5 text-muted-foreground md:hidden" aria-hidden />
                     </Link>
                   )}
-                </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        <SourcesDetails note={t("checkedNote", { date: reviewedDate })}>
+          <p className="max-w-2xl text-pretty text-muted-foreground">{tl("criteria")}</p>
+          <ul className="mt-5 divide-y divide-border border-y border-border">
+            {tools.map((tool) => (
+              <li key={tool.id} className="grid gap-x-6 py-2 md:grid-cols-[minmax(0,330fr)_minmax(0,910fr)] md:items-baseline">
+                <span className="pt-2 font-medium md:pt-0">{tool.name}</span>
+                <span className="flex flex-wrap gap-x-6">
+                  {!tool.ours && <SourceLink href={tool.siteUrl}>{t("siteLink", { name: tool.name })}</SourceLink>}
+                  {listFacts(list).map((column) => {
+                    const source = tool.sources[column];
+                    return source && <SourceLink key={column} href={toolHref(source, locale)}>{t(`col_${column}`)}</SourceLink>;
+                  })}
+                </span>
               </li>
             ))}
           </ul>
-        </div>
+        </SourcesDetails>
       </section>
 
-      {/* The closing section right below offers the download. */}
-      {importGuide && <ImportSection guide={importGuide} className="pt-16 sm:pt-20" />}
+      {importGuide && <ImportSection guide={importGuide} className="pt-14 lg:pt-24" />}
 
-      <section className="px-4 py-16 sm:px-6 sm:py-20">
-        <div className="mx-auto flex max-w-6xl flex-col gap-10 md:flex-row md:items-start md:justify-between">
-          <nav aria-labelledby="other-lists" className="text-sm">
-            <h2 id="other-lists" className="font-medium">{t("otherLists")}</h2>
-            <ul className="mt-2">
-              {others.map((other, index) => (
-                <li key={other.slug}>
-                  <Link href={localizedHref(`/best/${other.slug}`, locale)} className="inline-flex min-h-11 items-center rounded-sm text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{otherTitles[index]}</Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <div className="flex flex-wrap items-center gap-4">
-            <Button asChild size="lg" className="rounded-full"><PlatformDownloadLink href={downloadHref} location="comparison" /></Button>
-            <Link href={localizedHref("/mcp", locale)} className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current">{ta("seeMcp")}<HugeiconsIcon icon={ArrowRight01Icon} className="size-4" aria-hidden /></Link>
-          </div>
-        </div>
-      </section>
+      <OtherComparisons links={others} />
+
+      <SectionCta />
     </>
   );
 }

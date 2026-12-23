@@ -11,7 +11,7 @@ import type { ChangelogReleaseSummary } from "./changelog-types";
 
 it("keeps historical anchors chronological and unique across successive older pages", () => {
   const release = (version: string, publishedAt: string): ChangelogReleaseSummary => ({
-    version, publishedAt, title: version, summary: "", layout: "compact", features: [],
+    version, publishedAt, title: version, summary: "", features: [], changes: [],
   });
   const latest = release("0.11.0", "2026-10-03T12:00:00Z");
   const anchor = release("0.9.5", "2026-07-01T12:00:00Z");

@@ -97,10 +97,10 @@ Every command runs from the repository root. The example is French.
 9. **Publish.** Set `"poster"` in the locale file to the time of a frame that
    shows the product, then run `node video/tools/publish.mjs landing --locale fr`.
    It writes to `public/videos/landing/` the streaming MP4 (about 4 MB),
-   `fr-poster.webp` and `fr.vtt`, captions cut from the voice lines. Add the
-   language to `FILMS` in `components/marketing/section-film.tsx`, with the
-   length the native player shows; a landing page in a language without its
-   film plays the English one with captions on.
+   `fr-poster.webp` and `fr.vtt`, captions cut from the voice lines. Set its
+   length, as the native player shows it, in `FILM_SECONDS`
+   (`components/marketing/hero.tsx`). The landing plays the film of its own
+   language, so every locale needs one.
 
 When the English template changes, rerun `measure.mjs` and check frames for
 every language.

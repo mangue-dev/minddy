@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getLocale } from "next-intl/server";
+import { DocumentationHelpLauncher } from "@/components/documentation/documentation-session";
 import { selfHostingRelease } from "@/lib/self-hosting-release";
 import { documentationPath } from "@/lib/documentation-core.mjs";
 import { publicPageMetadata } from "@/lib/seo";
@@ -39,35 +40,34 @@ export default async function SelfHostingInstallPage({
     routeParam === "local" || routeParam === "team" ? routeParam : null;
 
   return (
-    <div className="min-h-[calc(100dvh-4rem)] bg-background">
-      <SelfHostingInstallWizard
-        copy={copy}
-        guidePath={localizedHref("/self-hosting", locale)}
-        initialPath={initialPath}
-        links={{
-          compatibility: documentationPath("self-hosted-compatibility", locale),
-          encryption: documentationPath("workspace-encryption", locale),
-          localInstallation: documentationPath("install-locally", locale),
-          serverInstallation: documentationPath("install-a-server", locale),
-          mcpAccess: `${documentationPath("minddy-mcp", locale)}#network-access`,
-          guide: `${SITE_URL}${localizedHref("/self-hosting/install", locale)}`,
-          download: `${SITE_URL}${localizedHref("/download", locale)}`,
-          operations: `${MINDDY_REPOSITORY_URL}/blob/${releaseTag}/docs/self-hosting-operations.md`,
-        }}
-        emailTemplates={{
-          confirmSignup: {
-            subject: SELF_HOSTING_EMAIL_SUBJECTS["confirm-signup"],
-            body: confirmSignupTemplate,
-          },
-          resetPassword: {
-            subject: SELF_HOSTING_EMAIL_SUBJECTS["reset-password"],
-            body: resetPasswordTemplate,
-          },
-        }}
-        repositoryUrl={MINDDY_REPOSITORY_URL}
-        releaseTag={releaseTag}
-        siteUrl={SITE_URL}
-      />
-    </div>
+    <SelfHostingInstallWizard
+      copy={copy}
+      help={<DocumentationHelpLauncher labelled className="rounded-full px-3" />}
+      guidePath={localizedHref("/self-hosting", locale)}
+      initialPath={initialPath}
+      links={{
+        compatibility: documentationPath("self-hosted-compatibility", locale),
+        encryption: documentationPath("workspace-encryption", locale),
+        localInstallation: documentationPath("install-locally", locale),
+        serverInstallation: documentationPath("install-a-server", locale),
+        mcpAccess: `${documentationPath("minddy-mcp", locale)}#network-access`,
+        guide: `${SITE_URL}${localizedHref("/self-hosting/install", locale)}`,
+        download: `${SITE_URL}${localizedHref("/download", locale)}`,
+        operations: `${MINDDY_REPOSITORY_URL}/blob/${releaseTag}/docs/self-hosting-operations.md`,
+      }}
+      emailTemplates={{
+        confirmSignup: {
+          subject: SELF_HOSTING_EMAIL_SUBJECTS["confirm-signup"],
+          body: confirmSignupTemplate,
+        },
+        resetPassword: {
+          subject: SELF_HOSTING_EMAIL_SUBJECTS["reset-password"],
+          body: resetPasswordTemplate,
+        },
+      }}
+      repositoryUrl={MINDDY_REPOSITORY_URL}
+      releaseTag={releaseTag}
+      siteUrl={SITE_URL}
+    />
   );
 }

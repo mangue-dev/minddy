@@ -1,20 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Cancel01Icon, SmartPhone01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { AppIcon } from "@/components/icon";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { MobileSheetScrollArea } from "@/components/ui/mobile-sheet";
-import { MobilePwaGuideSteps } from "@/components/marketing/mobile-pwa-install-guide";
-import { standaloneMobileInstallGuideCopy } from "@/components/marketing/mobile-install-guide-copy";
+import { AndroidInstallSteps } from "@/components/marketing/android-install-steps";
 import { usePwaInstall } from "@/components/marketing/use-pwa-install";
 import { useAuth } from "@/lib/auth-context";
 import { isNativeApp } from "@/lib/native-app";
 import { APP_STORE_URL, resolveInstallPlatform } from "@/lib/desktop/install-prompt";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
-import type { Locale } from "@/i18n/config";
 
 export const PWA_PROMPT_DISMISSED_META_KEY = "pwa_prompt_dismissed";
 
@@ -26,7 +24,6 @@ export function MobileInstallHint() {
   const t = useTranslations("Home");
   const td = useTranslations("Download");
   const tm = useTranslations("DownloadMobile");
-  const locale = useLocale() as Locale;
   const { user, updateUserMetadata } = useAuth();
   const mobile = useMobileLayout();
   const [platform, setPlatform] = useState<"ios" | "android" | null>(null);
@@ -36,7 +33,6 @@ export function MobileInstallHint() {
   const [installing, setInstalling] = useState(false);
   const alreadyDismissed = user?.user_metadata?.[PWA_PROMPT_DISMISSED_META_KEY] === true;
   const { canPrompt, promptInstall } = usePwaInstall(mobile === true && platform === "android" && Boolean(user) && !installed && !dismissed && !alreadyDismissed);
-  const copy = standaloneMobileInstallGuideCopy(td, tm);
 
   useEffect(() => {
     // An installed app, desktop or mobile, has nothing to install.
@@ -102,13 +98,13 @@ export function MobileInstallHint() {
     <DialogContent data-pwa-install-guide="android" className="flex flex-col gap-4 overflow-hidden">
       <DialogHeader icon={SmartPhone01Icon} className="shrink-0">
         <DialogTitle>{t("pwaInstallTitle")}</DialogTitle>
-        <DialogDescription>{copy.androidBody}</DialogDescription>
+        <DialogDescription>{tm("heroSubtitle")}</DialogDescription>
       </DialogHeader>
       <MobileSheetScrollArea className="min-h-0 overflow-y-auto">
-        <MobilePwaGuideSteps copy={copy} locale={locale} id="home-pwa-install-guide" manualAndroid compact />
+        <AndroidInstallSteps stacked />
       </MobileSheetScrollArea>
       <DialogFooter showCloseButton className="shrink-0">
-        {canPrompt && <Button type="button" className="min-h-11" disabled={installing} onClick={() => void install()}>{copy.uiInstallApp}</Button>}
+        {canPrompt && <Button type="button" className="min-h-11" disabled={installing} onClick={() => void install()}>{td("installUiInstallApp")}</Button>}
       </DialogFooter>
     </DialogContent>
   </Dialog>;

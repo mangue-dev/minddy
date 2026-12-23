@@ -29,7 +29,7 @@ import type { KnowledgeArticle } from "@/lib/server/assistant/knowledge";
  */
 
 /** The pages that show a FAQ section, and where their Q/A lives. */
-export const FAQ_SECTIONS = ["landing", "pricing", "mcp"] as const;
+export const FAQ_SECTIONS = ["landing", "pricing", "mcp", "selfHosting"] as const;
 
 export type FaqSection = (typeof FAQ_SECTIONS)[number];
 

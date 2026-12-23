@@ -1,7 +1,4 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowLeft01Icon, RssIcon } from "@hugeicons/core-free-icons";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { locales, type Locale } from "@/i18n/config";
@@ -10,10 +7,13 @@ import { getChangelogIndex, getChangelogRelease, summarizeRelease } from "@/lib/
 import { changelogFeedPath } from "@/lib/changelog-feed";
 import { changelogVersionPath } from "@/lib/changelog-routes";
 import { publicPathForLocale, routeByKey } from "@/lib/public-routes";
-import { ChangelogRelease } from "@/components/changelog-release";
+import { ChangelogHashTarget } from "@/components/changelog/hash-target";
+import { HighlightDetails, HighlightPanel } from "@/components/changelog/highlight";
+import { ChangesByCategory, ReleaseDate } from "@/components/changelog/release";
+import { ReleaseRow } from "@/components/changelog/release-row";
+import { PageHeader } from "@/components/marketing/page-header";
 import { SectionCta } from "@/components/marketing/section-cta";
 import { ChangelogVersionStructuredData } from "@/components/marketing/structured-data";
-import styles from "@/components/changelog-cards.module.css";
 
 /**
  * One release on its own page (MIN-1136), so each version can be found,
@@ -61,28 +61,55 @@ export default async function ChangelogVersionPage({ params }: { params: Promise
   const locale = (await getLocale()) as Locale;
   const t = await getTranslations("Changelog");
   const summary = summarizeRelease(release, locale);
+  const { features, changes } = summary;
+  const index = await getChangelogIndex();
+  const position = index.findIndex((entry) => entry.version === version);
+  const previous = index[position + 1];
+  const basePath = publicPathForLocale(routeByKey("changelog"), locale);
 
   return (
     <>
-      <ChangelogVersionStructuredData release={summary} />
-      <section className="pt-24 pb-16 sm:pt-28 sm:pb-20">
-        <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
-          <Link href={publicPathForLocale(routeByKey("changelog"), locale)}
-            className="mb-10 inline-flex min-h-11 items-center gap-1.5 rounded-sm text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-            <HugeiconsIcon icon={ArrowLeft01Icon} className="size-4" aria-hidden />
-            {t("allUpdates")}
-          </Link>
-          <article className={styles.release}>
-            <ChangelogRelease release={summary} locale={locale} heading="h1"
-              labels={{ more: t("more"), loading: t("loading"), error: t("error"), retry: t("retry"), details: t("details") }} />
-          </article>
-          <a href={changelogFeedPath(locale)}
-            className="mt-12 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline">
-            <HugeiconsIcon icon={RssIcon} className="h-3.5 w-3.5" aria-hidden />
-            {t("subscribe")}
-          </a>
+      <ChangelogVersionStructuredData release={summary} modifiedAt={index[position]?.revisedAt ?? release.publishedAt} />
+      <ChangelogHashTarget locale={locale} basePath={basePath} />
+      <article className="px-6 pt-28 pb-24 sm:pt-36 sm:pb-32">
+        <div className="@container mx-auto max-w-[1240px]">
+          <div className="grid items-end gap-x-6 gap-y-8 @5xl:grid-cols-3">
+            <PageHeader title={summary.title} description={summary.summary}
+              back={{ href: basePath, label: t("allUpdates") }} className="@5xl:col-span-2" />
+            <ReleaseDate release={summary} locale={locale} className="@5xl:flex-col" />
+          </div>
+
+          {features.length > 0 && (
+            <ul className="mt-16 space-y-16 @5xl:mt-20 @5xl:space-y-10">
+              {features.map((feature) => (
+                <li key={feature.id} id={feature.id} className="grid scroll-mt-28 gap-6 @5xl:grid-cols-3">
+                  <HighlightPanel illustration={feature.illustration} large />
+                  <div>
+                    <h2 className="text-2xl leading-snug font-medium tracking-tight text-balance sm:text-[28px]">{feature.title}</h2>
+                    <HighlightDetails feature={feature} className="mt-4" />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {changes.length > 0 && (
+            <section className="mt-24 @5xl:mt-32">
+              {features.length > 0 && (
+                <h2 className="mb-8 text-[28px] leading-tight font-medium tracking-[-0.035em] sm:text-[32px]">{t("otherChangesShort")}</h2>
+              )}
+              <div className="border-t border-border pt-9"><ChangesByCategory changes={changes} /></div>
+            </section>
+          )}
+
+          {previous && (
+            <nav aria-label={t("previousVersion")} className="mt-20 border-y border-border">
+              <ReleaseRow version={previous.version} publishedAt={previous.publishedAt} title={previous.copy[locale].title}
+                locale={locale} href={`${basePath}/${previous.version}`} note={t("previousVersion")} />
+            </nav>
+          )}
         </div>
-      </section>
+      </article>
       <SectionCta />
     </>
   );

@@ -8,7 +8,6 @@ import { documentationPath } from "@/lib/documentation-core.mjs";
 import { selfHostingRelease } from "@/lib/self-hosting-release";
 import { quickInstallCommand, verifiedInstallCommand } from "@/lib/self-hosting-install-command";
 import { getTranslations } from "next-intl/server";
-import { standaloneMobileInstallGuideCopy } from "@/components/marketing/mobile-install-guide-copy";
 import { locales, defaultLocale, type Locale } from "@/i18n/config";
 import { MARKDOWN_LOCALE_COPY } from "@/lib/markdown-locale-copy";
 import { BILLING_PLANS } from "@/lib/billing-plans";
@@ -16,19 +15,20 @@ import { getPlanPrices } from "@/lib/server/plan-prices";
 import { planFeatureLabels } from "@/lib/plan-features";
 import { getChangelogIndex, getChangelogRelease } from "@/lib/server/changelog";
 import { changelogVersionPath, resolveChangelogVersionPath } from "@/lib/changelog-routes";
+import type { ChangelogAnnouncement, ChangelogChange } from "@/lib/changelog-types";
 import {
   COMPARISONS,
-  COMPARISON_FEATURES,
   COMPARISON_POINTS,
   COMPARISON_ROWS,
   type Comparison,
 } from "@/lib/comparisons";
-import { TOOL_LISTS, listTools, toolCellKey, type ToolList } from "@/lib/tool-lists";
-import { MCP_AGENTS, getMcpAgent, type McpAgent } from "@/lib/mcp-agents";
+import { TOOL_LISTS, listFacts, listTools, toolCellKey, type ToolList } from "@/lib/tool-lists";
+import { getMcpAgent, type McpAgent } from "@/lib/mcp-agents";
 import { MCP_CLIENT_PAGES, mcpClientPageByAgent, type McpClientPage } from "@/lib/mcp-client-pages";
-import { COMMAND_MENU_SHORTCUT_TEXT, IMPORT_GUIDES, type ImportGuide } from "@/lib/import-guides";
+import { IMPORT_GUIDES, type ImportGuide } from "@/lib/import-guides";
 import { APP_STORE_URL } from "@/lib/desktop/install-prompt";
 import { localizedHref } from "@/lib/locale-href";
+import { mcpSetupSteps } from "@/lib/server/mcp-client-steps";
 import { comparisonGuides } from "@/lib/server/comparison-guides";
 import { relatedLinks, type RelatedPages } from "@/lib/server/related-links";
 import { MCP_RELATED, PRICING_RELATED, SELF_HOSTING_RELATED, comparisonRelatedPages } from "@/lib/related-pages";
@@ -44,6 +44,7 @@ import {
   MCP_CLIENT_FAQ_KEYS,
   MCP_FAQ_KEYS,
   PRICING_FAQ_KEYS,
+  SELF_HOSTING_FAQ_KEYS,
 } from "@/components/marketing/faq-keys";
 
 /**
@@ -185,55 +186,34 @@ async function renderRelated(pages: RelatedPages, locale: Locale): Promise<strin
 }
 
 async function renderLanding(locale: Locale, canonical: string): Promise<string> {
-  const t = await getTranslations({ locale, namespace: "Landing" });
+  const [t, tl] = await Promise.all([
+    getTranslations({ locale, namespace: "LandingPage" }),
+    getTranslations({ locale, namespace: "Landing" }),
+  ]);
 
-  // The landing's chapters, in page order: title, lede, then their points.
-  type Key = MessageKey<"Landing">;
-  // `stems` name each item's `<stem>_title` and `<stem>_body` keys: a figure's scenes, then its points.
-  const chapter = (title: Key, lede: Key, stems: readonly string[]): [string, string, Array<[string, string]>] =>
-    [t(title), t(lede), stems.map((k) => [t(`${k}_title` as Key), t(`${k}_body` as Key)])];
-  const stems = (prefix: string, keys: readonly string[]) => keys.map((k) => `${prefix}_${k}`);
-
-  const sections: Array<[string, string, Array<[string, string]>]> = [
-    chapter("toolsTitle", "toolsLede", [
-      ...stems("toolsScene", ["launch", "follow", "merge"]),
-      ...stems("tools", ["runner", "devices", "share", "board", "mcp", "pr", "review", "apps", "api"]),
-    ]),
-    chapter("aiTitle", "aiLede", stems("ai", ["fill", "assign", "numo", "memory", "background", "reminders", "routines", "voice", "models"])),
-    chapter("trackerTitle", "trackerLede", [
-      "tracker_all",
-      ...stems("tracker", ["views", "objectives", "dependencies", "triage", "stats", "import"]),
-    ]),
-    chapter("pagesHeadline", "pagesLede", [
-      ...stems("pages", ["live", "mentions", "numo"]),
-      ...stems("pages", ["wiki", "db", "history"]),
-    ]),
-    [t("speedHeadline"), [t("speedLede"), t("speedNote")].join(" "), [
-      ...(["switch", "issue", "back"] as const).map((k, i): [string, string] =>
-        [t("speedMs", { ms: [60, 85, 90][i] }), t(`speed_${k}`)]),
-      [t("speedPlatforms"), "macOS, Windows, Linux, iPhone, Android"],
-    ]],
-    chapter("detailsTitle", "detailsLede", stems("details", ["scratchpad", "feedback", "share", "inbox", "openSource", "themes"])),
-    [t("editionsTitle"), t("editionsSubtitle"), [
-      [t("cloudTitle"), [t("cloudBody"), t("cloudPointOne"), t("cloudPointTwo"), t("cloudPointThree")].join(" ")],
-      [t("selfHostedTitle"), [t("selfHostedBody"), t("selfHostedPointOne"), t("selfHostedPointTwo"), t("selfHostedPointThree")].join(" ")],
-    ]],
-    [t("pricingTitle"), t("pricingSubtitle"), []],
-  ];
+  // The landing's chapters, in page order: a title, then its points.
+  // `stems` name each point's `<stem>_title` and `<stem>_body` keys.
+  type Key = MessageKey<"LandingPage">;
+  const points = (stems: readonly string[]) =>
+    stems.map((stem) => `- **${t(`${stem}_title` as Key).replace(/\.$/, "")}**: ${t(`${stem}_body` as Key)}`).join("\n");
 
   return [
-    header(t("metaTitle"), t("metaDescription"), canonical, locale),
+    header(tl("metaTitle"), tl("metaDescription"), canonical, locale),
+    tl("faq_what_a"),
     `## ${t("heroTitle")}`,
-    t("heroLede"),
-    ...sections.flatMap(([title, subtitle, items]) => [
-      `## ${title}`,
-      subtitle,
-      ...(items.length
-        ? [items.map(([name, body]) => (name ? `- **${name}**: ${body}` : `- ${body}`)).join("\n")]
-        : []),
-    ]),
-    `## ${t("faqTitle")}`,
-    FAQ_KEYS.map((k) => `### ${t(`faq_${k}_q`)}\n\n${t(`faq_${k}_a`)}`).join("\n\n"),
+    t("heroSubtitle"),
+    `## ${t("stepsTitle1")} ${t("stepsTitle2")}`,
+    points(["step_describe", "step_launch", "step_follow", "step_review"]),
+    `## ${t("lessTitle")}`,
+    points(["fill", "numo", "routine"]),
+    `## ${t("allTitle")}`,
+    points(["history", "pages", "db", "objectives", "cycles", "feedback"]),
+    `## ${t("plansTitle")}`,
+    t("plansSubtitle"),
+    `## ${t("source_title")}`,
+    t("source_body"),
+    `## ${tl("faqTitle")}`,
+    FAQ_KEYS.map((k) => `### ${tl(`faq_${k}_q`)}\n\n${tl(`faq_${k}_a`)}`).join("\n\n"),
     links(locale),
   ].join("\n\n") + "\n";
 }
@@ -304,21 +284,13 @@ async function renderMcpClient(page: McpClientPage, locale: Locale, canonical: s
     t("heroSubtitle", { client: name }),
 
     `## ${t("setupTitle", { client: name })}`,
-    // A configuration client's own text already says which file to paste into.
-    client.kind === "command" ? `${tm("kind_command")} ${tp("setupBody")}` : tp("setupBody"),
     `\`\`\`\n${client.build(MCP_ENDPOINT)}\n\`\`\``,
-    tm("heroNote"),
+    (await mcpSetupSteps(client, page, locale)).map((step, index) => `${index + 1}. **${step.title}**: ${step.body}`).join("\n"),
 
-    `## ${t("workTitle", { client: name })}`,
-    tm("flowsSubtitle"),
-    (["plan", "track", "create"] as const).map((key) =>
-      `### ${tm(`flow_${key}_title`)}\n\n${tm(`flow_${key}_body`)}\n\n> ${tm(`flow_${key}_prompt`)}`,
-    ).join("\n\n"),
-    `### ${t("trackTitle", { client: name })}`,
-    t("trackBody", { client: name }),
-    (["read", "plan", "track", "create", "comment", "wiki", "review"] as const)
-      .map((key) => `- ${tl(`agentsCapability_${key}`)}`).join("\n"),
-    `[${t("compareLink")}](${path("listAgentTrackers")})`,
+    ...mcpAbilities(tm),
+    `### ${t("otherTitle")}`,
+    MCP_CLIENT_PAGES.filter((item) => item.slug !== page.slug).map((item) => `- [${getMcpAgent(item.agent).label}](${path(item.routeKey)})`).join("\n"),
+    ...(await renderRelated(MCP_RELATED, locale)),
 
     `## ${tl("faqTitle")}`,
     MCP_CLIENT_FAQ_KEYS.map((key) => `### ${tm(`faq_${key}_q`)}\n\n${tm(`faq_${key}_a`)}`).join("\n\n"),
@@ -327,75 +299,47 @@ async function renderMcpClient(page: McpClientPage, locale: Locale, canonical: s
   ].join("\n\n") + "\n";
 }
 
+/** What to ask an assistant, then what it can do: the section the MCP pages share. */
+function mcpAbilities(t: Awaited<ReturnType<typeof getTranslations<"Mcp">>>): string[] {
+  return [
+    `## ${t("flowsTitle")}`,
+    (["plan", "track", "create"] as const).map((key) => `- **${t(`flow_${key}_title`)}**: ${t("flowQuote", { prompt: t(`flow_${key}_prompt`) })}`).join("\n"),
+    ...(["issues", "tracking", "project"] as const).map((group) =>
+      `### ${t(`can_${group}_title`)}\n\n${([1, 2, 3] as const).map((row) => `- ${t(`can_${group}_${row}`)}`).join("\n")}`),
+  ];
+}
+
 async function renderMcp(locale: Locale, canonical: string): Promise<string> {
-  const [t, tl] = await Promise.all([
-    getTranslations({ locale, namespace: "Mcp" }),
-    getTranslations({ locale, namespace: "Landing" }),
-  ]);
+  const t = await getTranslations({ locale, namespace: "Mcp" });
 
   return [
     header(t("metaTitle"), t("metaDescription"), canonical, locale),
     `## ${t("heroTitle")}`,
     t("heroSubtitle"),
-    t("heroNote"),
-    [
-      `- **${t("factEndpoint")}**: \`${MCP_ENDPOINT}\``,
-      `- **${t("factAuth")}**: ${t("factAuthValue")}`,
-    ].join("\n"),
+    `**${t("factEndpoint")}**: \`${MCP_ENDPOINT}\``,
 
     `## ${t("connectTitle")}`,
-    t("connectSubtitle"),
     // The prompt first: a reader which IS a machine does not need the
-    // seven configuration blocks, it needs the instruction.
-    `### ${t("assistantTitle")}`,
+    // configuration blocks, it needs the instruction.
     t("assistantBody"),
     `> ${t("assistantPrompt", { endpoint: MCP_ENDPOINT, guide: `${SITE_URL}/llms.txt` })}`,
-    MCP_AGENTS.map((agent) =>
-      [
-        `### ${mcpClientHeading(agent, locale)}`,
-        t(`kind_${agent.kind}`),
-        // A closed block rather than an online `code`: the configuration of
-        // Windsurf is five lines, and an agent who rereads this file must
-        // be able to copy it as it is.
-        `\`\`\`\n${agent.build(MCP_ENDPOINT)}\n\`\`\``,
-      ].join("\n\n"),
-    ).join("\n\n"),
+    ...await Promise.all(MCP_CLIENT_PAGES.map(async (page) => {
+      const client = getMcpAgent(page.agent);
+      return [
+        `### ${mcpClientHeading(client, locale)}`,
+        // A fenced block: a configuration is several lines, and an agent
+        // reading this file must be able to copy it as it is.
+        `\`\`\`\n${client.build(MCP_ENDPOINT)}\n\`\`\``,
+        (await mcpSetupSteps(client, page, locale)).map((step, index) => `${index + 1}. **${step.title}**: ${step.body}`).join("\n"),
+      ].join("\n\n");
+    })),
+
+    ...mcpAbilities(t),
 
     `## ${t("authTitle")}`,
-    t("authSubtitle"),
-    (["who", "consent", "revoke"] as const)
+    (["consent", "revoke"] as const)
       .map((key) => `- **${t(`auth_${key}_title`)}**: ${t(`auth_${key}_body`)}`)
       .join("\n"),
-
-    `## ${t("toolsTitle")}`,
-    t("toolsSubtitle"),
-    // The same sentences as the page and the landing. The complete reference of
-    // tools lives in `/llms-full.txt`, which is for machines — the
-    // duplicating it here would help nobody.
-    ([
-      "read",
-      "plan",
-      "track",
-      "create",
-      "comment",
-      "wiki",
-      "review",
-      "beyond",
-    ] as const)
-      .map((key) => `- ${tl(`agentsCapability_${key}`)}`)
-      .join("\n"),
-
-    `## ${t("flowsTitle")}`,
-    t("flowsSubtitle"),
-    (["plan", "track", "create"] as const)
-      .map((key) =>
-        [
-          `### ${t(`flow_${key}_title`)}`,
-          t(`flow_${key}_body`),
-          `> ${t(`flow_${key}_prompt`)}`,
-        ].join("\n\n"),
-      )
-      .join("\n\n"),
 
     "## FAQ",
     MCP_FAQ_KEYS.map((key) => `### ${t(`faq_${key}_q`)}\n\n${t(`faq_${key}_a`)}`).join("\n\n"),
@@ -406,57 +350,31 @@ async function renderMcp(locale: Locale, canonical: string): Promise<string> {
 
 async function renderSelfHosting(locale: Locale, canonical: string): Promise<string> {
   const t = await getTranslations({ locale, namespace: "SelfHosting" });
-  const foundations = ["app", "supabase", "data"] as const;
-  const routes = [
-    {
-      title: t("localTitle"),
-      body: t("localBody"),
-      details: [t("localTime"), t("localFactUsers"), t("localFactNetwork"), t("localFactMemory")],
-      cta: t("routeCtaLocal"),
-    },
-    {
-      title: t("teamTitle"),
-      body: t("teamBody"),
-      details: [t("teamTime"), t("teamFactUsers"), t("teamFactNetwork"), t("teamFactMemory")],
-      cta: t("routeCtaTeam"),
-    },
-  ];
-  const operations = ["backup", "update", "diagnose"] as const;
-  const installRoute = routeByKey("selfHostingInstall");
-  const installUrl = `${SITE_URL}${publicPathForLocale(installRoute, locale)}`;
+  const installUrl = `${SITE_URL}${publicPathForLocale(routeByKey("selfHostingInstall"), locale)}`;
+  const points = (group: "included" | "operation", keys: readonly string[]) =>
+    keys.map((key) => {
+      const stem = `${group}_${key}`;
+      return `- **${t(`${stem}_title` as MessageKey<"SelfHosting">)}**: ${t(`${stem}_body` as MessageKey<"SelfHosting">)}`;
+    }).join("\n");
 
   return [
     header(t("metaTitle"), t("metaDescription"), canonical, locale),
     `## ${t("heroTitle")}`,
     t("heroSubtitle"),
-    `- ${t("heroCtaPrimary")}: ${installUrl}`,
-    `## ${t("promiseTitle")}`,
-    t("promiseBody"),
-    [t("promiseOne"), t("promiseTwo"), t("promiseThree")].map((item) => `- ${item}`).join("\n"),
-    `## ${t("howTitle")}`,
-    t("howBody"),
-    foundations
-      .map((key) => `- **${t(`foundation_${key}_title`)}**: ${t(`foundation_${key}_body`)}`)
-      .join("\n"),
-    `> ${t("howBoundary")}`,
-    `## ${t("routesTitle")}`,
-    t("routesBody"),
-    routes
-      .map(({ title, body, details, cta }) => [`### ${title}`, body, `- ${details.join("\n- ")}`, `_${cta}_`].join("\n\n"))
-      .join("\n\n"),
+    `### ${t("localTitle")}`,
+    t("localBody"),
+    `[${t("routeCtaLocal")}](${installUrl}?route=local)`,
+    `### ${t("teamTitle")}`,
+    t("teamBody"),
+    `[${t("routeCtaTeam")}](${installUrl}?route=team)`,
+    `## ${t("includedTitle")}`,
+    points("included", ["instance", "ai", "mcp"]),
+    `## ${t("operationsTitle")}`,
+    points("operation", ["backup", "update", "diagnose"]),
     `## ${t("migrationTitle")}`,
     t("migrationBody"),
-    `- **${t("migrationExportTitle")}**: ${t("migrationExportBody")}`,
-    `- **${t("migrationImportTitle")}**: ${t("migrationImportBody")}`,
-    `> ${t("migrationNote")}`,
-    `## ${t("limitsTitle")}`,
-    t("limitsBody"),
-    t("limitsExcluded"),
-    `## ${t("operationsTitle")}`,
-    t("operationsSubtitle"),
-    operations
-      .map((key) => `- **${t(`operation_${key}_title`)}**: ${t(`operation_${key}_body`)}`)
-      .join("\n"),
+    `## ${(await getTranslations({ locale, namespace: "Landing" }))("faqTitle")}`,
+    SELF_HOSTING_FAQ_KEYS.map((key) => `### ${t(`faq_${key}_q`)}\n\n${t(`faq_${key}_a`)}`).join("\n\n"),
     ...(await renderRelated(SELF_HOSTING_RELATED, locale)),
     links(locale),
   ].join("\n\n") + "\n";
@@ -464,35 +382,25 @@ async function renderSelfHosting(locale: Locale, canonical: string): Promise<str
 
 async function renderDownload(locale: Locale, canonical: string): Promise<string> {
   const t = await getTranslations({ locale, namespace: "Download" });
-  const platformRoutes = [
-    ["downloadMobile", "platformGuideMobile"],
-  ] as const;
-
   return [
     header(t("metaTitle"), t("metaDescription"), canonical, locale),
     `## ${t("heroTitle")}`,
     t("heroSubtitle"),
-    `## ${t("platformGuidesTitle")}`,
-    t("platformGuidesSubtitle"),
-    platformRoutes
-      .map(([routeKey, labelKey]) => {
-        const route = routeByKey(routeKey);
-        return `- ${t(labelKey)}: ${SITE_URL}${publicPathForLocale(route, locale)}`;
-      })
-      .join("\n"),
-    `## ${t("iosGuideEyebrow")}`,
-    `${t("cardIosBody")} ${t("cardIosRequirement")} [App Store](${APP_STORE_URL})`,
-    `## ${t("androidGuideTitle")}`,
-    `[${t("platformGuideMobile")}](${SITE_URL}${publicPathForLocale(routeByKey("downloadMobile"), locale)})`,
-    `## ${t("pointsTitle")}`,
-    t("pointsSubtitle"),
-    ...(["window", "notifications", "updates"] as const).flatMap(k => [
-      `### ${t(`point_${k}_title`)}`, t(`point_${k}_body`),
+    `## ${t("computerTitle")}`,
+    [
+      `- macOS: ${t("macUpdates")}`,
+      `- Windows: ${t("windowsUpdates")}`,
+      `- Linux: ${t("linuxPackages")}`,
+    ].join("\n"),
+    `## ${t("mobileTitle")}`,
+    [
+      `- ${t("iosGuideEyebrow")}: ${t("iosRequirement")} ([App Store](${APP_STORE_URL}))`,
+      `- Android: [${t("androidWebApp")}](${SITE_URL}${publicPathForLocale(routeByKey("downloadMobile"), locale)})`,
+    ].join("\n"),
+    `## ${t("extrasTitle")}`,
+    ...(["notifications", "badge", "instance"] as const).flatMap(k => [
+      `### ${t(`extra_${k}_title`)}`, t(`extra_${k}_body`),
     ]),
-    `### ${t("noticeTitle")}`,
-    t("noticeBody"),
-    `### ${t("noticeCounterTitle")}`,
-    t("noticeCounterBody"),
     links(locale),
   ].join("\n\n") + "\n";
 }
@@ -508,7 +416,6 @@ async function renderDownloadPlatform(
   });
 
   const td = await getTranslations({ locale, namespace: "Download" });
-  const copy = standaloneMobileInstallGuideCopy(td, t);
 
   return [
     header(t("metaTitle"), t("metaDescription"), canonical, locale),
@@ -516,18 +423,11 @@ async function renderDownloadPlatform(
     t("heroSubtitle"),
     `## ${td("iosGuideEyebrow")}`,
     `${t("iosBody")} [App Store](${APP_STORE_URL})`,
-    `## ${t("availabilityTitle")}`,
-    t("availabilityBody"),
-    `## ${copy.androidTitle}`,
-    copy.androidBody,
-    [[copy.androidStepMenuTitle, copy.androidStepMenuBody], [copy.androidStepPromptTitle, copy.androidStepPromptBody]]
-      .map(([title, body], index) => `${index + 1}. **${title}.** ${body}`).join("\n"),
-    `## ${t("finishTitle")}`,
-    t("finishBody"),
-    `## ${t("noteTitle")}`,
-    t("noteBody"),
-    `## ${t("openSourceTitle")}`,
-    t("openSourceBody"),
+    `## ${t("androidTitle")}`,
+    (["open", "add", "signIn"] as const)
+      .map((key, index) => `${index + 1}. **${t(`step_${key}_title`)}.** ${t(`step_${key}_body`)}`).join("\n"),
+    `## ${t("selfHostTitle")}`,
+    t("selfHostBody"),
     links(locale),
   ].join("\n\n") + "\n";
 }
@@ -547,25 +447,43 @@ async function renderChangelog(locale: Locale, canonical: string): Promise<strin
         `### ${f.copy[locale].title}`,
         ...f.copy[locale].details,
       ].join("\n\n")) ?? []),
+      ...changelogChanges(releases[i], locale, t, "###"),
     ].join("\n\n")),
     links(locale),
   ].join("\n\n") + "\n";
 }
 
-/** The comparison page's export steps, in the same order as its HTML section. */
+/** A release's other changes, one list per category under their own heading. */
+function changelogChanges(
+  release: ChangelogAnnouncement | null,
+  locale: Locale,
+  t: Awaited<ReturnType<typeof getTranslations<"Changelog">>>,
+  heading: "##" | "###",
+): string[] {
+  if (!release?.changes.length) return [];
+  const line = ({ copy }: ChangelogChange) => `- **${copy[locale].title}**: ${copy[locale].summary}`;
+  const groups = Map.groupBy(release.changes, ({ category }) => category);
+  return [
+    `${heading} ${t("otherChanges")}`,
+    ...[...groups].flatMap(([category, changes]) => [
+      ...(category ? [`${heading}# ${t(`category_${category}`)}`] : []),
+      changes.map(line).join("\n"),
+    ]),
+  ];
+}
+
+/** The comparison page's import steps, in the same order as its HTML section. */
 async function renderImportGuide(guide: ImportGuide, locale: Locale): Promise<string[]> {
   const [t, to] = await Promise.all([
     getTranslations({ locale, namespace: "Alternatives" }),
     getTranslations({ locale, namespace: "Onboarding" }),
   ]);
-  const shortcut = COMMAND_MENU_SHORTCUT_TEXT;
   return [
     `## ${t("importTitle", { name: guide.label })}`,
-    t("importBody"),
     [
-      `1. ${to(`importGuide_${guide.id}_1`, { shortcut })}`,
-      `2. ${to(`importGuide_${guide.id}_2`, { shortcut })}`,
-      `3. ${t("importStepFile", { guide: guide.id })}`,
+      `1. ${t("importStepExport", { guide: guide.id, name: guide.label })}`,
+      `2. ${t("importStepFile", { guide: guide.id })}`,
+      `3. ${t("importStepCheck")}`,
     ].join("\n"),
     ...(guide.command ? ["```sh\n" + guide.command + "\n```"] : []),
     ...(guide.docUrl ? [`[${to("importGuideDoc", { name: guide.label })}](${guide.docUrl})`] : []),
@@ -588,13 +506,14 @@ async function renderChangelogVersion(version: string, locale: Locale): Promise<
       `## ${feature.copy[locale].title}`,
       ...feature.copy[locale].details,
     ].join("\n\n")),
+    ...changelogChanges(release, locale, t, "##"),
     `[${t("allUpdates")}](${SITE_URL}${publicPathForLocale(routeByKey("changelog"), locale)})`,
     links(locale),
   ].join("\n\n") + "\n";
   return markdownResponse(body, locale, canonical);
 }
 
-/** Keep the comparison's evidence, capabilities, and reading order in Markdown. */
+/** Keep the comparison's evidence, choices, and reading order in Markdown. */
 async function renderComparison(
   comparison: Comparison,
   locale: Locale,
@@ -606,7 +525,6 @@ async function renderComparison(
   ]);
   const reviewedDate = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${comparison.reviewedAt}T12:00:00Z`));
   const page = (key: PublicRouteKey) => `${SITE_URL}${publicPathForLocale(routeByKey(key), locale)}`;
-  const guides = comparisonGuides(locale);
   const importGuide = IMPORT_GUIDES.find((guide) => guide.id === comparison.importGuide) ?? null;
   const cell = (row: (typeof COMPARISON_ROWS)[number]) => [
     t(`minddy_${row}`),
@@ -617,61 +535,59 @@ async function renderComparison(
 
   return [
     header(tc("metaTitle"), tc("metaDescription"), canonical, locale),
-    `## ${tc("heroTitle")}`,
+    `## ${t("heroTitle", { name: comparison.name })}`,
     tc("heroSubtitle"),
-    `### ${t("betterThemTitle", { name: comparison.name })}`,
-    tc("verdictThem"),
-    `### ${t("betterUsTitle")}`,
-    tc("verdictUs"),
-
-    `## ${t("compareTitle")}`,
-    t("compareSubtitle"),
     [
-      `| | ${t("columnUs")} | ${comparison.name} |`,
+      `| | minddy | ${comparison.name} |`,
       "| --- | --- | --- |",
       ...COMPARISON_ROWS.map((row) => `| ${t(`row_${row}`)} | ${cell(row).join(" | ")} |`),
     ].join("\n"),
-    `${t("billingNote")} [${t("seePricing")}](${page("pricing")})`,
     t("checkedNote", { date: reviewedDate }),
     `[${t("checkedDocsLink", { name: comparison.name })}](${comparison.docsUrl}) · [${t("checkedLink", { name: comparison.name })}](${comparison.pricingUrl})`,
-    ...(importGuide ? await renderImportGuide(importGuide, locale) : []),
-
-    `## ${t("productTitle")}`,
-    t("productSubtitle"),
-    ...COMPARISON_FEATURES.flatMap(feature => [
-      `### ${t(`feature_${feature}_title`)}`,
-      t(`feature_${feature}_body`),
-    ]),
-    t("aiNote"),
-    ...(guides.length
-      ? [`${t("guidesLabel")}\n\n${guides.map((guide) => `- [${guide.title}](${SITE_URL}${guide.path})`).join("\n")}`]
-      : []),
+    t("billingNote"),
+    `### ${t("checkedDocsLink", { name: "minddy" })}`,
+    [
+      ...comparisonGuides(locale).map((guide) => `- [${guide.title}](${SITE_URL}${guide.path})`),
+      `- [${t("seePricing")}](${page("pricing")})`,
+      `- [${t("seeMcp")}](${page("mcp")})`,
+    ].join("\n"),
 
     `## ${t("verdictTitle")}`,
-    t("verdictSubtitle"),
-    `### ${t("betterThemTitle", { name: comparison.name })}`,
+    `### ${t("pickMinddy")}`,
+    comparison.pickMinddy.map((reason) => `- ${t(`pickMinddy_${reason}`)}`).join("\n"),
+    `### ${t("pickThem", { name: comparison.name })}`,
     COMPARISON_POINTS.map((point) => `- ${tc(`betterThem_${point}`)}`).join("\n"),
-    `### ${t("betterUsTitle")}`,
-    COMPARISON_POINTS.map((point) => `- ${tc(`betterUs_${point}`)}`).join("\n"),
-
-    `## ${t("migrationTitle")}`,
-    importGuide ? t("migrationNext") : t("migrationBody", { name: comparison.name }),
-    `[${t("seeMcp")}](${page("mcp")})`,
-    ...(await renderRelated(comparisonRelatedPages(comparison), locale)),
+    ...(importGuide ? await renderImportGuide(importGuide, locale) : []),
+    ...(await renderOtherComparisons(comparison.slug, comparisonRelatedPages(comparison), locale)),
     links(locale),
   ].join("\n\n") + "\n";
 }
 
-/** The list's sourced table and one paragraph per tool, in display order. */
+/** The closing links of a comparison or a list: the other compared products, then the related pages. */
+async function renderOtherComparisons(slug: string | null, pages: RelatedPages, locale: Locale): Promise<string[]> {
+  const t = await getTranslations({ locale, namespace: "ToolLists" });
+  const others = slug === null ? [] : COMPARISONS.filter((item) => item.slug !== slug);
+  return [
+    `## ${t("otherLists")}`,
+    [
+      ...others.map((item) => `- [${t("compareLink", { name: item.name })}](${SITE_URL}${localizedHref(`/alternatives/${item.slug}`, locale)})`),
+      ...(await relatedLinks(locale, pages)).map((link) => `- [${link.title}](${SITE_URL}${link.path})`),
+    ].join("\n"),
+  ];
+}
+
+/** The list's sourced table, with each tool's sentence and links, in display order. */
 async function renderToolList(list: ToolList, locale: Locale, canonical: string): Promise<string> {
   const [t, tl] = await Promise.all([
     getTranslations({ locale, namespace: "ToolLists" }),
-    getTranslations({ locale, namespace: list.namespace }),
+    // Every list namespace has the same keys; one of them keeps the types shallow.
+    getTranslations({ locale, namespace: list.namespace as "ListAgentTrackers" }),
   ]);
   const reviewedDate = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${list.reviewedAt}T12:00:00Z`));
   const absolute = (url: string) => (url.startsWith("/") ? `${SITE_URL}${localizedHref(url, locale)}` : url);
   const tools = listTools(list);
-  const cell = (tool: (typeof tools)[number], column: (typeof list.columns)[number]) => {
+  const facts = listFacts(list);
+  const cell = (tool: (typeof tools)[number], column: (typeof facts)[number]) => {
     const key = toolCellKey(tool, column);
     const text = key ? t(key as MessageKey<"ToolLists">) : tool.license;
     const source = tool.sources[column];
@@ -683,24 +599,22 @@ async function renderToolList(list: ToolList, locale: Locale, canonical: string)
   return [
     header(tl("metaTitle"), tl("metaDescription"), canonical, locale),
     `## ${tl("heroTitle")}`,
-    tl("heroSubtitle"),
+    tl("heroSubtitle", { count: tools.length }),
     [
-      `| ${t("columnTool")} | ${list.columns.map((column) => t(`col_${column}`)).join(" | ")} |`,
-      `| --- |${list.columns.map(() => " --- |").join("")}`,
-      ...tools.map((tool) => `| ${name(tool)} | ${list.columns.map((column) => cell(tool, column)).join(" | ")} |`),
+      `| ${t("columnTool")} | ${facts.map((column) => t(`col_${column}`)).join(" | ")} |`,
+      `| --- |${facts.map(() => " --- |").join("")}`,
+      ...tools.map((tool) => `| ${name(tool)} | ${facts.map((column) => cell(tool, column)).join(" | ")} |`),
     ].join("\n"),
+    tools.map((tool) => [
+      `- **${name(tool)}**`,
+      t(`tool_${tool.id}` as MessageKey<"ToolLists">),
+      tool.ours ? null : `[${t("siteLink", { name: tool.name })}](${tool.siteUrl})`,
+      tool.comparisonSlug ? `[${t("compareLink", { name: tool.name })}](${absolute(`/alternatives/${tool.comparisonSlug}`)})` : null,
+    ].filter(Boolean).join(" ")).join("\n"),
     tl("criteria"),
     t("checkedNote", { date: reviewedDate }),
-    `## ${t("toolsTitle")}`,
-    ...tools.flatMap((tool) => [
-      `### ${name(tool)}`,
-      [
-        t(`tool_${tool.id}` as MessageKey<"ToolLists">),
-        tool.ours ? null : `[${t("siteLink", { name: tool.name })}](${tool.siteUrl})`,
-        tool.comparisonSlug ? `[${t("compareLink", { name: tool.name })}](${absolute(`/alternatives/${tool.comparisonSlug}`)})` : null,
-      ].filter(Boolean).join(" "),
-    ]),
     ...(importGuide ? await renderImportGuide(importGuide, locale) : []),
+    ...(await renderOtherComparisons(null, { lists: TOOL_LISTS.filter((other) => other.slug !== list.slug).map((other) => other.slug) }, locale)),
     links(locale),
   ].join("\n\n") + "\n";
 }

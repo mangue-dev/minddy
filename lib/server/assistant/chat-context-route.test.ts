@@ -206,7 +206,7 @@ describe("conversation identity across project contexts", () => {
       expect(call[0][0].content).not.toContain("private.example");
       expect(call[1].map((tool: { function: { name: string } }) => tool.function.name)).toEqual(["get_help"]);
     }
-    expect(h.process.mock.calls.at(-1)![0][0].content).toContain("Comment accédera-t-on au serveur ?");
+    expect(h.process.mock.calls.at(-1)![0][0].content).toContain("Comment accédera-t-on au serveur\u00a0?");
   });
   it.each([{ stepId: "invented-step" }, { method: "execute-arbitrary-command" }, { path: "../private" }])("rejects malformed wizard context: %s", async malformed => {
     database();

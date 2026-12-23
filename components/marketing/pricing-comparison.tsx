@@ -1,186 +1,112 @@
 import { getTranslations } from "next-intl/server";
-import { PricingInfoHint } from "./pricing-info-hint";
-import { FeatureTable, type FeatureCell } from "./feature-table";
-import type { MessageKey } from "@/lib/i18n-keys";
 import {
-  BILLING_PLANS,
-  usageMultiplierVsFree,
-  type BillingPlan,
-  type BillingPlanId,
+  BILLING_PLANS, annualFreeMonths, usageMultiplierVsFree,
+  type BillingPlan, type PlanPrices,
 } from "@/lib/billing-plans";
+import { planStorageGb } from "@/lib/plan-features";
+import { cn } from "@/lib/utils";
+import { SECTION_TITLE, TEXT } from "./landing-layout";
 
-/**
- * Comparison table of `/pricing` (MIN-73).
- *
- * It only listed the five fields of `BILLING_PLANS` — so exactly what
- * the cards already said just above, and nothing about the product. It lists
- * now WHAT minddy DOES, group by group, including everything that is
- * included everywhere: this is where you see the MCP server (including free) and
- * the personal API key, the two things that a visitor is looking for and that the cards
- * have no place to porter.
- *
- * Rule unchanged, and it is this which keeps the table honest: a line
- * KEPT BY A PLAN reads its state in `BILLING_PLANS` (never a value
- * written by hand, otherwise the cards and the table would diverge at first
- * plan change); an UNGUARDED line returns `true` everywhere, and the code
- * which serves it has no plan guard — checked one by one against
- * `lib/server/entitlements.ts`, which only knows projects, issues, members,
- * agents and usage budget.
- *
- * The detail of a line lives in its "i" (`PricingInfoHint`) and not under its
- * wording: thirty lines each followed by two lines of explanation, it's
- * a table that we no longer go through. Hovering keeps information within reach
- * for those looking for it, without charging those who scan the columns.
- */
+/** What both plans include. Nothing on this list has a plan guard on the server. */
+const INCLUDED = [
+  { group: "projects", rows: ["views", "objectives", "cycles", "triage", "relations", "routines", "scratchpad", "inbox", "stats", "realtime"] },
+  { group: "pages", rows: ["collaboration", "databases", "comments", "library"] },
+  { group: "ai", rows: ["agents", "numo", "smartFill", "mcp", "dictation", "pr", "byok"] },
+  { group: "feedback", rows: ["board", "moderation", "feedbackStatus", "sso"] },
+  { group: "open", rows: ["share", "import", "api"] },
+  { group: "apps", rows: ["desktop", "mobile"] },
+] as const;
 
-const PLAN_LABEL_KEYS: Record<BillingPlanId, "planFree" | "planCloud"> = {
-  free: "planFree",
-  cloud: "planCloud",
-};
+const PLAN_LABEL_KEYS = { free: "planFree", cloud: "planCloud" } as const;
 
-/** The translator of the `Billing` namespace, typed from the source. A signature
- * house `(key: string, values?: …)` would accept a non-existent key or a
- * message to placeholder called without its values. */
-type Translator = Awaited<ReturnType<typeof getTranslations<"Billing">>>;
+/** What differs between the plans, read from the billing model, then what does not. */
+export async function PricingComparison({ prices }: { prices: PlanPrices }) {
+  const [t, tb] = await Promise.all([getTranslations("Pricing"), getTranslations("Billing")]);
+  const quantity = (value: number | null) => (value === null ? t("unlimited") : String(value));
+  const freeMonths = annualFreeMonths(prices);
+  const rows: { key: "projects" | "issues" | "members" | "usage" | "storage" | "annual"; value: (plan: BillingPlan) => string | null }[] = [
+    { key: "projects", value: (plan) => quantity(plan.maxProjects) },
+    { key: "issues", value: (plan) => quantity(plan.maxIssuesPerProject) },
+    { key: "members", value: (plan) => quantity(plan.maxMembersPerProject) },
+    { key: "usage", value: (plan) => `${usageMultiplierVsFree(plan)}×` },
+    { key: "storage", value: (plan) => t("storageAmount", { n: planStorageGb(plan) }) },
+    {
+      key: "annual",
+      value: (plan) => (plan.id === "free" ? null : freeMonths === null ? tb("included") : tb("yearlySavings", { count: freeMonths })),
+    },
+  ];
 
-/** `true` = included, `false` = absent, a string = the encrypted value of the plan. */
-type Cell = FeatureCell;
-
-interface Row {
-  /** i18n key suffix `row_<key>` and, if `hint`, `row_<key>_hint`. */
-  key: string;
-  hint?: boolean;
-  value: (plan: BillingPlan, t: Translator) => Cell;
-}
-
-interface Group {
-  /** i18n key suffix `group_<key>`. */
-  key: string;
-  rows: ReadonlyArray<Row>;
-}
-
-/** Included in all plans — no server-side guarding. */
-const EVERYWHERE = () => true;
-
-const GROUPS: ReadonlyArray<Group> = [
-  {
-    key: "tracker",
-    rows: [
-      {
-        key: "projects",
-        value: (plan, t) => (plan.maxProjects == null ? t("unlimited") : String(plan.maxProjects)),
-      },
-      {
-        key: "issues",
-        value: (plan, t) =>
-          plan.maxIssuesPerProject == null ? t("unlimited") : String(plan.maxIssuesPerProject),
-      },
-      { key: "views", hint: true, value: EVERYWHERE },
-      { key: "objectives", hint: true, value: EVERYWHERE },
-      { key: "cycles", hint: true, value: EVERYWHERE },
-      { key: "triage", hint: true, value: EVERYWHERE },
-      { key: "relations", hint: true, value: EVERYWHERE },
-      { key: "comments", hint: true, value: EVERYWHERE },
-      { key: "scratchpad", hint: true, value: EVERYWHERE },
-      { key: "inbox", hint: true, value: EVERYWHERE },
-      { key: "palette", hint: true, value: EVERYWHERE },
-      { key: "stats", hint: true, value: EVERYWHERE },
-      { key: "realtime", hint: true, value: EVERYWHERE },
-    ],
-  },
-  {
-    key: "agents",
-    rows: [
-      // The MCP server has no plan guard (app/api/mcp).
-      { key: "mcp", hint: true, value: EVERYWHERE },
-      { key: "plan", hint: true, value: EVERYWHERE },
-      // Pull requests and provider keys follow the plans' `allowAgents` guard.
-      { key: "pr", hint: true, value: (plan) => plan.allowAgents },
-      { key: "byok", hint: true, value: (plan) => plan.allowAgents },
-    ],
-  },
-  {
-    key: "ai",
-    rows: [
-      {
-        // The cards say “10x more usage than Free”; in cell of
-        // table, the sentence overflows its column on mobile while the
-        // comparison, it takes three characters. Free is worth 1× per
-        // construction (this is the reference for `usageMultiplierVsFree`).
-        key: "usage",
-        hint: true,
-        value: (plan) => `${usageMultiplierVsFree(plan)}×`,
-      },
-      { key: "numo", hint: true, value: EVERYWHERE },
-      { key: "dictation", hint: true, value: EVERYWHERE },
-      { key: "overage", hint: true, value: EVERYWHERE },
-    ],
-  },
-  {
-    key: "feedback",
-    rows: [
-      { key: "board", hint: true, value: EVERYWHERE },
-      { key: "moderation", hint: true, value: EVERYWHERE },
-      { key: "feedbackStatus", hint: true, value: EVERYWHERE },
-      { key: "sso", hint: true, value: EVERYWHERE },
-    ],
-  },
-  {
-    key: "open",
-    rows: [
-      { key: "share", hint: true, value: EVERYWHERE },
-      { key: "import", hint: true, value: EVERYWHERE },
-      { key: "api", hint: true, value: EVERYWHERE },
-    ],
-  },
-  {
-    key: "team",
-    rows: [
-      {
-        key: "members",
-        hint: true,
-        value: (plan, t) =>
-          plan.maxMembersPerProject == null
-            ? t("unlimited")
-            : String(plan.maxMembersPerProject),
-      },
-      // Not a plan field: the annual only exists where there is a price.
-      { key: "annual", hint: true, value: (plan) => plan.priceEurMonthly > 0 },
-    ],
-  },
-];
-
-export async function PricingComparison() {
-  const [t, tp] = await Promise.all([
-    getTranslations("Billing"),
-    getTranslations("Pricing"),
-  ]);
-
-  // Derive every cell from the billing model; the shared table handles presentation.
   return (
-    <FeatureTable
-      pastel
-      caption={tp("comparisonTitle")}
-      includedLabel={t("included")}
-      notIncludedLabel={t("notIncluded")}
-      columns={BILLING_PLANS.map((plan) => ({
-        key: plan.id,
-        label: t(PLAN_LABEL_KEYS[plan.id]),
-        highlighted: plan.highlighted,
-        tone: plan.id === "free" ? "sky" : "lavender",
-      }))}
-      groups={GROUPS.map((group) => ({
-        key: group.key,
-        label: tp(`group_${group.key}` as MessageKey<"Pricing">),
-        rows: group.rows.map((row) => ({
-          key: row.key,
-          label: tp(`row_${row.key}` as MessageKey<"Pricing">),
-          hint: row.hint ? (
-            <PricingInfoHint text={tp(`row_${row.key}_hint` as MessageKey<"Pricing">)} />
-          ) : undefined,
-          cells: BILLING_PLANS.map((plan) => row.value(plan, t)),
-        })),
-      }))}
-    />
+    <>
+      <section aria-labelledby="pricing-comparison" className="pt-24 lg:pt-44">
+        <h2 id="pricing-comparison" className={SECTION_TITLE}><span className="block max-w-[9.5em]">{t("comparisonTitle")}</span></h2>
+        <div className={cn(TEXT, "mt-7 lg:mt-9")}>
+          <table className="w-full table-fixed text-left text-base font-medium lg:text-[17px]">
+            <colgroup>
+              <col className="w-[47%] lg:w-[34%]" />
+              <col className="w-[20%] lg:w-[34%]" />
+              <col />
+            </colgroup>
+            <thead>
+              <tr className="border-b border-border">
+                <td />
+                {BILLING_PLANS.map((plan) => (
+                  <th key={plan.id} scope="col" className="h-14 pr-3 font-medium lg:h-17 lg:text-xl">{tb(PLAN_LABEL_KEYS[plan.id])}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(({ key, value }) => (
+                <tr key={key} className="border-b border-border">
+                  <th scope="row" className="h-14 py-2 pr-3 font-medium text-muted-foreground lg:h-17">{t(`row_${key}`)}</th>
+                  {BILLING_PLANS.map((plan) => {
+                    const cell = value(plan);
+                    return (
+                      <td key={plan.id} className="py-2 pr-3 tabular-nums">
+                        {cell ?? <><span aria-hidden className="text-muted-foreground">—</span><span className="sr-only">{tb("notIncluded")}</span></>}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="pricing-included" className={cn(TEXT, "pt-20 lg:pt-28")}>
+        <h2 id="pricing-included" className="text-[26px] font-medium tracking-[-0.04em] lg:text-[32px]">{t("includedTitle")}</h2>
+        {/* A phone opens one group at a time; a wide screen shows them all. */}
+        <div className="faq-accordion mt-6 border-t border-border lg:hidden">
+          {INCLUDED.map(({ group, rows: included }) => (
+            <details key={group} name="pricing-included" className="border-b border-border">
+              <summary className="flex h-16 cursor-pointer list-none items-center gap-2.5 rounded-lg text-lg font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+                {t(`group_${group}`)}
+                <span className="font-normal text-muted-foreground tabular-nums">{included.length}</span>
+                <span aria-hidden className="relative mr-1 ml-auto size-4 shrink-0 text-muted-foreground">
+                  <span className="absolute top-1/2 h-px w-full bg-current" />
+                  <span className="faq-accordion-mark absolute left-1/2 h-full w-px bg-current" />
+                </span>
+              </summary>
+              <ul className="space-y-2 pb-6 text-base font-medium text-muted-foreground">
+                {included.map((key) => <li key={key}>{t(`row_${key}`)}</li>)}
+              </ul>
+            </details>
+          ))}
+        </div>
+        <dl className="mt-9 hidden border-t border-border text-[17px] font-medium lg:block">
+          {INCLUDED.map(({ group, rows: included }) => (
+            <div key={group} className="grid grid-cols-[34%_1fr] border-b border-border py-7">
+              <dt className="leading-9 text-muted-foreground">{t(`group_${group}`)}</dt>
+              <dd>
+                <ul className="grid grid-cols-2 gap-x-6">
+                  {included.map((key) => <li key={key} className="leading-9">{t(`row_${key}`)}</li>)}
+                </ul>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </>
   );
 }
