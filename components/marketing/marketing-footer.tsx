@@ -297,7 +297,7 @@ export function MarketingFooter() {
         {reached && (
           <>
             <div aria-hidden className="pointer-events-none select-none">
-              <MentionRows describe={t("footerMentionDescribe")} code={t("footerMentionCode")} review={t("footerMentionReview")} />
+              <MentionRows created={t("ctaIssueCreated")} opened={t("footerMentionOpened")} done={t("footerMentionDone")} />
             </div>
             <MotionPauseButton className="absolute right-4 bottom-4" />
           </>

@@ -13,8 +13,22 @@ import type { PublicRouteKey } from "@/lib/public-routes";
  * entry's linked official sources.
  */
 
-/** The reasons to choose minddy, shared by the comparisons they apply to. */
-export type PickReason = "small" | "agent" | "host" | "feedback" | "pages" | "price" | "track" | "statuses";
+/**
+ * What a comparison table can compare. Each page picks the rows its own reader
+ * decides on. i18n keys: `Alternatives.row_<key>` for the label,
+ * `Alternatives.minddy_<key>` for minddy's cell, and
+ * `<competitorNamespace>.them_<key>` for theirs.
+ *
+ * Only TEXT cells, no checkboxes: a cross in a competitor's
+ * column reads like an accusation, and asks one to be sure of an absent
+ * — which one cannot be.
+ */
+export type ComparisonRow =
+  | "account" | "agents" | "docs" | "fill" | "free" | "planning" | "price"
+  | "selfhost" | "setup" | "status" | "storage";
+
+/** The picture of minddy a comparison shows (`components/marketing/comparison-figure.tsx`). */
+export type ComparisonFigureKind = "board" | "database" | "fill" | "history" | "review" | "status" | "wiki";
 
 export interface Comparison {
   /** URL segment for `/alternatives/<slug>`. */
@@ -33,8 +47,22 @@ export interface Comparison {
   pricingUrl: string;
   /** Its official product documentation, used to substantiate feature claims. */
   docsUrl: string;
-  /** The three reasons to choose minddy over it: `Alternatives.pickMinddy_<reason>`. */
-  pickMinddy: readonly [PickReason, PickReason, PickReason];
+  /** The picture under the page's title. */
+  figure: ComparisonFigureKind;
+  /**
+   * The page's own arguments, in reading order: `<namespace>.reason_<id>_title`
+   * and `_body`. Each one is about this product, never a line that would fit
+   * another comparison.
+   */
+  reasons: readonly string[];
+  /** A picture under one of the reasons, keyed by its id. */
+  reasonFigures?: Record<string, ComparisonFigureKind>;
+  /** The per-user price to work out for a few team sizes, where it separates the two products. */
+  seats?: { plan: string; usdPerUser: number };
+  /** The rows of the page's table, in order. */
+  rows: readonly ComparisonRow[];
+  /** How many situations the other product suits better: `<namespace>.stay_<n>`. */
+  stays: number;
   /** Official evidence for the corresponding comparison row. */
   sources: Partial<Record<ComparisonRow, string>>;
   /**
@@ -56,13 +84,17 @@ export const COMPARISONS = [
     pricingUrl: "https://linear.app/pricing",
     docsUrl: "https://linear.app/docs",
     importGuide: "linear",
-    pickMinddy: ["small", "price", "host"],
+    figure: "fill",
+    reasons: ["fill", "host", "flat"],
+    seats: { plan: "Basic", usdPerUser: 10 },
+    rows: ["price", "free", "fill", "docs", "selfhost", "agents"],
+    stays: 3,
     sources: {
-      teammate: "https://linear.app/pricing",
+      price: "https://linear.app/pricing",
+      free: "https://linear.app/docs/billing-and-plans",
+      fill: "https://linear.app/docs/triage-intelligence",
+      docs: "https://linear.app/docs/documents",
       agents: "https://linear.app/docs/workbench",
-      pages: "https://linear.app/docs/documents",
-      feedback: "https://linear.app/docs/customer-requests",
-      builtFor: "https://linear.app/docs/initiatives",
     },
   },
   {
@@ -75,13 +107,17 @@ export const COMPARISONS = [
     pricingUrl: "https://www.notion.com/pricing",
     docsUrl: "https://www.notion.com/help",
     importGuide: "notion",
-    pickMinddy: ["track", "feedback", "agent"],
+    figure: "board",
+    reasons: ["ready", "status", "docs"],
+    reasonFigures: { docs: "wiki" },
+    rows: ["setup", "status", "fill", "docs", "price"],
+    stays: 3,
     sources: {
-      source: "https://notion.notion.site/Master-Subscription-Agreement-4e1c5dd3e3de45dfa4a8ed60f1a43da0",
-      teammate: "https://www.notion.com/help/add-members-admins-guests-and-groups",
-      agents: "https://www.notion.com/help/use-claude-agents-in-notion",
-      pages: "https://www.notion.com/help/guides/getting-started-with-projects-and-tasks",
-      feedback: "https://www.notion.com/pricing",
+      setup: "https://www.notion.com/help/guides/getting-started-with-projects-and-tasks",
+      status: "https://www.notion.com/connections/github",
+      fill: "https://www.notion.com/pricing",
+      docs: "https://www.notion.com/help/formulas",
+      price: "https://www.notion.com/pricing",
     },
   },
   {
@@ -94,15 +130,17 @@ export const COMPARISONS = [
     pricingUrl: "https://www.atlassian.com/software/jira/pricing",
     docsUrl: "https://support.atlassian.com/jira-software-cloud/",
     importGuide: "jira",
-    pickMinddy: ["small", "price", "host"],
+    figure: "board",
+    reasons: ["admin", "products", "host"],
+    reasonFigures: { products: "wiki" },
+    rows: ["setup", "docs", "selfhost", "price", "agents"],
+    stays: 3,
     sources: {
-      source: "https://www.atlassian.com/legal/atlassian-customer-agreement",
-      teammate: "https://www.atlassian.com/software/jira/pricing",
+      setup: "https://support.atlassian.com/jira-cloud-administration/docs/work-with-issue-workflows/",
+      docs: "https://support.atlassian.com/jira-software-cloud/docs/pages-for-next-gen-projects/",
+      selfhost: "https://www.atlassian.com/licensing/data-center-end-of-life",
+      price: "https://www.atlassian.com/software/jira/pricing",
       agents: "https://www.atlassian.com/software/jira/features",
-      pages: "https://support.atlassian.com/jira-software-cloud/docs/pages-for-next-gen-projects/",
-      feedback: "https://www.atlassian.com/software/jira/product-discovery",
-      hosting: "https://www.atlassian.com/licensing/data-center-end-of-life",
-      builtFor: "https://www.atlassian.com/software/jira/features",
     },
   },
   {
@@ -115,15 +153,17 @@ export const COMPARISONS = [
     pricingUrl: "https://github.com/pricing",
     docsUrl: "https://docs.github.com/en/issues",
     importGuide: "github",
-    pickMinddy: ["pages", "feedback", "price"],
+    figure: "history",
+    reasons: ["sync", "people", "project"],
+    reasonFigures: { project: "wiki" },
+    rows: ["account", "docs", "status", "planning", "price"],
+    stays: 3,
     sources: {
-      source: "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service",
-      teammate: "https://github.com/pricing",
-      agents: "https://docs.github.com/en/copilot/concepts/agent-capabilities/about-agents/about-third-party-coding-agents",
-      pages: "https://github.com/pricing",
-      feedback: "https://docs.github.com/en/discussions/collaborating-with-your-community-using-discussions/participating-in-a-discussion",
-      hosting: "https://docs.github.com/en/enterprise-server@latest/admin/overview/about-github-enterprise-server",
-      builtFor: "https://github.com/platform",
+      account: "https://docs.github.com/en/get-started/learning-about-github/types-of-github-accounts",
+      docs: "https://docs.github.com/en/communities/documenting-your-project-with-wikis/about-wikis",
+      status: "https://github.blog/changelog/2026-11-23-issue-statuses-and-repository-boards-are-in-public-preview",
+      planning: "https://docs.github.com/en/issues/planning-and-tracking-with-projects/learning-about-projects/about-projects",
+      price: "https://github.com/pricing",
     },
   },
   {
@@ -135,15 +175,16 @@ export const COMPARISONS = [
     namespace: "AlternativeShortcut",
     pricingUrl: "https://www.shortcut.com/pricing/",
     docsUrl: "https://www.shortcut.com/help/",
-    pickMinddy: ["feedback", "price", "host"],
+    figure: "fill",
+    reasons: ["pace"],
+    rows: ["planning", "docs", "agents", "selfhost", "price"],
+    stays: 2,
     sources: {
-      source: "https://www.shortcut.com/terms/",
-      teammate: "https://www.shortcut.com/pricing/",
+      planning: "https://www.shortcut.com/",
+      docs: "https://www.shortcut.com/help/docs/docs-overview/",
       agents: "https://www.shortcut.com/release-notes/",
-      pages: "https://www.shortcut.com/help/docs/docs-overview/",
-      feedback: "https://www.shortcut.com/help/integrations/savio/",
-      hosting: "https://www.shortcut.com/security/",
-      builtFor: "https://www.shortcut.com/",
+      selfhost: "https://www.shortcut.com/security/",
+      price: "https://www.shortcut.com/pricing/",
     },
   },
   {
@@ -155,14 +196,17 @@ export const COMPARISONS = [
     namespace: "AlternativePlane",
     pricingUrl: "https://plane.so/pricing",
     docsUrl: "https://docs.plane.so",
-    pickMinddy: ["small", "price", "feedback"],
+    figure: "database",
+    reasons: ["edition", "daily"],
+    reasonFigures: { daily: "fill" },
+    rows: ["selfhost", "docs", "planning", "agents", "price"],
+    stays: 3,
     sources: {
-      source: "https://developers.plane.so/self-hosting/editions-and-versions",
-      teammate: "https://plane.so/pricing",
+      selfhost: "https://developers.plane.so/self-hosting/editions-and-versions",
+      docs: "https://plane.so/pricing",
+      planning: "https://docs.plane.so/core-concepts/cycles",
       agents: "https://docs.plane.so/ai/agents/overview",
-      pages: "https://plane.so/pricing",
-      feedback: "https://docs.plane.so/intake/overview",
-      hosting: "https://developers.plane.so/self-hosting/editions-and-versions",
+      price: "https://plane.so/pricing",
     },
   },
   {
@@ -174,15 +218,16 @@ export const COMPARISONS = [
     namespace: "AlternativeOpenProject",
     pricingUrl: "https://www.openproject.org/pricing/",
     docsUrl: "https://www.openproject.org/docs/",
-    pickMinddy: ["track", "agent", "feedback"],
+    figure: "review",
+    reasons: ["software"],
+    rows: ["planning", "docs", "agents", "selfhost", "price"],
+    stays: 2,
     sources: {
-      source: "https://www.openproject.org/docs/enterprise-guide/",
-      teammate: "https://www.openproject.org/pricing/",
+      planning: "https://www.openproject.org/docs/user-guide/gantt-chart/",
+      docs: "https://www.openproject.org/docs/user-guide/",
       agents: "https://www.openproject.org/docs/release-notes/18-0-0/",
-      pages: "https://www.openproject.org/docs/user-guide/",
-      feedback: "https://www.openproject.org/docs/user-guide/forums/",
-      hosting: "https://www.openproject.org/docs/installation-and-operations/installation/",
-      builtFor: "https://www.openproject.org/",
+      selfhost: "https://www.openproject.org/docs/enterprise-guide/",
+      price: "https://www.openproject.org/pricing/",
     },
   },
   {
@@ -194,42 +239,19 @@ export const COMPARISONS = [
     namespace: "AlternativeTaiga",
     pricingUrl: "https://taiga.io/deployment-pricing-options/",
     docsUrl: "https://docs.taiga.io/",
-    pickMinddy: ["small", "statuses", "agent"],
+    figure: "status",
+    reasons: ["scrum"],
+    rows: ["planning", "agents", "selfhost", "storage", "price"],
+    stays: 2,
     sources: {
-      source: "https://github.com/taigaio/taiga-back",
-      teammate: "https://taiga.io/deployment-pricing-options/",
+      planning: "https://taiga.io/",
       agents: "https://github.com/taigaio/taiga-back/tree/main/taiga/hooks",
-      pages: "https://taiga.io/",
-      feedback: "https://taiga.io/",
-      hosting: "https://docs.taiga.io/setup-production.html",
-      builtFor: "https://taiga.io/",
+      selfhost: "https://docs.taiga.io/setup-production.html",
+      storage: "https://taiga.io/deployment-pricing-options/",
+      price: "https://taiga.io/deployment-pricing-options/",
     },
   },
 ] as const satisfies ReadonlyArray<Comparison>;
-
-/**
- * The table rows, in order. i18n keys: `Alternatives.row_<key>` for
- * the label, `Alternatives.minddy_<key>` for minddy's cell, and
- * `<competitorNamespace>.them_<key>` for theirs.
- *
- * Only TEXT cells, no checkboxes: a cross in a competitor's
- * column reads like an accusation, and asks one to be sure of an absent
- * — which one cannot be.
- */
-export const COMPARISON_ROWS = [
-  "builtFor",
-  "hosting",
-  "source",
-  "teammate",
-  "agents",
-  "pages",
-  "feedback",
-] as const;
-
-export type ComparisonRow = (typeof COMPARISON_ROWS)[number];
-
-/** The three reasons to choose the other product: `<competitorNamespace>.betterThem_<n>`. */
-export const COMPARISON_POINTS = [1, 2, 3] as const;
 
 /**
  * The public guides behind minddy's column, by documentation ID. Comparison
@@ -237,12 +259,12 @@ export const COMPARISON_POINTS = [1, 2, 3] as const;
  * against the manual the way the other product's are against its own site.
  */
 export const COMPARISON_GUIDES = [
-  "minddy-mcp",
+  "issues",
+  "ai-settings-and-usage",
+  "git",
   "pages",
-  "numo",
-  "scheduled-routines",
   "objectives",
-  "feedback",
+  "minddy-mcp",
 ] as const;
 
 export function comparisonBySlug(slug: string): Comparison | null {

@@ -7,10 +7,11 @@ import type { Locale } from "@/i18n/config";
 import { Hero } from "@/components/marketing/hero";
 import { SectionSteps } from "@/components/marketing/section-steps";
 import { SectionPricingTeaser } from "@/components/marketing/section-pricing-teaser";
-import { SectionLessTyping } from "@/components/marketing/section-less-typing";
 import { SectionMaker } from "@/components/marketing/section-maker";
+import { SectionNumo } from "@/components/marketing/section-numo";
 import { SectionProject } from "@/components/marketing/section-project";
 import { SectionSource } from "@/components/marketing/section-source";
+import { SectionUpkeep } from "@/components/marketing/section-upkeep";
 import { SectionFaq } from "@/components/marketing/section-faq";
 import { SectionCta } from "@/components/marketing/section-cta";
 import { StructuredData } from "@/components/marketing/structured-data";
@@ -40,10 +41,11 @@ export default async function LandingPage() {
       {/* The board's cards are the app's own client components: they need the scope. */}
       <FigureScope>
         <Hero />
+        <SectionUpkeep />
         <SectionSteps />
-        <Deferred size={SIZE.ai}><SectionLessTyping /></Deferred>
       </FigureScope>
       <Deferred size={SIZE.project}><SectionProject /></Deferred>
+      <Deferred size={SIZE.ai}><SectionNumo /></Deferred>
       <Deferred size={SIZE.pricing}><SectionPricingTeaser /></Deferred>
       <Deferred size={SIZE.maker}><SectionMaker /></Deferred>
       <SectionSource />
@@ -61,10 +63,10 @@ export default async function LandingPage() {
  * Tailwind reads class names literally, so they are written out in full.
  */
 const SIZE = {
-  ai: "[contain-intrinsic-size:auto_none_auto_2600px] lg:[contain-intrinsic-size:auto_none_auto_1489px]",
-  project: "[contain-intrinsic-size:auto_none_auto_2599px] lg:[contain-intrinsic-size:auto_none_auto_2702px]",
-  pricing: "[contain-intrinsic-size:auto_none_auto_1715px] lg:[contain-intrinsic-size:auto_none_auto_1111px]",
-  maker: "[contain-intrinsic-size:auto_none_auto_785px] lg:[contain-intrinsic-size:auto_none_auto_728px]",
+  ai: "[contain-intrinsic-size:auto_none_auto_2134px] lg:[contain-intrinsic-size:auto_none_auto_1000px]",
+  project: "[contain-intrinsic-size:auto_none_auto_2683px] lg:[contain-intrinsic-size:auto_none_auto_2765px]",
+  pricing: "[contain-intrinsic-size:auto_none_auto_1730px] lg:[contain-intrinsic-size:auto_none_auto_1111px]",
+  maker: "[contain-intrinsic-size:auto_none_auto_809px] lg:[contain-intrinsic-size:auto_none_auto_728px]",
   faq: "[contain-intrinsic-size:auto_none_auto_919px] lg:[contain-intrinsic-size:auto_none_auto_782px]",
   cta: "[contain-intrinsic-size:auto_none_auto_625px] lg:[contain-intrinsic-size:auto_none_auto_720px]",
 } as const;

@@ -6,14 +6,13 @@ import { AgentsPage } from "./agents-page";
 import { AppWindow, BoardTabIcon, DockedPanel, Laptop } from "./app-window";
 import { BoardColumn, BoardViews, useAuroraCards } from "./board";
 import { AgentPlace, MessageField, PanelHeader, WorkingConversation } from "./conversation";
-import { CreateDialog } from "./create-dialog";
 import { PROJECT_NAME, PULL_REQUEST } from "./figure-data";
 import { PhoneConversation } from "./phone-apps";
 import { PullRequestPage } from "./pull-request";
 
 /**
- * The four steps of an issue, from its sentence to its pull request, one
- * figure each. Wide screens show minddy's window running off one side of the
+ * An issue handed to a coding agent, from the launch to its pull request, one
+ * figure per step. Wide screens show minddy's window running off one side of the
  * panel; phones show the same moment on its own.
  */
 
@@ -31,15 +30,6 @@ export function useTabs() {
 /** The strip under the pane, with the way to Numo. */
 export function NumoFooter() {
   return <span className="flex items-center gap-1.5"><AgentsIcon className="size-4" />Numo</span>;
-}
-
-export function DescribeFigure() {
-  const t = useTranslations("LandingPage");
-  return (
-    <div className="flex items-center justify-center px-3.5 py-13 lg:h-full lg:px-12">
-      <CreateDialog className="w-full max-w-2xl xl:scale-[1.15]">{t("fig_describe")}</CreateDialog>
-    </div>
-  );
 }
 
 export function LaunchFigure() {

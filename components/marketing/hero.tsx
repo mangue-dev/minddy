@@ -83,7 +83,7 @@ export async function Hero() {
               aria-label, the words are hidden from screen readers. */}
           <h1
             aria-label={title}
-            className="mx-auto max-w-[9.4em] text-[clamp(3rem,6.67vw,6rem)] leading-[1.06] font-medium tracking-[-0.055em] text-balance text-foreground md:leading-none"
+            className="mx-auto max-w-[9.4em] md:max-w-[12.6em] text-[clamp(3rem,6.67vw,6rem)] leading-[1.06] font-medium tracking-[-0.055em] text-balance text-foreground md:leading-none"
           >
             <span aria-hidden="true">
               {words.map((word, i) => (
@@ -147,7 +147,7 @@ export async function Hero() {
         </div>
         <div
           style={{ "--hero-d": wordsDelay + 0.12 } as CSSProperties}
-          className="hero-reveal hero-reveal-media mt-10 md:mt-[60px] md:px-6"
+          className="hero-reveal hero-reveal-media mt-10 md:mt-12 md:px-6"
         >
           <HeroApp />
         </div>

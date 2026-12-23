@@ -22,6 +22,6 @@ describe("public footer", () => {
   });
 
   it("does not repeat the decorative phrases in the served page", () => {
-    expect(html).not.toContain(messages.Landing.footerMentionReview);
+    expect(html).not.toContain(messages.Landing.footerMentionDone);
   });
 });

@@ -28,7 +28,8 @@ const FIGURE_OUT = "lg:opacity-0 lg:transition-[translate,opacity] lg:duration-2
  * A sequence whose steps share one large picture. On a wide screen the list on
  * the left picks the picture and moves on by itself: the line beside the step
  * fills up as its time runs, and the end of that animation opens the next one.
- * It waits while the figure is off screen, under the pointer or paused.
+ * It waits while the figure is off screen or paused with the button, never
+ * because the pointer rests on it.
  *
  * Changing step is one movement: the new panel fades in over the old one,
  * whose picture leaves by the top while the next one rises from below (the
@@ -38,9 +39,8 @@ const FIGURE_OUT = "lg:opacity-0 lg:transition-[translate,opacity] lg:duration-2
  * nothing moving. The figures are rendered by the server and only shown or
  * hidden here.
  */
-export function StepFlow({ steps }: { steps: Step[] }) {
+export function StepFlow({ steps }: { steps: [Step, Step, Step] }) {
   const [active, setActive] = useState(0);
-  const [held, setHeld] = useState(false);
   const [visible, setVisible] = useState(false);
   const paused = useLandingMotionPaused();
   const list = useRef<HTMLOListElement>(null);
@@ -53,11 +53,11 @@ export function StepFlow({ steps }: { steps: Step[] }) {
     return () => observer.disconnect();
   }, []);
 
-  const running = visible && !held && !paused;
+  const running = visible && !paused;
   return (
     <ol
       ref={list}
-      className="relative max-lg:flex max-lg:flex-col max-lg:gap-14 lg:grid lg:grid-cols-[minmax(290px,410px)_minmax(0,1fr)] lg:grid-rows-[repeat(4,auto)_1fr] lg:gap-x-5"
+      className="relative max-lg:flex max-lg:flex-col max-lg:gap-14 lg:grid lg:grid-cols-[minmax(290px,410px)_minmax(0,1fr)] lg:grid-rows-[repeat(3,auto)_1fr] lg:gap-x-5"
     >
       {steps.map((step, index) => {
         const on = index === active;
@@ -98,8 +98,6 @@ export function StepFlow({ steps }: { steps: Step[] }) {
             <div
               id={`${id}-${step.key}`}
               aria-hidden
-              onPointerEnter={() => setHeld(true)}
-              onPointerLeave={() => setHeld(false)}
               className={cn(
                 "relative overflow-hidden rounded-[28px] select-none lg:col-start-2 lg:row-span-full lg:row-start-1 lg:h-[740px] lg:rounded-[36px]",
                 on ? PANEL_IN : PANEL_OUT,

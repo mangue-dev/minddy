@@ -47,7 +47,7 @@ describe("public SEO surface", () => {
 
   it("uses the approved English positioning on core and platform pages", () => {
     expect(en.Landing.metaTitle).toContain("open-source project management");
-    expect(en.Landing.metaDescription).toContain("connected AI agents");
+    expect(en.Landing.metaDescription).toContain("changes its status with your pull request");
     expect(en.SelfHosting.metaDescription).toContain("GNU AGPL v3.0");
 
     const mobileCopy = Object.values(en.DownloadMobile).join(" ");

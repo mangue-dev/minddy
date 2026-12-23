@@ -29,14 +29,14 @@ Each route family below is published in English, French, German, Brazilian Portu
 | Downloads | All supported desktop and PWA options | Retain as the single platform hub for macOS, Linux, Windows, and the PWA |
 | Mobile PWA | Install Minddy on phones and tablets | Retain as the Android guide; iPhone and iPad visitors are sent to the App Store |
 | Changelog | Current product and release history | Retain; freshness comes from the release catalog |
-| Linear comparison | Open-source alternative to Linear | Retain and refresh positioning |
-| Notion comparison | Open-source issue-tracking alternative to Notion | Retain and refresh positioning |
-| Jira comparison | Alternative to Jira for a small software team | Retain; contrasts a configurable suite with ready-to-use, open-source issue tracking |
-| GitHub Issues comparison | Alternative to GitHub Issues for a small software team | Retain; GitHub Issues was the tracker Claude recommended most in the December 2026 AEO audit, so the page names what minddy adds beside the code |
-| Shortcut comparison | Alternative to Shortcut for a small software team | Retain; contrasts a hosted, per-user product with self-hostable, open-source tracking |
-| Plane comparison | Alternative to Plane for a small software team | Retain; both products are open source, so the page compares editions, per-seat cost, and feedback boards |
-| OpenProject comparison | Alternative to OpenProject for a small software team | Retain; contrasts classic project management with issue tracking |
-| Taiga comparison | Alternative to Taiga for a small software team | Retain; contrasts Scrum and Kanban tooling with ready-to-use issue tracking |
+| Linear comparison | Linear alternative with a flat price and self-hosting | Retain; argues Smart Fill on every plan, the monthly bill by team size and self-hosting |
+| Notion comparison | Track issues without building the tracker in Notion | Retain; argues a tracker that is ready, status from pull requests and a wiki beside the issues |
+| Jira comparison | Jira alternative without administration; self-hosting after Data Center | Retain; contrasts a configurable suite with fixed statuses and a built-in wiki |
+| GitHub Issues comparison | Run a project around GitHub issues, with people who have no GitHub account | Retain; the page presents minddy as a companion, because GitHub Issues was the tracker Claude recommended most in the December 2026 AEO audit, so the page names what minddy adds beside the code |
+| Shortcut comparison | minddy or Shortcut: team iterations or continuous work | Retain; one argument, planning by iteration |
+| Plane comparison | minddy or Plane, two open-source trackers | Retain; compares what each installable edition contains |
+| OpenProject comparison | minddy or OpenProject: software tracking or scheduled projects | Retain; one argument, code review in the tracker |
+| Taiga comparison | minddy or Taiga: Scrum or a board that follows the repository | Retain; one argument, how cards move |
 | Self-hosted Jira alternatives (list) | Jira alternatives to run on your own servers, now that Data Center is no longer sold to new customers | Retain; several sourced tools, minddy among them and labeled as ours |
 | Issue trackers for AI coding agents (list) | Trackers with an official MCP server for Claude Code, Codex and Cursor | Retain; several sourced tools, minddy among them and labeled as ours |
 | Linear alternatives without per-seat pricing (list) | Trackers that do not charge per user | Retain; several sourced tools, minddy among them and labeled as ours |
@@ -52,7 +52,7 @@ The tool lists in `lib/tool-lists.ts` answer one buyer question with several pro
 
 Each comparison in `lib/comparisons.ts` carries its own `reviewedAt` date and one official source per table row. Compare with a product only while it is maintained and its official pages agree with its repository, and state what an open-source competitor's free edition includes rather than calling minddy the open-source option.
 
-A comparison page holds the table, three reasons to choose each product, the import steps when minddy reads that product's export, and links to the other comparisons. The reasons to choose minddy are shared strings (`pickMinddy` in `lib/comparisons.ts` picks three); the reasons to choose the other product are its own.
+A comparison page opens on its own title and a picture of minddy, then gives the arguments that hold against this product, the sourced table, when the other product is the better choice, the import steps when minddy reads that product's export, and links to the other comparisons. Its entry in `lib/comparisons.ts` chooses the arguments (`reasons`), the pictures (`figure`, `reasonFigures`), the table rows (`rows`) and the number of cases for the other product (`stays`). Every argument is written for one page: `lib/comparisons.test.ts` fails when two pages share a title. A less searched product gets one argument rather than three padded ones. minddy's own numbers come from `lib/billing-plans.ts` through `lib/comparison-copy.ts`, never from the catalogs.
 
 The sources of a comparison or a list are folded under its table ("See the sources"), in a `<details>` element that is always in the HTML. On a comparison they include the published guides behind minddy's column (`COMPARISON_GUIDES` in `lib/comparisons.ts`), so a claim can be checked against the manual. The Markdown export links each source from its table cell.
 

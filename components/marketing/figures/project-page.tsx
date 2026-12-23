@@ -111,7 +111,7 @@ function PaymentPage({ className }: { className?: string }) {
 }
 
 /** The project's wiki: its tree of pages, and one of them being written. */
-export function WikiFigure() {
+export function WikiFigure({ className }: { className?: string }) {
   const t = useTranslations("LandingPage");
   const tWiki = useTranslations("Landing");
   const tPages = useTranslations("Pages");
@@ -124,7 +124,7 @@ export function WikiFigure() {
           { label: `${tNav("tickets")} - ${PROJECT_NAME}`, icon: <BoardTabIcon /> },
           { label: t("fig_objective"), icon: <span className="flex items-center gap-1"><Orb />💳</span>, active: true },
         ]}
-        className="mt-16 h-[760px] w-[1010px] max-lg:hidden"
+        className={cn("mt-16 h-[760px] w-[1010px] max-lg:hidden", className)}
       >
         <PaneSidebar>
           <SidebarFilter label={tPages("filterPlaceholder", { count: 7 })}>

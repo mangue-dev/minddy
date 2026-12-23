@@ -1,22 +1,24 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Tick02Icon } from "@hugeicons/core-free-icons";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { Locale } from "@/i18n/config";
-import { COMPARISONS, COMPARISON_POINTS, COMPARISON_ROWS, comparisonBySlug } from "@/lib/comparisons";
+import { comparisonCopy, comparisonFacts, seatPrices, stayPoints } from "@/lib/comparison-copy";
+import { COMPARISONS, comparisonBySlug } from "@/lib/comparisons";
 import { signupHref } from "@/lib/env";
 import { IMPORT_GUIDES } from "@/lib/import-guides";
 import { localizedHref } from "@/lib/locale-href";
 import { comparisonRelatedPages } from "@/lib/related-pages";
 import { publicPageMetadata } from "@/lib/seo";
 import { comparisonGuides } from "@/lib/server/comparison-guides";
+import { getPlanPrices } from "@/lib/server/plan-prices";
 import { relatedLinks } from "@/lib/server/related-links";
 import { cn } from "@/lib/utils";
 import { BAND_TONES } from "@/components/marketing/card-tones";
+import { ComparisonFigure } from "@/components/marketing/comparison-figure";
+import { FigureScope } from "@/components/marketing/figure-scope";
 import { ImportSection } from "@/components/marketing/import-section";
-import { SECTION_TITLE, TEXT, WIDE } from "@/components/marketing/landing-layout";
+import { TEXT, WIDE } from "@/components/marketing/landing-layout";
 import { OtherComparisons } from "@/components/marketing/other-comparisons";
 import { PageHeader } from "@/components/marketing/page-header";
 import { SectionCta } from "@/components/marketing/section-cta";
@@ -42,14 +44,31 @@ const ROW = "md:grid md:grid-cols-[minmax(0,330fr)_minmax(0,455fr)_minmax(0,455f
 /** On a phone the two products stack under the row's name, told apart by their marks. */
 const CELL = "flex items-center gap-3.5 text-base leading-snug font-medium md:block md:text-[17px]";
 
-/** One sourced comparison layout serves every competitor and locale. */
+/** A section's title in the page's text, smaller than the landing's. */
+const HEADING = "text-[32px] leading-[1.08] font-medium tracking-[-0.045em] text-balance lg:text-[44px]";
+/** The title on the left, its text on the right. */
+const SPLIT = "grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-16";
+
+/**
+ * A comparison reads like a short guide: what separates the two products, the
+ * arguments that hold for this one (`reasons`), a sourced table of the rows its
+ * reader decides on, and when the other product is the better choice. The
+ * catalog entry chooses the arguments, pictures and rows, so two pages share
+ * their frame and not their content.
+ */
 export default async function AlternativePage({ params }: { params: Promise<{ slug: string }> }) {
   const comparison = comparisonBySlug((await params).slug);
   if (!comparison) notFound();
   const locale = (await getLocale()) as Locale;
-  const [t, tc, tl] = await Promise.all([getTranslations("Alternatives"), getTranslations(comparison.namespace), getTranslations("Landing")]);
+  const [t, tc, tl, prices] = await Promise.all([
+    getTranslations("Alternatives"),
+    getTranslations(comparison.namespace).then(comparisonCopy),
+    getTranslations("Landing"),
+    getPlanPrices(),
+  ]);
+  const facts = comparisonFacts(prices, locale);
   const reviewedDate = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${comparison.reviewedAt}T12:00:00Z`));
-  const title = t("heroTitle", { name: comparison.name });
+  const title = tc("heroTitle");
   const importGuide = IMPORT_GUIDES.find(guide => guide.id === comparison.importGuide) ?? null;
   const links = await relatedLinks(locale, comparisonRelatedPages(comparison));
 
@@ -58,7 +77,7 @@ export default async function AlternativePage({ params }: { params: Promise<{ sl
       <PageStructuredData routeKey={comparison.routeKey} breadcrumbName={title} compared={{ name: comparison.name, url: comparison.siteUrl }} />
 
       <div className={cn(TEXT, "pt-10 pb-12 md:pt-24 md:pb-20 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-end")}>
-        <PageHeader title={title} description={tc("heroSubtitle")} />
+        <PageHeader title={title} description={tc("heroSubtitle", facts)} />
         <TrackedCta
           location="comparison"
           href={signupHref()}
@@ -68,10 +87,55 @@ export default async function AlternativePage({ params }: { params: Promise<{ sl
         </TrackedCta>
       </div>
 
-      <section id="comparison" className={cn(TEXT, "scroll-mt-20")}>
+      <FigureScope>
+        <div className={WIDE}><ComparisonFigure kind={comparison.figure} /></div>
+        <div className="flex flex-col gap-16 pt-16 lg:gap-28 lg:pt-28">
+          {comparison.reasons.map(reason => (
+            <section key={reason} aria-labelledby={`reason-${reason}`}>
+              <div className={cn(TEXT, SPLIT)}>
+                <h2 id={`reason-${reason}`} className={HEADING}>{tc(`reason_${reason}_title`)}</h2>
+                <p className="max-w-2xl text-lg leading-relaxed text-pretty text-muted-foreground lg:pt-1.5 lg:text-xl lg:leading-relaxed">{tc(`reason_${reason}_body`, facts)}</p>
+              </div>
+              {comparison.reasonFigures?.[reason] && (
+                <div className={cn(WIDE, "pt-9 lg:pt-14")}><ComparisonFigure kind={comparison.reasonFigures[reason]} /></div>
+              )}
+            </section>
+          ))}
+        </div>
+      </FigureScope>
+
+      {comparison.seats && (
+        <section aria-labelledby="seats-title" className={cn(TEXT, SPLIT, "pt-16 lg:pt-28")}>
+          <div>
+            <h2 id="seats-title" className={HEADING}>{t("seatsTitle")}</h2>
+            <p className="mt-4 max-w-md text-base leading-relaxed text-pretty text-muted-foreground lg:mt-6">{t("seatsNote", { name: comparison.name, plan: comparison.seats.plan })}</p>
+          </div>
+          <table className="w-full text-left text-base font-medium tabular-nums lg:text-lg">
+            <thead>
+              <tr className="text-muted-foreground">
+                <td className="pb-4" />
+                <th scope="col" className="pb-4 pl-4 text-right font-medium">minddy Cloud</th>
+                <th scope="col" className="pb-4 pl-4 text-right font-medium">{comparison.name}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {seatPrices(comparison.seats, prices, locale).map(line => (
+                <tr key={line.people} className="border-t border-border">
+                  <th scope="row" className="py-5 font-medium">{t("seatsPeople", { count: line.people })}</th>
+                  <td className="py-5 pl-4 text-right">{line.minddy}</td>
+                  <td className="py-5 pl-4 text-right text-muted-foreground">{line.them}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
+      <section id="comparison" aria-labelledby="comparison-title" className={cn(TEXT, "scroll-mt-20 pt-16 lg:pt-32")}>
+        <h2 id="comparison-title" className={cn(HEADING, "mb-8 lg:mb-10")}>{t("compareTitle", { name: comparison.name })}</h2>
         {/* The rows are grids, so the table roles are spelled out: `display` would drop them. */}
         <table role="table" className="block w-full text-left">
-          <caption className="sr-only">{t("compareTitle")}</caption>
+          <caption className="sr-only">{t("compareTitle", { name: comparison.name })}</caption>
           <thead role="rowgroup" className="block max-md:sr-only">
             <tr role="row" className={ROW}>
               <td role="cell" />
@@ -85,14 +149,14 @@ export default async function AlternativePage({ params }: { params: Promise<{ sl
             </tr>
           </thead>
           <tbody role="rowgroup" className="block max-md:border-b max-md:border-border">
-            {COMPARISON_ROWS.map(row => (
+            {comparison.rows.map(row => (
               <tr key={row} role="row" className={cn("group block border-t border-border py-5 md:border-0 md:py-0", ROW)}>
                 <th role="rowheader" scope="row" className="block pb-3 text-[15px] font-medium text-muted-foreground md:border-t md:border-border md:py-7 md:pr-6 md:text-[17px]">{t(`row_${row}`)}</th>
                 <td role="cell" className={cn(CELL, "md:bg-[#ded5f2] md:px-8 md:group-last:rounded-b-[32px] md:dark:bg-[#2e2638]")}>
                   <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-foreground md:hidden", BAND_TONES.lavender)}>
                     <ToolLogo slug="minddy" name="minddy" className="w-[18px]" />
                   </span>
-                  <span className="min-w-0 text-foreground md:block md:border-t md:border-[#433352]/12 md:py-7 md:dark:border-[#e8dff2]/12">{t(`minddy_${row}`)}</span>
+                  <span className="min-w-0 text-foreground md:block md:border-t md:border-[#433352]/12 md:py-7 md:dark:border-[#e8dff2]/12">{t(`minddy_${row}`, facts)}</span>
                 </td>
                 <td role="cell" className={cn(CELL, "mt-1.5 max-md:text-muted-foreground md:mt-0 md:border-t md:border-border md:py-7 md:pl-8")}>
                   <span className="flex size-8 shrink-0 items-center justify-center text-foreground md:hidden">
@@ -119,7 +183,7 @@ export default async function AlternativePage({ params }: { params: Promise<{ sl
             <div className="md:pl-8">
               <h3 className="font-medium">{comparison.name}</h3>
               <ul className="mt-2">
-                {COMPARISON_ROWS.map(row => comparison.sources[row] && <li key={row}><SourceLink href={comparison.sources[row]}>{t(`row_${row}`)}</SourceLink></li>)}
+                {comparison.rows.map(row => comparison.sources[row] && <li key={row}><SourceLink href={comparison.sources[row]}>{t(`row_${row}`)}</SourceLink></li>)}
                 <li><SourceLink href={comparison.docsUrl}>{t("checkedDocsLink", { name: comparison.name })}</SourceLink></li>
                 <li><SourceLink href={comparison.pricingUrl}>{t("checkedLink", { name: comparison.name })}</SourceLink></li>
               </ul>
@@ -128,32 +192,14 @@ export default async function AlternativePage({ params }: { params: Promise<{ sl
         </SourcesDetails>
       </section>
 
-      <section aria-labelledby="choose-title" className="pt-16 lg:pt-32">
-        <h2 id="choose-title" className={SECTION_TITLE}>{t("verdictTitle")}</h2>
-        <div className={cn(WIDE, "mt-7 grid gap-3 lg:mt-10 lg:grid-cols-2 lg:gap-6")}>
-          {[
-            { ...MINDDY, title: t("pickMinddy"), points: comparison.pickMinddy.map(reason => t(`pickMinddy_${reason}`)), tone: "bg-[#ded5f2] dark:bg-[#2e2638]", line: "divide-[#433352]/12 border-[#433352]/12 dark:divide-[#e8dff2]/12 dark:border-[#e8dff2]/12" },
-            { slug: comparison.slug, name: comparison.name, title: t("pickThem", { name: comparison.name }), points: COMPARISON_POINTS.map(index => tc(`betterThem_${index}`)), tone: "bg-[#f4f5fa] dark:bg-[#1c1c1e]", line: "divide-border border-border" },
-          ].map(choice => (
-            <article key={choice.slug} className={cn("rounded-[28px] px-6 pt-8 pb-6 text-foreground lg:rounded-[36px] lg:px-[60px] lg:pt-14 lg:pb-14", choice.tone)}>
-              <h3 className="flex items-center gap-3 text-2xl leading-tight font-medium tracking-[-0.035em] lg:gap-4 lg:text-[32px]">
-                <ToolLogo slug={choice.slug} name={choice.name} className={choice.slug === "minddy" ? "w-7 lg:w-[34px]" : "size-6 lg:size-7"} />
-                {choice.title}
-              </h3>
-              <ul className={cn("mt-6 divide-y border-t lg:mt-9", choice.line)}>
-                {choice.points.map(point => (
-                  <li key={point} className="flex gap-3.5 py-4 text-[17px] leading-normal font-medium text-pretty lg:py-[26px] lg:text-lg">
-                    <HugeiconsIcon icon={Tick02Icon} className="mt-0.5 size-5 shrink-0" aria-hidden />
-                    {point}
-                  </li>
-                ))}
-              </ul>
-            </article>
-          ))}
-        </div>
+      <section aria-labelledby="stay-title" className={cn(TEXT, SPLIT, "pt-16 pb-16 lg:pt-32 lg:pb-28")}>
+        <h2 id="stay-title" className={HEADING}>{tc("stayTitle")}</h2>
+        <ul className="max-w-2xl divide-y divide-border text-lg leading-relaxed text-pretty lg:text-xl lg:leading-relaxed">
+          {stayPoints(comparison).map(point => <li key={point} className="py-5 first:pt-0 last:pb-0">{tc(`stay_${point}`)}</li>)}
+        </ul>
       </section>
 
-      {importGuide && <ImportSection guide={importGuide} className="pt-3 lg:pt-6" />}
+      {importGuide && <ImportSection guide={importGuide} />}
 
       <OtherComparisons links={links}>
         <ul className="flex flex-wrap gap-2 lg:gap-2.5">

@@ -18,10 +18,10 @@ import { changelogVersionPath, resolveChangelogVersionPath } from "@/lib/changel
 import type { ChangelogAnnouncement, ChangelogChange } from "@/lib/changelog-types";
 import {
   COMPARISONS,
-  COMPARISON_POINTS,
-  COMPARISON_ROWS,
   type Comparison,
+  type ComparisonRow,
 } from "@/lib/comparisons";
+import { comparisonCopy, comparisonFacts, seatPrices, stayPoints } from "@/lib/comparison-copy";
 import { TOOL_LISTS, listFacts, listTools, toolCellKey, type ToolList } from "@/lib/tool-lists";
 import { getMcpAgent, type McpAgent } from "@/lib/mcp-agents";
 import { MCP_CLIENT_PAGES, mcpClientPageByAgent, type McpClientPage } from "@/lib/mcp-client-pages";
@@ -202,12 +202,14 @@ async function renderLanding(locale: Locale, canonical: string): Promise<string>
     tl("faq_what_a"),
     `## ${t("heroTitle")}`,
     t("heroSubtitle"),
-    `## ${t("stepsTitle1")} ${t("stepsTitle2")}`,
-    points(["step_describe", "step_launch", "step_follow", "step_review"]),
-    `## ${t("lessTitle")}`,
-    points(["fill", "numo", "routine"]),
+    `## ${t("upkeepTitle")}`,
+    points(["fill", "status"]),
+    `## ${t("stepsTitle")}`,
+    points(["step_launch", "step_follow", "step_review"]),
     `## ${t("allTitle")}`,
     points(["history", "pages", "db", "objectives", "cycles", "feedback"]),
+    `## ${t("numoTitle")}`,
+    points(["numo", "routine"]),
     `## ${t("plansTitle")}`,
     t("plansSubtitle"),
     `## ${t("source_title")}`,
@@ -519,15 +521,17 @@ async function renderComparison(
   locale: Locale,
   canonical: string,
 ): Promise<string> {
-  const [t, tc] = await Promise.all([
+  const [t, tc, prices] = await Promise.all([
     getTranslations({ locale, namespace: "Alternatives" }),
-    getTranslations({ locale, namespace: comparison.namespace }),
+    getTranslations({ locale, namespace: comparison.namespace }).then(comparisonCopy),
+    getPlanPrices(),
   ]);
+  const facts = comparisonFacts(prices, locale);
   const reviewedDate = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${comparison.reviewedAt}T12:00:00Z`));
   const page = (key: PublicRouteKey) => `${SITE_URL}${publicPathForLocale(routeByKey(key), locale)}`;
   const importGuide = IMPORT_GUIDES.find((guide) => guide.id === comparison.importGuide) ?? null;
-  const cell = (row: (typeof COMPARISON_ROWS)[number]) => [
-    t(`minddy_${row}`),
+  const cell = (row: ComparisonRow) => [
+    t(`minddy_${row}`, facts),
     comparison.sources[row]
       ? `[${tc(`them_${row}`)}](${comparison.sources[row]})`
       : tc(`them_${row}`),
@@ -535,12 +539,23 @@ async function renderComparison(
 
   return [
     header(tc("metaTitle"), tc("metaDescription"), canonical, locale),
-    `## ${t("heroTitle", { name: comparison.name })}`,
-    tc("heroSubtitle"),
+    `## ${tc("heroTitle")}`,
+    tc("heroSubtitle", facts),
+    ...comparison.reasons.map((reason) => `## ${tc(`reason_${reason}_title`)}\n\n${tc(`reason_${reason}_body`, facts)}`),
+    ...(comparison.seats ? [
+      `## ${t("seatsTitle")}`,
+      [
+        `| | minddy Cloud | ${comparison.name} |`,
+        "| --- | --- | --- |",
+        ...seatPrices(comparison.seats, prices, locale).map((line) => `| ${t("seatsPeople", { count: line.people })} | ${line.minddy} | ${line.them} |`),
+      ].join("\n"),
+      t("seatsNote", { name: comparison.name, plan: comparison.seats.plan }),
+    ] : []),
+    `## ${t("compareTitle", { name: comparison.name })}`,
     [
       `| | minddy | ${comparison.name} |`,
       "| --- | --- | --- |",
-      ...COMPARISON_ROWS.map((row) => `| ${t(`row_${row}`)} | ${cell(row).join(" | ")} |`),
+      ...comparison.rows.map((row) => `| ${t(`row_${row}`)} | ${cell(row).join(" | ")} |`),
     ].join("\n"),
     t("checkedNote", { date: reviewedDate }),
     `[${t("checkedDocsLink", { name: comparison.name })}](${comparison.docsUrl}) · [${t("checkedLink", { name: comparison.name })}](${comparison.pricingUrl})`,
@@ -552,11 +567,8 @@ async function renderComparison(
       `- [${t("seeMcp")}](${page("mcp")})`,
     ].join("\n"),
 
-    `## ${t("verdictTitle")}`,
-    `### ${t("pickMinddy")}`,
-    comparison.pickMinddy.map((reason) => `- ${t(`pickMinddy_${reason}`)}`).join("\n"),
-    `### ${t("pickThem", { name: comparison.name })}`,
-    COMPARISON_POINTS.map((point) => `- ${tc(`betterThem_${point}`)}`).join("\n"),
+    `## ${tc("stayTitle")}`,
+    stayPoints(comparison).map((point) => `- ${tc(`stay_${point}`)}`).join("\n"),
     ...(importGuide ? await renderImportGuide(importGuide, locale) : []),
     ...(await renderOtherComparisons(comparison.slug, comparisonRelatedPages(comparison), locale)),
     links(locale),

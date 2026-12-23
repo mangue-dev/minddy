@@ -24,7 +24,7 @@ export async function SectionMaker() {
           <div className="mt-8 text-base lg:mt-10 lg:text-lg">
             <p className="flex items-center gap-2 font-medium text-foreground">
               <Image src="/marketing/clement-guerin.webp" alt="" width={28} height={28} unoptimized className="size-7 rounded-full bg-white" />
-              Clément Guérin
+              mangué
             </p>
             <p className="mt-1 text-base">{t("maker_role")}</p>
           </div>

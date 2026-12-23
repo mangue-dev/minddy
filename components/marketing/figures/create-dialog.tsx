@@ -6,6 +6,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon, ArrowDown01Icon, Cancel01Icon, Mic01Icon } from "@hugeicons/core-free-icons";
 import { SMART_FILL_ICON } from "@/components/feature-icons";
 import { StatusIndicator } from "@/components/issue-indicators";
+import type { IssueStatus } from "@/lib/issue-constants";
 import { cn } from "@/lib/utils";
 import { Orb } from "./app-window";
 import { PROJECT_KEY, PROJECT_NAME } from "./figure-data";
@@ -25,7 +26,7 @@ function SwitchMark({ on }: { on?: boolean }) {
  * its controls. In a narrow place the switch has its own row, as the app does
  * on a phone.
  */
-export function CreateDialog({ children, number = 42, pressed, className }: { children: ReactNode; number?: number; pressed?: boolean; className?: string }) {
+export function CreateDialog({ children, number = 42, status = "backlog", className }: { children: ReactNode; number?: number; status?: IssueStatus; className?: string }) {
   const t = useTranslations("IssueUI");
   const tCreation = useTranslations("Creation");
   const tStatus = useTranslations("Status");
@@ -46,8 +47,8 @@ export function CreateDialog({ children, number = 42, pressed, className }: { ch
       <div className="mt-4 -mx-2.5 flex items-center gap-4 @max-lg:mx-0 @max-lg:flex-col @max-lg:items-stretch @max-lg:gap-2">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 whitespace-nowrap">
           <span className="flex h-8 items-center gap-1.5 rounded-full bg-control pr-2.5 pl-1.5">
-            <StatusIndicator status="backlog" className="size-[19px]" />
-            {tStatus("backlog")}
+            <StatusIndicator status={status} className="size-[19px]" />
+            {tStatus(status)}
           </span>
           <span className="flex h-8 items-center gap-1.5 rounded-full border border-dashed border-input pr-3 pl-2">
             <HugeiconsIcon icon={Add01Icon} className="size-4 text-muted-foreground" />
@@ -68,10 +69,7 @@ export function CreateDialog({ children, number = 42, pressed, className }: { ch
           <SwitchMark />
         </span>
         <span
-          className={cn(
-            "ml-1 -mr-2.5 flex gap-px font-medium whitespace-nowrap text-primary-foreground transition-transform duration-150 @max-lg:mr-0 @max-lg:ml-auto",
-            pressed && "scale-95",
-          )}
+          className="ml-1 -mr-2.5 flex gap-px font-medium whitespace-nowrap text-primary-foreground @max-lg:mr-0 @max-lg:ml-auto"
         >
           <span className="flex h-9 items-center rounded-l-full bg-primary px-3">{t("createIdentifier", { identifier: `${PROJECT_KEY}-${number}` })}</span>
           <span className="flex size-9 items-center justify-center rounded-r-full bg-primary">

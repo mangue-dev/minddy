@@ -2,55 +2,37 @@ import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon } from "@hugeicons/core-free-icons";
 import { IssueCardFace } from "@/components/issue-card-face";
-import { StatusIndicator } from "@/components/issue-indicators";
 import { McpAgentLogo } from "@/components/mcp-agent-logo";
 import type { IssueStatus } from "@/lib/issue-constants";
 import { cn } from "@/lib/utils";
 import { Portrait } from "./app-window";
+import { ColumnShell } from "./board-column";
 import { MEMBER_MAP, PROJECT_KEY, cardIssue, categoryMap } from "./figure-data";
 
 type Card = Parameters<typeof cardIssue>[0] & { agent?: boolean };
 
 /**
- * One board column with the app's own cards (`IssueCardFace`), so a figure
- * shows what the board shows. Needs a `FigureScope` above it.
+ * Issues as the app's own cards (`IssueCardFace`), so a figure shows what the
+ * board shows. Needs a `FigureScope` above it.
  */
-export function BoardColumn({
-  status,
-  count,
-  cards,
-  className,
-}: {
-  status: IssueStatus;
-  count: number;
-  cards: Card[];
-  className?: string;
-}) {
-  const tStatus = useTranslations("Status");
+export function BoardCards({ cards }: { cards: Card[] }) {
   const tCategories = useTranslations("Categories");
   const categories = categoryMap((key) => tCategories(`defaults.${key}`));
-  return (
-    <div className={cn("flex w-[290px] shrink-0 flex-col", className)}>
-      <p className="mb-2 flex items-center gap-2 px-1 text-sm font-semibold">
-        <StatusIndicator status={status} />
-        {tStatus(status)}
-        <span className="text-xs font-normal text-muted-foreground">{count}</span>
-      </p>
-      <div className="flex flex-col gap-2 p-2 max-lg:px-0">
-      {cards.map(({ agent, ...card }) => (
-        <div key={card.number} className="rounded-2xl text-foreground">
-          <IssueCardFace
-            issue={cardIssue(card)}
-            projectKey={PROJECT_KEY}
-            memberMap={MEMBER_MAP}
-            categoryMap={categories}
-            slots={agent ? { agents: <AgentPill /> } : undefined}
-          />
-        </div>
-      ))}
-      </div>
+  return cards.map(({ agent, ...card }) => (
+    <div key={card.number} data-card={card.number} className="rounded-2xl text-foreground">
+      <IssueCardFace
+        issue={cardIssue(card)}
+        projectKey={PROJECT_KEY}
+        memberMap={MEMBER_MAP}
+        categoryMap={categories}
+        slots={agent ? { agents: <AgentPill /> } : undefined}
+      />
     </div>
-  );
+  ));
+}
+
+export function BoardColumn({ cards, ...column }: { status: IssueStatus; count: number; cards: Card[]; className?: string }) {
+  return <ColumnShell {...column}><BoardCards cards={cards} /></ColumnShell>;
 }
 
 /** The agent at work on a card (MIN-1216): who launched it, which one, and its state. */
@@ -85,9 +67,13 @@ export function useAuroraCards() {
   ];
   const inReview: Card[] = [
     { number: 38, title: t("fig_issueApplePay"), status: "in_review", priority: "medium", effort: "m", assignee: "tom", category: "feature" },
-    { number: 40, title: t("fig_issueReceipts"), status: "in_review", priority: "low", effort: "s", assignee: "alice", category: "improvement" },
+    { number: 40, title: t("fig_issueInvoices"), status: "in_review", priority: "low", effort: "s", assignee: "alice", category: "improvement" },
   ];
-  return { todo, inProgress, inReview };
+  const done: Card[] = [
+    { number: 34, title: t("fig_issueCart"), status: "done", priority: "high", effort: "m", assignee: "noah", category: "bug" },
+    { number: 32, title: t("fig_issueSession"), status: "done", priority: "low", effort: "s", assignee: "tom", category: "improvement" },
+  ];
+  return { todo, inProgress, inReview, done };
 }
 
 /** The board's views, in the bar above its columns (`board-toolbar.tsx`). */
