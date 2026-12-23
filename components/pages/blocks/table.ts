@@ -1,5 +1,6 @@
 import type { Editor, Extensions, Range } from "@tiptap/core";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin } from "@tiptap/pm/state";
 import { tableEditingKey } from "@tiptap/pm/tables";
 import { TableIcon } from "@hugeicons/core-free-icons";
@@ -73,6 +74,42 @@ interface TableMarkdownState extends MarkdownState {
 
 const DELIMITERS: Record<string, string> = { left: ":---", center: ":---:", right: "---:" };
 
+/** An odd run of backslashes right before a pipe. */
+const BACKSLASHED_PIPE = /(?:^|[^\\])(?:\\\\)*\\\|/;
+
+/**
+ * Escapes the pipes of a cell's line. GitHub reads backslashes two by two, so
+ * a run already before the pipe is made even first: otherwise it would escape
+ * our own backslash, and the pipe would cut the cell in two.
+ */
+function escapePipes(line: string): string {
+  return line.replace(/(\\*)\|/g, (_, run: string) => `${run}${run.length % 2 ? "\\" : ""}\\|`);
+}
+
+/**
+ * The block as a table can write it. Code and LaTeX keep their backslashes as
+ * they are, so neither can hold `\|` in a cell: LaTeX says `\Vert`, which is
+ * the same sign, and the code becomes ordinary text, which escapes it.
+ */
+function writableInCell(block: MarkdownNode): MarkdownNode {
+  const node = block as unknown as ProseMirrorNode;
+  const children: ProseMirrorNode[] = [];
+  let changed = false;
+  node.forEach((child) => {
+    let next = child;
+    if (child.isText && BACKSLASHED_PIPE.test(child.text ?? "")) {
+      next = child.mark(child.marks.filter((mark) => mark.type.name !== "code"));
+    } else if (typeof child.attrs.latex === "string" && BACKSLASHED_PIPE.test(child.attrs.latex)) {
+      const latex = child.attrs.latex.replace(/(\\+)\|/g, (match, run: string) =>
+        run.length % 2 ? `${run}Vert ` : match);
+      next = child.type.create({ ...child.attrs, latex }, null, child.marks);
+    }
+    changed ||= next !== child;
+    children.push(next);
+  });
+  return changed ? (node.type.create(node.attrs, children, node.marks) as unknown as MarkdownNode) : block;
+}
+
 /** The Markdown of one cell, on one line, with its pipes escaped. */
 function cellToMarkdown(state: TableMarkdownState, cell: MarkdownNode): string {
   const { out, inlines } = state;
@@ -80,17 +117,18 @@ function cellToMarkdown(state: TableMarkdownState, cell: MarkdownNode): string {
   const lines: string[] = [];
   for (let index = 0; index < cell.childCount; index += 1) {
     const start = state.out.length;
-    state.render(cell.child(index), cell, index);
+    state.render(writableInCell(cell.child(index)), cell, index);
     // Closing a block asks for a blank line before the next one: not here.
     state.closed = null;
-    const line = state.out
-      .slice(start)
-      .replace(/\s*\n\s*/g, " ")
-      // A dash or a number opens no list inside a cell.
-      .replace(/^\\([-+>#])/, "$1")
-      .replace(/^(\d+)\\\. /, "$1. ")
-      .replace(/\|/g, "\\|")
-      .trim();
+    const line = escapePipes(
+      state.out
+        .slice(start)
+        .replace(/\s*\n\s*/g, " ")
+        // A dash or a number opens no list inside a cell.
+        .replace(/^\\([-+>#])/, "$1")
+        .replace(/^(\d+)\\\. /, "$1. ")
+        .trim()
+    );
     if (line) lines.push(line);
   }
   state.out = out;

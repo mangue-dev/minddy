@@ -2,10 +2,12 @@
 //
 // The read-only renderer shows what the editor's tables write (MIN-1260): a
 // line break in a cell is `<br>`, while any other raw HTML stays out.
+import type { JSONContent } from "@tiptap/core";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { Markdown } from "@/components/markdown";
+import { bodyFromMarkdown, bodyToMarkdown } from "@/lib/pages-markdown";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 
@@ -26,5 +28,44 @@ describe("a table in read-only Markdown", () => {
     const host = render("| A |\n| --- |\n| <img src=x onerror=alert(1)><br onclick=alert(1)>`<br>` |");
     expect(host.querySelector("td img, td br, [onclick], [onerror]")).toBeNull();
     expect(host.querySelector("td code")?.textContent).toBe("<br>");
+  });
+
+  it.each([
+    ["text", { type: "text", text: "a\\|b" }, "a\\|b"],
+    ["text with two backslashes", { type: "text", text: "a\\\\|b" }, "a\\\\|b"],
+    ["code", { type: "text", text: "a|b", marks: [{ type: "code" }] }, "a|b"],
+    ["code with a backslash", { type: "text", text: "a\\|b", marks: [{ type: "code" }] }, "a\\|b"],
+    ["code with two backslashes", { type: "text", text: "a\\\\|b", marks: [{ type: "code" }] }, "a\\\\|b"],
+    ["a link", { type: "text", text: "l", marks: [{ type: "link", attrs: { href: "https://example.com/a\\|b" } }] }, "l"],
+  ])("keeps a pipe in its cell after a backslash: %s", (_, inline, text) => {
+    const paragraph = (content: JSONContent) => [{ type: "paragraph", content: [content] }];
+    const markdown = bodyToMarkdown({ type: "doc", content: [{ type: "table", content: [
+      { type: "tableRow", content: [
+        { type: "tableHeader", content: paragraph({ type: "text", text: "A" }) },
+        { type: "tableHeader", content: paragraph({ type: "text", text: "B" }) },
+      ] },
+      { type: "tableRow", content: [
+        { type: "tableCell", content: paragraph(inline) },
+        { type: "tableCell", content: paragraph({ type: "text", text: "next" }) },
+      ] },
+    ] }] });
+    const shown = [...render(markdown).querySelectorAll("td")].map((cell) => cell.textContent);
+    expect(shown).toEqual([text, "next"]);
+    // The editor reads the same cells, and nothing grows at each save.
+    const reopened = bodyFromMarkdown(markdown);
+    expect(reopened.content?.[0].content?.[1].content?.[0].content?.[0].content?.[0].text).toBe(text);
+    const saved = bodyToMarkdown(reopened);
+    expect(bodyToMarkdown(bodyFromMarkdown(saved))).toBe(saved);
+  });
+
+  it("writes the double bar of an equation without a pipe", () => {
+    const written = bodyToMarkdown({ type: "doc", content: [{ type: "table", content: [
+      { type: "tableRow", content: [{ type: "tableHeader", content: [{ type: "paragraph", content: [
+        { type: "inlineMath", attrs: { latex: "\\|\\|x\\| + |y|" } },
+      ] }] }] },
+    ] }] });
+    expect(written).toContain("$\\Vert \\Vert x\\Vert  + \\|y\\|$");
+    expect(render(written).querySelectorAll("th")).toHaveLength(1);
+    expect(bodyToMarkdown(bodyFromMarkdown(written))).toBe(written);
   });
 });
