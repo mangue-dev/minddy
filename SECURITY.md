@@ -107,6 +107,9 @@ The OAuth authorization page has a documented `form-action` exception because
 the protocol redirects a form response to the registered client URI. The
 exception does not relax frame or base-URI protection.
 
+The self-hosted Caddy profiles send `Strict-Transport-Security` themselves and
+remove the application's copy, so each response carries the header once.
+
 Self-hosted operators must terminate HTTPS correctly, redirect HTTP to HTTPS,
 and keep internal database and runner ports off the public network.
 

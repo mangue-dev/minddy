@@ -26,7 +26,11 @@
   # The application counts its rate limits per address, from the last entry of
   # X-Forwarded-For (lib/server/request-ip.ts). Replace the header with the
   # visitor's address: neither a client nor the CDN in front picks the counter.
+  # The application sends its own Strict-Transport-Security for hosts without
+  # this proxy. Drop it: scanners count two of these headers as none. Caddy's
+  # stays because it also covers the errors Caddy answers itself.
   reverse_proxy minddy:3000 {
     header_up X-Forwarded-For {client_ip}
+    header_down -Strict-Transport-Security
   }
 }

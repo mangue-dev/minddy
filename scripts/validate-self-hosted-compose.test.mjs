@@ -230,6 +230,18 @@ test("every public self-hosted endpoint receives a one-year HSTS policy", () => 
   );
 });
 
+test("the application's own HSTS header does not double the proxy's", () => {
+  for (const file of ["Caddyfile", "Caddyfile.full"]) {
+    const caddyfile = readFileSync(resolve(root, `deploy/self-hosted/${file}`), "utf8");
+    // SSL Labs ignores the policy when a response carries it twice.
+    assert.match(
+      caddyfile,
+      /reverse_proxy minddy:3000 \{\n[^}]*\{client_ip\}\n\s+header_down -Strict-Transport-Security\n\s+\}/,
+      file,
+    );
+  }
+});
+
 test("both server profiles bound database import request bodies at the proxy", () => {
   for (const file of ["Caddyfile", "Caddyfile.full"]) {
     const caddyfile = readFileSync(resolve(root, `deploy/self-hosted/${file}`), "utf8");
