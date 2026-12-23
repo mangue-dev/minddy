@@ -1304,7 +1304,7 @@ export function IssueSidePanel({
                   )}
 
                   {githubMetadata && (
-                    <div className="border-t border-border/60 px-3 py-3 text-sm">
+                    <div className="border-t border-border-subtle px-3 py-3 text-sm">
                       <p className="font-medium">{t("githubMetadataTitle")}</p>
                       <p className="mt-1 text-xs text-muted-foreground">
                         {t("githubMetadataHint")}

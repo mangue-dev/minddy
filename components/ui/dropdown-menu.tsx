@@ -493,7 +493,7 @@ function DropdownMenuSubContent({
       <Unfold open={ctx.open}>
         <div
           data-slot="dropdown-menu-sub-content"
-          className={cn("ml-2.5 border-l border-border/60 pl-1", className)}
+          className={cn("ml-2.5 border-l border-border-subtle pl-1", className)}
         >
           {children}
         </div>

@@ -18,6 +18,7 @@ import {
   UserCircleIcon,
 } from "@hugeicons/core-free-icons";
 import { toast } from "sonner";
+import { CreationPillIcon } from "@/components/creation-pill";
 import { DATE_ICON, SMART_FILL_ICON } from "@/components/feature-icons";
 import { ActionPathLabel, IssueActionsMenu, type ContextMenuAction } from "@/components/issue-context-menu";
 import {
@@ -293,9 +294,11 @@ export function PropertyMenu({ open, onOpenChange, groups, actions }: {
           ref={trigger}
           type="button"
           data-add-property
-          className="flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-dashed border-input px-2.5 text-sm whitespace-nowrap text-foreground outline-none transition-colors hover:bg-control-hover focus-visible:bg-control-hover aria-expanded:bg-control-hover"
+          className="flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-dashed border-input pr-2 pl-[5px] text-sm whitespace-nowrap text-foreground outline-none transition-colors hover:bg-control-hover focus-visible:bg-control-hover aria-expanded:bg-control-hover"
         >
-          <HugeiconsIcon icon={Add01Icon} className="size-4 shrink-0 text-muted-foreground" />
+          <CreationPillIcon>
+            <HugeiconsIcon icon={Add01Icon} className="size-4 shrink-0 text-muted-foreground" />
+          </CreationPillIcon>
           <span>{t("addProperty")}</span>
           <span aria-hidden className="inline-flex shrink-0 items-center gap-0.5 opacity-60">
             <Kbd size="sm">{mod}</Kbd>

@@ -15,7 +15,7 @@ const CONTEXT_WIDTHS = ["w-2/5", "w-1/2", "w-1/3", "w-3/5", "w-2/5"];
 export function InboxRowsSkeleton({ rows = 5 }: { rows?: number }) {
   return (
     <LoadingRegion>
-      <div className="divide-y divide-border/60 py-1">
+      <div className="divide-y divide-border-subtle py-1">
         {Array.from({ length: rows }, (_, index) => (
           <div key={index} className="flex items-start gap-3 px-4 py-3.5">
             <Skeleton className="size-9 shrink-0 rounded-full" />

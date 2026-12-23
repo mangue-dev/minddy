@@ -145,7 +145,7 @@ function TrashRow({
         </div>
       </div>
 
-      <div className="mt-4 flex items-end justify-between gap-3 border-t border-border/60 pt-3">
+      <div className="mt-4 flex items-end justify-between gap-3 border-t border-border-subtle pt-3">
         <div className="flex min-w-0 flex-col gap-1">
           <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
             {item.deleted_by ? (

@@ -260,7 +260,7 @@ export function AppTabActiveShape({ layoutKey, dragging }: {
       </clipPath>
     </defs>
     <path ref={fillRef} className="fill-background" />
-    <path ref={strokeRef} fill="none" className="stroke-border" strokeWidth={1}
+    <path ref={strokeRef} fill="none" className="stroke-border-chrome" strokeWidth={1}
       clipPath="url(#app-tab-active-shape-clip)" />
   </svg>;
 }

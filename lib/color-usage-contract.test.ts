@@ -20,10 +20,10 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-const FILES = ["app", "components", "lib"]
+const ALL_FILES = ["app", "components", "lib"]
   .flatMap((dir) => sourceFiles(join(ROOT, dir)))
-  .map((path) => ({ file: relative(ROOT, path), text: readFileSync(path, "utf8") }))
-  .filter(({ file }) => !EXEMPT.test(file));
+  .map((path) => ({ file: relative(ROOT, path), text: readFileSync(path, "utf8") }));
+const FILES = ALL_FILES.filter(({ file }) => !EXEMPT.test(file));
 
 describe("the accent is the interface's one color", () => {
   /** Where minddy's lavender may still be spelled out, with the reason. */
@@ -48,6 +48,16 @@ describe("the accent is the interface's one color", () => {
     const BRAND_UTILITY =
       /\b(?:text|bg|border|ring|fill|stroke|outline|from|to|via|decoration|divide|caret|shadow)-brand\b|var\(--brand\)/;
     const offenders = FILES.filter(({ text }) => BRAND_UTILITY.test(text)).map(({ file }) => file);
+    expect(offenders).toEqual([]);
+  });
+});
+
+describe("lines stay opaque", () => {
+  it("uses the subtle and faint tokens rather than a translucent border", () => {
+    // `border-border/60` takes the color of what lies under it, so it changes
+    // wherever it crosses another line (MIN-1257).
+    const TRANSLUCENT_LINE = /\b(?:border|ring|divide|outline)(?:-[trblxyse])?-(?:border|input)(?:-[a-z]+)*\/\d+/;
+    const offenders = ALL_FILES.filter(({ text }) => TRANSLUCENT_LINE.test(text)).map(({ file }) => file);
     expect(offenders).toEqual([]);
   });
 });

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon, Cancel01Icon, Link02Icon } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
+import { CreationPillIcon } from "@/components/creation-pill";
 import { MentionHover } from "@/components/mention-hover";
 import { RelationIcon } from "@/components/issue-indicators";
 import { relationToneClass } from "@/components/relation-rows";
@@ -202,13 +203,15 @@ export function CreationRelationsCompact({
           type="button"
           disabled={disabled}
           aria-label={t("addRelationAria")}
-          className={cn(ADD_PILL, value.length > 0 ? "aspect-square justify-center" : "gap-1.5 pr-3 pl-2.5")}
+          className={cn(ADD_PILL, value.length > 0 ? "aspect-square justify-center" : "gap-1.5 pr-2.5 pl-1.5")}
         >
           {value.length > 0 ? (
             <HugeiconsIcon icon={Add01Icon} className="size-4" />
           ) : (
             <>
-              <HugeiconsIcon icon={Link02Icon} className="size-[18px]" />
+              <CreationPillIcon>
+                <HugeiconsIcon icon={Link02Icon} className="size-[18px]" />
+              </CreationPillIcon>
               <span>{t("relations")}</span>
             </>
           )}
@@ -268,7 +271,7 @@ export function CreationRelationPills({
             className={cn(
               // The property row's size: same text as its controls, and a
               // remove button large enough to hit.
-              "inline-flex h-8 max-w-full items-center gap-1.5 rounded-full pr-1.5 pl-2.5 text-sm",
+              "inline-flex h-8 max-w-full items-center gap-1.5 rounded-full px-1.5 text-sm",
               relationToneClass(relation.type),
               relation.type !== "blocked_by" && relation.type !== "blocks" && "bg-control",
             )}
@@ -276,7 +279,9 @@ export function CreationRelationPills({
             {/* The linked issue or objective's card (MIN-879). */}
             <MentionHover type={relation.target_type} id={relation.target_id} project={projectId}>
               <span className="flex min-w-0 items-center gap-1">
-                <RelationIcon relation={relation.type} className="size-3.5" />
+                <CreationPillIcon>
+                  <RelationIcon relation={relation.type} className="size-3.5" />
+                </CreationPillIcon>
                 <span className="truncate">{label}</span>
               </span>
             </MentionHover>

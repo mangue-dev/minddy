@@ -173,7 +173,7 @@ export function CookieTable({
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.name} className="border-b border-border/60 last:border-0">
+              <tr key={row.name} className="border-b border-border-subtle last:border-0">
                 <td className="py-2 pr-4 align-top font-mono text-xs break-words text-foreground">
                   {row.name}
                 </td>

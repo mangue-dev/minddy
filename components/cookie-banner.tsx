@@ -53,7 +53,7 @@ export function CookieBanner() {
         onPublicSite
           // The answers sit on the right as long as the text keeps the
           // 27rem it needs to hold on two lines, and go under it below that.
-          ? "inset-x-0 bottom-0 flex flex-wrap items-center gap-x-8 gap-y-5 border-t border-border bg-control/90 px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-foreground shadow-[0_-8px_32px_rgb(3_7_18/0.08)] backdrop-blur-2xl sm:px-6"
+          ? "inset-x-0 bottom-0 flex flex-wrap items-center gap-x-8 gap-y-5 border-t border-border-shaded bg-control/90 px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-foreground shadow-[0_-8px_32px_rgb(3_7_18/0.08)] backdrop-blur-2xl sm:px-6"
           : cn(
               "inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-lg",
               "sm:inset-x-auto sm:left-4 sm:bottom-4 sm:w-[22rem]",

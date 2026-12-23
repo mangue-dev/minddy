@@ -58,7 +58,7 @@ export async function PublicPageShell({
       {/* One row on a wide screen: project, tabs, actions. On a narrow one the
           tabs take a second row of their own, under the project. */}
       <header className={cn(
-        "flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-border/60 px-4 py-2 desktop:px-6",
+        "flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-border-subtle px-4 py-2 desktop:px-6",
         // With tabs, the header is the chrome they sit on in the application.
         onBoard && "bg-sidebar text-sidebar-foreground desktop:border-b-0",
       )}>

@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { SplitButton } from "@/components/ui/split-button";
 import { Switch } from "@/components/ui/switch";
+import { CreationPillIcon } from "@/components/creation-pill";
 import { StatusIndicator } from "@/components/issue-indicators";
 import { useModKey } from "@/lib/keyboard/use-mod-shortcut";
 import { cn } from "@/lib/utils";
@@ -149,12 +150,14 @@ export function Composer({ text, typed, number }: { text: string; typed: number;
         {/* Nothing is set yet but the status. On a phone the switch has its own row. */}
         <div className="mt-4 -mx-2.5 flex items-start gap-4 max-sm:mx-0 max-sm:mt-3 max-sm:flex-col max-sm:items-stretch max-sm:gap-1.5">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-            <span className="flex h-8 items-center gap-1.5 rounded-full bg-control pr-3 pl-2.5 text-sm text-foreground">
-              <StatusIndicator status="backlog" />
+            <span className="flex h-8 items-center gap-1.5 rounded-full bg-control pr-2.5 pl-1.5 text-sm text-foreground">
+              <CreationPillIcon><StatusIndicator status="backlog" /></CreationPillIcon>
               {ts("backlog")}
             </span>
-            <span className="flex h-8 items-center gap-1.5 rounded-full border border-dashed border-input px-2.5 text-sm text-foreground">
-              <HugeiconsIcon icon={Add01Icon} className="size-4 shrink-0 text-muted-foreground" />
+            <span className="flex h-8 items-center gap-1.5 rounded-full border border-dashed border-input pr-2 pl-[5px] text-sm text-foreground">
+              <CreationPillIcon>
+                <HugeiconsIcon icon={Add01Icon} className="size-4 shrink-0 text-muted-foreground" />
+              </CreationPillIcon>
               {ti("addProperty")}
               <Shortcut letter="F" />
             </span>

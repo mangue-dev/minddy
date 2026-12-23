@@ -247,6 +247,9 @@
   --color-surface-type-screenshot: var(--surface-type-screenshot);
   --color-surface-type-locked: var(--surface-type-locked);
   --color-border-subtle: var(--border-subtle);
+  --color-border-faint: var(--border-faint);
+  --color-border-shaded: var(--border-shaded);
+  --color-border-chrome: var(--border-chrome);
   --color-status-triage: var(--status-triage);
   --color-status-in-progress: var(--status-in-progress);
   --color-status-in-review: var(--status-in-review);
@@ -360,10 +363,6 @@
   --accent-foreground: oklch(0.205 0 0);
   /* 5.4:1 on white, 4.7:1 on its own 10% surface (an error under a field). */
   --destructive: oklch(0.55 0.22 27);
-  /* Borders are a light veil of the text color rather than a fixed gray, so
-     an edge reads the same on the page, a card or a menu: the weight of the
-     menus' separators, carried to every border (scratchpad, 2026-10-30). */
-  --border: color-mix(in oklab, var(--foreground) 6%, transparent);
   --input: oklch(0.912 0.003 264);
   --ring: #7059c4;
   /* Scrollbar thumb, read by `scrollbar-quiet`. Repeat that utility's rules on
@@ -418,7 +417,6 @@
   --surface-type-clip: oklch(0.930 0.030 163);
   --surface-type-screenshot: oklch(0.930 0.030 230);
   --surface-type-locked: oklch(0.930 0.030 55);
-  --border-subtle: color-mix(in oklab, var(--foreground) 4%, transparent);
   /* 4.7:1 on white: readable as text (`text-success`), not only as a dot. */
   --success: oklch(0.53 0.16 155);
   --success-foreground: oklch(1 0 0);
@@ -480,8 +478,7 @@
   --accent: oklch(0.230 0.003 250);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 6%);
-  --input: oklch(1 0 0 / 12%);
+  --input: color-mix(in oklab, var(--foreground) 12%, var(--control));
   --ring: #b6a5f0;
   --scrollbar-thumb: oklch(1 0 0 / 16%);
   --scrollbar-thumb-hover: oklch(1 0 0 / 28%);
@@ -496,7 +493,7 @@
   --sidebar-primary-foreground: #1b1530;
   --sidebar-accent: oklch(0.200 0.003 250);
   --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 6%);
+  --sidebar-border: var(--border-chrome);
   --sidebar-ring: #b6a5f0;
 
   /* Semantic tokens dark */
@@ -527,7 +524,6 @@
   --surface-type-clip: oklch(0.230 0.030 163);
   --surface-type-screenshot: oklch(0.230 0.030 230);
   --surface-type-locked: oklch(0.230 0.030 55);
-  --border-subtle: oklch(1 0 0 / 4%);
   --success: oklch(0.72 0.16 155);
   --success-foreground: oklch(0.95 0 0);
   --warning: oklch(0.82 0.14 75);
@@ -560,6 +556,58 @@
   --canvas: oklch(0.060 0.003 250);
   --canvas-glow-1: color-mix(in oklab, var(--primary) 22%, transparent);
   --canvas-glow-2: color-mix(in oklab, var(--primary) 14%, transparent);
+}
+
+/* ── Lines (MIN-1257) ────────────────────────────────────────────────────────
+   Lines are opaque: a share of the text color mixed into the surface they sit
+   on, never into `transparent`. A translucent edge takes the color of whatever
+   lies under it, so a menu, a popover or a dialog open over another line
+   changed color wherever the two crossed.
+     --border          6%, the general line
+     --border-subtle   4%, rows and sections inside a surface
+     --border-faint    2%, the grid of a table's cells
+   These three are measured on the page. The `shaded` set is the same weight on
+   the `--control` gray, and `--border-chrome` on the sidebar gray, for the edge
+   the content pane draws there. Every palette gets its own lines from its text
+   and surfaces; only the high-contrast ones set them. `.dark` repeats the
+   block so a dark subtree of a light page computes its own. */
+:root,
+.dark {
+  --border: color-mix(in oklab, var(--foreground) 6%, var(--background));
+  --border-subtle: color-mix(in oklab, var(--foreground) 4%, var(--background));
+  --border-faint: color-mix(in oklab, var(--foreground) 2%, var(--background));
+  --border-shaded: color-mix(in oklab, var(--foreground) 6%, var(--control));
+  --border-shaded-subtle: color-mix(in oklab, var(--foreground) 4%, var(--control));
+  --border-shaded-faint: color-mix(in oklab, var(--foreground) 2%, var(--control));
+  --border-chrome: color-mix(in oklab, var(--foreground) 6%, var(--sidebar));
+}
+
+/* Lines on a gray surface: menus and popovers, comment cards, grouped cards,
+   a page's callouts and any box filled with a neutral gray read the shaded set, so
+   `border-border` keeps its weight on all of them. On the page's own line a
+   `bg-muted` box had no visible edge at all. */
+:is(
+  [data-slot="popover-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"],
+  [data-slot="select-content"],
+  [data-slot="hover-card-content"],
+  [data-slot="tooltip-content"],
+  [data-floating-surface],
+  [role="menu"],
+  [data-comment-shade],
+  [data-group-surface],
+  [data-type="callout"],
+  [class~="bg-popover"],
+  [class~="bg-control"],
+  [class~="bg-muted"],
+  [class~="bg-accent"],
+  [class~="bg-secondary"],
+  [class~="bg-surface-sunken"]
+) {
+  --border: var(--border-shaded);
+  --border-subtle: var(--border-shaded-subtle);
+  --border-faint: var(--border-shaded-faint);
 }
 
 @supports (color: color-mix(in oklab, red, blue)) {

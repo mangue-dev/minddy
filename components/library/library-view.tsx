@@ -189,7 +189,7 @@ function LibraryRow({ item, project, files }: {
   const added = new Date(item.createdAt).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
   const label = <TruncatedText text={name} className="text-sm font-medium" />;
   return (
-    <li className="flex min-w-0 items-center gap-3 border-b border-border/60 py-2 last:border-b-0">
+    <li className="flex min-w-0 items-center gap-3 border-b border-border-subtle py-2 last:border-b-0">
       <span className="flex size-5 shrink-0 items-center justify-center">{typeTile(item, name, "size-5")}</span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         {previewable ? (

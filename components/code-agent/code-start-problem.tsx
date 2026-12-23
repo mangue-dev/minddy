@@ -104,7 +104,7 @@ export function CodeStartProblem({
   ) : null;
 
   return (
-    <div role="alert" className="flex flex-col gap-2 rounded-lg border border-border bg-surface-warning px-3 py-2 text-sm">
+    <div role="alert" className="flex flex-col gap-2 rounded-lg border border-border-shaded bg-surface-warning px-3 py-2 text-sm">
       <div className="flex items-center justify-between gap-3">
         <span>{text}</span>
         {action}

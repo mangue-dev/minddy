@@ -15,6 +15,7 @@ import {
   useGroupedEntries,
   useListedGroups,
 } from "@/components/creation-properties";
+import { CreationPillIcon } from "@/components/creation-pill";
 import { DATE_ICON } from "@/components/feature-icons";
 import type { ContextMenuAction } from "@/components/issue-context-menu";
 import { fieldMenuChildren, memberFieldOptions } from "@/components/issue-field-options";
@@ -57,7 +58,9 @@ export function ObjectiveStatusPill({ value, onChange, ...control }: {
           aria-label={tIssue("fieldValueAria", { field: t("statusFieldLabel"), value: tStatus(value) })}
           className={FIELD_TRIGGER.pill}
         >
-          <ObjectiveStatusIndicator status={value} className="size-[18px]" />
+          <CreationPillIcon>
+            <ObjectiveStatusIndicator status={value} className="size-[18px]" />
+          </CreationPillIcon>
           <PillText value={tStatus(value)} field={t("statusFieldLabel")} />
         </button>
       }
@@ -85,11 +88,13 @@ export function ObjectiveColorPill({ value, onChange, ...control }: {
           aria-label={tIssue("fieldValueAria", { field: t("colorFieldLabel"), value: name ?? t("noColor") })}
           className={FIELD_TRIGGER.pill}
         >
-          <span
-            aria-hidden
-            className={cn("size-4 shrink-0 rounded-full", value === null && "border border-dashed border-muted-foreground/60")}
-            style={value ? { backgroundColor: value } : undefined}
-          />
+          <CreationPillIcon>
+            <span
+              aria-hidden
+              className={cn("size-4 shrink-0 rounded-full", value === null && "border border-dashed border-muted-foreground/60")}
+              style={value ? { backgroundColor: value } : undefined}
+            />
+          </CreationPillIcon>
           <PillText value={name} field={t("colorFieldLabel")} />
         </button>
       }

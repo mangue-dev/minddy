@@ -114,7 +114,7 @@ function RailButton({
             transition={transitions.snappy}
             className="absolute -top-1 -right-1 flex"
           >
-            <Kbd size="sm" className="ring-1 ring-border">
+            <Kbd size="sm" className="ring-1 ring-border-chrome">
               {hint}
             </Kbd>
           </motion.span>

@@ -137,14 +137,14 @@ export function FeedbackPostClient({
       )}
 
       {mergedIntoUnreadable && (
-        <div className="flex items-start gap-2 rounded-md border border-border/60 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+        <div className="flex items-start gap-2 rounded-md border border-border-subtle bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
           <HugeiconsIcon icon={GitMergeIcon} className="mt-0.5 size-3.5 shrink-0" />
           <span>{t("mergedIntoPrivate")}</span>
         </div>
       )}
 
       {mergedFromTitles.length > 0 && (
-        <div className="flex items-start gap-2 rounded-md border border-border/60 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+        <div className="flex items-start gap-2 rounded-md border border-border-subtle bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
           <HugeiconsIcon icon={GitMergeIcon} className="mt-0.5 size-3.5 shrink-0" />
           <span>{t("mergedFrom", { titles: format.list(mergedFromTitles, { type: "conjunction" }) })}</span>
         </div>

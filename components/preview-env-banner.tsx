@@ -22,7 +22,7 @@ export function PreviewEnvBanner({ className }: { className?: string }) {
     <div
       role="note"
       className={cn(
-        "flex min-h-9 shrink-0 items-center justify-center border-b border-border-subtle bg-surface-warning px-4 py-1.5 text-center text-xs leading-snug text-foreground sm:text-sm",
+        "flex min-h-9 shrink-0 items-center justify-center border-b border-border-shaded bg-surface-warning px-4 py-1.5 text-center text-xs leading-snug text-foreground sm:text-sm",
         className,
       )}
     >

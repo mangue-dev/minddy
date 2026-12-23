@@ -1258,7 +1258,7 @@ function CommentCard({
       )}
     >
       {header ? (
-        <div className="border-b border-border/60 px-3.5 py-2">{header}</div>
+        <div className="border-b border-border-subtle px-3.5 py-2">{header}</div>
       ) : null}
       <div className="px-3.5 py-3">
         <CommentBlock
@@ -1276,7 +1276,7 @@ function CommentCard({
         />
       </div>
       {item.replies.map((reply) => (
-        <div key={reply.id} className="border-t border-border/60 px-3.5 py-3">
+        <div key={reply.id} className="border-t border-border-subtle px-3.5 py-3">
           <CommentBlock
             comment={reply}
             ctx={ctx}
@@ -1292,7 +1292,7 @@ function CommentCard({
           />
         </div>
       ))}
-      {!item.comment.delivery && canReply && <div className="border-t border-border/60">
+      {!item.comment.delivery && canReply && <div className="border-t border-border-subtle">
         <ReplyComposer
           members={ctx.members}
           mentions={mentions}

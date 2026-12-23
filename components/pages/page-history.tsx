@@ -252,7 +252,7 @@ export function PageHistorySheet({
                   rows={4}
                   secondLine
                   className="gap-2"
-                  rowClassName="rounded-lg border border-border/60 px-3.5 py-2.5"
+                  rowClassName="rounded-lg border border-border-subtle px-3.5 py-2.5"
                 />
               ) : versions.error ? (
                 <p className="py-6 text-xs text-muted-foreground">
@@ -439,7 +439,7 @@ function versionLabel(
 
 /**
  * A version, in MAP — the same as that of a comments thread: lined,
- * basemap, internal separators in `border-border/60`. It unfolds on
+ * basemap, internal separators in `border-border-subtle`. It unfolds on
  * the preview of its document and the button that puts it back in place, rather than
  * to send the gaze into a second column.
  */
@@ -469,7 +469,7 @@ function VersionCard({
     <li
       className={cn(
         "flex flex-col rounded-lg border bg-card transition-colors",
-        open ? "border-border" : "border-border/60"
+        open ? "border-border" : "border-border-subtle"
       )}
     >
       <button
@@ -492,7 +492,7 @@ function VersionCard({
       </button>
 
       {open && (
-        <div className="border-t border-border/60 px-3.5 py-3">
+        <div className="border-t border-border-subtle px-3.5 py-3">
           {preview?.pending ? (
             <TextLinesSkeleton title lines={4} className="py-2" />
           ) : preview?.failed || !preview?.data ? (

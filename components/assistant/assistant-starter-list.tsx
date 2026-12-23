@@ -68,7 +68,7 @@ export function AssistantStarterList({
           // In line with the composer's + button: the list sits in by its
           // 10px gutter (`pl-2.5` of the controls row) and each row's 8px
           // padding puts its 16px icon where the + icon is, centered in 32px.
-          className={cn("mx-2.5 mb-2 hidden flex-col divide-y divide-border/70 app-desktop:flex", className)}
+          className={cn("mx-2.5 mb-2 hidden flex-col divide-y divide-border-subtle app-desktop:flex", className)}
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, filter: "blur(6px)", y: 6 }}
           animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
           exit={reducedMotion ? { opacity: 0 } : { opacity: 0, filter: "blur(6px)", y: 6 }}

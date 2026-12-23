@@ -422,7 +422,7 @@ export function PageDatabaseProperties({
   const writable = useDatabaseWritable(projectId);
   if (!database.database_schema?.length) return null;
   return (
-    <div className="my-5 border-y border-border/60 py-3">
+    <div className="my-5 border-y border-border-subtle py-3">
       {(database.database_schema ?? []).map((property) => (
         <PropertyRow key={property.id} label={property.name}>
           <div

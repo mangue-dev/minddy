@@ -43,6 +43,8 @@ function blockDeclarations(css: string, selector: string, from = 0): Declaration
 
 const SUPPORTS = TOKENS_CSS.indexOf("@supports (color: color-mix");
 const SHELL = GLOBALS_CSS.indexOf("── Shell surfaces");
+/** The lines, declared once for both modes. */
+const LINE_DECLARATIONS = blockDeclarations(TOKENS_CSS, "\n:root,\n.dark {");
 
 /** Minddy's own declarations in cascade order: app/tokens.css, its
  * `color-mix` layer, then the globals.css shell overrides. Read from the
@@ -50,12 +52,14 @@ const SHELL = GLOBALS_CSS.indexOf("── Shell surfaces");
 const MINDDY_DECLARATIONS: Record<Mode, Declarations> = {
   light: {
     ...blockDeclarations(TOKENS_CSS, "\n:root {"),
+    ...LINE_DECLARATIONS,
     ...blockDeclarations(TOKENS_CSS, ":root {", SUPPORTS),
     ...blockDeclarations(GLOBALS_CSS, "\n:root {", SHELL),
   },
   dark: {
     ...blockDeclarations(TOKENS_CSS, "\n:root {"),
     ...blockDeclarations(TOKENS_CSS, "\n.dark {"),
+    ...LINE_DECLARATIONS,
     ...blockDeclarations(TOKENS_CSS, ":root {", SUPPORTS),
     ...blockDeclarations(TOKENS_CSS, ".dark {", SUPPORTS),
     ...blockDeclarations(GLOBALS_CSS, "\n:root {", SHELL),
@@ -378,6 +382,46 @@ describe("app/theme-presets.css", () => {
     // can float above: the page's own text color.
     const glass = mix(t["--popover"], t["--foreground"], 0.84);
     expect(contrast(t["--foreground"], glass), "text on a translucent menu").toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("lines are opaque (MIN-1257)", () => {
+  /** Each line and the surface it is drawn on. */
+  const LINES: Record<string, string> = {
+    "--border": "--background",
+    "--border-subtle": "--background",
+    "--border-faint": "--background",
+    "--border-shaded": "--control",
+    "--border-shaded-subtle": "--control",
+    "--border-shaded-faint": "--control",
+    "--border-chrome": "--sidebar",
+    "--sidebar-border": "--sidebar",
+    "--input": "--control",
+  };
+
+  it.each(ALL_PRESETS)("%s: a line keeps its color over whatever it crosses", (id) => {
+    const decls = presetDeclarations(id);
+    for (const line of Object.keys(LINES)) {
+      expect(parseColor(decls[line], decls)?.[3], `${line} alpha`).toBeCloseTo(1, 5);
+    }
+  });
+
+  it.each(ALL_PRESETS)("%s: every line stands out from its surface", (id) => {
+    const t = presetTokens(id);
+    const step = (line: string) => contrast(t[line], t[LINES[line]]);
+    for (const line of Object.keys(LINES)) {
+      expect(step(line), line).toBeGreaterThan(THEME_PRESETS[id].highContrast ? 2.9 : 1.02);
+    }
+    if (THEME_PRESETS[id].highContrast) return;
+    for (const set of ["--border", "--border-shaded"]) {
+      expect(step(set), set).toBeGreaterThan(step(`${set}-subtle`));
+      expect(step(`${set}-subtle`), `${set}-subtle`).toBeGreaterThan(step(`${set}-faint`));
+    }
+  });
+
+  it("draws the dark edge of floating surfaces over their own gray", () => {
+    const edge = GLOBALS_CSS.match(/0 0 0 1px (var\(.+\)),\n/)?.[1];
+    expect(parseColor(edge ?? "", MINDDY_DECLARATIONS.dark)?.[3]).toBeCloseTo(1, 5);
   });
 });
 

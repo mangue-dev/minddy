@@ -25,6 +25,7 @@ import { EffortIndicator, PriorityIndicator, StatusIndicator } from "@/component
 import { IssueCardAssigneeAvatar, IssueCardCategories, IssueCardEffort } from "@/components/issue-card-face";
 import { KEY_FOR_FIELD, type ShortcutField } from "@/components/issue-field-shortcuts";
 import { MentionHover } from "@/components/mention-hover";
+import { CREATION_PILL_CLASS, CreationPillIcon } from "@/components/creation-pill";
 import { OBJECTIVE_PILL_TRIGGER, ObjectivePill } from "@/components/objective-label";
 import { SMART_FILL_ICON } from "@/components/feature-icons";
 import { UserAvatar } from "@/components/user-avatar";
@@ -53,8 +54,7 @@ export const FIELD_TRIGGER = {
   cardWide:
     "-m-1.5 flex min-w-0 items-center rounded-md p-1.5 outline-none transition-colors hover:bg-foreground/5 focus-visible:bg-foreground/5",
   row: "-mr-1.5 flex max-w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-sm whitespace-nowrap text-foreground outline-none transition-colors hover:bg-muted focus-visible:bg-muted disabled:cursor-default disabled:hover:bg-transparent",
-  // Its phone size, with larger icons, is in app/globals.css (`.creation-pills`).
-  pill: "flex h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full bg-control pr-3 pl-2.5 text-sm whitespace-nowrap text-foreground outline-none transition-colors hover:bg-control-hover focus-visible:bg-control-hover aria-expanded:bg-control-hover",
+  pill: CREATION_PILL_CLASS,
 } as const;
 
 /** Open state and shortcut badge, driven by a surface with its own shortcuts. */
@@ -75,6 +75,12 @@ function defaultHint(variant: FieldPickerVariant, field: ShortcutField) {
  *  on nothing yet (a shortcut opened it). */
 export function PillText({ value, field }: { value: string | null; field: string }) {
   return <span className={cn("truncate", value === null && "text-muted-foreground")}>{value ?? field}</span>;
+}
+
+/** An indicator the surfaces share: centered on the pill's round end there,
+ *  bare elsewhere. */
+function PickerIcon({ variant, children }: { variant: FieldPickerVariant; children: React.ReactNode }) {
+  return variant === "pill" ? <CreationPillIcon>{children}</CreationPillIcon> : children;
 }
 
 /** The menu props that differ per surface. `cardAlign` follows the
@@ -123,7 +129,7 @@ export const StatusPicker = memo(function StatusPicker({
           className={FIELD_TRIGGER[variant]}
           {...triggerHandlers(variant)}
         >
-          <StatusIndicator status={value} />
+          <PickerIcon variant={variant}><StatusIndicator status={value} /></PickerIcon>
           {variant === "pill" && <PillText value={tStatus(value)} field={tField("status")} />}
         </button>
       }
@@ -164,7 +170,7 @@ export const PriorityPicker = memo(function PriorityPicker({
           className={variant === "card" ? FIELD_TRIGGER.cardWide : FIELD_TRIGGER[variant]}
           {...triggerHandlers(variant)}
         >
-          <PriorityIndicator priority={value} />
+          <PickerIcon variant={variant}><PriorityIndicator priority={value} /></PickerIcon>
           {variant === "pill" && (
             <PillText value={value === "none" ? null : tPriority(value)} field={tField("priority")} />
           )}
@@ -198,7 +204,9 @@ export const EffortPicker = memo(function EffortPicker({
   } else if (variant === "pill") {
     content = (
       <>
-        <HugeiconsIcon icon={TriangleIcon} className="size-[18px] shrink-0 text-muted-foreground" />
+        <CreationPillIcon>
+          <HugeiconsIcon icon={TriangleIcon} className="size-[18px] shrink-0 text-muted-foreground" />
+        </CreationPillIcon>
         <PillText value={value && EFFORT_MAP[value].label} field={tField("effort")} />
       </>
     );
@@ -288,14 +296,16 @@ export const AssigneePicker = memo(function AssigneePicker({
   } else {
     content = (
       <>
-        {current ? (
-          <UserAvatar seed={current.avatar_seed} className="size-5" />
-        ) : smartAssign ? (
-          SMART_FILL_GLYPH
-        ) : (
-          <HugeiconsIcon icon={UserCircleIcon} strokeWidth={1.75} className="size-[18px] shrink-0 text-muted-foreground" />
-        )}
-        {variant === "pill" && <PillText value={current && displayName(current)} field={field} />}
+        <CreationPillIcon>
+          {current ? (
+            <UserAvatar seed={current.avatar_seed} className="size-5" />
+          ) : smartAssign ? (
+            SMART_FILL_GLYPH
+          ) : (
+            <HugeiconsIcon icon={UserCircleIcon} strokeWidth={1.75} className="size-[18px] shrink-0 text-muted-foreground" />
+          )}
+        </CreationPillIcon>
+        <PillText value={current && displayName(current)} field={field} />
       </>
     );
   }
@@ -362,7 +372,12 @@ export const CategoriesPicker = memo(function CategoriesPicker({
   } else if (first) {
     content = (
       <>
-        <Dot color={first.color} />
+        {variant === "pill" ? (
+          // The dot leaves room around it: its text comes closer.
+          <CreationPillIcon className="-mr-1"><Dot color={first.color} /></CreationPillIcon>
+        ) : (
+          <Dot color={first.color} />
+        )}
         <span className={cn("truncate", variant === "pill" && "max-w-36")}>{first.name}</span>
         {extra > 0 && <span className="shrink-0 text-muted-foreground">+{extra}</span>}
       </>
@@ -372,7 +387,9 @@ export const CategoriesPicker = memo(function CategoriesPicker({
   } else {
     content = (
       <>
-        <HugeiconsIcon icon={Tag01Icon} className="size-[17px] shrink-0 text-muted-foreground" />
+        <CreationPillIcon>
+          <HugeiconsIcon icon={Tag01Icon} className="size-[17px] shrink-0 text-muted-foreground" />
+        </CreationPillIcon>
         <PillText value={null} field={tField("categories")} />
       </>
     );
@@ -436,7 +453,9 @@ export const ObjectivePicker = memo(function ObjectivePicker({
     onCreated: (objective) => onChange(objective.id),
   });
   const triggerClass = variant === "pill"
-    ? cn(FIELD_TRIGGER.pill, "max-w-60")
+    // The objective's own pill starts with its 16px glyph: 8px centers it on
+    // the round end.
+    ? cn(FIELD_TRIGGER.pill, "max-w-60", current && "pl-2")
     : current ? OBJECTIVE_PILL_TRIGGER : FIELD_TRIGGER[variant];
   return (
     <SearchSelect
@@ -467,7 +486,9 @@ export const ObjectivePicker = memo(function ObjectivePicker({
             <span className="text-muted-foreground">{tCommon("none")}</span>
           ) : (
             <>
-              <HugeiconsIcon icon={Target01Icon} className="size-4 shrink-0 text-muted-foreground" />
+              <CreationPillIcon>
+                <HugeiconsIcon icon={Target01Icon} className="size-4 shrink-0 text-muted-foreground" />
+              </CreationPillIcon>
               <PillText value={null} field={tField("objective")} />
             </>
           )}

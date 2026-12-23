@@ -258,9 +258,10 @@ html[data-native-mobile] .app-shell .app-content-header > div {
 /* Dark mode: a floating surface carries its own edge and a shadow that
    reads on near black (MIN-1211). Its fill is the gray of the cards and
    fields it opens over, and the page's cool shadows vanish on a dark page,
-   so a menu over the board merged into the cards under it. A sixth of the
-   text color draws the edge (a tenth left it lost on a card); the
-   high-contrast palette keeps its own, heavier one through `ring-border`. */
+   so a menu over the board merged into the cards under it. The edge is the
+   ordinary line of a gray surface, opaque (MIN-1257): the shadow does the
+   lifting, and a stronger edge outlined every menu. The high-contrast palette
+   keeps its own, heavier one through `ring-border`. */
 html.dark:not([data-theme-dark="high-contrast-dark"]) :is(
   [data-slot="popover-content"],
   [data-slot="dropdown-menu-content"],
@@ -271,7 +272,7 @@ html.dark:not([data-theme-dark="high-contrast-dark"]) :is(
   [role="menu"]
 ) {
   box-shadow:
-    0 0 0 1px color-mix(in oklab, var(--foreground) 16%, transparent),
+    0 0 0 1px var(--border-shaded),
     0 16px 40px -12px oklch(0.08 0.01 266 / 0.7),
     0 4px 12px -6px oklch(0.08 0.01 266 / 0.5);
 }
@@ -853,7 +854,7 @@ button[data-variant="ghost"]:is(:active, [data-pressed]):not(:disabled) {
        box, so the line can't be repainted or anti-aliased away by the
        scrolling content. box-shadow/outline variants sat under the pane's
        painted children and visibly cropped in places. */
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-chrome);
   }
 
   /* The pane paints no surface of its own: <main> and the secondary sidebar
@@ -877,7 +878,7 @@ button[data-variant="ghost"]:is(:active, [data-pressed]):not(:disabled) {
      own hairline there, the color of its outline. */
   --app-pane-cut: transparent;
   &.dark {
-    --app-pane-cut: var(--border);
+    --app-pane-cut: var(--border-chrome);
   }
   .sidebar-nav-panel[data-floating="false"] {
     border-right-color: var(--app-pane-cut);
@@ -962,7 +963,7 @@ button[data-variant="ghost"]:is(:active, [data-pressed]):not(:disabled) {
     /* !important on the radius too: the pane mirror must not lose a single
        rule to the dialog primitives' own classes (e.g. !rounded-2xl). */
     border-radius: var(--app-pane-radius) !important;
-    border: 1px solid var(--border) !important;
+    border: 1px solid var(--border-chrome) !important;
     background: var(--background) !important;
     box-shadow: none !important;
   }
@@ -1680,18 +1681,18 @@ div:has(> [data-streamdown="table"]) {
   }
 
   & th {
-    border-bottom: 1px solid color-mix(in oklab, var(--border) 50%, transparent);
+    border-bottom: 1px solid var(--border-subtle);
     color: var(--muted-foreground);
     font-weight: 400;
     white-space: nowrap;
   }
 
   & td {
-    border-bottom: 1px solid color-mix(in oklab, var(--border) 40%, transparent);
+    border-bottom: 1px solid var(--border-faint);
   }
 
   & td + td {
-    border-left: 1px solid color-mix(in oklab, var(--border) 30%, transparent);
+    border-left: 1px solid var(--border-faint);
   }
 }
 
@@ -2086,7 +2087,7 @@ html[data-app-shell] textarea {
      <TooltipContent>. */
   padding: 7px 0.625rem 5px;
   border-radius: 0.375rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-shaded);
   background: var(--popover);
   color: var(--popover-foreground);
   box-shadow: 0 4px 6px -1px oklch(0.2 0.02 266 / 0.1), 0 2px 4px -2px oklch(0.2 0.02 266 / 0.1);
@@ -5033,9 +5034,16 @@ html[data-integrated-caption-controls] {
     gap: 0.5rem;
     font-size: 1rem;
   }
+  /* Concentric with the icon, as on the desktop: 9px around its 22px. */
   .creation-pills > button,
   .creation-pills > .contents > span {
-    padding-inline: 12px 14px;
+    padding-inline: 9px 12px;
+  }
+  /* A relation ends on its round remove button, 20px. */
+  .creation-pills > .contents > span { padding-inline-end: 10px; }
+  .creation-pills [data-slot="creation-pill-icon"] {
+    width: 22px;
+    height: 22px;
   }
   .creation-pills > button.aspect-square { padding: 0; }
   .creation-pills > button :is(svg, img, [data-slot="avatar"]) {
