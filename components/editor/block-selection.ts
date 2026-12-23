@@ -317,6 +317,25 @@ export interface DragGesture {
   pointer?: number | null;
 }
 
+/**
+ * A gesture and the document its `pointer` is a position of. The document can
+ * change under a pressed button: another window, an agent or a merged save.
+ * The plugin reads the gesture while ProseMirror updates its view, so a
+ * position of the previous document would throw there and leave the view on
+ * the old text: a click on that text then finds no position either, and the
+ * text can no longer be edited or selected (MIN-1254).
+ */
+interface TrackedGesture extends DragGesture {
+  doc: PMNode;
+}
+
+/** The block under the pointer, unless the document changed since it was
+    read. The next move reads it again; until then the text selection, which
+    ProseMirror maps, says what the drag covers. */
+function pointerIn(doc: PMNode, gesture: TrackedGesture): number | null {
+  return gesture.doc === doc ? gesture.pointer ?? null : null;
+}
+
 /** Whether the block starting at `outer` holds the one starting at `inner`. */
 function holdsBlock(doc: PMNode, outer: number, inner: number): boolean {
   const node = doc.nodeAt(outer);
@@ -599,19 +618,21 @@ export const BlockSelectionExtension = Extension.create<BlockSelectionOptions>({
     // The mouse gesture in progress. Kept per editor, outside the state: it is
     // pointer state, and a transaction for every press would reach the live
     // session and the undo history for nothing.
-    let drag: DragGesture | null = null;
+    let drag: TrackedGesture | null = null;
     // Whether the blocks were painted during this drag, to unpaint them when
     // it ends in one block.
     let previewed = false;
     let touch = false;
 
-    const preview = (state: EditorState) =>
-      drag ? blockSelectionForDrag(state.doc, state.selection, drag) : null;
+    const blocksFor = (state: EditorState, gesture: TrackedGesture) =>
+      blockSelectionForDrag(state.doc, state.selection, { ...gesture, pointer: pointerIn(state.doc, gesture) });
 
-    const endDrag = (view: EditorView, gesture: DragGesture) => {
+    const preview = (state: EditorState) => (drag ? blocksFor(state, drag) : null);
+
+    const endDrag = (view: EditorView, gesture: TrackedGesture) => {
       if (drag !== gesture || view.isDestroyed) return;
       drag = null;
-      const blocks = blockSelectionForDrag(view.state.doc, view.state.selection, gesture);
+      const blocks = blocksFor(view.state, gesture);
       if (blocks) view.dispatch(view.state.tr.setSelection(blocks));
       else if (previewed) view.dispatch(view.state.tr.setMeta(blockSelectionKey, "drag-end"));
     };
@@ -656,21 +677,33 @@ export const BlockSelectionExtension = Extension.create<BlockSelectionOptions>({
                 return dispatchSelection(view, BlockSelection.create(state.doc, state.selection.anchorBlock, head));
               }
               const blockUnder = (pointer: MouseEvent) => {
-                let hit: ReturnType<EditorView["posAtCoords"]> = null;
                 try {
-                  hit = view.posAtCoords({ left: pointer.clientX, top: pointer.clientY });
+                  const hit = view.posAtCoords({ left: pointer.clientX, top: pointer.clientY });
+                  return hit ? blockAt(view.state.doc, hit.inside >= 0 ? hit.inside : hit.pos) : null;
                 } catch {
                   // A document without layout (a test, a detached view) has no
                   // point to read: the gesture then relies on the selection.
+                  return null;
                 }
-                return hit ? blockAt(view.state.doc, hit.inside >= 0 ? hit.inside : hit.pos) : null;
               };
-              const gesture: DragGesture = { fromMargin: inMargin(view, event), pointer: blockUnder(event) };
+              const gesture: TrackedGesture = {
+                fromMargin: inMargin(view, event),
+                pointer: blockUnder(event),
+                doc: view.state.doc,
+              };
               drag = gesture;
               previewed = false;
               const doc = view.dom.ownerDocument;
-              const isAtomAt = (pos: number | null | undefined) =>
-                pos !== null && pos !== undefined && view.state.doc.nodeAt(pos)?.isAtom === true;
+              const isAtomAt = (pos: number | null) =>
+                pos !== null && view.state.doc.nodeAt(pos)?.isAtom === true;
+              const release = () => {
+                doc.removeEventListener("mousemove", onMove);
+                doc.removeEventListener("mouseup", release);
+                // After ProseMirror has read the selection the release left:
+                // dispatching from the event itself would write the selection
+                // of BEFORE the click back into the page, and lose the click.
+                setTimeout(() => endDrag(view, gesture));
+              };
               // The block under the pointer: a press that reaches an atom
               // block (an image, an equation) selects blocks although the text
               // selection never gets there. Only entering or leaving an atom
@@ -679,24 +712,18 @@ export const BlockSelectionExtension = Extension.create<BlockSelectionOptions>({
               // back into the page in the middle of the browser's drag.
               const onMove = (move: MouseEvent) => {
                 if (drag !== gesture || view.isDestroyed) return;
+                // The button came up where no mouseup reached the page.
+                if (move.buttons === 0) return release();
                 const block = blockUnder(move);
-                if (block === null || block === gesture.pointer) return;
-                const redraw = isAtomAt(block) || isAtomAt(gesture.pointer);
+                const before = pointerIn(view.state.doc, gesture);
+                if (block === null || block === before) return;
+                const redraw = isAtomAt(block) || isAtomAt(before);
                 gesture.pointer = block;
+                gesture.doc = view.state.doc;
                 if (redraw) view.dispatch(view.state.tr.setMeta(blockSelectionKey, "drag-move"));
               };
               doc.addEventListener("mousemove", onMove);
-              doc.addEventListener(
-                "mouseup",
-                () => {
-                  doc.removeEventListener("mousemove", onMove);
-                  // After ProseMirror has read the selection the release left:
-                  // dispatching from the event itself would write the selection
-                  // of BEFORE the click back into the page, and lose the click.
-                  setTimeout(() => endDrag(view, gesture));
-                },
-                { once: true }
-              );
+              doc.addEventListener("mouseup", release);
               return false;
             },
             // A node dragged away (an image, a block from its handle) ends

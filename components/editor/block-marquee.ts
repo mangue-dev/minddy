@@ -239,6 +239,8 @@ function trackMarquee(editor: Editor, pane: HTMLElement, start: MouseEvent) {
   };
 
   const onMove = (event: MouseEvent) => {
+    // The button came up where no mouseup reached the page.
+    if (event.buttons === 0) return finish();
     pointerX = event.clientX;
     pointerY = event.clientY;
     if (!started) {

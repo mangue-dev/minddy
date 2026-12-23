@@ -19,6 +19,7 @@
 
 import type { Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
+import type { Transaction } from "@tiptap/pm/state";
 import { blockRange, selectBlockFromHandle } from "@/components/pages/block-actions";
 import { BlockSelection } from "@/components/editor/block-selection";
 import { scrollPane } from "@/lib/scroll-pane";
@@ -191,7 +192,24 @@ export function trackBlockDrag(
   };
   let lastX = startX;
 
+  // The document can change during the drag (another window, an agent): the
+  // dragged blocks and their landing place follow it, and a drag whose blocks
+  // are gone moves nothing.
+  const onTransaction = ({ transaction }: { transaction: Transaction }) => {
+    if (!transaction.docChanged) return;
+    const { mapping } = transaction;
+    pos = mapping.map(pos);
+    if (range) {
+      const from = mapping.map(range.from, 1);
+      const to = mapping.map(range.to, -1);
+      range = from < to ? { from, to } : null;
+    }
+    if (target) target = { ...target, pos: mapping.map(target.pos) };
+  };
+
   const onMove = (event: MouseEvent) => {
+    // The button came up where no mouseup reached the page.
+    if (event.buttons === 0) return finish();
     lastX = event.clientX;
     pointerY = event.clientY;
     if (!dragging) {
@@ -223,6 +241,7 @@ export function trackBlockDrag(
   };
 
   const finish = () => {
+    editor.off("transaction", onTransaction);
     window.removeEventListener("mousemove", onMove, true);
     window.removeEventListener("mouseup", onUp, true);
     window.removeEventListener("keydown", onKey, true);
@@ -258,6 +277,7 @@ export function trackBlockDrag(
     finish();
   };
 
+  editor.on("transaction", onTransaction);
   window.addEventListener("mousemove", onMove, true);
   window.addEventListener("mouseup", onUp, true);
   window.addEventListener("keydown", onKey, true);

@@ -43,6 +43,7 @@ import {
 } from "@tiptap/react";
 import type { AnyExtension } from "@tiptap/core";
 import { BlockSelectionExtension } from "@/components/editor/block-selection";
+import { PressFocus } from "@/components/editor/press-focus";
 import { UnfocusedSelection } from "@/components/editor/unfocused-selection";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
@@ -559,6 +560,8 @@ export function RichEditor({
         BlockSelectionExtension.configure({ selectOnEscape }),
         // No block shows as selected in an editor nobody is in.
         UnfocusedSelection,
+        // A press that brings the focus back does not scroll the text (WebKit).
+        PressFocus,
         // The placeholder is US and not @tiptap/extensions: why
         // is written in block-placeholder.ts, and it fits in two words — the
         // nested blocks, and the cursor read one keystroke late.
