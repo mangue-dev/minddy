@@ -177,6 +177,7 @@ Everything lives under `$MINDDY_STATE_DIR/ops` (`/var/lib/minddy/ops`):
 | Path | Written by | Mounted in the app |
 | --- | --- | --- |
 | `state/status.json` | the agent, root, `0644`, atomic rename | `/var/lib/minddy-ops/state`, read-only |
+| `state/measures` | the agent, root, `0644`, one line every five minutes | with `state/` |
 | `requests/` | the app (uid `10001`, directory `0700`) | `/var/lib/minddy-ops/requests`, read-write |
 
 The app finds them through `MINDDY_OPS_DIR=/var/lib/minddy-ops`, which both
@@ -185,6 +186,12 @@ minutes, the tab shows the command to run on the server instead of a button.
 `minddyctl status --json` prints the same state document on demand. Results
 are kept as `status/operations/<id>.json` (the last 20), and the last
 `minddyctl doctor --json` report as `status/doctor.json`.
+
+`state/measures` is the history behind the tab's **Usage history** charts: a
+line holds the Unix time, the processor's ticks since the host started (all,
+idle), then the memory and the disk in KiB (available, total), with `-` for a
+value the host does not give. The agent keeps the last thirty days, about
+600 KB; deleting the file starts the history again.
 
 The state carries the release and image, `docker compose ps` for every
 service, the free space of Docker's data directory, the available memory, the

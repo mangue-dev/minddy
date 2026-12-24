@@ -5998,6 +5998,15 @@
       "memoryLow": "Less than 10% of the memory is available. Services may slow down or stop.",
       "cpu": "Processor",
       "cpuValue": "{used, number, percent} used, {cores, plural, one {# core} other {# cores}}",
+      "measures": {
+        "title": "Usage history",
+        "range": "Period",
+        "day": "24 hours",
+        "week": "7 days",
+        "month": "30 days",
+        "highest": "Highest: {value, number, percent}",
+        "empty": "The first charts appear about ten minutes after the server starts recording."
+      },
       "features": "Features",
       "featuresHelp": "What this instance can do. Each feature is set up where its link leads: the Variables tab, the AI tab or the configuration file.",
       "featuresWorking": "Working",

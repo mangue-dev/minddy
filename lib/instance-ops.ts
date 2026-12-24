@@ -101,6 +101,26 @@ export interface InstanceArchiveView {
 /** A change that waits longer than this means that archiving is late or stopped. */
 export const ARCHIVE_LATE_MS = 10 * 60_000;
 
+/** What the host agent keeps a history of, each as the share in use. */
+export type InstanceMeasure = "cpu" | "memory" | "disk";
+
+export const INSTANCE_MEASURE_RANGES = ["day", "week", "month"] as const;
+
+export type InstanceMeasureRange = (typeof INSTANCE_MEASURE_RANGES)[number];
+
+export function isInstanceMeasureRange(value: string): value is InstanceMeasureRange {
+  return (INSTANCE_MEASURE_RANGES as readonly string[]).includes(value);
+}
+
+/** The averages of a range from 0 to 1, oldest first; `null` where nothing was recorded. */
+export interface InstanceMeasuresView {
+  /** How many times the agent recorded its measures over the range. */
+  readings: number;
+  /** The highest reading of each measure, which an average can hide. */
+  highest: Record<InstanceMeasure, number | null>;
+  points: ({ at: string } & Record<InstanceMeasure, number | null>)[];
+}
+
 /** A scheduled job as the scheduler last reported it (MIN-865). */
 export interface InstanceJobView {
   path: string;

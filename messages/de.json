@@ -5998,6 +5998,15 @@
       "memoryLow": "Weniger als 10 % des Arbeitsspeichers sind verfügbar. Dienste können langsamer werden oder stoppen.",
       "cpu": "Prozessor",
       "cpuValue": "{used, number, percent} genutzt, {cores, plural, one {# Kern} other {# Kerne}}",
+      "measures": {
+        "title": "Nutzungsverlauf",
+        "range": "Zeitraum",
+        "day": "24 Stunden",
+        "week": "7 Tage",
+        "month": "30 Tage",
+        "highest": "Höchstwert: {value, number, percent}",
+        "empty": "Die ersten Diagramme erscheinen etwa zehn Minuten nach Beginn der Aufzeichnung."
+      },
       "features": "Funktionen",
       "featuresHelp": "Was diese Instanz kann. Jede Funktion wird dort eingerichtet, wohin ihr Link führt: im Tab Variablen, im Tab KI oder in der Konfigurationsdatei.",
       "featuresWorking": "Aktiv",

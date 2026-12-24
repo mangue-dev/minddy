@@ -45,6 +45,7 @@ vi.mock("@/lib/server/instance-variables", () => ({
 
 const { GET } = await import("@/app/api/admin/instance/status/route");
 const { POST } = await import("@/app/api/admin/instance/operations/route");
+const { GET: getMeasures } = await import("@/app/api/admin/instance/measures/route");
 
 const now = Math.floor(Date.now() / 1000);
 const freshClaims = { aal: "aal2", amr: [{ method: "totp", timestamp: now - 60 }] };
@@ -111,6 +112,22 @@ describe("instance status route", () => {
     h.edition.mockReturnValue("cloud");
     writeState();
     expect(await status()).toMatchObject({ transport: "cloud", canOperate: false });
+  });
+});
+
+describe("instance measures route", () => {
+  const measures = (query: string) => getMeasures(new NextRequest(`http://localhost/api/admin/instance/measures${query}`));
+
+  it("forbids a non-admin and refuses an unknown range", async () => {
+    expect((await measures("?range=year")).status).toBe(400);
+    h.admin.mockResolvedValue(false);
+    expect((await measures("?range=day")).status).toBe(403);
+  });
+
+  it("returns the history the agent wrote", async () => {
+    expect(await (await measures("")).json()).toEqual({ measures: null });
+    writeFileSync(path.join(dir, "state/measures"), `${now - 60} 100 50 1 2 1 4\n`);
+    expect((await (await measures("?range=week")).json()).measures).toMatchObject({ readings: 1, highest: { cpu: null, memory: 0.5, disk: 0.75 } });
   });
 });
 

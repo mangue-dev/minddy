@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import messages from "@/messages/en.json";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { ADMIN_SECTIONS, adminSectionAnchor } from "@/lib/admin-sections";
 
 const auth = vi.hoisted(() => ({
@@ -55,7 +56,7 @@ import { AdminVariablesDashboard } from "./admin-variables-dashboard";
 
 // The Instance and Variables tabs (MIN-1185) read the same queries: each test
 // renders both, as an administrator moving between them would see them.
-const AdminTabs = () => <><AdminInstanceDashboard /><AdminVariablesDashboard /></>;
+const AdminTabs = () => <TooltipProvider><AdminInstanceDashboard /><AdminVariablesDashboard /></TooltipProvider>;
 
 const variables = [
   {
@@ -99,6 +100,8 @@ const capabilities = {
   },
   supabase: { id: "supabase", requirement: "required", state: "ready", configured: true, missing: [], diagnostic: "ok" },
 };
+// The history of its measures, asked for by range; none by default.
+let instanceMeasures: Record<string, unknown> | null;
 // How the instance reaches GitHub and GitLab (MIN-854): relay on, not registered yet.
 let gitStatus: Record<string, unknown>;
 const relayPending = () => ({
@@ -126,11 +129,13 @@ beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("fetch", fetchMock);
   instanceStatus = agentStatus();
+  instanceMeasures = null;
   gitStatus = relayPending();
   fetchMock.mockReset().mockImplementation(async (url, init) => {
     if (String(url) === "/api/admin/git") return json(gitStatus);
     if (String(url) === "/api/admin/capabilities") return json({ capabilities, instanceOverrides: "enabled" });
     if (String(url) === "/api/admin/instance/status") return json(instanceStatus);
+    if (String(url).startsWith("/api/admin/instance/measures")) return json({ measures: instanceMeasures });
     if (String(url) === "/api/admin/instance/operations") return json({ id: "op", requestedAt: "2026-12-12T10:00:00Z" }, 202);
     return !init?.method || init.method === "GET" ? json({ status: "enabled", variables }) : json({ key: "x" });
   });
@@ -442,6 +447,30 @@ describe("Instance health (MIN-1146, MIN-1185)", () => {
     expect(health.textContent).toContain("25% used, 6 cores");
     expect(host.querySelector(`#${adminSectionAnchor(ADMIN_SECTIONS.instanceJobs)}`)!.textContent).toContain("All succeeded");
     expect(host.textContent).not.toContain("Maintenance");
+  });
+
+  it("draws the history of the measures and asks for the chosen range", async () => {
+    const section = () => host.querySelector(`#${adminSectionAnchor(ADMIN_SECTIONS.instanceMeasures)}`);
+    await renderWith(agentStatus());
+    expect(section()).toBeNull();
+    instanceMeasures = { readings: 1, highest: { cpu: null, memory: 0.3, disk: 0.2 }, points: [] };
+    await renderWith(agentStatus());
+    expect(section()!.textContent).toContain("about ten minutes after");
+    // The processor broke off after its first point; the disk was never read.
+    instanceMeasures = {
+      readings: 3, highest: { cpu: 0.62, memory: 0.3, disk: null },
+      points: [0, 1, 2].map((index) => ({ at: `2026-12-24T1${index}:00:00.000Z`, cpu: index === 1 ? null : 0.5, memory: 0.25, disk: null })),
+    };
+    await renderWith(agentStatus());
+    expect(section()!.textContent).toContain("Highest: 62%");
+    const paths = [...section()!.querySelectorAll("figure path")].map((path) => path.getAttribute("d"));
+    expect(paths).toEqual(["M16.67 50.00L16.67 50.00M83.33 50.00L83.33 50.00", "M16.67 75.00L16.67 75.00L50.00 75.00L83.33 75.00"]);
+    Element.prototype.scrollIntoView = vi.fn();
+    const press = (target: Element, key: string) => flush(() => void target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })));
+    await press(section()!.querySelector("[role=combobox]")!, "Enter");
+    await press([...document.querySelectorAll("[role=option]")].find((option) => option.textContent === "7 days")!, "Enter");
+    await flush();
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toContain("/api/admin/instance/measures?range=week");
   });
 
   it("says when the database's changes are late to leave the server", async () => {

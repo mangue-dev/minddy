@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Activity, Clock01Icon, GitBranchIcon, Download01Icon, DatabaseIcon, Refresh01Icon, DollarCircleIcon as CircleDollarSign, FileExportIcon, FlowIcon as Workflow, KeyRoundIcon as KeyRound, Mic01Icon as Mic, Notification01Icon, PieChart, ReceiptText, Search01Icon, Sparkles, UserGroupIcon as Users, VectorSquareIcon, SlidersHorizontalIcon } from "@hugeicons/core-free-icons";
+import { Activity, ChartLineData01Icon, Clock01Icon, GitBranchIcon, Download01Icon, DatabaseIcon, Refresh01Icon, DollarCircleIcon as CircleDollarSign, FileExportIcon, FlowIcon as Workflow, KeyRoundIcon as KeyRound, Mic01Icon as Mic, Notification01Icon, PieChart, ReceiptText, Search01Icon, Sparkles, UserGroupIcon as Users, VectorSquareIcon, SlidersHorizontalIcon } from "@hugeicons/core-free-icons";
 import { useTranslations } from "next-intl";
 import type { AppIcon } from "@/components/icon";
 import type { MessageKey } from "@/lib/i18n-keys";
@@ -30,6 +30,7 @@ export const ADMIN_SECTIONS = {
   modelsDecision: "models-decision",
   modelsByok: "models-byok",
   instanceHealth: "instance-health",
+  instanceMeasures: "instance-measures",
   instanceUpdates: "instance-updates",
   instanceBackups: "instance-backups",
   instanceJobs: "instance-jobs",
@@ -199,6 +200,13 @@ export function useAdminSections(): AdminSection[] {
         icon: Activity,
         title: t("health.title"),
         keywords: [t("health.features"), t("health.services"), t("health.disk"), "health", "status", "capabilities", "docker"],
+      }),
+      section({
+        id: ADMIN_SECTIONS.instanceMeasures,
+        tab: "instance",
+        icon: ChartLineData01Icon,
+        title: t("health.measures.title"),
+        keywords: [t("health.cpu"), t("health.memory"), t("health.disk"), "cpu", "ram", "history", "chart", "monitoring"],
       }),
       section({
         id: ADMIN_SECTIONS.instanceUpdates,
