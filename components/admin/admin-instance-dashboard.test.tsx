@@ -429,6 +429,33 @@ describe("Instance health (MIN-1146, MIN-1185)", () => {
     expect(host.textContent).not.toContain("Last backup");
   });
 
+  it("shows the memory, the processor and the Cloud's scheduled jobs", async () => {
+    await renderWith({
+      ...agentStatus(), transport: "cloud", canOperate: false,
+      memory: { availableBytes: 1e9, totalBytes: 12e9 }, cpu: { usedPercent: 25, cores: 6 },
+      jobs: [job("/api/cron/routines", { lastRunAt: new Date().toISOString(), status: 200, ok: true })],
+      schedulerReportedAt: new Date().toISOString(),
+    });
+    const health = host.querySelector(`#${adminSectionAnchor(ADMIN_SECTIONS.instanceHealth)}`)!;
+    expect(health.textContent).toContain("1 GB available of 12 GB");
+    expect(health.textContent).toContain("Less than 10% of the memory is available.");
+    expect(health.textContent).toContain("25% used, 6 cores");
+    expect(host.querySelector(`#${adminSectionAnchor(ADMIN_SECTIONS.instanceJobs)}`)!.textContent).toContain("All succeeded");
+    expect(host.textContent).not.toContain("Maintenance");
+  });
+
+  it("says when the database's changes are late to leave the server", async () => {
+    const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+    const backups = () => host.querySelector(`#${adminSectionAnchor(ADMIN_SECTIONS.instanceBackups)}`)!.textContent;
+    await renderWith(agentStatus());
+    expect(backups()).not.toContain("Changes since the backup");
+    await renderWith({ ...agentStatus(), archive: { lastSentAt: minutesAgo(3), pendingSince: minutesAgo(1) } });
+    expect(backups()).toContain("Last sent 3");
+    await renderWith({ ...agentStatus(), archive: { lastSentAt: minutesAgo(40), pendingSince: minutesAgo(25) } });
+    expect(backups()).toContain("Late");
+    expect(backups()).toContain("Oldest change waiting to be sent: 25");
+  });
+
   it("shows the commands to run on the server without an agent", async () => {
     instanceStatus = { ...agentStatus(), transport: "none", generatedAt: null, services: [], disk: null, backup: null, canOperate: false };
     await flush(() => root.unmount());

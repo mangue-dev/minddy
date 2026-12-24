@@ -358,6 +358,27 @@ test("status --json prints the state the admin dashboard reads", (t) => {
   assert.ok(!Number.isNaN(Date.parse(status.generatedAt)));
 });
 
+test("the state carries the memory, and the processor share since the previous reading", (t) => {
+  const { runWith, dir, state } = sandbox(t);
+  const proc = join(dir, "proc");
+  mkdirSync(proc);
+  mkdirSync(join(state, "status"), { recursive: true });
+  const read = () => JSON.parse(runWith({ MINDDY_PROC_DIR: proc }, "status", "--json").stdout);
+  assert.deepEqual([read().memory, read().cpu], [null, null], "a host without /proc");
+  writeFileSync(join(proc, "meminfo"), "MemTotal:       12000000 kB\nMemFree:          900000 kB\nMemAvailable:    7000000 kB\n");
+  // user nice system idle iowait irq softirq steal guest guest_nice
+  writeFileSync(join(proc, "stat"), "cpu  100 0 100 700 100 0 0 0 50 0\ncpu0 1 1 1 1 1 1 1 1 1 1\n");
+  const first = read();
+  assert.deepEqual(first.memory, { availableBytes: 7_168_000_000, totalBytes: 12_288_000_000 });
+  assert.equal(first.cpu, null, "one reading says nothing");
+  writeFileSync(join(proc, "stat"), "cpu  300 0 150 1400 150 0 0 0 90 0\n");
+  const second = read();
+  assert.equal(second.cpu.usedPercent, 25, "250 of 1000 ticks were neither idle nor waiting");
+  assert.ok(second.cpu.cores >= 1);
+  writeFileSync(join(proc, "stat"), "cpu  10 0 10 100 0 0 0 0 0 0\n");
+  assert.equal(read().cpu, null, "the counters start again after a reboot");
+});
+
 test("the agent writes its state and checks the published releases at most every six hours", (t) => {
   const { run, calls, state } = sandbox(t);
   assert.equal(run("agent").status, 0);

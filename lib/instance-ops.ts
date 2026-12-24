@@ -89,6 +89,18 @@ export interface InstanceVerifyView {
   error: string | null;
 }
 
+/**
+ * Continuous archiving of the database's changes (WAL) between two backups.
+ * `pendingSince`: the oldest change that waits to be sent; `null` when none does.
+ */
+export interface InstanceArchiveView {
+  lastSentAt: string | null;
+  pendingSince: string | null;
+}
+
+/** A change that waits longer than this means that archiving is late or stopped. */
+export const ARCHIVE_LATE_MS = 10 * 60_000;
+
 /** A scheduled job as the scheduler last reported it (MIN-865). */
 export interface InstanceJobView {
   path: string;
@@ -153,11 +165,16 @@ export interface InstanceStatusView {
   mode: "full" | "managed" | null;
   services: InstanceServiceView[];
   disk: { path: string; availableBytes: number; totalBytes: number | null } | null;
+  memory: { availableBytes: number; totalBytes: number } | null;
+  /** The share of all cores used since the agent's previous reading, a minute before. */
+  cpu: { usedPercent: number; cores: number } | null;
   backup: InstanceBackupView | null;
+  /** `null` where the changes are not archived between two backups. */
+  archive: InstanceArchiveView | null;
   verify: InstanceVerifyView | null;
   /** The last update, as minddyctl reported it. */
   update: InstanceUpdateView | null;
-  /** Every scheduled job, from the runs schedulers reported; `null` on the Cloud or when unreadable. */
+  /** Every scheduled job, from the runs schedulers reported; `null` when unreadable. */
   jobs: InstanceJobView[] | null;
   /** When a scheduler last reported a run; `null` when none ever did. */
   schedulerReportedAt: string | null;

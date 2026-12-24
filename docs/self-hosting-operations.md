@@ -187,10 +187,14 @@ are kept as `status/operations/<id>.json` (the last 20), and the last
 `minddyctl doctor --json` report as `status/doctor.json`.
 
 The state carries the release and image, `docker compose ps` for every
-service, the free space of Docker's data directory, the last backup and archive
+service, the free space of Docker's data directory, the available memory, the
+processor share used since the previous reading, the last backup and archive
 check, the last diagnostic and the recent results. The scheduled jobs are not
 in it: the scheduler reports each run to the app itself (see
 [scheduled jobs](self-hosting.md#scheduled-jobs)).
+A writer other than `minddyctl` may add `archive`, for a database whose changes
+are archived between two backups: `lastSentAt`, and `pendingSince`, the date of
+the oldest change still waiting. The tab says **Late** after ten minutes.
 It also carries the published releases: at most every six hours the agent
 reads the latest release tag from GitHub (a `HEAD` request on the latest
 release page) and the release list of `deploy/self-hosted/compatibility.json`

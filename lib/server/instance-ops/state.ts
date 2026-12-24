@@ -50,6 +50,21 @@ const diskSchema = z.object({
   totalBytes: z.number().nonnegative().nullable().optional(),
 });
 
+const memorySchema = z.object({
+  availableBytes: z.number().nonnegative(),
+  totalBytes: z.number().positive(),
+});
+
+const cpuSchema = z.object({
+  usedPercent: z.number().min(0).max(100),
+  cores: z.number().int().positive(),
+});
+
+const archiveSchema = z.object({
+  lastSentAt: isoDate.nullable(),
+  pendingSince: isoDate.nullable(),
+});
+
 /** The status file of `minddyctl backup` (scripts/self-hosting-ops.mjs). */
 const backupSchema = z.object({
   ok: z.boolean(),
@@ -115,6 +130,9 @@ const stateSchema = z.object({
   mode: z.enum(["full", "managed"]).nullable().optional(),
   services: z.unknown().optional(),
   disk: z.unknown().optional(),
+  memory: z.unknown().optional(),
+  cpu: z.unknown().optional(),
+  archive: z.unknown().optional(),
   backup: z.unknown().optional(),
   verify: z.unknown().optional(),
   update: z.unknown().optional(),
@@ -130,6 +148,9 @@ export interface AgentState {
   mode: "full" | "managed" | null;
   services: z.infer<typeof serviceSchema>[];
   disk: z.infer<typeof diskSchema> | null;
+  memory: z.infer<typeof memorySchema> | null;
+  cpu: z.infer<typeof cpuSchema> | null;
+  archive: z.infer<typeof archiveSchema> | null;
   backup: z.infer<typeof backupSchema> | null;
   verify: z.infer<typeof verifySchema> | null;
   update: z.infer<typeof updateSchema> | null;
@@ -170,6 +191,9 @@ export function parseAgentState(raw: unknown): AgentState | null {
     mode: value.mode ?? null,
     services: entries(serviceSchema, value.services, 50),
     disk: part(diskSchema, value.disk),
+    memory: part(memorySchema, value.memory),
+    cpu: part(cpuSchema, value.cpu),
+    archive: part(archiveSchema, value.archive),
     backup: part(backupSchema, value.backup),
     verify: part(verifySchema, value.verify),
     update: part(updateSchema, value.update),
