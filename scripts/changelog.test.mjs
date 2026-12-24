@@ -4,7 +4,7 @@ import { cpSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writ
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { CHANGELOG_CATEGORIES, CHANGELOG_LOCALES, revisionMatches, validateDraft, validateNewDraft, validateRevision, validateRelease, validateIndex, toIndexEntry, isSupportedChangelogVersion } from "./changelog-lib.mjs";
+import { CHANGELOG_CATEGORIES, CHANGELOG_LOCALES, compareChangelogVersions, revisionMatches, validateDraft, validateNewDraft, validateRevision, validateRelease, validateIndex, toIndexEntry, isSupportedChangelogVersion } from "./changelog-lib.mjs";
 import { publishRelease, createStorage, serverProof } from "./changelog-publish.mjs";
 import { syncHistory } from "./changelog-sync-history.mjs";
 const read = file => JSON.parse(readFileSync(new URL(`../content/changelog/${file}`, import.meta.url), "utf8"));
@@ -246,12 +246,17 @@ test("history sync adds published releases up to the package version, verified (
   await assert.rejects(syncHistory({ localIndex: diverged, remoteIndex: remote, readRelease, upTo: "0.13.0" }), /differs/);
 });
 
-test("the checked-in history covers every published version through the package version", () => {
+test("the checked-in history covers every version published before the package version", () => {
   const index = validateIndex(read("index.json"));
   const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
   for (const entry of index) {
     assert.deepEqual(toIndexEntry(validateRelease(read(`releases/${entry.version}.json`))), entry, entry.version);
   }
-  assert.ok(index.some(r => r.version === version) || !readdirSync(new URL("../content/changelog/drafts/", import.meta.url)).includes(`${version}.json`),
-    `v${version} has a draft but is missing from the history: run node scripts/changelog-sync-history.mjs after publication`);
+  // The package version's own draft is unpublished until its release goes out:
+  // the release pull request adds it, the next one finds it in the history.
+  const drafts = readdirSync(new URL("../content/changelog/drafts/", import.meta.url)).map(file => file.replace(/\.json$/, ""));
+  for (const drafted of drafts.filter(drafted => compareChangelogVersions(drafted, version) < 0)) {
+    assert.ok(index.some(r => r.version === drafted),
+      `v${drafted} has a draft but is missing from the history: run node scripts/changelog-sync-history.mjs after publication`);
+  }
 });

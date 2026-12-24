@@ -9,8 +9,12 @@ import {
   CheckmarkCircle02Icon,
   Copy01Icon,
   FileEditIcon,
+  HddIcon,
+  LaptopIcon,
   Note01Icon,
   Search01Icon,
+  SecurityCheckIcon,
+  ServerStack01Icon,
   Target01Icon,
   Tick02Icon,
   ViewIcon,
@@ -765,6 +769,104 @@ function Relations() {
   );
 }
 
+/** A code agent's conversation on an issue, stopped on a permission to give. */
+function CodeAgentRun() {
+  const t = useTranslations("ChangelogFigures");
+  const tAgent = useTranslations("CodeAgent");
+  const file = "checkout/card-form.tsx";
+  return (
+    <Window className="flex flex-col">
+      <p className={cn("flex items-center gap-2.5 border-b border-border py-5 font-medium", GUTTER)}>
+        <McpAgentLogo agent="claude" size={22} />
+        <Reference>AUR-42</Reference>
+        <span className="truncate">{t("issueExpiredCard")}</span>
+      </p>
+      <div className={cn("flex flex-col gap-3.5 pt-5 text-muted-foreground", GUTTER)}>
+        <p className="flex items-center gap-2">
+          <HugeiconsIcon icon={ViewIcon} className="size-4.5 shrink-0" />
+          <span className="truncate">{tAgent("toolReadDone", { path: file })}</span>
+        </p>
+        <p className="flex items-center gap-2">
+          <HugeiconsIcon icon={FileEditIcon} className="size-4.5 shrink-0" />
+          <span className="truncate">{tAgent("toolEditDone", { path: file })}</span>
+        </p>
+      </div>
+      <div className="mx-4 mt-6 flex flex-col gap-3 rounded-2xl bg-control p-4">
+        <p className="flex items-center gap-2 text-sm font-medium">
+          <HugeiconsIcon icon={SecurityCheckIcon} className="size-4 shrink-0 text-muted-foreground" />
+          {tAgent("approvalTitle", { tool: "Bash" })}
+        </p>
+        <p className="rounded-md bg-surface-sunken px-3 py-2 font-mono text-xs leading-relaxed">npm test checkout</p>
+        <p className="flex justify-end gap-2">
+          <Button variant="outline" size="sm">{tAgent("approvalDeny")}</Button>
+          <Button size="sm">{tAgent("approvalAllow")}</Button>
+        </p>
+      </div>
+    </Window>
+  );
+}
+
+/** The computers a code agent can run on, as the account settings list them. */
+function Computers() {
+  const t = useTranslations("CodeMachines");
+  const computers = [
+    { name: "MacBook Air", kind: t("kindDesktop"), icon: LaptopIcon, online: true },
+    { name: "Mac mini", kind: t("kindRunner"), icon: HddIcon, online: true },
+    { name: "VPS", kind: t("kindRunner"), icon: ServerStack01Icon, online: false },
+  ];
+  return (
+    <Window className={cn("pt-7", GUTTER)}>
+      <p className="mb-3 flex items-center justify-between gap-3">
+        <span className="text-lg font-medium">{t("title")}</span>
+        <Button size="sm" className="hidden @xl/panel:inline-flex"><HugeiconsIcon icon={Add01Icon} />{t("addMachine")}</Button>
+      </p>
+      <ul className="divide-y divide-border">
+        {computers.map(({ name, kind, icon, online }) => (
+          <li key={name} className="flex items-center gap-4 py-3.5">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-muted">
+              <HugeiconsIcon icon={icon} className="size-5.5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-medium">{name}</span>
+              <span className="block truncate text-sm text-muted-foreground">{kind}</span>
+            </span>
+            <span className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">
+              <span className={cn("size-2 rounded-full", online ? "bg-success" : "bg-muted-foreground/50")} />
+              {online ? t("online") : t("offline")}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Window>
+  );
+}
+
+/** What `deploy/self-hosted/install.sh` prints on a server, shortened. */
+const SELF_HOST_OUTPUT = [
+  "→ download the release bundle (latest).",
+  "→ verify its signature.",
+  "✓ signed by the minddy release workflow",
+  "→ pull the images of the full profile.",
+  "→ apply migrations and prepare Storage.",
+  "✓ minddy is running at https://tickets.example.com",
+];
+
+function SelfHost() {
+  return (
+    <div className={cn("h-full overflow-hidden rounded-t-3xl bg-[#17171a] pt-7 font-[family-name:ui-monospace,SFMono-Regular,Menlo,monospace] text-[13px] leading-[2] text-[#e4e4e7] @xl/panel:text-sm @xl/panel:leading-[2.2]", GUTTER)}>
+      <p className="wrap-break-word"><span className="text-[#8e8e96]">$ </span>curl -fsSL https://www.minddy.app/install.sh | sudo sh</p>
+      <ul className="mt-3">
+        {SELF_HOST_OUTPUT.map((line) => (
+          <li key={line} className="flex gap-2.5">
+            <span className={line.startsWith("✓") ? "text-[#7dd3a0]" : "text-[#8e8e96]"}>{line.slice(0, 1)}</span>
+            <span className="min-w-0 wrap-break-word">{line.slice(2)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 const FIGURES: Record<ChangelogFigureName, () => ReactNode> = {
   invite: Invite,
   "guest-comment": GuestComment,
@@ -789,6 +891,9 @@ const FIGURES: Record<ChangelogFigureName, () => ReactNode> = {
   tabs: Tabs,
   connections: Connections,
   relations: Relations,
+  "code-agent": CodeAgentRun,
+  computers: Computers,
+  "self-host": SelfHost,
 };
 
 /** The fragment a highlight names, or nothing when this build does not have it. */
