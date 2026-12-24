@@ -14,7 +14,7 @@ import { opencodeAdapter } from "@/lib/code-agent/engine/opencode";
 import {
   codeRepoPath, codeRepoProjects, codeRepoState, codeWorktreeStore, forgetCodeRepo, linkCodeRepo,
 } from "@/lib/code-agent/engine/repo-store";
-import { CodeRepoTrust } from "@/lib/code-agent/engine/repo-trust";
+import { machineRepoTrust } from "@/lib/code-agent/engine/repo-trust";
 import { CodeSessionManager } from "@/lib/code-agent/engine/session-manager";
 import { CodeWorktrees } from "@/lib/code-agent/engine/worktree";
 import type { DesktopCodeBridge } from "@/lib/desktop/bridge";
@@ -83,8 +83,8 @@ export function createRunnerMachine({ config, api }: { config: string; api: Runn
       return "cwd" in workspace ? workspace.cwd : workspace;
     },
     installed: async (cli) => (await detectCodeClis()).some((status) => status.cli === cli && status.installed),
-    // Nobody is there to ask: a repository's own settings load once the owner said so for the machine.
-    trust: new CodeRepoTrust({ folder: () => config }),
+    // A repository's own settings load once the owner said so for the machine.
+    trust: machineRepoTrust(() => config),
     // A teammate's conversation on this shared runner (MIN-1215) gets the
     // teammate's token, limited to the conversation's project, and none of
     // the owner's servers or connectors; a session it cannot read gets neither.

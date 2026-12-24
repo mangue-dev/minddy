@@ -8469,10 +8469,6 @@
     "offlineBody": "Controlla la connessione e riprova."
   },
   "DesktopRecovery": {
-    "trustMessage": "Considerare attendibili le impostazioni per agenti di “{folder}”?",
-    "trustDetail": "Questo repository contiene impostazioni per gli agenti di codice: hook, skill, server MCP o permessi. Possono eseguire comandi su questo computer prima che l’agente ti chieda qualcosa. Accettale solo se ti fidi di tutte le persone che possono modificare questo repository. Senza di esse, l’agente si avvia con le tue impostazioni.",
-    "trustWithout": "Avvia senza",
-    "trustAccept": "Considera attendibili",
     "title": "Ripristina minddy",
     "loading": "Questa pagina impiega più del solito a caricarsi",
     "unresponsive": "Questa finestra non risponde",

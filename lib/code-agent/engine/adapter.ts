@@ -51,12 +51,13 @@ export interface CodeAdapterStartOptions extends CodeModelOptions {
   /**
    * The folders whose own CLI settings (hooks, MCP servers, plugins,
    * permissions, environment) must not load, for they run commands before
-   * anyone is asked: the working folder and its repository, until the person
-   * trusts them (repo-trust.ts, MIN-1275). Empty: they load as in a terminal.
+   * anyone is asked: the working folder and its repository, on a runner whose
+   * owner has not trusted them (repo-trust.ts, MIN-1275). Empty: they load as
+   * in a terminal.
    */
   untrusted?: readonly string[];
   /**
-   * With settings the person trusted: whether the folder still holds those.
+   * With settings that load: whether they still may.
    * An adapter whose CLI loads a change while it runs asks before it does, and
    * keeps the change out when this says no; the manager starts the CLI again
    * before the next turn.
@@ -82,8 +83,8 @@ export interface CodeAgentRun {
   respond(requestId: string, answer: CodeAnswer): Promise<void>;
   /**
    * Ends the CLI's process. `abrupt`: without letting it finish, for its last
-   * words may run what the repository's settings say, which changed since the
-   * person trusted them.
+   * words may run what the repository's settings say, which the machine's owner
+   * no longer trusts.
    */
   close(abrupt?: boolean): Promise<void>;
 }

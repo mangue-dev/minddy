@@ -12,7 +12,7 @@ import { claudeInstructions } from "./repo-instructions";
 /**
  * The Claude Code adapter (MIN-1132): one `claude -p` process per session,
  * driven through its stream-json control protocol. The person's own CLI
- * settings apply, a repository's own only once they trusted it
+ * settings apply, a repository's own only where it is trusted
  * (repo-trust.ts); minddy passes a model and an effort only when chosen.
  */
 

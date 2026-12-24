@@ -8469,10 +8469,6 @@
     "offlineBody": "Prüfe deine Verbindung und versuche es erneut."
   },
   "DesktopRecovery": {
-    "trustMessage": "Den Agenten-Einstellungen in „{folder}“ vertrauen?",
-    "trustDetail": "Dieses Repository enthält Einstellungen für Coding-Agenten: Hooks, Skills, MCP-Server oder Berechtigungen. Sie können Befehle auf diesem Computer ausführen, bevor der Agent dich etwas fragt. Vertraue ihnen nur, wenn du allen vertraust, die dieses Repository ändern können. Ohne sie startet der Agent mit deinen eigenen Einstellungen.",
-    "trustWithout": "Ohne sie starten",
-    "trustAccept": "Vertrauen",
     "title": "minddy wiederherstellen",
     "loading": "Diese Seite lädt länger als üblich",
     "unresponsive": "Dieses Fenster reagiert nicht",

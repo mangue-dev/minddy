@@ -34,10 +34,10 @@ export function claudeArgs(options: {
   /** Loads none of the person's MCP servers: minddy's, added at run time, is the only one (MIN-1215). */
   mcpAlone?: boolean;
   /**
-   * The person has not trusted the settings of the working folder
-   * (repo-trust.ts): only their own load. Its CLAUDE.md stays out with them
-   * and goes in `instructions` (`claudeInstructions`): `--add-dir` would bring
-   * it in too, along with the plugins the folder asks for.
+   * The settings of the working folder are not trusted (repo-trust.ts): only
+   * the person's own load. Its CLAUDE.md stays out with them and goes in
+   * `instructions` (`claudeInstructions`): `--add-dir` would bring it in too,
+   * along with the plugins the folder asks for.
    */
   untrusted?: boolean;
 }): string[] {
@@ -88,9 +88,9 @@ export interface ClaudeProtocolOptions {
   parser: ClaudeStreamParser;
   emit(event: CodeEventInput): void;
   /**
-   * Whether the folder still holds the settings the person trusted. Claude
-   * Code loads a changed settings file or skill as it runs, hooks included: it
-   * asks this first, and leaves the change out when the answer is no.
+   * Whether the repository's settings may still load. Claude Code loads a
+   * changed settings file or skill as it runs, hooks included: it asks this
+   * first, and leaves the change out when the answer is no.
    */
   settingsHold?(): Promise<boolean>;
   timeoutMs?: number;
@@ -282,7 +282,7 @@ export class ClaudeProtocol {
     if (request.subtype === "hook_callback" && request.callback_id === CONFIG_CHANGE_HOOK && this.options.settingsHold) {
       void this.options.settingsHold().catch(() => false).then((hold) => this.write({ type: "control_response",
         response: { subtype: "success", request_id: id, response: hold ? {}
-          : { decision: "block", reason: "The person has not trusted these settings yet." } } }));
+          : { decision: "block", reason: "This repository's settings are no longer trusted on this computer." } } }));
       return;
     }
     // Nothing else is expected with `--permission-prompt-tool stdio`; answering keeps the CLI from waiting.

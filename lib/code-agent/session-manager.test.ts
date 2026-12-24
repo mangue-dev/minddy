@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { CodeTrust } from "./engine/repo-trust";
+import { terminalRepoTrust, type CodeTrust } from "./engine/repo-trust";
 import { CodeSessionManager, type CodeSessionManagerDeps } from "./engine/session-manager";
 import type { CodeAdapterStartOptions, CodeAgentAdapter } from "./engine/adapter";
 import type { CodeGitHead } from "./engine/git-state";
@@ -81,7 +81,7 @@ describe("code session manager", () => {
     ]);
   });
 
-  it("starts the CLI without the settings of a repository the person has not trusted, and says so (MIN-1275)", async () => {
+  it("starts the CLI without the settings of a repository that is not trusted, and says so (MIN-1275)", async () => {
     const trusted = setup();
     await trusted.start();
     expect(trusted.options().untrusted).toEqual([]);
@@ -100,6 +100,20 @@ describe("code session manager", () => {
     expect(refused.adapter.capabilities).toHaveBeenLastCalledWith(process.cwd(), false);
   });
 
+  it("goes on with the same CLI on the person's own computer, whatever the settings become (MIN-1299)", async () => {
+    const { start, manager, adapter, run, options, delivered } = setup({ trust: terminalRepoTrust });
+    await start();
+    for (const text of ["Edit the release skill", "Go on"]) {
+      expect(await manager.send({ sessionId: SESSION, text, model: null, effort: null })).toBe(true);
+      // What Claude Code asks before it loads the skill the agent just changed.
+      expect(await options().settingsHold!()).toBe(true);
+    }
+    expect(options().untrusted).toEqual([]);
+    expect(adapter.start).toHaveBeenCalledOnce();
+    expect(run.close).not.toHaveBeenCalled();
+    expect(delivered.flatMap((batch) => batch.events).map((event) => event.type)).toEqual(["user_message", "user_message"]);
+  });
+
   it("starts without them in a repository that has none, for a branch may bring some, and says nothing (MIN-1275)", async () => {
     const { start, options, delivered } = setup({ trust: { trusted: async () => false, ensure: async () => "none" } });
     await start();
@@ -108,7 +122,7 @@ describe("code session manager", () => {
     expect(delivered).toEqual([]);
   });
 
-  describe("when the settings the person trusted changed since (MIN-1275)", () => {
+  describe("when the machine stops trusting repositories during a conversation (MIN-1275)", () => {
     function changing(answer: CodeTrust) {
       const state = { trusted: true };
       const ensure = vi.fn(async (): Promise<CodeTrust> => state.trusted ? "trusted" : answer);
@@ -138,7 +152,7 @@ describe("code session manager", () => {
       expect(manager.attach(SESSION, 2)).toEqual({ running: true, events });
     });
 
-    it("closes the CLI abruptly when its settings changed, and starts it again after a change it kept out", async () => {
+    it("closes the CLI abruptly once its settings may not load, and starts it again after a change it kept out", async () => {
       const { state, start, manager, run, adapter, options } = changing("refused");
       await start();
       expect(await options().settingsHold!()).toBe(true);
@@ -146,7 +160,7 @@ describe("code session manager", () => {
       expect(adapter.start).toHaveBeenCalledOnce();
       state.trusted = false;
       expect(await options().settingsHold!()).toBe(false);
-      // The folder went back to settings the person trusted, which this CLI never loaded.
+      // Trusted again, but this CLI never loaded the change.
       state.trusted = true;
       expect(await manager.send(message)).toBe(true);
       expect(adapter.start).toHaveBeenCalledTimes(2);
