@@ -94,10 +94,12 @@ select json_object_agg(name, missing) from checks;`;
 /** The checks of `main`, for options already read (the bootstrap calls it in its own process). */
 export async function verifyInstance(options) {
   if (options.dryRun) {
-    console.log("→ would check supabase/config.toml, PostgreSQL, and the Storage API.");
+    console.log(`→ would check ${options.local ? "supabase/config.toml, " : ""}PostgreSQL and the Storage API.`);
     return;
   }
-  checkLocalConfig();
+  // Only the Supabase CLI reads this file. The operations image, which checks
+  // the instances of minddyctl, does not carry it.
+  if (options.local) checkLocalConfig();
   const checks = query(options.dbUrl, verificationSql(), options);
   const failures = Object.entries(checks).filter(([, missing]) => Array.isArray(missing) && missing.length > 0);
   if (failures.length > 0) {
