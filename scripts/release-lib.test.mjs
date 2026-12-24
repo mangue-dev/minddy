@@ -27,7 +27,7 @@ function compatibilityEntry(overrides = {}) {
     tag: "v1.2.3",
     supportedTopologies: ["simple-managed-supabase", "complete-official-supabase"],
     referenceCompose: { minddyImage: "ghcr.io/mangue-dev/minddy:v1.2.3" },
-    supabase: { completeOfficial: { release: "self-hosted/v0.8.4" } },
+    supabase: { completeOfficial: { release: "self-hosted/v0.8.7" } },
     ...overrides,
   };
 }
@@ -95,17 +95,17 @@ test("release compatibility pins the operations image to the same tag when the r
   assert.throws(() => publish("ghcr.io/mangue-dev/minddy-ops:v1.2.2"), /minddy-ops:v1\.2\.3/);
 });
 
-test("release compatibility refuses an official Supabase release with vulnerable Storage or Realtime", () => {
+test("release compatibility refuses an official Supabase release with vulnerable Auth, Storage or Realtime", () => {
   const publish = (release) => assertReleaseCompatibility(
     { schemaVersion: 1, entries: [compatibilityEntry({ supabase: { completeOfficial: { release } } })] },
     "1.2.3",
   );
-  assert.doesNotThrow(() => publish("self-hosted/v0.8.4"));
+  assert.doesNotThrow(() => publish("self-hosted/v0.8.7"));
   assert.doesNotThrow(() => publish("self-hosted/v0.10.0"));
-  // v0.8.3 ships storage-api v1.81.0, affected by GHSA-fgvp-cqg6-q8h2.
-  assert.throws(() => publish("self-hosted/v0.8.3"), /self-hosted\/v0\.8\.4 or later, not self-hosted\/v0\.8\.3/);
-  assert.throws(() => publish("self-hosted/v0.7.2"), /self-hosted\/v0\.8\.4 or later, not self-hosted\/v0\.7\.2/);
-  assert.throws(() => publish("v0.8.4"), /self-hosted\/v0\.8\.4 or later/);
+  // v0.8.6 ships gotrue 2.199.0, affected by GHSA-3vm6-7667-4q5h.
+  assert.throws(() => publish("self-hosted/v0.8.6"), /self-hosted\/v0\.8\.7 or later, not self-hosted\/v0\.8\.6/);
+  assert.throws(() => publish("self-hosted/v0.7.2"), /self-hosted\/v0\.8\.7 or later, not self-hosted\/v0\.7\.2/);
+  assert.throws(() => publish("v0.8.7"), /self-hosted\/v0\.8\.7 or later/);
   assert.throws(
     () => assertReleaseCompatibility({ schemaVersion: 1, entries: [compatibilityEntry({ supabase: undefined })] }, "1.2.3"),
     /not nothing/,
@@ -120,31 +120,35 @@ test("version floors compare numerically and reject unparseable tags", () => {
   assert.equal(isVersionAtLeast("latest", "1.80.2"), false);
 });
 
-test("the pinned upstream Compose file must ship patched Realtime and Storage images", () => {
-  const compose = (realtime, storage) =>
-    `services:\n  realtime:\n    image: supabase/realtime:${realtime}\n  storage:\n    image: supabase/storage-api:${storage}\n`;
-  assert.doesNotThrow(() => assertOfficialSupabaseImages(compose("v2.148.3", "v1.89.12")));
-  assert.doesNotThrow(() => assertOfficialSupabaseImages(compose("v2.148.3", "v1.89.10")));
-  // GHSA-3m3f-pjv4-x2fp: Storage up to 1.89.9 copies any object through an S3 presigned upload.
+test("the pinned upstream Compose file must ship patched Auth, Realtime and Storage images", () => {
+  const compose = (auth, realtime, storage) =>
+    `services:\n  auth:\n    image: supabase/gotrue:${auth}\n  realtime:\n    image: supabase/realtime:${realtime}\n  storage:\n    image: supabase/storage-api:${storage}\n`;
+  assert.doesNotThrow(() => assertOfficialSupabaseImages(compose("v2.200.0", "v2.190.20", "v1.112.8")));
+  assert.doesNotThrow(() => assertOfficialSupabaseImages(compose("v2.200.0", "v2.146.0", "v1.105.1")));
+  // GHSA-3vm6-7667-4q5h: Auth before 2.200.0 accepts its OAuth server's tokens on session endpoints.
   assert.throws(
-    () => assertOfficialSupabaseImages(compose("v2.148.3", "v1.89.9")),
-    /supabase\/storage-api:v1\.89\.9; 1\.89\.10 or later/,
+    () => assertOfficialSupabaseImages(compose("v2.199.0", "v2.190.20", "v1.112.8")),
+    /supabase\/gotrue:v2\.199\.0; 2\.200\.0 or later/,
   );
+  // GHSA-2rcv-vpjw-5g6c: Realtime before 2.146.0 opens private channels across tenants.
   assert.throws(
-    () => assertOfficialSupabaseImages(compose("v2.102.3", "v1.89.12")),
-    /supabase\/realtime:v2\.102\.3; 2\.137\.15 or later/,
+    () => assertOfficialSupabaseImages(compose("v2.200.0", "v2.145.9", "v1.112.8")),
+    /supabase\/realtime:v2\.145\.9; 2\.146\.0 or later/,
+  );
+  // GHSA-96wh-5j83-x95c: Storage before 1.105.1 accepts signed URLs from unrelated trusted keys.
+  assert.throws(
+    () => assertOfficialSupabaseImages(compose("v2.200.0", "v2.190.20", "v1.105.0")),
+    /supabase\/storage-api:v1\.105\.0; 1\.105\.1 or later/,
   );
   // GHSA-fgvp-cqg6-q8h2: Storage up to 1.89.8 accepts a signed `role: "none"` token.
   assert.throws(
-    () => assertOfficialSupabaseImages(compose("v2.148.3", "v1.89.8")),
-    /supabase\/storage-api:v1\.89\.8; 1\.89\.10 or later/,
+    () => assertOfficialSupabaseImages(compose("v2.200.0", "v2.190.20", "v1.89.8")),
+    /supabase\/storage-api:v1\.89\.8; 1\.105\.1 or later/,
   );
   assert.throws(
-    () => assertOfficialSupabaseImages(compose("v2.143.3", "v1.81.0")),
-    /supabase\/storage-api:v1\.81\.0; 1\.89\.10 or later/,
-  );
-  assert.throws(
-    () => assertOfficialSupabaseImages("services:\n  realtime:\n    image: supabase/realtime:v2.148.3\n"),
+    () => assertOfficialSupabaseImages(
+      "services:\n  auth:\n    image: supabase/gotrue:v2.200.0\n  realtime:\n    image: supabase/realtime:v2.190.20\n",
+    ),
     /does not declare supabase\/storage-api/,
   );
 });

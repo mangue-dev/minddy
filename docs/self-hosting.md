@@ -57,11 +57,18 @@ Storage, and Realtime.
 | Web Push (browsers) | The instance's own VAPID pair, created on first start, or a pair in the environment file | No; needs an HTTPS address |
 
 A Supabase Cloud project receives Storage and Realtime security updates from
-Supabase. An operator-run Supabase must not run a Storage (`storage-api`) or
-Realtime image older than the floors in `MINIMUM_OFFICIAL_SUPABASE_IMAGES`
-(`scripts/release-lib.mjs`): Storage 1.89.10 for GHSA-67rp-h2mf-ph72,
-GHSA-8rrf-w776-x75g, GHSA-fgvp-cqg6-q8h2 and GHSA-3m3f-pjv4-x2fp, and Realtime later than 2.137.14 for GHSA-hg9h-6mhq-6c2v
-(CVE-2026-54238) and GHSA-9vjf-j9f7-j42c. The signed-upload bypass in
+Supabase. An operator-run Supabase must not run a Storage (`storage-api`), Auth
+(`gotrue`) or Realtime image older than the floors in
+`MINIMUM_OFFICIAL_SUPABASE_IMAGES` (`scripts/release-lib.mjs`):
+
+- Storage 1.105.1 for GHSA-67rp-h2mf-ph72, GHSA-8rrf-w776-x75g,
+  GHSA-fgvp-cqg6-q8h2, GHSA-3m3f-pjv4-x2fp and GHSA-96wh-5j83-x95c;
+- Auth 2.200.0 for GHSA-r7g6-jjgr-mh3q and GHSA-3vm6-7667-4q5h;
+- Realtime 2.146.0 for GHSA-hg9h-6mhq-6c2v (CVE-2026-54238),
+  GHSA-9vjf-j9f7-j42c and GHSA-2rcv-vpjw-5g6c.
+
+`self-hosted/v0.8.7`, pinned from v0.60.0, is the first official release that
+reaches all three. The signed-upload bypass in
 GHSA-8rrf-w776-x75g affects private buckets even though minddy never issues
 signed upload URLs, because the vulnerable route ships with every Storage
 server. Upgrade by moving to a newer official Supabase release as a whole.

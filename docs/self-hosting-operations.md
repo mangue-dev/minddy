@@ -458,9 +458,9 @@ which minddy does not use. On v0.20.1, add the same
 GHSA-fgvp-cqg6-q8h2: a validly signed token with `role: "none"` makes Storage
 run its queries as `supabase_storage_admin`, which owns the Storage tables and
 bypasses their row-level security. Storage 1.89.9 fixes it, and official
-`self-hosted/v0.8.4` ships Storage 1.89.12. Release preparation refuses a new
-row below `self-hosted/v0.8.4`, so v0.40.0 moves to it with
-the sequence below; do not upgrade the Storage image alone.
+`self-hosted/v0.8.4` ships Storage 1.89.12. v0.40.0 moves to it with the
+sequence below, and v0.60.0 to `self-hosted/v0.8.7`, below which release
+preparation refuses a new row; do not upgrade the Storage image alone.
 
 The reference profiles have no issuer for that role, so the advisory needs no
 interim setting. On v0.30.1 and earlier, confirm it on the instance: the
@@ -557,7 +557,8 @@ Studio builds before `2026.06.01-sha-a4334a2` copy Table Editor filter values
 written as `ARRAY[...]` into SQL unescaped, so a crafted Table Editor link runs
 SQL with Studio's privileges when a project member opens it. Every upstream
 release a compatibility row pins ships a later build (`self-hosted/v0.7.2`:
-`2026.08.03`, v0.8.3: `2026.10.12`, v0.8.4: `2026.11.02`), so no supported
+`2026.08.03`, v0.8.3: `2026.10.12`, v0.8.4: `2026.11.02`, v0.8.7:
+`2026.12.21`), so no supported
 installation needs action, and `assertStudioPatched` refuses a future row that
 would pin an older one. If you changed the `studio` image yourself, check its
 tag with `docker compose ps studio`.

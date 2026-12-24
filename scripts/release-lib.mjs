@@ -11,16 +11,6 @@ export function assertVersion(version) {
   return version;
 }
 
-// Oldest official Supabase Docker release whose image set clears the Storage
-// advisories GHSA-67rp-h2mf-ph72, GHSA-8rrf-w776-x75g, GHSA-fgvp-cqg6-q8h2
-// (RLS bypass with a signed `role: "none"` token, fixed in 1.89.9) and
-// GHSA-3m3f-pjv4-x2fp (an unsigned `x-amz-copy-source` header turns an S3
-// presigned upload into a copy of any object, fixed in 1.89.10) and the
-// Realtime advisories GHSA-hg9h-6mhq-6c2v (CVE-2026-54238) and
-// GHSA-9vjf-j9f7-j42c. GHSA-2rcv-vpjw-5g6c (Realtime before 2.146.0) needs a
-// second tenant, which the single-tenant official distribution does not create.
-// Rows published before a floor was raised stay unchanged; the next release
-// adds a row that reaches it.
 /**
  * The iOS app's version for a release: the App Store reads only one to three
  * integers (`CFBundleShortVersionString`), so a pre-release keeps its numbers.
@@ -40,13 +30,28 @@ export function setXcodeMarketingVersion(project, version) {
   return project.replace(/MARKETING_VERSION = [^;]+;/gu, `MARKETING_VERSION = ${target};`);
 }
 
-export const MINIMUM_OFFICIAL_SUPABASE_RELEASE = "self-hosted/v0.8.4";
+// Oldest official Supabase Docker release whose image set clears these advisories:
+// - Storage: GHSA-67rp-h2mf-ph72, GHSA-8rrf-w776-x75g, GHSA-fgvp-cqg6-q8h2 (RLS
+//   bypass with a signed `role: "none"` token, fixed in 1.89.9),
+//   GHSA-3m3f-pjv4-x2fp (an unsigned `x-amz-copy-source` header turns an S3
+//   presigned upload into a copy of any object, fixed in 1.89.10) and
+//   GHSA-96wh-5j83-x95c (signed URLs forged with an unrelated trusted key, fixed
+//   in 1.105.1);
+// - Auth: takeover of a partially confirmed account (GHSA-r7g6-jjgr-mh3q, fixed in
+//   2.199.0) and OAuth server tokens accepted on session endpoints
+//   (GHSA-3vm6-7667-4q5h, fixed in 2.200.0);
+// - Realtime: GHSA-hg9h-6mhq-6c2v (CVE-2026-54238), GHSA-9vjf-j9f7-j42c and
+//   GHSA-2rcv-vpjw-5g6c (cross-tenant access to private channels, fixed in 2.146.0).
+// Rows published before a floor was raised stay unchanged; the next release
+// adds a row that reaches it.
+export const MINIMUM_OFFICIAL_SUPABASE_RELEASE = "self-hosted/v0.8.7";
 
 // First image versions past those advisories' affected ranges; the pinned
 // upstream Compose file must reach them.
 export const MINIMUM_OFFICIAL_SUPABASE_IMAGES = {
-  "supabase/realtime": "2.137.15",
-  "supabase/storage-api": "1.89.10",
+  "supabase/gotrue": "2.200.0",
+  "supabase/realtime": "2.146.0",
+  "supabase/storage-api": "1.105.1",
 };
 
 function numericVersion(value) {
@@ -105,8 +110,8 @@ export function assertOfficialSupabaseImages(compose) {
 }
 
 // First Storage version that bounds the lifetime of signed S3 requests
-// (GHSA-2p28-q2vx-mw6w). No official Supabase release ships it yet, so the
-// complete profile must keep the Storage S3 protocol off until one does.
+// (GHSA-2p28-q2vx-mw6w). With an older pin, the complete profile must keep the
+// Storage S3 protocol off.
 export const STORAGE_S3_PROTOCOL_PATCHED = "1.84.14";
 
 function serviceBlock(compose, service) {

@@ -134,7 +134,10 @@ before a floor existed stay unchanged; their operators move to the first
 release that clears it. The floor for GHSA-fgvp-cqg6-q8h2
 (`self-hosted/v0.8.4`, Storage 1.89.9) was raised after v0.30.1; the v0.40.0
 row is the first to reach it. The Storage floor moved to 1.89.10 for
-GHSA-3m3f-pjv4-x2fp after v0.50.0; `self-hosted/v0.8.4` already clears it.
+GHSA-3m3f-pjv4-x2fp after v0.50.0; `self-hosted/v0.8.4` already clears it. The
+v0.60.0 row moves to `self-hosted/v0.8.7` and raises the floors to it: Storage
+1.105.1 (GHSA-96wh-5j83-x95c), Auth 2.200.0 (GHSA-r7g6-jjgr-mh3q and
+GHSA-3vm6-7667-4q5h) and Realtime 2.146.0 (GHSA-2rcv-vpjw-5g6c).
 
 The matrix is changed in the same pull request as a compatibility change. A
 later minddy release may add a new row, but it never silently widens the
