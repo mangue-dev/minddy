@@ -95,7 +95,17 @@ export interface CodeSession {
   updatedAt: string;
   /** When the reader pinned it; null for a conversation that is not theirs. */
   pinnedAt: string | null;
+  /** Its agent handed it back and the reader, its owner, has not opened it since (MIN-1300). */
+  unread: boolean;
   owner: CodeSessionOwner;
+}
+
+/** One of the caller's conversations that works, waits or is unread, as every page signals it (MIN-1300). */
+export interface CodeSessionActivity {
+  id: string;
+  /** The status to show: a session its computer stopped reporting is idle. */
+  status: CodeSessionStatus;
+  unread: boolean;
 }
 
 export interface CodeSessionDetail {

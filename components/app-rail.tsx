@@ -7,11 +7,13 @@ import { GitPullRequestIcon, Home01Icon, Search01Icon } from "@hugeicons/core-fr
 
 import Link from "@/components/app-link";
 import { AppRailFooter, BACK_BADGE_ALERT_CLASS, type AppNavItem, type SidebarBackBadge } from "@/components/app-sidebar";
+import { LauncherUnreadDot } from "@/components/assistant/numo-launcher-icon";
 import { AGENTS_ICON } from "@/components/feature-icons";
 import { AppIcon } from "@/components/icon";
 import { countLabel } from "@/components/nav-badge";
 import { Kbd, KbdSequence } from "@/components/ui/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useCodeActivitySignals } from "@/lib/code-agent/code-activity";
 import { CHORD_PREFIX, useChordPrefix } from "@/lib/keyboard/keyboard-context";
 import { useModKey } from "@/lib/keyboard/use-mod-shortcut";
 import { transitions } from "@/lib/motion";
@@ -64,6 +66,7 @@ function RailBadge({ badge }: { badge: SidebarBackBadge }) {
 
 function RailButton({
   icon,
+  working = false,
   label,
   href,
   onClick,
@@ -77,6 +80,8 @@ function RailButton({
   popup,
 }: {
   icon: AppNavItem["icon"];
+  /** Something behind the button runs now: its icon shimmers. */
+  working?: boolean;
   label: string;
   href?: string;
   onClick?: () => void;
@@ -102,7 +107,7 @@ function RailButton({
   const hint = useChordPrefix() === CHORD_PREFIX && chordKey && !disabled ? chordKey : null;
   const content = (
     <>
-      {icon ? <AppIcon icon={icon} className="size-[18px]" aria-hidden /> : null}
+      {icon ? <AppIcon icon={icon} className={cn("size-[18px]", working && "text-sidebar-foreground icon-shimmer")} aria-hidden /> : null}
       {hint ? null : badge}
       <AnimatePresence>
         {hint ? (
@@ -158,6 +163,37 @@ function RailButton({
         {disabled ? null : shortcut}
       </TooltipContent>
     </Tooltip>
+  );
+}
+
+/**
+ * The Agents button (MIN-1300): its icon shimmers while one of the person's
+ * code conversations works, and Numo's launcher dot marks one that ended
+ * unseen, orange when it waits on an answer. Both may show: one agent works
+ * while another has finished. Its name says it too, for the hover, a screen
+ * reader and reduced motion.
+ */
+function AgentsRailButton({ active, onClick, shortcut }: { active: boolean; onClick: () => void; shortcut: ReactNode }) {
+  const t = useTranslations("Nav");
+  const tAssistant = useTranslations("Assistant");
+  const tCode = useTranslations("CodeAgent");
+  const { busy, unreadSessionId, awaitsAnswer } = useCodeActivitySignals();
+  const state = unreadSessionId ? tAssistant(awaitsAnswer ? "unreadQuestion" : "unreadConversation")
+    : busy ? tCode("statusWorking") : null;
+  return (
+    <RailButton
+      icon={AGENTS_ICON}
+      working={busy}
+      label={state ? `${t("agentsPage")} — ${state}` : t("agentsPage")}
+      href="/agents"
+      active={active}
+      onClick={onClick}
+      shortcut={shortcut}
+      chordKey="C"
+      // In the corner the other buttons' badges take.
+      badge={unreadSessionId
+        ? <LauncherUnreadDot question={awaitsAnswer} className="top-1.5 right-auto left-[22px] size-2.5" /> : undefined}
+    />
   );
 }
 
@@ -245,15 +281,7 @@ export const AppRail = memo(function AppRail({
           />
         </li>
         <li>
-          <RailButton
-            icon={AGENTS_ICON}
-            label={t("agentsPage")}
-            href="/agents"
-            active={section === "agents"}
-            onClick={() => resetBack("/agents")}
-            shortcut={chord("C")}
-            chordKey="C"
-          />
+          <AgentsRailButton active={section === "agents"} onClick={() => resetBack("/agents")} shortcut={chord("C")} />
         </li>
         <li>
           <RailButton

@@ -757,6 +757,22 @@ html.dark {
   }
 }
 
+/* The same sweep over an icon (MIN-1300). An icon paints with `currentColor`,
+   which `background-clip: text` cannot reach, so a mask dims it and the band
+   lets its full color through. Same geometry and direction as `text-shimmer`. */
+@keyframes icon-shimmer {
+  from { -webkit-mask-position: 100% center; mask-position: 100% center; }
+  to { -webkit-mask-position: 0% center; mask-position: 0% center; }
+}
+
+@utility icon-shimmer {
+  @media (prefers-reduced-motion: no-preference) {
+    -webkit-mask: linear-gradient(90deg, rgb(0 0 0 / 0.5) 35%, black 50%, rgb(0 0 0 / 0.5) 65%) 100% center / 300% 100% no-repeat;
+    mask: linear-gradient(90deg, rgb(0 0 0 / 0.5) 35%, black 50%, rgb(0 0 0 / 0.5) 65%) 100% center / 300% 100% no-repeat;
+    animation: icon-shimmer 2.4s linear infinite;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

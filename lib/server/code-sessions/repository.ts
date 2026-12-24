@@ -7,10 +7,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { isShortCode, isUuid, shortCodeRange } from "@/lib/app-urls";
 import { isCodeAgentCli } from "@/lib/code-agent/capabilities";
 import { codeEventSchema, type CodeEvent, type CodeEventType } from "@/lib/code-agent/events";
-import { CODE_AGENT_FRESH_MS, type CodeWorkingStatus, type RunningCodeAgent } from "@/lib/code-agent/running-agents";
+import {
+  CODE_AGENT_FRESH_MS, shownCodeStatus, type CodeWorkingStatus, type RunningCodeAgent,
+} from "@/lib/code-agent/running-agents";
 import {
   CODE_AUTO_FIX_MAX_ATTEMPTS, CODE_EVENT_READ_LIMIT,
-  type CodeAutoFix, type CodeSession, type CodeSessionOrigin, type CodeSessionStatus, type CodeTurnKind, type CreateCodeSessionInput,
+  type CodeAutoFix, type CodeSession, type CodeSessionActivity, type CodeSessionOrigin, type CodeSessionStatus, type CodeTurnKind, type CreateCodeSessionInput,
   type ListCodeSessionsQuery, type UpdateCodeSessionInput,
 } from "@/lib/code-agent/sessions";
 import type { CodeWorktreeWork, CodeWorktreeWorkQuery } from "@/lib/code-agent/worktree-cleanup";
@@ -42,7 +44,7 @@ import {
 export const SESSION_COLUMNS =
   "id, user_id, project_id, issue_id, pull_request_id, origin, cli, cli_version, native_session_id, " +
   "device_id, device_user_id, title, branch, model, effort, fast_mode, permission_mode, turn_kind, status, heartbeat_at, created_at, " +
-  "updated_at, archived_at, auto_fix_pull_request_id, auto_fix_attempts, auto_fix_head_sha, auto_fix_command_id, pinned_at";
+  "updated_at, archived_at, auto_fix_pull_request_id, auto_fix_attempts, auto_fix_head_sha, auto_fix_command_id, pinned_at, unread_since";
 
 /** Sessions one list returns at most, newest first. */
 export const CODE_SESSION_LIST_LIMIT = 100;
@@ -80,6 +82,8 @@ export interface CodeSessionRow {
   auto_fix_command_id: string | null;
   /** When its owner pinned it; theirs alone, no other member is told. */
   pinned_at: string | null;
+  /** When its agent last handed it back and its owner has not opened it since; theirs alone too. */
+  unread_since: string | null;
 }
 
 export type CodeSessionAccess =
@@ -167,6 +171,7 @@ async function toViews(rows: readonly CodeSessionRow[], actorId: string): Promis
       createdAt: row.created_at,
       updatedAt: row.updated_at,
       pinnedAt: row.user_id === actorId ? row.pinned_at ?? null : null,
+      unread: row.user_id === actorId && !!row.unread_since,
       owner: owners.get(row.user_id)!,
     };
   }));
@@ -433,6 +438,40 @@ export async function listRunningCodeAgents(actorId: string,
       sessionId: row.id, issueIds, status: row.status as CodeWorkingStatus, cli: row.cli,
       deviceId: row.device_id, model: row.model, effort: row.effort, turnKind: row.turn_kind ?? null, owner: owners.get(row.user_id)!,
     }];
+  });
+}
+
+/**
+ * The caller's own conversations that work, wait for an answer or ended
+ * without them seeing it (MIN-1300), the longest unread first: what the rail,
+ * the tabs and Numo's launcher signal on every page. A session its computer
+ * stopped reporting no longer works. Nothing sealed is read.
+ */
+export async function listCodeActivity(actorId: string): Promise<CodeSessionActivity[]> {
+  const client = service();
+  const own = () => client.from("code_sessions")
+    .select("id, project_id, status, heartbeat_at, updated_at, unread_since")
+    .is("archived_at", null).eq("user_id", actorId);
+  // Read apart, so a pile of unread conversations never hides one at work.
+  const [unreadRead, workingRead] = await Promise.all([
+    own().not("unread_since", "is", null).order("unread_since", { ascending: true }).limit(CODE_SESSION_LIST_LIMIT),
+    own().is("unread_since", null).in("status", WORKING_STATUSES)
+      .order("updated_at", { ascending: false }).limit(CODE_SESSION_LIST_LIMIT),
+  ]);
+  if (unreadRead.error || workingRead.error) throw new Error("Unable to list the code activity");
+  const rows = [...(unreadRead.data ?? []), ...(workingRead.data ?? [])] as unknown as Array<Pick<CodeSessionRow,
+    "id" | "project_id" | "status" | "heartbeat_at" | "updated_at" | "unread_since">>;
+  const readable = await accessibleProjectIds(actorId, [...new Set(rows.map((row) => row.project_id))]);
+  // A conversation of a project in the trash does not open, so nothing could clear its signal.
+  const { data: trashed, error: trashError } = readable.size === 0 ? { data: [], error: null }
+    : await client.from("projects").select("id").in("id", [...readable]).not("deleted_at", "is", null);
+  if (trashError) throw new Error("Unable to list the code activity");
+  for (const project of trashed ?? []) readable.delete(project.id as string);
+  const now = Date.now();
+  return rows.filter((row) => readable.has(row.project_id)).flatMap((row) => {
+    const status = shownCodeStatus({ status: row.status, heartbeatAt: row.heartbeat_at, updatedAt: row.updated_at }, now);
+    const unread = !!row.unread_since;
+    return unread || status === "running" || status === "waiting_input" ? [{ id: row.id, status, unread }] : [];
   });
 }
 
@@ -725,6 +764,13 @@ export async function updateCodeSession(
     .eq("id", row.id).select(SESSION_COLUMNS).single();
   if (error || !data) throw new Error("Unable to update the code session");
   return data as unknown as CodeSessionRow;
+}
+
+/** Its owner opened the conversation: its last ending is seen, which is no activity. */
+export async function markCodeSessionRead(row: Pick<CodeSessionRow, "id">): Promise<void> {
+  const { error } = await service().from("code_sessions").update({ unread_since: null })
+    .eq("id", row.id).not("unread_since", "is", null);
+  if (error) throw new Error("Unable to mark the code session as read");
 }
 
 /**

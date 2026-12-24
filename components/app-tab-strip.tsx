@@ -14,6 +14,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
+import { CodeUnreadDot } from "@/components/code-agent/code-activity-signal";
 import { DragCursor } from "@/components/drag-cursor";
 import { DRAG_ACTIVATION_DISTANCE, HORIZONTAL_DRAG, SETTLE_DROP_ANIMATION } from "@/lib/drag-feel";
 import {
@@ -43,6 +44,7 @@ import { appTabRoute } from "@/lib/app-tab-location";
 import { DEFAULT_ADMIN_TAB, resolveAdminTab } from "@/lib/admin-tabs";
 import { APP_TAB_MAX_NAME, type AppTab } from "@/lib/app-tabs";
 import { useOpenPullRequestCountQuery } from "@/lib/use-pull-request-queries";
+import { useCodeActivitySignals } from "@/lib/code-agent/code-activity";
 import { usePlanGates } from "@/lib/use-billing-query";
 import { useAppTabMetadata } from "@/lib/use-app-tab-metadata";
 import { appTabIndicator, type AppTabIndicator } from "@/lib/app-tab-indicators";
@@ -125,10 +127,12 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
   const { invitations } = useMyInvitations();
   const { warnings: smartAssignWarnings } = useSmartAssignWarningsQuery();
   const { counts: triageCounts } = useTriageCountsQuery();
+  const codeSignals = useCodeActivitySignals();
   const indicatorData = {
     openPullRequests: agentsAllowed ? openPrCount : 0,
     inbox: unreadCount + invitations.length,
     smartAssignWarning: smartAssignWarnings.length > 0,
+    agents: codeSignals.unreadSessionId ? codeSignals.awaitsAnswer ? "question" as const : "unread" as const : null,
     triageCounts,
   };
   const sectionBadges = (section: string, projectId: string | null): ReactNode =>
@@ -500,6 +504,9 @@ function tabBadge(indicator: AppTabIndicator | null, nav: NavTranslator): ReactN
         aria-label={nav("smartAssignIncomplete")} />
     );
   }
+  if (indicator.kind === "unread" || indicator.kind === "question") {
+    return <CodeUnreadDot question={indicator.kind === "question"} className="m-0.5" />;
+  }
   // The Inbox count asks for attention, like its sidebar entry (MIN-727).
   if (indicator.label === "inboxBadge") {
     return (
@@ -546,6 +553,7 @@ const StripTab = memo(function StripTab({
 }: StripTabProps) {
   const nav = useTranslations("Nav");
   const indicator: AppTabIndicator | null = indicatorKind === "alert" ? { kind: "alert" }
+    : indicatorKind === "unread" || indicatorKind === "question" ? { kind: indicatorKind }
     : indicatorKind === "count" && indicatorLabel && indicatorCount !== undefined
       ? { kind: "count", label: indicatorLabel, count: indicatorCount } : null;
   return <AppTabItem tab={tab} active={active} focusable={focusable} label={label}

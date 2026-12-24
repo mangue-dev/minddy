@@ -3,11 +3,14 @@ import type { ProjectTriageCount } from "@/lib/types";
 /**
  * What a tab's icon carries (MIN-695): the badge of its page's sidebar entry,
  * from the same data and with the same scope. Home's tab shows the Smart
- * Assign warning, like the Home row; a project's Triage and Feedback tabs
+ * Assign warning, like the Home row; the Agents tab its unread dot; a project's Triage and Feedback tabs
  * show that project's counters, never another project's.
  */
 export type AppTabIndicator =
   | { kind: "alert" }
+  /** A code conversation ended unseen, or waits on an answer (MIN-1300). */
+  | { kind: "unread" }
+  | { kind: "question" }
   | {
       kind: "count";
       count: number;
@@ -20,6 +23,8 @@ export interface AppTabIndicatorData {
   /** Unread notifications plus pending invitations, as on the Inbox row. */
   inbox: number;
   smartAssignWarning: boolean;
+  /** What the Agents button of the rail marks; null once everything is read. */
+  agents: "unread" | "question" | null;
   triageCounts: Record<string, ProjectTriageCount>;
 }
 
@@ -45,6 +50,8 @@ export function appTabIndicator(
       return count(data.inbox, "inboxBadge");
     case "pull-requests":
       return count(data.openPullRequests, "pullRequestsBadge");
+    case "agents":
+      return data.agents ? { kind: data.agents } : null;
     default:
       return null;
   }

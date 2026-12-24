@@ -39,6 +39,9 @@ vi.mock("@/lib/use-billing-query", () => ({ usePlanGates: () => ({ agentsAllowed
 vi.mock("@/lib/use-notifications", () => ({ useNotifications: () => ({ unreadCount: mocks.unread }) }));
 vi.mock("@/lib/use-invitations-query", () => ({ useMyInvitations: () => ({ invitations: mocks.none }) }));
 vi.mock("@/lib/use-smart-assign-warnings-query", () => ({ useSmartAssignWarningsQuery: () => ({ warnings: mocks.none }) }));
+vi.mock("@/lib/code-agent/code-activity", () => ({
+  useCodeActivitySignals: () => ({ busy: false, unreadSessionId: null, awaitsAnswer: false }),
+}));
 vi.mock("@/lib/use-triage-counts-query", () => ({ useTriageCountsQuery: () => ({ counts: mocks.noCounts }) }));
 vi.mock("@/lib/keyboard/use-mod-shortcut", () => ({ useModKey: () => "⌘" }));
 vi.mock("@/lib/use-drag-announcements", () => ({ useDragAnnouncements: () => ({}), useStripInstructions: () => ({ draggable: "" }), dragAnnouncementHost: () => undefined }));

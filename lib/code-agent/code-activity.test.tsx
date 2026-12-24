@@ -1,62 +1,120 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CODE_ACTIVITY_KEY, MY_CODE_SESSIONS_KEY } from "../query-keys";
 import {
-  reportCodeStatus, resetCodeActivity, showCodeSession, useCodeActivitySignals, type CodeActivitySignals,
+  useCodeActivitySignals, useSeeCodeSession, useSeenCodeSessions, type CodeActivitySignals,
 } from "./code-activity";
+import type { CodeSession, CodeSessionActivity } from "./sessions";
+
+const h = vi.hoisted(() => ({ activity: [] as object[], read: vi.fn(), user: { id: "me" } as { id: string } | null }));
+vi.mock("../auth-context", () => ({ useAuthOptional: () => ({ user: h.user }) }));
+vi.mock("../code-sessions-api", () => ({ fetchCodeActivity: async () => h.activity, markCodeSessionReadApi: h.read }));
 
 let signals: CodeActivitySignals;
+let listed: CodeSession[] | undefined;
+const mine = [{ id: "s1", unread: true }, { id: "s2", unread: true }] as CodeSession[];
 function Probe() {
   signals = useCodeActivitySignals();
+  listed = useSeenCodeSessions(mine);
+  return null;
+}
+function Chat({ id }: { id: string }) {
+  useSeeCodeSession(id);
   return null;
 }
 
 let root: ReturnType<typeof createRoot>;
-beforeEach(async () => {
+let client: QueryClient;
+let visibility: DocumentVisibilityState;
+const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+const render = async (chat: string | null = null) => {
+  await act(async () => root.render(
+    <QueryClientProvider client={client}><Probe />{chat ? <Chat id={chat} /> : null}</QueryClientProvider>,
+  ));
+  await settle();
+};
+const session = (id: string, status: CodeSessionActivity["status"], unread = false) => ({ id, status, unread });
+/** What the realtime bridge does once a session's row changed. */
+const change = async (...sessions: CodeSessionActivity[]) => {
+  h.activity = sessions;
+  await act(async () => client.invalidateQueries({ queryKey: CODE_ACTIVITY_KEY }));
+  await settle();
+};
+const show = async (state: DocumentVisibilityState) => {
+  visibility = state;
+  await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+  await settle();
+};
+
+beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  resetCodeActivity();
+  visibility = "visible";
+  vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
+  h.activity = [];
+  h.user = { id: "me" };
+  h.read.mockReset().mockResolvedValue(undefined);
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   root = createRoot(document.createElement("div"));
-  await act(async () => root.render(<Probe />));
 });
 afterEach(async () => {
   await act(async () => root.unmount());
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
-const report = (sessionId: string, status: Parameters<typeof reportCodeStatus>[1]) =>
-  act(async () => reportCodeStatus(sessionId, status));
-
 describe("code activity signals", () => {
-  it("works while a turn runs, then leaves the conversation unread until it shows", async () => {
-    await report("s1", "running");
+  it("works while a turn runs, then points to the conversation unread for the longest", async () => {
+    await render();
+    expect(signals).toEqual({ busy: false, unreadSessionId: null, awaitsAnswer: false });
+    await change(session("s1", "running"));
     expect(signals).toEqual({ busy: true, unreadSessionId: null, awaitsAnswer: false });
-    await report("s1", "idle");
-    expect(signals).toEqual({ busy: false, unreadSessionId: "s1", awaitsAnswer: false });
-
-    let hide = () => {};
-    await act(async () => { hide = showCodeSession("s1"); });
-    expect(signals.unreadSessionId).toBeNull();
-    // On screen, the next ending is seen as it happens.
-    await report("s1", "running");
-    await report("s1", "idle");
-    expect(signals.unreadSessionId).toBeNull();
-    hide();
-    await report("s1", "running");
-    await report("s1", "error");
-    expect(signals.unreadSessionId).toBe("s1");
-  });
-
-  it("says when a conversation waits on the person, and that a new turn clears it", async () => {
-    await report("s2", "running");
-    await report("s2", "waiting_input");
+    await change(session("s1", "idle", true), session("s2", "waiting_input", true), session("s3", "running"));
+    expect(signals).toEqual({ busy: true, unreadSessionId: "s1", awaitsAnswer: false });
+    await change(session("s2", "waiting_input", true));
     expect(signals).toEqual({ busy: false, unreadSessionId: "s2", awaitsAnswer: true });
-    await report("s2", "running");
-    expect(signals).toEqual({ busy: true, unreadSessionId: null, awaitsAnswer: false });
   });
 
-  it("does not call a session unread from its first report alone", async () => {
-    await report("s3", "idle");
+  it("asks nothing for a visitor who is not signed in", async () => {
+    h.user = null;
+    h.activity = [session("s1", "running")];
+    await render();
+    expect(signals.busy).toBe(false);
+  });
+});
+
+describe("a conversation on screen", () => {
+  it("is read when it opens, and its next endings as they happen", async () => {
+    client.setQueryData(MY_CODE_SESSIONS_KEY, mine);
+    h.activity = [session("s1", "idle", true), session("s2", "error", true)];
+    await render("s1");
+    expect(h.read.mock.calls).toEqual([["s1"]]);
+    expect(signals.unreadSessionId).toBe("s2");
+    // The lists follow without waiting for the server.
+    expect(client.getQueryData<CodeSession[]>(MY_CODE_SESSIONS_KEY)?.map(({ unread }) => unread)).toEqual([false, true]);
+
+    await change(session("s1", "running"));
+    await change(session("s1", "idle", true));
+    expect(h.read).toHaveBeenCalledTimes(2);
+    expect(signals.unreadSessionId).toBeNull();
+    expect(listed?.map(({ unread }) => unread)).toEqual([false, true]);
+
+    await render(null);
+    await change(session("s1", "idle", true));
+    expect(signals.unreadSessionId).toBe("s1");
+    expect(h.read).toHaveBeenCalledTimes(2);
+  });
+
+  it("stays unread while the window is hidden, and is read when it is back", async () => {
+    await render("s1");
+    await show("hidden");
+    await change(session("s1", "idle", true));
+    expect(signals.unreadSessionId).toBe("s1");
+    expect(h.read).not.toHaveBeenCalled();
+    await show("visible");
+    expect(h.read.mock.calls).toEqual([["s1"]]);
     expect(signals.unreadSessionId).toBeNull();
   });
 });

@@ -3246,3 +3246,18 @@ only. A signed-in client selects eight columns of `code_sessions` and nothing of
 grantee. Their records come from the preview database once the migration was
 applied there; other records were left as they were. The previous release keeps
 working: it reads content through `service_role`.
+
+## Unread code agent conversations
+
+Migration `20270109200256` adds one clear column to `code_sessions`:
+`unread_since`, when the agent last handed the conversation back and its owner
+had not opened it since. The API returns it, as a yes or no, to that owner
+only. The trigger `code_sessions_mark_unread` sets and clears it when the
+status changes; its function reads and writes the row alone, with the rights of
+the caller. `broadcast_code_session_read`, a `SECURITY DEFINER` function with a
+fixed `search_path` and `service_role` as its only grantee, tells the owner's
+own topic that a conversation was read, with its id and theirs and nothing
+else; `broadcast_code_session` does not carry the column. Their records come
+from the preview database once the migration was applied there; other records
+were left as they were. The migration is additive: the previous release neither
+reads nor writes the column.

@@ -4007,7 +4007,7 @@
     "startTitle": "Su cosa deve lavorare <model></model>?",
     "startPlace": "Viene eseguito su <machine></machine>, in <project></project>",
     "startPlaceWorktree": "Viene eseguito su <machine></machine>, in un worktree di <project></project>",
-    "groupWaiting": "In attesa di una tua risposta",
+    "groupWaiting": "Ti aspettano",
     "groupRunning": "In corso",
     "groupInactive": "Inattivo",
     "groupBy": "Raggruppa per",

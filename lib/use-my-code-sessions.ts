@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAuthOptional } from "./auth-context";
+import { useSeenCodeSessions } from "./code-agent/code-activity";
 import { createCodeComposerMemory } from "./code-agent/composer-memory";
 import type { CodeDraft } from "./code-agent/code-draft";
 import { type CodePendingMessage, seedCodeSession } from "./code-agent/pending-message";
@@ -64,7 +65,7 @@ export function useMyCodeSessions({ open, initialSessionId = null }: { open: boo
     queryFn: fetchMyCodeSessions,
     enabled: open && userId !== null,
   });
-  const sessions = query.data;
+  const sessions = useSeenCodeSessions(query.data);
   const writableProjects = useMemo(() => codeProjects(allProjects, userId), [allProjects, userId]);
   // A project the person hid is not offered, unless nothing else is left to code in.
   const offered = useOfferedProjects(writableProjects);

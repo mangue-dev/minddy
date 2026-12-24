@@ -5,6 +5,7 @@ const data: AppTabIndicatorData = {
   openPullRequests: 4,
   inbox: 2,
   smartAssignWarning: true,
+  agents: "unread",
   triageCounts: { a: { triage: 3, feedback: 1 }, b: { triage: 0, feedback: 2 } },
 };
 
@@ -18,6 +19,12 @@ describe("appTabIndicator", () => {
     expect(appTabIndicator({ section: "inbox" }, data)).toEqual({ kind: "count", count: 2, label: "inboxBadge" });
     expect(appTabIndicator({ section: "pull-requests" }, data)).toEqual({ kind: "count", count: 4, label: "pullRequestsBadge" });
     expect(appTabIndicator({ section: "pull-requests" }, { ...data, openPullRequests: 0 })).toBeNull();
+  });
+
+  it("marks the Agents tab while a conversation is unread, and says when it waits on an answer", () => {
+    expect(appTabIndicator({ section: "agents" }, data)).toEqual({ kind: "unread" });
+    expect(appTabIndicator({ section: "agents" }, { ...data, agents: "question" })).toEqual({ kind: "question" });
+    expect(appTabIndicator({ section: "agents" }, { ...data, agents: null })).toBeNull();
   });
 
   it("keeps project tabs to their own project's counters", () => {

@@ -1,72 +1,46 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import type { CodeSessionStatus } from "./sessions";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+
+import { useAuthOptional } from "../auth-context";
+import { fetchCodeActivity, markCodeSessionReadApi } from "../code-sessions-api";
+import { CODE_ACTIVITY_KEY, CODE_SESSION_LISTS_KEY } from "../query-keys";
+import type { CodeSession, CodeSessionActivity } from "./sessions";
 
 /**
- * Which code agent conversations of this computer work, and which ended a
- * turn nobody saw (MIN-1132): the signals Numo's launcher and the assistant's
- * Chat and Code tabs show, as they do for Numo's own conversations. The
- * keeper reports each session's status as its events arrive; a chat on
- * screen marks its conversation seen. Kept for the page only.
+ * Which of the person's code conversations work, and which ended a turn they
+ * have not seen (MIN-1132, MIN-1300): what the rail, the Agents tab, Numo's
+ * launcher and the assistant's Code tab show, as they do for Numo's own
+ * conversations. The server holds it, so it covers every computer and runner,
+ * survives a reload and clears on every device at once. A chat on screen marks
+ * its conversation read.
  */
 
 export interface CodeActivitySignals {
   /** A conversation's turn runs. */
   busy: boolean;
-  /** The oldest conversation whose ending nobody saw yet. */
+  /** The conversation unread for the longest. */
   unreadSessionId: string | null;
   /** That conversation waits on an answer (a question or a permission), rather than having finished. */
   awaitsAnswer: boolean;
 }
 
-const NONE: CodeActivitySignals = { busy: false, unreadSessionId: null, awaitsAnswer: false };
+/** A computer that goes silent says nothing: a working session is read again this often. */
+const WHILE_WORKING_POLL_MS = 60_000;
 
-const statuses = new Map<string, CodeSessionStatus>();
-const unread = new Map<string, { awaitsAnswer: boolean }>();
-const seen = new Map<string, number>();
+/** The conversations a chat shows now, with how many chats show each. */
+let onScreen: ReadonlyMap<string, number> = new Map();
+const NONE_ON_SCREEN: ReadonlyMap<string, number> = new Map();
 const watchers = new Set<() => void>();
-let snapshot: CodeActivitySignals = NONE;
 
-function publish(): void {
-  const busy = [...statuses.values()].some((status) => status === "running");
-  const [first] = unread;
-  const next: CodeActivitySignals = first
-    ? { busy, unreadSessionId: first[0], awaitsAnswer: first[1].awaitsAnswer }
-    : { busy, unreadSessionId: null, awaitsAnswer: false };
-  if (next.busy === snapshot.busy && next.unreadSessionId === snapshot.unreadSessionId
-    && next.awaitsAnswer === snapshot.awaitsAnswer) return;
-  snapshot = next;
+function count(sessionId: string, change: 1 | -1): void {
+  const next = new Map(onScreen);
+  const chats = (next.get(sessionId) ?? 0) + change;
+  if (chats > 0) next.set(sessionId, chats);
+  else next.delete(sessionId);
+  onScreen = next;
   for (const watcher of watchers) watcher();
-}
-
-/**
- * A session's status after new events. A turn that stops, or that starts
- * waiting on the person, while its chat is not on screen leaves its
- * conversation unread; a new turn clears it.
- */
-export function reportCodeStatus(sessionId: string, status: CodeSessionStatus): void {
-  const previous = statuses.get(sessionId);
-  statuses.set(sessionId, status);
-  if (status === "running") unread.delete(sessionId);
-  else if (previous !== status && previous !== undefined && previous !== "idle" && previous !== "error"
-    && !seen.get(sessionId)) {
-    unread.delete(sessionId);
-    unread.set(sessionId, { awaitsAnswer: status === "waiting_input" });
-  }
-  publish();
-}
-
-/** A chat shows the conversation: its ending is seen, now and until it leaves the screen. */
-export function showCodeSession(sessionId: string): () => void {
-  seen.set(sessionId, (seen.get(sessionId) ?? 0) + 1);
-  unread.delete(sessionId);
-  publish();
-  return () => {
-    const count = (seen.get(sessionId) ?? 1) - 1;
-    if (count > 0) seen.set(sessionId, count);
-    else seen.delete(sessionId);
-  };
 }
 
 function subscribe(watcher: () => void): () => void {
@@ -74,15 +48,71 @@ function subscribe(watcher: () => void): () => void {
   return () => void watchers.delete(watcher);
 }
 
-export function useCodeActivitySignals(): CodeActivitySignals {
-  return useSyncExternalStore(subscribe, () => snapshot, () => NONE);
+function useOnScreen(): ReadonlyMap<string, number> {
+  return useSyncExternalStore(subscribe, () => onScreen, () => NONE_ON_SCREEN);
 }
 
-/** For tests: forgets every session. */
-export function resetCodeActivity(): void {
-  statuses.clear();
-  unread.clear();
-  seen.clear();
-  snapshot = NONE;
-  for (const watcher of watchers) watcher();
+function subscribeVisibility(watcher: () => void): () => void {
+  document.addEventListener("visibilitychange", watcher);
+  return () => document.removeEventListener("visibilitychange", watcher);
+}
+
+function useCodeActivity(): readonly CodeSessionActivity[] | undefined {
+  const userId = useAuthOptional()?.user?.id ?? null;
+  return useQuery({
+    queryKey: CODE_ACTIVITY_KEY,
+    queryFn: fetchCodeActivity,
+    enabled: userId !== null,
+    refetchInterval: (query) => (query.state.data?.some((session) => session.status !== "idle" && session.status !== "error")
+      ? WHILE_WORKING_POLL_MS : false),
+  }).data;
+}
+
+export function useCodeActivitySignals(): CodeActivitySignals {
+  const sessions = useCodeActivity();
+  const shown = useOnScreen();
+  const unread = sessions?.find((session) => session.unread && !shown.has(session.id));
+  return {
+    busy: sessions?.some((session) => session.status === "running") ?? false,
+    unreadSessionId: unread?.id ?? null,
+    awaitsAnswer: unread?.status === "waiting_input",
+  };
+}
+
+/** The same conversations, the ones a chat shows read: their ending is seen before the server knows. */
+export function useSeenCodeSessions(sessions: CodeSession[] | undefined): CodeSession[] | undefined {
+  const shown = useOnScreen();
+  return useMemo(() => sessions?.some((session) => session.unread && shown.has(session.id))
+    ? sessions.map((session) => (session.unread && shown.has(session.id) ? { ...session, unread: false } : session))
+    : sessions, [sessions, shown]);
+}
+
+/** Every list that holds the conversation says it is read, without waiting for the server. */
+function showRead(client: QueryClient, sessionId: string): void {
+  client.setQueriesData<readonly { id?: string; unread?: boolean }[]>({ queryKey: CODE_SESSION_LISTS_KEY }, (held) =>
+    (held?.some((item) => item.id === sessionId && item.unread)
+      ? held.map((item) => (item.id === sessionId ? { ...item, unread: false } : item))
+      : held));
+}
+
+/**
+ * A chat shows the conversation: its endings are seen as they happen, until it
+ * leaves the screen or the window is hidden. An ending that came meanwhile is
+ * read when it is back.
+ */
+export function useSeeCodeSession(sessionId: string): void {
+  const client = useQueryClient();
+  const visible = useSyncExternalStore(subscribeVisibility, () => document.visibilityState === "visible", () => false);
+  const unread = useCodeActivity()?.some((session) => session.id === sessionId && session.unread) ?? false;
+  useEffect(() => {
+    if (!visible) return;
+    count(sessionId, 1);
+    return () => count(sessionId, -1);
+  }, [sessionId, visible]);
+  useEffect(() => {
+    if (!visible || !unread) return;
+    showRead(client, sessionId);
+    // Not saved: the next read of the lists brings it back, and this tries again.
+    void markCodeSessionReadApi(sessionId).catch(() => {});
+  }, [client, sessionId, visible, unread]);
 }

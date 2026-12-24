@@ -2,14 +2,16 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { reportCodeStatus, resetCodeActivity } from "./code-agent/code-activity";
+import type { CodeActivitySignals } from "./code-agent/code-activity";
 
 /**
  * Numo's launchers also signal the code agent's conversations (MIN-1132):
  * the beam while one works, then a dot that opens it, unless the panel shows.
  */
 
+const QUIET: CodeActivitySignals = { busy: false, unreadSessionId: null, awaitsAnswer: false };
 const h = vi.hoisted(() => ({
+  code: { busy: false, unreadSessionId: null, awaitsAnswer: false } as CodeActivitySignals,
   panel: { isOpen: false, fabSuppressed: false },
   chatBusy: false,
   chatUnread: null as string | null,
@@ -20,6 +22,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock("next/navigation", () => ({ usePathname: () => h.pathname }));
 
+vi.mock("./code-agent/code-activity", () => ({ useCodeActivitySignals: () => h.code }));
 vi.mock("./assistant-panel-context", () => ({
   useAssistantPanel: () => h.panel,
   useAssistantPanelActions: () => ({ toggle: h.toggle, open: h.open }),
@@ -39,12 +42,15 @@ function Probe() {
 }
 let root: ReturnType<typeof createRoot>;
 const render = () => act(async () => root.render(<Probe />));
+const code = (signals: Partial<CodeActivitySignals>) => {
+  h.code = { ...QUIET, ...signals };
+  return render();
+};
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.clearAllMocks();
-  resetCodeActivity();
-  Object.assign(h, { panel: { isOpen: false, fabSuppressed: false }, chatBusy: false, chatUnread: null, pathname: "/home" });
+  Object.assign(h, { code: QUIET, panel: { isOpen: false, fabSuppressed: false }, chatBusy: false, chatUnread: null, pathname: "/home" });
   root = createRoot(document.createElement("div"));
 });
 afterEach(async () => {
@@ -53,18 +59,16 @@ afterEach(async () => {
 });
 
 it("beams while a code turn runs, then opens the conversation it ended in", async () => {
-  await render();
-  await act(async () => reportCodeStatus("s1", "running"));
+  await code({ busy: true });
   expect(signals).toMatchObject({ busy: true, unread: false });
-  await act(async () => reportCodeStatus("s1", "idle"));
+  await code({ unreadSessionId: "s1" });
   expect(signals).toMatchObject({ busy: false, unread: true, question: false });
   act(() => signals.activate());
   expect(h.open).toHaveBeenCalledWith({ codeSessionId: "s1" });
 });
 
 it("leaves the code signals to the panel while it is open, but not to Home", async () => {
-  await render();
-  await act(async () => reportCodeStatus("s1", "running"));
+  h.code = { ...QUIET, busy: true };
   h.panel = { isOpen: true, fabSuppressed: false };
   await render();
   expect(signals.busy).toBe(false);
@@ -75,8 +79,7 @@ it("leaves the code signals to the panel while it is open, but not to Home", asy
 
 it("beams on the Agents page for Numo only", async () => {
   h.pathname = "/agents";
-  await render();
-  await act(async () => reportCodeStatus("s1", "running"));
+  await code({ busy: true });
   expect(signals.busy).toBe(false);
   h.chatBusy = true;
   await render();
@@ -85,11 +88,7 @@ it("beams on the Agents page for Numo only", async () => {
 
 it("opens Numo's unread conversation first", async () => {
   h.chatUnread = "conv-1";
-  await render();
-  await act(async () => {
-    reportCodeStatus("s1", "running");
-    reportCodeStatus("s1", "idle");
-  });
+  await code({ unreadSessionId: "s1" });
   act(() => signals.activate());
   expect(h.open).toHaveBeenCalledWith({ conversationId: "conv-1" });
 });

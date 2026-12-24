@@ -22,6 +22,14 @@ describe("groupCodeSessions", () => {
     ])).toEqual([["waiting", ["ask"]], ["running", ["run-1", "run-2"]], ["earlier", ["idle", "failed"]]]);
   });
 
+  it("puts one that ended unseen with those that wait, until it is read or works again (MIN-1300)", () => {
+    const unread = (id: string, status: CodeSessionStatus, age = 0) => ({ ...session(id, status, age), unread: true });
+    expect(shape([
+      unread("done", "idle"), session("read", "idle"), unread("failed", "error"), unread("again", "running"),
+      unread("asleep", "waiting_input", CODE_AGENT_FRESH_MS + 1),
+    ])).toEqual([["waiting", ["done", "failed", "asleep"]], ["running", ["again"]], ["earlier", ["read"]]]);
+  });
+
   it("leaves out a group without conversations", () => {
     expect(shape([session("idle", "idle")])).toEqual([["earlier", ["idle"]]]);
     expect(shape([])).toEqual([]);

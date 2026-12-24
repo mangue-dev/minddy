@@ -5016,6 +5016,7 @@
         "created_at",
         "heartbeat_at",
         "pinned_at",
+        "unread_since",
         "updated_at"
       ]
     }
