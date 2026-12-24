@@ -82,7 +82,7 @@ describe("the assistant panel without AI for Numo", () => {
     await act(async () => panel.open({ prompt: "Hello" }));
     expect(panel.isOpen).toBe(false);
     const codeDraft = pullRequestCodeDraft({
-      id: "pr1", projectId: "p1", reference: "#12", url: null, branch: "feature/x", fromFork: false, issue: null,
+      id: "pr1", projectId: "p1", reference: "#12", number: 12, url: null, branch: "feature/x", fromFork: false, issue: null,
     }, "");
     await act(async () => panel.open({ codeDraft }));
     expect(panel).toMatchObject({ isOpen: true, pendingOptions: { codeDraft } });

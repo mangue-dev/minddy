@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { RowsSkeleton } from "@/components/loading-skeletons";
 import { useAuthOptional } from "@/lib/auth-context";
 import { useOptionalAssistantPanelActions } from "@/lib/assistant-panel-context";
-import { issueCodeDraft } from "@/lib/code-agent/code-draft";
+import { issueCodeContext, issueCodeDraft } from "@/lib/code-agent/code-draft";
 import type { IssueCodeSessionsState } from "@/lib/use-issue-code-sessions";
 import { CodeErrorMessage } from "./code-messages";
 import { CodeNewSession } from "./code-new-session";
@@ -23,10 +23,13 @@ const PANEL_COLUMN = "px-6";
  * the viewer's online (MIN-1212); without one the tab lists them, and says
  * the viewer's own wait for their machine (MIN-1200).
  */
-export default function IssueCodeSessions({ state, projectId, issueId, branch }: {
+export default function IssueCodeSessions({ state, projectId, issueId, identifier, title, branch }: {
   state: IssueCodeSessionsState;
   projectId: string;
   issueId: string;
+  /** What its context pill shows. */
+  identifier: string;
+  title: string;
   /** The branch a worktree of the issue gets the first time. */
   branch: string;
 }) {
@@ -37,6 +40,8 @@ export default function IssueCodeSessions({ state, projectId, issueId, branch }:
   const assistant = useOptionalAssistantPanelActions();
   // A fresh composer after each conversation it started.
   const [round, setRound] = useState(0);
+  const pageContext = useMemo(() => issueCodeContext({ issueId, projectId, identifier, title }),
+    [issueId, projectId, identifier, title]);
 
   // `folderMissing`: the folder's empty state already fills an empty list.
   const list = (folderMissing = false) => sessions ? (
@@ -76,10 +81,13 @@ export default function IssueCodeSessions({ state, projectId, issueId, branch }:
       origin="issue"
       issueId={issueId}
       branch={branch}
-      onSend={assistant ? (text, resources) => {
+      pageContext={pageContext}
+      onSend={assistant ? (text, resources, context) => {
         setRound((current) => current + 1);
         assistant.open({
-          codeDraft: { ...issueCodeDraft({ issueId, projectId, branch }, text), attachments: resources },
+          codeDraft: {
+            ...issueCodeDraft({ issueId, projectId, branch, identifier, title }, text), attachments: resources, context,
+          },
         });
       } : undefined}
       onStarted={(session, pending) => {

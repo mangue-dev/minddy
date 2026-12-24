@@ -1089,6 +1089,8 @@ export function IssueSidePanel({
                     state={codeSessions}
                     projectId={issue.project_id}
                     issueId={issue.id}
+                    identifier={identifier}
+                    title={issue.title}
                     branch={codeBranch}
                   />
                 </TabsContent>

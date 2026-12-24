@@ -344,7 +344,7 @@ const FIELDS_BY_KEY: Record<string, (keyof AssistantPageContext)[]> = {
     "prRunId",
   ],
   issues: ["issueIds", "issueProjectIds", "issueIdentifiers", "issueTitles"],
-  objective: ["objectiveId", "objectiveName", "objectiveColor"],
+  objective: ["objectiveId", "objectiveName", "objectiveColor", "objectiveStatus"],
   feedback: ["feedbackId", "feedbackTitle"],
   routine: ["routineId", "routineTitle"],
   code_session: ["codeSessionId", "codeSessionTitle"],

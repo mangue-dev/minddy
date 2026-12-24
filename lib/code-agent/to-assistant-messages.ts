@@ -243,7 +243,7 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
   const push = (
     event: CodeEvent,
     base: string,
-    fields: Partial<Pick<AssistantMessage, "content" | "tool_calls" | "tool_call_id" | "tool_name" | "metadata">> &
+    fields: Partial<Pick<AssistantMessage, "content" | "tool_calls" | "tool_call_id" | "tool_name" | "metadata" | "context">> &
       Pick<AssistantMessage, "role">,
   ): AssistantMessage => {
     const message: AssistantMessage = {
@@ -313,7 +313,9 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
         // Numo's shape: the files row above the bubble reads them from here.
         if (event.attachments?.length) metadata.attachments = event.attachments;
         resumedExternally = false;
-        const message = push(event, `user:${event.seq}`, { role: "user", content: event.text, metadata });
+        const message = push(event, `user:${event.seq}`, {
+          role: "user", content: event.text, metadata, ...(event.context ? { context: event.context } : {}),
+        });
         pendingUser = message;
         outputSinceTurnStart = false;
         break;

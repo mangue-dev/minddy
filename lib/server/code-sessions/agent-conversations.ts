@@ -2,6 +2,7 @@ import "server-only";
 
 import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
 import type { CodeEvent, CodeEventType, CodeTool } from "@/lib/code-agent/events";
+import { codeContextLines } from "@/lib/code-agent/page-context";
 import { shownCodeStatus } from "@/lib/code-agent/running-agents";
 import type { CodeSession } from "@/lib/code-agent/sessions";
 import {
@@ -54,7 +55,9 @@ export interface AgentConversationSummary {
 }
 
 export type AgentConversationEntry = { seq: number; at: string } & (
-  | { type: "user_message"; text: string; truncated?: true; attachments?: string[] }
+  | { type: "user_message"; text: string; truncated?: true; attachments?: string[];
+    /** What minddy attached to it: what the person had open, with ids. */
+    context?: string[] }
   | { type: "agent_message"; text: string; truncated?: true }
   | { type: "question"; questions: Array<{ question: string; options: string[] }> }
   | { type: "question_answered"; answers: Array<{ question: string; answer: string }> }
@@ -151,6 +154,7 @@ function toEntry(event: CodeEvent): AgentConversationEntry | null {
   switch (event.type) {
     case "user_message":
       return { ...at, type: "user_message", ...cut(event.text, MESSAGE_CHARS),
+        ...(event.context && Object.keys(event.context).length > 0 ? { context: codeContextLines(event.context) } : {}),
         ...(event.attachments?.length ? { attachments: event.attachments.map((file) => file.file_name) } : {}) };
     case "text":
       return event.text.trim() ? { ...at, type: "agent_message", ...cut(event.text, MESSAGE_CHARS) } : null;

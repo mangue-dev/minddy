@@ -308,7 +308,8 @@ export function AssistantPanel() {
                 : null,
               onNew: code.canStart && (code.view.kind !== "new" || code.view.draft) ? () => setCodeView({ kind: "new" }) : null,
               pane: codeActive
-                ? <CodeSessionsPane state={code} projectId={activePageContext?.projectId ?? routeProjectId} />
+                ? <CodeSessionsPane state={code} projectId={activePageContext?.projectId ?? routeProjectId}
+                    pageContext={effectivePageContext} />
                 : null,
             } : null}
           />

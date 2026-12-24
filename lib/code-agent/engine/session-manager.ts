@@ -15,6 +15,7 @@ import type { CodeCliUsage } from "@/lib/code-agent/usage";
 import {
   CODE_IMAGES_MAX, codeFilesText, fileNameOf, imageMimeOfPath, imageReferences, localImagePath, namedImagePaths, type CodeCliFile, type CodeFoundImage,
 } from "@/lib/code-agent/images";
+import { codeContextText } from "@/lib/code-agent/page-context";
 import { mcpUnavailable, type CodeMcpServer } from "@/lib/code-agent/mcp-server";
 import { changedSince, type GitFileStat } from "@/lib/code-agent/git-changes";
 import { turnDiffEntries, workingPath, type CodeDiffEntry } from "@/lib/code-agent/turn-diff";
@@ -152,6 +153,8 @@ interface LiveSession {
    * named: the text may cite them, since the CLI has them anyway.
    */
   knownImages: Set<string>;
+  /** Its CLI has minddy's tools. */
+  minddy: boolean;
   /** Events wait their turn behind one whose previews are being made, so the order holds. */
   queue: Promise<void>;
   waiting: number;
@@ -255,7 +258,7 @@ export class CodeSessionManager {
     const session: LiveSession = {
       cli: input.cli, cwd, input, trusted, stale: false, replaced: false, nativeSessionId: input.resumeId, run: null, capabilities, nextSeq: input.nextSeq, buffer: [], running: true,
       requests: new Map(), turnId: null, closing: false, branch: null, inRepository, turnHead: null, reportedFiles: false, files: new Map(),
-      filesDir: null, reads: new Map(), knownImages: new Set(), queue: Promise.resolve(), waiting: 0,
+      filesDir: null, reads: new Map(), knownImages: new Set(), minddy: false, queue: Promise.resolve(), waiting: 0,
       before: null, turnBefore: null, settled: Promise.resolve(), reports: Promise.resolve(), reportedPaths: new Set(), shared: false,
     };
     const [mcp, mcpAlone, head, files, filesDir] = await Promise.all([
@@ -271,6 +274,7 @@ export class CodeSessionManager {
     // the branch the conversation is for, until a turn works on it.
     if (!inRepository || branch === input.workspace?.branch) session.branch = branch;
     session.filesDir = filesDir;
+    session.minddy = mcp !== null;
     // What the folder already holds is not this session's work.
     session.files = changedSince(new Map(), files).snapshot;
     if (cancelled()) return { ok: false, reason: "failed" };
@@ -382,6 +386,7 @@ export class CodeSessionManager {
     // The conversation shows the files from the person's storage, never from this computer.
     this.emit(input.sessionId, session, {
       type: "user_message", text: input.text,
+      ...(input.context ? { context: input.context } : {}),
       ...(attachments.length ? { attachments: attachments.map((attachment) => ({
         storage_path: attachment.storage_path, file_name: attachment.file_name,
         mime_type: attachment.mime_type, size_bytes: attachment.data.byteLength,
@@ -389,10 +394,10 @@ export class CodeSessionManager {
     });
     await this.snapshotBeforeTurn(input.sessionId, session);
     if (this.sessions.get(input.sessionId) !== session || !session.run) return false;
-    // The conversation keeps the message as written; the CLI reads its mentions named, and where its files are.
+    // The conversation keeps the message as written; the CLI reads its mentions named, its context, and where its files are.
     // Only a mode the CLI declared is switched to; one it merely reported (Codex's own policy) stays as it is.
     const permissionMode = codePermissionModeOf(session.capabilities, input.permissionMode)?.id ?? null;
-    await session.run.send(codeCliText(input.text) + codeFilesText(files),
+    await session.run.send(codeCliText(input.text) + codeContextText(input.context, session.minddy) + codeFilesText(files),
       { model: input.model, effort: input.effort, permissionMode,
         ...(input.fast === undefined ? {} : { fast: codeFastFor(session.capabilities, input.model, input.fast) }) }, files);
     return true;

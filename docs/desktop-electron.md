@@ -353,6 +353,20 @@ from its branch. Claude Code takes it with `--append-system-prompt`, Codex as
 the thread's `developerInstructions`, OpenCode 1 as each message's `system`,
 and OpenCode 2 as the session's `minddy` instruction entry.
 
+A new conversation also tells the CLI what the person had open in minddy, and
+shows it as pills in the composer and on the first message
+([page-context.ts](../lib/code-agent/page-context.ts)). The page's context is
+the one Numo gets, reduced to the project the agent works in; what is open in
+another project is dropped. A conversation launched from an issue or a pull
+request carries that record instead of the page behind it. The engine stores
+what was sent as `context` on the first `user_message` event and adds it as
+text after the message, so a message that starts with `/` stays a command. An
+empty `context` means the person turned every pill off; none at all comes from
+a page or a computer that predates the field. The system prompt names the
+issue or the pull request only while its pill is on (`issueHidden` and
+`pullRequestHidden` on the workspace request), when the session starts and
+when it resumes. Later messages carry no context.
+
 What a turn changed is read by git, whatever tool made the change
 ([turn-diff.ts](../lib/code-agent/turn-diff.ts)). The main process records the
 working folder as a tree (`git add --all` into a temporary copy of the index,

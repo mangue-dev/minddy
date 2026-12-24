@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { codeSessionQueryKey } from "@/lib/code-sessions-api";
+import type { AssistantPageContext } from "@/lib/assistant-types";
 import type { AttachmentInput } from "@/lib/types";
 import type { CodeSession, CodeSessionDetail } from "./sessions";
 
@@ -15,11 +16,16 @@ export interface CodePendingMessage {
   at: string;
   /** The files sent with it. */
   attachments?: AttachmentInput[];
+  /** What minddy attached to it (MIN-1290). */
+  context?: AssistantPageContext;
 }
 
 export function codePendingMessage(text: string, at = new Date(),
-  attachments: readonly AttachmentInput[] = []): CodePendingMessage {
-  return { text: text.trim(), at: at.toISOString(), ...(attachments.length ? { attachments: [...attachments] } : {}) };
+  attachments: readonly AttachmentInput[] = [], context?: AssistantPageContext): CodePendingMessage {
+  return {
+    text: text.trim(), at: at.toISOString(), ...(attachments.length ? { attachments: [...attachments] } : {}),
+    ...(context ? { context } : {}),
+  };
 }
 
 /**

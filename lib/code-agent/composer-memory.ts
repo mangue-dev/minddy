@@ -14,12 +14,15 @@ import type { CodePendingMessage } from "./pending-message";
  *   composer shows it again on return rather than an empty field. A start
  *   that fails meanwhile leaves its message in the draft and its reason in
  *   `failures`.
+ * - `ignoredContext`: the context pills turned off in each new
+ *   conversation's composer (MIN-1290), until it starts.
  *
  * It lives in memory with the surface's other state, like Numo's draft: a
  * reload starts over.
  */
 export interface CodeComposerMemory {
   drafts: Map<string, string>;
+  ignoredContext: Map<string, ReadonlySet<string>>;
   starting: Map<string, CodeStartingMemory>;
   /** Why a start ended while its composer was hidden, for the composer to say on return. */
   failures: Map<string, { reason: CodeCommandFailure; message?: string }>;
@@ -35,5 +38,5 @@ export interface CodeStartingMemory extends CodePendingMessage {
 }
 
 export function createCodeComposerMemory(): CodeComposerMemory {
-  return { drafts: new Map(), starting: new Map(), failures: new Map(), listeners: new Set() };
+  return { drafts: new Map(), ignoredContext: new Map(), starting: new Map(), failures: new Map(), listeners: new Set() };
 }

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { isSafeStoragePath } from "@/lib/storage-path";
 import { CODE_AGENT_CLIS, CODE_PERMISSION_KINDS } from "./capabilities";
 import { CODE_FOLDER_PATH_MAX, CODE_MESSAGE_MAX_CHARS } from "./desktop";
+import { codePageContextSchema } from "./events";
 import { CODE_ATTACHMENTS_MAX } from "./images";
 import {
   CODE_FOLDER_LISTING_MAX, CODE_MACHINE_ICONS, CODE_MACHINE_NAME_MAX, CODE_MACHINE_PLATFORMS,
@@ -122,6 +123,8 @@ export const codeCommandInputSchema = z.discriminatedUnion("kind", [
     branch: text(250).nullable().optional(),
     fromFork: z.boolean().optional(),
     worktree: z.boolean().optional(),
+    /** What minddy attached to the first message (MIN-1290). */
+    context: codePageContextSchema.optional(),
   }).strict().refine(notEmpty, { message: "Empty message" }),
   z.object({ kind: z.literal("interrupt") }).strict(),
   z.object({ kind: z.literal("respond"), requestId: text(200), answer: answerSchema }).strict(),

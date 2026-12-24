@@ -1,12 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChatInput, type ChatInputHandle } from "@/components/assistant/chat-input";
+import { AssistantContextBar } from "@/components/assistant/assistant-context-bar";
+import { ChatInput, type ChatInputContextAttachments, type ChatInputHandle } from "@/components/assistant/chat-input";
 import { RowsSkeleton } from "@/components/loading-skeletons";
 import { Button } from "@/components/ui/button";
+import { applyContextSelection, contextChips, SELECTION_CHIP_KEY } from "@/lib/assistant-context";
+import { useOptionalAssistantPanelActions } from "@/lib/assistant-panel-context";
+import type { AssistantPageContext } from "@/lib/assistant-types";
 import {
   CODE_AGENT_CLI_LABELS, codePermissionModeForKind, codePermissionModeOf,
 } from "@/lib/code-agent/capabilities";
@@ -18,6 +22,7 @@ import { codeDefaultEffort, codeModelOf, needsCodeModel, restoreCodeChoice } fro
 import type { CodeCliStatus } from "@/lib/code-agent/desktop";
 import { canRunCodeProject, type CodeCommandFailure, type CodeDevice } from "@/lib/code-agent/remote";
 import type { CodeStartingMemory } from "@/lib/code-agent/composer-memory";
+import { newCodeContext } from "@/lib/code-agent/page-context";
 import { codePendingMessage, seedCodeSession, type CodePendingMessage } from "@/lib/code-agent/pending-message";
 import type { CodeSession, CodeSessionOrigin, CodeTurnKind } from "@/lib/code-agent/sessions";
 import { codeMessageFiles } from "@/lib/code-agent/send-files";
@@ -30,7 +35,7 @@ import { cn } from "@/lib/utils";
 import { CODE_COLUMN } from "./code-column";
 import { CodeComposerBar, CodePendingThread, useCodeAttachProps } from "./code-composer";
 import { useShellComposerSlot } from "@/components/assistant/shell-composer-slot";
-import { useCodeComposerMemory, useKeptCodeDraft } from "./code-composer-memory";
+import { useCodeComposerMemory, useIgnoredCodeContext, useKeptCodeDraft } from "./code-composer-memory";
 import { AddMachineWizard } from "./add-machine-wizard";
 import { useCodeMachineName } from "./code-machine";
 import { CodeNoMachine } from "./code-no-machine";
@@ -71,7 +76,9 @@ function declaredStatuses(device: CodeDevice): CodeCliStatus[] {
  * time. Once the CLI took the
  * message, `onStarted` hands the session to the chat. A CLI missing or signed
  * out, or a project without its repository folder here, says so and offers
- * the fix. With no computer of the account able to run it, the composer
+ * the fix. What minddy tells the agent about what the person has open shows
+ * as pills in the composer, as in Numo's (MIN-1290): each can be turned off,
+ * and those left go with the first message. With no computer of the account able to run it, the composer
  * gives way to what is missing and a way to add one (MIN-1214).
  */
 export function CodeNewSession({
@@ -87,6 +94,7 @@ export function CodeNewSession({
   initialTurnKind = null,
   autoSend = false,
   initialAttachments,
+  pageContext = null,
   memoryKey = null,
   onSend,
   onStarted,
@@ -112,11 +120,13 @@ export function CodeNewSession({
   autoSend?: boolean;
   /** The files `autoSend` sends with it. */
   initialAttachments?: ResourceInput[];
+  /** What the person has in front of them: the page's context, or the record the conversation is about. */
+  pageContext?: AssistantPageContext | null;
   /**
    * Takes the message instead of starting it here: the issue's Code tab
    * hands it to the assistant, where the conversation goes on.
    */
-  onSend?: (text: string, resources: ResourceInput[]) => void;
+  onSend?: (text: string, resources: ResourceInput[], context: AssistantPageContext) => void;
   /**
    * Where the surface keeps this composer's draft and start in flight while
    * it is hidden (`code-composer-memory.tsx`); null keeps nothing.
@@ -134,6 +144,7 @@ export function CodeNewSession({
 }) {
   const t = useTranslations("CodeAgent");
   const tAgent = useTranslations("Agent");
+  const tAssistant = useTranslations("Assistant");
   const attachProps = useCodeAttachProps();
   const client = useQueryClient();
   const { projects: allProjects } = useProjects();
@@ -189,6 +200,15 @@ export function CodeNewSession({
   useShellComposerSlot(inputRef);
   const project = allProjects.find((candidate) => candidate.id === projectId) ?? null;
 
+  const context = useMemo(() => newCodeContext(pageContext, projectId), [pageContext, projectId]);
+  const [ignoredContext, toggleContext] = useIgnoredCodeContext(memoryKey);
+  const chips = useMemo(() => contextChips(context, {
+    t: tAssistant, project: (id) => allProjects.find((candidate) => candidate.id === id),
+  }), [context, tAssistant, allProjects]);
+  // Empty rather than absent once every pill is off: the agent is then told of none.
+  const sentContext = () => applyContextSelection(context, ignoredContext) ?? {};
+  const clearSelection = useOptionalAssistantPanelActions()?.clearSelectionContext;
+
   const installed = (statuses ?? []).filter((status) => status.installed);
   // The CLI and model follow this computer's picks live, in every composer;
   // a conversation being started keeps the ones it was sent with.
@@ -223,7 +243,8 @@ export function CodeNewSession({
   const start = async (text: string, resources: ResourceInput[] = []) => {
     if (!cli || !text.trim() || starting) return;
     const files = codeMessageFiles(resources);
-    const sent = codePendingMessage(text, new Date(), files);
+    const attached = sentContext();
+    const sent = codePendingMessage(text, new Date(), files, attached);
     // Nothing chosen: the standard level, rather than the CLI's own default.
     const chosen = {
       model: choice.model, effort: choice.effort ?? codeDefaultEffort(codeModelOf(capabilities, choice.model)), fast,
@@ -240,12 +261,16 @@ export function CodeNewSession({
       turnKind: initialTurnKind ?? "work",
       message: sent.text,
       attachments: files,
+      context: attached,
     };
     const result = local && bridge ? await startCodeSession(bridge, request)
       : machine.chosenId ? await startCodeSessionOn(machine.chosenId, request)
       : { ok: false as const, reason: "device_offline" as const };
     if (result.ok) {
       setPending(null);
+      // The next conversation starts from the page's context again, and a quoted passage goes once.
+      if (memoryKey !== null) memory?.ignoredContext.delete(memoryKey);
+      if (attached.selection) clearSelection?.();
       seedCodeSession(client, result.session);
       onStarted(result.session, sent);
       return;
@@ -382,8 +407,25 @@ export function CodeNewSession({
           className="px-0 py-0 pb-0"
           placeholder={t("composerPlaceholder", { cli: CODE_AGENT_CLI_LABELS[cli] })}
           {...kept}
-          onSend={(text, resources) => (onSend ? onSend(text, resources) : void start(text, resources))}
+          onSend={(text, resources) => (onSend ? onSend(text, resources, sentContext()) : void start(text, resources))}
           {...attachProps}
+          contextSlot={(attachments: ChatInputContextAttachments) => (
+            <AssistantContextBar
+              // Once sent, they show on the message.
+              chips={starting ? [] : chips}
+              resources={attachments.resources}
+              pending={attachments.pending}
+              disabledKeys={ignoredContext}
+              onToggle={toggleContext}
+              onRemove={(key) => {
+                if (key === SELECTION_CHIP_KEY) clearSelection?.();
+              }}
+              onRemoveResource={attachments.onRemove}
+              onRemovePending={attachments.onRemovePending}
+              scopeProjectId={projectId}
+              showAddButton={false}
+            />
+          )}
           mentionables={mentions.mentionables}
           onMentionQuery={mentions.onMentionQuery}
           commands={commands}

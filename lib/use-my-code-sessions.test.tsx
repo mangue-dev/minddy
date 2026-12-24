@@ -82,7 +82,7 @@ describe("useMyCodeSessions", () => {
 
 describe("a conversation Build prepares (MIN-1206)", () => {
   const target = (change: Partial<CodePullRequestTarget> = {}): CodePullRequestTarget => ({
-    id: "pr1", projectId: "p1", reference: "#12", url: "https://forge.example/pull/12", branch: "feature/x",
+    id: "pr1", projectId: "p1", reference: "#12", number: 12, url: "https://forge.example/pull/12", branch: "feature/x",
     fromFork: false, issue: null, ...change,
   });
   const working = (change: { id?: string; pullRequestId?: string }) => ({
@@ -94,7 +94,7 @@ describe("a conversation Build prepares (MIN-1206)", () => {
   it("prepares the composer with its message and sends nothing", async () => {
     h.bridge = {};
     await mount();
-    await run(pullRequestCodeDraft(target({ issue: { id: "i1", identifier: "MIN-42" } }), "Fix the checks."));
+    await run(pullRequestCodeDraft(target({ issue: { id: "i1", identifier: "MIN-42", title: "Dark theme" } }), "Fix the checks."));
     expect(h.issueList).toHaveBeenCalledWith("i1");
     expect(h.start).not.toHaveBeenCalled();
     expect(current.view).toMatchObject({
@@ -105,7 +105,7 @@ describe("a conversation Build prepares (MIN-1206)", () => {
 
   it("prepares it on the web too (MIN-1212)", async () => {
     await mount();
-    await run(issueCodeDraft({ issueId: "i1", projectId: "p1", branch: "min-42" }, "Implement MIN-42."));
+    await run(issueCodeDraft({ issueId: "i1", projectId: "p1", branch: "min-42", identifier: "MIN-42", title: "Dark theme" }, "Implement MIN-42."));
     expect(current.view).toMatchObject({ kind: "new", draft: { draft: { issueId: "i1", message: "Implement MIN-42." } } });
   });
 

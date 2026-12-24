@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { AssistantPageContext } from "@/lib/assistant-types";
 import type { CodeEvent } from "./events";
 import { CODE_QUEUE_MAX, queuedCodeMessages, takeQueuedCodeMessage } from "./message-queue";
 import type { CodeCommand } from "./remote";
@@ -89,6 +90,25 @@ describe("runCodeCommand", () => {
       const [{ workspace }] = bridge.start.mock.calls[0];
       expect(workspace.worktree === true).toBe(worktree === true);
     }
+  });
+
+  it("starts it with the context of its first message, and keeps an issue left out of it hidden afterwards (MIN-1290)", async () => {
+    const session = { ...SESSION, origin: "issue" as const, issueId: "i1" };
+    const workspaceOf = async (events: CodeEvent[], input: CodeCommand) => {
+      setUp(events, false);
+      recorder.state().session = session;
+      await runCodeCommand(input, deps);
+      return bridge.start.mock.calls[0][0].workspace as { issueHidden?: boolean };
+    };
+    const context = { projectId: "p1" };
+    expect(await workspaceOf([], message({ kind: "start", context }))).toMatchObject({ issueHidden: true });
+    expect(bridge.send).toHaveBeenCalledWith(expect.objectContaining({ context }));
+
+    const opened = (sent?: AssistantPageContext): CodeEvent[] => [{ ...idle[0], ...(sent ? { context: sent } : {}) } as CodeEvent, ...idle.slice(1)];
+    expect(await workspaceOf(opened(context), message())).toMatchObject({ issueHidden: true });
+    expect(await workspaceOf(opened({ issueId: "i1" }), message())).not.toHaveProperty("issueHidden");
+    // Started before the pills existed: the issue is still named.
+    expect(await workspaceOf(opened(), message())).not.toHaveProperty("issueHidden");
   });
 
   it("joins the running turn when the CLI takes it", async () => {

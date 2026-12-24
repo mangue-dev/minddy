@@ -86,12 +86,15 @@ export function useNewIssueBuild({ project, enabled }: {
   const launch: NewIssueBuild["launch"] = (issue, kind, deviceId) => {
     if (!assistant || !project) return;
     if (deviceId) chooseCodeMachine(project.id, deviceId);
+    const identifier = issueIdentifier(project.key, issue.number);
     assistant.open({
       codeDraft: issueCodeDraft(
         {
           issueId: issue.id,
           projectId: project.id,
-          branch: suggestedBranchName(issueIdentifier(project.key, issue.number), issue.title),
+          branch: suggestedBranchName(identifier, issue.title),
+          identifier,
+          title: issue.title,
         },
         issuePromptFor({ issue, projectId: project.id, projectKey: project.key }, kind, { short: true }),
         turnKindOf(kind),
