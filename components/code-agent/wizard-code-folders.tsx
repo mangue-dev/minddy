@@ -25,7 +25,7 @@ export type WizardCodeFolders = Record<string, WizardCodeFolder>;
 const HERE = "here";
 
 /**
- * The repository folder on each of the person's computers, chosen while the
+ * The project's folder on each of the person's computers, chosen while the
  * project is still a draft: this computer when the desktop app can browse its
  * folders, and every runner of theirs online now. A teammate's shared runner
  * is left out: its folders are its owner's. Nothing is linked here; the

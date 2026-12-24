@@ -46,7 +46,7 @@ import type {
 import type { CodeCliUsage } from "@/lib/code-agent/usage";
 
 /**
- * The code agent (MIN-1132): the CLIs on this computer, the repository folder
+ * The code agent (MIN-1132): the CLIs on this computer, the folder
  * linked to each project, and the sessions this app runs. Absent from shells
  * that predate it.
  */
@@ -59,7 +59,7 @@ export interface DesktopCodeBridge {
   usage?(cli: CodeAgentCli): Promise<CodeCliUsage | null>;
   login(cli: CodeAgentCli): Promise<CodeLoginResult | null>;
   repo(projectId: string): Promise<CodeRepoState | null>;
-  /** The projects with a repository folder linked here (MIN-1212). Absent in shells that predate it. */
+  /** The projects with a folder linked here (MIN-1212). Absent in shells that predate it. */
   repoProjects?(): Promise<string[]>;
   chooseRepo(projectId: string): Promise<CodeRepoChoice>;
   /** A folder's subfolders, for minddy's folder browser (MIN-1212). Absent in shells that predate it. */

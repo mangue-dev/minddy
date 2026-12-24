@@ -199,7 +199,7 @@ export function CreateProjectWizard({
   const [gitWizardOpen, setGitWizardOpen] = useState(false);
   const [gitResumeConnectionId, setGitResumeConnectionId] = useState<string | null>(null);
   const [repo, setRepo] = useState<DraftRepo | null>(null);
-  // The repository folder on each computer, linked once the project exists.
+  // The project's folder on each computer, linked once the project exists.
   // Kept out of the draft: a local path never reaches the server's copy.
   const [codeFolders, setCodeFolders] = useState<WizardCodeFolders>({});
 

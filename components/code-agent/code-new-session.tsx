@@ -70,12 +70,12 @@ function declaredStatuses(device: CodeDevice): CodeCliStatus[] {
  *
  * Once sent, the message shows at once with the agent thinking under it, and
  * the project and the CLI are fixed. The CLI starts in the project's
- * repository folder, or with the Worktree switch (MIN-1233), as last left, in
+ * folder, or with the Worktree switch (MIN-1233), as last left, in
  * the worktree of the issue, of the pull request's branch or of the
  * conversation alone; `branch` names the branch that worktree gets the first
  * time. Once the CLI took the
  * message, `onStarted` hands the session to the chat. A CLI missing or signed
- * out, or a project without its repository folder here, says so and offers
+ * out, or a project without its folder here, says so and offers
  * the fix. What minddy tells the agent about what the person has open shows
  * as pills in the composer, as in Numo's (MIN-1290): each can be turned off,
  * and those left go with the first message. With no computer of the account able to run it, the composer
@@ -228,7 +228,9 @@ export function CodeNewSession({
   // The kind of mode last picked on this computer, in this CLI's words.
   const permissionMode = pending ? pending.permissionMode
     : preferences.permission ? codePermissionModeForKind(capabilities, preferences.permission)?.id ?? null : null;
-  const worktree = preferences.worktree === true;
+  // A folder without git has no worktree (MIN-1291); another computer does not say, and works in the folder then.
+  const worktreePossible = !local || repo?.git !== false;
+  const worktree = preferences.worktree === true && worktreePossible;
   // The same "@" as Numo's composer: the CLI reads each mention's id (cli-message.ts).
   const mentions = useNumoMentionables(projectId);
 
@@ -379,10 +381,10 @@ export function CodeNewSession({
       onMachineChange: chooseMachine,
       onAddMachine: () => setAdding(true),
       worktree,
-      onWorktreeChange: (next) => {
+      onWorktreeChange: worktreePossible ? (next) => {
         writeCodeWorktreePreference(next);
         setProblem(null);
-      },
+      } : undefined,
       disabled: starting,
     };
     // Without the project's folder here, its empty state takes the place of the sentence.

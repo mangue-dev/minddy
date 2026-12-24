@@ -25,11 +25,13 @@ export interface CodeCliStatus {
   signedIn: boolean | null;
 }
 
-/** The repository folder linked to a project on this computer. */
+/** The folder linked to a project on this computer: a git repository, or any other folder (MIN-1291). */
 export interface CodeRepoState {
   folderName: string;
   /** Where it is; absent from a shell that predates MIN-1234. */
   path?: string;
+  /** Whether it is a git repository; absent from a shell that predates MIN-1291, which takes nothing else. */
+  git?: boolean;
 }
 
 /**
@@ -52,9 +54,10 @@ export function parseCodeFolderPath(value: unknown): string | null | undefined {
 }
 
 export type CodeRepoChoice =
-  | { status: "chosen"; folderName: string; path?: string }
+  | ({ status: "chosen" } & CodeRepoState)
+  /** Nothing was picked, or the folder is gone. */
   | { status: "cancelled" }
-  /** The folder is not inside a git repository. */
+  /** The folder is not inside a git repository, for a shell that predates MIN-1291 and takes nothing else. */
   | { status: "not_git" };
 
 export interface CodeLoginResult {
@@ -68,7 +71,7 @@ export const CODE_WORKSPACE_KINDS = ["issue", "pull_request", "free"] as const;
 export type CodeWorkspaceKind = (typeof CODE_WORKSPACE_KINDS)[number];
 
 /**
- * What a session works on, and where: the project's repository folder itself,
+ * What a session works on, and where: the project's folder itself,
  * or with `worktree` a git worktree of it (MIN-1233). An issue's
  * conversations, and those of the pull requests linked to it, share the
  * issue's worktree; a pull request without an issue gets its head branch's; a
@@ -80,7 +83,7 @@ export interface CodeWorkspaceRequest {
   kind: CodeWorkspaceKind;
   issueId: string | null;
   branch: string | null;
-  /** The person asked for a worktree; absent, the session works in the repository folder. */
+  /** The person asked for a worktree; absent, or in a folder without git, the session works in the project's folder. */
   worktree?: boolean;
   /** `branch` is a pull request's head: it already exists, and is never made from the default branch. */
   pullRequestHead?: boolean;

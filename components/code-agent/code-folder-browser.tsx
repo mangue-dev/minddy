@@ -46,11 +46,11 @@ type Answer =
 const FAILED: Answer = { status: "failed", reason: "failed" };
 
 /**
- * The folders of a computer (MIN-1212), to choose a project's repository
+ * The folders of a computer (MIN-1212), to choose a project's folder
  * there: this computer through the desktop app (`deviceId` null), or a runner
  * nobody sits at, a VPS or a Mac mini in a cupboard. Each folder opened asks
- * that computer for its subfolders, and a path can be typed; a folder in a
- * git repository can be used, which links the repository's top to the
+ * that computer for its subfolders, and a path can be typed. Any folder can be
+ * used (MIN-1291); one in a git repository links the repository's top to the
  * project on that computer. Folder names only: files are never listed.
  */
 export function CodeFolderBrowser({ open, onOpenChange, deviceId, machineName, projectId, projectName: namedProject,
@@ -162,7 +162,7 @@ export function CodeFolderBrowser({ open, onOpenChange, deviceId, machineName, p
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
-        <DialogHeader icon={FolderGitIcon}>
+        <DialogHeader icon={Folder01Icon}>
           <DialogTitle>{t("folderBrowserTitle", { project: projectName })}</DialogTitle>
           <DialogDescription>
             {deviceId ? t("folderBrowserDescription", { machine: machineName ?? "" }) : t("folderBrowserDescriptionHere")}
@@ -256,13 +256,13 @@ export function CodeFolderBrowser({ open, onOpenChange, deviceId, machineName, p
             <p className="text-xs text-muted-foreground">{t("folderTruncated", { count: listing.folders.length })}</p>
           ) : null}
           {listing && !listing.repo ? (
-            <p className="text-xs text-muted-foreground">{tSettings("codeRepoNotGit")}</p>
+            <p className="text-xs text-muted-foreground">{t("folderNoGit")}</p>
           ) : null}
         </div>
 
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>{tCommon("cancel")}</Button>
-          <Button type="button" disabled={!listing?.repo || linking} onClick={() => listing && void link(listing)}>
+          <Button type="button" disabled={!listing || linking} onClick={() => listing && void link(listing)}>
             {linking ? <Spinner /> : null}
             {t("folderUse")}
           </Button>
@@ -273,7 +273,7 @@ export function CodeFolderBrowser({ open, onOpenChange, deviceId, machineName, p
 }
 
 /**
- * Chooses a project's repository folder on this computer (MIN-1212): in
+ * Chooses a project's folder on this computer (MIN-1212): in
  * minddy's folder browser, or in the native dialog of a desktop app that
  * predates it. `choose` opens it; render `browser` where the gesture lives.
  */

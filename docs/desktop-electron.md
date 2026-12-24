@@ -165,7 +165,7 @@ Every policy requires the main window's top frame, then:
 | `welcome` | the bundled self-hosting page | `serverChoice` |
 
 The code agent's channels (`minddy:code:*`, MIN-1132) take a path in two
-calls only, the folder browser and the link of a repository folder to a
+calls only, the folder browser and the link of a folder to a
 project (§4.5). The link is kept in `code-repos.json` under the app's data
 folder, with the server it was made from: a page of another server sees no
 folder of it, and the sessions running for one server answer to that server's
@@ -174,7 +174,12 @@ their own page in the server's place, so the app offers no code agent there
 (MIN-1275). A session never takes a path. The main process chooses
 the CLI's executable, its arguments and the folder it runs in; the page sends ids, a model and effort
 that the CLI declared, and bounded text. A session runs in the project's
-repository folder as it is, and minddy runs no git command that changes it.
+folder as it is, and minddy runs no git command that changes it. That folder is
+the top of a git repository or any other folder (MIN-1291). Without `.git` in
+it, there is no worktree to make: a session that asks for one runs in the folder
+itself, the page hides the switch when it knows (this computer only: a
+heartbeat does not say), the agent is told that the folder is not in git, and a
+turn reports the files its CLI named, without a diff.
 With the **Worktree** switch of the composer's place popover (MIN-1233), off until
 someone turns it on and then kept with the other composer preferences
 (`minddy.code-agent.worktree`), a new session runs in a worktree the
@@ -466,7 +471,7 @@ as a link without a name, which the chat shows as a live pill; the main
 process hands the CLI the message with each mention named by what it points
 to and its id, which minddy's MCP tools take
 ([cli-message.ts](../lib/code-agent/cli-message.ts)). A project without its
-repository folder on this computer shows the app's empty state with the
+folder on this computer shows the app's empty state with the
 action that chooses it, above a new conversation's composer and above an
 issue's conversations. ⌘⇧P opens the project picker of a new conversation in
 the assistant, as it does in the creation dialogs.
@@ -1180,7 +1185,7 @@ rights. The boundary that holds it:
 
 | What the page cannot do | What holds it |
 | --- | --- |
-| Name a program, or a folder for the agent | The page names folders only to minddy's folder browser (MIN-1212): `minddy:code:folders:list` lists a folder's subfolders (names, and whether each is a git repository) and `minddy:code:repo:link` links a folder's repository to a project. The main process checks `git rev-parse --show-toplevel` and records the top of the repository; a start or a send never carries a path, and the agent runs only in a linked repository or a worktree of it. An app without these channels uses `dialog.showOpenDialog` (`minddy:code:repo:choose`). Worktree removals name `<projectId>/<folder name>` ids that the parser checks, and a `.minddy/worktrees` that is a link is refused. |
+| Name a program, or a folder for the agent | The page names folders only to minddy's folder browser (MIN-1212): `minddy:code:folders:list` lists a folder's subfolders (names, and whether each is a git repository) and `minddy:code:repo:link` links a folder to a project, in git or not (MIN-1291). The main process checks that the folder exists and records the top of the repository that holds it (`git rev-parse --show-toplevel`), or the folder itself outside git; a start or a send never carries a path, and the agent starts only in a linked folder or a worktree of it. An app without these channels uses `dialog.showOpenDialog` (`minddy:code:repo:choose`). Worktree removals name `<projectId>/<folder name>` ids that the parser checks, and a `.minddy/worktrees` that is a link is refused. |
 | Choose the executable or its arguments | The main process finds the CLI on the login shell's PATH or in its installer's folder and builds every argument. The page sends a session id, a CLI name from a fixed list, a model, a reasoning level and a permission mode that the CLI itself declared, and bounded text. |
 | Run git with its own arguments | Branch names pass the IPC parser and `git check-ref-format`; git runs without a shell. Once the worktree exists, minddy only reads it (status, the changes of a turn), without entering its submodules, whose git settings the agent can write, and removes it when its work is over, never with uncommitted changes. |
 | Reach another person's computer | A session's CLI runs only on the installation that started it (`device_id`). Another device sends commands through the server, accepted from the session's owner only and only while that installation is online; each command is claimed once and one nobody took within a minute is dropped. |
@@ -1270,7 +1275,9 @@ step is a request in `code_machine_requests`
 `browse` lists the subfolders of a folder (names only, the git repositories
 marked, at most 1,000, from
 [engine/folders.ts](../lib/code-agent/engine/folders.ts)) and `link_repo`
-links a folder's repository top to a project, as `repo add` does. The sender
+links a folder to a project: its repository's top, or the folder itself
+outside git (MIN-1291), which `repo add` cannot take, for it finds the projects by
+the remote. The sender
 posts it to `/api/code-devices/<id>/requests` (its own runner, online, and for
 `link_repo` a project it can write to); the runner takes it in the same long
 poll as its commands, answers once with `PATCH /api/code-machine-requests/<id>`,
@@ -1281,7 +1288,7 @@ day. On the computer that runs the desktop app, the same browser lists folders
 through `minddy:code:folders:list` and `minddy:code:repo:link` (§4.5) rather
 than through the server. The desktop app takes no requests from other devices:
 its folder is chosen on that computer. The heartbeat of both carries the name
-of each linked repository folder (`repoFolders`) and its full path
+of each linked folder (`repoFolders`) and its full path
 (`repoPaths`, MIN-1234), sealed together in `code_devices.repo_folders`, so the
 popover shows the name from any device and the path on hover
 (`code-folder-name.tsx`). A member a runner is shared with reads the paths of

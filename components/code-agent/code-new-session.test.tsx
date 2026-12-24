@@ -18,6 +18,7 @@ const h = vi.hoisted(() => ({
   machine: null as unknown as Record<string, unknown>,
   bridge: {} as object | null,
   worktree: null as boolean | null,
+  git: true,
   capabilities: null as Record<string, unknown> | null,
 }));
 
@@ -28,7 +29,7 @@ vi.mock("@/lib/code-agent/start-session", () => ({
 vi.mock("@/lib/code-agent/use-code-machine-choice", () => ({ useCodeMachineChoice: () => h.machine }));
 vi.mock("@/lib/code-agent/use-code-desktop", () => ({
   useCodeClis: () => ({ bridge: h.bridge, statuses: [{ cli: "claude", installed: true, version: "2.1.300", signedIn: true }] }),
-  useCodeRepo: () => ({ repo: { name: "website" }, loaded: true, choose: vi.fn(), link: null, forget: vi.fn() }),
+  useCodeRepo: () => ({ repo: { folderName: "website", git: h.git }, loaded: true, choose: vi.fn(), link: null, forget: vi.fn() }),
   useCodeBridge: () => null,
   canBrowseFoldersHere: () => false,
   useCodePreferences: () => ({ cli: "claude", models: {}, permission: null, worktree: h.worktree }),
@@ -151,6 +152,7 @@ beforeEach(() => {
   h.machine = HERE;
   h.bridge = {};
   h.worktree = null;
+  h.git = true;
   h.capabilities = null;
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   memory = createCodeComposerMemory();
@@ -240,6 +242,15 @@ describe("where a new code conversation works (MIN-1233)", () => {
       await send();
       expect(h.start).toHaveBeenLastCalledWith(expect.objectContaining({ worktree: asked }));
     }
+  });
+
+  it("never asks for a worktree of a folder without git, a fork's pull request included (MIN-1291)", async () => {
+    h.start.mockReturnValue(new Promise(() => {}));
+    h.worktree = true;
+    h.git = false;
+    await render(true, "Review it", fork);
+    expect(host.textContent).not.toContain(messages.CodeAgent.worktreeFork);
+    expect(h.start).toHaveBeenCalledWith(expect.objectContaining({ worktree: false }));
   });
 
   it("starts on a fork's pull request in the folder, and says why it cannot in a worktree", async () => {

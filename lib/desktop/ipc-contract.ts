@@ -133,7 +133,7 @@ interface InvokeChannels {
   "minddy:code:usage": { args: [cli: CodeAgentCli]; result: CodeCliUsage | null };
   "minddy:code:login": { args: [cli: CodeAgentCli]; result: CodeLoginResult | null };
   "minddy:code:repo:get": { args: [projectId: string]; result: CodeRepoState | null };
-  /** The projects with a repository folder linked on this computer: ids, never a path (MIN-1212). */
+  /** The projects with a folder linked on this computer: ids, never a path (MIN-1212). */
   "minddy:code:repo:projects": { args: []; result: string[] };
   /** Opens the native folder dialog; the page only learns the folder's name. */
   "minddy:code:repo:choose": { args: [projectId: string]; result: CodeRepoChoice };
@@ -143,7 +143,7 @@ interface InvokeChannels {
    * (MIN-1212): names only, git repositories marked. Null opens the home folder.
    */
   "minddy:code:folders:list": { args: [path: string | null]; result: CodeFolderAnswer };
-  /** Links the repository holding a folder opened in the folder browser; the page learns its name. */
+  /** Links a folder opened in the folder browser; the page learns its name. */
   "minddy:code:repo:link": { args: [projectId: string, path: string]; result: CodeRepoChoice };
   "minddy:code:start": { args: [input: CodeStartInput]; result: CodeStartResult };
   "minddy:code:send": { args: [input: CodeSendInput]; result: boolean };

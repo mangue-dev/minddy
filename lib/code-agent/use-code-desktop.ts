@@ -68,6 +68,10 @@ export function useCodeClis(): {
   return { bridge, statuses, checking, refresh: () => load(true) };
 }
 
+function chosenRepo({ folderName, path, git }: CodeRepoState): CodeRepoState {
+  return { folderName, path, git };
+}
+
 /** Every view of a project's folder follows a choice made in another one. */
 const repoWatchers = new Set<(projectId: string, repo: CodeRepoState | null) => void>();
 
@@ -81,7 +85,7 @@ export function useCodeRepo(projectId: string): {
   repo: CodeRepoState | null;
   loaded: boolean;
   choose: () => Promise<CodeRepoChoice | null>;
-  /** Links the repository holding a folder opened in minddy's folder browser; null in shells without it. */
+  /** Links a folder opened in minddy's folder browser; null in shells without it. */
   link: ((path: string) => Promise<CodeRepoChoice>) | null;
   forget: () => Promise<void>;
 } {
@@ -117,13 +121,13 @@ export function useCodeRepo(projectId: string): {
   const choose = useCallback(async () => {
     if (!bridge) return null;
     const choice = await bridge.chooseRepo(projectId);
-    if (choice.status === "chosen") announceRepo(projectId, { folderName: choice.folderName, path: choice.path });
+    if (choice.status === "chosen") announceRepo(projectId, chosenRepo(choice));
     return choice;
   }, [bridge, projectId]);
 
   const linkPath = useCallback(async (path: string) => {
     const choice = await bridge!.linkRepo!(projectId, path);
-    if (choice.status === "chosen") announceRepo(projectId, { folderName: choice.folderName, path: choice.path });
+    if (choice.status === "chosen") announceRepo(projectId, chosenRepo(choice));
     return choice;
   }, [bridge, projectId]);
   const link = bridge?.linkRepo ? linkPath : null;
@@ -207,19 +211,19 @@ export function useCodeDeviceId(): string | null {
   return bridge ? deviceId : null;
 }
 
-/** This computer's desktop app lists folders for minddy's folder browser (MIN-1212). */
 /**
- * Links the repository holding `path` on this computer to a project created
- * after the folder was chosen (the project creation wizard).
+ * Links `path` on this computer to a project created after the folder was
+ * chosen (the project creation wizard).
  */
 export async function linkCodeRepoHere(bridge: DesktopCodeBridge, projectId: string,
   path: string): Promise<CodeRepoChoice> {
   if (!bridge.linkRepo) return { status: "cancelled" };
   const choice = await bridge.linkRepo(projectId, path);
-  if (choice.status === "chosen") announceRepo(projectId, { folderName: choice.folderName, path: choice.path });
+  if (choice.status === "chosen") announceRepo(projectId, chosenRepo(choice));
   return choice;
 }
 
+/** This computer's desktop app lists folders for minddy's folder browser (MIN-1212). */
 export function canBrowseFoldersHere(bridge: DesktopCodeBridge | null): boolean {
   return typeof bridge?.listFolders === "function" && typeof bridge.linkRepo === "function";
 }

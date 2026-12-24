@@ -4,17 +4,18 @@ import path from "node:path";
 
 import type { CodeRepoChoice, CodeRepoState } from "@/lib/code-agent/desktop";
 import { writeFileAtomic } from "./atomic-file";
+import { isGitFolder } from "./git-state";
 import { runTool } from "./tools";
 import type { SessionWorktree, WorktreeRecord, WorktreeStore } from "./worktree";
 
 /**
- * The repository folder of each project on this computer (MIN-1132), in
- * `code-repos.json` under the program's data folder. In the desktop app a
+ * The folder of each project on this computer (MIN-1132), in
+ * `code-repos.json` under the program's data folder: a git repository, or any
+ * other folder (MIN-1291). In the desktop app a
  * path comes from the native folder dialog or from minddy's folder browser,
  * which its owner's other devices show too; on a runner (MIN-1212) from
  * `minddy-runner repo add`, that browser or the clone the runner made itself.
- * Every one is checked to be inside a git repository. The same file keeps the
- * worktrees minddy made and the one each session uses.
+ * The same file keeps the worktrees minddy made and the one each session uses.
  *
  * The desktop app can change servers: it passes `origin`, and a folder linked
  * from one server's pages does not exist for another's (MIN-1275). A runner
@@ -105,7 +106,7 @@ function linkedFrom(project: { origin?: string }, origin: string | undefined): b
   return origin === undefined || project.origin === origin;
 }
 
-/** The project's repository path, or null when none is linked or it was moved away. */
+/** The path of the project's folder, or null when none is linked or it was moved away. */
 export function codeRepoPath(userData: string, projectId: string, origin?: string): string | null {
   const project = read(userData).projects[projectId];
   const stored = project?.path;
@@ -117,9 +118,14 @@ export function codeRepoPath(userData: string, projectId: string, origin?: strin
   }
 }
 
+/** The top of a drive has no name of its own: its path stands in. */
+function describe(folder: string): Required<CodeRepoState> {
+  return { folderName: path.basename(folder) || folder, path: folder, git: isGitFolder(folder) };
+}
+
 export function codeRepoState(userData: string, projectId: string, origin?: string): CodeRepoState | null {
   const stored = codeRepoPath(userData, projectId, origin);
-  return stored ? { folderName: path.basename(stored), path: stored } : null;
+  return stored ? describe(stored) : null;
 }
 
 /** The top of the git repository that holds `folder`, or null. */
@@ -130,21 +136,23 @@ export async function gitTopLevel(folder: string): Promise<string | null> {
 }
 
 /**
- * Links the folder the person picked to the project. A folder inside a
- * repository links the repository's top, where the CLI is meant to work.
+ * Links the folder the person picked to the project. A folder inside a git
+ * repository links the repository's top, where the CLI is meant to work; any
+ * other folder is linked as it is (MIN-1291). One that is gone links nothing.
  */
 export async function linkCodeRepo(userData: string, projectId: string,
   picked: string | null, origin?: string): Promise<CodeRepoChoice> {
   if (!picked) return { status: "cancelled" };
-  const top = await gitTopLevel(picked);
-  if (!top) return { status: "not_git" };
+  const folder = path.resolve(picked);
+  if (!statSync(folder, { throwIfNoEntry: false })?.isDirectory()) return { status: "cancelled" };
+  const linked = await gitTopLevel(folder) ?? folder;
   const file = read(userData);
-  file.projects[projectId] = { path: top, ...(origin ? { origin } : {}) };
+  file.projects[projectId] = { path: linked, ...(origin ? { origin } : {}) };
   write(userData, file);
-  return { status: "chosen", folderName: path.basename(top), path: top };
+  return { status: "chosen", ...describe(linked) };
 }
 
-/** The projects with a repository folder linked on this computer. */
+/** The projects with a folder linked on this computer. */
 export function codeRepoProjects(userData: string, origin?: string): string[] {
   return Object.entries(read(userData).projects).filter(([, project]) => linkedFrom(project, origin)).map(([id]) => id);
 }

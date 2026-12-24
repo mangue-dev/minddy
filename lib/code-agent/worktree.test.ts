@@ -94,6 +94,27 @@ const ensure = (sessionId: string, workspace: Workspace) =>
   worktrees.ensure({ sessionId, projectId: PROJECT, workspace: workspace && { ...workspace, worktree: true } });
 
 describe("CodeWorktrees", () => {
+  it("works in a folder without git, whatever was asked for (MIN-1291)", async () => {
+    const plain = path.join(root, "notes");
+    mkdirSync(plain);
+    writeFileSync(path.join(plain, "todo.md"), "first\n");
+    const gitRuns = vi.fn(git);
+    const inPlain = new CodeWorktrees({ repository: () => plain, projects: () => [PROJECT], git: gitRuns, store: memoryStore() });
+    for (const workspace of [
+      { kind: "issue" as const, issueId: ISSUE, branch: "min-42-login", worktree: true },
+      { kind: "pull_request" as const, issueId: null, branch: "feature/x", fromFork: true, worktree: true },
+    ]) {
+      expect(await inPlain.ensure({ sessionId: session(1), projectId: PROJECT, workspace })).toEqual({ cwd: plain });
+    }
+    expect(await inPlain.list({ size: false, inUse: () => false })).toEqual([]);
+    expect(gitRuns).not.toHaveBeenCalled();
+    expect(readdirSync(plain)).toEqual(["todo.md"]);
+    // What a turn reads there finds nothing, and fails nothing.
+    expect(await gitHead(plain)).toEqual({ branch: null, commit: null, pushed: false });
+    expect(await uncommittedFiles(plain)).toEqual([]);
+    expect(await snapshotTree(plain)).toBeNull();
+  });
+
   it("works in the repository folder as it is unless a worktree is asked for (MIN-1233)", async () => {
     const asIs = (sessionId: string, workspace: Workspace) =>
       worktrees.ensure({ sessionId, projectId: PROJECT, workspace });

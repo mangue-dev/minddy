@@ -33,7 +33,7 @@ const ADD_MACHINE = "__add_machine__";
  * Where a code conversation runs (MIN-1212), under its composer: the
  * project's icon, then the computer's icon and name. It opens a popover, as
  * the agent's pill does, to choose the computer, the project, and the
- * project's repository folder on that computer: through the folder dialog
+ * project's folder on that computer: through the folder dialog
  * on this computer, by browsing its folders on a runner, and on another
  * computer with the desktop app, there only. Under the folder, a switch asks for
  * a worktree of it instead of the folder itself (MIN-1233). ⌘⇧P opens it while it shows,
@@ -72,8 +72,9 @@ export function CodePlacePicker({
   local: boolean;
   onMachineChange?: (deviceId: string) => void;
   onAddMachine?: () => void;
-  /** The conversation works in a worktree rather than in the repository folder. */
+  /** The conversation works in a worktree rather than in the project's folder. */
   worktree?: boolean;
+  /** Absent, no worktree is offered: the conversation started, or the folder is not in git (MIN-1291). */
   onWorktreeChange?: (worktree: boolean) => void;
   disabled?: boolean;
   /** Within the start screen's sentence: what the trigger names. */
@@ -306,7 +307,7 @@ function CodeProjectSelect({ project, projects, onChange }: {
 }
 
 /**
- * The project's repository folder on the chosen computer: its name, its full
+ * The project's folder on the chosen computer: its name, its full
  * path on hover, and how to choose it there. This computer and a runner open minddy's folder
  * browser; another computer's desktop app links it on that computer. On a
  * runner a teammate shared (MIN-1215), the folder is theirs to choose.

@@ -63,9 +63,9 @@ export interface CodeDevice {
   clis: CodeAgentCli[];
   /** What each of them declares, for a model picker on a device that does not have them. */
   capabilities: Partial<Record<CodeAgentCli, CodeAgentCapabilities>>;
-  /** The projects whose repository is ready on the machine. */
+  /** The projects whose folder is linked on the machine. */
   repoProjects: string[];
-  /** The name of each of those projects' repository folders, as the machine last reported it. */
+  /** The name of each of those projects' folders, as the machine last reported it. */
   repoFolders: Record<string, string>;
   /** The full path of each of those folders, from a machine recent enough to report it (MIN-1234). */
   repoPaths: Record<string, string>;
@@ -200,7 +200,7 @@ export interface CodeFolderListing {
   path: string;
   /** The folder above, or null at the top of a drive or of the file system. */
   parent: string | null;
-  /** The folder is in a git repository: linking it links the repository's top. */
+  /** The folder is in a git repository: linking it links the repository's top. Any other folder is linked as it is. */
   repo: boolean;
   folders: Array<{ name: string; path: string; repo: boolean }>;
   /** More folders than a listing holds: the first ones, by name. */
@@ -223,7 +223,7 @@ export type CodeMachineRequest = CodeMachineRequestInput & { id: string; created
 /**
  * Why a request failed: the machine is offline or never took it, runs a
  * version that does not answer it, the folder is gone or unreadable, or is
- * not in a git repository.
+ * not in a git repository, which a runner that predates MIN-1291 refuses.
  */
 export const CODE_MACHINE_REQUEST_FAILURES = ["device_offline", "unsupported", "not_found", "not_git", "failed"] as const;
 export type CodeMachineRequestFailure = (typeof CODE_MACHINE_REQUEST_FAILURES)[number];

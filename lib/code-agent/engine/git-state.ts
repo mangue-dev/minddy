@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { copyFile, mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -25,6 +26,15 @@ const WORKTREE_GIT_TIMEOUT_MS = 120_000;
 export async function runGit(args: string[], cwd: string): Promise<{ ok: boolean; stdout: string; output: string }> {
   const result = await runTool(["git", ...args], { cwd, timeoutMs: WORKTREE_GIT_TIMEOUT_MS });
   return { ok: result.ok, stdout: result.stdout, output: result.output };
+}
+
+/**
+ * Whether a working folder is a git repository or a worktree of one: both
+ * hold `.git`. A project's folder may be neither (MIN-1291). Read each time,
+ * for the person or the agent may run `git init` there later.
+ */
+export function isGitFolder(folder: string): boolean {
+  return existsSync(path.join(folder, ".git"));
 }
 
 /** Where a folder's HEAD is: enough to tell whether a turn committed or pushed on its branch. */
