@@ -9,13 +9,16 @@ import {
   type CodeCommandInput, type CodeCommandResult, type CodeCommandState, type CodeCommandStatus,
   type CodeDevice, type CodeHeartbeat, type CodeMachineCommand, type CodeMachineKind, type CodeMachinePlatform,
 } from "@/lib/code-agent/remote";
+import { revokeCodeAgentGrants } from "@/lib/server/oauth/code-agent";
 import { getServiceClient } from "@/lib/supabase-service";
 import {
   decodeCodeCommandPayload, decodeCodeMachineName, decodeCodeRepoFolders, encodeCodeCommandPayload, encodeCodeMachineName,
   encodeCodeRepoFolders, type CodeRepoFolders,
 } from "./code-session-content";
 import type { CodeSessionRow } from "./repository";
-import { codeMachineOwners, isCodeDeviceShared, readOwnCodeDeviceShares, sharedCodeDevicesFor } from "./sharing";
+import {
+  codeMachineOwners, isCodeDeviceShared, mayCodeSessionRun, readOwnCodeDeviceShares, sharedCodeDevicesFor,
+} from "./sharing";
 
 /**
  * Driving a code agent session from another device of its owner (MIN-1200),
@@ -141,13 +144,15 @@ async function toSharedDevice(row: DeviceRow, owner: NonNullable<CodeDevice["own
  * `kind` comes from how the caller proved who it is, never from the body: a
  * window's session is a desktop installation, a machine token a runner.
  * True when the machine is back: it was unknown, offline or silent before.
+ * Null when it is a new one and the account already has too many.
  */
 export async function heartbeatCodeDevice(userId: string, deviceId: string, input: CodeHeartbeat,
-  kind: CodeMachineKind = "desktop"): Promise<boolean> {
+  kind: CodeMachineKind = "desktop"): Promise<boolean | null> {
   const { data: before, error: readError } = await service().from("code_devices").select("seen_at, offline_at")
     .eq("user_id", userId).eq("id", deviceId).maybeSingle();
   if (readError) throw new Error("Unable to read the code device");
   const known = before as { seen_at: string; offline_at: string | null } | null;
+  if (!known && await tooManyCodeDevices(userId)) return null;
   const byProject = (folders: Record<string, string> = {}) => Object.fromEntries(
     Object.entries(folders).map(([projectId, value]) => [projectId.toLowerCase(), value]),
   );
@@ -172,6 +177,15 @@ export async function heartbeatCodeDevice(userId: string, deviceId: string, inpu
   return !known || known.offline_at !== null || Date.now() - Date.parse(known.seen_at) > CODE_DEVICE_SILENCE_MS;
 }
 
+/** Machines an account keeps at most: far beyond anyone's own, short of a script that makes up ids. */
+const CODE_DEVICES_MAX = 100;
+
+export async function tooManyCodeDevices(userId: string): Promise<boolean> {
+  const { data, error } = await service().from("code_devices").select("id").eq("user_id", userId).limit(CODE_DEVICES_MAX);
+  if (error) throw new Error("Unable to count the code devices");
+  return (data?.length ?? 0) >= CODE_DEVICES_MAX;
+}
+
 /**
  * The desktop app closed: the machine is offline at once rather than after
  * its silence, and stays listed.
@@ -183,8 +197,9 @@ export async function leaveCodeDevice(userId: string, deviceId: string): Promise
 }
 
 /**
- * Removes one of the caller's machines: its row, and for a runner its
- * machine tokens, revoked at once. False when the caller has no such machine.
+ * Removes one of the caller's machines: its row, for a runner its machine
+ * tokens, and the access to minddy its CLIs hold (MIN-1275), all ended at
+ * once. False when the caller has no such machine.
  */
 export async function removeCodeDevice(userId: string, deviceId: string): Promise<boolean> {
   const client = service();
@@ -192,6 +207,7 @@ export async function removeCodeDevice(userId: string, deviceId: string): Promis
   const { error: revokeError } = await client.from("code_runner_credentials").update({ revoked_at: now })
     .eq("user_id", userId).eq("device_id", deviceId).is("revoked_at", null);
   if (revokeError) throw new Error("Unable to revoke the machine's tokens");
+  await revokeCodeAgentGrants(userId, deviceId);
   const { data, error } = await client.from("code_devices").delete()
     .eq("user_id", userId).eq("id", deviceId).select("id");
   if (error) throw new Error("Unable to remove the code device");
@@ -344,7 +360,9 @@ interface CommandRow {
  * Takes the commands waiting for the caller's installation, oldest first.
  * Each one is taken once: a second claim, from another window or a retry,
  * does not see it again. One whose session is gone, or that no longer reads,
- * is reported failed rather than returned.
+ * is reported failed rather than returned, and so is a teammate's message or
+ * answer once the runner is no longer shared with them (MIN-1275): only their
+ * stops still go through.
  */
 export async function claimCodeCommands(userId: string, deviceId: string): Promise<CodeMachineCommand[]> {
   const client = service();
@@ -360,23 +378,35 @@ export async function claimCodeCommands(userId: string, deviceId: string): Promi
 
   const sessionIds = [...new Set(rows.flatMap((row) => row.session_id ? [row.session_id] : []))];
   const { data: sessions, error: sessionError } = sessionIds.length === 0 ? { data: [], error: null } : await client.from("code_sessions")
-    .select("id, project_id").in("id", sessionIds)
+    .select("id, user_id, project_id, device_id, device_user_id").in("id", sessionIds)
     .eq("device_user_id", userId).eq("device_id", deviceId).is("archived_at", null);
-  if (sessionError) throw new Error("Unable to read the commands' sessions");
-  const projects = new Map(((sessions ?? []) as Array<{ id: string; project_id: string }>)
-    .map((session) => [session.id, session.project_id]));
+  if (sessionError) {
+    // None of them was handed over: the next claim takes them again.
+    await client.from("code_session_commands").update({ status: "pending", taken_at: null })
+      .in("id", rows.map((row) => row.id)).eq("status", "taken");
+    throw new Error("Unable to read the commands' sessions");
+  }
+  type CommandSession = Pick<CodeSessionRow, "id" | "user_id" | "project_id" | "device_id" | "device_user_id">;
+  const held = new Map(((sessions ?? []) as CommandSession[]).map((session) => [session.id, session]));
+  const ended = new Set((await Promise.all([...held.values()].filter((session) => session.user_id !== userId)
+    .map(async (session) => await mayCodeSessionRun(session) ? [] : [session.id]))).flat());
 
   const commands: CodeMachineCommand[] = [];
   const unreadable: string[] = [];
+  const notShared: string[] = [];
   for (const row of rows) {
     if (row.kind === "update" && row.session_id === null) {
       commands.push({ kind: "update", id: row.id, sessionId: null, createdAt: row.created_at });
       continue;
     }
-    const projectId = row.session_id ? projects.get(row.session_id) : undefined;
-    const parsed = projectId ? codeCommandInputSchema.safeParse({
-      ...(await decodeCodeCommandPayload(row.id, projectId, row.payload, userId) as object), kind: row.kind,
-    }) : null;
+    if (row.session_id && ended.has(row.session_id) && row.kind !== "interrupt") {
+      notShared.push(row.id);
+      continue;
+    }
+    const projectId = row.session_id ? held.get(row.session_id)?.project_id : undefined;
+    // A payload that does not open must not lose the other commands of the claim.
+    const payload = projectId ? await decodeCodeCommandPayload(row.id, projectId, row.payload, userId).catch(() => null) : null;
+    const parsed = payload ? codeCommandInputSchema.safeParse({ ...(payload as object), kind: row.kind }) : null;
     if (parsed?.success && row.session_id) {
       commands.push({ ...parsed.data, id: row.id, sessionId: row.session_id, createdAt: row.created_at });
     }
@@ -385,6 +415,10 @@ export async function claimCodeCommands(userId: string, deviceId: string): Promi
   if (unreadable.length > 0) {
     await client.from("code_session_commands")
       .update({ status: "failed", reason: "failed", finished_at: now }).in("id", unreadable);
+  }
+  if (notShared.length > 0) {
+    await client.from("code_session_commands")
+      .update({ status: "failed", reason: "not_shared", finished_at: now }).in("id", notShared);
   }
   return commands;
 }

@@ -39,6 +39,7 @@ import {
   type InvitationEmailColumns,
 } from "@/lib/server/encryption/invitation-email";
 import { createInvitationToken } from "@/lib/server/encryption/invitation-token-digest";
+import { interruptGuestCodeSessions } from "@/lib/server/code-sessions/sharing";
 import { resolveCollaborator } from "@/lib/server/collaborators";
 import { normalizeEmailAddress } from "@/lib/auth-entry";
 
@@ -536,6 +537,8 @@ export async function removeMember({
     return { ok: false, status: 500, errorKey: "databaseError" };
   }
 
+  // Their agents stop on the others' runners, and the others' on theirs (MIN-1275).
+  await interruptGuestCodeSessions(projectId, { memberId: userId });
   return { ok: true };
 }
 
@@ -808,6 +811,7 @@ export async function updateMemberRole({
     }
   );
   if (error) return { ok: false, ...permissionRpcError(error) };
+  if (role === "reader") await interruptGuestCodeSessions(projectId, { memberId: userId });
   const result = (data ?? {}) as { role?: unknown; can_comment?: unknown; unassigned?: unknown };
   return {
     ok: true,

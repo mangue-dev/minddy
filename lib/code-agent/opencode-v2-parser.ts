@@ -1,3 +1,4 @@
+import { approvalSummary } from "./approval-summary";
 import type { CodeAgentCapabilities, CodeAgentModel, CodeAgentPermissionMode } from "./capabilities";
 import type { CodeEventInput, CodeTool } from "./events";
 import { asImageDataUrl, fileNameOf, imageNameOf, type CodeFoundImage } from "./images";
@@ -610,14 +611,14 @@ export class OpenCodeV2Translator {
     const mcp = this.mcpName(action);
     const resources = Array.isArray(data.resources) ? data.resources.filter((item) => typeof item === "string") : [];
     const metadata = asRecord(data.metadata);
-    const summary = asString(metadata.command) ?? asString(data.message)
-      ?? resources.map((resource) => this.relative(resource)).join(", ");
+    const summary = asString(metadata.command)
+      ?? [asString(data.message), resources.map((resource) => this.relative(resource)).join(", ")].filter(Boolean).join("\n");
     this.emit(sessionId, {
       type: "approval",
       requestId,
       ...(known ? { toolId } : {}),
       tool: short(mcp ? `${mcp.server}: ${mcp.tool}` : action),
-      summary: summary.slice(0, 20_000),
+      ...approvalSummary(summary),
     });
   }
 

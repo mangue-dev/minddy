@@ -350,6 +350,11 @@ export function AuthProvider({
         clearPersistedQueryCache();
         clearAppTabsWindowState();
       }
+      // The code agents of an account whose session ended act in its name: a
+      // revoked session stops them as an explicit sign-out does (MIN-1275). A
+      // refresh that failed for now is not one: it never reaches this point.
+      const agentsStopped = snapshotOwner && snapshotOwner !== nextOwner && !explicitSignOut.current
+        ? stopCodeSessionsForSignOut() : null;
       snapshotOwner = nextOwner;
       // ⚠ Bail-out on the TOKEN, not on the item (MIN-315). supabase-js re-issues
       // `SIGNED_IN` / `TOKEN_REFRESHED` when returning to the foreground and each time
@@ -402,7 +407,10 @@ export function AuthProvider({
         // The session ended on its own (revoked, expired, refused refresh):
         // leave the protected screen instead of polling into 401s (MIN-691).
         // An explicit sign-out navigates by itself.
-        if (!explicitSignOut.current) leaveProtectedScreenAfterSignOut();
+        if (!explicitSignOut.current) {
+          if (agentsStopped) void agentsStopped.finally(leaveProtectedScreenAfterSignOut);
+          else leaveProtectedScreenAfterSignOut();
+        }
       }
     };
 

@@ -3229,3 +3229,20 @@ linked to an issue they can open; before, they read every row of the project.
 API applies the same rule in `authorizeCodeSession`. No table, column, function
 or trigger changes; the broadcast still carries no content. The previous
 release keeps working: it reads content through `service_role`.
+
+## Access of code agent machines
+
+Migration `20270109200255` adds two clear columns: `machine_id` on
+`oauth_grants`, the machine whose CLIs hold the grant, and `shared_at` on
+`code_runner_credentials`, when the machine was first shared. The check on the
+grants' share columns now accepts a grant limited to a project without a share.
+`remove_project_member_guarded` and `update_project_member_role_guarded` also
+delete the member's machine shares, `code_sessions_select` requires the issue
+linked to a pull request to belong to the conversation's own project, and
+`broadcast_code_session` sends a personal conversation to its owner's topic
+only. A signed-in client selects eight columns of `code_sessions` and nothing of
+`code_session_events`: the API returns the rest. The functions keep their
+`SECURITY DEFINER` mode, fixed `search_path` and `service_role` as their only
+grantee. Their records come from the preview database once the migration was
+applied there; other records were left as they were. The previous release keeps
+working: it reads content through `service_role`.

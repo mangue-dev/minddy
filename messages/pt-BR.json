@@ -3877,6 +3877,7 @@
     "approvalAllow": "Permitir",
     "approvalDeny": "Negar",
     "approvalTitle": "Permitir {tool}?",
+    "approvalTruncated": "Este pedido é longo demais para ser mostrado por inteiro, então não pode ser permitido. Negue-o e peça ao agente um mais curto.",
     "approvalPending": "Aguardando permissão para usar {tool}…",
     "approvalAllowed": "{tool} permitido",
     "approvalDenied": "{tool} negado",
@@ -3889,6 +3890,7 @@
     "commandOutputCut": "Só o início da saída foi guardado.",
     "composerPlaceholder": "Mensagem para {cli}",
     "errorMcpUnavailable": "{cli} não conseguiu se conectar ao minddy. Nesta conversa, ele não pode ler nem alterar seus tickets.",
+    "errorRepositoryUntrusted": "{cli} foi iniciado sem as configurações próprias deste repositório (hooks, skills, servidores MCP, permissões), porque elas não são confiáveis neste computador.",
     "errorResumeFailed": "Não foi possível retomar a sessão anterior do {cli}. A conversa continua em uma nova.",
     "sendWhenDone": "Enviar quando o agente terminar",
     "sendSteer": "Enviar agora",
@@ -8436,6 +8438,10 @@
     "offlineBody": "Verifique sua conexão e tente novamente."
   },
   "DesktopRecovery": {
+    "trustMessage": "Confiar nas configurações de agente de “{folder}”?",
+    "trustDetail": "Este repositório tem configurações para agentes de código: hooks, skills, servidores MCP ou permissões. Elas podem executar comandos neste computador antes que o agente pergunte algo a você. Aceite apenas se você confia em todas as pessoas que podem alterar este repositório. Sem elas, o agente é iniciado com as suas próprias configurações.",
+    "trustWithout": "Iniciar sem elas",
+    "trustAccept": "Confiar",
     "title": "Recuperar o minddy",
     "loading": "Esta página está demorando mais para carregar",
     "unresponsive": "Esta janela não está respondendo",

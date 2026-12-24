@@ -138,6 +138,7 @@ function setup() {
       send: vi.fn(async () => true),
       interrupt: vi.fn(async () => true),
       respond: vi.fn(async () => true),
+      ownSession: vi.fn((_sessionId: string) => true),
       live: vi.fn(() => ["aaaaaaaa-0000-4000-8000-000000000001"]),
       attach: vi.fn(() => null),
       close: vi.fn(async () => {}),
@@ -601,6 +602,38 @@ describe("the code agent", () => {
     expect(await call("minddy:code:repo:link", page, PROJECT, "")).toEqual({ status: "cancelled" });
     expect(deps.code.listFolders).toHaveBeenCalledOnce();
     expect(deps.code.linkRepo).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a session started from another server out of this one's reach (MIN-1275)", async () => {
+    const { deps, call } = setup();
+    deps.code.ownSession.mockReturnValue(false);
+    const answer = { kind: "approval", decision: "allow" };
+    expect(await call("minddy:code:live", page)).toEqual([]);
+    expect(await call("minddy:code:start", page, { sessionId: SESSION, projectId: PROJECT, cli: "claude", nextSeq: 0 }))
+      .toEqual({ ok: false, reason: "failed" });
+    expect(await call("minddy:code:send", page, { sessionId: SESSION, text: "Go" })).toBe(false);
+    expect(await call("minddy:code:respond", page, { sessionId: SESSION, requestId: "r1", answer })).toBe(false);
+    expect(await call("minddy:code:interrupt", page, SESSION)).toBe(false);
+    expect(await call("minddy:code:attach", page, { sessionId: SESSION, afterSeq: 0 })).toBeNull();
+    await call("minddy:code:close", page, SESSION);
+    for (const name of ["start", "send", "respond", "interrupt", "attach", "close"] as const) {
+      expect(deps.code[name]).not.toHaveBeenCalled();
+    }
+  });
+
+  it("answers no page of a server reached over plain HTTP on the network (MIN-1275)", async () => {
+    const { deps, call } = setup();
+    const frame = { url: "http://192.168.1.50:3000/home" };
+    context = { ...context, origin: "http://192.168.1.50:3000", customServerOrigin: "http://192.168.1.50:3000" };
+    contents.mainFrame = frame;
+    try {
+      const local = { ...page, senderFrame: frame };
+      expect(await call("minddy:code:live", local)).toEqual([]);
+      expect(await call("minddy:code:repo:link", local, PROJECT, "/work/minddy")).toEqual({ status: "cancelled" });
+      expect(deps.code.linkRepo).not.toHaveBeenCalled();
+    } finally {
+      contents.mainFrame = mainFrame;
+    }
   });
 
   it("refuses a page's path, CLI or session id it does not know", async () => {

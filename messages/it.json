@@ -3877,6 +3877,7 @@
     "approvalAllow": "Consenti",
     "approvalDeny": "Nega",
     "approvalTitle": "Consentire {tool}?",
+    "approvalTruncated": "Questa richiesta è troppo lunga per essere mostrata per intero, quindi non può essere consentita. Negala e chiedi all’agente di farne una più breve.",
     "approvalPending": "In attesa del permesso per usare {tool}…",
     "approvalAllowed": "{tool} consentito",
     "approvalDenied": "{tool} negato",
@@ -3889,6 +3890,7 @@
     "commandOutputCut": "È stato salvato solo l’inizio dell’output.",
     "composerPlaceholder": "Messaggio per {cli}",
     "errorMcpUnavailable": "{cli} non è riuscito a connettersi a minddy. In questa conversazione non può leggere né modificare i tuoi ticket.",
+    "errorRepositoryUntrusted": "{cli} è stato avviato senza le impostazioni proprie di questo repository (hook, skill, server MCP, permessi), perché non sono considerate attendibili su questo computer.",
     "errorResumeFailed": "Non è stato possibile riprendere la sessione precedente di {cli}. La conversazione continua in una nuova.",
     "sendWhenDone": "Invia quando l'agente ha finito",
     "sendSteer": "Invia ora",
@@ -8436,6 +8438,10 @@
     "offlineBody": "Controlla la connessione e riprova."
   },
   "DesktopRecovery": {
+    "trustMessage": "Considerare attendibili le impostazioni per agenti di “{folder}”?",
+    "trustDetail": "Questo repository contiene impostazioni per gli agenti di codice: hook, skill, server MCP o permessi. Possono eseguire comandi su questo computer prima che l’agente ti chieda qualcosa. Accettale solo se ti fidi di tutte le persone che possono modificare questo repository. Senza di esse, l’agente si avvia con le tue impostazioni.",
+    "trustWithout": "Avvia senza",
+    "trustAccept": "Considera attendibili",
     "title": "Ripristina minddy",
     "loading": "Questa pagina impiega più del solito a caricarsi",
     "unresponsive": "Questa finestra non risponde",

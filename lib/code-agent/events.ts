@@ -197,9 +197,9 @@ const codeEventBodySchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("question"), requestId: id, questions: z.array(askUserQuestion).min(1).max(4) }),
   z.object({ type: z.literal("question_answered"), requestId: id,
     answers: z.array(z.object({ question: z.string().max(4_000), answer: z.string().max(10_000) })).max(4) }),
-  /** A permission the CLI asks before running a tool. */
+  /** A permission the CLI asks before running a tool; `truncated`: too long to show whole, so it can only be denied. */
   z.object({ type: z.literal("approval"), requestId: id, toolId: id.optional(),
-    tool: z.string().max(200), summary: z.string().max(20_000) }),
+    tool: z.string().max(200), summary: z.string().max(20_000), truncated: z.boolean().optional() }),
   z.object({ type: z.literal("approval_resolved"), requestId: id, decision: z.enum(["allow", "deny"]) }),
   z.object({ type: z.literal("turn_finished"), turnId: id,
     reason: z.enum(["done", "interrupted", "error"]), usage, context, error: z.string().max(20_000).optional() }),
@@ -210,9 +210,12 @@ const codeEventBodySchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("error"), message: z.string().max(20_000), code: optionalLabel }),
 ]);
 
+/** The largest number `code_session_events.seq`, a 32-bit column, can hold. */
+export const CODE_EVENT_SEQ_MAX = 2_147_483_647;
+
 const envelope = {
   /** Position in the session, from 0. Unique per session: appending is idempotent by it. */
-  seq: z.number().int().nonnegative(),
+  seq: z.number().int().nonnegative().max(CODE_EVENT_SEQ_MAX),
   /** ISO time the adapter received the event. */
   at: z.iso.datetime({ offset: true }),
   /** The sub-agent that produced the event, if any (`subagentId`). */

@@ -167,7 +167,9 @@ function rows(result: { data: unknown; error: unknown }, what: string): Row[] {
  pill when the surface holds no issue list yet (MIN-1006). `targetProjects`
  receives the project of each issue, objective and page the reader may open,
  for the link of its pill. `issueTitles` receives the decoded title of each
- issue the reader may open, for the start of it its pill shows. */
+ issue the reader may open, for the start of it its pill shows. `onlyProject`
+ is the one project a limited MCP connection reaches (MIN-1275): a target of
+ another project, or of the account itself, is unavailable to it. */
 export async function resolveMentionTargets(
   userId: string,
   refs: readonly MentionRef[],
@@ -180,6 +182,7 @@ export async function resolveMentionTargets(
   issueStatuses?: Map<string, IssueStatus>,
   targetProjects?: Map<string, string>,
   issueTitles?: Map<string, string>,
+  onlyProject: string | null = null,
 ): Promise<MentionResolution> {
   const resolution: MentionResolution = new Map();
   const unique = new Map<string, MentionRef>();
@@ -245,7 +248,7 @@ export async function resolveMentionTargets(
         .in("id", idsOf("routine")).then((result) => rows(result, "routine"))
       : none,
     // A cycle is personal: only its owner's are read at all.
-    idsOf("cycle").length
+    idsOf("cycle").length && onlyProject === null
       ? service.from("cycles").select("id, start_date, end_date")
         .eq("user_id", userId).in("id", idsOf("cycle")).then((result) => rows(result, "cycle"))
       : none,
@@ -262,7 +265,7 @@ export async function resolveMentionTargets(
   for (const row of memberships) projectIds.add(String(row.project_id));
   const issueProjects = [...new Set(issues.map((row) => String(row.project_id)))];
   const [allowed, keys] = await Promise.all([
-    accessibleProjectIds(userId, [...projectIds]),
+    accessibleProjectIds(userId, [...projectIds].filter((id) => onlyProject === null || id === onlyProject)),
     // Issue identifiers need their project's key, a clear column.
     issueProjects.length
       ? service.from("projects").select("id, key").in("id", issueProjects)
@@ -315,7 +318,7 @@ export async function resolveMentionTargets(
     Promise.all(routines.filter(readable)
       .map(async (row) => [row.id, await decodeRoutineTitle(row, userId).catch(() => null)] as const)),
     // A connection is read under its owner's id: another account's reads as none.
-    Promise.all(idsOf("mcp")
+    Promise.all((onlyProject === null ? idsOf("mcp") : [])
       .map(async (id) => [id, await getMcpConnection(userId, id).catch(() => null)] as const)),
     // The reader's own name is read fresh: they may have just changed it.
     visibleMembers.size ? fetchAuthUsersById(service, [...visibleMembers], [userId]) : null,
@@ -401,7 +404,8 @@ export async function markdownForReader(
  * Every string of a read result, relabeled for `userId` in one resolution:
  * descriptions, plans, comments, page bodies.
  */
-export async function readResultForReader<T>(userId: string, value: T, service?: SupabaseClient): Promise<T> {
+export async function readResultForReader<T>(userId: string, value: T, service?: SupabaseClient,
+  onlyProject: string | null = null): Promise<T> {
   const refs = new Map<string, MentionRef>();
   let deep = false;
   let cut = false;
@@ -430,7 +434,8 @@ export async function readResultForReader<T>(userId: string, value: T, service?:
   const resolution: MentionResolution = new Map();
   const distinct = [...refs.values()].slice(0, MAX_RESULT_REFS);
   for (let start = 0; start < distinct.length; start += MAX_MENTION_REFS) {
-    const chunk = await resolveMentionTargets(userId, distinct.slice(start, start + MAX_MENTION_REFS), service);
+    const chunk = await resolveMentionTargets(userId, distinct.slice(start, start + MAX_MENTION_REFS), service,
+      undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, onlyProject);
     for (const [key, label] of chunk) resolution.set(key, label);
   }
   const relabel = (text: string, known: boolean) => {

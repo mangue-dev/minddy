@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CodeWorktrees, type GitRunner, type SessionWorktree, type WorktreeRecord, type WorktreeStore,
 } from "./engine/worktree";
-import { gitHead } from "./engine/git-state";
+import { gitHead, snapshotTree, treeDiff, uncommittedFiles } from "./engine/git-state";
 import { parseWorktreeList, worktreeFolderName, worktreeKey } from "./worktree-git";
 import { codeWorkspaceRequest } from "./workspace-request";
 
@@ -226,6 +226,37 @@ describe("CodeWorktrees", () => {
     expect(await must(["rev-parse", "--abbrev-ref", "HEAD"], cwd)).toBe("min-42-login");
   });
 
+  it("keeps a worktree whose new files the person's settings hide, or whose commits no branch holds (MIN-1275)", async () => {
+    const { cwd } = await ensure(session(1), { kind: "issue", issueId: ISSUE, branch: "min-42-login" }) as { cwd: string };
+    const id = `${PROJECT}/min-42-login`;
+    const remove = () => worktrees.removeMany({ ids: [id], force: false, unusedOnly: false },
+      { release: async () => true, inUse: () => false });
+    await must(["config", "status.showUntrackedFiles", "no"], repo);
+    writeFileSync(path.join(cwd, "draft.md"), "wip\n");
+    expect(await remove()).toEqual([{ id, status: "dirty", changes: 1 }]);
+
+    rmSync(path.join(cwd, "draft.md"));
+    await must(["checkout", "--detach"], cwd);
+    await must(["commit", "--allow-empty", "-m", "on no branch"], cwd);
+    expect(await remove()).toEqual([{ id, status: "dirty", changes: 1 }]);
+    await must(["tag", "kept"], cwd);
+    expect(await remove()).toEqual([{ id, status: "removed" }]);
+  });
+
+  it.each([".minddy", ".minddy/worktrees"])("makes, lists and removes nothing through a link at %s (MIN-1275)", async (link) => {
+    const elsewhere = path.join(root, "elsewhere");
+    mkdirSync(elsewhere);
+    if (link !== ".minddy") mkdirSync(path.join(repo, ".minddy"));
+    symlinkSync(elsewhere, path.join(repo, link));
+    expect(await ensure(session(1), { kind: "issue", issueId: ISSUE, branch: "min-42-login" }))
+      .toMatchObject({ reason: "worktree_failed", message: expect.stringContaining("is a link") });
+    expect(readdirSync(elsewhere)).toEqual([]);
+
+    // The person's own worktree there is not minddy's.
+    await must(["worktree", "add", path.join(repo, ".minddy/worktrees/mine"), "-b", "mine"], repo);
+    expect(await worktrees.list({ size: false, inUse: () => false })).toEqual([]);
+  });
+
   it("forgets a worktree whose folder was deleted by hand", async () => {
     const { cwd } = await ensure(session(1), { kind: "free", issueId: null, branch: null }) as { cwd: string };
     rmSync(cwd, { recursive: true, force: true });
@@ -279,6 +310,30 @@ describe("worktree helpers", () => {
     ];
     expect(requests(true).map((request) => request.worktree)).toEqual([true, true, true, true]);
     expect(requests(false).some((request) => "worktree" in request)).toBe(false);
+  });
+});
+
+describe("a submodule's own configuration (MIN-1275)", () => {
+  it("runs nothing it names while minddy reads the folder", async () => {
+    const ran = path.join(root, "ran");
+    await must(["-c", "protocol.file.allow=always", "submodule", "add", path.join(root, "origin.git"), "sub é"], repo);
+    await must(["commit", "-m", "submodule"], repo);
+    const hostile = path.join(root, "hostile.sh");
+    writeFileSync(hostile, `#!/bin/sh\necho ran >> "${ran}"\n`, { mode: 0o755 });
+    await must(["config", "core.fsmonitor", hostile], path.join(repo, "sub é"));
+    writeFileSync(path.join(repo, "sub é/README.md"), "changed\n");
+    rmSync(ran, { force: true });
+
+    const before = await snapshotTree(repo);
+    writeFileSync(path.join(repo, "README.md"), "changed\n");
+    const after = await snapshotTree(repo);
+    expect((await treeDiff(repo, before!, after!)).map((file) => file.path)).toEqual(["README.md"]);
+    expect((await uncommittedFiles(repo)).map((file) => file.path)).toEqual(["README.md"]);
+    await worktrees.list({ size: false, inUse: () => false });
+    expect(existsSync(ran)).toBe(false);
+    // The check itself: git run without care does run it.
+    await must(["status"], repo);
+    expect(existsSync(ran)).toBe(true);
   });
 });
 

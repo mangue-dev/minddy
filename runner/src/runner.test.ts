@@ -8,6 +8,7 @@ import { shortCode } from "@/lib/app-urls";
 import { codeRepoPath } from "@/lib/code-agent/engine/repo-store";
 import { RUNNER_VERSION_HEADER } from "@/lib/code-agent/runner-protocol";
 import { RunnerApi, RunnerOutdatedError, RunnerRevokedError, pairRunner } from "./api";
+import { createRunnerMachine } from "./engine";
 import { parseCredentials, readCredentials, windowsAclArguments, writeCredentials } from "./credentials";
 import { runnerPaths } from "./paths";
 import { cloneAttempts, ensureRepository, parseRemote } from "./repos";
@@ -96,6 +97,34 @@ describe("runner API client (MIN-1212)", () => {
     expect(await api(async () => new Response(null, { status: 404 })).repository(PROJECT)).toBeNull();
   });
 
+  it("reads a conversation from its first event (MIN-1275)", async () => {
+    const fetchImpl = vi.fn(async (_url: string) => Response.json({ session: { id: "s1" }, events: [], nextAfterSeq: null }));
+    await api(fetchImpl as unknown as typeof fetch).session("s1");
+    expect(fetchImpl.mock.calls[0]![0]).toContain("afterSeq=-1");
+  });
+
+  it("signs the machine out of its instance, and says when it could not (MIN-1275)", async () => {
+    const answers = async (status: number) => api(async () => Response.json({}, { status })).remove();
+    // Removed now, or already: nothing is left there.
+    for (const status of [200, 401, 404]) expect(await answers(status)).toBe(true);
+    expect(await answers(500)).toBe(false);
+    expect(await api(async () => { throw new Error("offline"); }).remove()).toBe(false);
+  });
+
+  it("knows a refused token from an instance it cannot reach (MIN-1275)", async () => {
+    expect(await api(async () => Response.json({}, { status: 401 })).revoked()).toBe(true);
+    expect(await api(async () => { throw new Error("offline"); }).revoked()).toBe(false);
+    expect(await api(async () => Response.json({ sessions: [] })).revoked()).toBe(false);
+  });
+
+  it("names the account it was paired with, safe to print in a terminal (MIN-1275)", async () => {
+    const pair = (account: unknown) => pairRunner("https://minddy.example.com", { code: "ABCD2345", platform: "linux", version: "0.50.0" },
+      async () => Response.json({ token: TOKEN, deviceId: DEVICE, account }));
+    expect(await pair("Ada (ada@example.com)")).toEqual({ token: TOKEN, deviceId: DEVICE, account: "Ada (ada@example.com)" });
+    expect((await pair("Ada\u001b[2K\nEve")).account).toBe("Ada[2KEve");
+    expect(await pair(undefined)).toEqual({ token: TOKEN, deviceId: DEVICE });
+  });
+
   it("reports a wrong pairing code plainly", async () => {
     await expect(pairRunner("https://minddy.example.com", { code: "ABCD2345", platform: "linux", version: "0.50.0" },
       async () => new Response(null, { status: 404 }))).rejects.toThrow("invalid_code");
@@ -143,6 +172,8 @@ describe("runner repositories (MIN-1212)", () => {
     // Git for Windows checks text out with CRLF line endings (core.autocrlf).
     expect(readFileSync(path.join(folder, "README.md"), "utf8")).toMatch(/^hello\r?\n$/);
     expect(codeRepoPath(path.join(dir, "config"), PROJECT)).toBe(folder);
+    // Closed to the machine's other accounts (MIN-1275).
+    if (process.platform !== "win32") expect(statSync(path.join(dir, "clones")).mode & 0o777).toBe(0o700);
     // Linked: no second clone.
     expect(await ensureRepository(PROJECT, deps(null))).toEqual({ ok: true, folder });
   });
@@ -256,5 +287,28 @@ describe("runner update (MIN-1212)", () => {
     expect(npmPrefixOf("C:\\Users\\ada\\AppData\\Local\\minddy-runner\\node_modules\\minddy-runner\\dist\\minddy-runner.mjs", "win32"))
       .toBe("C:\\Users\\ada\\AppData\\Local\\minddy-runner");
     expect(npmPrefixOf("/src/minddy/runner/dist/minddy-runner.mjs", "linux")).toBeNull();
+  });
+});
+
+describe("runner bridge (MIN-1275)", () => {
+  it("runs nothing on an answer of its instance that is not one", async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "runner-bridge-"));
+    try {
+      const { bridge, sessions } = createRunnerMachine({ config: dir, api: { deviceId: DEVICE } as RunnerApi });
+      const start = vi.spyOn(sessions, "start");
+      const send = vi.spyOn(sessions, "send");
+      const respond = vi.spyOn(sessions, "respond");
+      const input = { sessionId: PROJECT, projectId: PROJECT, cli: "claude", model: null, effort: null, resumeId: null, nextSeq: 0, workspace: null };
+      expect(await bridge.start({ ...input, projectId: "../etc" } as never)).toEqual({ ok: false, reason: "failed" });
+      expect(await bridge.start({ ...input, cli: "bash" } as never)).toEqual({ ok: false, reason: "failed" });
+      expect(await bridge.send({ sessionId: PROJECT, text: 42 } as never)).toBe(false);
+      expect(await bridge.respond({ sessionId: PROJECT, requestId: "r", answer: { kind: "approval", decision: "always" } } as never)).toBe(false);
+      for (const method of [start, send, respond]) expect(method).not.toHaveBeenCalled();
+      // A well-formed one goes through: the project has no folder here.
+      expect(await bridge.start(input as never)).toMatchObject({ ok: false });
+      expect(start).toHaveBeenCalledOnce();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

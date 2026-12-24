@@ -82,17 +82,27 @@ export interface GrantShare {
   projectId: string;
 }
 
+/** What a grant made for the code agent of a machine reaches, and where it runs (MIN-1275). */
+export interface MachineGrant {
+  /** The machine whose CLIs use it: removing the machine revokes it. */
+  machineId: string;
+  /** The one project it reaches; null for the person's whole access. */
+  projectId: string | null;
+  /** The share it goes with, for a teammate's conversation. */
+  share: GrantShare | null;
+}
+
 /** Active grant for (user, client) — reused if it exists, otherwise created with
  its line api_keys actor. Called at the time of consent, or by the code agent
- with the share its grant is limited to. */
+ with the machine and project its grant is limited to. */
 export async function ensureGrantWithActorKey({
   userId,
   client,
-  share = null,
+  machine = null,
 }: {
   userId: string;
   client: OAuthClient;
-  share?: GrantShare | null;
+  machine?: MachineGrant | null;
 }): Promise<{ grantId: string } | null> {
   const service = getServiceClient();
 
@@ -138,10 +148,11 @@ export async function ensureGrantWithActorKey({
       user_id: userId,
       client_id: client.client_id,
       api_key_id: actorKey.id,
-      ...(share ? {
-        project_id: share.projectId,
-        shared_device_user_id: share.deviceUserId,
-        shared_device_id: share.deviceId,
+      ...(machine ? { machine_id: machine.machineId, project_id: machine.projectId } : {}),
+      ...(machine?.share ? {
+        project_id: machine.share.projectId,
+        shared_device_user_id: machine.share.deviceUserId,
+        shared_device_id: machine.share.deviceId,
       } : {}),
     })
     .select("id")
@@ -474,6 +485,39 @@ async function revokeGrantById(grantId: string, apiKeyId: string): Promise<void>
     .update({ revoked_at: now })
     .eq("id", apiKeyId)
     .is("revoked_at", null);
+}
+
+/**
+ * Revokes the grants a person's own CLIs hold on one machine (MIN-1275), with
+ * their actor keys. `clientIds` names the grants made before they recorded
+ * their machine. With `accountWide`, only those that reach every project.
+ */
+export async function revokeMachineGrants({ userId, machineId, clientIds, accountWide = false }: {
+  userId: string;
+  machineId: string;
+  clientIds: readonly string[];
+  accountWide?: boolean;
+}): Promise<void> {
+  const service = getServiceClient();
+  const found = await Promise.all([
+    service.from("oauth_grants").select("id, api_key_id, project_id")
+      .eq("user_id", userId).eq("machine_id", machineId).is("revoked_at", null),
+    service.from("oauth_grants").select("id, api_key_id, project_id")
+      .eq("user_id", userId).in("client_id", [...clientIds]).is("revoked_at", null),
+  ]);
+  if (found.some(({ error }) => error)) throw new Error("Unable to read the machine's grants");
+  const grants = new Map(found.flatMap(({ data }) => (data ?? []) as Array<{ id: string; api_key_id: string; project_id: string | null }>)
+    .filter((grant) => !accountWide || grant.project_id === null)
+    .map((grant) => [grant.id, grant.api_key_id]));
+  if (grants.size === 0) return;
+  const revoked = { revoked_at: new Date().toISOString() };
+  const { error } = await service.from("oauth_grants").update(revoked)
+    .in("id", [...grants.keys()]).is("revoked_at", null);
+  if (error) throw new Error("Unable to revoke the machine's grants");
+  // The grant alone carries the access; its actor key only names who acted.
+  const { error: keyError } = await service.from("api_keys").update(revoked)
+    .in("id", [...grants.values()]).is("revoked_at", null);
+  if (keyError) console.error("[oauth/grants] actor key revocation failed:", keyError.message);
 }
 
 /** Revocation by the owner (settings → Connected applications). */

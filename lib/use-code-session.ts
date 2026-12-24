@@ -20,7 +20,7 @@ import { useCodeBridge, useCodeCapabilities } from "./code-agent/use-code-deskto
 import { useCodeLiveText } from "./code-agent/use-code-live-text";
 import { useCodeMachineCapabilities, useCodeMachines } from "./code-agent/use-code-machines";
 import {
-  appendCodeEventsApi, CodeDeviceOfflineError, codeSessionQueryKey, fetchCodeSessionSince, publishCodeLiveApi,
+  appendCodeEventsApi, CodeDeviceOfflineError, codeSessionQueryKey, fetchCodeSessionSince, isCodeSessionLost, publishCodeLiveApi,
   sendCodeCommandApi,
   updateCodeSessionApi, waitForCodeCommandApi,
 } from "./code-sessions-api";
@@ -70,7 +70,17 @@ export function codeSessionQuery(client: QueryClient, sessionId: string) {
 /** The recorders of the sessions this computer runs, over the session API. */
 export function codeRecordersFor(bridge: DesktopCodeBridge) {
   return codeSessionRecorders({
-    bridge, append: appendCodeEventsApi, update: updateCodeSessionApi, publishLive: publishCodeLiveApi,
+    bridge,
+    append: async (sessionId, events) => {
+      try {
+        return await appendCodeEventsApi(sessionId, events);
+      } catch (error) {
+        // Deleted, or out of the account's reach: nobody could follow its agent (MIN-1275).
+        if (isCodeSessionLost(error)) void bridge.close(sessionId);
+        throw error;
+      }
+    },
+    update: updateCodeSessionApi, publishLive: publishCodeLiveApi,
   });
 }
 

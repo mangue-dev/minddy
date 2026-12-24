@@ -17,6 +17,8 @@ export interface RunnerCredentials {
   origin: string;
   deviceId: string;
   token: string;
+  /** The minddy account it was paired with, as shown when it was. */
+  account?: string;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -29,7 +31,7 @@ export function parseCredentials(text: string): RunnerCredentials | null {
     return null;
   }
   if (!value || typeof value !== "object") return null;
-  const { origin, deviceId, token } = value as Record<string, unknown>;
+  const { origin, deviceId, token, account } = value as Record<string, unknown>;
   if (typeof origin !== "string" || typeof deviceId !== "string" || typeof token !== "string") return null;
   if (!UUID.test(deviceId) || !RUNNER_TOKEN_PATTERN.test(token)) return null;
   try {
@@ -38,7 +40,7 @@ export function parseCredentials(text: string): RunnerCredentials | null {
   } catch {
     return null;
   }
-  return { origin, deviceId, token };
+  return { origin, deviceId, token, ...(typeof account === "string" && account ? { account } : {}) };
 }
 
 export function readCredentials(file: string): RunnerCredentials | null {

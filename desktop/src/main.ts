@@ -65,6 +65,7 @@ import { createWindowStallRecovery, DESKTOP_DEV_HANG_GRACE_MS } from "@/lib/desk
 import {
   desktopRecoveryLocale,
   desktopRecoveryMessages,
+  repositoryTrustCopy,
   restartFailedCopy,
   stallPromptCopy,
   type DesktopRecoveryMessages,
@@ -108,11 +109,12 @@ import { registerServerChoiceScheme, serveServerChoicePage, serverChoiceHandlers
 import { navigationHandlers } from "./navigation-handlers";
 import { localHandlers } from "./local-handlers";
 import { codeHandlers } from "./code-handlers";
+import { CodeRepoTrust, type CodeTrustQuestion } from "@/lib/code-agent/engine/repo-trust";
 import { CodeSessionManager } from "@/lib/code-agent/engine/session-manager";
 import { detectCodeClis } from "@/lib/code-agent/engine/detect";
 import { openCodeCliLogin } from "@/lib/code-agent/engine/login";
 import {
-  codeDeviceId, codeRepoPath, codeRepoProjects, codeRepoState, codeWorktreeStore, forgetCodeRepo, linkCodeRepo,
+  assignCodeRepos, codeDeviceId, codeRepoPath, codeRepoProjects, codeRepoState, codeWorktreeStore, forgetCodeRepo, linkCodeRepo,
 } from "@/lib/code-agent/engine/repo-store";
 import { CodeWorktrees } from "@/lib/code-agent/engine/worktree";
 import { CodeFolderNotFoundError, listCodeFolder } from "@/lib/code-agent/engine/folders";
@@ -1226,8 +1228,8 @@ async function stopBeforeQuit(): Promise<void> {
  * each in the worktree minddy prepared for it.
  */
 const codeWorktrees = new CodeWorktrees({
-  repository: (projectId) => codeRepoPath(app.getPath("userData"), projectId),
-  projects: () => codeRepoProjects(app.getPath("userData")),
+  repository: (projectId) => codeRepoPath(app.getPath("userData"), projectId, origin),
+  projects: () => codeRepoProjects(app.getPath("userData"), origin),
   git: runGit,
   store: {
     worktree: (...args) => codeWorktreeStore(app.getPath("userData")).worktree(...args),
@@ -1238,8 +1240,9 @@ const codeWorktrees = new CodeWorktrees({
     sessionsOf: (...args) => codeWorktreeStore(app.getPath("userData")).sessionsOf(...args),
   },
 });
-/** The server each session was started from: another server's page never reads its events. */
+/** The server each session was started from: another server's page neither reads nor drives it. */
 const codeSessionOrigins = new Map<string, string>();
+const ownCodeSession = (sessionId: string) => (codeSessionOrigins.get(sessionId) ?? origin) === origin;
 const codeMcpAccess = new CodeMcpAccess({
   deviceId: () => codeDeviceId(app.getPath("userData")),
   post: async (url, body) => {
@@ -1259,21 +1262,37 @@ const codeMcpAccess = new CodeMcpAccess({
 /** The files people send to the code agents of this app, kept a week (MIN-1203). */
 const codeFiles = codeFilesStore(() => path.join(app.getPath("userData"), "code-attachments"));
 
+/** How long a conversation waits for the trust question: it may have been started from a phone. */
+const TRUST_QUESTION_MS = 60_000;
+
+/** Asks natively, so that no page can answer: these settings run commands before any approval (MIN-1275). */
+async function askRepositoryTrust(question: CodeTrustQuestion): Promise<boolean | null> {
+  const window = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
+  if (!window) return null;
+  const messages = await recoveryMessagesFor(window);
+  const signal = AbortSignal.timeout(TRUST_QUESTION_MS);
+  const { response } = await dialog.showMessageBox(window, {
+    type: "warning", ...repositoryTrustCopy(question, messages), defaultId: 0, cancelId: 0, signal,
+  });
+  return response === 1 ? true : signal.aborted ? null : false;
+}
+
 const codeSessions = new CodeSessionManager({
   adapters: { claude: claudeAdapter, codex: codexAdapter, opencode: opencodeAdapter },
-  repository: (projectId) => codeRepoPath(app.getPath("userData"), projectId),
+  repository: (projectId) => codeRepoPath(app.getPath("userData"), projectId, origin),
   workspace: async (input) => {
     codeSessionOrigins.set(input.sessionId, origin);
     const workspace = await codeWorktrees.ensure(input);
     return "cwd" in workspace ? workspace.cwd : workspace;
   },
   installed: async (cli) => (await detectCodeClis()).some((status) => status.cli === cli && status.installed),
+  trust: new CodeRepoTrust({ folder: () => app.getPath("userData"), ask: askRepositoryTrust }),
   mcp: (input) => codeMcpAccess.server(codeSessionOrigins.get(input.sessionId) ?? origin, input.cli),
   git: { head: gitHead, uncommitted: uncommittedFiles, snapshot: snapshotTree, diff: treeDiff },
   files: codeFiles,
   preview: codeImagePreview,
   deliver: (message) => {
-    if (codeSessionOrigins.get(message.sessionId) !== origin) return;
+    if (!ownCodeSession(message.sessionId)) return;
     const contents = mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null;
     if (contents && !contents.isDestroyed()) sendDesktopEvent(contents, "minddy:code:event", message);
   },
@@ -1315,16 +1334,16 @@ function registerIpc(): void {
         detect: detectCodeClis,
         deviceId: () => codeDeviceId(app.getPath("userData")),
         login: openCodeCliLogin,
-        repoState: (projectId) => codeRepoState(app.getPath("userData"), projectId),
-        repoProjects: () => codeRepoProjects(app.getPath("userData")).filter((projectId) =>
-          codeRepoPath(app.getPath("userData"), projectId) !== null),
+        repoState: (projectId) => codeRepoState(app.getPath("userData"), projectId, origin),
+        repoProjects: () => codeRepoProjects(app.getPath("userData"), origin).filter((projectId) =>
+          codeRepoPath(app.getPath("userData"), projectId, origin) !== null),
         pickFolder: async () => {
           const window = mainWindowOrNull();
           const options = { properties: ["openDirectory" as const] };
           const selection = window ? await dialog.showOpenDialog(window, options) : await dialog.showOpenDialog(options);
           return selection.canceled ? null : selection.filePaths[0] ?? null;
         },
-        linkRepo: (projectId, picked) => linkCodeRepo(app.getPath("userData"), projectId, picked),
+        linkRepo: (projectId, picked) => linkCodeRepo(app.getPath("userData"), projectId, picked, origin),
         listFolders: async (path) => {
           try {
             return { status: "done", listing: await listCodeFolder(path, { home: os.homedir() }) };
@@ -1332,8 +1351,9 @@ function registerIpc(): void {
             return { status: "failed", reason: error instanceof CodeFolderNotFoundError ? "not_found" : "failed" };
           }
         },
-        forgetRepo: (projectId) => forgetCodeRepo(app.getPath("userData"), projectId),
+        forgetRepo: (projectId) => forgetCodeRepo(app.getPath("userData"), projectId, origin),
         sessions: codeSessions,
+        ownSession: ownCodeSession,
         worktrees: (size) => codeWorktrees.list({ size, inUse: (cwd) => codeSessions.inUse(cwd) }),
         removeWorktrees: (input) => codeWorktrees.removeMany(input, {
           release: (cwd) => codeSessions.release(cwd),
@@ -1637,6 +1657,7 @@ if (!app.requestSingleInstanceLock()) {
     customServerOrigin = readDesktopServerOrigin();
     origin = customServerOrigin ?? DESKTOP_ORIGIN;
     trace("origin", { origin, customServer: customServerOrigin !== null });
+    assignCodeRepos(app.getPath("userData"), origin);
 
     applyAboutPanel();
     hardenSession();

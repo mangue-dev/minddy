@@ -71,9 +71,13 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * validators of both channels (about 5 KB unminified). Raised again for
  * MIN-1233: a session works in the repository folder unless it asks for a
  * worktree, so the shell tells its CLI whose folder it is and reads whether a
- * turn committed or pushed there (about 3 KB unminified).
+ * turn committed or pushed there (about 3 KB unminified). Raised again for
+ * MIN-1275: the shell keeps a repository's own CLI settings out until the
+ * person trusts them and compares them again before each turn (about 13 KB
+ * unminified), and the checks of the security audit of Code mode cover the
+ * adapters, worktrees, approvals and folders (about 15 KB unminified).
  */
-const MAX_BUNDLE_BYTES = 562_000;
+const MAX_BUNDLE_BYTES = 592_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 

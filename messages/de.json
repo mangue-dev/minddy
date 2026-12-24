@@ -3877,6 +3877,7 @@
     "approvalAllow": "Erlauben",
     "approvalDeny": "Ablehnen",
     "approvalTitle": "{tool} erlauben?",
+    "approvalTruncated": "Diese Anfrage ist zu lang, um sie vollständig anzuzeigen, und kann deshalb nicht erlaubt werden. Lehne sie ab und bitte den Agenten um eine kürzere.",
     "approvalPending": "Wartet auf die Erlaubnis für {tool}…",
     "approvalAllowed": "{tool} erlaubt",
     "approvalDenied": "{tool} abgelehnt",
@@ -3889,6 +3890,7 @@
     "commandOutputCut": "Nur der Anfang der Ausgabe wurde gespeichert.",
     "composerPlaceholder": "Nachricht an {cli}",
     "errorMcpUnavailable": "{cli} konnte sich nicht mit minddy verbinden. In dieser Unterhaltung kann es deine Tickets weder lesen noch ändern.",
+    "errorRepositoryUntrusted": "{cli} wurde ohne die eigenen Einstellungen dieses Repositorys gestartet (Hooks, Skills, MCP-Server, Berechtigungen), weil ihnen auf diesem Computer nicht vertraut wird.",
     "errorResumeFailed": "Die vorherige Sitzung von {cli} konnte nicht fortgesetzt werden. Die Unterhaltung geht in einer neuen weiter.",
     "sendWhenDone": "Senden, wenn der Agent fertig ist",
     "sendSteer": "Jetzt senden",
@@ -8436,6 +8438,10 @@
     "offlineBody": "Prüfe deine Verbindung und versuche es erneut."
   },
   "DesktopRecovery": {
+    "trustMessage": "Den Agenten-Einstellungen in „{folder}“ vertrauen?",
+    "trustDetail": "Dieses Repository enthält Einstellungen für Coding-Agenten: Hooks, Skills, MCP-Server oder Berechtigungen. Sie können Befehle auf diesem Computer ausführen, bevor der Agent dich etwas fragt. Vertraue ihnen nur, wenn du allen vertraust, die dieses Repository ändern können. Ohne sie startet der Agent mit deinen eigenen Einstellungen.",
+    "trustWithout": "Ohne sie starten",
+    "trustAccept": "Vertrauen",
     "title": "minddy wiederherstellen",
     "loading": "Diese Seite lädt länger als üblich",
     "unresponsive": "Dieses Fenster reagiert nicht",

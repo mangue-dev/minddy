@@ -17,6 +17,7 @@ const h = vi.hoisted(() => ({
   sdk: null as SupabaseClient | null,
   signOut: vi.fn(),
   leaveProtectedScreen: vi.fn(),
+  stopAgents: vi.fn(async () => {}),
   updateUser: vi.fn(),
   signInWithPassword: vi.fn(),
   signUp: vi.fn(),
@@ -44,6 +45,7 @@ vi.mock("./runtime-config-provider", () => ({ browserRuntimeConfig: () => ({
   supabaseUrl: "https://synthetic.supabase.co", supabaseAnonKey: "public", ...h.config,
 }) }));
 vi.mock("./interface-locale", () => ({ readInterfaceLocale: () => "en" }));
+vi.mock("@/lib/code-agent/stop-sessions", () => ({ stopCodeSessionsForSignOut: h.stopAgents }));
 vi.mock("./signed-out-redirect", () => ({ leaveProtectedScreenAfterSignOut: h.leaveProtectedScreen }));
 
 const savedSession = (id = "owner") => ({
@@ -90,7 +92,7 @@ beforeEach(async () => {
   h.getSession.mockReset().mockResolvedValue(result());
   h.sdk = null;
   h.clearCache.mockClear(); h.clearTabs.mockClear(); h.unsubscribe.mockClear();
-  h.signOut.mockReset(); h.leaveProtectedScreen.mockClear(); h.updateUser.mockReset();
+  h.signOut.mockReset(); h.leaveProtectedScreen.mockClear(); h.stopAgents.mockClear(); h.updateUser.mockReset();
   h.signInWithPassword.mockReset().mockResolvedValue({ data: {}, error: null });
   h.signUp.mockReset().mockResolvedValue({ data: { session: null }, error: null });
   h.listFactors.mockReset();
@@ -361,6 +363,26 @@ describe("browser session recovery", () => {
     errors.mockRestore();
     expect(h.signOut).toHaveBeenCalledWith({ scope: "local" });
     expect(h.leaveProtectedScreen).not.toHaveBeenCalled();
+  });
+
+  it("stops the account's code agents when its session ends or another account takes over, not on a failed refresh (MIN-1275)", async () => {
+    await emit("INITIAL_SESSION", savedSession());
+    await emit("TOKEN_REFRESHED", savedSession());
+    h.getSession.mockResolvedValue(result(null, transientFailure()));
+    await act(async () => { window.dispatchEvent(new Event("focus")); });
+    expect(h.stopAgents).not.toHaveBeenCalled();
+
+    await emit("SIGNED_IN", savedSession("other"));
+    expect(h.stopAgents).toHaveBeenCalledOnce();
+
+    // The screen leaves once they stopped: their last events are saved from it.
+    let stopped = () => {};
+    h.stopAgents.mockImplementationOnce(() => new Promise<void>((resolve) => { stopped = resolve; }));
+    await emit("SIGNED_OUT", null);
+    expect(h.stopAgents).toHaveBeenCalledTimes(2);
+    expect(h.leaveProtectedScreen).not.toHaveBeenCalled();
+    await act(async () => { stopped(); });
+    expect(h.leaveProtectedScreen).toHaveBeenCalledOnce();
   });
 
   it("tells the local instance's sign-in page that its owner signed out on purpose (MIN-1163)", async () => {

@@ -5,8 +5,9 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CodeMachineCommand } from "@/lib/code-agent/remote";
-import type { RunnerApi } from "./api";
+import { RunnerHttpError, RunnerRevokedError, type RunnerApi } from "./api";
 import type { RunnerMachine } from "./engine";
+import { queueCodeMessage, queuedCodeMessages } from "@/lib/code-agent/message-queue";
 import { RunnerLoop } from "./loop";
 
 const PROJECT = "0b1c2d3e-4f50-4617-8829-3a4b5c6d7e8f";
@@ -27,7 +28,7 @@ function setup(live: { ids: string[] }, options: {
     files: vi.fn(async () => []),
   } as unknown as RunnerApi;
   const machine = {
-    bridge: { onEvent: () => () => {}, interrupt: options.interrupt ?? (async () => true) },
+    bridge: { onEvent: () => () => {}, clis: async () => [], interrupt: options.interrupt ?? (async () => true) },
     sessions: { live: () => live.ids, closeAll: async () => {} },
   } as unknown as RunnerMachine;
   const update = vi.fn(async () => ({ ok: true }));
@@ -67,6 +68,15 @@ describe("runner loop (MIN-1212)", () => {
     await vi.advanceTimersByTimeAsync(30_000);
     expect(update).toHaveBeenCalledOnce();
     expect(finish).toHaveBeenCalledWith("u1", { status: "done" });
+    await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(75));
+  });
+
+  it("stops for good once its token is refused, so that its service leaves it stopped (MIN-1275)", async () => {
+    const { loop, exit, api } = setup({ ids: [] });
+    api.claim = vi.fn(async () => { throw new RunnerRevokedError(); });
+    api.heartbeat = vi.fn(async () => ({ latest: null }));
+    api.workingSessions = vi.fn(async () => []);
+    loop.start();
     await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(0));
   });
 
@@ -116,6 +126,68 @@ describe("conversations side by side (MIN-1215)", () => {
     expect(await first).toEqual({ status: "failed", reason: "no_repo" });
     expect(await second).toEqual({ status: "failed", reason: "no_repo" });
     expect(api.repository).toHaveBeenCalledOnce();
+  });
+});
+
+describe("queued messages on a runner (MIN-1275)", () => {
+  const SESSION = "s-queued";
+  const turnEnd = { seq: 1, at, type: "turn_finished", turnId: "t1", reason: "done" };
+
+  /** A runner whose conversation just ended a turn with a message waiting; `answer` is what the instance says of it now. */
+  async function afterTurn(answer: Record<string, unknown>, calls: Record<string, unknown> = {}) {
+    const { loop, api } = setup({ ids: [] });
+    const send = vi.fn(async () => true);
+    const close = vi.fn(async () => {});
+    let deliver: (message: unknown) => void = () => {};
+    const session = { id: SESSION, projectId: PROJECT, status: "running", heartbeatAt: at, model: "opus", effort: "low",
+      fastMode: false, permissionMode: "bypassPermissions" };
+    Object.assign((loop as unknown as { deps: { machine: RunnerMachine } }).deps.machine.bridge, { send, close });
+    Object.assign(api, {
+      claim: vi.fn(() => new Promise(() => {})), heartbeat: vi.fn(async () => ({ latest: null })),
+      workingSessions: vi.fn(async () => []), appendEvents: vi.fn(async () => 0), updateSession: vi.fn(async () => ({ session, mayRun: true })), ...calls,
+      publishLive: vi.fn(async () => "off"),
+      sessionSummary: vi.fn(async () => ({ session: { ...session, permissionMode: "plan", fastMode: true }, mayRun: true, ...answer })),
+    });
+    loop.start();
+    const recorders = loop.recorders as unknown as { deps: { bridge: { attach?: unknown } } };
+    recorders.deps.bridge.attach = async () => ({ running: true, events: [] });
+    await loop.recorders.adopt({ session, events: [] } as never);
+    deliver = (message) => loop.recorders.peek(SESSION)!.receive(message as never);
+    queueCodeMessage(SESSION, "Next");
+    queueCodeMessage(SESSION, "And then");
+    deliver({ sessionId: SESSION, events: [turnEnd], ended: false });
+    return { send, close };
+  }
+
+  it("sends the next one with the settings chosen by now, not those the turn started with", async () => {
+    const { send, close } = await afterTurn({});
+    await vi.waitFor(() => expect(send).toHaveBeenCalledOnce());
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ text: "Next", permissionMode: "plan", fast: true }));
+    expect(close).not.toHaveBeenCalled();
+    expect(queuedCodeMessages(SESSION)).toHaveLength(1);
+  });
+
+  it("sends none and closes the conversation once its owner may no longer use the machine", async () => {
+    const { send, close } = await afterTurn({ mayRun: false });
+    await vi.waitFor(() => expect(close).toHaveBeenCalledWith(SESSION));
+    expect(send).not.toHaveBeenCalled();
+    expect(queuedCodeMessages(SESSION)).toEqual([]);
+  });
+
+  it.each([
+    ["says it may no longer run", async () => ({ session: {}, mayRun: false })],
+    ["no longer knows it", async () => { throw new RunnerHttpError(404, "not_found"); }],
+  ])("stops a conversation when the instance %s as it is saved", async (_case, updateSession) => {
+    const { close } = await afterTurn({ mayRun: true }, { updateSession: vi.fn(updateSession) });
+    await vi.waitFor(() => expect(close).toHaveBeenCalledWith(SESSION));
+  });
+
+  it("keeps it when a save fails for another reason", async () => {
+    const updateSession = vi.fn(async () => { throw new RunnerHttpError(503, null); });
+    const { send, close } = await afterTurn({}, { updateSession });
+    await vi.waitFor(() => expect(send).toHaveBeenCalled());
+    expect(updateSession).toHaveBeenCalled();
+    expect(close).not.toHaveBeenCalled();
   });
 });
 

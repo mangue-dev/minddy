@@ -33,15 +33,24 @@ export function claudeArgs(options: {
   instructions?: string | null;
   /** Loads none of the person's MCP servers: minddy's, added at run time, is the only one (MIN-1215). */
   mcpAlone?: boolean;
+  /**
+   * The person has not trusted the settings of the working folder
+   * (repo-trust.ts): only their own load. Its CLAUDE.md stays out with them
+   * and goes in `instructions` (`claudeInstructions`): `--add-dir` would bring
+   * it in too, along with the plugins the folder asks for.
+   */
+  untrusted?: boolean;
 }): string[] {
   return [
     "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
     "--include-partial-messages", "--permission-prompt-tool", "stdio", "--forward-subagent-text",
     "--allow-dangerously-skip-permissions",
-    ...(options.resumeId ? ["--resume", options.resumeId] : []),
+    // In one argument: whatever the id holds, it is never read as another option.
+    ...(options.resumeId ? [`--resume=${options.resumeId}`] : []),
     ...(options.model ? ["--model", options.model] : []),
     ...(options.effort ? ["--effort", options.effort] : []),
     ...(options.fast ? ["--settings", JSON.stringify({ fastMode: true })] : []),
+    ...(options.untrusted ? ["--setting-sources", "user"] : []),
     ...(options.filesDir ? ["--add-dir", options.filesDir] : []),
     ...(options.instructions ? ["--append-system-prompt", options.instructions] : []),
     ...(options.mcpAlone ? ["--strict-mcp-config", "--mcp-config", JSON.stringify({ mcpServers: {} })] : []),
@@ -59,6 +68,8 @@ export const CLAUDE_ENV = { CLAUDE_AGENT_SDK_CLIENT_APP: "minddy", CLAUDE_CODE_E
 export const CLAUDE_ALONE_ENV = { ...CLAUDE_ENV, ENABLE_CLAUDEAI_MCP_SERVERS: "false" } as const;
 
 const CONTROL_TIMEOUT_MS = 60_000;
+/** The hook Claude Code calls before it loads changed settings (`settingsHold`). */
+const CONFIG_CHANGE_HOOK = "minddy-config-change";
 
 interface PendingRequest {
   resolve(response: Json): void;
@@ -76,6 +87,12 @@ export interface ClaudeProtocolOptions {
   write(line: string): unknown;
   parser: ClaudeStreamParser;
   emit(event: CodeEventInput): void;
+  /**
+   * Whether the folder still holds the settings the person trusted. Claude
+   * Code loads a changed settings file or skill as it runs, hooks included: it
+   * asks this first, and leaves the change out when the answer is no.
+   */
+  settingsHold?(): Promise<boolean>;
   timeoutMs?: number;
 }
 
@@ -128,7 +145,8 @@ export class ClaudeProtocol {
   }> {
     this.requested = requested;
     this.fast = fast;
-    const init = await this.request({ subtype: "initialize" });
+    const init = await this.request({ subtype: "initialize",
+      ...(this.options.settingsHold ? { hooks: { ConfigChange: [{ hookCallbackIds: [CONFIG_CHANGE_HOOK] }] } } : {}) });
     const version = label(init.claude_code_version);
     this.options.parser.setCliVersion(version);
     this.options.parser.setPermissionMode(label(init.current_permission_mode));
@@ -163,7 +181,8 @@ export class ClaudeProtocol {
    */
   async send(text: string, settings: ClaudeTurnSettings & { permissionMode?: string | null; fast?: boolean },
     files: readonly CodeCliFile[] = []): Promise<void> {
-    if (settings.permissionMode) await this.applyPermissionMode(settings.permissionMode);
+    // Never in another mode than the one chosen: it might ask for less (MIN-1275).
+    if (settings.permissionMode && !(await this.applyPermissionMode(settings.permissionMode))) return;
     if (settings.fast !== undefined && settings.fast !== this.fast) {
       this.fast = settings.fast;
       // Session settings, as `--settings` gives them: the person's own file is left alone.
@@ -194,16 +213,17 @@ export class ClaudeProtocol {
 
   /**
    * Switches the session's permission mode. A refusal (a mode the CLI does
-   * not offer this session) is shown in the CLI's words, and the turn runs in
-   * the mode it had: `turn_started` reports it.
+   * not offer this session) is shown in the CLI's words, and false.
    */
-  private async applyPermissionMode(mode: string): Promise<void> {
-    if (mode === this.options.parser.currentPermissionMode) return;
+  private async applyPermissionMode(mode: string): Promise<boolean> {
+    if (mode === this.options.parser.currentPermissionMode) return true;
     try {
       const response = await this.request({ subtype: "set_permission_mode", mode });
       this.options.parser.setPermissionMode(label(response.mode) ?? mode);
+      return true;
     } catch (error) {
       if (!this.closed) this.options.emit({ type: "error", message: error instanceof Error ? error.message : String(error) });
+      return false;
     }
   }
 
@@ -257,6 +277,12 @@ export class ClaudeProtocol {
       const tool = label(request.tool_name) ?? "tool";
       this.permissions.set(id, { tool, input: record(request.input) ?? {} });
       for (const event of this.options.parser.permissionRequest(id, request)) this.options.emit(event);
+      return;
+    }
+    if (request.subtype === "hook_callback" && request.callback_id === CONFIG_CHANGE_HOOK && this.options.settingsHold) {
+      void this.options.settingsHold().catch(() => false).then((hold) => this.write({ type: "control_response",
+        response: { subtype: "success", request_id: id, response: hold ? {}
+          : { decision: "block", reason: "The person has not trusted these settings yet." } } }));
       return;
     }
     // Nothing else is expected with `--permission-prompt-tool stdio`; answering keeps the CLI from waiting.

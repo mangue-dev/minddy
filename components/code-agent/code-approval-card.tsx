@@ -47,13 +47,16 @@ export function CodeApprovalCard({
           {approval.summary}
         </pre>
       ) : null}
+      {approval.truncated ? <p className="text-sm text-muted-foreground">{t("approvalTruncated")}</p> : null}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" size="sm" disabled={pending !== null} onClick={() => void answer("deny")}>
           {t("approvalDeny")}
         </Button>
-        <Button type="button" size="sm" disabled={pending !== null} onClick={() => void answer("allow")}>
-          {t("approvalAllow")}
-        </Button>
+        {approval.truncated ? null : (
+          <Button type="button" size="sm" disabled={pending !== null} onClick={() => void answer("allow")}>
+            {t("approvalAllow")}
+          </Button>
+        )}
       </div>
     </section>
   );

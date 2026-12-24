@@ -10,6 +10,10 @@ import { runTool } from "./tools";
  * The working folder's git state at the end of a turn (MIN-1132): its
  * current branch, which the CLI may have changed, and its uncommitted files,
  * the fallback when the CLI reported no file change.
+ *
+ * No command looks inside a submodule (MIN-1275): git would run another git
+ * there, under that folder's own configuration, which can name programs to
+ * run and which an agent can write.
  */
 
 const GIT_TIMEOUT_MS = 10_000;
@@ -52,7 +56,7 @@ export async function uncommittedFiles(cwd: string): Promise<GitFileStat[]> {
   // Git otherwise prints an accented path in quotes, with octal escapes.
   const git = ["git", "-c", "core.quotepath=false"];
   const [diff, untracked] = await Promise.all([
-    runTool([...git, "diff", "--numstat", "HEAD"], { cwd, timeoutMs: GIT_TIMEOUT_MS }),
+    runTool([...git, "diff", "--numstat", "--ignore-submodules=dirty", "HEAD"], { cwd, timeoutMs: GIT_TIMEOUT_MS }),
     runTool([...git, "ls-files", "--others", "--exclude-standard"], { cwd, timeoutMs: GIT_TIMEOUT_MS }),
   ]);
   return [
@@ -67,7 +71,8 @@ const SNAPSHOT_TIMEOUT_MS = 30_000;
 /**
  * The working folder as a git tree (MIN-1205): what `git add -A` would stage,
  * written into a temporary copy of the index so the person's own staging is
- * left as it is. Ignored files stay out. Null when git cannot read the folder.
+ * left as it is. Ignored files stay out, and a submodule keeps the commit the
+ * index has. Null when git cannot read the folder.
  */
 export async function snapshotTree(cwd: string): Promise<string | null> {
   const git = (args: string[], env?: Record<string, string>) =>
@@ -80,7 +85,12 @@ export async function snapshotTree(cwd: string): Promise<string | null> {
     // A repository without an index yet starts from an empty one.
     await copyFile(path.resolve(cwd, located.stdout.trim()), index).catch(() => {});
     const env = { GIT_INDEX_FILE: index };
-    if (!(await git(["add", "--all", "--", "."], env)).ok) return null;
+    const staged = await git(["ls-files", "--stage", "-z"], env);
+    if (!staged.ok) return null;
+    // `git add` has no option to leave a submodule alone: each is named.
+    const submodules = staged.stdout.split("\0").filter((entry) => entry.startsWith("160000 "))
+      .map((entry) => `:(exclude,literal)${entry.slice(entry.indexOf("\t") + 1)}`);
+    if (!(await git(["add", "--all", "--", ".", ...submodules], env)).ok) return null;
     const tree = await git(["write-tree"], env);
     const id = tree.ok ? tree.stdout.trim() : "";
     return /^[0-9a-f]{40,64}$/.test(id) ? id : null;
@@ -101,7 +111,7 @@ export interface CodeTreeDiffFile extends CodeDiffEntry {
 export async function treeDiff(cwd: string, from: string, to: string,
   keep: (entries: CodeDiffEntry[]) => CodeDiffEntry[] = (entries) => entries): Promise<CodeTreeDiffFile[]> {
   const base = ["git", "-c", "core.quotepath=false", "diff", "--no-renames", "--no-ext-diff", "--no-textconv",
-    "--relative"];
+    "--submodule=short", "--relative"];
   const run = (args: string[]) => runTool([...base, ...args], { cwd, timeoutMs: SNAPSHOT_TIMEOUT_MS });
   const [names, counts] = await Promise.all([
     run(["--name-status", "-z", from, to]),

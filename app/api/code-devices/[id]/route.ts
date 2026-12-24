@@ -7,7 +7,8 @@ import { afterOrNow } from "@/lib/server/after-safe";
 import { getAuthedUser } from "@/lib/server/api-auth";
 import { catchUpCodeAutoFix } from "@/lib/server/code-sessions/auto-fix";
 import { heartbeatCodeDevice, removeCodeDevice, updateCodeDevice } from "@/lib/server/code-sessions/remote";
-import { actsOnDevice, forbiddenForRunner, getCodeActor } from "@/lib/server/code-sessions/runner-auth";
+import { actsOnDevice, forbiddenForRunner, getCodeActor, rateLimitKey } from "@/lib/server/code-sessions/runner-auth";
+import { rateLimitRefusal } from "@/lib/server/session-rate-limit";
 
 /**
  * One machine of the caller (MIN-1200, MIN-1212), by its device id.
@@ -33,6 +34,9 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   const id = deviceId.safeParse((await params).id);
   if (!id.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
   if (!actsOnDevice(result.actor, id.data)) return forbiddenForRunner();
+  // One a minute, and one more each time a repository is linked or a window opens.
+  const limited = rateLimitRefusal(rateLimitKey(result.actor), "code-device-heartbeat", { limit: 60 });
+  if (limited) return limited;
 
   const text = await request.text().catch(() => "");
   if (text.length > CODE_HEARTBEAT_MAX_CHARS) return NextResponse.json({ error: "too_large" }, { status: 413 });
@@ -49,6 +53,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   const machine = id.data.toLowerCase();
   const back = await heartbeatCodeDevice(userId, machine, parsed.data,
     result.actor.kind === "runner" ? "runner" : "desktop");
+  if (back === null) return NextResponse.json({ error: "too_many_devices" }, { status: 409 });
   // A CI that failed while it was away still waits for its fix (MIN-1252).
   if (back) afterOrNow(() => catchUpCodeAutoFix(userId, machine));
   // The runner learns from it whether a newer version is out.

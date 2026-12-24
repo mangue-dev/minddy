@@ -253,7 +253,8 @@ export class OpenCodeV2Client {
     const model = splitOpenCodeModel(turn.model);
     const command = this.translator.turnActive ? null : await this.commandOf(text);
     if (!this.translator.turnActive) {
-      await this.applyPermissionMode(sessionId, turn.permissionMode ?? null);
+      // Never in another mode than the one chosen: it might ask for less (MIN-1275).
+      if (!(await this.applyPermissionMode(sessionId, turn.permissionMode ?? null))) return;
       this.emitAll(this.translator.startTurn(this.newId(), model ? turn.model : null, turn.effort));
     }
     try {
@@ -302,10 +303,10 @@ export class OpenCodeV2Client {
 
   /**
    * Sets the session's rules for a mode other than its own. A refusal is
-   * shown in OpenCode's words, and the turn runs under the rules it had.
+   * shown in OpenCode's words, and false.
    */
-  private async applyPermissionMode(sessionId: string, mode: string | null): Promise<void> {
-    if (!isOpenCodeV2PermissionMode(mode) || mode === this.translator.currentPermissionMode) return;
+  private async applyPermissionMode(sessionId: string, mode: string | null): Promise<boolean> {
+    if (!isOpenCodeV2PermissionMode(mode) || mode === this.translator.currentPermissionMode) return true;
     let problem: string | null = null;
     try {
       const response = await this.call("PATCH", `/api/session/${sessionId}`,
@@ -316,6 +317,7 @@ export class OpenCodeV2Client {
     }
     if (problem) this.options.emit({ type: "error", message: problem });
     else this.translator.setPermissionMode(mode);
+    return problem === null;
   }
 
   /**

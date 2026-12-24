@@ -4,6 +4,7 @@ import { z } from "zod";
 import { CODE_MACHINE_ICONS, CODE_MACHINE_NAME_MAX } from "@/lib/code-agent/remote";
 import { afterOrNow } from "@/lib/server/after-safe";
 import { getAuthedUser } from "@/lib/server/api-auth";
+import { tooManyCodeDevices } from "@/lib/server/code-sessions/remote";
 import { createRunnerPairing, pruneRunnerPairings } from "@/lib/server/code-sessions/runners";
 import { rateLimitRefusal } from "@/lib/server/session-rate-limit";
 
@@ -30,6 +31,7 @@ export async function POST(request: NextRequest) {
   const parsed = inputSchema.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
 
+  if (await tooManyCodeDevices(auth.user.id)) return NextResponse.json({ error: "too_many_devices" }, { status: 409 });
   const pairing = await createRunnerPairing(auth.user.id, {
     name: parsed.data.name ?? null,
     icon: parsed.data.icon ?? null,

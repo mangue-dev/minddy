@@ -22,19 +22,34 @@ export function claudeMcpServers(server: CodeMcpServer): Record<string, unknown>
 }
 
 /**
- * Codex: the `config` of `thread/start` and `thread/resume`. Dotted keys add
- * to the person's table of servers; a nested object would replace it.
+ * The name minddy's server takes in a Codex thread. Codex merges it into an
+ * entry of the same name, whose own token would then be sent in place of the
+ * session's: with one there, minddy's takes another name (MIN-1275).
  */
-export function codexMcpConfig(server: CodeMcpServer): Record<string, unknown> {
-  const key = `mcp_servers.${MCP_SERVER_NAME}`;
-  return { [`${key}.url`]: server.url, [`${key}.http_headers`]: authorization(server), [`${key}.enabled`]: true };
+export function codexMcpName(own: readonly string[]): string {
+  if (!own.includes(MCP_SERVER_NAME)) return MCP_SERVER_NAME;
+  let name = `${MCP_SERVER_NAME}_session`;
+  for (let index = 2; own.includes(name); index += 1) name = `${MCP_SERVER_NAME}_session_${index}`;
+  return name;
 }
 
-/** Codex, with `mcpAlone` (MIN-1215): a whole table, which replaces the person's servers. */
-export function codexAloneMcpConfig(server: CodeMcpServer | null): Record<string, unknown> {
-  return { mcp_servers: server
-    ? { [MCP_SERVER_NAME]: { url: server.url, http_headers: authorization(server), enabled: true } }
-    : {} };
+/**
+ * Codex: the `config` of `thread/start` and `thread/resume`. Codex merges it
+ * into the person's own, whose servers are `own`: the person's `minddy` entry
+ * gives way to the session's, and with `alone` (MIN-1215) every server of
+ * theirs is turned off by name, along with the plugins and the account's apps,
+ * which bring servers `own` does not list.
+ */
+export function codexMcpConfig(server: CodeMcpServer | null, own: readonly string[], alone = false): Record<string, unknown> {
+  const off = alone ? own : server ? own.filter((name) => name === MCP_SERVER_NAME) : [];
+  const servers = {
+    ...Object.fromEntries(off.map((name) => [name, { enabled: false }])),
+    ...(server ? { [codexMcpName(own)]: { url: server.url, http_headers: authorization(server), enabled: true } } : {}),
+  };
+  return {
+    ...(alone ? { features: { apps: false, plugins: false } } : {}),
+    ...(Object.keys(servers).length ? { mcp_servers: servers } : {}),
+  };
 }
 
 /** OpenCode: the body of `POST /mcp`. `oauth: false` keeps a refused token from opening a sign-in. */

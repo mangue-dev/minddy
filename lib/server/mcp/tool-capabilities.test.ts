@@ -219,6 +219,23 @@ describe("a connection limited to one project (MIN-1215)", () => {
     expect(h.access).not.toHaveBeenCalled();
   });
 
+  it("administers nothing, even its own project as its owner (MIN-1275)", async () => {
+    h.access.mockResolvedValue(accessFor("owner"));
+    for (const [name, args] of [
+      ["minddy_revoke_integration", { integration_id: COMMENT }], ["minddy_delete_routine", { routine_id: COMMENT }],
+    ] as const) {
+      const { body } = await limitedCall(name, { project_id: PROJECT, ...args });
+      expect(body.error, name).toMatchObject({ code: "forbidden", message: expect.stringContaining("administration") });
+    }
+  });
+
+  it("reads no image of the account itself, only its project's (MIN-1275)", async () => {
+    const { body } = await limitedCall("minddy_get_image", {
+      src: `/api/attachments/file?path=${encodeURIComponent(`chat/${COMMENT}/${PROJECT}/image.png`)}`,
+    });
+    expect(body.error.code).toBe("not_found");
+  });
+
   it("refuses the personal tools that span the account", async () => {
     for (const name of ["minddy_list_inbox", "minddy_get_scratchpad", "minddy_get_cycle", "minddy_list_trash"]) {
       const { result, body } = await limitedCall(name, {});

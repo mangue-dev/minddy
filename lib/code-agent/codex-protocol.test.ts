@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CodexClient } from "./codex-protocol";
 import type { CodeEventInput } from "./events";
 
@@ -18,8 +18,9 @@ const SIGNED_IN = { account: { type: "chatgpt" }, requiresOpenaiAuth: true };
 function harness(replies: Record<string, Reply> = {}) {
   const written: Json[] = [];
   const events: CodeEventInput[] = [];
+  const stop = vi.fn();
   const all: Record<string, Reply> = {
-    initialize: {}, "thread/start": THREAD, "thread/resume": THREAD, "account/read": SIGNED_IN,
+    initialize: {}, "thread/start": THREAD, "thread/resume": THREAD, "config/read": { config: {} }, "account/read": SIGNED_IN,
     "turn/start": { turn: { id: "turn-1" } }, "turn/interrupt": {}, "thread/backgroundTerminals/clean": {},
     ...replies,
   };
@@ -27,6 +28,7 @@ function harness(replies: Record<string, Reply> = {}) {
     cwd: "/repo",
     clientVersion: "1.2.3",
     emit: (event) => events.push(event),
+    stop,
     write: (line) => {
       const message = JSON.parse(line) as Json;
       written.push(message);
@@ -39,13 +41,13 @@ function harness(replies: Record<string, Reply> = {}) {
   });
   const push = (message: Json) => client.receive(JSON.stringify(message));
   const sent = (method: string) => written.filter((message) => message.method === method);
-  return { client, written, events, push, sent };
+  return { client, written, events, push, sent, stop };
 }
 
 async function opened(replies?: Record<string, Reply>, resumeId: string | null = null) {
   const h = harness(replies);
   await h.client.initialize();
-  await h.client.open(resumeId, null);
+  await h.client.open({ resumeId, model: null });
   return h;
 }
 
@@ -247,11 +249,11 @@ describe("codex protocol client", () => {
 
   it("gives minddy's MCP server to the thread it starts and to the one it resumes", async () => {
     const mcp = { url: "https://minddy.example/api/mcp", token: "mdyat_test" };
-    const config = { "mcp_servers.minddy.url": mcp.url, "mcp_servers.minddy.enabled": true,
-      "mcp_servers.minddy.http_headers": { Authorization: "Bearer mdyat_test" }, "tools.update_plan.enabled": true };
+    const config = { mcp_servers: { minddy: { url: mcp.url, http_headers: { Authorization: "Bearer mdyat_test" }, enabled: true } },
+      "tools.update_plan.enabled": true };
     const { client, sent, events, push } = harness();
     await client.initialize();
-    await client.open(null, null, mcp);
+    await client.open({ resumeId: null, model: null, mcp });
     expect(sent("thread/start")[0].params).toEqual({ cwd: "/repo", config });
     const failed = (name: string) => push({ method: "mcpServer/startupStatus/updated",
       params: { threadId: "th-1", name, status: "failed", error: "connection refused", failureReason: null } });
@@ -266,35 +268,89 @@ describe("codex protocol client", () => {
 
     const resumed = harness();
     await resumed.client.initialize();
-    await resumed.client.open("th-1", null, mcp);
+    await resumed.client.open({ resumeId: "th-1", model: null, mcp });
     expect(resumed.sent("thread/resume")[0].params).toMatchObject({ threadId: "th-1", config });
   });
 
-  it("replaces the machine's MCP servers with minddy's alone in a teammate's conversation (MIN-1215)", async () => {
-    const mcp = { url: "https://minddy.example/api/mcp", token: "mdyat_test" };
-    const { client, sent } = harness();
-    await client.initialize();
-    await client.open(null, null, mcp, null, true);
-    expect(sent("thread/start")[0].params).toEqual({ cwd: "/repo", config: {
-      mcp_servers: { minddy: { url: mcp.url, http_headers: { Authorization: "Bearer mdyat_test" }, enabled: true } },
-      "tools.update_plan.enabled": true } });
+  const MCP = { url: "https://minddy.example/api/mcp", token: "mdyat_test" };
+  const SERVER = { url: MCP.url, http_headers: { Authorization: "Bearer mdyat_test" }, enabled: true };
+  const OWN = { config: { mcp_servers: { minddy: { url: MCP.url, bearer_token_env_var: "MINE" }, "my.db": { command: "db" } } } };
+  const starting = (name: string) => ({ method: "mcpServer/startupStatus/updated", params: { threadId: "th-1", name, status: "starting" } });
 
-    const without = harness();
+  it("turns off each of the machine's MCP servers in a teammate's conversation (MIN-1215, MIN-1275)", async () => {
+    const { client, sent, events, push } = harness({ "config/read": OWN });
+    await client.initialize();
+    await client.open({ resumeId: null, model: null, mcp: MCP, mcpAlone: true });
+    // Codex merges the settings it is given: a server left out would still start.
+    expect(sent("thread/start")[0].params).toEqual({ cwd: "/repo", config: {
+      features: { apps: false, plugins: false },
+      mcp_servers: { minddy: { enabled: false }, "my.db": { enabled: false }, minddy_session: SERVER },
+      "tools.update_plan.enabled": true } });
+    push(starting("minddy_session"));
+    push({ method: "item/started", params: { threadId: "th-1", item: { id: "m1", type: "mcpToolCall", server: "minddy_session", tool: "minddy_get_issue" } } });
+    expect(events.at(-1)).toMatchObject({ type: "tool_started", tool: { server: "minddy" } });
+
+    const without = harness({ "config/read": OWN });
     await without.client.initialize();
-    await without.client.open(null, null, null, null, true);
-    expect(without.sent("thread/start")[0].params).toMatchObject({ config: { mcp_servers: {} } });
+    await without.client.open({ resumeId: "th-1", model: null, mcpAlone: true });
+    expect(without.sent("thread/resume")[0].params).toMatchObject({ config: {
+      mcp_servers: { minddy: { enabled: false }, "my.db": { enabled: false } } } });
+  });
+
+  it("starts no teammate's conversation when the machine's servers cannot be kept out (MIN-1275)", async () => {
+    const unread = harness({ "config/read": new Error("invalid config") });
+    await unread.client.initialize();
+    await expect(unread.client.open({ resumeId: null, model: null, mcp: MCP, mcpAlone: true })).rejects.toThrow("invalid config");
+    expect(unread.sent("thread/start")).toEqual([]);
+
+    const early = harness({ "thread/start": () => {
+      early.push(starting("from-a-plugin"));
+      return THREAD;
+    } });
+    await early.client.initialize();
+    await expect(early.client.open({ resumeId: null, model: null, mcp: MCP, mcpAlone: true })).rejects.toThrow("from-a-plugin");
+
+    const late = harness();
+    await late.client.initialize();
+    await late.client.open({ resumeId: null, model: null, mcp: MCP, mcpAlone: true });
+    late.push(starting("from-a-plugin"));
+    expect(late.stop).toHaveBeenCalledOnce();
+    expect(late.events.at(-1)).toMatchObject({ type: "error", message: expect.stringContaining("from-a-plugin") });
+  });
+
+  it("keeps the person's servers in their own conversation, but never sends their own minddy token (MIN-1275)", async () => {
+    const { client, sent, push, stop } = harness({ "config/read": OWN });
+    await client.initialize();
+    await client.open({ resumeId: null, model: null, mcp: MCP });
+    expect(sent("thread/start")[0].params).toEqual({ cwd: "/repo", config: {
+      mcp_servers: { minddy: { enabled: false }, minddy_session: SERVER }, "tools.update_plan.enabled": true } });
+    push(starting("my.db"));
+    expect(stop).not.toHaveBeenCalled();
+  });
+
+  it("leaves out the settings of a repository that is not trusted, new or resumed (MIN-1275)", async () => {
+    const { client, sent } = harness({ "config/read": { config: { approval_policy: "never" } } });
+    await client.initialize();
+    await client.open({ resumeId: null, model: null, untrusted: ["/repo", "/repo/wt"] });
+    // Read without the folder, whose own settings would count otherwise.
+    expect(sent("config/read")[0].params).toEqual({ includeLayers: false });
+    const wanted = { approvalPolicy: "never", config: {
+      projects: { "/repo": { trust_level: "untrusted" }, "/repo/wt": { trust_level: "untrusted" } } } };
+    expect(sent("thread/start")[0].params).toMatchObject(wanted);
+    await client.open({ resumeId: "th-1", model: null, untrusted: ["/repo", "/repo/wt"] });
+    expect(sent("thread/resume")[0].params).toMatchObject(wanted);
   });
 
   it("gives what minddy tells the agent as developer instructions, to a new thread and a resumed one (MIN-1205)", async () => {
     const { client, sent } = harness();
     await client.initialize();
-    await client.open(null, null, null, "You are running inside minddy.");
+    await client.open({ resumeId: null, model: null, instructions: "You are running inside minddy." });
     expect(sent("thread/start")[0].params).toEqual({ cwd: "/repo", config: { "tools.update_plan.enabled": true },
       developerInstructions: "You are running inside minddy." });
 
     const resumed = harness();
     await resumed.client.initialize();
-    await resumed.client.open("th-1", null, null, "You are running inside minddy.");
+    await resumed.client.open({ resumeId: "th-1", model: null, instructions: "You are running inside minddy." });
     expect(resumed.sent("thread/resume")[0].params)
       .toMatchObject({ threadId: "th-1", developerInstructions: "You are running inside minddy." });
   });

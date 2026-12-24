@@ -373,6 +373,7 @@ export function CodeChat({
       if (code === "mcp_unavailable" && session.deviceUserId !== session.owner.id) return null;
       const text = code === "resume_failed" ? t("errorResumeFailed", { cli: cliName })
         : code === "mcp_unavailable" ? t("errorMcpUnavailable", { cli: cliName })
+        : code === "repository_untrusted" ? t("errorRepositoryUntrusted", { cli: cliName })
         : message.content;
       return <CodeErrorMessage key={message.id} text={text} />;
     }

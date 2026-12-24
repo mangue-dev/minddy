@@ -1,6 +1,6 @@
 import type { DesktopCodeBridge } from "@/lib/desktop/bridge";
 import { sendToCodeSession, type CodeFileReader } from "./drive-session";
-import { queueCodeMessage } from "./message-queue";
+import { CODE_QUEUE_MAX, queueCodeMessage, queuedCodeMessages } from "./message-queue";
 import type { CodeCommand, CodeCommandResult } from "./remote";
 import { codeActivity } from "./session-state";
 import type { CodeSessionRecorders } from "./session-recorder";
@@ -73,6 +73,9 @@ export async function runCodeCommand(command: CodeCommand, deps: CodeCommandDeps
 
     if (running && codeActivity(events).turnActive) {
       const capabilities = await deps.bridge.capabilities(session.cli, session.projectId).catch(() => null);
+      if ((command.afterTurn || capabilities?.steer !== true) && queuedCodeMessages(session.id).length >= CODE_QUEUE_MAX) {
+        return { status: "failed", reason: "busy" };
+      }
       if (command.afterTurn) {
         queueCodeMessage(session.id, command.text, { attachments });
         return { status: "done" };

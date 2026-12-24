@@ -20,7 +20,8 @@ vi.mock("../../desktop/node_modules/electron", () => ({
 const argv = process.argv;
 let bridge: DesktopBridge & Record<string, unknown>;
 
-async function loadPreload(extraArgs: string[] = []) {
+async function loadPreload(extraArgs: string[] = [], origin = "https://minddy.example") {
+  vi.stubGlobal("location", { origin });
   vi.resetModules();
   vi.clearAllMocks();
   process.argv = [...argv, ...extraArgs];
@@ -31,6 +32,7 @@ async function loadPreload(extraArgs: string[] = []) {
 beforeEach(() => loadPreload());
 afterEach(() => {
   process.argv = argv;
+  vi.unstubAllGlobals();
 });
 
 describe("desktop preload auth subscription", () => {
@@ -48,6 +50,16 @@ describe("desktop preload auth subscription", () => {
     unsubscribe();
     expect(mocks.removeListener).toHaveBeenCalledExactlyOnceWith(channel, listener);
     expect(mocks.send).toHaveBeenLastCalledWith("minddy:auth-link-not-ready");
+  });
+});
+
+describe("desktop preload code agent", () => {
+  it("offers Code mode's bridge everywhere but on a plain HTTP server of the network (MIN-1275)", async () => {
+    expect(bridge.code).toBeDefined();
+    await loadPreload([], "http://localhost:6463");
+    expect(bridge.code).toBeDefined();
+    await loadPreload([], "http://192.168.1.50:3000");
+    expect(bridge).not.toHaveProperty("code");
   });
 });
 

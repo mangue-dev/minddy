@@ -2498,6 +2498,7 @@
         "api_key_id",
         "client_id",
         "id",
+        "machine_id",
         "project_id",
         "shared_device_id",
         "shared_device_user_id",
@@ -5154,7 +5155,8 @@
       "timestamp": [
         "created_at",
         "last_used_at",
-        "revoked_at"
+        "revoked_at",
+        "shared_at"
       ]
     }
   },

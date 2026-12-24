@@ -3877,6 +3877,7 @@
     "approvalAllow": "Allow",
     "approvalDeny": "Deny",
     "approvalTitle": "Allow {tool}?",
+    "approvalTruncated": "This request is too long to show in full, so it can’t be allowed. Deny it and ask the agent for a shorter one.",
     "approvalPending": "Waiting for permission to use {tool}…",
     "approvalAllowed": "Allowed {tool}",
     "approvalDenied": "Denied {tool}",
@@ -3889,6 +3890,7 @@
     "commandOutputCut": "Only the start of the output was kept.",
     "composerPlaceholder": "Message {cli}",
     "errorMcpUnavailable": "{cli} couldn't connect to minddy. It can't read or update your issues in this conversation.",
+    "errorRepositoryUntrusted": "{cli} started without this repository’s own settings (hooks, skills, MCP servers, permissions), because they aren’t trusted on this computer.",
     "errorResumeFailed": "The previous {cli} session couldn't be resumed, so the conversation continues in a new one.",
     "sendWhenDone": "Send when the agent is done",
     "sendSteer": "Send now",
@@ -8436,6 +8438,10 @@
     "offlineBody": "Check your connection, then try again."
   },
   "DesktopRecovery": {
+    "trustMessage": "Trust the agent settings in “{folder}”?",
+    "trustDetail": "This repository has settings for coding agents: hooks, skills, MCP servers or permissions. They can run commands on this computer before the agent asks you anything. Trust them only if you trust everyone who can change this repository. Without them, the agent starts with your own settings.",
+    "trustWithout": "Start without them",
+    "trustAccept": "Trust",
     "title": "Recover minddy",
     "loading": "This page is taking longer to load",
     "unresponsive": "This window is not responding",

@@ -6,7 +6,9 @@ Minddy treats source code, routes, database migrations, role names, public
 keys, opaque identifiers, and internal protocols as known to an attacker. The
 attacker may hold an ordinary authenticated account, control a public-board
 visitor, operate an OAuth or MCP client, send webhook and cron requests, author
-forge comments or pull request content that Numo reads, or use a direct
+forge comments or pull request content that Numo reads, push to a branch the
+code agent works on, share a runner or start conversations on one shared with
+them, or use a direct
 Supabase REST or Storage client. They cannot obtain server environment variables, a legitimate third-party
 signature, or a platform operator credential unless a separate compromise has
 occurred.
@@ -17,6 +19,12 @@ state, and the authority to make Numo act on a user's behalf. Numo no longer
 executes repository code (MIN-721): the agent VM, server sandboxes and the
 agent control plane were removed, and their retained run records are dormant
 data protected like other tenant rows.
+
+The code agent (Code mode) runs on a machine its owner keeps, never on minddy's
+servers: the desktop app or `minddy-runner` drives the CLI installed there. Its
+assets are that machine and its accounts, the conversations, and the minddy
+access handed to the CLI. minddy confines nothing on the machine: the agent
+can do what its system account can, within the CLI's own permission mode.
 
 ## Trust boundaries and controls
 
@@ -32,6 +40,12 @@ data protected like other tenant rows.
 | Share guest to a page branch | A link that grants commenting or editing needs a password and a named guest session; resolve the actor in `lib/server/page-actor.ts`, keep it inside the shared branch on every request, and end its cookies when the link changes ([share guests](security/project-roles.md#8-share-guests)). |
 | Share guest to a board view | The link of a view opens the board read-only. `lib/server/view-share-actor.ts` resolves the guest on every request, a member included, and `lib/server/view-share-board.ts` serves only the issues the view's filters keep, never triage, and their activity, each as a closed list of fields; every other issue route stays member-only ([view guests](security/project-roles.md#guests-of-a-shared-board-view)). |
 | User upload or URL-derived input to server resources | Authorize the object and project before access; validate path, size, media type, redirect target, and destination so untrusted input cannot become path traversal, SSRF, or a credential leak. |
+| Code session to the machine that runs it | Only the session's starter commands it, on their own machine or on a runner its owner shares with the project. The server checks write access and the share when a command is stored, when the machine takes it and before each turn. The machine alone records the transcript, and names its CLI's native session. |
+| Runner shared with a project | Sharing lets every member who can write in the project run any command as the runner's system account: it is a trust decision about the machine, not a sandbox. A shared runner's token gives minddy access to one project at a time, for good, and never admin tools; unsharing it, or a member losing access, stops their conversations and ends their agent's access to the project. Someone who ran commands there may have copied the runner's own token, which only removing the runner revokes. |
+| Machine token | `mdr_` tokens are stored hashed, work on the runner's routes only, for the machine they name, and stop when the machine is removed or its account suspended. The machine sends its token to the origin it paired with and follows no redirect. |
+| Repository content to the code agent's machine | A repository's own hooks, plugins, skills and MCP servers do not load until the machine's owner accepts them, for that content, checked again before each turn. Whatever the check does not recognize stays out. git commands minddy runs enter no submodule and follow no link out of the repository. |
+| CLI approval to the person who answers | The card shows the whole action; one that cannot be shown whole can only be denied. A permission mode the CLI refused stops the message rather than running it in the previous mode. |
+| Server page to the desktop app's code agent | The `code` sender policy admits the selected server's main frame over HTTPS or on this computer, never plain HTTP on the network. Folders and sessions belong to the server they came from. |
 | Forge, pull request, or remote MCP content to Numo | Treat comments, diffs, descriptions, and remote tool results as untrusted data that cannot authorize actions. An `@numo` mention from the forge counts only when its author is linked to a member of a project that links the repository, and Numo's pull request review is read-only. |
 
 ## Roles and deployment responsibilities
@@ -48,7 +62,14 @@ Auth and Storage configuration, production headers, and scheduled-job
 invocation. Self-host operators assume those same
 responsibilities, plus network isolation, TLS termination, backups, database
 role management, and ensuring that no development or operator endpoint is
-publicly reachable. Neither deployment mode may rely on route obscurity,
+publicly reachable. The owner of a machine that runs the code agent chooses its system account, the
+CLIs and credentials on it, its permission mode and who it is shared with. Give
+a shared runner an account that holds nothing else ([Personal cloud
+runner](../content/documentation/en/code-runner.md)). Auto-fix runs a turn on
+code any collaborator pushed to the pull request's branch, in the
+conversation's permission mode, so it is off until its owner turns it on.
+
+Neither deployment mode may rely on route obscurity,
 client-side checks, or migration secrecy.
 
 ## Review invariants
@@ -56,6 +77,8 @@ client-side checks, or migration secrecy.
 Before release, test negative paths as an unrelated user and with no
 credential: cross-tenant reads and writes, admin-only endpoints, privileged
 RPCs, Storage object paths, webhook replay or forgery, OAuth redirect and code
-reuse, cron calls, integration-key scope, and forged `@numo` mentions from forge
-webhooks. Any accepted medium risk must name its affected boundary, compensating control,
+reuse, cron calls, integration-key scope, forged `@numo` mentions from forge
+webhooks, and, for the code agent, commands to another person's machine, a
+runner token used outside its machine or its project, and a share, a member or
+a runner removed while a turn runs. Any accepted medium risk must name its affected boundary, compensating control,
 owner, and follow-up issue.

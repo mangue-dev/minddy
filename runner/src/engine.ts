@@ -1,17 +1,20 @@
 import path from "node:path";
 
-import type { CodeEventMessage, CodeStartInput } from "@/lib/code-agent/desktop";
+import {
+  parseCodeRespondInput, parseCodeSendInput, parseCodeStartInput, type CodeEventMessage, type CodeStartInput,
+} from "@/lib/code-agent/desktop";
 import { claudeAdapter } from "@/lib/code-agent/engine/claude";
 import { codexAdapter } from "@/lib/code-agent/engine/codex";
 import { detectCodeClis } from "@/lib/code-agent/engine/detect";
 import { codeFilesStore } from "@/lib/code-agent/engine/files";
 import { gitHead, runGit, snapshotTree, treeDiff, uncommittedFiles } from "@/lib/code-agent/engine/git-state";
 import { plainCodeImagePreview } from "@/lib/code-agent/engine/image-preview-plain";
-import { CodeMcpAccess, type CodeMcpTeammate } from "@/lib/code-agent/engine/mcp-session";
+import { CodeMcpAccess, type CodeMcpRunnerSession } from "@/lib/code-agent/engine/mcp-session";
 import { opencodeAdapter } from "@/lib/code-agent/engine/opencode";
 import {
   codeRepoPath, codeRepoProjects, codeRepoState, codeWorktreeStore, forgetCodeRepo, linkCodeRepo,
 } from "@/lib/code-agent/engine/repo-store";
+import { CodeRepoTrust } from "@/lib/code-agent/engine/repo-trust";
 import { CodeSessionManager } from "@/lib/code-agent/engine/session-manager";
 import { CodeWorktrees } from "@/lib/code-agent/engine/worktree";
 import type { DesktopCodeBridge } from "@/lib/desktop/bridge";
@@ -30,17 +33,18 @@ export interface RunnerMachine {
 }
 
 /**
- * Whose session it is (MIN-1215): null for the machine owner's own, the
- * teammate and project for a teammate's, "unknown" when it cannot be read.
+ * Whose session it is (MIN-1215), and in which project: the machine owner's
+ * own or a teammate's. Null when it cannot be read.
  */
-async function sessionTeammate(api: RunnerApi, sessionId: string): Promise<CodeMcpTeammate | null | "unknown"> {
+async function sessionStarter(api: RunnerApi, sessionId: string):
+  Promise<(CodeMcpRunnerSession & { teammate: boolean }) | null> {
   try {
-    const session = await api.sessionSummary(sessionId);
-    // An instance from before sharing names no machine owner: its sessions are all the owner's own.
-    if (session.deviceUserId === undefined || session.owner.id === session.deviceUserId) return null;
-    return { sessionId, userId: session.owner.id, projectId: session.projectId };
+    const { session } = await api.sessionSummary(sessionId);
+    return {
+      sessionId, userId: session.owner.id, projectId: session.projectId, teammate: session.owner.id !== session.deviceUserId,
+    };
   } catch {
-    return "unknown";
+    return null;
   }
 }
 
@@ -62,12 +66,12 @@ export function createRunnerMachine({ config, api }: { config: string; api: Runn
   const mcp = new CodeMcpAccess({ deviceId: () => api.deviceId, post: (url, body) => api.post(url, body) });
   const listeners = new Set<(message: CodeEventMessage) => void>();
   // One read per start, which `mcp` and `mcpAlone` share.
-  const teammates = new WeakMap<CodeStartInput, ReturnType<typeof sessionTeammate>>();
-  const teammateOf = (input: CodeStartInput) => {
-    const known = teammates.get(input);
+  const starters = new WeakMap<CodeStartInput, ReturnType<typeof sessionStarter>>();
+  const starterOf = (input: CodeStartInput) => {
+    const known = starters.get(input);
     if (known) return known;
-    const read = sessionTeammate(api, input.sessionId);
-    teammates.set(input, read);
+    const read = sessionStarter(api, input.sessionId);
+    starters.set(input, read);
     return read;
   };
 
@@ -79,14 +83,18 @@ export function createRunnerMachine({ config, api }: { config: string; api: Runn
       return "cwd" in workspace ? workspace.cwd : workspace;
     },
     installed: async (cli) => (await detectCodeClis()).some((status) => status.cli === cli && status.installed),
+    // Nobody is there to ask: a repository's own settings load once the owner said so for the machine.
+    trust: new CodeRepoTrust({ folder: () => config }),
     // A teammate's conversation on this shared runner (MIN-1215) gets the
     // teammate's token, limited to the conversation's project, and none of
     // the owner's servers or connectors; a session it cannot read gets neither.
+    // The instance limits the owner's token as well once the machine was
+    // shared: a teammate's agent could have read it here (MIN-1275).
     mcp: async (input) => {
-      const teammate = await teammateOf(input);
-      return teammate === "unknown" ? null : mcp.server(api.origin, input.cli, teammate);
+      const starter = await starterOf(input);
+      return starter ? mcp.server(api.origin, input.cli, starter) : null;
     },
-    mcpAlone: async (input) => (await teammateOf(input)) !== null,
+    mcpAlone: async (input) => (await starterOf(input))?.teammate !== false,
     git: { head: gitHead, uncommitted: uncommittedFiles, snapshot: snapshotTree, diff: treeDiff },
     files: codeFilesStore(() => path.join(config, "code-attachments")),
     preview: plainCodeImagePreview,
@@ -106,10 +114,20 @@ export function createRunnerMachine({ config, api }: { config: string; api: Runn
     repoProjects: async () => codeRepoProjects(config).filter((projectId) => codeRepoPath(config, projectId) !== null),
     chooseRepo: async () => ({ status: "cancelled" }),
     forgetRepo: async (projectId) => forgetCodeRepo(config, projectId),
-    start: (input) => sessions.start(input),
-    send: (input) => sessions.send(input),
+    // What the instance sent is checked as the desktop app checks its page (MIN-1275).
+    start: async (input) => {
+      const parsed = parseCodeStartInput(input);
+      return parsed ? sessions.start(parsed) : { ok: false, reason: "failed" };
+    },
+    send: async (input) => {
+      const parsed = parseCodeSendInput(input);
+      return parsed ? sessions.send(parsed) : false;
+    },
     interrupt: (sessionId) => sessions.interrupt(sessionId),
-    respond: (input) => sessions.respond(input),
+    respond: async (input) => {
+      const parsed = parseCodeRespondInput(input);
+      return parsed ? sessions.respond(parsed) : false;
+    },
     live: async () => sessions.live(),
     attach: async (sessionId, afterSeq) => sessions.attach(sessionId, afterSeq),
     close: (sessionId) => sessions.close(sessionId),

@@ -1,12 +1,16 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
 import { canShareCodeMachine } from "@/lib/code-agent/remote";
 import type { CodeSessionOwner } from "@/lib/code-agent/sessions";
 import { displayName } from "@/lib/display-name";
 import { fetchAuthUsersById, toNamed } from "@/lib/server/auth-users";
 import { fetchAvatarSeeds } from "@/lib/server/avatar-seeds";
-import { accessibleProjectIds, listWritableProjectIds, writableProjectIds } from "@/lib/server/project-access";
+import { getProjectAccess, listWritableProjectIds, writableProjectIds } from "@/lib/server/project-access";
+import { revokeCodeAgentGrants } from "@/lib/server/oauth/code-agent";
 import { getServiceClient } from "@/lib/supabase-service";
+import { encodeCodeCommandPayload } from "./code-session-content";
 
 /**
  * Runners shared with the team of chosen projects (MIN-1215), on the service
@@ -14,9 +18,14 @@ import { getServiceClient } from "@/lib/supabase-service";
  *
  * Its owner shares a runner with projects they can write in; none until they
  * do. A member who can write in one of them may start conversations there on
- * that runner and drive them. The owner must still be a member of the
- * project for the share to count: leaving it ends their machine's use there
- * without a write.
+ * that runner and drive them. The owner must still be able to write in the
+ * project for the share to count, and losing that right deletes the share
+ * (`remove_project_member_guarded`, `update_project_member_role_guarded`).
+ *
+ * A teammate's agent runs under the runner's own account on the machine, so
+ * it can read what the runner holds there, its machine token included. What
+ * that token gives is narrowed for good at the first share
+ * (`code_runner_credentials.shared_at`, MIN-1275).
  */
 
 const service = () => getServiceClient();
@@ -51,7 +60,9 @@ export type SetCodeDeviceSharesResult =
 /**
  * Replaces the projects one of the owner's runners is shared with. Only a
  * runner recent enough to keep minddy's tools away from its teammates'
- * conversations is shared; every project must be one the owner can write in.
+ * conversations is shared; every project added must be one the owner can
+ * write in. One already shared where they no longer can is dropped rather
+ * than refused: the page sends the whole list back.
  */
 export async function setCodeDeviceShares(ownerId: string, deviceId: string,
   projectIds: readonly string[]): Promise<SetCodeDeviceSharesResult> {
@@ -60,25 +71,28 @@ export async function setCodeDeviceShares(ownerId: string, deviceId: string,
     .eq("user_id", ownerId).eq("id", deviceId).maybeSingle();
   if (error) throw new Error("Unable to read the code device");
   if (!device) return { ok: false, status: 404, reason: "not_found" };
-  const wanted = [...new Set(projectIds.map((id) => id.toLowerCase()))];
+  const asked = [...new Set(projectIds.map((id) => id.toLowerCase()))];
   const row = device as { kind: string; version: string | null };
-  if (wanted.length > 0 && !canShareCodeMachine({ kind: row.kind === "runner" ? "runner" : "desktop", version: row.version })) {
+  if (asked.length > 0 && !canShareCodeMachine({ kind: row.kind === "runner" ? "runner" : "desktop", version: row.version })) {
     return { ok: false, status: 409, reason: "unsupported" };
   }
-  const writable = await writableProjectIds(ownerId, wanted);
-  if (wanted.some((id) => !writable.has(id))) return { ok: false, status: 403, reason: "project" };
-
   const { data: current, error: readError } = await client.from("code_device_shares")
     .select("project_id").eq("user_id", ownerId).eq("device_id", deviceId);
   if (readError) throw new Error("Unable to read the machine's shares");
-  const dropped = ((current ?? []) as Array<{ project_id: string }>)
-    .map((row) => row.project_id).filter((projectId) => !wanted.includes(projectId));
+  const held = ((current ?? []) as Array<{ project_id: string }>).map((row) => row.project_id);
+  const writable = await writableProjectIds(ownerId, asked);
+  if (asked.some((id) => !writable.has(id) && !held.includes(id))) return { ok: false, status: 403, reason: "project" };
+  const wanted = asked.filter((id) => writable.has(id));
+  const dropped = held.filter((projectId) => !wanted.includes(projectId));
   if (dropped.length > 0) {
     const { error: deleteError } = await client.from("code_device_shares").delete()
       .eq("user_id", ownerId).eq("device_id", deviceId).in("project_id", dropped);
     if (deleteError) throw new Error("Unable to update the machine's shares");
+    await Promise.all(dropped.map((projectId) =>
+      interruptGuestCodeSessions(projectId, { machine: { ownerId, deviceId } })));
   }
   if (wanted.length > 0) {
+    await markCodeDeviceShared(ownerId, deviceId);
     const { error: insertError } = await client.from("code_device_shares").upsert(
       wanted.map((projectId) => ({ user_id: ownerId, device_id: deviceId, project_id: projectId })),
       { onConflict: "user_id,device_id,project_id", ignoreDuplicates: true },
@@ -88,7 +102,63 @@ export async function setCodeDeviceShares(ownerId: string, deviceId: string,
   return { ok: true, projectIds: wanted };
 }
 
-/** Keeps the shares whose owner can still read the project. */
+/**
+ * Before a project is shared: the machine's token stops giving its owner's
+ * whole access for good, and the access it already handed out ends. In this
+ * order, so that a token asked for meanwhile is either revoked here or issued
+ * limited; and each time, so that a revocation that failed is made up for.
+ */
+async function markCodeDeviceShared(ownerId: string, deviceId: string): Promise<void> {
+  const { error } = await service().from("code_runner_credentials")
+    .update({ shared_at: new Date().toISOString() })
+    .eq("user_id", ownerId).eq("device_id", deviceId).is("shared_at", null);
+  if (error) throw new Error("Unable to limit the machine's access");
+  await revokeCodeAgentGrants(ownerId, deviceId, { accountWide: true });
+}
+
+/** The machine is or was shared with someone since it was paired. */
+export async function wasCodeDeviceShared(ownerId: string, deviceId: string): Promise<boolean> {
+  const { data, error } = await service().from("code_runner_credentials").select("id")
+    .eq("user_id", ownerId).eq("device_id", deviceId).not("shared_at", "is", null).limit(1);
+  if (error) throw new Error("Unable to read the machine's shares");
+  return (data?.length ?? 0) > 0;
+}
+
+/**
+ * Stops the turns running in a project on someone else's machine, once what
+ * allowed them ended: the machine is no longer shared there (`machine`), or a
+ * member lost their access (`memberId`: their conversations on the others'
+ * machines, and the others' on theirs). The machine starts no other turn: it
+ * asks whether it may before each one. Best effort: the access is already
+ * gone, and a turn that is not stopped here ends by itself.
+ */
+export async function interruptGuestCodeSessions(projectId: string,
+  scope: { machine: { ownerId: string; deviceId: string } } | { memberId: string }): Promise<void> {
+  try {
+    const query = service().from("code_sessions").select("id, user_id, device_id, device_user_id")
+      .eq("project_id", projectId).in("status", ["running", "waiting_input"]).is("archived_at", null);
+    const { data, error } = await ("machine" in scope
+      ? query.eq("device_user_id", scope.machine.ownerId).eq("device_id", scope.machine.deviceId)
+      : query.or(`user_id.eq.${scope.memberId},device_user_id.eq.${scope.memberId}`));
+    if (error) throw new Error("Unable to read the running conversations");
+    const guests = ((data ?? []) as Array<{ id: string; user_id: string; device_id: string; device_user_id: string }>)
+      .filter((row) => row.user_id !== row.device_user_id);
+    if (guests.length === 0) return;
+    const commands = await Promise.all(guests.map(async (row) => {
+      const id = randomUUID();
+      return {
+        id, session_id: row.id, user_id: row.device_user_id, sender_id: row.user_id, device_id: row.device_id,
+        kind: "interrupt", payload: await encodeCodeCommandPayload(id, projectId, {}),
+      };
+    }));
+    const { error: insertError } = await service().from("code_session_commands").insert(commands);
+    if (insertError) throw new Error("Unable to store the stops");
+  } catch {
+    console.error("[code-sessions] guest_interrupt_failed");
+  }
+}
+
+/** Keeps the shares whose owner can still write in the project. */
 async function liveShares(rows: readonly CodeDeviceShareRow[]): Promise<CodeDeviceShareRow[]> {
   const byOwner = new Map<string, CodeDeviceShareRow[]>();
   for (const row of rows) {
@@ -97,8 +167,8 @@ async function liveShares(rows: readonly CodeDeviceShareRow[]): Promise<CodeDevi
     else byOwner.set(row.user_id, [row]);
   }
   const kept = await Promise.all([...byOwner].map(async ([ownerId, owned]) => {
-    const readable = await accessibleProjectIds(ownerId, [...new Set(owned.map((row) => row.project_id))]);
-    return owned.filter((row) => readable.has(row.project_id));
+    const writable = await writableProjectIds(ownerId, [...new Set(owned.map((row) => row.project_id))]);
+    return owned.filter((row) => writable.has(row.project_id));
   }));
   return kept.flat();
 }
@@ -144,19 +214,34 @@ export async function codeMachineOwnerFor(actorId: string, projectId: string, de
   const { data: shares, error: shareError } = await client.from("code_device_shares")
     .select("user_id, device_id, project_id").eq("device_id", id).eq("project_id", projectId);
   if (shareError) throw new Error("Unable to read the shared machines");
-  // Only a teammate who is still a member of the project serves it.
+  // Only a teammate who can still write in the project serves it.
   const others = ((shares ?? []) as CodeDeviceShareRow[]).filter((row) => row.user_id !== actorId);
   const [share] = await liveShares(others);
   return share?.user_id ?? actorId;
 }
 
-/** The owner shares this machine with the project now, and can still read it. */
+/** The owner shares this machine with the project now, and can still write in it. */
 export async function isCodeDeviceShared(ownerId: string, deviceId: string, projectId: string): Promise<boolean> {
   const { data, error } = await service().from("code_device_shares")
     .select("user_id, device_id, project_id")
     .eq("user_id", ownerId).eq("device_id", deviceId).eq("project_id", projectId);
   if (error) throw new Error("Unable to read the shared machines");
   return (await liveShares((data ?? []) as CodeDeviceShareRow[])).length > 0;
+}
+
+/**
+ * Whether a session may still run a turn on its machine: its starter can
+ * write in the project and, on someone else's runner, the runner is still
+ * shared with it.
+ */
+export async function mayCodeSessionRun(row: { user_id: string; device_id: string; device_user_id: string | null; project_id: string }):
+  Promise<boolean> {
+  const machineOwner = row.device_user_id ?? row.user_id;
+  const [access, shared] = await Promise.all([
+    getProjectAccess(row.user_id, row.project_id),
+    machineOwner === row.user_id ? true : isCodeDeviceShared(machineOwner, row.device_id, row.project_id),
+  ]);
+  return access?.canWrite === true && shared;
 }
 
 /** Display names and avatars of machine owners, by id. */

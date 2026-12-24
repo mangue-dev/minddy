@@ -1,6 +1,6 @@
 /**
- * The words of the desktop shell's recovery dialogs, in the app's language
- * (MIN-1179).
+ * The words of the desktop shell's dialogs, in the app's language: recovery
+ * (MIN-1179) and the trust a repository's own agent settings need (MIN-1275).
  *
  * These dialogs belong to the main process, which has no next-intl: it reads
  * the `DesktopRecovery` namespace of each catalog directly. The named JSON
@@ -52,5 +52,25 @@ export function restartFailedCopy(messages: DesktopRecoveryMessages) {
     message: messages.failedMessage,
     detail: messages.failedDetail,
     buttons: [messages.close],
+  };
+}
+
+/** Settings files named in the trust question; the rest are counted. */
+const TRUST_FILES_SHOWN = 6;
+
+/** A file's name as the repository wrote it, which must not add lines of its own to the question. */
+function oneLine(name: string): string {
+  return name.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, " ");
+}
+
+/** What `dialog.showMessageBox` asks before a repository's own agent settings load. */
+export function repositoryTrustCopy(question: { repository: string; files: readonly string[] }, messages: DesktopRecoveryMessages) {
+  const shown = question.files.slice(0, TRUST_FILES_SHOWN);
+  const more = question.files.length - shown.length;
+  return {
+    message: messages.trustMessage.replace("{folder}", () => question.repository.split(/[\\/]/).pop() || question.repository),
+    detail: [messages.trustDetail, [question.repository, ...shown.map(oneLine), ...(more > 0 ? [`+ ${more}`] : [])].join("\n")]
+      .join("\n\n"),
+    buttons: [messages.trustWithout, messages.trustAccept],
   };
 }

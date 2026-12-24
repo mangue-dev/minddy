@@ -42,10 +42,11 @@ export function ok(payload: unknown): ToolResult {
 /**
  * A tool reply as `userId` may read it (MIN-734): every typed mention in its
  * text gets the target's current label, or the neutral one when the target
- * is not theirs to see. JSON replies are rewritten value by value, so a
+ * is not theirs to see, or belongs to another project than the one a limited
+ * connection reaches. JSON replies are rewritten value by value, so a
  * label's escaping inside a JSON string never confuses the rewrite.
  */
-export async function mentionsForReader(result: ToolResult, userId: string): Promise<ToolResult> {
+export async function mentionsForReader(result: ToolResult, userId: string, limit: string | null = null): Promise<ToolResult> {
   const content = (result as { content?: unknown }).content;
   if (!Array.isArray(content) || !content.some((item) =>
     item?.type === "text" && typeof item.text === "string" && (item.text.includes("](mention:") || item.text.includes("[@")))) {
@@ -55,9 +56,9 @@ export async function mentionsForReader(result: ToolResult, userId: string): Pro
     if (item?.type !== "text" || typeof item.text !== "string" || !(item.text.includes("](mention:") || item.text.includes("[@"))) return item;
     try {
       const parsed = JSON.parse(item.text);
-      return { ...item, text: JSON.stringify(await readResultForReader(userId, parsed)) };
+      return { ...item, text: JSON.stringify(await readResultForReader(userId, parsed, undefined, limit)) };
     } catch {
-      return { ...item, text: await readResultForReader(userId, item.text) };
+      return { ...item, text: await readResultForReader(userId, item.text, undefined, limit) };
     }
   }));
   return { ...result, content: next } as ToolResult;
@@ -150,6 +151,11 @@ export async function resolveProject(
         "Project not found or not accessible with this key."
       ),
     };
+  }
+  // Nor administers it: a token handed to an agent on a shared machine never
+  // changes who gets in, nor what runs without its person (MIN-1275).
+  if (limit !== null && capability === "admin") {
+    return { error: fail("forbidden", "This connection reaches one project without its administration tools.") };
   }
   if (!accessAllows(access, capability)) {
     return {
@@ -298,7 +304,7 @@ async function locateIssuesProject(
   refs: readonly unknown[],
 ): Promise<{ projectId: string } | { error: ToolResult }> {
   const naming = refs.find((ref) => typeof ref === "string" && !/^\s*\d+\s*$/.test(ref));
-  const located = await locateIssueProject(getServiceClient(), userId, naming ?? refs[0]);
+  const located = await locateIssueProject(getServiceClient(), userId, naming ?? refs[0], projectLimit());
   if ("projectId" in located) return located;
   return {
     error: located.candidates

@@ -245,6 +245,10 @@ export function keysForUserEvent(change: BroadcastChange): Invalidation[] {
       return [active(["billing", "usage"])];
     case "billing_accounts": // sync Stripe / override admin → plan effectif
       return [active(["billing", "status"]), active(["billing", "usage"])];
+    // My own conversations nobody else sees come on my topic (MIN-1275), the
+    // shared ones on their project's: both move the same lists.
+    case "code_sessions":
+      return codeSessionKeys(change);
     // A computer of mine came online, left, or its CLIs changed (MIN-1200):
     // whether code conversations can be driven from here.
     case "code_devices":
@@ -349,6 +353,14 @@ function codeSessionListsMoved({ operation, record, old_record: before }: Broadc
   const time = (value: unknown) => Date.parse(String(value ?? "")) || 0;
   return record.heartbeat_at !== before.heartbeat_at &&
     time(record.heartbeat_at) - time(before.heartbeat_at) >= CODE_AGENT_FRESH_MS;
+}
+
+function codeSessionKeys(change: BroadcastChange): Invalidation[] {
+  const sessionId = routingRecord(change)?.id;
+  return [
+    ...(typeof sessionId === "string" ? [active(["code-session", sessionId])] : []),
+    ...(codeSessionListsMoved(change) ? [active(CODE_SESSION_LISTS_KEY)] : []),
+  ];
 }
 
 export function keysForProjectEvent(
@@ -610,13 +622,8 @@ export function keysForProjectEvent(
     // stopped being shared (MIN-1215): the machine list re-reads it.
     case "code_devices":
       return [active(CODE_DEVICES_KEY)];
-    case "code_sessions": {
-      const sessionId = routingRecord(change)?.id;
-      return [
-        ...(typeof sessionId === "string" ? [active(["code-session", sessionId])] : []),
-        ...(codeSessionListsMoved(change) ? [active(CODE_SESSION_LISTS_KEY)] : []),
-      ];
-    }
+    case "code_sessions":
+      return codeSessionKeys(change);
     // Pull requests (MIN-161). The trigger only broadcasts the VISIBLE columns
     // (state, title, url, head, ticket, merge — see migration): a scan
     // which restamps `synced_at` on an entire repository remains silent.

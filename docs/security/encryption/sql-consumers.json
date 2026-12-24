@@ -699,16 +699,19 @@
       "functionReferences": []
     },
     "broadcast_code_session()": {
-      "sha256": "c24c922f1261533488a36eb925ff7337b194fc075a01371d879a2213f997b3c3",
+      "sha256": "8458a4f86db408b366f22ef30bb9143743f2968e8834a5fc6f39be3e3ba6d6b3",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
       ],
       "acl": "{postgres=X/postgres,service_role=X/postgres}",
       "relations": [
-        "code_sessions"
+        "issues",
+        "code_sessions",
+        "pull_request_issues"
       ],
       "protectedRelations": [
+        "issues",
         "code_sessions"
       ],
       "functionReferences": []
@@ -5727,7 +5730,7 @@
       ]
     },
     "remove_project_member_guarded(uuid,uuid,uuid)": {
-      "sha256": "f235881655948492d45dcb2812792b6b4401f6d260b15b82965ad46a9a94d5dc",
+      "sha256": "dc1f363a73d00b699d7d96ebcd3f545adc2cc96f59a485e4ee22c78faffea3ac",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -5738,6 +5741,7 @@
         "projects",
         "objectives",
         "project_members",
+        "code_device_shares",
         "project_invitations",
         "project_invite_links"
       ],
@@ -7200,7 +7204,7 @@
       "functionReferences": []
     },
     "update_project_member_role_guarded(uuid,uuid,uuid,text,boolean)": {
-      "sha256": "cfaec785e372b1eafb8fb2882347e5985168fa55b3ac8287572da09a53979183",
+      "sha256": "494e13f3895be81b5cc236a6874b038de3b842079c3366bf46ad55b0b25b5b90",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -7209,7 +7213,9 @@
       "relations": [
         "issues",
         "objectives",
+        "conversations",
         "project_members",
+        "code_device_shares",
         "project_invitations",
         "project_invite_links",
         "project_permission_events"
@@ -7217,6 +7223,7 @@
       "protectedRelations": [
         "issues",
         "objectives",
+        "conversations",
         "project_invitations",
         "project_invite_links"
       ],

@@ -5,6 +5,7 @@ import { codeCommandInputSchema } from "@/lib/code-agent/remote-schemas";
 import { getAuthedUser } from "@/lib/server/api-auth";
 import { createCodeCommand } from "@/lib/server/code-sessions/remote";
 import { authorizeCodeSession } from "@/lib/server/code-sessions/repository";
+import { rateLimitRefusal } from "@/lib/server/session-rate-limit";
 
 /**
  * Sends a command to a code agent session from another device of its owner
@@ -24,6 +25,8 @@ const MAX_BODY_CHARS = CODE_MESSAGE_MAX_CHARS * 2 + 20_000;
 export async function POST(request: NextRequest, { params }: RouteContext) {
   const auth = await getAuthedUser(request);
   if (!auth.ok) return auth.response;
+  const limited = rateLimitRefusal(auth.user.id, "code-commands-send", { limit: 120 });
+  if (limited) return limited;
   const { id } = await params;
 
   const text = await request.text().catch(() => "");

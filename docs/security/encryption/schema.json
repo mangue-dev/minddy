@@ -2530,6 +2530,11 @@
         "type": "uuid",
         "nullable": true,
         "generated": false
+      },
+      "machine_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
       }
     },
     "primaryKey": [
@@ -12907,6 +12912,11 @@
         "generated": false
       },
       "revoked_at": {
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "generated": false
+      },
+      "shared_at": {
         "type": "timestamp with time zone",
         "nullable": true,
         "generated": false

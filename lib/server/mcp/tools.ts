@@ -1246,7 +1246,7 @@ function withMinddyToolEdge(
             ? await withEventActor({ kind: "user", userId }, async () => run())
             : await run()
         ) as ToolResult;
-        const read = userId ? await mentionsForReader(result, userId) : result;
+        const read = userId ? await mentionsForReader(result, userId, limit) : result;
         // Tools do not throw: they return `fail(...)`, marked isError.
         if (read?.isError) outcome = "error";
         return read;
@@ -3744,6 +3744,8 @@ export function registerMinddyTools(
       } else {
         const auth = requireUser(extra);
         if ("error" in auth) return auth.error;
+        // An image of the notebook belongs to the account, not to a project.
+        if (projectLimit() !== null) return fail("not_found", "Image not found, or not readable with this account.");
         userId = auth.userId;
       }
       const service = getServiceClient();

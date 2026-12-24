@@ -18,6 +18,8 @@ export interface CodeAgentContextInput {
   branch: string | null;
   /** minddy's MCP server is connected to the session. */
   minddy: boolean;
+  /** The CLI loads what the repository holds for it; otherwise its instruction files may not all reach the agent (repo-trust.ts). */
+  ownSettings: boolean;
 }
 
 const WORKTREE_FOR: Record<CodeWorkspaceRequest["kind"], string> = {
@@ -48,7 +50,7 @@ function repositoryContext(workspace: CodeWorkspaceRequest | null, branch: strin
   return lines.join(" ");
 }
 
-export function codeAgentContext({ workspace, worktree, branch, minddy }: CodeAgentContextInput): string {
+export function codeAgentContext({ workspace, worktree, branch, minddy, ownSettings }: CodeAgentContextInput): string {
   const lines = [
     "You are running inside minddy, an issue tracker. The person reads this conversation and answers you in minddy's app, sometimes from another device than this computer: write in your messages what they need to know rather than expecting them to look at this computer.",
     worktree ? worktreeContext(workspace, branch) : repositoryContext(workspace, branch),
@@ -59,6 +61,7 @@ export function codeAgentContext({ workspace, worktree, branch, minddy }: CodeAg
       : `This conversation is about minddy issue ${workspace.issueId}.`);
   }
   if (minddy) lines.push("A message may name minddy records, such as \"minddy issue <id>\": minddy's MCP tools take those ids.");
+  if (!ownSettings) lines.push("The repository's instructions for agents (CLAUDE.md, AGENTS.md) may be missing from this conversation. Before you work, read the ones at the top of your working folder that you were not given, and those of a folder you are about to work in.");
   lines.push("When you open a pull request, open it from the branch this folder is on: minddy finds it by its head branch and shows it in the conversation.");
   return lines.join("\n\n");
 }

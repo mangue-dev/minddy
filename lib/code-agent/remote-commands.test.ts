@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CodeEvent } from "./events";
-import { queuedCodeMessages, takeQueuedCodeMessage } from "./message-queue";
+import { CODE_QUEUE_MAX, queuedCodeMessages, takeQueuedCodeMessage } from "./message-queue";
 import type { CodeCommand } from "./remote";
 import { runCodeCommand, type CodeCommandDeps } from "./remote-commands";
 import type { CodeSession, CodeSessionDetail } from "./sessions";
@@ -113,6 +113,17 @@ describe("runCodeCommand", () => {
     expect(bridge.send).not.toHaveBeenCalled();
     expect(bridge.interrupt).not.toHaveBeenCalled();
     expect(queuedCodeMessages("s1").map((queued) => queued.text)).toEqual(["Run the tests"]);
+  });
+
+  it("queues no more than a person would write (MIN-1275)", async () => {
+    setUp(working, true);
+    for (let index = 0; index < CODE_QUEUE_MAX; index++) {
+      expect(await runCodeCommand(message({ afterTurn: true }), deps)).toEqual({ status: "done" });
+    }
+    expect(await runCodeCommand(message({ afterTurn: true }), deps)).toEqual({ status: "failed", reason: "busy" });
+    expect(await runCodeCommand(message(), deps)).toEqual({ status: "failed", reason: "busy" });
+    expect(bridge.interrupt).not.toHaveBeenCalled();
+    expect(queuedCodeMessages("s1")).toHaveLength(CODE_QUEUE_MAX);
   });
 
   it("reports why the CLI did not start", async () => {

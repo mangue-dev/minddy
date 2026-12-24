@@ -22,6 +22,11 @@ import { startCodeProcess, type CodeProcess } from "./process";
  * OpenCode 2 replaced the server's API: the v2 API under `/api/` has its own
  * client (`./opencode-v2-protocol`), OpenCode 1 keeps the first one. The
  * server says which when it starts, through `GET /api/info`.
+ *
+ * A repository's own configuration (`opencode.json`, `.opencode/`) is a
+ * setting of the whole server, and its plugins run as soon as a call names the
+ * folder: a second server that reads none serves the repositories the person
+ * has not trusted (repo-trust.ts, MIN-1275).
  */
 
 const START_TIMEOUT_MS = 30_000;
@@ -52,11 +57,20 @@ interface Server {
   v2: string | null;
 }
 
-let server: Promise<Server> | null = null;
-let users = 0;
-let idleTimer: ReturnType<typeof setTimeout> | null = null;
+/** The server of one kind of folder, trusted or not, while something uses it. */
+interface ServerSlot {
+  trusted: boolean;
+  server: Promise<Server> | null;
+  users: number;
+  idleTimer: ReturnType<typeof setTimeout> | null;
+}
 
-async function launch(): Promise<Server> {
+const slots = {
+  trusted: { trusted: true, server: null, users: 0, idleTimer: null } as ServerSlot,
+  untrusted: { trusted: false, server: null, users: 0, idleTimer: null } as ServerSlot,
+};
+
+async function launch(slot: ServerSlot): Promise<Server> {
   const executable = await findCodeCli("opencode");
   if (!executable) throw new Error("OpenCode is not installed");
   const password = randomBytes(24).toString("hex");
@@ -68,6 +82,10 @@ async function launch(): Promise<Server> {
     argv: [executable, "serve", "--port", "0", "--hostname", "127.0.0.1"],
     cwd: os.homedir(),
     env: { OPENCODE_SERVER_PASSWORD: password,
+      // The second name wins over the first where both exist, and the person may have set it.
+      // Watching its files, the server would load a repository's new plugin before anyone is asked.
+      OPENCODE_DISABLE_FILEWATCHER: "1", OPENCODE_FILEWATCHER_DISABLE: "1",
+      ...(slot.trusted ? {} : { OPENCODE_DISABLE_PROJECT_CONFIG: "1", OPENCODE_CONFIG_PROJECT_DISABLE: "1" }),
       OPENCODE_CONFIG_CONTENT: opencodeConfigContent((await toolEnvironment()).OPENCODE_CONFIG_CONTENT) },
     // The app may itself run inside OpenCode: its session variables must not leak into the server.
     removeEnv: (name) => INHERITED_SESSION_ENV.has(name.toUpperCase()),
@@ -76,10 +94,10 @@ async function launch(): Promise<Server> {
       if (match) listening(match[1]);
     },
   });
-  const current = server;
+  const current = slot.server;
   const exits = new Set<() => void>();
   void child.exited.then(() => {
-    if (server === current) server = null;
+    if (slot.server === current) slot.server = null;
     for (const listener of exits) listener();
   });
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -103,40 +121,40 @@ async function launch(): Promise<Server> {
   }
 }
 
-async function acquire(): Promise<Server> {
-  if (idleTimer) clearTimeout(idleTimer);
-  idleTimer = null;
-  users += 1;
-  if (!server) {
-    const pending = launch();
-    server = pending;
+async function acquire(slot: ServerSlot): Promise<Server> {
+  if (slot.idleTimer) clearTimeout(slot.idleTimer);
+  slot.idleTimer = null;
+  slot.users += 1;
+  if (!slot.server) {
+    const pending = launch(slot);
+    slot.server = pending;
     pending.catch(() => {
-      if (server === pending) server = null;
+      if (slot.server === pending) slot.server = null;
     });
   }
   try {
-    return await server;
+    return await slot.server;
   } catch (error) {
-    users -= 1;
+    slot.users -= 1;
     throw error;
   }
 }
 
-function release(linger: boolean): void {
-  users = Math.max(0, users - 1);
-  if (users > 0) return;
+function release(slot: ServerSlot, linger: boolean): void {
+  slot.users = Math.max(0, slot.users - 1);
+  if (slot.users > 0) return;
   const stop = () => {
-    idleTimer = null;
-    const current = server;
-    server = null;
+    slot.idleTimer = null;
+    const current = slot.server;
+    slot.server = null;
     void current?.then((running) => running.process.stop(), () => {});
   };
   if (!linger) {
     stop();
     return;
   }
-  if (idleTimer) clearTimeout(idleTimer);
-  idleTimer = setTimeout(stop, IDLE_STOP_MS);
+  if (slot.idleTimer) clearTimeout(slot.idleTimer);
+  slot.idleTimer = setTimeout(stop, IDLE_STOP_MS);
 }
 
 function transport(running: Server): OpenCodeTransport {
@@ -189,24 +207,25 @@ async function openEvents(running: Server, path: string, onLine: (line: string) 
   })() };
 }
 
-let cached: { cwd: string; at: number; value: Promise<CodeAgentCapabilities> } | null = null;
+let cached: { cwd: string; trusted: boolean; at: number; value: Promise<CodeAgentCapabilities> } | null = null;
 
 export const opencodeAdapter: CodeAgentAdapter = {
   cli: "opencode",
 
-  capabilities(cwd) {
-    if (cached && cached.cwd === cwd && Date.now() - cached.at < CAPABILITIES_TTL_MS) return cached.value;
+  capabilities(cwd, trusted) {
+    if (cached && cached.cwd === cwd && cached.trusted === trusted && Date.now() - cached.at < CAPABILITIES_TTL_MS) return cached.value;
+    const slot = trusted ? slots.trusted : slots.untrusted;
     const value = (async () => {
-      const running = await acquire();
+      const running = await acquire(slot);
       try {
         return running.v2 !== null
           ? await loadOpenCodeV2Capabilities(transport(running), cwd)
           : await loadOpenCodeCapabilities(transport(running), cwd);
       } finally {
-        release(true);
+        release(slot, true);
       }
     })();
-    const entry = { cwd, at: Date.now(), value };
+    const entry = { cwd, trusted, at: Date.now(), value };
     cached = entry;
     value.catch(() => {
       if (cached === entry) cached = null;
@@ -214,11 +233,12 @@ export const opencodeAdapter: CodeAgentAdapter = {
     return value;
   },
 
-  async start({ cwd, resumeId, mcp, mcpAlone, instructions, emit, ended }) {
+  async start({ cwd, resumeId, mcp, mcpAlone, untrusted, instructions, emit, ended }) {
     // One OpenCode server serves every conversation of the folder, with the
     // person's own MCP servers: a teammate's conversation can't be kept apart (MIN-1215).
     if (mcpAlone) throw new Error("OpenCode can't run another member's conversation on this computer. Use Claude Code or Codex.");
-    const running = await acquire();
+    const slot = untrusted?.length ? slots.untrusted : slots.trusted;
+    const running = await acquire(slot);
     const controller = new AbortController();
     const options = { transport: transport(running), cwd, emit, connected: running.connected, instructions };
     const client = running.v2 !== null ? new OpenCodeV2Client({ ...options, version: running.v2 }) : new OpenCodeClient(options);
@@ -228,7 +248,7 @@ export const opencodeAdapter: CodeAgentAdapter = {
       over = true;
       controller.abort();
       running.exits.delete(onExit);
-      release(false);
+      release(slot, false);
       if (notify) ended();
     };
     const onExit = () => finish(true);
@@ -250,9 +270,10 @@ export const opencodeAdapter: CodeAgentAdapter = {
       send: (text, options, files) => client.send(text, options, files),
       interrupt: () => client.interrupt(),
       respond: (requestId, answer) => client.respond(requestId, answer),
-      async close() {
+      async close(abrupt) {
         if (over) return;
-        await client.close();
+        // A call that names the folder may load its settings again.
+        if (!abrupt) await client.close();
         finish(true);
       },
     };

@@ -12,8 +12,9 @@
  * - its parser, which reduces what the page sent to the handler's arguments
  *   or rejects it, and for `invoke` the answer a rejected call gets.
  *
- * No argument names a file: a path enters the shell only through a native
- * dialog, never from the page.
+ * No argument names a file. The only paths a page sends are folders of
+ * minddy's folder browser (MIN-1212), listed by their subfolders' names and
+ * linked as the top of the git repository holding them.
  *
  * The preload bundles this module, so it stays free of Node APIs.
  */
@@ -77,11 +78,14 @@ import {
  * - `window`: any document there, including the bundled
  *   `minddy-app://welcome/` page and the shell's own `data:` pages;
  * - `app`: a page of the selected server;
+ * - `code`: the same, unless that server is reached over plain HTTP on the
+ *   local network: anyone there could write the page, and these channels run
+ *   commands on this computer (MIN-1275);
  * - `local`: a page of the local instance this app installed, while it is the
  *   selected server;
  * - `welcome`: the bundled self-hosting page.
  */
-export type DesktopSenderPolicy = "window" | "app" | "local" | "welcome";
+export type DesktopSenderPolicy = "window" | "app" | "code" | "local" | "welcome";
 
 type ServerChoiceAnswer = { error?: InstallMessage };
 
@@ -306,37 +310,37 @@ export const DESKTOP_IPC: Contract = {
   "minddy:server-choice:docker-fix": invoke("welcome", SERVER_CHOICE_REFUSED, ([action]) => [
     LOCAL_DOCKER_FIXES.includes(action as LocalDockerFix) ? (action as LocalDockerFix) : null,
   ]),
-  "minddy:code:clis": invoke("app", [], ([refresh]) => [refresh === true]),
-  "minddy:code:device": invoke("app", null, noArgs),
-  "minddy:code:capabilities": invoke("app", null, ([cli, projectId]) => {
+  "minddy:code:clis": invoke("code", [], ([refresh]) => [refresh === true]),
+  "minddy:code:device": invoke("code", null, noArgs),
+  "minddy:code:capabilities": invoke("code", null, ([cli, projectId]) => {
     const parsedCli = parseCodeCli(cli);
     const parsedProject = projectId === null || projectId === undefined ? null : parseCodeUuid(projectId);
     return parsedCli && (parsedProject || projectId == null) ? [parsedCli, parsedProject] : null;
   }),
-  "minddy:code:usage": invoke("app", null, one(parseCodeCli)),
-  "minddy:code:login": invoke("app", null, one(parseCodeCli)),
-  "minddy:code:repo:get": invoke("app", null, one(parseCodeUuid)),
-  "minddy:code:repo:projects": invoke("app", [], noArgs),
-  "minddy:code:repo:choose": invoke("app", { status: "cancelled" }, one(parseCodeUuid)),
-  "minddy:code:repo:forget": invoke("app", undefined, one(parseCodeUuid)),
-  "minddy:code:folders:list": invoke("app", { status: "failed", reason: "failed" }, ([path]) => {
+  "minddy:code:usage": invoke("code", null, one(parseCodeCli)),
+  "minddy:code:login": invoke("code", null, one(parseCodeCli)),
+  "minddy:code:repo:get": invoke("code", null, one(parseCodeUuid)),
+  "minddy:code:repo:projects": invoke("code", [], noArgs),
+  "minddy:code:repo:choose": invoke("code", { status: "cancelled" }, one(parseCodeUuid)),
+  "minddy:code:repo:forget": invoke("code", undefined, one(parseCodeUuid)),
+  "minddy:code:folders:list": invoke("code", { status: "failed", reason: "failed" }, ([path]) => {
     const parsed = parseCodeFolderPath(path);
     return parsed === undefined ? null : [parsed];
   }),
-  "minddy:code:repo:link": invoke("app", { status: "cancelled" }, ([projectId, path]) => {
+  "minddy:code:repo:link": invoke("code", { status: "cancelled" }, ([projectId, path]) => {
     const parsedProject = parseCodeUuid(projectId);
     const parsedPath = parseCodeFolderPath(path);
     return parsedProject && parsedPath ? [parsedProject, parsedPath] : null;
   }),
-  "minddy:code:start": invoke("app", CODE_START_REFUSED, one(parseCodeStartInput)),
-  "minddy:code:send": invoke("app", false, one(parseCodeSendInput)),
-  "minddy:code:interrupt": invoke("app", false, one(parseCodeUuid)),
-  "minddy:code:respond": invoke("app", false, one(parseCodeRespondInput)),
-  "minddy:code:live": invoke("app", [], noArgs),
-  "minddy:code:attach": invoke("app", null, one(parseCodeAttachInput)),
-  "minddy:code:close": invoke("app", undefined, one(parseCodeUuid)),
-  "minddy:code:worktrees:list": invoke("app", [], ([input]) => [{ size: (input as { size?: unknown } | null)?.size === true }]),
-  "minddy:code:worktrees:remove": invoke("app", [], one(parseCodeWorktreeRemoveInput)),
+  "minddy:code:start": invoke("code", CODE_START_REFUSED, one(parseCodeStartInput)),
+  "minddy:code:send": invoke("code", false, one(parseCodeSendInput)),
+  "minddy:code:interrupt": invoke("code", false, one(parseCodeUuid)),
+  "minddy:code:respond": invoke("code", false, one(parseCodeRespondInput)),
+  "minddy:code:live": invoke("code", [], noArgs),
+  "minddy:code:attach": invoke("code", null, one(parseCodeAttachInput)),
+  "minddy:code:close": invoke("code", undefined, one(parseCodeUuid)),
+  "minddy:code:worktrees:list": invoke("code", [], ([input]) => [{ size: (input as { size?: unknown } | null)?.size === true }]),
+  "minddy:code:worktrees:remove": invoke("code", [], one(parseCodeWorktreeRemoveInput)),
 
   "minddy:window-chrome": send("window", ([theme, followsSystem]) =>
     theme === "light" || theme === "dark"

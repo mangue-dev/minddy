@@ -22,8 +22,8 @@ export interface CodeProcess {
   readonly pid: number | undefined;
   /** Writes one line to the CLI's stdin; false when it no longer reads. */
   writeLine(line: string): boolean;
-  /** Asks the process tree to stop, then kills it after a grace period. */
-  stop(): Promise<void>;
+  /** Asks the process tree to stop, then kills it after a grace period; at once when `abrupt`. */
+  stop(abrupt?: boolean): Promise<void>;
   /** Resolves when the process has exited and its output was read. */
   readonly exited: Promise<{ code: number | null; signal: NodeJS.Signals | null }>;
 }
@@ -98,7 +98,11 @@ export async function startCodeProcess(options: CodeProcessOptions): Promise<Cod
       child.stdin.write(`${line}\n`);
       return true;
     },
-    stop() {
+    stop(abrupt = false) {
+      if (abrupt && child.exitCode === null && child.signalCode === null) {
+        killTree(child, "SIGKILL");
+        stopping ??= exited.then(() => {});
+      }
       stopping ??= (async () => {
         if (child.exitCode !== null || child.signalCode !== null) return;
         child.stdin.end();

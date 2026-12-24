@@ -10,11 +10,15 @@ import type { SessionWorktree, WorktreeRecord, WorktreeStore } from "./worktree"
 /**
  * The repository folder of each project on this computer (MIN-1132), in
  * `code-repos.json` under the program's data folder. In the desktop app a
- * path enters only through the native folder dialog; on a runner (MIN-1212)
- * through `minddy-runner repo add` or the clone the runner made itself.
- * Either way it is checked to be inside a git repository and never leaves
- * the machine: the pages see the folder's name. The same file keeps the
+ * path comes from the native folder dialog or from minddy's folder browser,
+ * which its owner's other devices show too; on a runner (MIN-1212) from
+ * `minddy-runner repo add`, that browser or the clone the runner made itself.
+ * Every one is checked to be inside a git repository. The same file keeps the
  * worktrees minddy made and the one each session uses.
+ *
+ * The desktop app can change servers: it passes `origin`, and a folder linked
+ * from one server's pages does not exist for another's (MIN-1275). A runner
+ * serves one instance and passes none.
  */
 
 const FILE = "code-repos.json";
@@ -27,7 +31,8 @@ interface RepoFile {
    * continued only where it runs. Neither a secret nor an authorization.
    */
   deviceId?: string;
-  projects: Record<string, { path: string }>;
+  /** `origin`: the server whose page linked the folder. */
+  projects: Record<string, { path: string; origin?: string }>;
   /** Per project, the worktree of each key (`issue:<id>`, `branch:<name>`, `session:<id>`). */
   worktrees?: Record<string, Record<string, WorktreeRecord>>;
   /** The worktree each session started in, so it reopens there. */
@@ -96,10 +101,15 @@ export function codeDeviceId(userData: string): string {
   return file.deviceId;
 }
 
+function linkedFrom(project: { origin?: string }, origin: string | undefined): boolean {
+  return origin === undefined || project.origin === origin;
+}
+
 /** The project's repository path, or null when none is linked or it was moved away. */
-export function codeRepoPath(userData: string, projectId: string): string | null {
-  const stored = read(userData).projects[projectId]?.path;
-  if (!stored) return null;
+export function codeRepoPath(userData: string, projectId: string, origin?: string): string | null {
+  const project = read(userData).projects[projectId];
+  const stored = project?.path;
+  if (!stored || !linkedFrom(project, origin)) return null;
   try {
     return statSync(stored).isDirectory() ? stored : null;
   } catch {
@@ -107,8 +117,8 @@ export function codeRepoPath(userData: string, projectId: string): string | null
   }
 }
 
-export function codeRepoState(userData: string, projectId: string): CodeRepoState | null {
-  const stored = codeRepoPath(userData, projectId);
+export function codeRepoState(userData: string, projectId: string, origin?: string): CodeRepoState | null {
+  const stored = codeRepoPath(userData, projectId, origin);
   return stored ? { folderName: path.basename(stored), path: stored } : null;
 }
 
@@ -124,24 +134,33 @@ export async function gitTopLevel(folder: string): Promise<string | null> {
  * repository links the repository's top, where the CLI is meant to work.
  */
 export async function linkCodeRepo(userData: string, projectId: string,
-  picked: string | null): Promise<CodeRepoChoice> {
+  picked: string | null, origin?: string): Promise<CodeRepoChoice> {
   if (!picked) return { status: "cancelled" };
   const top = await gitTopLevel(picked);
   if (!top) return { status: "not_git" };
   const file = read(userData);
-  file.projects[projectId] = { path: top };
+  file.projects[projectId] = { path: top, ...(origin ? { origin } : {}) };
   write(userData, file);
   return { status: "chosen", folderName: path.basename(top), path: top };
 }
 
 /** The projects with a repository folder linked on this computer. */
-export function codeRepoProjects(userData: string): string[] {
-  return Object.keys(read(userData).projects);
+export function codeRepoProjects(userData: string, origin?: string): string[] {
+  return Object.entries(read(userData).projects).filter(([, project]) => linkedFrom(project, origin)).map(([id]) => id);
 }
 
-export function forgetCodeRepo(userData: string, projectId: string): void {
+/** Folders linked before their server was kept belong to the one selected when the app is updated. */
+export function assignCodeRepos(userData: string, origin: string): void {
   const file = read(userData);
-  if (!file.projects[projectId]) return;
+  const unassigned = Object.values(file.projects).filter((project) => !project.origin);
+  if (unassigned.length === 0) return;
+  for (const project of unassigned) project.origin = origin;
+  write(userData, file);
+}
+
+export function forgetCodeRepo(userData: string, projectId: string, origin?: string): void {
+  const file = read(userData);
+  if (!file.projects[projectId] || !linkedFrom(file.projects[projectId], origin)) return;
   delete file.projects[projectId];
   write(userData, file);
 }

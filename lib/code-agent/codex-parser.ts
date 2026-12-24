@@ -1,3 +1,5 @@
+import { MCP_SERVER_NAME } from "@/lib/mcp-agents";
+import { approvalSummary, unwrapShell } from "./approval-summary";
 import type { CodeAgentCapabilities, CodeAgentPermissionMode } from "./capabilities";
 import { codeCommand, codeCommandList } from "./commands";
 import type { CodeEventInput, CodeTool } from "./events";
@@ -140,6 +142,8 @@ interface ChildThread {
 export class CodexTranslator {
   /** The thread this connection drives, the CLI's own session id. */
   threadId: string | null = null;
+  /** The name of minddy's MCP server in the thread, shown as `minddy` whatever it is. */
+  minddyServer: string = MCP_SERVER_NAME;
   /** The top-level turn running now. */
   activeTurnId: string | null = null;
 
@@ -219,33 +223,57 @@ export class CodexTranslator {
     let details: string[];
     if (method === "item/commandExecution/requestApproval") {
       tool = "shell";
-      const actions = list(p.commandActions);
-      details = [str(actions.length === 1 ? actions[0].command : undefined) ?? str(p.command) ?? ""];
+      // Never `commandActions`: a best-effort reading that leaves out pipes and redirections.
+      const cwd = this.rel(str(p.cwd) ?? ".");
+      const network = obj(p.networkApprovalContext);
+      details = [
+        unwrapShell(str(p.command) ?? ""),
+        cwd !== "." ? `folder: ${cwd}` : "",
+        str(network.host) ? `network: ${str(network.protocol) ?? "any"} ${str(network.host)}` : "",
+        ...this.permissionLines(obj(p.additionalPermissions)),
+      ];
     } else if (method === "item/fileChange/requestApproval") {
       tool = "apply_patch";
       details = (toolId ? this.patches.get(toolId) ?? [] : []).map((change) => this.rel(str(change.path) ?? ""));
+      if (str(p.grantRoot)) details.push(`write: ${str(p.grantRoot)}`);
     } else if (method === MCP_ELICITATION) {
       // The request names the tool in its sentence only: `… to run tool "name"?`.
-      const server = str(p.serverName) ?? "mcp";
+      const server = this.serverName(p.serverName) ?? "mcp";
       const called = /run tool "([^"]+)"/.exec(str(p.message) ?? "")?.[1];
       tool = (called ? `${server}: ${called}` : server).slice(0, 200);
       const args = obj(obj(p._meta).tool_params);
       details = [Object.keys(args).length ? JSON.stringify(args) : called ? "" : str(p.message) ?? ""];
     } else {
       tool = "permissions";
-      const permissions = obj(p.permissions);
-      const fileSystem = obj(permissions.fileSystem);
-      details = [
-        obj(permissions.network).enabled === true ? "network" : "",
-        ...(["read", "write"] as const).map((access) => {
-          const paths = Array.isArray(fileSystem[access]) ? (fileSystem[access] as unknown[]) : [];
-          return paths.length ? `${access}: ${paths.map((path) => this.rel(String(path))).join(", ")}` : "";
-        }),
-      ];
+      details = this.permissionLines(obj(p.permissions));
     }
-    const summary = [reason, ...details].filter(Boolean).join("\n").slice(0, 20_000);
-    return this.withParent([{ type: "approval", requestId, ...(toolId ? { toolId } : {}), tool, summary }],
+    // What would run comes first, then the agent's own words about it, which it may get wrong.
+    const text = [...details, reason ? `reason: ${reason}` : ""].filter(Boolean).join("\n");
+    return this.withParent([{ type: "approval", requestId, ...(toolId ? { toolId } : {}), tool, ...approvalSummary(text) }],
       this.parentOf(p.threadId));
+  }
+
+  private serverName(value: unknown): string | undefined {
+    const name = str(value);
+    return name === this.minddyServer ? MCP_SERVER_NAME : name;
+  }
+
+  /** Each permission of a profile on its own line; one of an unknown form as Codex wrote it, since it is granted whole. */
+  private permissionLines(permissions: Json): string[] {
+    const { network, fileSystem } = permissions;
+    const { read, write, entries, ...others } = obj(fileSystem);
+    const paths = (access: string, value: unknown) => Array.isArray(value) && value.length
+      ? [`${access}: ${value.map((path) => this.rel(String(path))).join(", ")}`] : [];
+    return [
+      ...(obj(network).enabled === true ? ["network"] : []),
+      ...paths("read", read), ...paths("write", write),
+      ...list(entries).map((entry) => {
+        const target = obj(entry.path);
+        const place = str(target.path) ? this.rel(str(target.path)!) : str(target.pattern) ?? JSON.stringify(target.value ?? target);
+        return `${str(entry.access) ?? "access"}: ${place}`;
+      }),
+      ...Object.entries(others).filter(([, value]) => value !== null).map(([key, value]) => `${key}: ${JSON.stringify(value)}`),
+    ];
   }
 
   /**
@@ -430,8 +458,10 @@ export class CodexTranslator {
   private describe(item: Json): { name: string; tool: CodeTool } | null {
     switch (item.type) {
       case "commandExecution": {
+        const script = unwrapShell(str(item.command) ?? "");
         const actions = list(item.commandActions);
-        const action = actions.length === 1 ? actions[0] : null;
+        // Its reading of the command counts only when it covers all of it: `cat a | sh` reads as `cat a`.
+        const action = actions.length === 1 && str(actions[0].command) === script ? actions[0] : null;
         const path = str(action?.path);
         if (action?.type === "read" && path) return { name: "shell", tool: { kind: "read", path: this.rel(path) } };
         const query = str(action?.query);
@@ -441,7 +471,7 @@ export class CodexTranslator {
         }
         const cwd = this.rel(str(item.cwd) ?? ".");
         return { name: "shell", tool: { kind: "command",
-          command: (str(action?.command) ?? str(item.command) ?? "").slice(0, 20_000),
+          command: script.slice(0, 20_000),
           ...(cwd !== "." ? { cwd: cwd.slice(0, 2_000) } : {}) } };
       }
       case "fileChange": {
@@ -450,7 +480,7 @@ export class CodexTranslator {
       }
       case "mcpToolCall":
         return { name: (str(item.tool) ?? "mcp").slice(0, 200), tool: { kind: "mcp",
-          server: (str(item.server) ?? "").slice(0, 200), tool: (str(item.tool) ?? "").slice(0, 200),
+          server: (this.serverName(item.server) ?? "").slice(0, 200), tool: (str(item.tool) ?? "").slice(0, 200),
           arguments: item.arguments } };
       case "webSearch": {
         const action = obj(item.action);

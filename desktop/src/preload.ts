@@ -3,6 +3,7 @@ import { contextBridge, ipcRenderer } from "electron";
 import type { DesktopBridge } from "@/lib/desktop/bridge";
 import { desktopIpcRenderer } from "@/lib/desktop/ipc-renderer";
 import { parseDesktopLaunchState } from "@/lib/desktop/launch-state";
+import { isPrivateHttpOrigin } from "@/lib/desktop/server-origin";
 
 /**
  * The `DesktopBridge` (lib/desktop/bridge.ts) the remote page receives. Each
@@ -27,6 +28,36 @@ const notificationSettingsBridge: Partial<DesktopBridge> =
   capabilities.settings !== null
     ? { openNotificationSettings: () => ipc.send("minddy:push:open-settings") }
     : {};
+
+/**
+ * Absent on a server reached over plain HTTP on the local network, whose code
+ * channels the main process refuses: its pages then show Code mode as on the web.
+ */
+const codeBridge: Pick<DesktopBridge, "code"> = isPrivateHttpOrigin(location.origin) ? {} : {
+  code: {
+    clis: (options) => ipc.invoke("minddy:code:clis", options?.refresh === true),
+    deviceId: () => ipc.invoke("minddy:code:device"),
+    capabilities: (cli, projectId) => ipc.invoke("minddy:code:capabilities", cli, projectId),
+    usage: (cli) => ipc.invoke("minddy:code:usage", cli),
+    login: (cli) => ipc.invoke("minddy:code:login", cli),
+    repo: (projectId) => ipc.invoke("minddy:code:repo:get", projectId),
+    repoProjects: () => ipc.invoke("minddy:code:repo:projects"),
+    chooseRepo: (projectId) => ipc.invoke("minddy:code:repo:choose", projectId),
+    listFolders: (path) => ipc.invoke("minddy:code:folders:list", path),
+    linkRepo: (projectId, path) => ipc.invoke("minddy:code:repo:link", projectId, path),
+    forgetRepo: (projectId) => ipc.invoke("minddy:code:repo:forget", projectId),
+    start: (input) => ipc.invoke("minddy:code:start", input),
+    send: (input) => ipc.invoke("minddy:code:send", input),
+    interrupt: (sessionId) => ipc.invoke("minddy:code:interrupt", sessionId),
+    respond: (input) => ipc.invoke("minddy:code:respond", input),
+    live: () => ipc.invoke("minddy:code:live"),
+    attach: (sessionId, afterSeq) => ipc.invoke("minddy:code:attach", { sessionId, afterSeq }),
+    close: (sessionId) => ipc.invoke("minddy:code:close", sessionId),
+    worktrees: (options) => ipc.invoke("minddy:code:worktrees:list", { size: options?.size === true }),
+    removeWorktrees: (input) => ipc.invoke("minddy:code:worktrees:remove", input),
+    onEvent: (handler) => ipc.subscribe("minddy:code:event", handler),
+  },
+};
 
 const bridge: DesktopBridge = {
   version: launch.version,
@@ -83,29 +114,7 @@ const bridge: DesktopBridge = {
   restartLocalInstance: () => ipc.invoke("minddy:local-runtime:restart"),
   openLocalLog: () => ipc.send("minddy:local-runtime:open-log"),
   flushStorage: () => ipc.invoke("minddy:storage:flush"),
-  code: {
-    clis: (options) => ipc.invoke("minddy:code:clis", options?.refresh === true),
-    deviceId: () => ipc.invoke("minddy:code:device"),
-    capabilities: (cli, projectId) => ipc.invoke("minddy:code:capabilities", cli, projectId),
-    usage: (cli) => ipc.invoke("minddy:code:usage", cli),
-    login: (cli) => ipc.invoke("minddy:code:login", cli),
-    repo: (projectId) => ipc.invoke("minddy:code:repo:get", projectId),
-    repoProjects: () => ipc.invoke("minddy:code:repo:projects"),
-    chooseRepo: (projectId) => ipc.invoke("minddy:code:repo:choose", projectId),
-    listFolders: (path) => ipc.invoke("minddy:code:folders:list", path),
-    linkRepo: (projectId, path) => ipc.invoke("minddy:code:repo:link", projectId, path),
-    forgetRepo: (projectId) => ipc.invoke("minddy:code:repo:forget", projectId),
-    start: (input) => ipc.invoke("minddy:code:start", input),
-    send: (input) => ipc.invoke("minddy:code:send", input),
-    interrupt: (sessionId) => ipc.invoke("minddy:code:interrupt", sessionId),
-    respond: (input) => ipc.invoke("minddy:code:respond", input),
-    live: () => ipc.invoke("minddy:code:live"),
-    attach: (sessionId, afterSeq) => ipc.invoke("minddy:code:attach", { sessionId, afterSeq }),
-    close: (sessionId) => ipc.invoke("minddy:code:close", sessionId),
-    worktrees: (options) => ipc.invoke("minddy:code:worktrees:list", { size: options?.size === true }),
-    removeWorktrees: (input) => ipc.invoke("minddy:code:worktrees:remove", input),
-    onEvent: (handler) => ipc.subscribe("minddy:code:event", handler),
-  },
+  ...codeBridge,
 };
 
 /**
