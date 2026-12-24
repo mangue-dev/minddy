@@ -379,6 +379,30 @@ test("the state carries the memory, and the processor share since the previous r
   assert.equal(read().cpu, null, "the counters start again after a reboot");
 });
 
+test("the agent keeps a line of measures every five minutes, for thirty days", (t) => {
+  const { runWith, dir, state } = sandbox(t);
+  const proc = join(dir, "proc");
+  const file = join(state, "ops/state/measures");
+  const pass = () => assert.equal(runWith({ MINDDY_PROC_DIR: proc }, "agent").status, 0);
+  const lines = () => readFileSync(file, "utf8").trimEnd().split("\n");
+  mkdirSync(proc);
+  pass();
+  assert.match(lines()[0], /^\d+ - - - - \d+ \d+$/, "a host without /proc still gives its disk");
+  pass();
+  assert.equal(lines().length, 1, "the next pass comes a minute later");
+  writeFileSync(join(proc, "meminfo"), "MemTotal:       12000000 kB\nMemAvailable:    7000000 kB\n");
+  writeFileSync(join(proc, "stat"), "cpu  100 0 100 700 100 0 0 0 50 0\n");
+  const ago = (seconds) => Math.floor(Date.now() / 1000) - seconds;
+  writeFileSync(file, `${ago(300)} 1 1 1 1 1 1\n`.repeat(8928));
+  pass();
+  assert.equal(lines().length, 8640, "the oldest lines go");
+  assert.match(lines().at(-1), /^\d+ 1000 800 7000000 12000000 \d+ \d+$/);
+  assert.equal(statSync(file).mode & 0o777, 0o644);
+  writeFileSync(file, `${ago(-3600)} 1 1 1 1 1 1\n`);
+  pass();
+  assert.equal(lines().length, 2, "a clock set back does not stop the history");
+});
+
 test("the agent writes its state and checks the published releases at most every six hours", (t) => {
   const { run, calls, state } = sandbox(t);
   assert.equal(run("agent").status, 0);

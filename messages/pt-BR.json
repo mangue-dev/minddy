@@ -5998,6 +5998,15 @@
       "memoryLow": "Menos de 10% da memória está disponível. Os serviços podem ficar lentos ou parar.",
       "cpu": "Processador",
       "cpuValue": "{used, number, percent} em uso, {cores, plural, =0 {# núcleos} one {# núcleo} other {# núcleos}}",
+      "measures": {
+        "title": "Histórico de uso",
+        "range": "Período",
+        "day": "24 horas",
+        "week": "7 dias",
+        "month": "30 dias",
+        "highest": "Máximo: {value, number, percent}",
+        "empty": "Os primeiros gráficos aparecem cerca de dez minutos depois do início das medições."
+      },
       "features": "Recursos",
       "featuresHelp": "O que esta instância pode fazer. Cada recurso é configurado onde o link leva: a aba Variáveis, a aba IA ou o arquivo de configuração.",
       "featuresWorking": "Ativos",

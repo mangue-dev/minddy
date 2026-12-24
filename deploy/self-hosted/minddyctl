@@ -710,10 +710,15 @@ services_json() {
   printf ']'
 }
 
-disk_json() {
+# Docker's data directory, or nothing when this host does not see it.
+docker_root() {
   root=$(docker info --format '{{.DockerRootDir}}' 2> /dev/null || true)
-  case $root in /*) ;; *) printf 'null'; return 0 ;; esac
-  [ -d "$root" ] || { printf 'null'; return 0; }
+  case $root in /*) if [ -d "$root" ]; then printf '%s' "$root"; fi ;; esac
+}
+
+disk_json() {
+  root=$(docker_root)
+  [ -n "$root" ] || { printf 'null'; return 0; }
   df -Pk "$root" | awk -v path="$root" 'NR == 2 { printf "{\"path\":\"%s\",\"availableBytes\":%d,\"totalBytes\":%d}", path, $4 * 1024, $2 * 1024 }'
 }
 
@@ -723,11 +728,16 @@ memory_json() {
     "$PROC_DIR/meminfo" 2> /dev/null || printf 'null'
 }
 
+# The processor's time since the host started: in all, then idle.
+cpu_ticks() {
+  awk '/^cpu / { for (i = 2; i <= 9; i++) total += $i; printf "%.0f %.0f", total, $5 + $6; exit }' "$PROC_DIR/stat" 2> /dev/null
+}
+
 # The processor share used since the previous reading, kept in the status
 # folder: one instant would say nothing. null at the first reading.
 cpu_json() {
   sample="$STATUS_DIR/cpu"
-  current=$(awk '/^cpu / { for (i = 2; i <= 9; i++) total += $i; printf "%.0f %.0f", total, $5 + $6; exit }' "$PROC_DIR/stat" 2> /dev/null) || current=
+  current=$(cpu_ticks) || current=
   cores=$(getconf _NPROCESSORS_ONLN 2> /dev/null) || cores=
   [ -n "$current" ] && [ -n "$cores" ] || { printf 'null'; return 0; }
   previous=$(cat "$sample" 2> /dev/null) || previous=
@@ -735,6 +745,31 @@ cpu_json() {
   printf '%s %s\n' "$current" "$previous" | awk -v cores="$cores" '
     NF == 4 && $1 > $3 && $2 >= $4 { used = 100 * (1 - ($2 - $4) / ($1 - $3)); printf "{\"usedPercent\":%d,\"cores\":%d}", used + 0.5, cores; found = 1 }
     END { if (!found) printf "null" }'
+}
+
+# The history behind the dashboard's charts, one line every five minutes for
+# thirty days: Unix time, processor ticks (all, idle), then memory and disk in
+# KiB (available, total). "-" stands for what this host does not say.
+# lib/server/instance-ops/measures.ts reads it.
+record_measures() {
+  measures="$AGENT_STATE_DIR/measures"
+  stamp=$(date +%s)
+  last=$(tail -n 1 "$measures" 2> /dev/null | cut -d ' ' -f 1)
+  case $last in '' | *[!0-9]*) last=0 ;; esac
+  # A last line later than now: the clock was set back.
+  if [ "$last" -le "$stamp" ] && [ $((stamp - last)) -lt 270 ]; then return 0; fi
+  ticks=$(cpu_ticks) || ticks=
+  memory=$(awk '/^MemTotal:/ { total = $2 } /^MemAvailable:/ { free = $2 }
+    END { if (total && free != "") printf "%.0f %.0f", free, total }' "$PROC_DIR/meminfo" 2> /dev/null) || memory=
+  disk=
+  root=$(docker_root)
+  if [ -n "$root" ]; then disk=$(df -Pk "$root" | awk 'NR == 2 { printf "%.0f %.0f", $4, $2 }'); fi
+  printf '%s %s %s %s\n' "$stamp" "${ticks:-- -}" "${memory:-- -}" "${disk:-- -}" >> "$measures"
+  chmod 0644 "$measures"
+  if [ "$(wc -l < "$measures")" -gt 8928 ]; then
+    tail -n 8640 "$measures" > "$AGENT_STATE_DIR/.measures.tmp" && chmod 0644 "$AGENT_STATE_DIR/.measures.tmp" \
+      && mv "$AGENT_STATE_DIR/.measures.tmp" "$measures"
+  fi
 }
 
 # The release this server runs: the pin of its deployment file, which
@@ -824,6 +859,7 @@ state_json() {
 # Written beside, then renamed: the application never reads half a state.
 write_state() {
   settle_interrupted_update || true
+  record_measures || true
   state_json > "$AGENT_STATE_DIR/.status.json.tmp" && chmod 0644 "$AGENT_STATE_DIR/.status.json.tmp" \
     && mv "$AGENT_STATE_DIR/.status.json.tmp" "$AGENT_STATE_DIR/status.json"
 }

@@ -5998,6 +5998,15 @@
       "memoryLow": "Meno del 10% della memoria è disponibile. I servizi potrebbero rallentare o fermarsi.",
       "cpu": "Processore",
       "cpuValue": "{used, number, percent} in uso, {cores, plural, one {# core} other {# core}}",
+      "measures": {
+        "title": "Cronologia di utilizzo",
+        "range": "Periodo",
+        "day": "24 ore",
+        "week": "7 giorni",
+        "month": "30 giorni",
+        "highest": "Massimo: {value, number, percent}",
+        "empty": "I primi grafici compaiono circa dieci minuti dopo l’inizio delle misurazioni."
+      },
       "features": "Funzionalità",
       "featuresHelp": "Cosa può fare questa istanza. Ogni funzionalità si configura dove porta il suo link: la scheda Variabili, la scheda IA o il file di configurazione.",
       "featuresWorking": "Attive",

@@ -5998,6 +5998,15 @@
       "memoryLow": "Moins de 10 % de la mémoire est disponible. Des services risquent de ralentir ou de s’arrêter.",
       "cpu": "Processeur",
       "cpuValue": "{used, number, percent} utilisés, {cores, plural, one {# cœur} other {# cœurs}}",
+      "measures": {
+        "title": "Historique d’utilisation",
+        "range": "Période",
+        "day": "24 heures",
+        "week": "7 jours",
+        "month": "30 jours",
+        "highest": "Maximum : {value, number, percent}",
+        "empty": "Les premiers graphiques apparaissent une dizaine de minutes après le début des mesures."
+      },
       "features": "Fonctionnalités",
       "featuresHelp": "Ce que cette instance sait faire. Chaque fonctionnalité se règle là où mène son lien : l’onglet Variables, l’onglet IA ou le fichier de configuration.",
       "featuresWorking": "Actives",

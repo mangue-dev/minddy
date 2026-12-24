@@ -24,6 +24,7 @@ import { CopyStateIcon } from "@/components/ui/copy-state-icon";
 import { MetaList } from "@/components/ui/meta-list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { InstanceMeasuresGroup } from "@/components/admin/admin-instance-measures";
 import { ReauthDialog, SaveError, useGuardedWrite, type ErrorKeys } from "@/components/admin/admin-guarded-write";
 import { SettingsGroup, SettingsRow } from "@/components/settings/settings-ui";
 import type { CapabilityId, CapabilityStatus } from "@/lib/capabilities";
@@ -279,6 +280,7 @@ export function AdminInstanceStatus({ ops }: { ops: InstanceOperations }) {
   return (
     <>
       <HealthGroup status={status} local={ops.local} />
+      <InstanceMeasuresGroup />
       {cloud ? null : <UpdatesGroup status={status} ops={ops} />}
       <ServicesGroup />
       {/* The Cloud's server reports its backups; nothing there runs from here. */}
