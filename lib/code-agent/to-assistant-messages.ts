@@ -55,6 +55,8 @@ export interface CodeSubagentView {
 export interface CodeMessageMetadata {
   /** On a user message: the `turnId` of the turn it started (see `codeTurnSummaries`). */
   codeTurnId?: string;
+  /** On a user message: sent while a turn ran, it belongs to that turn's work. */
+  codeSteered?: true;
   /** On a user message: the CLI's session moved on outside minddy before it. */
   codeResumedExternally?: true;
   /** On a user message: the files sent with it, in Numo's attachment shape. */
@@ -66,6 +68,11 @@ export interface CodeMessageMetadata {
   /** On an error: minddy's code for it, when it has words of its own. */
   codeErrorCode?: string;
   subagents?: Record<string, CodeSubagentView>;
+}
+
+/** Whether a user message joined a turn already running, rather than starting one. */
+export function isSteeredCodeMessage(message: AssistantMessage): boolean {
+  return message.metadata?.codeSteered === true;
 }
 
 /** The sub-agent linked to one tool call of a message, if any. */
@@ -233,6 +240,7 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
   let pendingUser: AssistantMessage | null = null;
   let resumedExternally = false;
   let outputSinceTurnStart = false;
+  let turnOpen = false;
 
   const allocateId = (base: string, seq: number): string => {
     const candidate = usedIds.has(base) ? `${base}:${seq}` : base;
@@ -310,6 +318,7 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
       case "user_message": {
         const metadata: Record<string, unknown> = {};
         if (resumedExternally) metadata.codeResumedExternally = true;
+        if (turnOpen) metadata.codeSteered = true;
         // Numo's shape: the files row above the bubble reads them from here.
         if (event.attachments?.length) metadata.attachments = event.attachments;
         resumedExternally = false;
@@ -325,6 +334,7 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
         pendingUser = null;
         toolGroup = null;
         outputSinceTurnStart = false;
+        turnOpen = true;
         break;
       }
       case "text_delta": {
@@ -528,12 +538,15 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
         open.clear();
         toolGroup = null;
         pendingUser = null;
+        turnOpen = false;
         break;
       }
       case "resumed": {
         // Flagged on the next user message: a system message would be hidden
         // by the thread, and the notice belongs where the person picks up.
         if (event.external) resumedExternally = true;
+        // The CLI started again: a turn it left open died with it.
+        turnOpen = false;
         break;
       }
       case "session":

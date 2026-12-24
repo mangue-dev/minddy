@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupBySection, mentionSection, stepSuggestion } from "./suggestion-menu";
+import { groupBySection, mentionSection, stepSuggestion, stepSuggestionSection, walkSuggestions } from "./suggestion-menu";
 
 describe("groupBySection", () => {
   it("keeps each section where its first item stands, and never splits one", () => {
@@ -41,6 +41,36 @@ describe("stepSuggestion", () => {
     expect(stepSuggestion(-1, 0, "down")).toBe(0);
     expect(stepSuggestion(0, 0, "down")).toBe(0);
     expect(stepSuggestion(0, 0, "up")).toBe(0);
+  });
+});
+
+describe("stepSuggestionSection", () => {
+  // Rows 0-2, 3, 4-5, then the close row at 6.
+  const sections = [
+    { start: 0, items: [1, 2, 3] }, { start: 3, items: [4] }, { start: 6, items: [] }, { start: 4, items: [5, 6] },
+  ].sort((a, b) => a.start - b.start);
+
+  it("goes to the first row of the next or previous section, the close row last", () => {
+    expect(stepSuggestionSection(1, sections, 6, "down")).toBe(3);
+    expect(stepSuggestionSection(3, sections, 6, "down")).toBe(4);
+    expect(stepSuggestionSection(5, sections, 6, "down")).toBe(6);
+    expect(stepSuggestionSection(6, sections, 6, "down")).toBe(0);
+    expect(stepSuggestionSection(5, sections, 6, "up")).toBe(3);
+    expect(stepSuggestionSection(2, sections, 6, "up")).toBe(6);
+    expect(stepSuggestionSection(6, sections, 6, "up")).toBe(4);
+  });
+
+  it("starts from nothing highlighted, and stays on the close row when nothing matches", () => {
+    expect(stepSuggestionSection(-1, sections, 6, "down")).toBe(0);
+    expect(stepSuggestionSection(-1, sections, 6, "up")).toBe(6);
+    expect(stepSuggestionSection(0, [], 0, "down")).toBe(0);
+  });
+
+  it("is what ⌘ or Ctrl adds to an arrow", () => {
+    const key = (patch: Partial<KeyboardEvent>) => ({ key: "ArrowDown", metaKey: false, ctrlKey: false, ...patch });
+    expect(walkSuggestions(key({}), 0, sections, 6)).toBe(1);
+    expect(walkSuggestions(key({ metaKey: true }), 0, sections, 6)).toBe(3);
+    expect(walkSuggestions(key({ ctrlKey: true, key: "ArrowUp" }), 4, sections, 6)).toBe(3);
   });
 });
 

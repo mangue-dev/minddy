@@ -38,7 +38,7 @@ const sessions = [
 const projects = [{ id: "p1", name: "Website" }, { id: "p2", name: "Mobile app" }] as Project[];
 
 it.each<[CodeSessionArrangement, [string, string[]][]]>([
-  ["status", [["Running", ["Working"]], ["Earlier", ["Recent", "Old"]]]],
+  ["status", [["Running", ["Working"]], ["Inactive", ["Recent", "Old"]]]],
   ["date", [["Today", ["Working"]], ["Last 7 days", ["Recent"]], ["Older", ["Old"]]]],
   ["project", [["Website", ["Working", "Old"]], ["Mobile app", ["Recent"]]]],
 ])("puts the conversations under their %s", async (arrangement, expected) => {
@@ -64,7 +64,7 @@ it("puts every pinned conversation above the groups, out of its own", async () =
   ));
   expect([...host.querySelectorAll("section")].map((group) => [
     group.querySelector("h2")!.textContent, group.querySelectorAll("li").length,
-  ])).toEqual([["Pinned", 7], ["Running", 1], ["Earlier", 2]]);
+  ])).toEqual([["Pinned", 7], ["Running", 1], ["Inactive", 2]]);
 });
 
 it("shows six conversations of a group until the rest is asked for, and every match of a filter", async () => {

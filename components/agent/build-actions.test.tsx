@@ -64,6 +64,24 @@ describe("useBuildActions", () => {
     expect(current.menuActions.some((action) => action.separatorBefore)).toBe(false);
   });
 
+  it("shows ⇧A and ⇧P on what they run, where the record answers them", async () => {
+    h.targets = ["claude"];
+    const shown = () => current.menuActions.map((action) => action.shortcut);
+    await mount({ agent: vi.fn(), shortcuts: true });
+    expect(shown()).toEqual(["⇧A", "⇧P", undefined]);
+    await mount({ agent: vi.fn() });
+    expect(shown()).toEqual([undefined, undefined, undefined]);
+  });
+
+  it("shows the keys on the kind they run, not on the destination that holds it", async () => {
+    await mount({ agent: vi.fn(), shortcuts: true, kinds: ["plan", "implement", "custom"], primaryKind: "implement" });
+    expect(current.menuActions.map((action) => action.shortcut)).toEqual([undefined, undefined]);
+    expect(current.menuActions.map((action) => action.children?.map((child) => child.shortcut))).toEqual([
+      [undefined, "⇧A", undefined],
+      [undefined, "⇧P", undefined],
+    ]);
+  });
+
   it("copies alone without the agent or a connected app", async () => {
     await mount();
     expect(current.entries.map((entry) => entry.id)).toEqual(["copy"]);

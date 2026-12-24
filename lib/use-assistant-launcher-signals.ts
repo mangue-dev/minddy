@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import {
   useAssistantBusy,
   useAssistantUnreadAwaitsAnswer,
@@ -15,7 +16,8 @@ import { useCodeActivitySignals } from "./code-agent/code-activity";
  * person. A click opens the conversation the dot is about.
  *
  * A Numo conversation is watched with the panel open or on a page that shows
- * it (Home); a code conversation only with the panel open.
+ * it (Home); a code conversation only with the panel open. The Agents page
+ * says itself which conversations work, so their beam stays off there.
  */
 export function useAssistantLauncherSignals() {
   const chatBusy = useAssistantBusy();
@@ -26,7 +28,8 @@ export function useAssistantLauncherSignals() {
   const { toggle, open } = useAssistantPanelActions();
 
   const chatWatched = isOpen || fabSuppressed;
-  const busy = (chatBusy && !chatWatched) || (code.busy && !isOpen);
+  const onAgentsPage = usePathname() === "/agents";
+  const busy = (chatBusy && !chatWatched) || (code.busy && !isOpen && !onAgentsPage);
   const chatUnread = !!chatUnreadId && !chatWatched;
   const codeUnread = !!code.unreadSessionId && !isOpen;
   // The beam says more than the dot: one at a time.

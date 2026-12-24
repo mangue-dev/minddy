@@ -1,6 +1,6 @@
 "use client";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Download01Icon as ArrowDownToLine, LoaderCircleIcon, Refresh01Icon, ShoppingBag01Icon } from "@hugeicons/core-free-icons";
+import { Download01Icon as ArrowDownToLine, LoaderCircleIcon, Refresh01Icon, ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,11 @@ import { useNewVersion } from "@/lib/use-new-version";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { SIDEBAR_TOOLTIP_DELAY_MS } from "@/lib/sidebar-control-styles";
 
+/** Hovers like a primary button (`--primary-hover`), a step toward the page.
+ Opaque in both states: over the desktop app's transparent chrome, a
+ translucent hover let the window's material through. */
+const UPDATE_FILL_CLASS = "bg-[#0085FF] hover:bg-[color-mix(in_oklab,#0085FF_90%,var(--background))]";
+
 function FooterRow({
   icon: Icon,
   label,
@@ -25,6 +30,7 @@ function FooterRow({
   iconClassName,
   iconCollapsedOnly = false,
   centerLabel = false,
+  filled = false,
   trailingIcon: TrailingIcon,
   ariaControls,
   ariaExpanded,
@@ -42,6 +48,8 @@ function FooterRow({
   iconClassName?: string;
   iconCollapsedOnly?: boolean;
   centerLabel?: boolean;
+  /** A colored button keeps its own hover in the desktop chrome (app/globals.css). */
+  filled?: boolean;
   trailingIcon?: AppIcon;
   ariaControls?: string;
   ariaExpanded?: boolean;
@@ -51,6 +59,7 @@ function FooterRow({
   const btn = (
     <button
       type="button"
+      data-filled={filled || undefined}
       onClick={disabled ? undefined : onClick}
       aria-disabled={disabled || undefined}
       aria-controls={ariaControls}
@@ -89,7 +98,9 @@ function FooterRow({
           {expandedLabel}
         </span>
       )}
-      {!collapsed && TrailingIcon && <AppIcon icon={TrailingIcon} className="size-4 shrink-0" />}
+      {!collapsed && TrailingIcon && (
+        <AppIcon icon={TrailingIcon} className={cn("size-4 shrink-0", centerLabel && "absolute right-[7px]")} />
+      )}
     </button>
   );
   // Keep the trigger mounted when switching presentation so focus is retained.
@@ -151,9 +162,7 @@ export function AppUpdateAction({
         : tWebUpdate("title");
   const actionLabel = isWebUpdate
     ? tWebUpdate("refresh")
-    : isStoreUpdate
-      ? tNav("windowsStoreUpdateAction")
-      : tNav("updateAction");
+    : tNav("updateAction");
   const confirmationTitle = isWebUpdate
     ? tWebUpdate("confirmTitle")
     : tNav("updateConfirmTitle");
@@ -208,7 +217,7 @@ export function AppUpdateAction({
           type="button"
           size="sm"
           disabled={pending}
-          className="bg-[#0085FF] text-white hover:bg-[#0085FF]/90"
+          className={cn(UPDATE_FILL_CLASS, "text-white")}
           onClick={applyUpdate}
         >
           {pending && <HugeiconsIcon icon={LoaderCircleIcon} className="animate-spin" />}
@@ -224,18 +233,22 @@ export function AppUpdateAction({
         isWebUpdate
           ? Refresh01Icon
           : isStoreUpdate
-            ? ShoppingBag01Icon
+            ? ArrowUpRight01Icon
             : ready
               ? ArrowDownToLine
               : LoaderCircleIcon
       }
       iconClassName={!ready || pending ? "animate-spin" : undefined}
       iconCollapsedOnly={ready && !pending}
+      // The Store installs this one: the arrow says the click leaves the app.
+      trailingIcon={isStoreUpdate ? ArrowUpRight01Icon : undefined}
       centerLabel={ready}
+      filled={ready}
       className={
         ready
           ? cn(
-              "my-px bg-[#0085FF] text-white hover:bg-[#0085FF]/90 hover:text-white",
+              UPDATE_FILL_CLASS,
+              "my-px text-white hover:text-white",
               compact ? "h-8" : "h-[34px]",
               collapsed && "mx-px w-[34px] px-2",
             )

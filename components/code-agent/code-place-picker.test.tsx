@@ -84,6 +84,19 @@ it("offers a worktree as a switch, off at first, which its label works too (MIN-
   expect(chosen.mock.calls).toEqual([[true], [false]]);
 });
 
+it("marks a conversation in a worktree after the computer, and nothing in the project's folder", async () => {
+  await render(true);
+  const place = () => host.querySelector('[role="img"]')?.getAttribute("aria-label");
+  expect(place()).not.toContain(messages.CodeMachines.inWorktree);
+  expect(host.querySelectorAll('[role="img"] svg')).toHaveLength(1);
+  await render(false);
+  await act(async () => host.querySelector<HTMLButtonElement>('button[role="combobox"]')?.click());
+  await act(async () => document.querySelector<HTMLButtonElement>('button[role="switch"]')?.click());
+  await render(true);
+  expect(place()).toContain(messages.CodeMachines.inWorktree);
+  expect(host.querySelectorAll('[role="img"] svg')).toHaveLength(2);
+});
+
 it("offers nothing to choose once the conversation starts", async () => {
   await render(true);
   expect(host.querySelector("button")).toBeNull();

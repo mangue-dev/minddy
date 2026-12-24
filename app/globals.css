@@ -3941,7 +3941,7 @@ html[data-integrated-caption-controls] {
       }
       /* Pointer hovers only: a touch screen keeps no hover state. */
       @media (hover: hover) and (pointer: fine) {
-        & :is(.app-top-bar, [data-app-rail]) :is(button, a, [role="button"]):not(.app-tab *):not([data-sidebar-row] *):not(:is(button, a, [role="button"]) *):not(.sidebar-row-active):not([data-variant="default"]):not(:disabled):hover {
+        & :is(.app-top-bar, [data-app-rail]) :is(button, a, [role="button"]):not(.app-tab *):not([data-sidebar-row] *):not(:is(button, a, [role="button"]) *):not(.sidebar-row-active):not([data-variant="default"]):not([data-filled]):not(:disabled):hover {
           background-color: var(--desktop-chrome-hover) !important;
         }
         /* A row of several controls (a page with its chevron and actions, a

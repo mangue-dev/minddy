@@ -142,6 +142,8 @@ export function useAttachmentUploads(
         };
         setPending((prev) => [...prev, entry]);
         const signal = begin(localId);
+        // As it was at the drop: the panel may show another issue by the end.
+        const landed = onUploadedRef.current;
 
         void (async () => {
           try {
@@ -203,7 +205,7 @@ export function useAttachmentUploads(
               size_bucket: sizeBucket(blob.size),
               mime_kind: mime.split("/")[0] || "unknown",
             });
-            onUploadedRef.current?.(
+            landed?.(
               {
                 id: localId,
                 storage_path: path,
@@ -259,6 +261,7 @@ export function useAttachmentUploads(
         },
       ]);
       const signal = begin(localId);
+      const landed = onUploadedRef.current;
 
       try {
         const response = await fetch(`/api/projects/${projectId}/link-preview`, {
@@ -293,7 +296,7 @@ export function useAttachmentUploads(
         );
         // Neither the URL nor the title: only that a link has been added.
         trackEvent("resource_added", { target: "issue", kind: "link" });
-        onUploadedRef.current?.(
+        landed?.(
           {
             id: localId,
             kind: "link",

@@ -288,15 +288,9 @@ function TaskActions({
     // The toast only signals the move if it has taken place.
     copiedMessage: () => t(moved.current > 0 ? "copiedLineMovedToast" : "copiedLineToast"),
     movedCount: () => moved.current,
+    shortcuts: true,
   });
-  // ⇧A on the first agent destination, ⇧P on the first other one: what the
-  // hover shortcuts below run.
-  const firstAgent = build.entries.findIndex((entry) => entry.destination.kind === "agent");
-  const firstOther = build.entries.findIndex((entry) => entry.destination.kind !== "agent");
-  const agentActions = build.menuActions.map((action, index) =>
-    index === firstAgent ? { ...action, shortcut: "⇧A" }
-      : index === firstOther ? { ...action, shortcut: "⇧P" }
-        : action);
+  const agentActions = build.menuActions;
 
   // “Promote to ticket”: the note goes as is to Numo, who converts it
   // in real ticket — ask questions rather than inventing if it is too

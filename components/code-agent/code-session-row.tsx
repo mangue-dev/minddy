@@ -74,7 +74,7 @@ export function CodeSessionRow({ session, project, active = false, href, onOpen 
       aria-current={active ? "true" : undefined}
       className={cn("flex w-full min-w-0 items-start gap-3 rounded-lg text-left outline-hidden transition-colors",
         href
-          ? cn("px-2.5 py-2", active ? SIDEBAR_ROW_SELECTED_CLASS : SIDEBAR_ROW_HOVER_CLASS)
+          ? cn("px-2.5 py-2.5", active ? SIDEBAR_ROW_SELECTED_CLASS : SIDEBAR_ROW_HOVER_CLASS)
           : cn("cursor-pointer px-3 py-2.5 hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring",
             active && "bg-foreground/5"))}
     >

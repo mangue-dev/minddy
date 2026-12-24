@@ -15,7 +15,10 @@ const h = vi.hoisted(() => ({
   chatUnread: null as string | null,
   open: vi.fn(),
   toggle: vi.fn(),
+  pathname: "/home",
 }));
+
+vi.mock("next/navigation", () => ({ usePathname: () => h.pathname }));
 
 vi.mock("./assistant-panel-context", () => ({
   useAssistantPanel: () => h.panel,
@@ -41,7 +44,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.clearAllMocks();
   resetCodeActivity();
-  Object.assign(h, { panel: { isOpen: false, fabSuppressed: false }, chatBusy: false, chatUnread: null });
+  Object.assign(h, { panel: { isOpen: false, fabSuppressed: false }, chatBusy: false, chatUnread: null, pathname: "/home" });
   root = createRoot(document.createElement("div"));
 });
 afterEach(async () => {
@@ -66,6 +69,16 @@ it("leaves the code signals to the panel while it is open, but not to Home", asy
   await render();
   expect(signals.busy).toBe(false);
   h.panel = { isOpen: false, fabSuppressed: true };
+  await render();
+  expect(signals.busy).toBe(true);
+});
+
+it("beams on the Agents page for Numo only", async () => {
+  h.pathname = "/agents";
+  await render();
+  await act(async () => reportCodeStatus("s1", "running"));
+  expect(signals.busy).toBe(false);
+  h.chatBusy = true;
   await render();
   expect(signals.busy).toBe(true);
 });

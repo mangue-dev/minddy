@@ -10,6 +10,7 @@ import { useMyCodeSessions, type MyCodeSessionsState } from "./use-my-code-sessi
 
 const h = vi.hoisted(() => ({
   bridge: null as null | object, list: vi.fn(), issueList: vi.fn(), start: vi.fn(), projects: [] as object[],
+  hidden: new Set<string>(),
 }));
 vi.mock("./code-sessions-api", () => ({
   fetchMyCodeSessions: h.list, fetchIssueCodeSessions: h.issueList, codeSessionQueryKey: (id: string) => ["code-session", id],
@@ -21,6 +22,8 @@ vi.mock("./desktop/bridge", () => ({ getDesktopBridge: () => (h.bridge ? { code:
 vi.mock("./projects-context", () => ({
   useProjects: () => ({ projects: h.projects }), useOptionalProjects: () => ({ projects: h.projects }),
 }));
+vi.mock("./use-hidden-projects", () => ({ useHiddenProjects: () => ({ hiddenProjectIds: h.hidden }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/agents" }));
 vi.mock("./use-project-capabilities", () => ({
   capabilitiesForProject: (project: { role: string }) => ({ canWrite: project.role === "owner" }),
 }));
@@ -41,6 +44,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   h.bridge = null;
   h.projects = [{ id: "p1", role: "owner" }, { id: "p2", role: "reader" }];
+  h.hidden = new Set();
   h.list.mockReset().mockResolvedValue([]);
   h.issueList.mockReset().mockResolvedValue([]);
   h.start.mockReset().mockResolvedValue({ ok: true, sessionId: "new", session: { id: "new" } });
@@ -55,6 +59,21 @@ describe("useMyCodeSessions", () => {
   it("opens on the composer with no computer online, for a project to write to (MIN-1214)", async () => {
     await mount();
     expect(current).toMatchObject({ visible: true, listed: true, canStart: true, view: { kind: "new" } });
+    expect(current.projects.map((project) => project.id)).toEqual(["p1"]);
+  });
+
+  it("does not offer a hidden project, but keeps it for a conversation prepared on it", async () => {
+    h.projects = [{ id: "p1", role: "owner" }, { id: "p3", role: "owner" }];
+    h.hidden = new Set(["p3"]);
+    await mount();
+    expect(current.projects.map((project) => project.id)).toEqual(["p1"]);
+    expect(current.writableProjects.map((project) => project.id)).toEqual(["p1", "p3"]);
+  });
+
+  it("offers the hidden projects when there is nothing else to code in", async () => {
+    h.hidden = new Set(["p1"]);
+    await mount();
+    expect(current.canStart).toBe(true);
     expect(current.projects.map((project) => project.id)).toEqual(["p1"]);
   });
 

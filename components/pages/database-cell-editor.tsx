@@ -26,7 +26,7 @@ import {
   type DatabaseMentionToken,
 } from "@/lib/database-text-mentions";
 import { findActiveMentionQuery, filterMentionItems } from "@/lib/mention-menu";
-import { groupBySection, mentionSection } from "@/lib/suggestion-menu";
+import { groupBySection, mentionSection, walkSuggestions } from "@/lib/suggestion-menu";
 import { isMentionLinkType, mentionMarkdown, type MentionLink } from "@/lib/mention-link";
 import { knownMentionLabel, shownMentionLabel } from "@/lib/mention-resolution";
 
@@ -146,10 +146,10 @@ export function DatabaseCellEditor({
   const menuKey = (event: KeyboardEvent<HTMLTextAreaElement>): boolean => {
     // A query nothing matches lists nothing: the keys keep their meaning.
     if (!menu || mentionOptions.length === 0) return false;
-    const count = mentionOptions.length + 1;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      setActiveMention((index) => (index + (event.key === "ArrowDown" ? 1 : count - 1)) % count);
+      const { sections } = groupBySection(mentionOptions, mentionSection);
+      setActiveMention((index) => walkSuggestions(event, index, sections, mentionOptions.length));
       return true;
     }
     if (event.key === "Escape") {

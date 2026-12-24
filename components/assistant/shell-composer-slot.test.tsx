@@ -3,7 +3,7 @@ import { act, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChatInputHandle } from "./chat-input";
-import { ShellComposerSlotContext, useShellComposerSlot, useShellComposers } from "./shell-composer-slot";
+import { ShellComposerSlotContext, useComposerFocusOnOpen, useShellComposerSlot, useShellComposers } from "./shell-composer-slot";
 
 const numo = { append: vi.fn() } as unknown as ChatInputHandle;
 const code = { append: vi.fn() } as unknown as ChatInputHandle;
@@ -63,5 +63,37 @@ describe("the composer a burst typed in the assistant goes to (MIN-1132)", () =>
     expect(shown()).toBe(numo);
     await render(true, "none");
     expect(shown()).toBeNull();
+  });
+});
+
+describe("a conversation opened to write in it", () => {
+  const focus = vi.fn();
+  function Opened({ ready, wanted = true }: { ready: boolean; wanted?: boolean }) {
+    const ref = useRef<ChatInputHandle | null>(null);
+    ref.current = ready ? { focus } as unknown as ChatInputHandle : null;
+    useComposerFocusOnOpen(ref, wanted);
+    return null;
+  }
+  const open = (ready: boolean, wanted?: boolean) => act(async () => root.render(<Opened ready={ready} wanted={wanted} />));
+  beforeEach(() => focus.mockClear());
+
+  it("focuses its composer once, as soon as it is there", async () => {
+    await open(false);
+    expect(focus).not.toHaveBeenCalled();
+    await open(true);
+    await open(true);
+    expect(focus).toHaveBeenCalledOnce();
+  });
+
+  it("leaves the focus to a field the person moved to, and to any other opening", async () => {
+    const field = document.createElement("input");
+    document.body.append(field);
+    field.focus();
+    await open(true);
+    field.remove();
+    await open(true);
+    expect(focus).not.toHaveBeenCalled();
+    await act(async () => root.render(<Opened key="other" ready wanted={false} />));
+    expect(focus).not.toHaveBeenCalled();
   });
 });

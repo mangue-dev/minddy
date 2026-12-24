@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 const GROUP_LABELS: Record<CodeSessionGroupKey, MessageKey<"AgentsPage">> = {
   waiting: "groupWaiting",
   running: "groupRunning",
-  earlier: "groupEarlier",
+  earlier: "groupInactive",
 };
 
 const PINNED_GROUP = "pinned";
@@ -82,7 +82,7 @@ export function AgentsSessionList({ sessions, arrangement, failed, filtered, pro
             <h2 id={`agents-group-${group.key}`} className={cn("pl-2.5", SIDEBAR_SECTION_LABEL_CLASS)}>
               {group.label}
             </h2>
-            <ul className="flex flex-col gap-0.5">
+            <ul className="flex flex-col gap-1.5">
               {shown.map((session) => (
                 <li key={session.id}>
                   <CodeSessionRow

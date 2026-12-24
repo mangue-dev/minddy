@@ -68,6 +68,26 @@ export function normalizeAppTabLocation(raw: unknown): string | null {
   return path + (params.size ? `?${params}` : "") + hash;
 }
 
+/** The pages an item opens on top of, and the parameter that names it. */
+const ITEM_PARAMS: Readonly<Record<string, string>> = { "/agents": "session", "/pull-requests": "pr" };
+
+/**
+ * The page and the item an address opens, when it is a code agent's
+ * conversation or a pull request; null for any other address, the bare pages
+ * included. `destination` is what the tab keeps: `?session=new` asks for the
+ * start screen once, which is the page itself.
+ */
+export function appTabItem(href: string): { page: string; destination: string } | null {
+  const normalized = normalizeAppTabLocation(href);
+  if (!normalized) return null;
+  const url = new URL(normalized, "https://minddy.invalid");
+  const param = ITEM_PARAMS[url.pathname];
+  const item = param ? url.searchParams.get(param) : null;
+  if (!item) return null;
+  const starts = url.pathname === "/agents" && item === "new";
+  return { page: url.pathname, destination: starts ? url.pathname : normalized };
+}
+
 /**
  * `destination` with the one-shot instructions of the address that led to it
  * (`?issue=`, `?session=`, `?new=`): a tab never stores them, and the page they

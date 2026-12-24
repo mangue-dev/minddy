@@ -115,5 +115,7 @@ export function useIssueBuild({
               : t("promptCopied")
     ),
     movedCount: (kind) => (autoStarts(kind) ? 1 : 0),
+    // ⇧A and ⇧P implement the issue, wherever it is shown.
+    shortcuts: canWrite && primaryKind === "implement",
   });
 }

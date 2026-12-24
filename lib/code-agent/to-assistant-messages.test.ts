@@ -9,6 +9,7 @@ import {
   codeEventsToAssistantMessages,
   codeSubagentOf,
   codeTurnSummaries,
+  isSteeredCodeMessage,
 } from "./to-assistant-messages";
 
 /**
@@ -86,6 +87,36 @@ describe("codeEventsToAssistantMessages", () => {
     expect(messages.map((m) => [m.role, m.content])).toEqual([["user", "Say hi"], ["assistant", "Hi!"]]);
     expect(messages.every((m) => m.conversation_id === "s1")).toBe(true);
     expect(messages[1].created_at).toBe("2026-12-17T10:00:03.000Z");
+  });
+
+  it("keeps a message sent while the turn runs inside its work, under one accordion", () => {
+    const messages = convert(session(
+      { type: "user_message", text: "Fix the typo" },
+      turn("t1"),
+      { type: "tool_started", toolId: "a", name: "Read", tool: { kind: "read", path: "README.md" } },
+      { type: "tool_finished", toolId: "a", ok: true },
+      { type: "user_message", text: "The title too" },
+      { type: "tool_started", toolId: "b", name: "Edit", tool: { kind: "edit", path: "README.md" } },
+      { type: "tool_finished", toolId: "b", ok: true },
+      { type: "text", messageId: "m1", text: "Both fixed." },
+      { type: "turn_finished", turnId: "t1", reason: "done" },
+      { type: "user_message", text: "Thanks" },
+    ));
+    const blocks = buildAssistantBlocks(messages, { joinsTurn: isSteeredCodeMessage });
+    expect(blocks.map((block) => block.kind === "message" ? block.message.content : "turn")).toEqual(["Fix the typo", "turn", "Thanks"]);
+    const [only] = blocks.filter((block): block is AssistantTurn => block.kind === "turn");
+    expect(only.work.filter((message) => message.role === "user").map((message) => message.content)).toEqual(["The title too"]);
+    expect(only.summary?.content).toBe("Both fixed.");
+  });
+
+  it("opens a new turn after a CLI that died mid-turn was started again", () => {
+    const messages = convert(session(
+      { type: "user_message", text: "Fix the typo" },
+      turn("t1"),
+      { type: "resumed", external: false },
+      { type: "user_message", text: "Go on" },
+    ));
+    expect(messages.filter(isSteeredCodeMessage)).toEqual([]);
   });
 
   it("folds tools, an edit and a command into the work, under one turn per message", () => {

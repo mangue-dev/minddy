@@ -55,7 +55,7 @@ import {
   SUGGESTION_CHIP_EMPTY_CLASS,
   suggestionPlaceholder,
 } from "@/components/editor/suggestion-chip";
-import { stepSuggestion } from "@/lib/suggestion-menu";
+import { walkSuggestions } from "@/lib/suggestion-menu";
 import { withDateMentions } from "@/lib/mention-menu";
 import type { MentionScan } from "@/lib/mention-scan";
 import { MentionNodeBase } from "@/components/mention-node";
@@ -328,7 +328,7 @@ const MentionMenu = forwardRef<MentionMenuRef, MentionProps>(function MentionMen
   useImperativeHandle(ref, () => ({
     onKeyDown: (event) => {
       if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-        setSelected((s) => stepSuggestion(Math.min(s, count), count, event.key === "ArrowUp" ? "up" : "down"));
+        setSelected((s) => walkSuggestions(event, Math.min(s, count), sections, count));
         return true;
       }
       if (event.key === "Enter" || event.key === "Tab") {

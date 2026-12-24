@@ -131,8 +131,12 @@ const context = z.object({
 
 /** Every event, without the envelope fields `seq`, `at` and `parent`. */
 const codeEventBodySchema = z.discriminatedUnion("type", [
-  /** The CLI's own session id, kept to resume it. */
-  z.object({ type: z.literal("session"), nativeSessionId: id, cliVersion: optionalLabel }),
+  /**
+   * The CLI's own session id, kept to resume it. `worktree`: whether it works
+   * in a git worktree rather than in the repository's folder, which the
+   * machine alone knows; absent from one that predates it.
+   */
+  z.object({ type: z.literal("session"), nativeSessionId: id, cliVersion: optionalLabel, worktree: z.boolean().optional() }),
   /** The session was resumed; `external` when the CLI's session moved on outside minddy. */
   z.object({ type: z.literal("resumed"), external: z.boolean() }),
   /**

@@ -34,7 +34,7 @@ import type { Project, ResourceInput } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { CODE_COLUMN } from "./code-column";
 import { CodeComposerBar, CodePendingThread, useCodeAttachProps } from "./code-composer";
-import { useShellComposerSlot } from "@/components/assistant/shell-composer-slot";
+import { useComposerFocusOnOpen, useShellComposerSlot } from "@/components/assistant/shell-composer-slot";
 import { useCodeComposerMemory, useIgnoredCodeContext, useKeptCodeDraft } from "./code-composer-memory";
 import { AddMachineWizard } from "./add-machine-wizard";
 import { useCodeMachineName } from "./code-machine";
@@ -99,6 +99,7 @@ export function CodeNewSession({
   onSend,
   onStarted,
   intro = false,
+  focusOnOpen = false,
   children,
   className,
 }: {
@@ -135,6 +136,8 @@ export function CodeNewSession({
   onStarted: (session: CodeSession, pending: CodePendingMessage) => void;
   /** Opens on the start screen's sentence, its model, computer and project picked in place (MIN-1234). */
   intro?: boolean;
+  /** Opened to write in it: the composer takes the focus. */
+  focusOnOpen?: boolean;
   /**
    * What shows above the composer until a message is sent; a function hears
    * whether the folder's empty state shows above it.
@@ -198,6 +201,7 @@ export function CodeNewSession({
   const inputRef = useRef<ChatInputHandle>(null);
   // Typed anywhere in the assistant, a burst goes to this composer.
   useShellComposerSlot(inputRef);
+  useComposerFocusOnOpen(inputRef, focusOnOpen);
   const project = allProjects.find((candidate) => candidate.id === projectId) ?? null;
 
   const context = useMemo(() => newCodeContext(pageContext, projectId), [pageContext, projectId]);
@@ -435,7 +439,6 @@ export function CodeNewSession({
             : blocked === "fork" ? t("worktreeFork")
             : blocked === "no_model" ? tAgent("modelChoose")
             : t("cliSignedOut", { cli: CODE_AGENT_CLI_LABELS[cli] })}
-          beam={starting}
         />
         <CodeComposerBar
           project={(

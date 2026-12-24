@@ -12,6 +12,7 @@ import type { CodeSession, CodeTurnKind } from "./code-agent/sessions";
 import { codeProjects } from "./code-agent/use-code-projects";
 import { fetchIssueCodeSessions, fetchMyCodeSessions } from "./code-sessions-api";
 import { useProjects } from "./projects-context";
+import { useOfferedProjects } from "./use-offered-projects";
 import { MY_CODE_SESSIONS_KEY, issueCodeSessionsQueryKey } from "./query-keys";
 
 /** What the assistant's Code mode shows. */
@@ -29,9 +30,9 @@ export type MyCodeView =
   /**
    * A conversation, by id, or by the short code of a link; `pending` is the
    * message it was just started with, `draft` the one Build wrote in its
-   * composer.
+   * composer, `focus` that it was opened to write in it.
    */
-  | { kind: "chat"; sessionId: string; pending?: CodePendingMessage;
+  | { kind: "chat"; sessionId: string; pending?: CodePendingMessage; focus?: boolean;
     draft?: { message: string; seed: number; turnKind: CodeTurnKind | null } };
 
 /**
@@ -64,7 +65,10 @@ export function useMyCodeSessions({ open, initialSessionId = null }: { open: boo
     enabled: open && userId !== null,
   });
   const sessions = query.data;
-  const projects = useMemo(() => codeProjects(allProjects, userId), [allProjects, userId]);
+  const writableProjects = useMemo(() => codeProjects(allProjects, userId), [allProjects, userId]);
+  // A project the person hid is not offered, unless nothing else is left to code in.
+  const offered = useOfferedProjects(writableProjects);
+  const projects = offered.length > 0 ? offered : writableProjects;
   // The composer itself says when no computer can run the agent (MIN-1214).
   const canStart = projects.length > 0;
 
@@ -123,15 +127,17 @@ export function useMyCodeSessions({ open, initialSessionId = null }: { open: boo
     // The person may have moved on, or started typing in another conversation.
     setView((current) => (current?.kind === "new" && current.draft?.seed === seed
       ? { kind: "chat", sessionId: working.id,
-        ...(draft.message ? { draft: { message: draft.message, seed, turnKind: draft.turnKind } } : {}) }
+        ...(draft.message ? { draft: { message: draft.message, seed, turnKind: draft.turnKind } } : { focus: true }) }
       : current));
   }, [userId, composerMemory]);
 
   return {
     sessions,
     failed: query.isError,
-    /** The projects a conversation can start in. */
+    /** The projects a conversation can start in, as a picker offers them: without the hidden ones. */
     projects,
+    /** All of them: a conversation prepared on a hidden project still opens in it. */
+    writableProjects,
     allProjects,
     /** A new conversation can be written: there is a project to write to. */
     canStart,

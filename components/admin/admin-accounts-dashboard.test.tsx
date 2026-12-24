@@ -35,8 +35,8 @@ const uiStubs = vi.hoisted(() => {
     Button: ({ children, variant: _variant, size: _size, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: string; size?: string }) => <button {...props}>{children}</button>,
     Input: (props: React.InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,
     Badge: Wrapper, Select: Wrapper, SelectContent: Wrapper, SelectItem: Wrapper, SelectTrigger: Wrapper, SelectValue: () => null,
-    Sheet: ({ children, onOpenChange }: { children: React.ReactNode; onOpenChange: (open: boolean) => void }) => <div data-sheet><button onClick={() => onOpenChange(false)}>Close account</button>{children}</div>,
-    SheetContent: Wrapper, SheetDescription: Wrapper, SheetHeader: Wrapper, SheetTitle: Wrapper,
+    SidePanel: ({ children, onOpenChange }: { children: React.ReactNode; onOpenChange: (open: boolean) => void }) => <div data-side-panel><button onClick={() => onOpenChange(false)}>Close account</button>{children}</div>,
+    SidePanelContent: Wrapper, SidePanelDescription: Wrapper, SidePanelHeader: Wrapper, SidePanelBody: Wrapper, SidePanelTitle: Wrapper,
     Skeleton: () => null, Spinner: () => null,
     cn: (...values: unknown[]) => values.filter(Boolean).join(" "), toast: { success: vi.fn(), error: vi.fn() },
   };
@@ -58,9 +58,9 @@ vi.mock("@/components/ui/select", async (importOriginal) => {
   const stubs = await uiStubs();
   return { ...(await importOriginal<Record<string, unknown>>()), Select: stubs.Select, SelectContent: stubs.SelectContent, SelectItem: stubs.SelectItem, SelectTrigger: stubs.SelectTrigger, SelectValue: stubs.SelectValue };
 });
-vi.mock("@/components/ui/sheet", async (importOriginal) => {
+vi.mock("@/components/ui/side-panel", async (importOriginal) => {
   const stubs = await uiStubs();
-  return { ...(await importOriginal<Record<string, unknown>>()), Sheet: stubs.Sheet, SheetContent: stubs.SheetContent, SheetDescription: stubs.SheetDescription, SheetHeader: stubs.SheetHeader, SheetTitle: stubs.SheetTitle };
+  return { ...(await importOriginal<Record<string, unknown>>()), SidePanel: stubs.SidePanel, SidePanelBody: stubs.SidePanelBody, SidePanelContent: stubs.SidePanelContent, SidePanelDescription: stubs.SidePanelDescription, SidePanelHeader: stubs.SidePanelHeader, SidePanelTitle: stubs.SidePanelTitle };
 });
 vi.mock("@/components/ui/skeleton", async (importOriginal) => {
   const stubs = await uiStubs();
@@ -123,10 +123,10 @@ describe("account support flow", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0][0]).toBe("/api/admin/users");
     expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: "POST", body: JSON.stringify({ email: account.email }), cache: "no-store" });
-    expect(host.querySelector("[data-sheet]")).toBeNull();
+    expect(host.querySelector("[data-side-panel]")).toBeNull();
     fetchMock.mockResolvedValueOnce(json({ user })).mockResolvedValueOnce(json({ resets: [] }));
     await flush(() => button("Open account").click());
-    expect(host.querySelector("[data-sheet]")).not.toBeNull();
+    expect(host.querySelector("[data-side-panel]")).not.toBeNull();
     expect(fetchMock.mock.calls[1][0]).toBe(`/api/admin/users?userId=${account.userId}`);
     expect(host.textContent).not.toMatch(/Onboarding|Last sign|Projects|Created/);
   });
@@ -150,7 +150,7 @@ describe("account support flow", () => {
     await flush(() => button("Open account").click());
     await type("new@example.test");
     await flush(() => resolve(json({ user })));
-    expect(host.querySelector("[data-sheet]")).toBeNull();
+    expect(host.querySelector("[data-side-panel]")).toBeNull();
     expect(host.textContent).not.toContain(account.name);
   });
 
@@ -159,7 +159,7 @@ describe("account support flow", () => {
     await type(account.email); await submit();
     fetchMock.mockResolvedValueOnce(new Response("", { status: 500 }));
     await flush(() => button("Open account").click());
-    expect(host.querySelector("[data-sheet]")).toBeNull();
+    expect(host.querySelector("[data-side-panel]")).toBeNull();
     expect(host.querySelector('[role="alert"]')?.textContent).toContain("Could not load billing");
   });
 
@@ -180,7 +180,7 @@ describe("account support flow", () => {
     await flush(() => button("Reset").click());
     await flush();
     expect(fetchMock.mock.calls.at(-1)?.[0]).toBe(`/api/admin/users?userId=${account.userId}`);
-    expect(host.querySelector("[data-sheet]")).not.toBeNull();
+    expect(host.querySelector("[data-side-panel]")).not.toBeNull();
   });
 
   it("a late support mutation cannot reopen a closed account", async () => {
@@ -195,6 +195,6 @@ describe("account support flow", () => {
     const requests = fetchMock.mock.calls.length;
     await flush(() => resolve(json({ resets: [], usage: { spentUsd: 0, blocked: false } })));
     expect(fetchMock).toHaveBeenCalledTimes(requests);
-    expect(host.querySelector("[data-sheet]")).toBeNull();
+    expect(host.querySelector("[data-side-panel]")).toBeNull();
   });
 });

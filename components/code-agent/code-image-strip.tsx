@@ -20,8 +20,8 @@ function thumbnailRatio(image: CodeImage): number {
 }
 
 /**
- * The images a tool call read, as thumbnails at the end of its line
- * (MIN-1203). Each opens the reader, which moves through the call's images;
+ * The images a tool call read, as thumbnails at the right end of its
+ * line, aligned from one line to the next (MIN-1203). Each opens the reader, which moves through the call's images;
  * past the first few, a counter says how many more there are.
  */
 export function CodeImageStrip({ images, more = 0 }: { images: readonly CodeImage[]; more?: number }) {
@@ -38,7 +38,7 @@ export function CodeImageStrip({ images, more = 0 }: { images: readonly CodeImag
     : previewNavigation(indexes, (index) => index === openIndex, setOpenIndex);
 
   return (
-    <span className="flex shrink-0 items-center gap-1">
+    <span className="ml-auto flex shrink-0 items-center gap-1">
       {shown.map((image, index) => (
         <AppTooltip key={`${index}:${image.name}`} label={image.name}>
           <button

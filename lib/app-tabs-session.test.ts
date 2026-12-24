@@ -139,8 +139,37 @@ describe("application tab sessions", () => {
     expect(session.getLocalState(`${pr.id}:review`)).toBe("selected-file");
     expect(transport.create).not.toHaveBeenCalled();
     expect(session.reuseDestination("/pull-requests")).toBe(false);
-    expect(session.reuseDestination("/pull-requests?pr=b")).toBe(false);
+    expect(session.reuseDestination("/agents?session=a")).toBe(false);
     session.dispose();
+  });
+  it("opens a pull request or a conversation in the first tab of its page", async () => {
+    const home = createHomeTab("owner");
+    const [first, second, agents] = ["/pull-requests?pr=a", "/pull-requests?pr=b", "/agents"]
+      .map((href, index) => ({ ...createHomeTab("owner", undefined, index + 1), href }));
+    const { session, transport, navigate } = setup([home, first, second, agents]);
+    const hrefOf = (id: string) => session.getSnapshot().tabs.find((tab) => tab.id === id)?.href;
+    try {
+      await session.initialize("/home");
+      expect(session.reuseDestination("/pull-requests?pr=c&action=merge")).toBe(true);
+      await vi.waitFor(() => expect(session.getSnapshot().activeId).toBe(first.id));
+      expect(navigate).toHaveBeenLastCalledWith("/pull-requests?pr=c&action=merge");
+      expect([home, first, second].map((tab) => hrefOf(tab.id))).toEqual(["/home", "/pull-requests?pr=c", "/pull-requests?pr=b"]);
+      // The tab in use comes before the first one, and the item's own before both.
+      await session.activate(second.id);
+      expect(session.reuseDestination("/pull-requests?pr=d")).toBe(true);
+      await vi.waitFor(() => expect(hrefOf(second.id)).toBe("/pull-requests?pr=d"));
+      expect(session.getSnapshot().activeId).toBe(second.id);
+      expect(session.reuseDestination("/pull-requests?pr=c&action=merge")).toBe(true);
+      await vi.waitFor(() => expect(session.getSnapshot().activeId).toBe(first.id));
+      // The start screen is the page itself: the tab does not keep the request.
+      expect(session.reuseDestination("/agents?session=new")).toBe(true);
+      await vi.waitFor(() => expect(session.getSnapshot().activeId).toBe(agents.id));
+      expect(navigate).toHaveBeenLastCalledWith("/agents?session=new");
+      expect(hrefOf(agents.id)).toBe("/agents");
+      expect(transport.create).not.toHaveBeenCalled();
+    } finally {
+      session.dispose();
+    }
   });
   it("prefers the active duplicate and still allows explicit new tabs", async () => {
     const { session, navigate } = setup();

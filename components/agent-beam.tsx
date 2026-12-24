@@ -9,8 +9,8 @@ const BEAM_TUNING = { duration: 4, colorVariant: "colorful" } as const;
 
 /**
  * “Current agent” animated border (MIN-46) — the single source of agent settings
- * `BorderBeam` shared by the exit cards, the panel agent container
- * sidebar and chat/agent input during a response. `active=false` → makes the
+ * `BorderBeam` shared by the issue cards, the assistant's launcher and its
+ * Chat and Code tabs. No composer wears it. `active=false` → makes the
  * children as is (no wrapper). `className` carries the RADIUS of the beam (to be aligned
  * on that of the wrapped element, e.g. `rounded-xl` / `rounded-2xl`).
  *
@@ -33,16 +33,16 @@ export function AgentBeam({
   className?: string;
   /**
    * Source preset. `pulse-inner` (default) is contained breathing
-   * supermarkets — issue card, dial. On a small tablet
+   * supermarkets — issue card. On a small tablet
    * round (the FAB) it floods the disk instead of emphasizing the edge: `sm`,
    * the size preset button, makes the border run along the contour.
    */
   size?: BorderBeamSize;
   /**
    * Keeps the wrapper mounted even inactive (the border then turns on/off via
-   * `active`, with its fade in). Essential as soon as children wear
-   * the DOM state — a composer, for example: without that, each toggle of the border
-   * moves up the tree, which loses focus AND the text being typed.
+   * `active`, with its fade in). Essential as soon as children hold
+   * DOM state: without it, each toggle of the border remounts the tree, which
+   * loses focus and replays entry animations.
    */
   keepMounted?: boolean;
   children: ReactNode;

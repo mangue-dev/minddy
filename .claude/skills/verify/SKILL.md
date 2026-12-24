@@ -47,8 +47,8 @@ already holds a hidden password input for password managers, so that selector
 matches the wrong field and filling it signs in from step 1 in a way a person
 never does.
 
-If analytics are configured, a cookie card
-(`section[aria-label="Cookies and analytics"]`) sits in the corner and can cover
+If analytics are configured, a cookie bar
+(`section[aria-label="Cookies and analytics"]`) spans the bottom of the page and can cover
 the login button. Click its "Decline" button first.
 
 Signing in several times in a row hits the rate limit (429): sign in once, save

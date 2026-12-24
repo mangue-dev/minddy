@@ -658,6 +658,12 @@ export function useFileDrop(onFiles: (files: FileList) => void) {
   const [dragging, setDragging] = useState(false);
   const depth = useRef(0);
 
+  /** For a surface around others that take files: their drop never reaches its own handler. */
+  const reset = () => {
+    depth.current = 0;
+    setDragging(false);
+  };
+
   const handlers = {
     onDragEnter: (e: React.DragEvent) => {
       if (!dragHasFiles(e)) return;
@@ -677,21 +683,16 @@ export function useFileDrop(onFiles: (files: FileList) => void) {
     },
     onDrop: (e: React.DragEvent) => {
       if (!dragHasFiles(e)) return;
+      reset();
       // An editor inside the surface already placed the dropped image inline.
-      if (e.defaultPrevented) {
-        depth.current = 0;
-        setDragging(false);
-        return;
-      }
+      if (e.defaultPrevented) return;
       e.preventDefault();
       e.stopPropagation();
-      depth.current = 0;
-      setDragging(false);
       if (e.dataTransfer.files.length > 0) onFiles(e.dataTransfer.files);
     },
   };
 
-  return { dragging, handlers };
+  return { dragging, handlers, reset };
 }
 
 /**
