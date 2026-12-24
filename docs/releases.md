@@ -484,7 +484,7 @@ ask npm for that exact version, so publish it right after
 `Public core release` created the tag:
 
 ```bash
-gh workflow run runner-release.yml --ref main -f version=X.Y.Z
+gh workflow run runner-release.yml --ref production -f version=X.Y.Z
 npm view minddy-runner@X.Y.Z version
 ```
 
