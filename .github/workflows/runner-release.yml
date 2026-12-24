@@ -72,7 +72,7 @@ jobs:
     name: Publish minddy-runner ${{ inputs.version }}
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     environment: public-release
     permissions:
       id-token: write
@@ -96,9 +96,10 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          for attempt in 1 2 3 4 5 6; do
-            if [ "$(npm view "minddy-runner@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then exit 0; fi
-            sleep 10
+          # The registry can take several minutes to serve a new version.
+          for attempt in $(seq 1 40); do
+            if [ "$(npm view "minddy-runner@$VERSION" version --prefer-online 2>/dev/null)" = "$VERSION" ]; then exit 0; fi
+            sleep 15
           done
-          echo "::error::npm does not serve minddy-runner@$VERSION yet."
+          echo "::error::npm does not serve minddy-runner@$VERSION yet. It was published: check npm before running this workflow again."
           exit 1
