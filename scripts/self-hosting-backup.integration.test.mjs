@@ -9,7 +9,8 @@
  * database, put the Storage files back), and the user, the file and the row
  * counts must come back. Last, backup-verify restores the same archive into a
  * throwaway supabase/postgres and opens the data key with the archived root
- * key.
+ * key. Between the two, the image runs the bootstrap minddyctl ends every
+ * installation, restore and update with.
  *
  * Needs Docker, the Supabase CLI (SUPABASE_CLI, default
  * `npx --yes supabase@2.115.0`) and a built minddy-ops image, which brings
@@ -232,7 +233,24 @@ test("a hot backup restores into a new stack and passes verification", { skip: !
   const downloaded = await eventually("download", () => api(keys, `/storage/v1/object/${objectPath}`));
   assert.ok(downloaded.equals(file), "the restored Storage file has the uploaded bytes");
 
-  // 6. backup verify: the same archive in a throwaway database of the instance's image.
+  // 6. The bootstrap that ends every installation, restore and update, from the image alone.
+  writeFileSync(join(config, "bootstrap.env"), [
+    `MINDDY_DB_URL=${POSTGRES_URL}`,
+    `MINDDY_PUBLIC_SUPABASE_URL=${keys.API_URL}`,
+    `MINDDY_PUBLIC_SUPABASE_ANON_KEY=${keys.ANON_KEY}`,
+    `SUPABASE_SERVICE_ROLE_KEY=${keys.SERVICE_ROLE_KEY}`,
+    "MINDDY_PUBLIC_APP_URL=http://127.0.0.1:3000",
+    `MINDDY_DATA_ROOT_KEY=${rootKey}`,
+    "MINDDY_CONTENT_ENCRYPTION_ENABLED=true",
+    "",
+  ].join("\n"), { mode: 0o644 });
+  const bootstrapped = ops(["bootstrap"], {
+    volumes: [`${config}:${config}:ro`],
+    env: { MINDDY_ENV_FILE: join(config, "bootstrap.env"), MINDDY_MODE: "managed" },
+  });
+  assert.match(bootstrapped, /Verification passed/);
+
+  // 7. backup verify: the same archive in a throwaway database of the instance's image.
   const dbImage = execFileSync("docker", ["inspect", DB_CONTAINER, "--format", "{{.Config.Image}}"], { encoding: "utf8" }).trim();
   execFileSync("docker", ["network", "create", "--internal", verifyNet], { stdio: "ignore" });
   const verifyPassword = randomBytes(16).toString("hex");
