@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { ThinkingStep, ReasoningBlock } from "@/components/agent/reasoning-block";
@@ -27,7 +27,7 @@ import type { CodeTurnKind } from "@/lib/code-agent/sessions";
 import { codeCommandOf } from "@/lib/code-agent/commands";
 import { codeContextUsage } from "@/lib/code-agent/context-usage";
 import { currentCodeTodos } from "@/lib/code-agent/todos";
-import { showCodeSession } from "@/lib/code-agent/code-activity";
+import { useSeeCodeSession } from "@/lib/code-agent/code-activity";
 import { useNumoMentionables } from "@/lib/use-numo-mentionables";
 import { MentionLinksProvider } from "@/components/mention-links";
 import {
@@ -212,8 +212,8 @@ export function CodeChat({
   const attachProps = useCodeAttachProps();
   const { projects } = useProjects();
   const controller = useCodeSession(sessionId);
-  // On screen, its turns end seen: Numo's launcher and the Code tab stay quiet.
-  useEffect(() => showCodeSession(sessionId), [sessionId]);
+  // On screen, its turns end seen: the rail and Numo's launcher stay quiet.
+  useSeeCodeSession(sessionId);
   const { session, events: recordedEvents, activity, busy, agentLive, readOnly, capabilities, startProblem } = controller;
   // A runner elsewhere that lacks the project's folder: its owner can choose one from here (MIN-1212).
   const { all: machines } = useCodeMachines({ enabled: controller.remote && startProblem?.reason === "no_repo" });

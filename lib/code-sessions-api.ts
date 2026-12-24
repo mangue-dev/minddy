@@ -14,7 +14,7 @@ import type { RunnerPairingCode } from "./code-agent/runner-protocol";
 import type { RunningCodeAgent } from "./code-agent/running-agents";
 import type { CodeWorktreeWork, CodeWorktreeWorkQuery } from "./code-agent/worktree-cleanup";
 import type {
-  CodeSession, CodeSessionDetail, CodeSessionPage, CreateCodeSessionInput, UpdateCodeSessionInput,
+  CodeSession, CodeSessionActivity, CodeSessionDetail, CodeSessionPage, CreateCodeSessionInput, UpdateCodeSessionInput,
 } from "./code-agent/sessions";
 
 /** Browser client of the code agent session routes (MIN-1132). */
@@ -59,6 +59,17 @@ export async function fetchIssueCodeSessions(issueId: string): Promise<CodeSessi
 export async function fetchMyCodeSessions(): Promise<CodeSession[]> {
   return (await parseJson<{ sessions: CodeSession[] }>(
     await fetchClientRead("/api/code-sessions?mine=1"))).sessions;
+}
+
+/** The caller's own conversations that work, wait or ended unseen, on any computer (MIN-1300). */
+export async function fetchCodeActivity(): Promise<CodeSessionActivity[]> {
+  return (await parseJson<{ sessions: CodeSessionActivity[] }>(
+    await fetchClientRead("/api/code-sessions/activity"))).sessions;
+}
+
+/** The caller saw how the conversation's last turn ended. */
+export async function markCodeSessionReadApi(id: string): Promise<void> {
+  await parseJson(await send(`${sessionPath(id)}/read`, "POST"));
 }
 
 /** The caller's own sessions stored as working on this computer. */

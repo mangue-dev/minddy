@@ -8372,6 +8372,28 @@
         "github_issue_comment_syncs"
       ],
       "functionReferences": []
+    },
+    "code_sessions_mark_unread()": {
+      "sha256": "b2e0dfbf381a8cbdc6cccdfe5d8131fb7573ff17f8c14bed6726e6b63c431514",
+      "securityDefiner": false,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [],
+      "protectedRelations": [],
+      "functionReferences": []
+    },
+    "broadcast_code_session_read()": {
+      "sha256": "9e6392e33995bb3b73ae809da3954045cf67131b41201ad57a2c4f82ed1638fe",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [],
+      "protectedRelations": [],
+      "functionReferences": []
     }
   },
   "triggers": {
@@ -9954,6 +9976,14 @@
     "github_issue_sync_metadata.github_issue_sync_metadata_content_encryption_checked_at_attemp": {
       "function": "rotate_encryption_backfill_attempt()",
       "definition": "CREATE TRIGGER github_issue_sync_metadata_content_encryption_checked_at_attemp BEFORE UPDATE ON github_issue_sync_metadata FOR EACH ROW EXECUTE FUNCTION rotate_encryption_backfill_attempt('content_encryption_checked_at', 'content_encryption_attempted_at')"
+    },
+    "code_sessions.code_sessions_mark_unread": {
+      "function": "code_sessions_mark_unread()",
+      "definition": "CREATE TRIGGER code_sessions_mark_unread BEFORE UPDATE OF status ON code_sessions FOR EACH ROW EXECUTE FUNCTION code_sessions_mark_unread()"
+    },
+    "code_sessions.code_sessions_read_broadcast": {
+      "function": "broadcast_code_session_read()",
+      "definition": "CREATE TRIGGER code_sessions_read_broadcast AFTER UPDATE OF unread_since ON code_sessions FOR EACH ROW WHEN (old.unread_since IS NOT NULL AND new.unread_since IS NULL) EXECUTE FUNCTION broadcast_code_session_read()"
     }
   }
 }

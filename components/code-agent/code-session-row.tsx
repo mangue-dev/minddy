@@ -22,6 +22,7 @@ import type { Project } from "@/lib/types";
 import { compactAge } from "@/lib/compact-age";
 import { useLiveNow, useTimeAgo } from "@/lib/use-live-now";
 import { cn } from "@/lib/utils";
+import { CodeUnreadDot } from "./code-activity-signal";
 import { CodePullRequestRef } from "./code-pull-request-ref";
 
 /**
@@ -54,6 +55,8 @@ export function CodeSessionRow({ session, project, active = false, href, onOpen 
   const deviceCapabilities = useCodeMachineCapabilities(session.deviceId, session.cli, ownCapabilities === null);
   const status = shownCodeStatus(session, now.getTime());
   const cli = CODE_AGENT_CLI_LABELS[session.cli];
+  // A question says so in words: the dot marks an ending nobody saw.
+  const unread = session.unread && status !== "running" && status !== "waiting_input";
   const model = codeModelFullName(ownCapabilities ?? deviceCapabilities, session.model);
   return (
     <div
@@ -97,6 +100,7 @@ export function CodeSessionRow({ session, project, active = false, href, onOpen 
             </span>
           ) : null}
           <TruncatedText text={session.title ?? cli} className={cn("min-w-0 flex-1 text-sm font-medium", href ? "line-clamp-2" : "truncate")} />
+          {unread ? <CodeUnreadDot className="self-center" /> : null}
           <span
             className={cn("shrink-0 text-xs text-muted-foreground",
               status === "waiting_input" && "text-warning-strong", status === "error" && "text-destructive")}

@@ -22,6 +22,9 @@ vi.mock("@/lib/assistant-chat-context", () => ({
   useAssistantUnreadAwaitsAnswer: () => false,
   useAssistantUnreadResponseConversationId: () => "conv-1",
 }));
+vi.mock("@/lib/code-agent/code-activity", () => ({
+  useCodeActivitySignals: () => ({ busy: false, unreadSessionId: null, awaitsAnswer: false }),
+}));
 vi.mock("@/components/assistant/numo-launcher-icon", () => ({
   NumoLauncherIcon: ({ unread }: { unread: boolean }) => <span data-unread={String(unread)} />,
 }));

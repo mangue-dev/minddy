@@ -101,7 +101,8 @@ import {
 import { projectChip, useShellCommandGroups } from "@/components/app-shell-palette-commands";
 import { SecondarySidebarDock } from "@/components/secondary-sidebar-dock";
 import { AppRail } from "@/components/app-rail";
-import { AGENTS_ICON, BOARD_ICON } from "@/components/feature-icons";
+import { AgentsNavDot, AgentsNavIcon } from "@/components/code-agent/code-activity-signal";
+import { BOARD_ICON } from "@/components/feature-icons";
 import { useSidebarVisibility } from "@/lib/sidebar-visibility-context";
 import { useCommandPaletteLauncher } from "@/lib/use-command-palette-launcher";
 import type {
@@ -873,7 +874,9 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
           {
             key: "agents",
             label: t("agentsPage"),
-            icon: AGENTS_ICON,
+            // Only the phone's menu lists it: the rail has its own button.
+            icon: AgentsNavIcon,
+            badge: <AgentsNavDot />,
             href: "/agents",
             active: pathname.startsWith("/agents"),
             shortcut: "C",

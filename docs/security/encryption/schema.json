@@ -12564,6 +12564,11 @@
         "type": "timestamp with time zone",
         "nullable": true,
         "generated": false
+      },
+      "unread_since": {
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "generated": false
       }
     },
     "primaryKey": [

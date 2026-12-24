@@ -476,15 +476,21 @@ action that chooses it, above a new conversation's composer and above an
 issue's conversations. ⌘⇧P opens the project picker of a new conversation in
 the assistant, as it does in the creation dialogs.
 
-Numo's launcher signals the code conversations of this computer as it does
-Numo's own, while the panel is closed: the beam while a turn runs, then a dot
-until the conversation shows, orange when the CLI waits on an answer; a click
-opens that conversation. The Agents page shows those conversations itself:
-there the launcher keeps the beam for Numo's own work. With the panel open, the
-Chat and Code tabs carry the same beam and dot for the mode not shown. The
-recorder that hears every session reports each one's status
-([code-activity.ts](../lib/code-agent/code-activity.ts)), and a chat on screen
-marks its conversation seen.
+The rail's Agents button shimmers while one of the person's conversations works
+and carries a dot once one ended unseen, orange when the CLI waits on an
+answer; the Agents tab and the phone's menu row carry the same. Numo's launcher
+signals them as it does Numo's own, while the panel is closed: the beam while a
+turn runs, then the dot until the conversation shows; a click opens it. The
+Agents page shows those conversations itself: there the launcher keeps the beam
+for Numo's own work. With the panel open, the Chat and Code tabs carry the same
+beam and dot for the mode not shown. All of them read `/api/code-sessions/activity`
+([code-activity.ts](../lib/code-agent/code-activity.ts)), so they cover every
+computer and runner of the person and survive a reload. The database marks a
+conversation unread when its status leaves `running` or `waiting_input`
+(`code_sessions.unread_since`), whichever machine recorded it; a chat on a
+visible screen marks it read, on every device at once. Only its owner sees
+that state, which also files the conversation under "Waiting for you" on the
+Agents page.
 
 A message typed while the agent works goes into the running turn, which takes
 it at its next step, and the thread shows it among that turn's steps: Claude

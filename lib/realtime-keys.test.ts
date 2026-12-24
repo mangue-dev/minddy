@@ -435,6 +435,9 @@ describe("a code agent session's change (MIN-1132)", () => {
     })).map(({ key }) => key);
     expect(mine({ updated_at: "2026-12-17T10:00:05Z" })).toEqual([conversation]);
     expect(mine({ status: "idle" })).toEqual([conversation, ["code-sessions"]]);
+    // Read on another device (MIN-1300): the broadcast names the conversation alone.
+    expect(keysForUserEvent(change("code_sessions", { operation: "UPDATE", record: { id: before.id }, old_record: null }))
+      .map(({ key }) => key)).toEqual([conversation, ["code-sessions"]]);
     expect(userCatchUpKeysForTable("code_sessions")).toEqual([["code-sessions"]]);
   });
 });

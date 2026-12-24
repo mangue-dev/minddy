@@ -32,8 +32,8 @@ export interface CodeSessionGroup<Key extends string = CodeSessionGroupKey> {
 }
 
 /**
- * The conversations by what they expect: an answer, nothing while the agent
- * works, or nothing any more. Each keeps the order it came in, latest first,
+ * The conversations by what they expect: an answer or a look at how they
+ * ended (MIN-1300), nothing while the agent works, or nothing any more. Each keeps the order it came in, latest first,
  * and a group without any is left out. A working session its computer no
  * longer reports reads as ended, as its row says.
  */
@@ -41,7 +41,7 @@ export function groupCodeSessions(sessions: readonly CodeSession[], now: number)
   const groups: Record<CodeSessionGroupKey, CodeSession[]> = { waiting: [], running: [], earlier: [] };
   for (const session of sessions) {
     const status = shownCodeStatus(session, now);
-    groups[status === "waiting_input" ? "waiting" : status === "running" ? "running" : "earlier"].push(session);
+    groups[status === "running" ? "running" : status === "waiting_input" || session.unread ? "waiting" : "earlier"].push(session);
   }
   return CODE_SESSION_GROUPS.flatMap((key) => (groups[key].length > 0 ? [{ key, sessions: groups[key] }] : []));
 }

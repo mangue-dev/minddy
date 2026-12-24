@@ -20,7 +20,7 @@ function createDatabase() {
   };
   const defaults: Record<string, () => Row> = {
     code_sessions: () => ({ status: "idle", heartbeat_at: null, archived_at: null, native_session_id: null,
-      auto_fix_pull_request_id: null, auto_fix_attempts: 0, auto_fix_head_sha: null, auto_fix_command_id: null, pinned_at: null,
+      auto_fix_pull_request_id: null, auto_fix_attempts: 0, auto_fix_head_sha: null, auto_fix_command_id: null, pinned_at: null, unread_since: null,
       created_at: new Date().toISOString(), updated_at: new Date().toISOString() }),
     code_session_events: () => ({ created_at: new Date().toISOString() }),
     code_devices: () => ({ capabilities: {}, created_at: new Date().toISOString() }),
@@ -228,6 +228,8 @@ vi.mock("@/lib/server/agent/pull-requests", async (original) => ({
 
 const listRoute = await import("@/app/api/code-sessions/route");
 const runningRoute = await import("@/app/api/code-sessions/running/route");
+const activityRoute = await import("@/app/api/code-sessions/activity/route");
+const readRoute = await import("@/app/api/code-sessions/[id]/read/route");
 const worktreesRoute = await import("@/app/api/code-sessions/worktrees/route");
 const sessionRoute = await import("@/app/api/code-sessions/[id]/route");
 const eventsRoute = await import("@/app/api/code-sessions/[id]/events/route");
@@ -544,6 +546,52 @@ describe("code session routes", () => {
     expect(read.body.session.pinnedAt).toBeNull();
 
     expect((await pin(OWNER, false)).body.session.pinnedAt).toBeNull();
+  });
+
+  // The database marks a conversation unread when its agent hands it back (20270109200256): set by hand here.
+  it("signals the owner's working and unread conversations, until each is read (MIN-1300)", async () => {
+    const now = new Date().toISOString();
+    const start = (values: Row) => {
+      const id = crypto.randomUUID();
+      state.db.tables.code_sessions.push({
+        status: "idle", heartbeat_at: null, unread_since: null, created_at: now, updated_at: now,
+        id, user_id: OWNER, project_id: PROJECT, issue_id: ISSUE, origin: "issue", cli: "claude", device_id: DEVICE,
+        device_user_id: OWNER, ...values,
+      });
+      return id;
+    };
+    const silent = new Date(Date.now() - 3_600_000).toISOString();
+    const finished = start({ unread_since: now });
+    const running = start({ status: "running", heartbeat_at: now });
+    start({ status: "running", heartbeat_at: silent, updated_at: silent });
+    start({});
+    // Its project is in the trash: it would not open, so nothing could clear it.
+    start({ unread_since: now, project_id: OTHER_PROJECT });
+    state.db.tables.projects = [
+      { id: PROJECT, deleted_at: null }, { id: OTHER_PROJECT, deleted_at: "2026-12-20T10:00:00.000Z" },
+    ];
+    const activity = async (actor: string) => (await as<{ sessions: Array<{ id: string; status: string; unread: boolean }> }>(actor, () =>
+      activityRoute.GET(request("/api/code-sessions/activity")))).body.sessions;
+    const listed = await activity(OWNER);
+    expect(listed).toHaveLength(2);
+    expect(listed).toEqual(expect.arrayContaining([
+      { id: finished, status: "idle", unread: true }, { id: running, status: "running", unread: false },
+    ]));
+    expect(await activity(MEMBER)).toEqual([]);
+
+    const seen = async (actor: string) => (await as<SessionBody>(actor, () =>
+      sessionRoute.GET(request(`/api/code-sessions/${finished}`), context(finished)))).body.session.unread;
+    const read = (actor: string) => as(actor, () =>
+      readRoute.POST(request(`/api/code-sessions/${finished}/read`, "POST"), context(finished)));
+    // Another member who opens it neither sees that it is unread nor reads it for its owner.
+    expect(await seen(MEMBER)).toBe(false);
+    expect((await read(MEMBER)).status).toBe(403);
+    expect(await seen(OWNER)).toBe(true);
+    const before = state.db.tables.code_sessions.find((row) => row.id === finished)!.updated_at;
+    expect((await read(OWNER)).status).toBe(200);
+    expect(await seen(OWNER)).toBe(false);
+    expect(state.db.tables.code_sessions.find((row) => row.id === finished)!.updated_at).toBe(before);
+    expect((await activity(OWNER)).map(({ id }) => id)).toEqual([running]);
   });
 
   it("shows the agents at work on the issues of the caller's projects, until their computer goes silent", async () => {
