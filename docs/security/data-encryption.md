@@ -54,7 +54,7 @@ for all content domains. Without it, unprotected writes stay legacy; activated
 scopes and already protected rows still require encrypted writes. The hourly maintenance route converts up to
 100 legacy invitations per run,
 deletes expired legacy invitations, and clears email from answered legacy rows.
-It runs on both Vercel and the self-hosted scheduler. Already encrypted expired
+The `scheduler` service calls it, on minddy Cloud as on a self-hosted server. Already encrypted expired
 invitations are deleted by the daily retention sweep.
 The normal retention sweep now deletes expired invitations at their
 `expires_at` time rather than keeping them for another 60 days.

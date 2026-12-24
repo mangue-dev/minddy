@@ -40,7 +40,7 @@ treatment.
 
 Alert sources to monitor:
 
-- security alerts from the host (Supabase, Vercel) and the code repository;
+- security alerts from the hosts (OVHcloud, Cloudflare) and the code repository;
 - abnormal behavior in production: peak of requests, unexpected accesses in
   logs, serial authorization errors;
 - report of a user or security researcher arriving on

@@ -1,24 +1,25 @@
 # Authentication settings, which do not live in the repository
 
-> **Ticket**: MIN-297 · **Supabase Project**: `cmzrlbnlytvgnomzgmqf` (minddy) ·
-> **Recorded on**: 2026-08-14
+> **Ticket**: MIN-297 · **Recorded on**: 2026-08-14 · **Moved to the production
+> server on**: 2026-12-24 (MIN-654)
 >
-> Part of connection security is nowhere in this repository: it
-> is in the Auth configuration of the Supabase project. A `git log` does not show it
-> not, a reread doesn't see it, and no one knows if it was asked or
-> if it remained at default. This page is here for that — and to say what
-> was **decided not to change**, which is the information most quickly lost.
+> Part of connection security is nowhere in this repository: it is in the
+> configuration of the Auth service. A `git log` does not show it, a reread does
+> not see it, and no one knows whether a value was chosen or left at its default.
+> This page is here for that, and to say what was **decided not to change**, which
+> is the information most quickly lost.
 
-Everything that follows can be read and written in two places:
-
-- the dashboard (Authentication → Sign In / Providers, Emails, Rate Limits,
-  URLConfiguration);
-- the management API, more convenient for a complete statement:
+Production's Auth is the GoTrue service of the production server's self-hosted
+stack, at `https://auth.minddy.app`. It has no dashboard and no management API:
+its settings are environment variables of the Auth container, kept in the
+server's environment files. The names below are those of the hosted project
+where the policy was recorded. On the server they are the matching `GOTRUE_*`
+variables, for example `GOTRUE_PASSWORD_MIN_LENGTH`. On a server, read one
+setting by its name rather than printing the container's environment, which holds
+secrets:
 
 ```bash
-TOK=$(security find-generic-password -s "Supabase CLI" -w | sed 's/^go-keyring-base64://' | base64 -d)
-curl -s -H "Authorization: Bearer $TOK" \
-  https://api.supabase.com/v1/projects/cmzrlbnlytvgnomzgmqf/config/auth | jq
+sudo docker exec supabase-auth printenv GOTRUE_PASSWORD_MIN_LENGTH
 ```
 
 ---
@@ -42,6 +43,10 @@ comes out as `weak_password`, translated as [lib/auth-errors.ts](../lib/auth-err
 (“This password is too common: choose one that is less predictable”).
 
 ## Rate limits — by default Supabase, deliberately
+
+The server sets none of these limits, so Auth's own defaults apply. It does set
+`GOTRUE_RATE_LIMIT_HEADER`, because behind the proxy every request would otherwise
+count against one address: Auth counts attempts per visitor.
 
 | GoTrue Endpoint | Setting | Value | Scope |
 | --- | --- | --- | --- |
@@ -105,78 +110,48 @@ contract does not depend on a rereading.
 
 ## Authorized URLs
 
-`site_url` = `https://www.minddy.app/`, and the allowlist only contains
-`https://www.minddy.app/auth/callback`. The versioned local configuration uses
+`site_url` = `https://www.minddy.app`, and the allowlist only contains
+`https://www.minddy.app/auth/callback?**`. The versioned local configuration uses
 the loopback-only patterns `http://localhost:*/auth/callback` and
 `http://127.0.0.1:*/auth/callback`; these cover the dedicated self-hosting port,
 an explicit fallback port, and application development without allowing a
 remote HTTP callback.
 
-**Consequence to be aware of**: a pull request preview is not there, therefore
-a link requested from a pull request preview falls back to `site_url`
-(GoTrue). This was already true for the registration confirmation; it is also
-for reset.
-
-## Custom API domain (production)
+## API hostname (production)
 
 Production serves its Supabase API (Auth, REST, Storage, Realtime) on
-`https://auth.minddy.app`, a Supabase custom domain (MIN-960), so the OAuth
-pages and the iOS sign-in sheet show a minddy hostname instead of
-`cmzrlbnlytvgnomzgmqf.supabase.co`. The `supabase.co` hostname keeps working:
-stored Storage URLs and older clients still reach the same project. Preview
-keeps its `supabase.co` domain.
+`https://auth.minddy.app` (MIN-960), so the OAuth pages and the iOS sign-in sheet
+show a minddy hostname. It was a custom domain of the hosted Supabase project
+until 2026-12-24. Its DNS record now points to the production server directly,
+without the Cloudflare proxy.
 
-Switch order, so that no sign-in breaks in between:
+Each sign-in provider accepts `https://auth.minddy.app/auth/v1/callback`:
 
-1. Supabase dashboard, Project Settings -> Add-ons: enable the custom domain
-   add-on, then register `auth.minddy.app`
-   (`supabase domains create --project-ref cmzrlbnlytvgnomzgmqf --custom-hostname auth.minddy.app`).
-2. DNS for `minddy.app`: add the CNAME `auth` -> `cmzrlbnlytvgnomzgmqf.supabase.co`
-   and the TXT verification record the previous step prints. Wait for
-   `supabase domains reverify` to succeed; do not activate yet.
-3. Add `https://auth.minddy.app/auth/v1/callback` to each provider that
-   accepts several callbacks, keeping the `supabase.co` one until the switch is
-   verified:
-   - Google Cloud Console: the OAuth client's authorized redirect URIs.
-   - Apple Developer: Identifiers -> Services ID `app.minddy.web` -> Sign In
-     with Apple -> Configure: add `auth.minddy.app` under Domains and the
-     callback under Return URLs. Native Sign in with Apple on iOS uses an ID
-     token (`signInWithIdToken`) and needs no callback.
-4. Activate the domain (`supabase domains activate`). Supabase then sends the
-   new callback URL to every provider. At once, set the GitHub sign-in OAuth
-   app's callback URL to `https://auth.minddy.app/auth/v1/callback`: a classic
-   OAuth app holds a single callback, and GitHub refuses a redirect to another
-   host, so GitHub sign-in fails between activation and this edit. If the
-   sign-in app is a GitHub App, which holds several callbacks, add the URL in
-   step 3 instead.
-5. Once the code that reads `MINDDY_PUBLIC_SUPABASE_PROJECT_REF` is in
-   production, set in Vercel production `MINDDY_PUBLIC_SUPABASE_URL` and
-   `MINDDY_PRODUCTION_SUPABASE_URL` to `https://auth.minddy.app`, and
-   `MINDDY_PUBLIC_SUPABASE_PROJECT_REF` to `cmzrlbnlytvgnomzgmqf`, then
-   redeploy. Change `MINDDY_PRODUCTION_SUPABASE_URL` in the preview
-   environment too, so both declare the same production database. The `MINDDY_PUBLIC_SUPABASE_URL` secret of the `Promote production`
-   workflow may keep the `supabase.co` URL: both reach the same project.
-6. Verify Google, GitHub and Apple sign-in on the web, the desktop app and the
-   iOS app, and that a session opened before the switch is still signed in.
-   Remove the old Google and Apple callbacks once all pass.
+- Google Cloud Console: the OAuth client's authorized redirect URIs.
+- Apple Developer: Identifiers -> Services ID `app.minddy.web` -> Sign In with
+  Apple -> Configure: `auth.minddy.app` under Domains and the callback under
+  Return URLs. Native Sign in with Apple on iOS uses an ID token
+  (`signInWithIdToken`) and needs no callback. The web client secret is a signed
+  token valid for six months at most: renew it before it expires.
+- GitHub: the sign-in OAuth app holds a single callback, and GitHub refuses a
+  redirect to another host. Changing the hostname breaks GitHub sign-in until
+  this value follows.
 
-`MINDDY_PUBLIC_SUPABASE_PROJECT_REF` is required with a custom domain.
-`@supabase/ssr` names the session cookie after the first label of the API
-hostname (`sb-<ref>-auth-token`), and the managed AI keys carry the same label
-in their prefix (`lib/server/managed-ai-key.ts`). Without the variable the
-switch renames the cookie to `sb-auth-auth-token`, signing out every web,
-desktop and iOS session, and the orphan sweep stops recognizing production's
-live AI keys. The variable pins both names (`lib/supabase-project-ref.ts`).
+`MINDDY_PUBLIC_SUPABASE_PROJECT_REF` (`cmzrlbnlytvgnomzgmqf`) is required with
+this hostname. `@supabase/ssr` names the session cookie after the first label of
+the API hostname (`sb-<ref>-auth-token`), and the managed AI keys carry the same
+label in their prefix (`lib/server/managed-ai-key.ts`). Without the variable the
+cookie becomes `sb-auth-auth-token`, which signs out every web, desktop and iOS
+session, and the orphan sweep stops recognizing production's live AI keys. The
+variable pins both names (`lib/supabase-project-ref.ts`).
 
 ## The preview server
 
 `preview.minddy.app` has its own Auth: the GoTrue service of the preview
 server's self-hosted stack, at `https://preview-auth.minddy.app`
-([database environments](database-environments.md)). Until 2026-12-21 it was
-the persistent `preview` branch of this project (`dehkvxlygczjbnbubffn`), whose
-settings and users were carried over. There is no management API: the
-settings are environment variables of the server's Auth container, kept in
-its environment files. They follow the policy recorded here, except for:
+([database environments](database-environments.md)). It is configured like
+production's, through the server's environment files, and follows the policy
+recorded here, except for:
 
 | Setting | Preview value |
 | --- | --- |
@@ -203,19 +178,19 @@ policy change to both, and record it here.
   depending on the version of GoTrue, at the end of a reset link, where it would be
   a second email for the same proof. To deal with the word change of
   happens *from settings*, not here.
-- `sessions_timebox` = `8760` and `sessions_inactivity_timeout` = `720` (the
-  Management API counts hours: one year and 30 days). A session stays signed in
-  while it is used and ends after 30 days without use; the one-year cap bounds
-  a forgotten device. Next.js APIs, PostgREST, GraphQL, Storage, and new
-  Realtime joins check the live session immediately through
-  `public.is_auth_session_active`, which hard-codes the same limits. Change the
-  SQL function first and the Auth settings second, so the API is never
-  stricter than the Auth server. A private Realtime channel that was already
-  joined can remain connected until its access token expires, for at most one
-  hour. Until 2026-10-16 the hosted project left both at `0` (disabled) while
-  the SQL enforced 30 days and 7 days: GoTrue kept refreshing older sessions
-  that every API refused with 401 (MIN-691). The limits were then raised to
-  one year and 30 days so active members are no longer signed out monthly.
+- `sessions_timebox` = `8760h` and `sessions_inactivity_timeout` = `720h` (one
+  year and 30 days). A session stays signed in while it is used and ends after
+  30 days without use; the one-year cap bounds a forgotten device. Next.js APIs,
+  PostgREST, GraphQL, Storage, and new Realtime joins check the live session
+  immediately through `public.is_auth_session_active`, which hard-codes the same
+  limits. Change the SQL function first and the Auth settings second, so the API
+  is never stricter than the Auth server. A private Realtime channel that was
+  already joined can remain connected until its access token expires, for at
+  most one hour. Until 2026-10-16 the hosted project left both at `0` (disabled)
+  while the SQL enforced 30 days and 7 days: GoTrue kept refreshing older
+  sessions that every API refused with 401 (MIN-691). The limits were then
+  raised to one year and 30 days so active members are no longer signed out
+  monthly.
 - `security_captcha_enabled` = `false`: see above.
 - `disable_signup` = `false`, `mailer_autoconfirm` = `false`: registration is
   open and the address must be confirmed. That's what we want.

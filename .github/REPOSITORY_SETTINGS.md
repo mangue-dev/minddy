@@ -1,17 +1,18 @@
-# GitHub and Vercel repository settings
+# GitHub repository settings
 
 This file is the reproducible reference for settings that cannot be versioned.
-After changing either provider, a maintainer must verify the corresponding API
-or settings page and update the date and status below.
+After changing one, a maintainer must verify the corresponding API or settings
+page and update the date and status below.
 
 Last checked: September 1, 2026. The `main` ruleset and CodeQL: December 22, 2026.
+The environments and the deployment topology: December 24, 2026.
 
 ## Delivery topology
 
 The required path is:
 
-`feature/*` → pull request → `main` → `Promote production` → `production` →
-Vercel GitHub Deployment `Production` → optional public `vX.Y.Z` tag
+`feature/*` → pull request → `main` → `Promote production` → production server →
+`production` → optional public `vX.Y.Z` tag
 
 - `main` is the default branch and the only pull request target. CI and DCO must
   pass before a pull request can be squash-merged.
@@ -20,13 +21,15 @@ Vercel GitHub Deployment `Production` → optional public `vX.Y.Z` tag
   workflow is its only writer and only fast-forwards it to a green `main` SHA
   after approval in the `cloud-production` environment.
 - `Public core release` runs from `production` and can tag only its exact SHA.
-- Vercel treats only `production` as a production branch. `main` feeds
-  `preview.minddy.app`; other work branches receive disposable previews.
+- `Deploy preview` sends each green `main` commit to the preview server, which
+  serves `preview.minddy.app`. Other branches are not deployed.
+- No Vercel deployment serves the site any more. The project is kept, with its Git
+  integration disconnected, until about January 7, 2027
+  ([releases](../docs/releases.md#the-former-vercel-path)).
 
 ## Verified live settings
 
-The following settings were verified through the GitHub and Vercel APIs on the
-date above:
+The following settings were verified through the GitHub API on the dates above:
 
 - GitHub default branch: `main`.
 - GitHub merge policy: squash merge enabled; merge commits and rebase merges
@@ -48,15 +51,10 @@ date above:
   fixture and was resolved as `used_in_tests`; no operational credential was
   identified.
 - GitHub environments exist with the exact names `cloud-production`,
-  `public-release`, `Preview`, and `Production`.
-- Vercel project `mangue-dev/minddy` uses `production` as its sole production
-  branch.
-- `www.minddy.app` points to a successful production deployment whose Git ref
-  is `production`.
-- `preview.minddy.app` points to a preview deployment whose Git ref is `main`.
-- Vercel creates GitHub Deployments named exactly `Production` and `Preview`.
-  The promotion workflow polls the case-sensitive `Production` name.
-- `VERCEL_DEEP_CLONE=1` is configured for both preview and production builds.
+  `public-release` and `preview-vps`. `Preview` and `Production` remain from
+  Vercel and are no longer used.
+- `www.minddy.app` is served by the production server and answers with the SHA of
+  `production`; `preview.minddy.app` is served by the preview server from `main`.
 - GitHub is public, so repository rulesets and environment protection are
    available on the current plan.
 
@@ -93,8 +91,8 @@ date above:
      GitHub removes it during post-job cleanup;
    - requires the reviewer to inspect the stable security-report reference,
      residual risks, and pentest decision before approval;
-   - selects the production host with the `PRODUCTION_VPS` variable, unset while
-     production runs on Vercel. The secrets it then needs are listed in
+   - selects the production server with the variable `PRODUCTION_VPS=enabled`. The
+     secrets this needs are listed in
      [`docs/releases.md`](../docs/releases.md#promotion-to-the-production-server).
 4. Protect the `public-release` environment:
    - require approval from `mangue-dev`, allow self-review for the solo
@@ -151,8 +149,7 @@ values.
 3. Confirm that direct and force pushes to `production` fail for a maintainer.
 4. Dispatch `Promote production` for a selected green `main` SHA. Confirm that
    approval is required, `production` advances by fast-forward to that exact
-   SHA, and the workflow observes a successful GitHub Deployment named
-   `Production` for the same SHA.
+   SHA, and `https://www.minddy.app/api/version` names the same SHA.
 5. Confirm that `preview.minddy.app` still follows `main` and `www.minddy.app`
    follows `production`.
 

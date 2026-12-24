@@ -381,7 +381,7 @@ two lists:
   app's sign-in rounds, the public site, the manual, `/api` and the public
   share links stay in the browser; the module gives the reason for each.
 
-The apex `minddy.app` is not declared: Vercel answers it with a 308 to `www`
+The apex `minddy.app` is not declared: Cloudflare answers it with a 308 to `www`
 for every path, and Apple does not follow a redirect for this file. Links the
 product writes all use `www`.
 
@@ -398,8 +398,8 @@ An e-mail link opened in the app keeps the token in a cookie of the WebView,
 and the session opens there after the tap on `/auth/confirm`, as in a browser
 (`lib/auth-otp-pending.ts`).
 
-To test a branch, deploy it to a fixed Vercel alias and add
-`applinks:<alias>?mode=developer` to `App.entitlements` for the device build
+To test a branch, serve it at a public HTTPS address and add
+`applinks:<host>?mode=developer` to `App.entitlements` for the device build
 only. A developer-mode domain is fetched by the device itself rather than
 through Apple's CDN, and needs **Settings → Developer → Associated Domains
 Development** on the iPhone. **Settings → Developer → Universal Links →
