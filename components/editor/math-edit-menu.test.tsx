@@ -26,9 +26,10 @@ beforeEach(() => {
       disconnect() {}
     }
   );
-  // jsdom has no Range.getClientRects, which ProseMirror reads when the editor
+  // jsdom measures no Range, which ProseMirror does when the editor
   // scrolls to its selection on the next frame.
   Range.prototype.getClientRects ??= () => Object.assign([], { item: () => null }) as unknown as DOMRectList;
+  Range.prototype.getBoundingClientRect ??= () => new DOMRect();
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
 });
