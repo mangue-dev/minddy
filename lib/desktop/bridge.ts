@@ -95,6 +95,8 @@ export interface DesktopServerChoiceBridge {
   useExistingInstallation(): Promise<{ error?: InstallMessage }>;
   /** Starts the instance the app installed on this computer and shows it (MIN-1163). */
   useLocal(): Promise<{ error?: InstallMessage }>;
+  /** Removes the instance the app installed, once its native dialog is accepted (MIN-1297). */
+  uninstall(): Promise<{ error?: InstallMessage }>;
   prerequisites(): Promise<LocalPrerequisiteResult[]>;
   install(): Promise<{ error?: InstallMessage }>;
   cancelInstall(): void;
@@ -141,6 +143,8 @@ export interface DesktopBridge {
   readonly platform?: NodeJS.Platform;
   /** Open the app's bundled self-hosting page (`minddy-app://welcome/`). */
   openServerPicker?(): void;
+  /** Back to minddy Cloud from another server (MIN-1297). Absent in older shells. */
+  useCloud?(): void;
   /** Present in shells that let the web page choose the server (MIN-781). */
   serverChoice?: DesktopServerChoiceBridge;
   /**
@@ -245,6 +249,13 @@ export interface DesktopBridge {
    * released before it existed.
    */
   restartLocalInstance?(): Promise<boolean>;
+  /**
+   * Whether the app installed the instance the page belongs to (MIN-1297).
+   * Optional, like the next one, for shells released before it existed.
+   */
+  managesLocalInstance?(): Promise<boolean>;
+  /** Opens the app's own screen that removes that instance. */
+  openLocalRemoval?(): void;
   code?: DesktopCodeBridge;
   /**
    * Shows the local instance's logs folder, from that instance's own pages

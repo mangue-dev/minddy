@@ -4,11 +4,13 @@ import path from "node:path";
 import { cache } from "react";
 import type { Locale } from "@/i18n/config";
 import type { ChangelogAnnouncement, ChangelogFeatureLocation, ChangelogIndexEntry, ChangelogPageContent, ChangelogRelease, ChangelogReleaseSummary, ChangelogRevision } from "@/lib/changelog-types";
-import { validateIndex, validateRelease, validateRevision, revisionMatches, toIndexEntry, isSupportedChangelogVersion, releasesUpTo, MAX_RELEASE_BYTES, MAX_PAGE_BYTES } from "@/scripts/changelog-lib.mjs";
+import { getDeploymentEdition } from "@/lib/env";
+import { validateDraft, validateIndex, validateRelease, validateRevision, revisionMatches, toIndexEntry, isSupportedChangelogVersion, releasesUpTo, MAX_RELEASE_BYTES, MAX_PAGE_BYTES } from "@/scripts/changelog-lib.mjs";
 import historicalIndex from "@/content/changelog/index.json";
 
 export const CHANGELOG_PAGE_SIZE = 4;
 const HISTORY_ROOT = path.join(process.cwd(), "content/changelog/releases");
+const DRAFTS_ROOT = path.join(process.cwd(), "content/changelog/drafts");
 const REVISIONS_ROOT = path.join(process.cwd(), "content/changelog/revisions");
 const PUBLIC_CACHE = { next: { revalidate: 60 } };
 
@@ -76,7 +78,38 @@ async function revisionOf(entry: ChangelogIndexEntry): Promise<ChangelogRevision
   return revision && revisionMatches(revision, entry) ? revision : null;
 }
 
-/** Only the publication index can make a release visible; draft files are never read. */
+/**
+ * What a self-hosted instance announces of the version it runs (MIN-1297).
+ *
+ * A release's publication record is written after it ships, so the history
+ * inside an image always stops at the version before: right after an update,
+ * the changelog said nothing about it. Its text is there all the same, as the
+ * draft the release was prepared from, and an instance that runs the version
+ * has nothing left to wait for: the date is the one the image was built on.
+ *
+ * minddy Cloud never reads a draft. There, only the publication index makes a
+ * release visible, after the deployment was verified.
+ */
+interface OwnRelease { entry: ChangelogIndexEntry; announcement: ChangelogAnnouncement }
+const getOwnRelease = cache(async (): Promise<OwnRelease | null> => {
+  const version = process.env.NEXT_PUBLIC_APP_VERSION;
+  const publishedAt = process.env.MINDDY_BUILD_DATE;
+  if (getDeploymentEdition() === "cloud" || !version || !publishedAt || !isSupportedChangelogVersion(version)) return null;
+  if (historicalIndex.some(r => r.version === version)) return null;
+  try {
+    const { copy, features, changes } = validateDraft(JSON.parse(await readFile(path.join(DRAFTS_ROOT, `${version}.json`), "utf8")));
+    if (!changes) return null;
+    return {
+      entry: { version, copy, publishedAt, sha: "", deploymentId: 0, featureIds: [...features, ...changes].map(f => f.id) },
+      announcement: { version, publishedAt, copy, features, changes },
+    };
+  } catch { return null; /* A build between two releases has no draft of its own. */ }
+});
+
+/**
+ * The publication index makes a release visible. Without a catalog, the
+ * checked-in history does, and a self-hosted instance adds its own version.
+ */
 const getPublishedIndex = cache(async (): Promise<ChangelogIndexEntry[]> => {
   const remote = await remoteJson("index.json", 1024 * 1024);
   if (remote) {
@@ -85,7 +118,8 @@ const getPublishedIndex = cache(async (): Promise<ChangelogIndexEntry[]> => {
       if (index.length) return index;
     } catch { /* Keep verified history during a catalog outage. */ }
   }
-  return embeddedHistory();
+  const own = await getOwnRelease();
+  return own ? [own.entry, ...embeddedHistory()] : embeddedHistory();
 });
 
 /** The published releases, newest first, titled as readers see them. */
@@ -115,6 +149,9 @@ async function publishedRecord(entry: ChangelogIndexEntry): Promise<ChangelogRel
 export const getChangelogRelease = cache(async (version: string): Promise<ChangelogAnnouncement | null> => {
   const entry = (await getPublishedIndex()).find(r => r.version === version);
   if (!entry) return null;
+  // Every published entry names the commit it shipped from; only the
+  // instance's own, unpublished version has none.
+  if (!entry.sha) return (await getOwnRelease())?.announcement ?? null;
   const { publishedAt } = entry;
   const revision = await revisionOf(entry);
   if (revision) return { version, publishedAt, copy: revision.copy, features: revision.features, changes: revision.changes };

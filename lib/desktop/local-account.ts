@@ -16,6 +16,7 @@
  * Everything here is pure; `desktop/src/local-account.ts` runs it.
  */
 
+import type { AuthNameMeta } from "@/lib/display-name";
 import { resolveLocalOwnerAdmin } from "@/lib/local-owner-admin";
 
 /** Where the app serves the local instance it manages (`pnpm self-host:local`). */
@@ -95,6 +96,15 @@ export function sessionFromTokenResponse(body: unknown): LocalAccountSession | n
   return typeof access_token === "string" && typeof refresh_token === "string"
     ? { access_token, refresh_token }
     : null;
+}
+
+/** The display name of the account a password grant signed in, as `lib/display-name.ts` reads it. */
+export function displayNameFromTokenResponse(body: unknown): string | null {
+  const metadata = (body as { user?: { user_metadata?: AuthNameMeta | null } } | null)?.user?.user_metadata;
+  for (const value of [metadata?.display_name, metadata?.full_name, metadata?.name]) {
+    if (typeof value === "string" && value.trim()) return value.trim().slice(0, 80);
+  }
+  return null;
 }
 
 /** The id of the owner in a GoTrue admin user list, when it already exists. */

@@ -2,6 +2,7 @@
 
 import { Collapsible as CollapsiblePrimitive } from "radix-ui"
 
+import { toggleOncePerPress } from "@/lib/overlay-dismiss"
 import { cn } from "@/lib/utils"
 
 function Collapsible({
@@ -11,11 +12,13 @@ function Collapsible({
 }
 
 function CollapsibleTrigger({
+  onClick,
   ...props
 }: React.ComponentProps<typeof CollapsiblePrimitive.CollapsibleTrigger>) {
   return (
     <CollapsiblePrimitive.CollapsibleTrigger
       data-slot="collapsible-trigger"
+      onClick={toggleOncePerPress(onClick)}
       {...props}
     />
   )

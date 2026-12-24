@@ -13,7 +13,7 @@
  */
 
 import { DOCKER_VERSION_PROBE, evaluateDocker, type DockerProbe, type DockerStatus } from "./local-docker";
-import { MANAGED_SUPABASE_CLI_VERSION, type ToolchainAction } from "./local-toolchain";
+import { MANAGED_SUPABASE_CLI_VERSION } from "./local-toolchain";
 import { windowsLaunch, windowsPathExtensions, type WindowsLaunchFiles, type WindowsLaunchSpec } from "./windows-command";
 
 /** The tools of the local instance, in the order the window lists them. */
@@ -84,10 +84,22 @@ export function evaluatePrerequisite(
   return { id, state: "ready", version };
 }
 
-/** The minddy steps, in the order they run after any tool installation. */
-export const LOCAL_INSTALL_STEPS = ["image", "configure", "prepare", "start", "account"] as const;
-/** A tool installation (`local-toolchain.ts`) or a minddy step. */
-export type LocalInstallStep = ToolchainAction | (typeof LOCAL_INSTALL_STEPS)[number];
+/**
+ * The installation as the page shows it (MIN-1297): four stages, each made of
+ * the steps the app really runs, in this order. The Docker steps and the
+ * Supabase CLI run only when the computer needs them; the installer announces
+ * the ones it will run as `pending`.
+ */
+export const LOCAL_INSTALL_STAGES = [
+  { id: "docker", steps: ["docker-download", "docker-verify", "docker-install", "docker-grant", "docker-start"] },
+  { id: "server", steps: ["server-download"] },
+  { id: "database", steps: ["cli-download", "database-download", "database-configure"] },
+  { id: "open", steps: ["server-start", "account"] },
+] as const;
+export type LocalInstallStage = (typeof LOCAL_INSTALL_STAGES)[number]["id"];
+export type LocalInstallStep = (typeof LOCAL_INSTALL_STAGES)[number]["steps"][number];
+/** The steps the page lists only once the installer announces them. */
+const OPTIONAL_STEPS: ReadonlySet<LocalInstallStep> = new Set([...LOCAL_INSTALL_STAGES[0].steps, "cli-download"]);
 export type LocalInstallStepState = "pending" | "running" | "done" | "skipped" | "failed";
 
 /**
@@ -98,7 +110,8 @@ export type LocalInstallStepState = "pending" | "running" | "done" | "skipped" |
  * owns its language.
  */
 export const INSTALL_MESSAGE_CODES = [
-  "downloadProgress",
+  "authorizationDeclined",
+  "dockerInstallFailed",
   "verifyFailed",
   "dockerInstallerOpen",
   "dockerWaiting",
@@ -130,6 +143,7 @@ export const INSTALL_MESSAGE_CODES = [
   "serverImageMissing",
   "serverImageTooOld",
   "localStackExposed",
+  "uninstallFailed",
 ] as const;
 export type InstallMessageCode = (typeof INSTALL_MESSAGE_CODES)[number];
 export type InstallMessage =
@@ -161,11 +175,62 @@ export function pageMessage(message: InstallMessage | undefined, failed: boolean
   return failed ? installMessage("localStartFailed") : undefined;
 }
 
+/** How much of a download arrived: bytes, or the parts of a Docker image. */
+export interface LocalInstallTransfer {
+  unit: "bytes" | "parts";
+  received: number;
+  /** Absent when the size is not known. */
+  total?: number;
+}
+
 export interface LocalInstallProgress {
   step: LocalInstallStep;
   state: LocalInstallStepState;
   /** What the step is waiting for, or the last line its command printed. */
   detail?: InstallMessage;
+  transfer?: LocalInstallTransfer;
+}
+
+export type LocalInstallProgressMap = Partial<Record<LocalInstallStep, LocalInstallProgress>>;
+
+/** A window of the system waits for the person: nothing moves until they answer it. */
+export function awaitsPerson(detail: InstallMessage | undefined): boolean {
+  return detail !== undefined && "code" in detail && (detail.code === "systemPasswordPrompt" || detail.code === "dockerInstallerOpen");
+}
+
+/** The person said no or canceled: the installation can go on later, nothing broke. */
+export function stoppedByPerson(detail: InstallMessage | null | undefined): boolean {
+  return Boolean(detail && "code" in detail && (detail.code === "authorizationDeclined" || detail.code === "installCanceled"));
+}
+
+export interface LocalInstallStageView {
+  id: LocalInstallStage;
+  state: Extract<LocalInstallStepState, "pending" | "running" | "done" | "failed">;
+  steps: LocalInstallStep[];
+}
+
+/**
+ * The state of each stage from what the installer reported. A stage is done
+ * once a later one has begun, so Docker already ready reads as done; before
+ * any report the first stage runs, since the installer then checks Docker.
+ */
+export function installStages(progress: LocalInstallProgressMap): LocalInstallStageView[] {
+  const begun = (step: LocalInstallStep) => progress[step] !== undefined && progress[step].state !== "pending";
+  const current = LOCAL_INSTALL_STAGES.reduce((last, stage, index) => (stage.steps.some(begun) ? index : last), 0);
+  return LOCAL_INSTALL_STAGES.map((stage, index) => {
+    const steps = stage.steps.filter((step) => !OPTIONAL_STEPS.has(step) || progress[step]);
+    const failed = steps.some((step) => progress[step]?.state === "failed");
+    const state = failed
+      ? "failed"
+      : index < current
+        ? "done"
+        : index > current
+          ? "pending"
+          : steps.length > 0 && steps.every((step) => progress[step]?.state === "done")
+            ? "done"
+            : "running";
+    return { id: stage.id, state, steps };
+  });
 }
 
 /**

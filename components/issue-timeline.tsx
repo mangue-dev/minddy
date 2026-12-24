@@ -28,6 +28,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { oncePerPress } from "@/lib/overlay-dismiss";
 import { toast } from "sonner";
 import { Github, Gitlab } from "@/components/git/provider-icons";
 import { QueryReadBoundary } from "@/components/query-read-boundary";
@@ -1328,7 +1329,7 @@ function EventsGroup({
     <li className="flex flex-col">
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={oncePerPress(() => setOpen((o) => !o))}
         aria-expanded={open}
         className="flex w-full items-center gap-2.5 text-left outline-none"
       >

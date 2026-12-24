@@ -69,17 +69,31 @@ export function visibleAdminTabs(
 // self-hosted settings too.
 const SERVER_SECTIONS = new Set(["ai-providers", "costs-usage-plans", "instance-backups", "instance-git", "instance-jobs", "instance-maintenance", "instance-updates"]);
 
+/** The model of each role, which a self-hosted instance without a provider does not show (MIN-1297). */
+const ROLE_SECTIONS = new Set(["models-assistant", "models-embeddings", "models-voice", "models-decision"]);
+
 /**
- * Whether a search section has a destination: its tab is shown, and minddy
- * Cloud shows no server operations. The Variables tab always opens on a
+ * Whether the AI tab offers a model per role: a role runs on a provider, so a
+ * self-hosted instance has none to choose until one is added. Unknown (`null`)
+ * keeps them, like every other section.
+ */
+export function modelRolesVisible(instance: { cloud: boolean; sharedAi: boolean | null }): boolean {
+  return instance.cloud || instance.sharedAi !== false;
+}
+
+/**
+ * Whether a search section has a destination: its tab is shown, minddy Cloud
+ * shows no server operations, and an instance without an AI provider shows no
+ * model roles. The Variables tab always opens on a
  * self-hosted instance, if only to say how to turn editing on (MIN-1185).
  */
 export function adminSectionVisible(
   section: { id: string; tab: AdminTabId },
   tabs: readonly AdminTabId[],
-  instance: { cloud: boolean },
+  instance: { cloud: boolean; sharedAi: boolean | null },
 ): boolean {
   if (!tabs.includes(section.tab)) return false;
+  if (ROLE_SECTIONS.has(section.id) && !modelRolesVisible(instance)) return false;
   return !(instance.cloud && SERVER_SECTIONS.has(section.id));
 }
 

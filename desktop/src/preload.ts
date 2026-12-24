@@ -73,6 +73,7 @@ const bridge: DesktopBridge = {
   ...notificationSettingsBridge,
 
   openServerPicker: () => ipc.send("minddy:server-picker:open"),
+  useCloud: () => ipc.send("minddy:server:use-cloud"),
   localSession: () => ipc.invoke("minddy:local-account:session"),
   setLocalPassword: (password) =>
     ipc.invoke("minddy:local-account:set-password", typeof password === "string" ? password : null),
@@ -82,6 +83,7 @@ const bridge: DesktopBridge = {
     connect: (origin) => ipc.invoke("minddy:server-choice:connect", origin),
     useExistingInstallation: () => ipc.invoke("minddy:server-choice:existing"),
     useLocal: () => ipc.invoke("minddy:server-choice:local"),
+    uninstall: () => ipc.invoke("minddy:server-choice:uninstall"),
     prerequisites: () => ipc.invoke("minddy:server-choice:prerequisites"),
     install: () => ipc.invoke("minddy:server-choice:install"),
     cancelInstall: () => ipc.send("minddy:server-choice:cancel-install"),
@@ -112,6 +114,8 @@ const bridge: DesktopBridge = {
   onUpdateStatus: (handler) => ipc.subscribe("minddy:update-status", handler),
   installUpdate: () => ipc.send("minddy:install-update"),
   restartLocalInstance: () => ipc.invoke("minddy:local-runtime:restart"),
+  managesLocalInstance: () => ipc.invoke("minddy:local-runtime:managed"),
+  openLocalRemoval: () => ipc.send("minddy:local-runtime:remove"),
   openLocalLog: () => ipc.send("minddy:local-runtime:open-log"),
   flushStorage: () => ipc.invoke("minddy:storage:flush"),
   ...codeBridge,

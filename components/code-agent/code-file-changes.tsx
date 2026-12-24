@@ -13,6 +13,7 @@ import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger }
 import type { CodeFileChange } from "@/lib/code-agent/to-assistant-messages";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 import { cn } from "@/lib/utils";
+import { oncePerPress } from "@/lib/overlay-dismiss";
 
 /** Up to this many files, the list is open at first; beyond, it waits to be opened. */
 const OPEN_UP_TO = 5;
@@ -100,7 +101,7 @@ export function CodeFileChanges({ changes }: { changes: readonly CodeFileChange[
       <button
         type="button"
         aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
+        onClick={oncePerPress(() => setOpen((value) => !value))}
         className={cn("flex w-full min-w-0 items-center gap-1.5 px-4 py-2.5 text-sm text-muted-foreground", TOGGLE)}
       >
         <AppIcon icon={ArrowRight01Icon} aria-hidden

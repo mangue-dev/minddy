@@ -55,6 +55,7 @@ import { ProgressRing } from "@/components/progress-ring";
 import { projectOrbSeed } from "@/lib/project-orb-colors";
 import { ViewShareFlow, prefetchViewShare, viewShareKey } from "@/components/view-share-flow";
 import { ProjectShareButton } from "@/components/project-share-button";
+import { useCanShareLinks } from "@/lib/use-public-reachability";
 import { projectLinkQuery } from "@/lib/project-share-panel";
 import { fetchViewShareApi } from "@/lib/views-api";
 import { useQueryClient } from "@tanstack/react-query";
@@ -544,7 +545,7 @@ export function BoardToolbar({
   onRenameView,
   onDeleteView,
   withNumo: withNumoProp = true,
-  withShare = true,
+  withShare: withShareProp = true,
   shareProjectId,
   onAskAI,
   cycleTab,
@@ -609,6 +610,8 @@ export function BoardToolbar({
 }) {
   // Without AI (MIN-851) the AI affordances are absent everywhere.
   const withNumo = useNumoAvailable() && withNumoProp;
+  // A view's link would open on this computer alone on a local instance.
+  const withShare = useCanShareLinks() && withShareProp;
   const [createOpen, setCreateOpen] = useState(false);
   // "Save as new view" from the Save split button: same create flow, but the
   // config to save already exists — no Numo description step.

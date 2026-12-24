@@ -75,9 +75,12 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * MIN-1275: the shell keeps a repository's own CLI settings out until the
  * person trusts them and compares them again before each turn (about 13 KB
  * unminified), and the checks of the security audit of Code mode cover the
- * adapters, worktrees, approvals and folders (about 15 KB unminified).
+ * adapters, worktrees, approvals and folders (about 15 KB unminified). Raised
+ * again for MIN-1297: the shell installs Docker step by step, waits for the
+ * person's permission, reports each download, deletes the local instance and
+ * confirms it in the six languages (about 15 KB unminified).
  */
-const MAX_BUNDLE_BYTES = 592_000;
+const MAX_BUNDLE_BYTES = 608_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 
@@ -197,9 +200,12 @@ for (const [file, output] of Object.entries(result.metafile.outputs)) {
  * `use-intl`), styled by the product's Tailwind tokens compiled for its own
  * files, and served by the shell from `minddy-app://welcome/`. Minified, unlike
  * the main process: this is a page, and its stack traces stay in DevTools.
+ * Ceiling raised from 450 000 for MIN-1297: the page follows an installation
+ * step by step in the six languages it carries (about 24 KB), and carries the
+ * `Common` texts of the primitives it uses (about 10 KB).
  */
 const WELCOME_DIR = path.join(OUT_DIR, "welcome");
-const MAX_WELCOME_BYTES = 450_000;
+const MAX_WELCOME_BYTES = 490_000;
 await mkdir(WELCOME_DIR, { recursive: true });
 const requireRoot = createRequire(path.join(repo, "package.json"));
 // `use-intl` as next-intl itself resolves it: it is next-intl's dependency, not
@@ -224,6 +230,20 @@ const welcome = await build({
   metafile: true,
 });
 const welcomeCssInput = path.join(repo, "components", "desktop", "server-choice.css");
+// Tailwind reads the classes of the files the stylesheet lists, and nothing
+// else: a component the page gains without its line there ships unstyled.
+const welcomeSources = new Set(
+  [...(await readFile(welcomeCssInput, "utf8")).matchAll(/@source "([^"]+)"/g)]
+    .map(([, source]) => path.resolve(path.dirname(welcomeCssInput), source)),
+);
+const unstyled = Object.keys(welcome.metafile.inputs)
+  .map((file) => path.resolve(process.cwd(), file))
+  .filter((file) => file.startsWith(path.join(repo, "components") + path.sep) && file.endsWith(".tsx"))
+  .filter((file) => !file.endsWith("-entry.tsx") && !welcomeSources.has(file));
+if (unstyled.length > 0) {
+  console.error(`[build:desktop] components/desktop/server-choice.css has no @source for:\n${unstyled.map((file) => `  ${path.relative(repo, file)}`).join("\n")}`);
+  process.exit(1);
+}
 // PostCSS as the Tailwind plugin resolves it: it is that plugin's dependency
 // (the root only pins its version in overrides), so pnpm may not hoist it.
 const tailwindPluginEntry = requireRoot.resolve("@tailwindcss/postcss");

@@ -18,6 +18,7 @@ import { fetchProjectShares, projectSharesKey } from "@/lib/project-shares";
 import { FEEDBACK_TAB_KEY, sortByTabOrder } from "@/lib/feedback/board-state";
 import { BoardTabOrder, type BoardTabChip } from "@/components/settings/board-tab-order";
 import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
+import { useCanShareLinks } from "@/lib/use-public-reachability";
 
 /**
  * The collaboration board of a project (MIN-37, MIN-1060): one public address
@@ -26,6 +27,9 @@ import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
  * the Feedback settings, which it links to) and sets its accent. Which links sit on it is decided link by link, in the list
  * below this card and in each link's own dialog. How feedback visitors are
  * identified belongs to the Feedback settings.
+ *
+ * A local instance has no visitors: the card shows there only while the board
+ * is on, to turn it off (MIN-1297).
  */
 export function CollaborationBoardGroup({
   projectId,
@@ -37,6 +41,7 @@ export function CollaborationBoardGroup({
   const t = useTranslations("Settings");
   const tPages = useTranslations("Pages");
   const queryClient = useQueryClient();
+  const canShare = useCanShareLinks();
   const { board, isPending, busy, patchBoard, patchBoardDebounced } =
     useFeedbackBoardSettings(projectId);
 
@@ -47,6 +52,7 @@ export function CollaborationBoardGroup({
     staleTime: 30_000,
   });
 
+  if (!canShare && !board?.enabled) return null;
   if (isPending) return <Skeleton className="h-16 w-full rounded-xl" />;
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";

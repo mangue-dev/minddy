@@ -13,34 +13,33 @@ const RELEASE = selfHostingRelease.tag.replace(/^v/, "");
 /** The desktop app installing minddy on this computer (`components/desktop/server-choice.tsx`). */
 export function LocalInstall() {
   const t = useTranslations("DesktopWelcome");
+  // The database stage is under way, so it is the one that shows its steps.
   const steps = [
-    t("stepDocker"),
-    t("stepDockerStart"),
-    t("stepImage", { version: RELEASE }),
-    t("stepConfigure"),
-    t("stepPrepare"),
-    t("stepStart"),
-    t("stepAccount"),
+    { label: t("stageDocker"), state: "done" },
+    { label: t("stepImage", { version: RELEASE }), state: "done" },
+    { label: t("stepPrepare"), state: "running" },
+    { label: t("stepDatabaseDownload"), state: "done", nested: true },
+    { label: t("stepConfigure"), state: "running", nested: true },
+    { label: t("stageOpen"), state: "pending" },
   ];
-  const running = 4;
   return (
     <div className="h-full rounded-t-[28px] bg-background px-6 pt-7 text-foreground lg:px-9 lg:pt-9">
       <p className="font-display text-2xl font-semibold tracking-tight">{t("progressHeading")}</p>
       <p className="mt-2 text-sm text-muted-foreground">{t("progressLead")}</p>
       <ol className="mt-6 grid gap-1">
-        {steps.map((label, index) => (
-          <li key={label} className="grid grid-cols-[18px_1fr] items-center gap-x-3 py-2.5 text-sm">
+        {steps.map(({ label, state, nested }) => (
+          <li key={label} className={cn("grid grid-cols-[18px_1fr] items-center gap-x-3 text-sm", nested ? "ml-[30px] py-1.5" : "py-2.5")}>
             <span
               className={cn(
                 "flex size-[18px] items-center justify-center rounded-full",
-                index < running && "bg-success text-success-foreground",
-                index === running && "border-2 border-foreground/20 border-t-foreground",
-                index > running && "border border-border",
+                state === "done" && "bg-success text-success-foreground",
+                state === "running" && "border-2 border-foreground/20 border-t-foreground",
+                state === "pending" && "border border-border",
               )}
             >
-              {index < running && <HugeiconsIcon icon={Tick02Icon} className="size-3" strokeWidth={2.5} />}
+              {state === "done" && <HugeiconsIcon icon={Tick02Icon} className="size-3" strokeWidth={2.5} />}
             </span>
-            <span className={cn(index > running && "text-muted-foreground")}>{label}</span>
+            <span className={cn(state === "pending" && "text-muted-foreground")}>{label}</span>
           </li>
         ))}
       </ol>

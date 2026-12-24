@@ -341,18 +341,6 @@ function ServiceLabel({ glyph, children }: { glyph: React.ReactNode; children: R
   );
 }
 
-/** The line between the address and the sign-in services. */
-export function OrDivider() {
-  const t = useTranslations("Common");
-  return (
-    <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden>
-      <span className="h-px flex-1 bg-border" />
-      {t("or")}
-      <span className="h-px flex-1 bg-border" />
-    </div>
-  );
-}
-
 /** The list of methods while the server has not said which it offers. */
 export function AuthMethodsSkeleton() {
   const t = useTranslations("Common");

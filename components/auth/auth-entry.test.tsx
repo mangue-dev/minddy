@@ -50,13 +50,13 @@ vi.mock("@/components/auth/auth-chrome", () => ({
   AUTH_SUBMIT_CLASS: "",
   OAuthButtons: ({ providers, disabled, onSelect }: { providers: string[]; disabled: boolean; onSelect: (provider: string) => void }) =>
     providers.map((provider) => <button key={provider} type="button" data-oauth={provider} disabled={disabled} onClick={() => onSelect(provider)}>{provider}</button>),
-  OrDivider: () => <hr />,
   MailGlyph: () => null,
   PasswordRules: () => null,
   SelfHostButton: () => null,
   SignupLegalNotice: () => null,
   useInDesktopApp: () => state.desktop,
 }));
+vi.mock("@/components/ui/or-divider", () => ({ OrDivider: () => <hr /> }));
 vi.mock("@/components/ui/button", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   Button: ({ asChild: _asChild, ...props }: ComponentProps<"button"> & { asChild?: boolean }) => <button {...props} />,

@@ -12,7 +12,6 @@ import {
   useCallback,
   useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -28,7 +27,7 @@ import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { getMobileBridge } from "@/lib/mobile/bridge";
 import { useDisplayedPathname, useDisplayedSearchParam } from "@/lib/pending-navigation";
 import { objectiveIdFromBoardLocation } from "@/lib/objective-board-route";
-import { animate, motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { useDocumentationHref } from "@/lib/use-documentation-href";
 import { Button } from "@/components/ui/button";
@@ -83,9 +82,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useOptionalAppTabSession } from "@/lib/app-tab-session-context";
 import { isPreparedAppTabDestination } from "@/lib/prefetch-tab-destination";
 import {
-  PANEL_OFFSET,
-  SidebarPanelTransition,
-  panelRowVariants,
+  SidebarPanelSwap,
+  SidebarStaticPanel,
+  panelRowStyle,
+  useSlideIn,
   usePanelDirection,
 } from "@/components/sidebar-panel-transition";
 import { useSidebarScrollEdges } from "@/lib/use-sidebar-scroll-edges";
@@ -370,22 +370,20 @@ function SidebarRow({ item, keyShortcuts }: { item: AppNavItem; keyShortcuts?: s
 
 /** Mobile and desktop navigation use the same rows and section geometry. */
 export function SidebarRows({ sections, renderItem }: { sections: AppNavSection[]; renderItem?: (item: AppNavItem) => ReactNode }) {
-  const reduce = useReducedMotion();
-  // Rows follow their panel's variants (MIN-877): when a level swap brings
-  // the panel in, they arrive in reading order. The index runs across
-  // sections; -1 under reduced motion appears at once.
+  // When a level swap brings their panel in, the rows arrive in reading
+  // order (MIN-877). The index runs across sections.
   let row = 0;
   return <>{sections.map((section, index) => {
     const reorder = section.reorder && section.reorder.keys.length > 1 ? section.reorder : undefined;
     const list = <ul className="flex flex-col gap-1">{section.items.map((item) => {
       const movable = reorder?.keys.includes(item.key);
       const content = renderItem?.(item) ?? <SidebarRow item={item} keyShortcuts={movable ? REORDER_SHORTCUTS : undefined} />;
-      return <motion.li key={item.key} variants={panelRowVariants} custom={reduce ? -1 : row++}>
+      return <li key={item.key} data-panel-row="" style={panelRowStyle(row++)}>
         {movable && reorder ? <SortableSidebarItem itemKey={item.key} reorder={reorder}>{content}</SortableSidebarItem> : content}
-      </motion.li>;
+      </li>;
     })}</ul>;
     return <section key={section.key ?? index} className={cn(index > 0 && "mt-4")}>
-      {section.label && <motion.h2 variants={panelRowVariants} custom={reduce ? -1 : row} className={cn("pt-1", SIDEBAR_ROW_INDENT_CLASS, SIDEBAR_SECTION_LABEL_CLASS)}>{section.label}</motion.h2>}
+      {section.label && <h2 data-panel-row="" style={panelRowStyle(row)} className={cn("pt-1", SIDEBAR_ROW_INDENT_CLASS, SIDEBAR_SECTION_LABEL_CLASS)}>{section.label}</h2>}
       {reorder ? <ReorderableSidebarList items={section.items} reorder={reorder}>{list}</ReorderableSidebarList> : list}
     </section>;
   })}</>;
@@ -1529,7 +1527,6 @@ export const AppSidebar = memo(function AppSidebar({
   /** The badge of the level a back row returns to, by its href (MIN-695). */
   backBadgeFor?: (href: string) => SidebarBackBadge | undefined;
 }) {
-  const reduce = useReducedMotion();
   const t = useTranslations("Nav");
   const pathname = useDisplayedPathname();
   const { setHeaderSlot, setSlot, backLevel, goBack, resetBack } =
@@ -1567,8 +1564,6 @@ export const AppSidebar = memo(function AppSidebar({
     setSlot(node);
   }, [setSlot]);
 
-  const shellTransition = reduce ? { duration: 0 } : transitions.panel;
-
   // Moving between the pages of level 2/3 (pull requests → routines, a
   // project's triage → its feedback, another project on the same tab) is not
   // a level change: the panel and its teleport slot stay mounted. The new
@@ -1577,24 +1572,7 @@ export const AppSidebar = memo(function AppSidebar({
   // keeps the back target, so the list does not move under the pointer.
   const level2Ref = useRef<HTMLDivElement>(null);
   const level2Key = back ? `${back.href}|${back.label}` : null;
-  const previousLevel2 = useRef({ key: level2Key, shown: showSecondary });
-  useLayoutEffect(() => {
-    const previous = previousLevel2.current;
-    previousLevel2.current = { key: level2Key, shown: showSecondary };
-    const element = level2Ref.current;
-    if (reduce || !element || !showSecondary || !previous.shown || previous.key === level2Key) return;
-    // At its first frame before the next paint: the new page's rows must
-    // not flash at rest before the slide starts.
-    element.style.opacity = "0";
-    const controls = animate(
-      element,
-      { opacity: [0, 1], x: [PANEL_OFFSET, 0] },
-      transitions.panel,
-    );
-    // Interrupted (another page, or the level leaves), it lands at rest
-    // rather than staying half-faded.
-    return () => controls.complete();
-  }, [level2Key, showSecondary, reduce]);
+  useSlideIn(level2Ref, level2Key, showSecondary);
 
   const level1 = (
     <SidebarNav
@@ -1631,14 +1609,8 @@ export const AppSidebar = memo(function AppSidebar({
   const level2 = (
     <div ref={level2Ref} className="flex min-h-0 flex-1 flex-col">
       <div className="relative h-[calc((var(--app-content-header-height)-2.25rem)/2+2.25rem+0.5rem)] shrink-0">
-      <AnimatePresence mode="sync" initial={false}>
-        {back && (
-          <SidebarPanelTransition
-            key="back"
-            className="absolute inset-x-0 top-0"
-            direction={1}
-            transition={shellTransition}
-          >
+        <SidebarPanelSwap panelKey={back ? "back" : null} className="absolute inset-x-0 top-0" direction={1}>
+          {back && (
             <SidebarBackRow label={back.label} onBack={goBack} badge={backBadgeFor?.(back.href)}
               // A project's pages switch project in place (MIN-884): the
               // picked project opens on the same tab.
@@ -1646,9 +1618,8 @@ export const AppSidebar = memo(function AppSidebar({
                 <ProjectSwitcher currentProject={currentProject} projects={projects}
                   objectiveBoard={objectiveBoard} />
               ) : undefined} />
-          </SidebarPanelTransition>
-        )}
-      </AnimatePresence>
+          )}
+        </SidebarPanelSwap>
       </div>
       {/* Same horizontal gutter as the level-1 rows: whatever the level or
           the page, the options start and end at the same width. */}
@@ -1670,41 +1641,23 @@ export const AppSidebar = memo(function AppSidebar({
       <div ref={panelsRef} className="relative flex min-h-0 flex-1 flex-col">
         {/* Keep the portal destination mounted: changing navigation levels
             must not reparent or remount a page's list during the animation. */}
-        <motion.div
+        {/* The deepest level: hidden, it always waits on the right — it
+            enters from there going down and leaves there going back. */}
+        <SidebarStaticPanel
           data-sidebar-panel="secondary"
           className="absolute inset-0 flex min-h-0 flex-col pr-0"
-          inert={!showSecondary}
-          aria-hidden={!showSecondary}
-          initial={false}
-          // The deepest level: hidden, it always waits on the right — it
-          // enters from there going down and leaves there going back.
-          animate={{ opacity: showSecondary ? 1 : 0, x: showSecondary ? 0 : PANEL_OFFSET }}
-          transition={shellTransition}
-          style={{ pointerEvents: showSecondary ? "auto" : "none" }}
+          shown={showSecondary}
+          direction={-1}
         >
           {level2}
-        </motion.div>
-        <AnimatePresence mode="sync" initial={false} custom={direction}>
-          {showSecondary ? null : panel === "home" ? (
-            <SidebarPanelTransition
-              key="home"
-              className="absolute inset-0 flex min-h-0 flex-col"
-              direction={direction}
-              transition={shellTransition}
-            >
-              {homeLevel}
-            </SidebarPanelTransition>
-          ) : (
-            <SidebarPanelTransition
-              key={modeKey}
-              className="absolute inset-0 flex min-h-0 flex-col"
-              direction={direction}
-              transition={shellTransition}
-            >
-              {level1}
-            </SidebarPanelTransition>
-          )}
-        </AnimatePresence>
+        </SidebarStaticPanel>
+        <SidebarPanelSwap
+          panelKey={showSecondary ? null : panel === "home" ? "home" : modeKey}
+          className="absolute inset-0 flex min-h-0 flex-col"
+          direction={direction}
+        >
+          {panel === "home" ? homeLevel : level1}
+        </SidebarPanelSwap>
         {/* Fades: scrolling options dissolve into the panel instead of being
             clipped hard against the band and the footer. The top fade lives
             on level 2/3 ONLY: it milestones the back row, which the other

@@ -16,12 +16,15 @@ import {useAnalytics} from "@/lib/use-analytics";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 import { useNativeMobile } from "@/lib/native-app";
 import { forgetThisDeviceOnServer } from "@/lib/push/client";
+import { useOptionalRuntimeConfig } from "@/lib/runtime-config-provider";
 
 /**
  * Account → Preferences: the desktop app, in ONE card everywhere (MIN-737).
  *
  * In the app it carries the server and the version: the origin that serves this page is the server, so there is no
- * round trip and no second state to keep in sync with the loaded URL. On the
+ * round trip and no second state to keep in sync with the loaded URL. It also
+ * leads back to minddy Cloud from another server and, from the instance this
+ * app installed, to its removal (MIN-1297). On the
  * web it carries the download link (MIN-292), which used to sit in the profile
  * card. The card therefore exists in every context, which is what lets it
  * hold a catalog anchor that ⌘K can land on.
@@ -43,6 +46,9 @@ export function AccountDesktopSection() {
   // Whether the bridge was looked for: before that, rendering the download
   // row would make it flash inside the app.
   const [mounted, setMounted] = useState(false);
+  // The app manages an instance installed on this computer: only it can say.
+  const [managesLocal, setManagesLocal] = useState(false);
+  const selfHosted = useOptionalRuntimeConfig()?.edition === "self-hosted";
   const { track } = useAnalytics();
   // The mobile app also hides it when the display is wide (iPhone Duo open):
   // a phone has no use for the desktop app, and its download page is the
@@ -56,6 +62,14 @@ export function AccountDesktopSection() {
     const bridge = getDesktopBridge();
     if (!bridge) return;
     setDesktop({ bridge, origin: window.location.origin });
+    let current = true;
+    void bridge.managesLocalInstance?.().then(
+      (managed) => current && setManagesLocal(managed),
+      () => {}, // An app that cannot answer offers no removal.
+    );
+    return () => {
+      current = false;
+    };
   }, []);
 
   if (!desktop) {
@@ -97,6 +111,18 @@ export function AccountDesktopSection() {
     }
   };
 
+  /**
+   * Leaves this server's page. It stops pushing to a computer about to show
+   * another one (MIN-1025); coming back reloads its page, which registers the
+   * device again.
+   */
+  const leave = async (go: () => void) => {
+    setLeaving(true);
+    await forgetThisDeviceOnServer();
+    go();
+    setLeaving(false);
+  };
+
   return (
     <SettingsGroup
       anchor={SETTINGS_SECTIONS.accountDesktop}
@@ -112,21 +138,30 @@ export function AccountDesktopSection() {
               variant="outline"
               size="sm"
               disabled={leaving}
-              onClick={async () => {
-                setLeaving(true);
-                // This server stops pushing to a computer about to show another
-                // one (MIN-1025). Closing the picker reloads this server's
-                // page, which registers the device again.
-                await forgetThisDeviceOnServer();
-                desktop.bridge.openServerPicker?.();
-                setLeaving(false);
-              }}
+              onClick={() => void leave(() => desktop.bridge.openServerPicker?.())}
             >
               {ta("desktopServerChange")}
             </Button>
           ) : undefined
         }
       />
+      {selfHosted && desktop.bridge.useCloud && (
+        <SettingsRow
+          label={ta("desktopCloudLabel")}
+          hint={ta("desktopCloudHint")}
+          control={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={leaving}
+              onClick={() => void leave(() => desktop.bridge.useCloud?.())}
+            >
+              {ta("desktopCloudAction")}
+            </Button>
+          }
+        />
+      )}
       <SettingsRow
         label={ta("desktopVersionLabel")}
         hint={ta("desktopVersionValue", { version: desktop.bridge.version })}
@@ -144,6 +179,24 @@ export function AccountDesktopSection() {
           ) : undefined
         }
       />
+      {managesLocal && desktop.bridge.openLocalRemoval && (
+        <SettingsRow
+          label={ta("desktopLocalRemoveLabel")}
+          hint={ta("desktopLocalRemoveHint")}
+          control={
+            // The app's own page takes over: it explains and confirms.
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={leaving}
+              onClick={() => void leave(() => desktop.bridge.openLocalRemoval?.())}
+            >
+              {ta("desktopLocalRemoveAction")}
+            </Button>
+          }
+        />
+      )}
     </SettingsGroup>
   );
 }

@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { app } from "electron";
 
 import {
@@ -11,6 +12,7 @@ import { createLocalRuntimeLifecycle } from "@/lib/desktop/local-runtime-lifecyc
 import { LOCAL_INSTANCE_ORIGIN } from "@/lib/desktop/local-account";
 import { DOCKER_ENGINE_MINIMUM, dockerAction, dockerStateProblem } from "@/lib/desktop/local-docker";
 import {
+  LEGACY_PROJECT_ID,
   MAX_AUTOMATIC_RESTARTS,
   containerName,
   needsUpdate,
@@ -34,15 +36,18 @@ import {
   DEFAULT_INSTANCE_ID,
   adoptLegacyClone,
   appendLog,
+  forgetKeys,
   instanceDir,
   instancesRoot,
   readInstance,
+  rememberedProjects,
+  removeInstanceFolder,
   RUNTIME_LOG,
   readLog,
   writeFileAtomic,
   writeInstance,
 } from "./local-instance-store";
-import { moveLocalAccount } from "./local-account";
+import { forgetLocalAccount, moveLocalAccount } from "./local-account";
 import { prepareLocalStackSecrets } from "./local-stack-secrets";
 import { ensureDockerRunning, logDockerTo, runTool, toolchainPathPrefix } from "./local-toolchain";
 
@@ -191,6 +196,7 @@ function prepareLocalOwnerAdmin(root: string): void {
 
 const HEALTH_TIMEOUT_MS = 10 * 60_000;
 const WATCH_INTERVAL_MS = 60_000;
+const CANCELED_START_WAIT_MS = 10_000;
 
 let backend: LocalBackend = dockerCliBackend;
 /** The instance this app started and still watches. */
@@ -206,7 +212,7 @@ export function useLocalBackend(next: LocalBackend): void {
   backend = next;
 }
 
-/** What the window shows while the instance starts; null once it runs. */
+/** What the window shows of the instance; null once its own pages are in the window. */
 export function localRuntimeStatus(): LocalRuntimeStatus | null {
   return status;
 }
@@ -227,6 +233,20 @@ function setStatus(next: LocalRuntimeStatus | null): void {
   }
   status = next;
   statusListener(next);
+}
+
+/**
+ * The window left the app's page for the instance: nothing left to show. The
+ * status stays `opening` until then, or the page would fall back on the
+ * choice of a server for the time the instance takes to load (MIN-1297).
+ */
+export function localRuntimeOpened(): void {
+  if (status?.phase === "opening") setStatus(null);
+}
+
+/** The instance answered its health check, then its page did not load. */
+export function localRuntimeOpenFailed(): void {
+  if (status?.phase === "opening") setStatus({ phase: "failed", detail: installMessage("healthTimeout"), fix: "retry" });
 }
 
 function log(state: Pick<LocalInstanceState, "id">, line: string): void {
@@ -252,10 +272,9 @@ async function waitForHealth(state: LocalInstanceState, signal: AbortSignal): Pr
 }
 
 /** Docker answering, started in the background if needed; else the reason it cannot. */
-async function requireDocker(signal: AbortSignal): Promise<void> {
-  const remaining = await ensureDockerRunning(signal, () => {
-    setStatus({ ...(status ?? { phase: "starting" }), detail: installMessage("dockerWaiting") });
-  });
+async function requireDocker(signal: AbortSignal, onWaiting?: () => void): Promise<void> {
+  const remaining = await ensureDockerRunning(signal, onWaiting);
+  signal.throwIfAborted();
   if (!remaining) return;
   const problem = dockerStateProblem(remaining.state);
   const fix = dockerAction(remaining.state);
@@ -276,6 +295,7 @@ async function updateInstance(state: LocalInstanceState, signal: AbortSignal): P
   // A command's lines go to the log; the page shows the step.
   const report = (line: string) => log(state, line);
   const step = (name: UpdateStep) => {
+    signal.throwIfAborted();
     log(state, `update to ${SERVER_RELEASE}: ${name}`);
     setStatus({ phase: "updating", step: name, release: SERVER_RELEASE });
   };
@@ -321,7 +341,9 @@ async function startInstance(id: string, signal: AbortSignal): Promise<void> {
   const root = instanceDir(id);
   setStatus({ phase: "starting" });
   log(state, "start");
-  await requireDocker(signal);
+  await requireDocker(signal, () => {
+    if (!signal.aborted) setStatus({ phase: "starting", detail: installMessage("dockerWaiting") });
+  });
   markManaged(root);
   prepareLocalOwnerAdmin(root);
   await prepareLocalStackSecrets(root);
@@ -338,8 +360,8 @@ async function startInstance(id: string, signal: AbortSignal): Promise<void> {
       writeInstance(current);
     }
   }
+  signal.throwIfAborted();
   log(current, `running ${current.release} (${current.image})`);
-  setStatus(null);
   if (secret) startEncryptionCatchUp(root, secret);
 }
 
@@ -355,7 +377,10 @@ function watchInstance(id: string, controller: AbortController): void {
   const tick = async () => {
     watcher = null;
     if (controller.signal.aborted || running?.id !== id) return;
-    if (await isHealthy(controller.signal)) {
+    const healthy = await isHealthy(controller.signal);
+    // A stop meanwhile makes the check fail: that is not a server in trouble.
+    if (controller.signal.aborted) return;
+    if (healthy) {
       failures = 0;
       attempts = 0;
     } else if (++failures >= 2 && attempts < MAX_AUTOMATIC_RESTARTS && !starting && !stopping) {
@@ -387,17 +412,37 @@ function watchInstance(id: string, controller: AbortController): void {
 function startManaged(root: string): Promise<void> {
   const id = instanceIdOf(root);
   if (!id) throw new Error("Not an instance folder.");
-  if (starting) return starting.id === id ? starting.promise : Promise.reject(new BackendFailure(installMessage("installBusy")));
+  const previous = starting;
+  // A start already canceled is not one to share: the new one waits for its
+  // end, then starts the instance for good.
+  if (previous && !previous.controller.signal.aborted) {
+    return previous.id === id ? previous.promise : Promise.reject(new BackendFailure(installMessage("installBusy")));
+  }
   const controller = new AbortController();
+  const { signal } = controller;
+  setStatus({ phase: running?.id === id && !stopping ? "opening" : "starting" });
   const attempt = {
     id,
     controller,
     promise: (async () => {
       // A stop still running (a restart, a reinstall) finishes first.
       await stopping;
+      await previous?.promise.catch(() => undefined);
       try {
-        await startInstance(id, controller.signal);
+        signal.throwIfAborted();
+        // Running already (the self-hosting page opened from the instance
+        // itself): only the window has to go back to it.
+        if (!(running?.id === id && (await isHealthy(signal)))) await startInstance(id, signal);
+        signal.throwIfAborted();
+        setStatus({ phase: "opening" });
       } catch (error) {
+        // Leaving for another server, quitting or canceling is not a failure:
+        // recorded as one, it was shown the next time the page opened.
+        if (signal.aborted) {
+          const canceled = readInstance(id);
+          if (canceled) log(canceled, "start canceled");
+          throw error;
+        }
         const failure = error instanceof BackendFailure ? error : null;
         setStatus({
           phase: "failed",
@@ -409,6 +454,8 @@ function startManaged(root: string): Promise<void> {
         if (state) log(state, `start failed: ${error instanceof Error ? error.message : error}\n${failure?.output ?? ""}`);
         throw error;
       }
+      running?.controller.abort();
+      if (watcher) clearTimeout(watcher);
       running = { id, controller };
       watchInstance(id, controller);
     })(),
@@ -425,18 +472,25 @@ function startManaged(root: string): Promise<void> {
  * running for the other things it serves; the data stays in the volumes.
  */
 function stopManaged(): Promise<void> {
-  if (stopping) return stopping;
   const id = running?.id ?? starting?.id ?? null;
-  starting?.controller.abort();
+  // A start waiting for the stop already running is canceled too.
+  const canceled = starting;
+  canceled?.controller.abort();
   running?.controller.abort();
   running = null;
   if (watcher) clearTimeout(watcher);
   watcher = null;
+  if (stopping) return stopping;
   if (!id) return Promise.resolve();
   const state = readInstance(id);
   if (!state) return Promise.resolve();
   log(state, "stop");
-  stopping = backend.stop(state).catch((error) => {
+  stopping = (async () => {
+    // The canceled start lets go of Docker first, or a container it is still
+    // creating would outlive the stop. It gives up at its next check.
+    if (canceled) await Promise.race([canceled.promise.catch(() => undefined), delay(CANCELED_START_WAIT_MS)]);
+    await backend.stop(state);
+  })().catch((error) => {
     log(state, `stop failed: ${error instanceof Error ? error.message : error}`);
   }).finally(() => {
     stopping = null;
@@ -488,30 +542,51 @@ export async function restoreLocalInstance(archive: string, passphrase?: string)
   const id = running?.id ?? DEFAULT_INSTANCE_ID;
   const state = readInstance(id);
   if (!state) throw new BackendFailure(installMessage("localStartFailed"));
-  await stopManaged();
   setStatus({ phase: "starting" });
+  await stopManaged();
   const controller = new AbortController();
   try {
     const restored = await backend.restore(state, archive, controller.signal, (line) => log(state, line), { passphrase });
     writeInstance({ ...restored, release: SERVER_RELEASE, image: SERVER_IMAGE });
     log(restored, `restored ${path.basename(archive)}; the previous data stays in project ${state.projectId}.`);
   } catch (error) {
-    setStatus(null);
     // Back on the data the instance had.
     await startManaged(instanceDir(id)).catch(() => undefined);
     throw error;
   }
-  setStatus(null);
   await startManaged(instanceDir(id));
 }
 
-/** Removes the instance; `keepData` leaves its Docker volumes for a reinstall. */
+/**
+ * Removes the instance. `keepData` leaves its Docker volumes, its folder and
+ * its keys for a reinstall; otherwise everything minddy put on this computer
+ * for it goes, the projects its restores replaced included. Docker comes
+ * first: without it the data could not be deleted, and the keys that open it
+ * must then stay (MIN-1297).
+ */
 export async function uninstallLocalInstance(options: { keepData: boolean }): Promise<void> {
   const id = running?.id ?? DEFAULT_INSTANCE_ID;
   const state = readInstance(id);
-  await stopManaged();
-  if (!state) return;
-  await backend.uninstall(state, options);
+  if (state) {
+    log(state, `uninstall${options.keepData ? ", the data kept" : ""}`);
+    try {
+      await requireDocker(new AbortController().signal);
+      await stopLocalRuntime();
+      // `minddy` is also the project of a person developing minddy: deleted
+      // only when it is this instance's own.
+      const projects = rememberedProjects().filter((project) => project !== LEGACY_PROJECT_ID || project === state.projectId);
+      await backend.uninstall(state, { ...options, otherProjects: projects });
+      if (!options.keepData) {
+        for (const project of new Set([state.projectId, ...projects])) forgetKeys(project);
+        forgetLocalAccount();
+        removeInstanceFolder(state.id);
+      }
+    } catch (error) {
+      log(state, `uninstall failed: ${error instanceof Error ? error.message : error}\n${error instanceof BackendFailure ? error.output : ""}`);
+      throw error;
+    }
+  }
+  rmSync(runtimeFile(), { force: true });
 }
 
 // ---------------------------------------------------------------------------
@@ -562,11 +637,20 @@ const folderLifecycle = createLocalRuntimeLifecycle({
 export async function startLocalRuntime(root: string): Promise<void> {
   if (isInstanceRoot(root)) return startManaged(root);
   const validatedRoot = validateLocalRuntimeRoot(root);
-  prepareLocalOwnerAdmin(validatedRoot);
-  await prepareLocalStackSecrets(validatedRoot);
-  const secret = await prepareLocalEncryption(validatedRoot);
-  await folderLifecycle.start(root);
-  if (secret) startEncryptionCatchUp(validatedRoot, secret);
+  setStatus({ phase: "starting" });
+  const mine = status;
+  try {
+    prepareLocalOwnerAdmin(validatedRoot);
+    await prepareLocalStackSecrets(validatedRoot);
+    const secret = await prepareLocalEncryption(validatedRoot);
+    await folderLifecycle.start(root);
+    if (secret) startEncryptionCatchUp(validatedRoot, secret);
+  } catch (error) {
+    // The caller explains this one in a dialog, over the choice of a server.
+    if (status === mine) setStatus(null);
+    throw error;
+  }
+  if (status === mine) setStatus({ phase: "opening" });
 }
 
 /** Whether the server this app started for that root still runs. */
@@ -585,6 +669,13 @@ export function stopLocalRuntime(): Promise<void> {
   folderLifecycle.stop();
   setStatus(null);
   return stopManaged();
+}
+
+/** The same before quitting, the window saying what it waits for. */
+export function stopLocalRuntimeForQuit(): Promise<void> {
+  const stopped = stopLocalRuntime();
+  setStatus({ phase: "stopping" });
+  return stopped;
 }
 
 /** Whether quitting must wait for the instance to stop. */

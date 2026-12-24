@@ -4,6 +4,7 @@ import * as React from "react"
 import { Select as SelectPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
+import { ignoreRepeatedPress } from "@/lib/overlay-dismiss"
 import { haptic } from "@/lib/mobile/haptics"
 import { COARSE_INSET_HIT_AREA, COARSE_ROW } from "./touch-target"
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react"
@@ -134,6 +135,7 @@ function SelectContent({
         align={align}
         collisionPadding={collisionPadding ?? defaultCollisionPadding}
         {...props}
+        onPointerDownOutside={ignoreRepeatedPress(props.onPointerDownOutside)}
       >
         <SelectScrollUpButton />
         <SelectPrimitive.Viewport

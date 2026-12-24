@@ -17,6 +17,7 @@ import { FilterMenu, filterFacet, filterToggle } from "@/components/filter-menu"
 import { AdminHeaderActions } from "@/components/admin/admin-header-slot";
 import { RowsSkeleton } from "@/components/loading-skeletons";
 import { cn } from "@/lib/utils";
+import { oncePerPress } from "@/lib/overlay-dismiss";
 import { AppIcon } from "@/components/icon";
 import { ModelBadge } from "@/components/model-badge";
 import { ModelLogo, ProviderLogo } from "@/components/model-logo";
@@ -929,7 +930,7 @@ function RunRowItem({
     <li>
       <button
         type="button"
-        onClick={() => void toggle()}
+        onClick={oncePerPress(() => void toggle())}
         aria-expanded={open}
         className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 px-4 py-3 text-left hover:bg-muted/40 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center"
       >

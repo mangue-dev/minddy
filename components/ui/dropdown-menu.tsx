@@ -4,6 +4,7 @@ import * as React from "react"
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
+import { ignoreRepeatedPress, toggleOncePerPress } from "@/lib/overlay-dismiss"
 import { COARSE_ROW } from "./touch-target"
 import { useMediaQuery } from "@/lib/use-media-query"
 import { ChevronRightIcon } from "lucide-react"
@@ -167,12 +168,16 @@ function DropdownMenuPortal({
   )
 }
 
+// Radix toggles this menu on `pointerdown`: without the guard, the second press
+// of a double-click closes what the first one opened.
 function DropdownMenuTrigger({
+  onPointerDown,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>) {
   return (
     <DropdownMenuPrimitive.Trigger
       data-slot="dropdown-menu-trigger"
+      onPointerDown={toggleOncePerPress(onPointerDown)}
       {...props}
     />
   )
@@ -214,6 +219,7 @@ function DropdownMenuContent({
           fade.onScroll()
         }}
         {...props}
+        onPointerDownOutside={ignoreRepeatedPress(props.onPointerDownOutside)}
       >
         {fade.start}
         {shown}

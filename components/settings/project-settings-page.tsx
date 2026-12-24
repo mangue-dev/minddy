@@ -32,6 +32,9 @@ import {
 import type { SidebarBrowseTarget } from "@/components/secondary-sidebar";
 import { SettingsShell, type SettingsTab } from "@/components/settings-shell";
 import { SettingsPageSkeleton } from "@/components/route-skeletons";
+import { useQuery } from "@tanstack/react-query";
+import { fetchProjectShares, projectSharesKey } from "@/lib/project-shares";
+import { useCanShareLinks } from "@/lib/use-public-reachability";
 import { useAssistantContext } from "@/lib/assistant-panel-context";
 import { SMART_FILL_ICON } from "@/components/feature-icons";
 import { AiInstructionsSection } from "@/components/settings/ai-instructions-section";
@@ -78,6 +81,17 @@ function ProjectSettingsInner({ browse, projectId }: { browse?: SidebarBrowseTar
       members.map((m) => m.user_id),
       project?.smart_assign_rules
     ).length > 0;
+
+  // A local instance has nobody to share with (MIN-1297): its Sharing tab
+  // exists only while something is shared, to turn it off.
+  const canShare = useCanShareLinks();
+  const { data: shared } = useQuery({
+    queryKey: projectSharesKey(id),
+    queryFn: () => fetchProjectShares(id),
+    staleTime: 30_000,
+    enabled: !canShare && !!project && project.owner_id === user?.id,
+  });
+  const showShares = canShare || shared?.boardEnabled === true || (shared?.shares.length ?? 0) > 0;
 
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -193,7 +207,8 @@ function ProjectSettingsInner({ browse, projectId }: { browse?: SidebarBrowseTar
     },
   ];
   const tabs = allTabs.filter((tab) =>
-    canOpenProjectSettingsTab(tab.value, isOwner) && isSettingsTabShown(tab.value, hasAi));
+    canOpenProjectSettingsTab(tab.value, isOwner) && isSettingsTabShown(tab.value, hasAi) &&
+    (tab.value !== "shares" || showShares));
 
   return (
     <>

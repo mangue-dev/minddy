@@ -1,12 +1,13 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { app, safeStorage } from "electron";
 
 import {
   LOCAL_ACCOUNT_EMAIL,
+  displayNameFromTokenResponse,
   factorIdsFromList,
   localDisplayName,
   localSupabaseKeys,
@@ -27,6 +28,8 @@ interface StoredAccount {
   /** The password, encrypted with the system keychain (`safeStorage`). */
   password: string;
   root: string;
+  /** The account's display name, for the start screen: the instance cannot be asked yet. */
+  name?: string;
 }
 
 function accountFile(): string {
@@ -97,13 +100,14 @@ export async function ensureLocalAccount(root: string): Promise<void> {
   const keys = readKeys(root);
   if (!keys) throw new Error("The local Supabase keys are missing from .env.local.");
   const password = randomBytes(32).toString("base64url");
+  const name = computerDisplayName();
   const created = await admin(keys, "/admin/users", {
     method: "POST",
     body: JSON.stringify({
       email: LOCAL_ACCOUNT_EMAIL,
       password,
       email_confirm: true,
-      user_metadata: { full_name: computerDisplayName() },
+      user_metadata: { full_name: name },
     }),
   });
   if (!created.ok) {
@@ -117,7 +121,33 @@ export async function ensureLocalAccount(root: string): Promise<void> {
     });
     if (!updated.ok) throw new Error(`The local account could not be updated (HTTP ${updated.status}).`);
   }
-  await writeStored({ email: LOCAL_ACCOUNT_EMAIL, root }, password);
+  // An owner who was already there may have another name: the next sign-in
+  // brings it (`rememberName`).
+  await writeStored({ email: LOCAL_ACCOUNT_EMAIL, root, ...(created.ok ? { name } : {}) }, password);
+}
+
+/** The name of the account managed for that folder, never its password; null when unknown. */
+export function localAccountName(root: string | null): string | null {
+  const stored = readStored();
+  if (!root || !stored || path.resolve(stored.root) !== path.resolve(root)) return null;
+  return typeof stored.name === "string" && stored.name.trim() ? stored.name : null;
+}
+
+/** Keeps the name the instance knows the account by, when it changed. */
+function rememberName(grant: unknown): void {
+  const name = displayNameFromTokenResponse(grant);
+  const stored = readStored();
+  if (!name || !stored || stored.name === name) return;
+  try {
+    writeFileSync(accountFile(), `${JSON.stringify({ ...stored, name }, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
+  } catch {
+    // Only the start screen's wording depends on it.
+  }
+}
+
+/** Forgets the managed account once its instance and data are gone. */
+export function forgetLocalAccount(): void {
+  rmSync(accountFile(), { force: true });
 }
 
 /** Encrypts the password with the keychain and writes the account file. */
@@ -146,7 +176,7 @@ export async function localAccountSession(root: string | null): Promise<LocalAcc
     // The keychain rotated its key: store the password under the current one.
     // A failed rewrite keeps the old copy, which still decrypts.
     if (decrypted.shouldReEncrypt) {
-      await writeStored({ email: stored.email, root: stored.root }, password).catch(() => undefined);
+      await writeStored({ email: stored.email, root: stored.root, name: stored.name }, password).catch(() => undefined);
     }
   } catch {
     return null;
@@ -164,6 +194,7 @@ export async function localAccountSession(root: string | null): Promise<LocalAcc
     if (turnedOff) {
       grant = await passwordGrant(keys, stored.email, password);
     }
+    rememberName(grant);
     return sessionFromTokenResponse(grant);
   } catch {
     return null;
@@ -233,7 +264,7 @@ export async function setLocalAccountPassword(root: string, password: string): P
       body: JSON.stringify({ password }),
     });
     if (!updated.ok) return false;
-    await writeStored({ email: stored.email, root: stored.root }, password);
+    await writeStored({ email: stored.email, root: stored.root, name: stored.name }, password);
     return true;
   } catch {
     return false;

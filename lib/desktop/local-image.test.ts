@@ -1,10 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { imageCompatibility, newestMigration, parseImageSchema } from "./local-image";
+import { createPullProgress, imageCompatibility, newestMigration, parseImageSchema } from "./local-image";
 
 vi.mock("server-only", () => ({}));
 
 const KIT = "20270109200235_instance_storage_policy";
+
+describe("the download of a Docker image (MIN-1297)", () => {
+  it("counts the parts that arrived, across chunks cut anywhere", () => {
+    const count = createPullProgress();
+    expect(count("Using default tag\n")).toBeNull();
+    expect(count("0123456789ab: Pulling fs layer\nabcdef012345: Already exists\n0123456")).toEqual({ received: 1, total: 2 });
+    expect(count("789ab: Download complete\n")).toEqual({ received: 1, total: 2 });
+    expect(count("0123456789ab: Pull complete\n")).toEqual({ received: 2, total: 2 });
+  });
+});
 
 describe("the server image against the kit (MIN-1160)", () => {
   it("reads the kit's newest migration from its file names", () => {

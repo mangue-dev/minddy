@@ -5302,6 +5302,37 @@ html[data-integrated-caption-controls] {
   }
 }
 
+/* ─── Panels of the sidebar (sidebar-panel-transition.tsx) ─────────────────────
+   At rest a panel and its rows are visible: these rules only say where a panel
+   comes from and goes to. A long ease-out rather than a spring (MIN-877): the
+   panel glides and settles softly while its opacity crosses faster, so two
+   panels never read as stacked. Without `@starting-style` the panel appears at
+   once. */
+.sidebar-panel {
+  transition:
+    opacity 220ms ease-out,
+    translate 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sidebar-panel[data-leaving] {
+  opacity: 0;
+  pointer-events: none;
+  translate: calc(-1 * var(--panel-travel, 0px)) 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar-panel[data-arriving] [data-panel-row] {
+    transition: opacity 220ms ease-out var(--panel-row-delay, 0ms);
+  }
+  @starting-style {
+    .sidebar-panel[data-arriving] {
+      opacity: 0;
+      translate: var(--panel-travel, 0px) 0;
+    }
+    .sidebar-panel[data-arriving] [data-panel-row] {
+      opacity: 0;
+    }
+  }
+}
+
 @keyframes mobile-navigation-progress {
   from { transform: translateX(-100%); }
   to { transform: translateX(300%); }

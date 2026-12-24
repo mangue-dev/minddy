@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { AppIcon } from "@/components/icon";
 import { PanelLeftCloseIcon, PanelLeftOpenIcon } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
+import { oncePerPress } from "@/lib/overlay-dismiss";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { KbdSequence } from "@/components/ui/kbd";
 import { RAIL_BUTTON_CLASS, SIDEBAR_TOOLTIP_DELAY_MS } from "@/lib/sidebar-control-styles";
@@ -30,7 +31,7 @@ export function SidebarVisibilityButton() {
           aria-label={label}
           aria-expanded={!hidden}
           disabled={disabled}
-          onClick={toggle}
+          onClick={oncePerPress(toggle)}
           className={cn(RAIL_BUTTON_CLASS, disabled && "cursor-not-allowed opacity-50 hover:bg-transparent")}
         >
           <AppIcon icon={Icon} className="size-[18px] shrink-0" aria-hidden />

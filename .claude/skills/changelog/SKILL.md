@@ -92,7 +92,9 @@ makes content visible. Retries keep the original entry, date, and version;
 redeploying the same version creates no second announcement.
 
 Development servers and self-hosted instances read no production catalog: they
-show the checked-in history, bounded by their own version. Once a version is
+show the checked-in history, bounded by their own version. A self-hosted
+instance also announces its own version from its draft, so the draft ships as
+people will read it. Once a version is
 published, run `npm run changelog:sync-history` to copy it into
 `content/changelog/index.json` and `releases/`, and commit the result with the
 release record so the next release ships it.

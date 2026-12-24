@@ -1,5 +1,82 @@
 import { isVisibleOverlay } from "./visible-overlays";
 
+/**
+ * A double-click counts as one click where the click opens or folds something
+ * (MIN-1297). Its second press lands on what the first one has just put on
+ * screen, usually the overlay's scrim, or on the same button again, and undid
+ * the gesture before anyone saw its effect.
+ *
+ * The press before is what tells: a second one, soon and in the same place.
+ * Nothing is blocked globally, because a double-click has a meaning of its own
+ * elsewhere (renaming a column, opening a resource, zooming, selecting a
+ * word): each surface asks through `ignoreRepeatedPress` or `oncePerPress`.
+ */
+const REPEATED_PRESS_MS = 500;
+/** How far a second press may land. A finger is less precise than a pointer. */
+const REPEATED_PRESS_PX = { fine: 8, touch: 24 };
+
+/** The press a double-click is measured from, and whether the latest repeats it. */
+let firstPress: { x: number; y: number; at: number } | null = null;
+let latestPressRepeats = false;
+
+function recordPress(event: PointerEvent) {
+  latestPressRepeats = false;
+  if (event.button !== 0) return;
+  const press = { x: event.clientX, y: event.clientY, at: performance.now() };
+  const reach = event.pointerType === "touch" ? REPEATED_PRESS_PX.touch : REPEATED_PRESS_PX.fine;
+  if (firstPress && press.at - firstPress.at <= REPEATED_PRESS_MS &&
+      Math.hypot(press.x - firstPress.x, press.y - firstPress.y) <= reach) {
+    // Measured from the first press, not this one: clicking on and on at a
+    // steady pace still acts every half second.
+    latestPressRepeats = true;
+    return;
+  }
+  firstPress = press;
+}
+
+// Registered as the module loads, so it runs before any listener that asks.
+if (typeof window !== "undefined") window.addEventListener("pointerdown", recordPress, true);
+
+/**
+ * Whether the event belongs to the second press of a double-click. A click
+ * from the keyboard, a screen reader or `click()` has no press (`detail` 0)
+ * and always counts.
+ */
+export function isRepeatedPress(event: Event): boolean {
+  if (event.type === "click" && (event as MouseEvent).detail === 0) return false;
+  return latestPressRepeats;
+}
+
+/** A click handler that acts once for a double-click: what toggles, folds or opens. */
+export function oncePerPress<E extends { nativeEvent: Event }>(handler: (event: E) => void): (event: E) => void {
+  return (event) => {
+    if (!isRepeatedPress(event.nativeEvent)) handler(event);
+  };
+}
+
+/** The `onClick` of a Radix trigger that toggles: prevented, Radix leaves the state alone. */
+export function toggleOncePerPress<E extends { nativeEvent: Event; preventDefault: () => void }>(
+  handler: ((event: E) => void) | undefined,
+): (event: E) => void {
+  return (event) => {
+    handler?.(event);
+    if (isRepeatedPress(event.nativeEvent)) event.preventDefault();
+  };
+}
+
+/**
+ * The `onPointerDownOutside` of an overlay: the second press of the
+ * double-click that opened it does not close it.
+ */
+export function ignoreRepeatedPress<E extends { detail: { originalEvent: Event }; preventDefault: () => void }>(
+  handler: ((event: E) => void) | undefined,
+): (event: E) => void {
+  return (event) => {
+    handler?.(event);
+    if (isRepeatedPress(event.detail.originalEvent)) event.preventDefault();
+  };
+}
+
 // Radix portals popper content (dropdown / select / popover) OUTSIDE a Dialog or
 // SidePanel's DOM. So the pointer-down that opens or dismisses a nested popper
 // can read as "outside" to the overlay and close it too — closing the dropdown
@@ -152,7 +229,7 @@ export function listenOutsideClick(content: HTMLElement, onOutside: (event: Mous
     visibleMatches(OPEN_POPPER).some((popper) =>
       popper !== content && !popper.contains(content) && isAbove(popper, content));
   const onPointerDown = (event: Event) => {
-    pressedOutside = !within(event.target) && !hasOpenLayerAbove();
+    pressedOutside = !isRepeatedPress(event) && !within(event.target) && !hasOpenLayerAbove();
     const overlay = visibleMatches(OPEN_MODAL_OVERLAY).at(-1);
     if (pressedOutside && overlay && isAbove(content, overlay)) pressesDismissingPopper.add(event);
   };

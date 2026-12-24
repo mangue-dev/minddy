@@ -1,5 +1,42 @@
 [
   {
+    "version": "0.60.1",
+    "copy": {
+      "en": {
+        "title": "Server installation fixed, and continuous backups",
+        "summary": "Installing minddy on a server completes again. The complete profile can also back up the database all day long."
+      },
+      "fr": {
+        "title": "Installation serveur corrigée et sauvegardes continues",
+        "summary": "L'installation de minddy sur un serveur va de nouveau jusqu'au bout. Le profil complet peut aussi sauvegarder la base toute la journée."
+      },
+      "de": {
+        "title": "Serverinstallation behoben, dazu laufende Backups",
+        "summary": "Die Installation auf einem Server läuft wieder bis zum Ende. Das vollständige Profil kann die Datenbank laufend sichern."
+      },
+      "pt-BR": {
+        "title": "Instalação no servidor corrigida e backups contínuos",
+        "summary": "A instalação do minddy em um servidor volta a chegar ao fim. O perfil completo também pode fazer backup do banco o dia todo."
+      },
+      "it": {
+        "title": "Installazione su server corretta e backup continui",
+        "summary": "L'installazione di minddy su un server arriva di nuovo alla fine. Il profilo completo può anche salvare il database per tutta la giornata."
+      },
+      "es": {
+        "title": "Instalación en servidor corregida y copias continuas",
+        "summary": "La instalación de minddy en un servidor vuelve a completarse. El perfil completo también puede copiar la base de datos todo el día."
+      }
+    },
+    "publishedAt": "2026-12-24T16:43:29.625Z",
+    "sha": "4dc200c48793304d048368a7e415f7c963486d4c",
+    "deploymentId": 51626899452,
+    "featureIds": [
+      "server-installation-0601",
+      "continuous-backups-0601",
+      "instance-usage-history-0601"
+    ]
+  },
+  {
     "version": "0.60.0",
     "copy": {
       "en": {

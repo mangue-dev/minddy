@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { listenOutsideClick } from "./overlay-dismiss";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ignoreRepeatedPress, isRepeatedPress, listenOutsideClick, oncePerPress } from "./overlay-dismiss";
 
 let content: HTMLElement;
 let outside: HTMLElement;
@@ -90,5 +90,72 @@ describe("listenOutsideClick", () => {
   it("ignores the click that ends the press which opened it", () => {
     outside.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(onOutside).not.toHaveBeenCalled();
+  });
+});
+
+describe("the second press of a double-click (MIN-1297)", () => {
+  // One clock for them all: each test starts far from the presses of the last.
+  beforeAll(() => vi.useFakeTimers({ toFake: ["performance"] }));
+  beforeEach(() => vi.advanceTimersByTime(5_000));
+  afterAll(() => vi.useRealTimers());
+
+  /** A press as a browser reports it, with the click that ends it. */
+  const pointerPress = (at: { x?: number; y?: number; pointerType?: string; button?: number } = {}) => {
+    const init = { bubbles: true, clientX: at.x ?? 100, clientY: at.y ?? 100, button: at.button ?? 0 };
+    const down = Object.assign(new MouseEvent("pointerdown", init), { pointerType: at.pointerType ?? "mouse" });
+    outside.dispatchEvent(down);
+    return { down, click: new MouseEvent("click", { ...init, detail: 1 }) };
+  };
+
+  it("is a press soon after the first one, in the same place", () => {
+    expect(isRepeatedPress(pointerPress().down)).toBe(false);
+    vi.advanceTimersByTime(200);
+    expect(isRepeatedPress(pointerPress({ x: 104 }).down)).toBe(true);
+    // Half a second after the first press, a click counts again.
+    vi.advanceTimersByTime(350);
+    expect(isRepeatedPress(pointerPress().down)).toBe(false);
+  });
+
+  it("is not a press elsewhere, except as far as a finger wanders", () => {
+    pointerPress();
+    expect(isRepeatedPress(pointerPress({ x: 118, pointerType: "touch" }).down)).toBe(true);
+    expect(isRepeatedPress(pointerPress({ x: 118 }).down)).toBe(false);
+  });
+
+  it("never swallows a click from the keyboard, nor a right-click", () => {
+    pointerPress();
+    expect(isRepeatedPress(pointerPress({ button: 2 }).down)).toBe(false);
+    pointerPress();
+    expect(isRepeatedPress(new MouseEvent("click", { detail: 0 }))).toBe(false);
+  });
+
+  it("toggles once", () => {
+    const toggle = vi.fn();
+    const onClick = oncePerPress<{ nativeEvent: Event }>(toggle);
+    onClick({ nativeEvent: pointerPress().click });
+    onClick({ nativeEvent: pointerPress().click });
+    expect(toggle).toHaveBeenCalledOnce();
+  });
+
+  it("leaves open the overlay and the popover that the first press opened", () => {
+    const caller = vi.fn();
+    const dismissed = (originalEvent: Event) => {
+      const event = new CustomEvent("dismiss", { cancelable: true, detail: { originalEvent } });
+      ignoreRepeatedPress(caller)(event);
+      return !event.defaultPrevented;
+    };
+    pointerPress();
+    const second = pointerPress();
+    outside.dispatchEvent(second.click);
+    expect(dismissed(second.down)).toBe(false);
+    expect(caller).toHaveBeenCalledOnce();
+    // The popover was listening for the second press only: the first opened it.
+    expect(onOutside).toHaveBeenCalledTimes(0);
+
+    vi.advanceTimersByTime(600);
+    const later = pointerPress();
+    outside.dispatchEvent(later.click);
+    expect(dismissed(later.down)).toBe(true);
+    expect(onOutside).toHaveBeenCalledOnce();
   });
 });

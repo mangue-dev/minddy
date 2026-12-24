@@ -86,9 +86,9 @@ export function ProjectPresenceFaces({
  * sharing what the screen shows by link, and the member list.
  *
  * For project screens only. A share guest sees neither the button nor the
- * faces: a link gives no view of the project's members. On a local instance
- * nobody else can be invited (MIN-1166): the button stays only where the
- * screen has a link to share, and disappears elsewhere.
+ * faces: a link gives no view of the project's members. A local instance shows
+ * no button at all: nobody else can be invited (MIN-1166), and a link would
+ * open on this computer alone (MIN-1297).
  */
 export function ProjectShareButton({
   projectId,
@@ -112,9 +112,8 @@ export function ProjectShareButton({
   const { members, loading } = useMembersQuery(projectId ?? null, usable);
   const { canWrite } = useProjectCapabilities(projectId);
   const instanceCanInvite = useCanInvite();
-  const canInvite = canWrite && instanceCanInvite;
   if (!projectId || guest) return null;
-  if (!instanceCanInvite && !linkShare) return null;
+  if (!instanceCanInvite) return null;
   const open = () => openProjectSharePanel({ projectId, linkShare });
 
   return (
@@ -125,7 +124,7 @@ export function ProjectShareButton({
           project so far. */}
       <FeatureTutorial
         id="share"
-        enabled={canInvite && !loading && members.length === 1}
+        enabled={canWrite && !loading && members.length === 1}
         align="end"
         action={{ label: tOnboarding("inviteCta"), run: open }}
       >

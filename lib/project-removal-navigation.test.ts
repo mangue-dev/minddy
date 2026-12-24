@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, createElement, Fragment, type ComponentProps, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ProjectSettingsPage from "@/app/(app)/projects/[id]/settings/page";
 import { ProjectGeneralSection } from "@/components/settings/project-general-section";
@@ -116,6 +117,10 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+/** The settings page reads its shares through React Query on a local instance. */
+const settingsPage = () =>
+  createElement(QueryClientProvider, { client: new QueryClient() }, createElement(ProjectSettingsPage));
+
 function expectProjectDestinationReplaced() {
   expect(state.router.replace).toHaveBeenCalledExactlyOnceWith("/home");
   expect(state.router.push).not.toHaveBeenCalled();
@@ -127,7 +132,7 @@ function expectProjectDestinationReplaced() {
 
 describe("project removal navigation", () => {
   it("replaces the deleted project's tab even when Home is already open", async () => {
-    await act(() => root.render(createElement(ProjectSettingsPage)));
+    await act(() => root.render(settingsPage()));
     await act(async () => { await state.confirmDelete!(); });
     expect(state.deleteProject).toHaveBeenCalledExactlyOnceWith(project.id);
     expectProjectDestinationReplaced();
@@ -149,7 +154,7 @@ describe("project removal navigation", () => {
     state.projects = [coded];
     state.pathname = projectPath(coded, "settings");
     expect(state.pathname).not.toContain(coded.id);
-    await act(() => root.render(createElement(ProjectSettingsPage)));
+    await act(() => root.render(settingsPage()));
     expect(container.textContent).not.toContain("projectNotFound");
     await act(async () => { await state.confirmDelete!(); });
     expect(state.deleteProject).toHaveBeenCalledExactlyOnceWith(coded.id);

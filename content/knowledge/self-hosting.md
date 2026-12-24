@@ -74,7 +74,9 @@ loopback app address); **Set my password** in the security settings gives the
 account a password for a browser on the same computer. A failed step says why in
 plain words (Docker stopped, disk full, WSL 2 missing, port busy, Linux
 permission, Docker too old) and offers the fix; **Try again** resumes without
-downloading again.
+downloading again. The installation shows four stages (**Prepare Docker**,
+**Download minddy**, **Prepare the database**, **Open minddy**) and says **Your
+turn** when a system window waits for the person.
 
 When a new desktop app version brings a new release, the next start backs up
 the data, applies the migrations, starts the new image and checks
@@ -83,6 +85,8 @@ again. The PostgreSQL major version of an existing instance never changes. The
 native **minddy > Local Instance** menu restarts the instance, backs it up,
 restores an archive (including one from a server, with its passphrase file),
 exports a redacted diagnostic and uninstalls it, keeping or deleting the data.
+**Delete the local instance**, in the desktop section of the account preferences
+and on **Self-host minddy**, does the same.
 Quitting the app stops minddy and its Supabase stack but not Docker. An
 instance installed in a folder by an app release up to 0.50 is taken over at its
 first start, with the same project, ports and keys, through the update steps.
@@ -125,13 +129,14 @@ started late says so in its runs.
 A local instance answers on this computer only, so nothing outside it can reach
 it. An integration key works from code running on the same computer, such as an
 app in development, but not from a deployed app, another device or an online
-service. The collaboration board, shared pages, databases and views, invitation
-links and password reset links open on this computer only. minddy says so in
-the integration and feedback setup and under each of these links, where the
-button copies the link instead of opening the share sheet; a key created
+service. A shared link would open on this computer only, so a local instance
+has no **Share** button and offers no new shared link, invitation or
+collaboration board; the feedback setup offers the API alone. What was shared
+before stays in the project's **Sharing** settings, to open or turn off. The
+integration setup says who can call the API, and a key created
 through MCP or Numo returns a `reachability` note in its `usage`. On a self-hosted
-server whose address is on a private network or VPN, the same notes say that
-only connected devices can reach it. Outgoing webhooks and Numo's connections
+server whose address is on a private network or VPN, sharing stays available and
+notes under the links say that only connected devices can reach it. Outgoing webhooks and Numo's connections
 to online services still work. To receive integrations or visitors, run minddy
 on a server with an address they can reach; the desktop app opens no tunnel.
 

@@ -3,16 +3,22 @@
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {
   ArrowRight01Icon,
-  Cancel01Icon,
+  CloudIcon,
   ComputerIcon,
-  Download01Icon,
   Folder01Icon,
   LinkSquare02Icon,
   ServerStack01Icon,
-  Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  ExpectedPrompts,
+  InstallProgress,
+  StateDot,
+  say,
+  withInstallProgress,
+  type InstallProgressEntries,
+} from "@/components/desktop/install-progress";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
@@ -22,21 +28,19 @@ import type { Locale } from "@/i18n/config";
 import type { DesktopServerChoiceBridge } from "@/lib/desktop/bridge";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import {
-  LOCAL_INSTALL_STEPS,
   LOCAL_PREREQUISITES,
   LOCAL_PREREQUISITE_INFO,
+  stoppedByPerson,
   type InstallMessage,
-  type LocalInstallProgress,
-  type LocalInstallStep,
   type LocalPrerequisiteResult,
 } from "@/lib/desktop/local-installer";
 import { DOCKER_ENGINE_MINIMUM } from "@/lib/desktop/local-docker";
-import { TOOLCHAIN_ACTIONS, type ToolchainAction } from "@/lib/desktop/local-toolchain";
 import { UPDATE_STEPS, type UpdateStep } from "@/lib/desktop/local-instance";
 import {
   serverGuideUrl,
   type DesktopServerChoiceState,
   type LocalRuntimeStatus,
+  type ServerChoiceView,
 } from "@/lib/desktop/server-choice";
 import { isPrivateHttpOrigin } from "@/lib/desktop/server-origin";
 import { ENV_LOGO_TINT, type AppEnv } from "@/lib/env";
@@ -44,21 +48,8 @@ import type { MessageKey } from "@/lib/i18n-keys";
 import { cn } from "@/lib/utils";
 import { MetaList } from "@/components/ui/meta-list";
 
-type Step = "selfhost" | "existing" | "install" | "progress";
+type Step = "selfhost" | "existing" | "install" | "progress" | "remove";
 type T = ReturnType<typeof useTranslations<"DesktopWelcome">>;
-
-const STEP_LABEL: Record<LocalInstallStep, MessageKey<"DesktopWelcome">> = {
-  supabase: "stepSupabase",
-  docker: "stepDocker",
-  "docker-start": "stepDockerStart",
-  "docker-upgrade": "stepDockerUpgrade",
-  "docker-grant": "stepDockerGrant",
-  image: "stepImage",
-  configure: "stepConfigure",
-  prepare: "stepPrepare",
-  start: "stepStart",
-  account: "stepAccount",
-};
 
 /** The steps of an update of the local instance (MIN-1147). */
 const UPDATE_STEP_LABEL: Record<UpdateStep, MessageKey<"DesktopWelcome">> = {
@@ -76,15 +67,6 @@ const FIX_LABEL: Record<NonNullable<LocalRuntimeStatus["fix"]>, MessageKey<"Desk
   upgrade: "stepDockerUpgrade",
   grant: "stepDockerGrant",
   retry: "retry",
-};
-
-/** Where an "Install manually" link sends a failed tool step. */
-const TOOL_DOWNLOAD: Record<ToolchainAction, (typeof LOCAL_PREREQUISITES)[number]> = {
-  supabase: "supabase",
-  docker: "docker",
-  "docker-start": "docker",
-  "docker-upgrade": "docker",
-  "docker-grant": "docker",
 };
 
 /** What the app will do about a tool, as its line in the requirements list says it. */
@@ -106,15 +88,6 @@ function requirementLabel(t: T, result: LocalPrerequisiteResult): ReactNode {
     case "missing":
       return t("requirementWillInstall");
   }
-}
-
-/**
- * A message in the page's language. A line a command printed is never shown
- * (MIN-1162): the main process sends catalog messages, and the log has the rest.
- */
-function say(t: T, message: InstallMessage | undefined): string {
-  if (!message || "text" in message) return "";
-  return t(message.code, message.values);
 }
 
 /** Opens the local instance's logs, where a failure's details are. */
@@ -190,31 +163,6 @@ function Choice({
   );
 }
 
-function StateDot({ state }: { state: string }) {
-  if (state === "running" || state === "checking") return <Spinner className="size-[18px]" />;
-  const tone =
-    state === "ready" || state === "done" || state === "skipped"
-      ? "bg-success text-success-foreground"
-      : state === "failed"
-        ? "bg-destructive-button text-destructive-button-foreground"
-        : state === "pending"
-          ? "border border-border"
-          : "bg-primary text-primary-foreground";
-  const icon =
-    state === "ready" || state === "done" || state === "skipped"
-      ? Tick02Icon
-      : state === "failed"
-        ? Cancel01Icon
-        : state === "pending"
-          ? null
-          : Download01Icon;
-  return (
-    <span aria-hidden className={cn("flex size-[18px] shrink-0 items-center justify-center rounded-full", tone)}>
-      {icon && <HugeiconsIcon icon={icon} className="size-3" strokeWidth={2.5} />}
-    </span>
-  );
-}
-
 /**
  * Self-hosting from the desktop app (MIN-781): install minddy on this
  * computer, install it on a server, or use an existing installation (a local
@@ -223,12 +171,15 @@ function StateDot({ state }: { state: string }) {
  * before any server; every action goes through the closed `serverChoice`
  * bridge. No Next.js API here: this page runs without the Next runtime.
  */
-export function DesktopServerChoice({ env }: { env: AppEnv }) {
+export function DesktopServerChoice({ env, view = "choice" }: { env: AppEnv; view?: ServerChoiceView }) {
   const t = useTranslations("DesktopWelcome");
   const locale = useLocale() as Locale;
   const [bridge, setBridge] = useState<DesktopServerChoiceBridge | null | undefined>(undefined);
   const [choice, setChoice] = useState<DesktopServerChoiceState | null>(null);
-  const [step, setStep] = useState<Step>("selfhost");
+  const [step, setStep] = useState<Step>(view === "remove" ? "remove" : "selfhost");
+  // Nothing is drawn before the main process answers: the choice of a server
+  // would show for an instant over an instance that is starting (MIN-1297).
+  const [ready, setReady] = useState(false);
 
   const [serverAddress, setServerAddress] = useState("");
   // An unencrypted address on the local network connects on the second
@@ -259,19 +210,23 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
   /** Numbers each requirements check: only the latest one may answer. */
   const requirementsRequest = useRef(0);
   const [requirements, setRequirements] = useState<LocalPrerequisiteResult[] | null>(null);
-  const [progress, setProgress] = useState<Partial<Record<LocalInstallStep, LocalInstallProgress>>>({});
+  const [progress, setProgress] = useState<InstallProgressEntries>({});
   const [installing, setInstalling] = useState(false);
   const [installError, setInstallError] = useState<InstallMessage | null>(null);
   // The local instance starting, updating or failed to (MIN-1147). The person
   // can leave a failure for the other choices; a new status brings it back.
   const [runtime, setRuntime] = useState<LocalRuntimeStatus | null>(null);
   const [runtimeDismissed, setRuntimeDismissed] = useState(false);
+  // On the way to minddy Cloud the instance stops; the page stays as it is
+  // until Cloud replaces it, rather than show the choice of a server.
+  const leaving = useRef(false);
 
   useEffect(() => {
     const serverChoice = getDesktopBridge()?.serverChoice ?? null;
     setBridge(serverChoice);
     if (!serverChoice) return;
-    void serverChoice.state().then((state) => {
+    void serverChoice.state().catch(() => null).then((state) => {
+      setReady(true);
       if (!state) return;
       setChoice(state);
       setRuntime(state.runtime);
@@ -283,7 +238,7 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
       }
     });
     const stopProgress = serverChoice.onInstallProgress((update) => {
-      setProgress((previous) => ({ ...previous, [update.step]: update }));
+      setProgress((previous) => withInstallProgress(previous, update));
       // Also ends an installation this page did not start (after a reload).
       if (update.state === "failed") {
         setInstalling(false);
@@ -291,6 +246,7 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
       }
     });
     const stopRuntime = serverChoice.onRuntimeStatus((status) => {
+      if (leaving.current && status?.phase !== "failed") return;
       setRuntime(status);
       if (status) setRuntimeDismissed(false);
     });
@@ -336,14 +292,17 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
   };
 
   // Served only inside the desktop app, whose preload always brings it.
-  if (!bridge) return null;
+  if (!bridge || !ready) return null;
 
   const openGuide = () => {
     if (choice) getDesktopBridge()?.openExternal(serverGuideUrl(choice.cloudOrigin, locale));
   };
-  const toolSteps = TOOLCHAIN_ACTIONS.filter((action) => progress[action]);
+  const useCloud = () => {
+    leaving.current = true;
+    void bridge.useCloud();
+  };
   const dockerRequirement = requirements?.find((entry) => entry.id === "docker");
-  const steps: LocalInstallStep[] = [...toolSteps, ...LOCAL_INSTALL_STEPS];
+  const paused = stoppedByPerson(installError);
 
   if (runtime && !runtimeDismissed && !installing) {
     return (
@@ -352,7 +311,9 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
           t={t}
           status={runtime}
           release={runtime.release ?? choice?.release ?? ""}
+          accountName={choice?.accountName ?? null}
           bridge={bridge}
+          onUseCloud={useCloud}
           onOtherOptions={() => {
             setRuntimeDismissed(true);
             setStep("selfhost");
@@ -370,16 +331,20 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
         { label: t("selfHostHeading"), onSelect: step === "selfhost" || installing ? undefined : () => setStep("selfhost") },
         ...(step === "existing" ? [{ label: t("existingTitle") }] : []),
         ...(step === "install" || step === "progress" ? [{ label: t("installTitle") }] : []),
+        ...(step === "remove" ? [{ label: t("removeTitle") }] : []),
       ]}
     >
       {step === "selfhost" && (
         <div key="selfhost">
           <StepHeader index={0} title={t("selfHostHeading")} lead={t("selfHostLead")} />
-          {/* The minddy this app installed, while the window shows another
-              server: the way back to it (MIN-1163). */}
-          {choice?.localInstance && (
-            <Enter index={2}>
-              <div className="mt-8">
+          {/* The ways back first: minddy Cloud from another server, and the
+              minddy this app installed (MIN-1163). */}
+          {(choice?.isCustomServer || choice?.localInstance) && (
+            <Enter index={2} className="mt-8 grid gap-3">
+              {choice.isCustomServer && (
+                <Choice tone="lavender" icon={CloudIcon} title={t("cloudTitle")} body={t("cloudBody")} onClick={useCloud} />
+              )}
+              {choice.localInstance && (
                 <Choice
                   tone="sky"
                   icon={ComputerIcon}
@@ -390,10 +355,10 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
                     await bridge.useLocal();
                   })}
                 />
-              </div>
+              )}
             </Enter>
           )}
-          <div className={cn("grid gap-3 sm:grid-cols-3", choice?.localInstance ? "mt-3" : "mt-8")}>
+          <div className={cn("grid gap-3 sm:grid-cols-3", choice?.isCustomServer || choice?.localInstance ? "mt-3" : "mt-8")}>
             <Enter index={3}>
               <Choice large tone="mint" icon={ComputerIcon} title={t("installTitle")} body={t("installBody")} onClick={() => setStep("install")} />
             </Enter>
@@ -404,11 +369,11 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
               <Choice large tone="lavender" icon={Folder01Icon} title={t("existingTitle")} body={t("existingBody")} onClick={() => setStep("existing")} />
             </Enter>
           </div>
-          {choice?.isCustomServer && (
+          {choice?.localInstance && (
             <Enter index={6}>
               <div className="mt-4 flex justify-end">
-                <Button variant="ghost" size="sm" className="rounded-full" onClick={() => void bridge.useCloud()}>
-                  {t("useCloud")}
+                <Button variant="ghost" size="sm" className="rounded-full" onClick={() => setStep("remove")}>
+                  {t("removeTitle")}
                 </Button>
               </div>
             </Enter>
@@ -499,6 +464,8 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
         </div>
       )}
 
+      {step === "remove" && <RemoveView t={t} bridge={bridge} installed={choice?.localInstance === true} />}
+
       {step === "install" && (
         <div key="install">
           <StepHeader index={0} title={t("installHeading")} lead={t("installLead")} />
@@ -534,6 +501,12 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
               )}
             </div>
           </Enter>
+          {/* Installing, updating or granting access to Docker all open a window. */}
+          {dockerRequirement && ["missing", "outdated", "permission"].includes(dockerRequirement.state) && (
+            <Enter index={4} className="mt-3">
+              <ExpectedPrompts platform={getDesktopBridge()?.platform} />
+            </Enter>
+          )}
           <Enter index={4}>
             <p className="mt-5 text-xs leading-relaxed text-muted-foreground">{t("accountNote")}</p>
           </Enter>
@@ -558,44 +531,28 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
             <p className="mt-2 text-sm text-muted-foreground">{t("progressLead")}</p>
           </Enter>
           <Enter index={1}>
-            <ol className="mt-6 grid gap-1" aria-live="polite">
-              {steps.map((id) => {
-                const entry = progress[id];
-                const state = entry?.state ?? "pending";
-                const tool = (TOOLCHAIN_ACTIONS as readonly string[]).includes(id) ? TOOL_DOWNLOAD[id as ToolchainAction] : null;
-                return (
-                  <li key={id} className="grid grid-cols-[18px_1fr] items-center gap-x-3 py-2.5 text-sm">
-                    <StateDot state={state} />
-                    <span className={cn(state === "pending" && "text-muted-foreground")}>
-                      {t(STEP_LABEL[id], { version: choice?.release ?? "" })}
-                    </span>
-                    {entry?.detail && (
-                      <span className={cn("col-start-2 mt-1 text-xs leading-relaxed break-words select-text", state === "failed" ? "text-destructive" : "text-muted-foreground")}>
-                        {say(t, entry.detail)}
-                      </span>
-                    )}
-                    {state === "failed" && (
-                      <span className="col-start-2 mt-1.5 flex gap-4">
-                        {tool && (
-                          <button
-                            type="button"
-                            onClick={() => bridge.openToolDownload(tool)}
-                            className="text-xs font-medium underline-offset-4 hover:underline"
-                          >
-                            {t("installManually")}
-                          </button>
-                        )}
-                        <LogLink t={t} bridge={bridge} />
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
+            <InstallProgress
+              entries={progress}
+              release={choice?.release ?? ""}
+              failureActions={(tool) => (
+                <>
+                  {tool && (
+                    <button
+                      type="button"
+                      onClick={() => bridge.openToolDownload(tool)}
+                      className="text-xs font-medium underline-offset-4 hover:underline"
+                    >
+                      {t("installManually")}
+                    </button>
+                  )}
+                  <LogLink t={t} bridge={bridge} />
+                </>
+              )}
+            />
           </Enter>
           {installError && (
-            <p role="alert" className="mt-3 text-sm text-destructive">
-              {t("installFailed")}
+            <p role="alert" className={cn("mt-3 text-sm", paused ? "text-muted-foreground" : "text-destructive")}>
+              {t(paused ? "installPaused" : "installFailed")}
               {/* A failed step already shows its own line; an install refused
                   before any step (folder, already running) says why here. */}
               {!Object.values(progress).some((entry) => entry?.state === "failed") && ` — ${say(t, installError)}`}
@@ -634,13 +591,17 @@ function RuntimeView({
   t,
   status,
   release,
+  accountName,
   bridge,
+  onUseCloud,
   onOtherOptions,
 }: {
   t: T;
   status: LocalRuntimeStatus;
   release: string;
+  accountName: string | null;
   bridge: DesktopServerChoiceBridge;
+  onUseCloud: () => void;
   onOtherOptions: () => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -648,7 +609,17 @@ function RuntimeView({
   const failed = status.phase === "failed";
   const updating = status.phase === "updating" || (failed && status.step !== undefined);
   const current = status.step ? UPDATE_STEPS.indexOf(status.step) : -1;
-  const heading = failed ? t("runtimeFailedHeading") : updating ? t("runtimeUpdatingHeading") : t("runtimeStartingHeading");
+  const stopping = status.phase === "stopping";
+  const heading = failed
+    ? t("runtimeFailedHeading")
+    : updating
+      ? t("runtimeUpdatingHeading")
+      : stopping
+        ? t("runtimeStoppingHeading")
+        : status.phase === "opening"
+          ? t("runtimeOpeningHeading")
+          : t("runtimeStartingHeading");
+  const activity = stopping ? t("stoppingLocal") : status.phase === "opening" ? t("openingLocal") : t("startingLocal");
   // Starting says nothing the heading does not: only an update explains itself.
   const lead = updating && !failed ? t("runtimeUpdatingLead", { version: release }) : undefined;
   const fix = status.fix;
@@ -667,6 +638,8 @@ function RuntimeView({
     <div key="runtime">
       <Enter index={0}>
         <h1 className="font-display text-2xl font-semibold tracking-tight">{heading}</h1>
+        {/* Whose minddy this is: the person's own, on this computer. */}
+        <MetaList className="mt-2 text-sm text-muted-foreground" items={[accountName, t("localFolderTitle")]} />
         {lead && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{lead}</p>}
       </Enter>
       {updating ? (
@@ -695,7 +668,7 @@ function RuntimeView({
           <div className="mt-6 flex min-h-10 items-start gap-3 text-sm" aria-live="polite">
             {failed ? <StateDot state="failed" /> : <Spinner className="mt-0.5 size-[18px]" />}
             <span className={cn("leading-relaxed break-words select-text", failed ? "text-destructive" : "text-muted-foreground")}>
-              {say(t, status.detail) || t("startingLocal")}
+              {say(t, status.detail) || activity}
             </span>
           </div>
         </Enter>
@@ -705,11 +678,24 @@ function RuntimeView({
           {say(t, error)}
         </p>
       )}
+      {/* Not during an update, which changes the data, nor while closing. */}
+      {(status.phase === "starting" || status.phase === "opening") && (
+        <Enter index={2}>
+          <div className="mt-6 flex justify-end">
+            <Button variant="outline" className="rounded-full" onClick={onUseCloud}>
+              {t("useCloud")}
+            </Button>
+          </div>
+        </Enter>
+      )}
       {failed && (
         <Enter index={2}>
           {/* The update button is the consent: the restart is said first. */}
           {fix === "upgrade" && <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{t("dockerUpdateRestarts")}</p>}
           <div className="mt-6 flex justify-end gap-2">
+            <Button variant="ghost" className="rounded-full" disabled={busy} onClick={onUseCloud}>
+              {t("useCloud")}
+            </Button>
             <Button variant="outline" className="rounded-full" disabled={busy} onClick={onOtherOptions}>
               {t("runtimeOtherOptions")}
             </Button>
@@ -727,6 +713,50 @@ function RuntimeView({
           <div className="mt-4 grid gap-2">
             <LogLink t={t} bridge={bridge} />
             <p className="text-xs leading-relaxed text-muted-foreground">{t("runtimeDiagnosticHint")}</p>
+          </div>
+        </Enter>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Removes the instance the app installed (MIN-1297). The app's own page asks,
+ * never one the instance serves, and the main process confirms in a native
+ * dialog where the data can be kept.
+ */
+function RemoveView({ t, bridge, installed }: { t: T; bridge: DesktopServerChoiceBridge; installed: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<InstallMessage | null>(null);
+  const remove = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await bridge.uninstall();
+      if (result.error) setError(result.error);
+    } catch {
+      setError({ code: "uninstallFailed" });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div key="remove">
+      <StepHeader index={0} title={t("removeTitle")} lead={t(installed ? "removeLead" : "removeNone")} />
+      {error && (
+        <div className="mt-6 grid gap-1.5">
+          <p role="alert" className="text-sm leading-relaxed text-destructive">{say(t, error)}</p>
+          <LogLink t={t} bridge={bridge} />
+        </div>
+      )}
+      {installed && (
+        <Enter index={2}>
+          <div className="mt-6 flex items-center justify-end gap-3">
+            {busy && <span role="status" className="text-sm text-muted-foreground">{t("removing")}</span>}
+            <Button variant="destructive" className="rounded-full" disabled={busy} onClick={() => void remove()}>
+              {busy && <Spinner className="size-4" />}
+              {t("removeAction")}
+            </Button>
           </div>
         </Enter>
       )}

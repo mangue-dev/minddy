@@ -1,7 +1,8 @@
 /*
  * Styles of the server-choice page shipped inside the desktop app (MIN-781).
  * The product's own tokens and utilities, compiled by
- * `scripts/build-desktop.mjs` for the files below only, plus the pieces of
+ * `scripts/build-desktop.mjs` for the files below only (the build fails when it
+ * bundles a component missing from them), plus the pieces of
  * `app/globals.css` the page shares: the brand's place and the landing's
  * entrance.
  */
@@ -9,9 +10,15 @@
 @import "../../app/tokens.css";
 
 @source "./server-choice.tsx";
+@source "./install-progress.tsx";
+@source "../ui/app-tooltip.tsx";
 @source "../ui/button.tsx";
 @source "../ui/input.tsx";
+@source "../ui/kbd.tsx";
+@source "../ui/meta-list.tsx";
+@source "../ui/progress.tsx";
 @source "../ui/spinner.tsx";
+@source "../ui/tooltip.tsx";
 @source "../ui/touch-target.ts";
 @source "../minddy-logo.tsx";
 @source "../marketing/card-tones.ts";

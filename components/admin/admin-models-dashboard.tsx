@@ -26,6 +26,8 @@ import {
 } from "@/components/admin/admin-models-shared";
 import { useRuntimeConfig } from "@/lib/runtime-config-provider";
 import type { InstanceAiProviderId } from "@/lib/instance-ai-providers";
+import { modelRolesVisible } from "@/lib/admin-tabs";
+import { useAdminCapabilities } from "@/lib/use-admin-capabilities";
 
 /**
  * Admin-only AI tab (MIN-954, MIN-852). On a self-hosted instance it opens
@@ -34,6 +36,8 @@ import type { InstanceAiProviderId } from "@/lib/instance-ai-providers";
  * and every text task run, embeddings, speech to text, and the decision
  * model — each with its provider first, as in an account's settings, then
  * its models from that provider's catalog. No task has a model of its own.
+ * Without a provider those cards would offer nothing to choose: a self-hosted
+ * instance shows them once the first one is added (MIN-1297).
  * BYOK defaults are folded at the bottom: they only matter to members who
  * use their own provider key. Access is enforced server-side by
  * `app/(app)/admin/layout.tsx` and the API — this is UI only.
@@ -77,6 +81,13 @@ export function AdminModelsDashboard() {
   const providers = configQuery.data?.providers ?? NO_PROVIDERS;
   const recommended = configQuery.data?.recommended ?? NO_RECOMMENDATION;
   const unserved = configQuery.data?.unserved ?? NO_UNSERVED;
+  // The capabilities, which the dashboard already holds, answer until this
+  // tab's own values arrive.
+  const capabilities = useAdminCapabilities();
+  const showRoles = modelRolesVisible({
+    cloud: !selfHosted,
+    sharedAi: configQuery.data ? providers.length > 0 : capabilities.sharedAiConfigured(),
+  });
   const error = configQuery.data ? null : ((configQuery.error as Error | null)?.message ?? null);
 
   const fieldsByGroup = useMemo(() => {
@@ -143,7 +154,7 @@ export function AdminModelsDashboard() {
           <UnservedModelsContext.Provider value={unserved}>
             <div className="flex flex-col gap-6">
               {selfHosted ? <AdminAiProviders onChanged={providersChanged} /> : null}
-              {AI_MODEL_CONFIG_GROUPS.filter((group) => group !== "byok").map((group) => (
+              {showRoles && AI_MODEL_CONFIG_GROUPS.filter((group) => group !== "byok").map((group) => (
                 <ModelGroupCard
                   key={group}
                   group={group}

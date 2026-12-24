@@ -57,9 +57,51 @@ describe("public changelog content", () => {
     // A development build has no stable version to bound the history by.
     expect(embeddedHistory("").map(r => r.version)).toEqual(index.map(r => r.version));
   });
+  describe("the version a self-hosted instance runs (MIN-1297)", () => {
+    // Published releases keep their draft: leave this one out of the history.
+    const own = "0.60.1";
+    const builtAt = "2026-12-28T09:30:00.000Z";
+    const load = async (edition: string, version = own) => {
+      vi.stubEnv("MINDDY_EDITION", edition);
+      vi.stubEnv("NEXT_PUBLIC_APP_VERSION", version);
+      vi.stubEnv("MINDDY_BUILD_DATE", builtAt);
+      vi.resetModules();
+      vi.doMock("@/content/changelog/index.json", () => ({ default: index.filter(r => r.version !== own) }));
+      return import("./changelog");
+    };
+    afterEach(() => { vi.doUnmock("@/content/changelog/index.json"); vi.resetModules(); });
+
+    it("is announced from its draft, dated from the build", async () => {
+      unavailable();
+      const changelog = await load("self-hosted");
+      const draft = JSON.parse(readFileSync(`content/changelog/drafts/${own}.json`, "utf8"));
+      const [newest] = (await changelog.getChangelogPage("fr")).releases;
+      expect(newest).toMatchObject({ version: own, publishedAt: builtAt, title: draft.copy.fr.title });
+      expect(newest.changes.map(({ id }) => id)).toEqual(draft.changes.map(({ id }: { id: string }) => id));
+      expect(newest).not.toHaveProperty("evidence");
+      expect((await changelog.getChangelogIndex())[1].version).toBe("0.60.0");
+    });
+
+    it("stays unannounced on minddy Cloud until it is published", async () => {
+      unavailable();
+      const changelog = await load("cloud");
+      expect((await changelog.getChangelogIndex())[0].version).toBe("0.60.0");
+      expect(await changelog.getChangelogRelease(own)).toBeNull();
+    });
+
+    it("gives way to a catalog, and to a build without a draft", async () => {
+      unavailable();
+      expect((await (await load("self-hosted", "0.60.99")).getChangelogIndex())[0].version).toBe("0.60.0");
+      const { toIndexEntry } = await import("@/scripts/changelog-lib.mjs");
+      vi.stubGlobal("fetch", vi.fn(async () => Response.json([toIndexEntry(release)])));
+      expect((await (await load("self-hosted")).getChangelogIndex()).map(r => r.version)).toEqual(["0.11.0"]);
+    });
+  });
   it("points the landing at the newest highlight, past a release of fixes", async () => {
     unavailable();
-    const newest = revisedIndex[0].version;
+    // A patch release announces fixes alone, and has no highlight to point at.
+    const newest = (await Promise.all(index.map(async ({ version }) => (await getChangelogRelease(version))!)))
+      .find(({ features }) => features.length > 0)!.version;
     const latest = await getLatestHighlight("fr");
     const [first] = (await getChangelogRelease(newest))!.features;
     expect(latest).toEqual({ id: first.id, version: newest, title: first.copy.fr.title });

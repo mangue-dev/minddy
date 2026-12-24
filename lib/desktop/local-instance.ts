@@ -218,6 +218,19 @@ export function databaseContainer(projectId: string): string {
   return `supabase_db_${projectId}`;
 }
 
+/** The label the Supabase CLI gives the containers and volumes of a project. */
+export const CLI_PROJECT_LABEL = "com.supabase.cli.project";
+
+/**
+ * The project's volumes among all of Docker's, by name: an older CLI did not
+ * label them. The service is matched whole, so `minddy` never takes a volume
+ * of a project called `other_minddy`.
+ */
+export function projectVolumes(names: readonly string[], projectId: string): string[] {
+  const services = ["db", "storage", "config", "edge_runtime", "inbucket", "analytics", "vector", "studio", "imgproxy", "functions"];
+  return names.filter((name) => services.some((service) => name === `supabase_${service}_${projectId}`));
+}
+
 /** The volumes the CLI creates for a project; the database is the one that matters. */
 export function databaseVolume(projectId: string): string {
   return `supabase_db_${projectId}`;

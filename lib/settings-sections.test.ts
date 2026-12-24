@@ -1,9 +1,21 @@
-import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const instance = vi.hoisted(() => ({ canShare: true }));
+vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+vi.mock("@/lib/code-agent/use-code-desktop", () => ({ useCodeBridge: () => null }));
+vi.mock("@/lib/use-ai-availability", () => ({ useAiRoleAvailable: () => true }));
+vi.mock("@/lib/desktop/use-window-material", () => ({ useDesktopWindowMaterial: () => ({ state: null }) }));
+vi.mock("@/lib/runtime-config-provider", () => ({ useRuntimeConfig: () => ({ edition: "self-hosted" }) }));
+vi.mock("@/lib/use-public-reachability", () => ({ useCanShareLinks: () => instance.canShare }));
+
 import {
   PROJECT_SETTINGS_TAB_ALIASES,
   canOpenProjectSettingsTab,
   isSettingsTabShown,
   projectSectionAudience,
+  useSettingsSections,
   type ProjectSettingsTab,
 } from "./settings-sections";
 
@@ -64,5 +76,26 @@ describe("AI settings tabs without AI (MIN-851)", () => {
   it("keeps the AI tab itself, where a key is added", () => {
     expect(isSettingsTabShown("ai", false)).toBe(true);
     expect(isSettingsTabShown("general", false)).toBe(true);
+  });
+});
+
+describe("search on an instance nobody else can open (MIN-1297)", () => {
+  afterEach(() => { instance.canShare = true; });
+  const ids = () => {
+    let sections: string[] = [];
+    renderToStaticMarkup(createElement(function Probe() {
+      sections = useSettingsSections().map(({ id }) => id);
+      return null;
+    }));
+    return sections;
+  };
+
+  it("leaves out the sharing sections and keeps the feedback API", () => {
+    expect(ids()).toEqual(expect.arrayContaining(["project-shares", "project-feedback-board"]));
+    instance.canShare = false;
+    const local = ids();
+    expect(local).not.toContain("project-shares");
+    expect(local).not.toContain("project-feedback-board");
+    expect(local).toContain("project-feedback-api");
   });
 });

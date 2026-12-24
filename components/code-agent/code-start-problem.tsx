@@ -11,9 +11,9 @@ import type { CodeCommandFailure } from "@/lib/code-agent/remote";
 import { CodeFolderBrowser, useHereRepoFolderChooser } from "./code-folder-browser";
 import { SETTINGS_SECTION_PARAM, SETTINGS_SECTIONS } from "@/lib/settings-sections";
 
-/** Account → Preferences, on the code agents card. */
+/** Account → Code, on the code agents card. */
 export const CODE_AGENTS_SETTINGS_HREF =
-  `/settings?${new URLSearchParams({ tab: "preferences", [SETTINGS_SECTION_PARAM]: SETTINGS_SECTIONS.accountCodeAgents })}`;
+  `/settings?${new URLSearchParams({ tab: "code", [SETTINGS_SECTION_PARAM]: SETTINGS_SECTIONS.accountCodeAgents })}`;
 
 /**
  * A project without its repository folder on this computer (MIN-1132): the

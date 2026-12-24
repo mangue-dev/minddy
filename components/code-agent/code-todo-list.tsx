@@ -8,6 +8,7 @@ import { TaskCheckbox, taskStruck } from "@/components/scratchpad/task-checkbox"
 import { Unfold } from "@/components/ui/unfold";
 import type { CodeTodo } from "@/lib/code-agent/todos";
 import { cn } from "@/lib/utils";
+import { oncePerPress } from "@/lib/overlay-dismiss";
 
 /**
  * Whether the agent's list belongs over the composer: while it still has
@@ -35,7 +36,7 @@ export function CodeTodoList({ todos }: { todos: CodeTodo[] }) {
       <button
         type="button"
         aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
+        onClick={oncePerPress(() => setOpen((value) => !value))}
         className="flex w-full min-w-0 items-center gap-3 rounded-[inherit] px-4 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="min-w-0 flex-1 truncate">{current?.text}</span>

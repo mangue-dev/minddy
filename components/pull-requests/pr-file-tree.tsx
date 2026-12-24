@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import type { PullRequestFile } from "@/lib/agent-api";
 import { buildFileTree, type FileTreeNode } from "@/lib/pr-file-tree";
 import { DiffCounters, FileStatusIcon } from "@/components/pull-requests/pr-file-marks";
+import { oncePerPress } from "@/lib/overlay-dismiss";
 import {
   Tooltip,
   TooltipContent,
@@ -105,7 +106,7 @@ function TreeRows({
             <li key={node.path}>
               <button
                 type="button"
-                onClick={() => onToggleDir(node.path)}
+                onClick={oncePerPress(() => onToggleDir(node.path))}
                 aria-expanded={open}
                 className={ROW_CLASS}
               >

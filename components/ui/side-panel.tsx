@@ -5,7 +5,7 @@ import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 import { escapeClosesMenusFirst } from "@/lib/escape-layers"
-import { releasePoppersBelow } from "@/lib/overlay-dismiss"
+import { ignoreRepeatedPress, releasePoppersBelow } from "@/lib/overlay-dismiss"
 import { CloseButton } from "./close-button"
 import { Sheet } from "./sheet"
 import { MobileSheetContent, MobileSheetScrollArea } from "./mobile-sheet"
@@ -134,6 +134,7 @@ function ModalSidePanelContent({
         )}
         {...props}
         onEscapeKeyDown={escapeClosesMenusFirst(props.onEscapeKeyDown)}
+        onPointerDownOutside={ignoreRepeatedPress(props.onPointerDownOutside)}
       >
         {shown}
       </DialogPrimitive.Content>

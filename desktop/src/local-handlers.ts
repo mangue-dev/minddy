@@ -14,12 +14,18 @@ interface LocalDependencies {
   reloadWindow: () => void;
   /** Shows the instance's logs folder. */
   openLog: () => void;
+  /** Whether the app installed the instance itself, rather than being given its folder. */
+  managed: () => boolean;
+  /** Shows the app's own removal screen. */
+  showRemoval: () => void;
 }
 
 type LocalChannel =
   | "minddy:local-account:session"
   | "minddy:local-account:set-password"
   | "minddy:local-runtime:restart"
+  | "minddy:local-runtime:managed"
+  | "minddy:local-runtime:remove"
   | "minddy:local-runtime:open-log";
 
 /**
@@ -54,6 +60,10 @@ export function localHandlers<E>(deps: LocalDependencies): Pick<DesktopIpcHandle
       await deps.startRuntime(root);
       deps.reloadWindow();
       return true;
+    },
+    "minddy:local-runtime:managed": () => deps.managed(),
+    "minddy:local-runtime:remove": () => {
+      if (deps.managed()) deps.showRemoval();
     },
     // The local sign-in page's way to the failure's details (MIN-1163).
     "minddy:local-runtime:open-log": () => {
