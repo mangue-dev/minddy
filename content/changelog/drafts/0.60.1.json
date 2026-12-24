@@ -1,0 +1,133 @@
+{
+  "version": "0.60.1",
+  "copy": {
+    "en": {
+      "title": "Server installation fixed, and continuous backups",
+      "summary": "Installing minddy on a server completes again. The complete profile can also back up the database all day long."
+    },
+    "fr": {
+      "title": "Installation serveur corrigée et sauvegardes continues",
+      "summary": "L'installation de minddy sur un serveur va de nouveau jusqu'au bout. Le profil complet peut aussi sauvegarder la base toute la journée."
+    },
+    "de": {
+      "title": "Serverinstallation behoben, dazu laufende Backups",
+      "summary": "Die Installation auf einem Server läuft wieder bis zum Ende. Das vollständige Profil kann die Datenbank laufend sichern."
+    },
+    "pt-BR": {
+      "title": "Instalação no servidor corrigida e backups contínuos",
+      "summary": "A instalação do minddy em um servidor volta a chegar ao fim. O perfil completo também pode fazer backup do banco o dia todo."
+    },
+    "it": {
+      "title": "Installazione su server corretta e backup continui",
+      "summary": "L'installazione di minddy su un server arriva di nuovo alla fine. Il profilo completo può anche salvare il database per tutta la giornata."
+    },
+    "es": {
+      "title": "Instalación en servidor corregida y copias continuas",
+      "summary": "La instalación de minddy en un servidor vuelve a completarse. El perfil completo también puede copiar la base de datos todo el día."
+    }
+  },
+  "features": [],
+  "changes": [
+    {
+      "id": "server-installation-0601",
+      "category": "self-hosting",
+      "copy": {
+        "en": {
+          "title": "Server installation completes",
+          "summary": "On 0.60.0 the installer stopped at its last step. Run it again with --update to finish on 0.60.1."
+        },
+        "fr": {
+          "title": "L'installation serveur va au bout",
+          "summary": "Avec la 0.60.0, l'installateur s'arrêtait à la dernière étape. Relancez-le avec --update pour terminer en 0.60.1."
+        },
+        "de": {
+          "title": "Die Serverinstallation läuft durch",
+          "summary": "Mit 0.60.0 brach das Installationsprogramm beim letzten Schritt ab. Starte es erneut mit --update, um mit 0.60.1 fertig zu werden."
+        },
+        "pt-BR": {
+          "title": "A instalação no servidor chega ao fim",
+          "summary": "Na 0.60.0, o instalador parava na última etapa. Execute-o de novo com --update para concluir na 0.60.1."
+        },
+        "it": {
+          "title": "L'installazione su server si completa",
+          "summary": "Con la 0.60.0 il programma di installazione si fermava all'ultimo passaggio. Rieseguilo con --update per completarla con la 0.60.1."
+        },
+        "es": {
+          "title": "La instalación en servidor se completa",
+          "summary": "En la 0.60.0, el instalador se detenía en el último paso. Vuelve a ejecutarlo con --update para terminar en la 0.60.1."
+        }
+      }
+    },
+    {
+      "id": "continuous-backups-0601",
+      "category": "self-hosting",
+      "copy": {
+        "en": {
+          "title": "Continuous database backups",
+          "summary": "The complete profile can send every change to your S3 storage, then restore the database to a moment you choose."
+        },
+        "fr": {
+          "title": "Sauvegarde continue de la base",
+          "summary": "Le profil complet peut envoyer chaque modification vers votre stockage S3, puis ramener la base à l'instant de votre choix."
+        },
+        "de": {
+          "title": "Laufende Datenbank-Backups",
+          "summary": "Das vollständige Profil kann jede Änderung an deinen S3-Speicher senden und die Datenbank auf einen gewählten Zeitpunkt zurücksetzen."
+        },
+        "pt-BR": {
+          "title": "Backup contínuo do banco",
+          "summary": "O perfil completo pode enviar cada alteração ao seu armazenamento S3 e levar o banco de volta ao momento que você escolher."
+        },
+        "it": {
+          "title": "Backup continuo del database",
+          "summary": "Il profilo completo può inviare ogni modifica al tuo storage S3 e riportare il database al momento che scegli."
+        },
+        "es": {
+          "title": "Copia continua de la base de datos",
+          "summary": "El perfil completo puede enviar cada cambio a tu almacenamiento S3 y devolver la base de datos al momento que elijas."
+        }
+      }
+    },
+    {
+      "id": "instance-usage-history-0601",
+      "category": "self-hosting",
+      "copy": {
+        "en": {
+          "title": "Usage history of the instance",
+          "summary": "The administration charts processor, memory and disk use over 24 hours, 7 days or 30 days."
+        },
+        "fr": {
+          "title": "Historique d'utilisation de l'instance",
+          "summary": "L'administration montre en graphiques l'usage du processeur, de la mémoire et du disque sur 24 heures, 7 jours ou 30 jours."
+        },
+        "de": {
+          "title": "Nutzungsverlauf der Instanz",
+          "summary": "Die Administration zeigt Prozessor, Arbeitsspeicher und Speicherplatz in Diagrammen über 24 Stunden, 7 Tage oder 30 Tage."
+        },
+        "pt-BR": {
+          "title": "Histórico de uso da instância",
+          "summary": "A administração mostra em gráficos o uso do processador, da memória e do disco em 24 horas, 7 dias ou 30 dias."
+        },
+        "it": {
+          "title": "Cronologia di utilizzo dell'istanza",
+          "summary": "L'amministrazione mostra in grafici l'uso di processore, memoria e disco su 24 ore, 7 giorni o 30 giorni."
+        },
+        "es": {
+          "title": "Historial de uso de la instancia",
+          "summary": "La administración muestra en gráficos el uso del procesador, la memoria y el disco en 24 horas, 7 días o 30 días."
+        }
+      }
+    }
+  ],
+  "evidence": {
+    "commits": [
+      "3ca9a910e9ec6e600707f1ea598a14fa8a76f14b",
+      "cecf79f8f7e2ee105a142a7cd72e37553269d7c7",
+      "51bb3d2eace880f4d4182adcae4187aa1258fb0f",
+      "c284de8860e1c3eabeca2108c1d88b314c38fc82"
+    ],
+    "issues": [
+      "MIN-654"
+    ]
+  }
+}

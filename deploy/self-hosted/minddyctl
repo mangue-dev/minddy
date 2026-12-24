@@ -1729,7 +1729,18 @@ cmd_update() {
     IFS= read -r answer
     case $answer in y|Y|yes|YES|Yes) ;; *) fail "cancelled. Nothing was changed." ;; esac
   fi
+  # A 0.60.0 installation stopped before it set up its backup passphrase, its
+  # daily backup and the host agent: the update finishes it.
+  unfinished=no
+  if [ ! -s "$PASSPHRASE_FILE" ]; then
+    unfinished=yes
+    ensure_backup_passphrase
+  fi
   run_update "$installed" "$next"
+  if [ "$unfinished" = yes ]; then
+    ensure_backup_schedule
+    ensure_agent
+  fi
 }
 
 # Goes back to the release before the last update, without touching the data.

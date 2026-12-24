@@ -1,6 +1,6 @@
 {
   "name": "minddy-runner",
-  "version": "0.60.0",
+  "version": "0.60.1",
   "description": "minddy's code agent on a machine you keep for it: runs Claude Code, Codex and OpenCode conversations you start from minddy.",
   "license": "AGPL-3.0-only",
   "type": "module",

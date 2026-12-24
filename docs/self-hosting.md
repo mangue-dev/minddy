@@ -605,7 +605,8 @@ The installer does not change the release of an installed server: when
 `/etc/minddy/minddyctl.conf` exists and `/opt/minddy/current` holds another
 release, it stops before unpacking anything and points to `minddyctl update`
 (see [updates of a minddyctl server](self-hosting-operations.md#updates-of-a-minddyctl-server)).
-`install.sh --update` covers a server whose `minddyctl` has no `update` yet.
+`install.sh --update` covers a server whose `minddyctl` has no `update` yet,
+and one whose 0.60.0 installation stopped before its backup passphrase was set.
 Backups and restores
 are `minddyctl backup` and `minddyctl restore`: installation asks for the
 backup passphrase and turns on a daily backup, and `install.sh --restore
