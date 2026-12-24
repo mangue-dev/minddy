@@ -1,0 +1,82 @@
+# Continuous backups of the complete profile (MIN-654), on top of
+# compose.full.yml. minddyctl adds this file to every Compose command while
+# MINDDY_BACKUP_CONTINUOUS=on in /etc/minddy/backup.env
+# (`minddyctl backup continuous --on`). An installation that never turns them
+# on keeps the database exactly as compose.full.yml sets it.
+#
+# The PostgreSQL image is Alpine and WAL-G's binaries need glibc, so the
+# database only copies each finished WAL file into a spool folder. The
+# `continuous-backup` service sends the spool to the S3 bucket and empties it.
+# PostgreSQL therefore never waits for the network, and a bucket that does not
+# answer fills the disk slowly instead of stopping the database.
+services:
+  db:
+    # The upstream command (validate-self-hosted-compose checks that it did not
+    # change), then the archiving settings. On the command line rather than
+    # with ALTER SYSTEM: turning continuous backups off leaves nothing behind
+    # in the data folder. `sync` before the rename: PostgreSQL recycles its own
+    # copy as soon as this command succeeds.
+    command:
+      - postgres
+      - -c
+      - config_file=/etc/postgresql/postgresql.conf
+      - -c
+      - log_min_messages=fatal
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_timeout=300
+      - -c
+      - archive_command=if [ -f /wal-spool/%f ]; then cmp -s %p /wal-spool/%f; else cp %p /wal-spool/%f.tmp && sync /wal-spool/%f.tmp && mv /wal-spool/%f.tmp /wal-spool/%f; fi
+    volumes:
+      - ${MINDDY_STATE_DIR:-/var/lib/minddy}/continuous/wal-spool:/wal-spool
+
+  continuous-backup:
+    image: ${MINDDY_OPS_IMAGE:-ghcr.io/mangue-dev/minddy-ops:v${MINDDY_RELEASE:?Set MINDDY_RELEASE from the matching compatibility row.}}
+    restart: unless-stopped
+    init: true
+    # postgres of the database image: it owns the data folder and the spool.
+    # The Storage files are readable by everyone inside their folder.
+    user: "100:101"
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+    mem_limit: 1g
+    entrypoint: ["node", "/opt/continuous-backup.mjs"]
+    command: ["run"]
+    env_file: ${MINDDY_CONFIG_DIR:-/etc/minddy}/backup.env
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGUSER: supabase_admin
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the deployment environment file.}
+      PGDATABASE: postgres
+      PGSSLMODE: disable
+    volumes:
+      - ${MINDDY_DEPLOY_DIR:?Set MINDDY_DEPLOY_DIR to this release directory.}/continuous-backup.mjs:/opt/continuous-backup.mjs:ro
+      - ${MINDDY_STATE_DIR:-/var/lib/minddy}/continuous/bin:/opt/wal-g:ro
+      # WAL-G refuses to run as a user without a name.
+      - ${MINDDY_STATE_DIR:-/var/lib/minddy}/continuous/passwd:/etc/passwd:ro
+      - ${MINDDY_STATE_DIR:-/var/lib/minddy}/continuous/wal-spool:/wal-spool
+      - ${MINDDY_STATE_DIR:-/var/lib/minddy}/continuous/state:/state
+      # The same path as in `db`: WAL-G compares it with data_directory.
+      - ./volumes/db/data:/var/lib/postgresql/data:ro
+      - ./volumes/storage:/storage:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - default
+      - backup_egress
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  # `default` has no route out; the bucket is reached through this one only.
+  backup_egress:

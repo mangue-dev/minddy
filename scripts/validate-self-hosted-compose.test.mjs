@@ -12,6 +12,7 @@ import {
   assertReleaseReferences,
   createDisposableEnvironment,
   REQUIRED_PROFILE_FILES,
+  assertDatabaseCommandKept,
 } from "./validate-self-hosted-compose.mjs";
 
 const root = resolve(import.meta.dirname, "..");
@@ -22,6 +23,8 @@ test("the release profile inventory includes both Compose paths and their runtim
   assert.deepEqual(REQUIRED_PROFILE_FILES, [
     "deploy/self-hosted/compose.managed.yml",
     "deploy/self-hosted/compose.full.yml",
+    "deploy/self-hosted/compose.continuous.yml",
+    "deploy/self-hosted/continuous-backup.mjs",
     "deploy/self-hosted/Caddyfile",
     "deploy/self-hosted/Caddyfile.full",
     "deploy/self-hosted/scheduler.mjs",
@@ -291,10 +294,19 @@ test("the disposable environment uses the compatibility-pinned images", () => {
 
 test("a changed image or missing release architecture is rejected", () => {
   const environment = createDisposableEnvironment(entry, "/tmp/minddy-compose-test");
+  environment.MINDDY_OPS_IMAGE = "";
+  assert.doesNotThrow(() => assertReleaseReferences(entry, environment), "empty means the operations image of the release");
   environment.CADDY_IMAGE = "caddy:latest";
   assert.throws(() => assertReleaseReferences(entry, environment), /CADDY_IMAGE must be pinned/);
   assert.throws(
     () => assertReleaseReferences({ ...entry, application: { ...entry.application, architectures: ["linux/amd64"] } }, createDisposableEnvironment(entry, "/tmp/minddy-compose-test")),
     /linux\/amd64 and linux\/arm64/,
   );
+});
+
+test("continuous backups keep the upstream database command", () => {
+  const profile = (command) => ({ services: { db: { command } } });
+  const upstream = ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"];
+  assert.doesNotThrow(() => assertDatabaseCommandKept(profile(upstream), profile([...upstream, "-c", "archive_mode=on"])));
+  assert.throws(() => assertDatabaseCommandKept(profile([...upstream, "-c", "new=1"]), profile([...upstream, "-c", "archive_mode=on"])), /compose\.continuous\.yml/);
 });

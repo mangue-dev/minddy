@@ -23,10 +23,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 12,
-  "sourceRevision": 12,
+  "revision": 13,
+  "sourceRevision": 13,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-20",
+  "updatedAt": "2026-12-24",
   "compatibility": {
     "version": "0.60.0 (MIN-1242 release review)",
     "editions": [
@@ -45,9 +45,9 @@
     ]
   },
   "review": {
-    "revision": 12,
-    "fact": "agent:claude-code (MIN-1222: the restore sequence compiles the offline main function only for a release up to 0.50 and no longer starts imgproxy, checked against deploy/self-hosted/compose.full.yml and deploy/self-hosted/minddyctl; no operator rehearsal; no screenshot in scope; figure carried forward unchanged); agent:claude-code (MIN-1145: new minddyctl section checked against deploy/self-hosted/minddyctl, install.sh, scripts/self-hosting-ops.mjs and scripts/self-hosting-backup.mjs, their unit tests with stub commands and the CI integration test that backs up, restores and verifies against the Supabase CLI stack; no backup or restore run on a real server; no screenshot in scope); agent:claude-code (MIN-1143: example MINDDY_ENV_FILE aligned on the installer default /etc/minddy/minddy.env from scripts/self-hosting-install.mjs; command change only; no screenshot in scope); agent:/root/min747 (0.20.0 release review: source audit against the v0.11.0..main delta, verified corrections applied; no screenshot in scope; no browser walkthrough of the procedures or operator rehearsal; earlier evidence retained in git history); agent:claude-code (manual figures rebuilt on the Aurora demo, catalog review labels and informal register; figures recaptured on 2026-10-22 from a local candidate against the preview demo account and inspected; no form submitted); agent:claude-code (MIN-788: Supabase self-hosted/v0.8.3 pin, api-gw gateway name and the upstream release change checked against the pinned upstream files and overlay; full profile installed on v0.8.3 and a v0.7.2 instance moved with the documented sequence on a local Docker host, then sign-in, realtime and attachment SHA-256 verified; no screenshot in scope); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 0 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected; no browser walkthrough of the procedures); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.60.0 release review, MIN-1242: source audit against the v0.50.0..0.60.0 delta: commit subjects, and the documentation changes made by the pull requests in that delta, which touched this article; every bold label the manual quotes checked by script against the catalog messages changed or removed since v0.50.0 (none stale); no correction needed; translations not reread; screenshots neither recaptured nor inspected again; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (en MIN-1145 new minddyctl section; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1143 command path only; no prose changed; agent review, not human acceptance); agent:/root/min747 (en changed passages with catalog UI labels; retained-meaning self-review; agent review, not human acceptance); agent:claude-code (en manual figures rebuilt on the Aurora demo, catalog review labels and informal register; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-788 changed passages; self-reviewed; agent review, not human acceptance)",
+    "revision": 13,
+    "fact": "agent:claude-code (MIN-654: #minddyctl-continuous and #minddyctl-restore-moment, checked against deploy/self-hosted/minddyctl, compose.continuous.yml and continuous-backup.mjs; turned on, restored to a chosen moment, restored to the last change and restored from an archive on a disposable server; no screenshot in scope); agent:claude-code (MIN-1222: the restore sequence compiles the offline main function only for a release up to 0.50 and no longer starts imgproxy, checked against deploy/self-hosted/compose.full.yml and deploy/self-hosted/minddyctl; no operator rehearsal; no screenshot in scope; figure carried forward unchanged); agent:claude-code (MIN-1145: new minddyctl section checked against deploy/self-hosted/minddyctl, install.sh, scripts/self-hosting-ops.mjs and scripts/self-hosting-backup.mjs, their unit tests with stub commands and the CI integration test that backs up, restores and verifies against the Supabase CLI stack; no backup or restore run on a real server; no screenshot in scope); agent:claude-code (MIN-1143: example MINDDY_ENV_FILE aligned on the installer default /etc/minddy/minddy.env from scripts/self-hosting-install.mjs; command change only; no screenshot in scope); agent:/root/min747 (0.20.0 release review: source audit against the v0.11.0..main delta, verified corrections applied; no screenshot in scope; no browser walkthrough of the procedures or operator rehearsal; earlier evidence retained in git history); agent:claude-code (manual figures rebuilt on the Aurora demo, catalog review labels and informal register; figures recaptured on 2026-10-22 from a local candidate against the preview demo account and inspected; no form submitted); agent:claude-code (MIN-788: Supabase self-hosted/v0.8.3 pin, api-gw gateway name and the upstream release change checked against the pinned upstream files and overlay; full profile installed on v0.8.3 and a v0.7.2 instance moved with the documented sequence on a local Docker host, then sign-in, realtime and attachment SHA-256 verified; no screenshot in scope); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 0 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected; no browser walkthrough of the procedures); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.60.0 release review, MIN-1242: source audit against the v0.50.0..0.60.0 delta: commit subjects, and the documentation changes made by the pull requests in that delta, which touched this article; every bold label the manual quotes checked by script against the catalog messages changed or removed since v0.50.0 (none stale); no correction needed; translations not reread; screenshots neither recaptured nor inspected again; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (en MIN-654 #minddyctl-continuous and #minddyctl-restore-moment, written in plain English; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1145 new minddyctl section; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1143 command path only; no prose changed; agent review, not human acceptance); agent:/root/min747 (en changed passages with catalog UI labels; retained-meaning self-review; agent review, not human acceptance); agent:claude-code (en manual figures rebuilt on the Aurora demo, catalog review labels and informal register; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-788 changed passages; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-24"
   },
   "related": [
@@ -72,7 +72,7 @@
       "src": "/documentation/en/restore-and-roll-back-flow.svg",
       "alt": "Diagram: Verified complete off-host backup. Blank isolated target with matching versions. Restore database, raw bytes and keys together. Verify account/content/file bytes before opening.",
       "caption": "Read the stages in order. Verified complete off-host backup. Blank isolated target with matching versions. Restore database, raw bytes and keys together. Verify account/content/file bytes before opening.",
-      "revision": 12,
+      "revision": 13,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -156,6 +156,24 @@ MINDDY_BACKUP_S3_SECRET_ACCESS_KEY=YOUR_SECRET_ACCESS_KEY
 
 The endpoint must use `https://`. A failed copy fails the backup. Retention deletes the archives on the server only: set an expiry rule on the bucket for the copies.
 
+### Send every change to the bucket {#minddyctl-continuous}
+
+On the complete profile, minddy can also send the changes to the bucket all day long. If the server is lost, the database is missing about 5 minutes of changes at most instead of a day, and you can return it to a chosen moment. Set the `MINDDY_BACKUP_S3_` values above, then turn it on:
+
+```bash
+sudo minddyctl backup continuous --on
+sudo minddyctl backup continuous --status
+sudo minddyctl backup continuous --off
+```
+
+`--on` downloads WAL-G from GitHub, checks that the bucket accepts an encrypted file, then restarts the database: minddy does not answer for about 20 seconds. The server then sends the changes to the database at least every 5 minutes, the new Storage files every hour and a copy of the database every night. Everything is encrypted before it leaves the server.
+
+Run `sudo minddyctl backup` right after turning it on, and keep that archive and its passphrase away from the server. The archive holds the key that opens the bucket’s content, and a restore on a new server starts from an archive, so keep the daily backup on too.
+
+minddy keeps at least the last 21 days and deletes what is older. To change that, set `MINDDY_BACKUP_CONTINUOUS_DAYS` in `/etc/minddy/backup.env`, from 7 to 365, then run `sudo minddyctl up`. If the bucket has an expiry rule, limit it to the archives, whose names start with `minddy/minddy-` with the prefix above. A rule that also covers the `continuous/` folder makes restores impossible.
+
+While the bucket does not answer, the changes wait on the server’s disk: up to 5 GB a day on a quiet server, more on a busy one. The **Instance** tab in Administration shows **Late** when one has waited for more than ten minutes.
+
 ### Check an archive {#minddyctl-verify}
 
 ```bash
@@ -173,6 +191,21 @@ sudo minddyctl restore /var/lib/minddy/backups/minddy-20261212T033000Z-vX.Y.Z.mi
 Type `RESTORE` to confirm, or add `--yes` in a script. minddy stops during the restore, and the changes made after the backup are lost. The command checks the archive before it changes anything. It moves the current database and Storage files aside to `/var/lib/minddy/supabase/docker/volumes/*.before-restore-<date>` and keeps the current configuration as `/etc/minddy/minddy.env.before-restore-<date>`. It then starts a new database, applies the migrations up to the archive's last one, loads every row in a single transaction and compares the row counts with the archive. Last, it applies the newer migrations, puts the Storage files back and starts minddy. Delete the `before-restore` folders once you have checked the instance.
 
 The restore refuses an archive made by a newer minddy release or with another Supabase version. Restore it with the release named in its file name, then update.
+
+### Return to a chosen moment {#minddyctl-restore-moment}
+
+With [continuous backups](#minddyctl-continuous), give a date and time with its time zone, `Z` for UTC or an offset such as `+01:00`, or `latest` for the last change:
+
+```bash
+sudo minddyctl restore --to 2026-12-24T14:30:00Z
+sudo minddyctl restore --to latest
+```
+
+Every change made to the database after that moment is lost. minddy keeps running during the download and stops while it replays the changes. Storage files deleted since that moment are put back, and those added since stay. The replaced database is set aside in `/var/lib/minddy/supabase/docker/volumes/db/data.before-restore-<date>`: delete that folder once you have checked the instance. If the changes cannot be replayed, the current database comes back.
+
+On a new server with the same processor architecture, restore an archive first, as described below. At the end, the command prints the `minddyctl restore --to latest --from` command that replays the changes made after that archive.
+
+After a restore, the backups go on in a new folder under `continuous/` in the bucket. Delete the previous folder yourself once you no longer need to return to a moment it covers.
 
 ### Restore on a new server {#minddyctl-new-server}
 
