@@ -69,16 +69,6 @@ export const AUDIT_EXCEPTIONS = [
       "2026-11-17). It is reached only through build and test tooling (vitest, electron-builder, node-gyp) " +
       "matching patterns written in this repository, never through user input.",
   },
-  {
-    id: "GHSA-wp8c-jm64-5g84",
-    package: "parse5",
-    expires: "2027-01-31",
-    reason:
-      "Two low surrogates in a row crash the parser. The fix exists only in parse5 8, which is ESM-only, while " +
-      "jsdom 26 loads parse5 with require() and Vercel functions run without require(ESM). The upstream fix is " +
-      "backported by the parse5 patch in patches/ and covered by lib/server/parse5-surrogates.test.ts; every other " +
-      "user resolves to 8.1.1. Remove this with jsdom 26, once the Cloud no longer runs on Vercel.",
-  },
 ];
 
 const BLOCKING_SEVERITIES = new Set(["high", "critical"]);

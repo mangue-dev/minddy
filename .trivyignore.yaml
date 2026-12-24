@@ -3,9 +3,4 @@
 # through patches/. Each entry mirrors one of AUDIT_EXCEPTIONS in
 # scripts/audit.mjs, names the exact package version and expires with it;
 # scripts/audit.test.mjs checks that they agree.
-vulnerabilities:
-  - id: CVE-2026-133245
-    purls:
-      - "pkg:npm/parse5@7.3.0"
-    expired_at: 2027-01-31
-    statement: "GHSA-wp8c-jm64-5g84: fix backported by the parse5 patch in patches/, covered by lib/server/parse5-surrogates.test.ts."
+vulnerabilities: []

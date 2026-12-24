@@ -124,7 +124,7 @@ describe("attachSheetSwipeDismiss", () => {
     touch("touchmove", row, 110, 100);
     const move = touch("touchmove", row, 260, 500);
     expect(move.defaultPrevented).toBe(true);
-    expect(sheet.style.transform).toBe("translate3d(0, 150px, 0)");
+    expect(sheet.style.transform).toBe("translate3d(0px, 150px, 0px)");
     expect(Number(overlay.style.opacity)).toBeCloseTo(0.625);
     touch("touchend", row, 260, 510);
     expect(close).toHaveBeenCalledTimes(1);

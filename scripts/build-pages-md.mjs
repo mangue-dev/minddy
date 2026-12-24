@@ -27,13 +27,9 @@ import { fileURLToPath } from "node:url";
  * out of scope of the bundler, and that's also why `outputFileTracingIncludes`
  * (next.config.ts) must explicitly embed it in the functions.
  *
- * Why not `serverExternalPackages`, the shortest to write: `tiptap-markdown`
- * and `@tiptap/extension-unique-id` publishes an entry point `require`,
- * but their `package.json` carries `"type": "module"` — Node therefore treats them as
- * ESM, and the Vercel function runs with `--no-experimental-require-module`.
- * `node --no-experimental-require-module -e "require('tiptap-markdown')"` raises
- * `ERR_REQUIRE_ESM`. This is exactly the trap already caught with jsdom, and it would
- * only appear in production.
+ * Why not `serverExternalPackages`, the shortest to write: the bundle must keep
+ * the `typeof window` guard and load as one CommonJS file, whatever module format
+ * `tiptap-markdown` and `@tiptap/extension-unique-id` publish.
  */
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
