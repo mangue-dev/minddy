@@ -116,7 +116,7 @@ const { rotateRefreshToken, revokeGrantForReuse } = await import(
   "@/lib/server/oauth/grants"
 );
 const { sha256Hex } = await import("@/lib/server/oauth/crypto");
-const { getClientIp } = await import("@/lib/server/request-ip");
+const { getClientIp, visitorAddressHeaders } = await import("@/lib/server/request-ip");
 
 const ORIGIN = "https://www.minddy.app";
 const CALLBACK = "https://evil.example.com/callback";
@@ -311,6 +311,28 @@ describe("client IP: the last relay, never the caller", () => {
         "x-vercel-forwarded-for": "198.51.100.2",
       }))
     ).toBe("203.0.113.7");
+  });
+
+  // One connection usually owns a whole /64: a counter per address would hand
+  // out a fresh limit at every request (MIN-1241).
+  it("counts an IPv6 visitor by /64, and a mapped IPv4 address as itself", () => {
+    const ip = (value: string) => getClientIp(req({ "x-forwarded-for": value }));
+    expect(ip("2001:db8:1:2:3:4:5:6")).toBe("2001:db8:1:2::/64");
+    expect(ip("2001:0DB8:0001:0002::9")).toBe("2001:db8:1:2::/64");
+    expect(ip("2001:db8:1:3::9")).toBe("2001:db8:1:3::/64");
+    expect(ip("2001:db8::1")).toBe("2001:db8:0:0::/64");
+    expect(ip("2001:db8:1:2::")).toBe("2001:db8:1:2::/64");
+    expect(ip("::1")).toBe("0:0:0:0::/64");
+    expect(ip("::ffff:203.0.113.7")).toBe("203.0.113.7");
+  });
+
+  it("names the visitor to Auth only through the internal gateway", () => {
+    const headers = new Headers({ "x-forwarded-for": "1.2.3.4, 2001:db8:1:2::9" });
+    vi.stubEnv("SUPABASE_INTERNAL_URL", "");
+    expect(visitorAddressHeaders(headers)).toEqual({});
+    vi.stubEnv("SUPABASE_INTERNAL_URL", "http://api-gw:8000");
+    expect(visitorAddressHeaders(headers)).toEqual({ "X-Forwarded-For": "2001:db8:1:2::9" });
+    expect(visitorAddressHeaders(new Headers())).toEqual({});
   });
 
   it("falls back to a shared bucket rather than to nothing", () => {

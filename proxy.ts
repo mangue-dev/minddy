@@ -2,6 +2,7 @@ import { sanitizeInternalRedirectPath } from "@/lib/auth-redirect";
 import { AUTH_RETURN_COOKIE, AUTH_RETURN_MAX_AGE, authReturnPath, parseAuthReturn } from "@/lib/auth-return";
 import { isMarketingRouteKey, isMobileAppUserAgent } from "@/lib/mobile/app-request";
 import { supabaseServerFetchWithTimeout as supabaseServerFetch } from "@/lib/server/supabase-fetch";
+import { visitorAddressHeaders } from "@/lib/server/request-ip";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isPrimaryHost, normalizeHost } from "@/lib/public-hosts";
@@ -209,7 +210,7 @@ function hasPrefix(pathname: string, prefixes: readonly string[]): boolean {
 async function readSession(request: NextRequest, url: string, key: string) {
   const sink = createCookieSink();
   const supabase = createServerClient(url, key, {
-    global: { fetch: supabaseServerFetch },
+    global: { fetch: supabaseServerFetch, headers: visitorAddressHeaders(request.headers) },
     cookieOptions: serverSupabaseCookieOptions(),
     cookies: {
       getAll() {
@@ -661,7 +662,7 @@ async function routeRequest(request: NextRequest) {
   }[] = [];
 
   const supabase = createServerClient(supabaseUrl, supabaseKey, {
-    global: { fetch: supabaseServerFetch },
+    global: { fetch: supabaseServerFetch, headers: visitorAddressHeaders(request.headers) },
     cookieOptions: serverSupabaseCookieOptions(),
     cookies: {
       getAll() {

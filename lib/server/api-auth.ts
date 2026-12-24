@@ -8,6 +8,7 @@ import "server-only";
 
 import { AsyncLocalStorage } from "node:async_hooks";
 
+import { visitorAddressHeaders } from "@/lib/server/request-ip";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { cookies } from "next/headers";
@@ -44,7 +45,7 @@ export function createSupabaseFromRequest(request: NextRequest): SupabaseClient 
     process.env.MINDDY_PUBLIC_SUPABASE_URL!,
     process.env.MINDDY_PUBLIC_SUPABASE_ANON_KEY!,
     {
-      global: { fetch: supabaseServerFetch },
+      global: { fetch: supabaseServerFetch, headers: visitorAddressHeaders(request.headers) },
       cookieOptions: serverSupabaseCookieOptions(),
       cookies: {
         getAll() {
@@ -83,7 +84,7 @@ export function createSupabaseWithCookieSink(
     process.env.MINDDY_PUBLIC_SUPABASE_URL!,
     process.env.MINDDY_PUBLIC_SUPABASE_ANON_KEY!,
     {
-      global: { fetch: supabaseServerFetch },
+      global: { fetch: supabaseServerFetch, headers: visitorAddressHeaders(request.headers) },
       cookieOptions: serverSupabaseCookieOptions(),
       cookies: {
         getAll() {

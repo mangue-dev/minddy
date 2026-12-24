@@ -55,6 +55,15 @@ confirmed and one unconfirmed identifier can be taken over
 Enable TOTP enrollment and verification. Review and record the provider's
 session lifetime, refresh-token rotation, revocation behavior and authentication
 rate limits for your deployment. These are platform settings, not SQL migrations.
+
+The full profile sets `GOTRUE_RATE_LIMIT_HEADER: X-Forwarded-For`, so Auth counts
+its attempts per visitor address. Without that variable, an Auth service you run
+yourself applies no per-address limit at all. The proxy in front of it must
+replace the header rather than append to what the caller sent, as the reference
+Caddyfile does: Auth reads its first value. When minddy calls Auth for a visitor
+through `SUPABASE_INTERNAL_URL`, it forwards the visitor's address in the same
+header.
+
 Do not copy credentials or a project reference from the Cloud maintenance record.
 
 ## Run without Auth mail

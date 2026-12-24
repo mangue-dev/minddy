@@ -94,10 +94,13 @@ draft in the release preparation commit. It can be authored before bumping
 
 The promotion workflow runs `scripts/changelog-publish.mjs --check <sha>` before
 fast-forwarding production. A new version without its reviewed draft or storage
-configuration fails this check. After GitHub records a successful Vercel
-`Production` deployment for the exact SHA, the workflow invokes the publisher
-again. It derives the publication time from that deployment's successful status,
-uploads the release JSON, and only then replaces the public index. Failed
+configuration fails this check. Once production is proven to serve the exact
+SHA, the workflow invokes the publisher again. `MINDDY_PRODUCTION_HOST`, set by
+the workflow, names the proof. For `vercel` it is the successful GitHub
+deployment `Production`, whose status gives the publication time. For `server`
+it is `https://www.minddy.app/api/version` answering with the SHA; the
+publication time is then the current time and the deployment ID is the workflow
+run's. The publisher uploads the release JSON, and only then replaces the public index. Failed
 uploads leave the previous index visible. Reruns verify partial immutable
 uploads; an already published version retains its original content and date.
 Marketing-only deployments of the same version add no entry.

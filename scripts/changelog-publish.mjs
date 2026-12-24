@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Publish only after GitHub records a successful production deployment of this SHA. */
+/** Publish only after production is proven to serve this SHA, on Vercel or on the production server. */
 import { readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
@@ -62,6 +62,12 @@ export function createStorage({ base, token }, fetcher = fetch) {
       if (!response.ok) throw new Error(`Cannot read publication index (${response.status})`);
       return validateIndex(await response.json()).filter(r => isSupportedChangelogVersion(r.version));
     },
+    async release(version) {
+      const response = await request(`object/changelog/releases/${version}.json`);
+      if (await isMissing(response)) return null;
+      if (!response.ok) throw new Error(`Cannot read changelog release ${version} (${response.status})`);
+      return response.json();
+    },
     async upload(file, value, overwrite) {
       const response = await request(`object/changelog/${file}`, { method: "POST", headers: {
         "x-upsert": overwrite ? "true" : "false", "cache-control": overwrite ? "max-age=60" : "max-age=31536000",
@@ -97,6 +103,23 @@ export async function productionProof(sha) {
   return proof;
 }
 
+/**
+ * The proof for the production server, which records no GitHub deployment: the
+ * public address answers with this SHA. The run that deployed it is the
+ * deployment ID. A retry keeps the date and ID of the release file an
+ * interrupted publication left, because that file never changes.
+ */
+export async function serverProof(sha, { runId, uploaded = null, fetcher = fetch, now = new Date() }) {
+  const response = await fetcher("https://www.minddy.app/api/version", { cache: "no-store", signal: AbortSignal.timeout(15000) });
+  const served = response.ok ? (await response.json()).commit : null;
+  if (served !== sha) throw new Error(`www.minddy.app serves ${served ?? "no commit"}, not ${sha}`);
+  const interrupted = uploaded?.sha === sha ? uploaded : null;
+  const proof = { sha, environment: "Production", state: "success",
+    deploymentId: interrupted?.deploymentId ?? Number(runId), publishedAt: interrupted?.publishedAt ?? now.toISOString() };
+  verifyProof(proof, sha);
+  return proof;
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const check = args[0] === "--check";
@@ -117,7 +140,11 @@ async function main() {
   if ([...draft.features, ...draft.changes].some(f => publishedIds.has(f.id))) throw new Error("A feature slug is already published; choose a distinct slug for this update");
   for (const commit of draft.evidence.commits) execFileSync("git", ["merge-base", "--is-ancestor", commit, sha], { cwd: root });
   if (check) { console.log(`Validated changelog draft for v${version}.`); return; }
-  const proof = await productionProof(sha);
+  const host = process.env.MINDDY_PRODUCTION_HOST;
+  if (host !== "vercel" && host !== "server") throw new Error("MINDDY_PRODUCTION_HOST must be 'vercel' or 'server'");
+  const proof = host === "server"
+    ? await serverProof(sha, { runId: process.env.GITHUB_RUN_ID, uploaded: await storage.release(version) })
+    : await productionProof(sha);
   await storage.ensureBucket();
   if (!existing) {
     for (const entry of historical) {

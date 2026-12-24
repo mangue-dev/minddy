@@ -280,9 +280,10 @@ export function AdminInstanceStatus({ ops }: { ops: InstanceOperations }) {
       <HealthGroup status={status} local={ops.local} />
       {cloud ? null : <UpdatesGroup status={status} ops={ops} />}
       <ServicesGroup />
+      {/* The Cloud's server reports its backups; nothing there runs from here. */}
+      {cloud && !status.backup ? null : <BackupsGroup status={status} ops={ops} />}
       {cloud ? null : (
         <>
-          <BackupsGroup status={status} ops={ops} />
           <JobsGroup status={status} local={ops.local} />
           <MaintenanceGroup status={status} ops={ops} />
           <ActivityGroup operations={status.operations} />
@@ -729,7 +730,7 @@ function BackupsGroup({ status, ops }: { status: InstanceStatusView; ops: Instan
             {backup.warnings.map((warning) => <li key={warning}>{warning}</li>)}
           </ul>
         ) : null}
-        <CommandFallback ops={ops} operation="backup" />
+        {status.transport === "cloud" ? null : <CommandFallback ops={ops} operation="backup" />}
       </SettingsRow>
       {verify ? (
         <SettingsRow

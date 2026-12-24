@@ -184,6 +184,12 @@ services:
       # by hand can leave an account in that state; minddy never does it. The
       # validator requires this setting and the phone one above.
       GOTRUE_SECURITY_MANUAL_LINKING_ENABLED: "false"
+      # Auth applies its per-address limits (sign-in, sign-up, codes, TOTP)
+      # only when this names the header that carries the address. It reads the
+      # first one: Caddy replaces the header with the visitor's address, and the
+      # application forwards it when it calls Auth for a visitor
+      # (lib/server/request-ip.ts).
+      GOTRUE_RATE_LIMIT_HEADER: X-Forwarded-For
       GOTRUE_PASSWORD_MIN_LENGTH: "8"
       GOTRUE_PASSWORD_REQUIRED_CHARACTERS: "abcdefghijklmnopqrstuvwxyz:ABCDEFGHIJKLMNOPQRSTUVWXYZ:0123456789"
       GOTRUE_PASSWORD_HIBP_ENABLED: "true"
