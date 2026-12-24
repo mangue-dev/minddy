@@ -9,9 +9,10 @@ import {
   CODE_WORKTREES_DIR, CODE_WORKTREES_EXCLUDE, countStatusChanges, fallbackWorktreeBranch, parseWorktreeList,
   worktreeFolderName, worktreeKey,
 } from "@/lib/code-agent/worktree-git";
+import { isGitFolder } from "./git-state";
 
 /**
- * The folder each code agent session works in: the project's repository
+ * The folder each code agent session works in: the project's folder
  * itself, which minddy leaves as it is, unless the person asked for a
  * worktree (MIN-1233). minddy makes those (MIN-1132) with `git worktree add`
  * rather than by a CLI's own worktree option: one issue, one branch, one
@@ -99,13 +100,14 @@ export class CodeWorktrees {
 
   /**
    * The folder a session starts in: the worktree it used before, else the
-   * repository unless it asks for a worktree: an existing one for its key, or
-   * a new one.
+   * project's folder unless it asks for a worktree: an existing one for its
+   * key, or a new one. A folder without git has no worktree to give
+   * (MIN-1291): the session works in the folder itself.
    */
   async ensure(input: Pick<CodeStartInput, "sessionId" | "projectId" | "workspace">): Promise<CodeWorkspace> {
     const repo = this.deps.repository(input.projectId);
     if (!repo) return { reason: "no_repo" };
-    if (!this.own(input) && !input.workspace?.worktree) return { cwd: repo };
+    if (!this.own(input) && (!input.workspace?.worktree || !isGitFolder(repo))) return { cwd: repo };
     const before = this.preparing.get(input.projectId) ?? Promise.resolve();
     const prepared = before.then(() => this.prepare(input));
     const settled = prepared.catch(() => {});
@@ -266,7 +268,7 @@ export class CodeWorktrees {
     const seen = new Set<string>();
     for (const projectId of this.deps.projects()) {
       const repo = this.deps.repository(projectId);
-      if (!repo) continue;
+      if (!repo || !isGitFolder(repo)) continue;
       await git(["worktree", "prune"], repo);
       const listing = await git(["worktree", "list", "--porcelain"], repo);
       if (!listing.ok) continue;

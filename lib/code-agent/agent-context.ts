@@ -16,8 +16,10 @@ import type { CodeWorkspaceRequest } from "./desktop";
 export interface CodeAgentContextInput {
   /** What the session works on; null when it asked for nothing in particular. */
   workspace: CodeWorkspaceRequest | null;
-  /** It runs in a worktree minddy made, rather than in the person's repository folder. */
+  /** It runs in a worktree minddy made, rather than in the project's folder on this computer. */
   worktree: boolean;
+  /** The working folder is in git; otherwise it has no branch, commit nor pull request to speak of (MIN-1291). */
+  git: boolean;
   /** The branch the working folder is on when the CLI starts. */
   branch: string | null;
   /** minddy's MCP server is connected to the session. */
@@ -37,6 +39,24 @@ function worktreeContext(workspace: CodeWorkspaceRequest | null, branch: string 
   return `Your working folder is a git worktree minddy made for ${WORKTREE_FOR[workspace?.kind ?? "free"]}.${on}`;
 }
 
+function isAboutPullRequest(workspace: CodeWorkspaceRequest): boolean {
+  return workspace.kind === "pull_request" || workspace.pullRequestHead === true;
+}
+
+function pullRequestContext(workspace: CodeWorkspaceRequest): string[] {
+  if (workspace.pullRequestHidden) return [];
+  const fork = workspace.fromFork ? ", in a fork of the repository" : "";
+  return [`This conversation is about a pull request whose head branch is ${workspace.branch}${fork}.`];
+}
+
+/** A folder without git (MIN-1291): nothing in it can be told apart or undone by git. */
+function plainFolderContext(workspace: CodeWorkspaceRequest | null): string {
+  return [
+    "Your working folder is the one the person chose for this project on this computer, not one made for this conversation. It is not a git repository, though its subfolders may hold some: do not turn it into one unless the person asks. They and other conversations may be using it too, and git keeps no earlier version of its files: leave what you did not write as it is unless the request is about it.",
+    ...(workspace?.branch && isAboutPullRequest(workspace) ? pullRequestContext(workspace) : []),
+  ].join(" ");
+}
+
 /** The person's own folder: what is in it may not be this conversation's, its branch included. */
 function repositoryContext(workspace: CodeWorkspaceRequest | null, branch: string | null): string {
   const on = branch ? ` It is on the branch ${branch} now.` : "";
@@ -44,10 +64,8 @@ function repositoryContext(workspace: CodeWorkspaceRequest | null, branch: strin
     `Your working folder is the person's own copy of the repository, not one made for this conversation.${on} They and other conversations may be using it too: leave uncommitted changes you did not make as they are, and out of your commits.`,
   ];
   if (workspace?.branch && workspace.branch !== branch) {
-    if (workspace.kind === "pull_request" || workspace.pullRequestHead) {
-      if (workspace.pullRequestHidden) return lines.join(" ");
-      const fork = workspace.fromFork ? ", in a fork of the repository" : "";
-      lines.push(`This conversation is about a pull request whose head branch is ${workspace.branch}${fork}.`);
+    if (isAboutPullRequest(workspace)) {
+      lines.push(...pullRequestContext(workspace));
     } else if (workspace.kind === "issue") {
       lines.push(`When this ${workspace.issueHidden ? "conversation" : "issue"}'s work needs a branch, name it ${workspace.branch}.`);
     }
@@ -55,10 +73,10 @@ function repositoryContext(workspace: CodeWorkspaceRequest | null, branch: strin
   return lines.join(" ");
 }
 
-export function codeAgentContext({ workspace, worktree, branch, minddy, ownSettings }: CodeAgentContextInput): string {
+export function codeAgentContext({ workspace, worktree, git, branch, minddy, ownSettings }: CodeAgentContextInput): string {
   const lines = [
     "You are running inside minddy, an issue tracker. The person reads this conversation and answers you in minddy's app, sometimes from another device than this computer: write in your messages what they need to know rather than expecting them to look at this computer.",
-    worktree ? worktreeContext(workspace, branch) : repositoryContext(workspace, branch),
+    worktree ? worktreeContext(workspace, branch) : git ? repositoryContext(workspace, branch) : plainFolderContext(workspace),
   ];
   if (workspace?.issueId && !workspace.issueHidden) {
     lines.push(minddy
@@ -66,7 +84,7 @@ export function codeAgentContext({ workspace, worktree, branch, minddy, ownSetti
       : `This conversation is about minddy issue ${workspace.issueId}.`);
   }
   if (minddy) lines.push("A message may name minddy records, such as \"minddy issue <id>\": minddy's MCP tools take those ids.");
-  if (!ownSettings) lines.push("The repository's instructions for agents (CLAUDE.md, AGENTS.md) may be missing from this conversation. Before you work, read the ones at the top of your working folder that you were not given, and those of a folder you are about to work in.");
-  lines.push("When you open a pull request, open it from the branch this folder is on: minddy finds it by its head branch and shows it in the conversation.");
+  if (!ownSettings) lines.push("The folder's instructions for agents (CLAUDE.md, AGENTS.md) may be missing from this conversation. Before you work, read the ones at the top of your working folder that you were not given, and those of a folder you are about to work in.");
+  if (git) lines.push("When you open a pull request, open it from the branch this folder is on: minddy finds it by its head branch and shows it in the conversation.");
   return lines.join("\n\n");
 }

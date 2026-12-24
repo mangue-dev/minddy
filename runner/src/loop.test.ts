@@ -225,14 +225,16 @@ describe("runner requests from another device (MIN-1212)", () => {
       .toEqual({ status: "failed", reason: "not_found" });
   });
 
-  it("links the repository's top for a folder inside it, and refuses a folder outside git", async () => {
+  it("links the repository's top for a folder inside it, and a folder outside git as it is (MIN-1291)", async () => {
     const config = path.join(root, "config");
     const { loop } = setup({ ids: [] }, { config, home: root });
     expect(await loop.answer({ kind: "link_repo", projectId: PROJECT, path: path.join(root, "Projets", "notes"), id: "r1", createdAt: at }))
-      .toEqual({ status: "failed", reason: "not_git" });
+      .toEqual({ status: "done", folderName: "notes" });
+    const linked = () => (JSON.parse(readFileSync(path.join(config, "code-repos.json"), "utf8")) as { projects: Record<string, { path: string }> })
+      .projects[PROJECT]?.path;
+    expect(linked()).toBe(path.join(root, "Projets", "notes"));
     expect(await loop.answer({ kind: "link_repo", projectId: PROJECT, path: path.join(root, "Projets", "autokap", "src"), id: "r2", createdAt: at }))
       .toEqual({ status: "done", folderName: "autokap" });
-    const stored = JSON.parse(readFileSync(path.join(config, "code-repos.json"), "utf8")) as { projects: Record<string, { path: string }> };
-    expect(stored.projects[PROJECT]?.path).toBe(path.join(root, "Projets", "autokap"));
+    expect(linked()).toBe(path.join(root, "Projets", "autokap"));
   });
 });

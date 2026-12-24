@@ -16,7 +16,7 @@ export const CODE_AGENTS_SETTINGS_HREF =
   `/settings?${new URLSearchParams({ tab: "code", [SETTINGS_SECTION_PARAM]: SETTINGS_SECTIONS.accountCodeAgents })}`;
 
 /**
- * A project without its repository folder on this computer (MIN-1132): the
+ * A project without its folder on this computer (MIN-1132): the
  * app's empty state, with the one action that lets the agent start. Shown
  * above a new conversation's composer, and above an issue's conversations.
  */
@@ -41,11 +41,11 @@ export function CodeRepoMissing({ projectId, onFixed, className }: {
 /**
  * Why a code agent session cannot run here, and the one action that fixes
  * it (MIN-1132): a missing or signed-out CLI opens its settings, a project
- * without a repository folder on this computer offers to choose one (a new
+ * without a folder on this computer offers to choose one (a new
  * conversation shows `CodeRepoMissing` instead). A CLI or git error is shown
  * in its own words. From another device (`remote`, MIN-1200), the fix is on
  * the computer that runs the session: the text says so, and only a runner's
- * repository folder can be chosen from here (MIN-1212), by browsing its folders.
+ * folder can be chosen from here (MIN-1212), by browsing its folders.
  */
 export function CodeStartProblem({
   reason,

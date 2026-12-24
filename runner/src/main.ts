@@ -198,7 +198,7 @@ async function repoAdd(args: string[]): Promise<void> {
   const folder = args[0];
   if (!folder) throw new Error("Give the folder of a git repository: minddy-runner repo add <folder>");
   const top = await gitTopLevel(path.resolve(folder));
-  if (!top) throw new Error(`${folder} is not in a git repository.`);
+  if (!top) throw new Error(`${folder} is not in a git repository, which this command finds the project from. To use a folder without git, choose it in minddy, under the message field of a new conversation.`);
   const remote = await runTool(["git", "remote", "get-url", "origin"], { cwd: top, timeoutMs: 10_000 });
   const parsed = remote.ok ? parseRemote(remote.stdout) : null;
   if (!parsed) throw new Error("Its origin remote is not a GitHub or GitLab repository.");

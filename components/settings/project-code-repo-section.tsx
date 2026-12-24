@@ -11,7 +11,7 @@ import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
 
 /**
  * Project → Git, in the desktop app only (MIN-1132): the folder on this
- * computer that holds the project's repository, where code agents work,
+ * computer where code agents work, a git repository or not (MIN-1291),
  * chosen in minddy's folder browser. The page shows the folder's name, and
  * its full path on hover.
  */

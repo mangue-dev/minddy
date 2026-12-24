@@ -274,8 +274,8 @@ export class RunnerLoop {
 
   /**
    * Answers a request of the owner (MIN-1212): the subfolders of a folder, or
-   * a folder linked to a project as its repository, as `repo add` does. The
-   * log names neither: they are the owner's own folders.
+   * a folder linked to a project, in git or not (MIN-1291). The log names
+   * neither: they are the owner's own folders.
    */
   async answer(request: CodeMachineRequest): Promise<CodeMachineRequestAnswer> {
     try {
@@ -284,7 +284,7 @@ export class RunnerLoop {
       }
       if (!existsSync(request.path)) return { status: "failed", reason: "not_found" };
       const linked = await linkCodeRepo(this.deps.repositories.config, request.projectId, request.path);
-      if (linked.status !== "chosen") return { status: "failed", reason: "not_git" };
+      if (linked.status !== "chosen") return { status: "failed", reason: "failed" };
       this.deps.log(`Linked a folder to project ${request.projectId}.`);
       // The other devices see the project ready here without waiting for the next heartbeat.
       void this.report();

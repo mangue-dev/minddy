@@ -90,6 +90,8 @@ export interface CodeSessionManagerDeps {
   preview?(source: { dataUrl: string } | { path: string }): Promise<CodeImagePreview>;
   /** The working folder's git state, read at the end of each turn. */
   git?: {
+    /** Whether the folder is in git at all (MIN-1291). Absent: it is. */
+    isRepository?(cwd: string): boolean;
     /** Its branch, commit and whether that commit is pushed (git-state.ts). */
     head(cwd: string): Promise<CodeGitHead>;
     uncommitted(cwd: string): Promise<GitFileStat[]>;
@@ -133,7 +135,7 @@ interface LiveSession {
   /** The branch last reported, so a turn that kept it reports nothing. */
   branch: string | null;
   /**
-   * The session works in the repository folder itself, which the person and
+   * The session works in the project's folder itself, which the person and
    * other conversations use too: the branch it is on is this conversation's
    * only once a turn worked on it (`readGitState`).
    */
@@ -297,7 +299,7 @@ export class CodeSessionManager {
           return hold;
         } } : {}),
         instructions: codeAgentContext({
-          workspace: input.workspace, worktree: !inRepository, branch, minddy: mcp !== null, ownSettings: trusted,
+          workspace: input.workspace, worktree: !inRepository, git: this.deps.git?.isRepository?.(cwd) ?? true, branch, minddy: mcp !== null, ownSettings: trusted,
         }),
         emit: (event) => this.emit(input.sessionId, session, event),
         ended: () => this.ended(input.sessionId, session),

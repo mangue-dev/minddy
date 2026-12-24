@@ -607,6 +607,18 @@ describe("code session manager", () => {
       await start();
       expect(options().instructions).toContain("the person's own copy of the repository");
     });
+
+    it("tells the CLI when that folder is not in git (MIN-1291)", async () => {
+      const git = {
+        isRepository: vi.fn(() => false),
+        head: vi.fn(async (): Promise<CodeGitHead> => ({ branch: null, commit: null, pushed: false })),
+        uncommitted: vi.fn(async () => []),
+      };
+      const { start, options, delivered } = setup({ git });
+      await start({ workspace: { kind: "issue", issueId: PROJECT, branch: "min-42" } });
+      expect(options().instructions).toContain("It is not a git repository");
+      expect(branches(delivered)).toEqual([]);
+    });
   });
 
   it("saves the files sent with a message, records them on it and gives the CLI their paths", async () => {

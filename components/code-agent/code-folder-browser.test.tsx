@@ -84,7 +84,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-describe("choosing a runner's repository folder from another device (MIN-1212)", () => {
+describe("choosing a project's folder on a runner from another device (MIN-1212)", () => {
   it("opens the home folder, goes into a repository and links it", async () => {
     h.ask.mockImplementation(async (_device: string, input: CodeMachineRequestInput) =>
       input.kind === "link_repo" ? { status: "done", folderName: "website" }
@@ -92,12 +92,13 @@ describe("choosing a runner's repository folder from another device (MIN-1212)",
     await render();
     expect(h.ask).toHaveBeenCalledWith("mini", { kind: "browse", path: null });
     expect(document.body.textContent).toContain("notes");
-    // The home folder is no repository: it cannot be used.
-    expect(button(messages.CodeMachines.folderUse)?.disabled).toBe(true);
+    // The home folder is in no repository: it can be used, and what that changes is said.
+    expect(button(messages.CodeMachines.folderUse)?.disabled).toBe(false);
+    expect(document.body.textContent).toContain(messages.CodeMachines.folderNoGit);
 
     await click([...document.body.querySelectorAll("li button")].find((item) => item.textContent?.includes("website")) as HTMLElement);
     expect(h.ask).toHaveBeenLastCalledWith("mini", { kind: "browse", path: WEBSITE.path });
-    expect(button(messages.CodeMachines.folderUse)?.disabled).toBe(false);
+    expect(document.body.textContent).not.toContain(messages.CodeMachines.folderNoGit);
 
     await click(button(messages.CodeMachines.folderUse));
     expect(h.ask).toHaveBeenLastCalledWith("mini", { kind: "link_repo", projectId: "p1", path: WEBSITE.path });
@@ -106,12 +107,22 @@ describe("choosing a runner's repository folder from another device (MIN-1212)",
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  it("links a folder without git, and says when the runner is too old to take it (MIN-1291)", async () => {
+    h.ask.mockImplementation(async (_device: string, input: CodeMachineRequestInput) =>
+      input.kind === "link_repo" ? { status: "failed", reason: "not_git" } : { status: "done", listing: HOME });
+    await render();
+    await click(button(messages.CodeMachines.folderUse));
+    expect(h.ask).toHaveBeenLastCalledWith("mini", { kind: "link_repo", projectId: "p1", path: HOME.path });
+    expect(h.error).toHaveBeenCalledWith(messages.Settings.codeRepoNotGit);
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
   it("picks a folder for a project not created yet, without linking it", async () => {
     h.ask.mockImplementation(async (_device: string, input: CodeMachineRequestInput) =>
       ({ status: "done", listing: input.kind === "browse" && input.path === WEBSITE.path ? WEBSITE : HOME }));
     const onPicked = vi.fn();
     await render("mini", onPicked);
-    expect(document.body.textContent).toContain("Repository folder of Draft");
+    expect(document.body.textContent).toContain("Folder for Draft");
     await click([...document.body.querySelectorAll("li button")].find((item) => item.textContent?.includes("website")) as HTMLElement);
     await click(button(messages.CodeMachines.folderUse));
     expect(onPicked).toHaveBeenCalledWith({ path: WEBSITE.path, folderName: "website" });

@@ -38,7 +38,7 @@ machine already paired must be removed with `minddy-runner logout` first.
 | `minddy-runner start` | Runs in the foreground |
 | `minddy-runner service install` / `uninstall` | Starts the runner with the machine, as your account (on Windows, at startup once an administrator approves it, otherwise at sign-in) |
 | `minddy-runner status` | Shows the pairing, the CLIs found and the service |
-| `minddy-runner repo add <folder>` | Uses a clone already on the machine for the projects that link its remote; you can also choose the folder from minddy, under the message field of a new conversation |
+| `minddy-runner repo add <folder>` | Uses a clone already on the machine for the projects that link its remote; you can also choose the folder from minddy, under the message field of a new conversation, which takes any folder, in git or not |
 | `minddy-runner repo trust on` / `off` | Loads, or not, the agent settings kept in the repositories (off at first) |
 | `minddy-runner update` | Installs the latest version |
 | `minddy-runner logout` | Removes the machine from minddy, forgets its token and removes the service |

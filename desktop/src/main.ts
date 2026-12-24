@@ -126,7 +126,7 @@ import { CodeWorktrees } from "@/lib/code-agent/engine/worktree";
 import { CodeFolderNotFoundError, listCodeFolder } from "@/lib/code-agent/engine/folders";
 import { CodeMcpAccess } from "@/lib/code-agent/engine/mcp-session";
 import { hasLiveCodeProcesses, stopAllCodeProcesses } from "@/lib/code-agent/engine/process";
-import { gitHead, runGit, snapshotTree, treeDiff, uncommittedFiles } from "@/lib/code-agent/engine/git-state";
+import { gitHead, isGitFolder, runGit, snapshotTree, treeDiff, uncommittedFiles } from "@/lib/code-agent/engine/git-state";
 import { claudeAdapter } from "@/lib/code-agent/engine/claude";
 import { codexAdapter } from "@/lib/code-agent/engine/codex";
 import { opencodeAdapter } from "@/lib/code-agent/engine/opencode";
@@ -1308,7 +1308,7 @@ const codeSessions = new CodeSessionManager({
   installed: async (cli) => (await detectCodeClis()).some((status) => status.cli === cli && status.installed),
   trust: terminalRepoTrust,
   mcp: (input) => codeMcpAccess.server(codeSessionOrigins.get(input.sessionId) ?? origin, input.cli),
-  git: { head: gitHead, uncommitted: uncommittedFiles, snapshot: snapshotTree, diff: treeDiff },
+  git: { isRepository: isGitFolder, head: gitHead, uncommitted: uncommittedFiles, snapshot: snapshotTree, diff: treeDiff },
   files: codeFiles,
   preview: codeImagePreview,
   deliver: (message) => {
