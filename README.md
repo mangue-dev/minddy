@@ -191,11 +191,11 @@ release branch, and no human writes directly to `production`.
   and publish desktop applications for macOS, Linux, and Windows, with
   automatic, all, custom, and Windows-only modes. The Windows-only mode reuses
   an existing core release and avoids starting macOS or Linux runners. The
-  assistant waits for CI, requests an approved fast-forward from
-  `main` to `production`, verifies the Vercel Production deployment, and only
-  tags that deployed SHA. Builds and production secrets never come from the
-  maintainer's machine. Self-hosters should adapt its `production`/Vercel
-  conventions to their own hosting.
+  assistant waits for CI, requests an approved deployment of `main` to the
+  production server, verifies the commit it serves, and only tags that deployed
+  SHA. Web builds and production secrets never come from the maintainer's
+  machine. Self-hosters should adapt its `production` conventions to their own
+  hosting.
 
 Public releases are distinct from deployments. Their SemVer/tag policy,
 artifacts, checksums, migrations, CI provenance, desktop distribution, and

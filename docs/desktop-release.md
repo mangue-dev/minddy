@@ -433,10 +433,10 @@ in the `app-update.yml` of the bundle; the workflow provides it from
 
 ## Feed stores: Vercel Blob and Cloudflare R2
 
-minddy Cloud leaves Vercel (MIN-654), and the feed moves from Vercel Blob to
-the R2 bucket `minddy-downloads`, served at
-`https://downloads.minddy.app/desktop`. An installed app only ever reads the
-URL it was built with, so the move goes through a gateway release:
+The desktop feed moved from Vercel Blob to the R2 bucket `minddy-downloads`, served
+at `https://downloads.minddy.app/desktop` (MIN-654). An installed app only ever
+reads the URL it was built with, so the move goes through a gateway release,
+0.60.0. Steps 1 to 3 are done since 2026-12-24; step 4 remains:
 
 1. **Publish to both stores.** `publish-desktop.mjs` and
    `publish-linux-desktop.mjs` write every file to each configured store
@@ -446,7 +446,6 @@ URL it was built with, so the move goes through a gateway release:
    `MINDDY_DESKTOP_FEED_URL=https://downloads.minddy.app/desktop` (the Mac's
    environment and `PUBLIC_DESKTOP_FEED_URL`) is published to both stores.
    Apps installed before it read Blob, update to it, and from then on read R2.
-   It ships with the 0.60 desktop release at the latest.
 3. **Download route.** The server's `MINDDY_DESKTOP_FEED_URL` switches to the
    R2 URL in the same release, so `/download` and `/api/desktop/download`
    serve the new store.

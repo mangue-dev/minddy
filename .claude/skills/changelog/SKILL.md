@@ -86,10 +86,10 @@ requested by the user. Public deployment still requires their explicit request.
 ## Production publication and history
 
 The protected production promotion workflow validates the draft before moving
-production, waits for the exact SHA's successful Vercel Production deployment,
-and then uploads immutable release content before updating the public index.
-Only that index makes content visible. Retries keep the original entry, date,
-and version; redeploying the same version creates no second announcement.
+production, waits until `www.minddy.app` serves the exact SHA, and then uploads
+immutable release content before updating the public index. Only that index
+makes content visible. Retries keep the original entry, date, and version;
+redeploying the same version creates no second announcement.
 
 Development servers and self-hosted instances read no production catalog: they
 show the checked-in history, bounded by their own version. Once a version is

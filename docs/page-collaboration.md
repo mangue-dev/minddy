@@ -251,7 +251,7 @@ When it runs:
 | The instance that accepted a batch (`scheduleMaterialization`, through `afterOrNow`) | after 2 s without a newer batch on that instance |
 | A batch leaving 400 or more steps pending, or the oldest pending step 10 s old | at once, unless one is running on that instance |
 | A reader that needs the row itself ([Readers](#readers)) | before its read |
-| `/api/cron/page-materialization`, every minute (Vercel and the self-hosted scheduler) | pending steps older than 15 s, 50 pages per run |
+| `/api/cron/page-materialization`, every minute (the `scheduler` service) | pending steps older than 15 s, 50 pages per run |
 
 Instances do not coordinate: two materializations of one page race on the
 envelope CAS and the loser finds nothing left. Continuous typing therefore
@@ -611,7 +611,7 @@ simply makes the server decide access on its batch. The protocol version
 - `lib/server/pages-export.test.ts`, `lib/server/page-files.test.ts`: readers
   that need the row materialize pending typing first.
 - `lib/server/page-materialization-cron.test.ts`: the safety net requires the
-  cron secret and is scheduled every minute on Vercel and self-hosted.
+  cron secret and is scheduled every minute.
 - Migrations `20270109200057` and `20270109200058` ran against the production
   schema inside rollback-only statements before being applied: heads backfill
   and creation, append (accepted, page row untouched, head broadcast,
@@ -631,8 +631,9 @@ Measured on 2026-10-17 against the production database with disposable data
 
 - Edit-to-peer latency was about 1 s at the median with the functions in
   `iad1` (Washington) and the database in `eu-west-1`, at about 120 ms per
-  database round trip. The functions now run in `dub1` (`vercel.json`), about
-  17 ms from the database.
+  database round trip. They then moved to `dub1`, about 17 ms from the database.
+  Since 2026-12-24 the application and the database share one server; this has not
+  been measured again.
 - A batch made six sequential database round trips and a catch-up four. A
   batch with a valid collaboration token and a cached base now makes three
   (authentication; the current journal key; the append), and a catch-up two

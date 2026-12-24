@@ -7,13 +7,16 @@ is a subcontractor within the meaning of article 28. For each person, you need: 
 of subcontracting (DPA) accepted, a valid transfer basis if it deals outside
 of the European Union, and the guarantee that it only acts on instruction.
 
-**Last reviewed: August 6, 2026.** To be repeated each time a service provider is added,
+**Last reviewed: August 6, 2026.** The hosting entries (OVHcloud, Cloudflare,
+Supabase, Vercel) were updated on December 24, 2026, when production moved to its
+own server. To be repeated each time a service provider is added,
 and at least once a year.
 
 > **⚠️ “DPA” column to be confirmed.** The table below lists the DPAs that
 > each service provider publishes, **not**, the status of their acceptance on the accounts
 >mindy. Most are accepted at the time of subscription or from a
-> dedicated dashboard screen (Supabase → Organization → Legal Documents,
+> dedicated dashboard screen (OVHcloud and Cloudflare: legal documents of the
+> account, Supabase → Organization → Legal Documents,
 > Vercel → Team Settings → Legal, Stripe → Settings → Legal, PostHog → Settings
 > → Organization, Resend → Settings → Legal). **Go to each account, sign
 > what is not, then replace “to be confirmed” with the date
@@ -27,8 +30,10 @@ and at least once a year.
 
 | Subcontractor | Role | Data processed | Accommodation | Outside the EU | Transfer base | DPA |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Supabase** | Database, authentication, file storage | All application data | EU — Ireland (`eu-west-1`) | No | — | [DPA](https://supabase.com/legal/dpa) — to be confirmed |
-| **Vercel** | Application hosting, function execution, agent sandboxes | Data in transit; query logs | EU — Ireland (`dub1` functions); agent sandboxes in the United States (`iad1`); global points of presence | Yes | CCT + DPF | [DPA](https://vercel.com/legal/dpa) — to be confirmed |
+| **OVHcloud** | Servers for the application, database, authentication and files | All application data; request logs | France (Roubaix) | No | — | To be confirmed |
+| **Cloudflare** | DNS, proxy and cache of `www.minddy.app`, encrypted backups, desktop downloads | Data in transit, including the IP address; encrypted backups of all application data | Global network; backups in the European Union | Yes | CCT | To be confirmed |
+| **Supabase** | Former database host, frozen on December 24, 2026 and kept until about January 7, 2027 | Copy of the application data as of that date | EU — Ireland (`eu-west-1`) | No | — | [DPA](https://supabase.com/legal/dpa) — to be confirmed |
+| **Vercel** | Downloads and updates of desktop apps installed before 0.60.0 | IP address and technical data of the download | Global points of presence; storage region to be confirmed | Yes | CCT + DPF | [DPA](https://vercel.com/legal/dpa) — to be confirmed |
 | **Stripe** | Payment and subscriptions | Email, customer and subscription IDs, payment data (at Stripe only) | Ireland (EU entity) + United States | Yes | Intra-group CCT | [DPA](https://stripe.com/legal/dpa) — to be confirmed |
 | **OpenRouter** | Routing calls to language models | Content transmitted to the models (tickets, code, messages, **feedback posted on a public board and audio of their dictation**) | United States | Yes | CCT | [Policy](https://openrouter.ai/privacy) — TBC |
 | **PostHog** | Audience measurement | Usage events, measurement identifier | EU — Germany (`eu.posthog.com`) | No | — | [DPA](https://posthog.com/dpa) — to be confirmed |
@@ -44,40 +49,59 @@ July 10, 2023).
 
 ## Detail by subcontractor
 
+### OVHcloud
+
+*OVH SAS — server rented in Roubaix, France.*
+
+The main subcontractor: its server runs the application, PostgreSQL,
+authentication and file storage. All application data resides there. minddy
+administers the server itself; OVHcloud provides the machine and the network.
+
+- **Data outside the EU**: none on this server.
+- **Security**: administration by SSH key only, `Row Level Security` on
+  application tables, application-level encryption of protected content
+  ([inventory](../security/encryption/README.md)).
+- **At the end of the contract**: erasure of the server, then its return.
+
+### Cloudflare
+
+*Cloudflare, Inc. — network in front of the site, and storage of backups.*
+
+- **Traffic**: requests to `www.minddy.app` pass through Cloudflare, which
+  decrypts them to filter them. It caches public pages and static files, never
+  the signed-in app. Requests to `auth.minddy.app` go straight to the server.
+- **Backups**: they are encrypted on the server before they are sent to
+  Cloudflare R2, and Cloudflare does not hold the key. The bucket is in the
+  European Union.
+- **Desktop downloads**: `downloads.minddy.app` serves the application's files.
+- **Transfer outside the EU**: yes, for traffic — CCT.
+
 ### Supabase
 
-*Supabase Inc. — instance hosted in the European Union (Ireland) region.*
+*Supabase Inc. — former host of production, European Union (Ireland).*
 
-The main subcontractor: it carries the PostgreSQL database, authentication and
-file buckets. All application data resides there.
+Supabase hosted the database, authentication and files until December 24, 2026.
+The project has been frozen since then: the application neither reads nor writes
+it. It is kept until about January 7, 2027 to allow a return, so Supabase remains
+a subcontractor until it is deleted. minddy now runs Supabase's open-source
+software on its own server, which gives the company no access to the data.
 
-- **Data outside the EU**: none. The instance is provisioned as `eu-west-1` and the
-  remainder; the choice of region is fixed at the creation of the project.
+- **Data outside the EU**: none, the project is in `eu-west-1`.
 - **Subprocessors**: AWS (Irish region infrastructure).
-- **Security**: encryption at rest, daily backups with restoration
-  at a given time, `Row Level Security` activated on all tables
-  applications.
-- **At the end of the contract**: deletion of the project and backups.
+- **At the end of the contract**: deletion of the project and its backups, then
+  removal of this entry.
 
 ### Vercel
 
-*Vercel Inc. — hosting Next.js application and running sandboxes
-of the code agent.*
+*Vercel Inc. — file storage for the desktop app.*
 
-Vercel executes the application code: the data passes through its functions,
-they are not stored there permanently. Query logs (URL, code
-response, duration, IP address) are kept there according to the retention of the plan.
+Vercel ran the application until December 24, 2026, and the sandboxes of the code
+agent until that agent was removed (MIN-721). It no longer processes application
+data. Vercel Blob still serves the update files to desktop apps installed before
+0.60.0; the entry goes away when that storage closes.
 
-- **Transfer outside the EU**: yes — CCT and adherence to the *Data Privacy Framework*.
-- **Agent sandboxes**: one micro-VM per run, where the code from the linked repository
-  is cloned. It is not ephemeral in the strict sense: the session is cut off after
-  ~5 min of inactivity, but its **filesystem is kept in snapshot for
-  7 days** (`SANDBOX_SNAPSHOT_EXPIRATION_MS`), for a conversation to resume
-  hot. After this period, the snapshot is deleted and the repository re-cloned if necessary.
-- **Execution region**: functions run in `dub1` (Dublin), set by `regions`
-  in `vercel.json`, next to the Supabase database (`eu-west-1`). Sandboxes
-  cannot follow: Vercel Sandbox only exists in `iad1` (United States), which
-  stays a transfer as long as the offer does not change.
+- **Transfer outside the EU**: yes — CCT and adherence to the *Data Privacy
+  Framework*.
 
 ### Stripe
 

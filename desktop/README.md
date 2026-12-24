@@ -179,8 +179,8 @@ must never depend on an asset served by the selected origin.
 
 ## minddy Cloud, and the retired preview channel
 
-When minddy Cloud is selected, the shell loads `www.minddy.app`, the Vercel
-Production deployment for the SHA referenced by `production`.
+When minddy Cloud is selected, the shell loads `www.minddy.app`, which serves the
+SHA referenced by `production`.
 
 Earlier versions also offered a **preview channel** (MIN-352) that loaded
 `preview.minddy.app`, with a toggle in the application menu and in account

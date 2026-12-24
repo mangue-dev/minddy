@@ -67,8 +67,9 @@ not, it returns a `handoff` suspension: the checkpoint written at that boundary
 already describes the next step, so no tool is ever cut in the middle and no
 mutation becomes `reconciling` because of the time limit. A job always runs at
 least one step before it may hand off. Handoff is armed only on Vercel with
-`CRON_SECRET` set, where a new job can take the turn over; a self-hosted server
-keeps running the turn to the end in-process.
+`CRON_SECRET` set, where a new job can take the turn over. A server keeps running
+the turn to the end in-process, and minddy Cloud has done so since it left Vercel
+on 2026-12-24.
 
 The executor then calls `hand_off_numo_turn`, which moves the turn from
 `running` back to `queued`, due at once, clears the claim and returns the

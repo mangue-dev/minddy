@@ -102,10 +102,10 @@ jobs:
     timeout-minutes: 60
     environment: cloud-production
     steps:
-      # Production still runs on Vercel and hosted Supabase. The variable
-      # PRODUCTION_VPS=enabled of cloud-production switches this workflow to the
-      # production server (MIN-654); it is set during the move and not before.
-      # Any other value stops here, so a typo never deploys to the wrong host.
+      # Production runs on its own server since 2026-12-24 (MIN-654), selected by
+      # the variable PRODUCTION_VPS=enabled of cloud-production. Unset, the
+      # variable selects the former Vercel path, kept as the way back from the
+      # move. Any other value stops here, so a typo never deploys to the wrong host.
       - name: Select the production host
         id: host
         env:
@@ -239,7 +239,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node scripts/changelog-publish.mjs --check "$TARGET_SHA"
 
-      # On Vercel, production receives migrations here and nowhere else: after approval,
+      # Former Vercel path: production received migrations here, after approval and
       # before Vercel builds the promoted SHA, so the deployment preflight finds
       # the schema the candidate needs. The code still serving production runs
       # against the new schema until the deployment completes, so migrations

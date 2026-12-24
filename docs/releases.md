@@ -14,8 +14,8 @@ durable public (`v0.10.0`) that any operator can download and
 install. It does not, in itself, modify the site used by our customers.
 
 **Minddy Cloud** is our running instance on `www.minddy.app`: the
-same core, configured with our Supabase, our domains, our optional services
-and our Vercel accommodation. Deploying it changes what users see
+same core with our configuration, domains and optional services, running on our
+own server with its own Supabase stack. Deploying it changes what users see
 in production. It can be deployed several times between two core releases.
 The marketing pages live in the same web build: publishing them is therefore a
 Cloud deployment, but a marketing change alone does not deserve a new
@@ -34,15 +34,15 @@ promoted SHA. Confirmed serious security issues still block publication.
 | Perimeter | Identifier | Trigger | Artifact or evidence |
 | --- | --- | --- | --- |
 | Public Heart | SemVer `X.Y.Z`, annotated tag `vX.Y.Z` | workflow `Public core release`, on the SHA of `production` | source, migrations, manifest, notes and checksums; GitHub attestations once the repository is public |
-| Minddy Cloud | SHA Git + immutable identifier of the Vercel deployment | workflow `Promote production`, after green CI and approval | Same SHA on `main` and `production`, URL and status of GitHub Deployment Vercel |
+| Minddy Cloud | Git SHA + digests of the deployed images | workflow `Promote production`, after green CI and approval | Same SHA on `main` and `production`, and in the answer of `https://www.minddy.app/api/version` |
 | Marketing website | SHA Git + deployment identifier | site hosting pipeline | deployment ; no bump or tag from the heart if only the marketing content changes |
 
 ## Branch contract
 
 The delivery flow is deliberately short:
 
-`feature/*` → pull request → `main` → approved fast-forward → `production` →
-Vercel Production deployment → `vX.Y.Z`
+`feature/*` → pull request → `main` → approved deployment to the production
+server → fast-forward of `production` → `vX.Y.Z`
 
 - `main` is the default integration branch, the target of pull requests, and
   the candidate served by `preview.minddy.app`. It may contain changes
@@ -52,32 +52,29 @@ Vercel Production deployment → `vX.Y.Z`
   operations images, pushes them to GHCR by digest only (no tag, so they never
   look like a release), waits for the CI run of the same commit to succeed, and
   asks the minddy Cloud preview server to deploy them over SSH. A commit whose
-  CI fails is never deployed. That server applies the migrations, switches the application,
-  checks that `/api/version` names the commit and rolls back otherwise. The
-  key reaches one forced command; its three secrets live in the `preview-vps`
-  environment, and without them the deployment step is skipped. Since
-  2026-12-21 that server serves `preview.minddy.app`, and Vercel no longer
-  builds `main` (MIN-654). The host sits behind the Cloudflare proxy, which
-  keeps public pages for a few minutes: after a successful deployment the
-  workflow purges the cache of `preview.minddy.app` alone, with the
-  `CLOUDFLARE_PURGE_TOKEN` secret (a token limited to cache purge) and the
-  `CLOUDFLARE_ZONE_ID` variable of the same environment.
-  Each run also keeps the two digests in its `image-references` artifact, which
-  a promotion to the production server reads (see
-  [Promotion to the production server](#promotion-to-the-production-server)).
+  CI fails is never deployed. That server applies the migrations, switches the
+  application, checks that `/api/version` names the commit and rolls back
+  otherwise. The key reaches one forced command; its three secrets live in the
+  `preview-vps` environment, and without them the deployment step is skipped.
+  The host sits behind the Cloudflare proxy, which keeps public pages for a few
+  minutes: after a successful deployment the workflow purges the cache of
+  `preview.minddy.app` alone, with the `CLOUDFLARE_PURGE_TOKEN` secret (a token
+  limited to cache purge) and the `CLOUDFLARE_ZONE_ID` variable of the same
+  environment. Each run also keeps the two digests in its `image-references`
+  artifact, which a promotion to the production server reads (see [Promotion to
+  the production server](#promotion-to-the-production-server)).
 - `production` is an automation-only pointer to the exact SHA currently served
   by Minddy Cloud. Humans do not commit or merge into it. The protected
   `Promote production` workflow is its only writer and may only fast-forward it
   from a green `main` SHA after `cloud-production` approval.
 - A public `vX.Y.Z` tag can only be created from the promoted `production` SHA,
-  after Vercel has reported a successful GitHub Deployment named `Production` or
-  the production server has answered with that SHA.
+  after the production server has answered with that SHA.
 
 Each branch has its own database: `main` deploys preview against the
 preview server's own database, and `production` deploys Minddy Cloud against
-the production Supabase project. Migrations are applied to preview during development and
+the production server's. Migrations are applied to preview during development and
 reach production only through `Promote production`, which applies them after
-approval and before the fast-forward. See
+approval and before the new application starts. See
 [database environments](database-environments.md) for the procedure and the
 backward-compatibility rule.
 
@@ -184,23 +181,21 @@ instructions if the core was selected.
 Once the candidate is on `main`, the assistant checks the repository settings
 (see the preflight), waits for the remote CI of that commit, then triggers
 `Promote production`. The workflow waits for the `cloud-production` approval,
-rechecks the successful CI of the exact SHA, rejects any discrepancy, applies
-the pending migrations to the production database and fast-forwards
-`production`. It then waits for the Vercel GitHub Deployment `Production` to
-reach `success`. It uses no local Vercel token. After it publishes the
-changelog, it submits the sitemap URLs changed since the previous production
-release to IndexNow (`scripts/submit-indexnow.mjs`), which Bing and the other
-IndexNow engines read; a failed submission only adds a warning to the run.
+rechecks the successful CI of the exact SHA, rejects any discrepancy, deploys
+the commit to the production server and fast-forwards `production`. After it
+publishes the changelog, it submits the sitemap URLs changed since the previous
+production release to IndexNow (`scripts/submit-indexnow.mjs`), which Bing and
+the other IndexNow engines read; a failed submission only adds a warning to the
+run.
 
 ### Promotion to the production server
 
-Minddy Cloud is moving from Vercel to its own server (MIN-654). The variable
-`PRODUCTION_VPS` of the `cloud-production` environment chooses the host. Unset,
-`Promote production` works as described above. Set to `enabled`, it deploys to
-the server; any other value stops the run. It is set during the move, never
-before.
+Minddy Cloud has run on its own server since 2026-12-24 (MIN-654). The variable
+`PRODUCTION_VPS` of the `cloud-production` environment selects that host. It
+must stay set to `enabled`: any other value stops the run, and an unset variable
+selects the former Vercel path ([below](#the-former-vercel-path)).
 
-With the server, the order after approval is:
+The order after approval is:
 
 1. **Find the images.** The run takes the amd64 application and operations
    images that `Deploy preview` built for the same SHA. It waits for that
@@ -231,10 +226,25 @@ command on the production server with the two digests from the build job's
 summary. If the artifact has expired (90 days), run `Deploy preview` again on
 `main` first.
 
-`cloud-production` then needs the secrets `PRODUCTION_VPS_SSH_KEY`,
-`PRODUCTION_VPS_KNOWN_HOSTS`, `PRODUCTION_VPS_TARGET` (`account@host`) and
-`CLOUDFLARE_PURGE_TOKEN`, and the variable `CLOUDFLARE_ZONE_ID`.
-`npm run release:preflight` asks for them once `PRODUCTION_VPS` exists.
+`cloud-production` holds the secrets this path needs: `PRODUCTION_DEPLOY_KEY`,
+`PRODUCTION_VPS_SSH_KEY`, `PRODUCTION_VPS_KNOWN_HOSTS`, `PRODUCTION_VPS_TARGET`
+(`account@host`), `CLOUDFLARE_PURGE_TOKEN`, and `MINDDY_PUBLIC_SUPABASE_URL` with
+`SUPABASE_SERVICE_ROLE_KEY` for the changelog. It also holds the variables
+`PRODUCTION_VPS` and `CLOUDFLARE_ZONE_ID`. `npm run release:preflight` checks
+that they exist.
+
+### The former Vercel path
+
+`Promote production` still contains the steps that served Vercel and the hosted
+Supabase project: `supabase db push` from the runner with
+`PRODUCTION_DATABASE_URL`, then the wait for the GitHub Deployment `Production`.
+They are skipped while `PRODUCTION_VPS` is `enabled`. The Vercel project stays on
+0.50.0 and the hosted database stays frozen until about 2027-01-07, as the way
+back from the move. Vercel's Git integration is disconnected, so a push to
+`production` builds nothing there. Do not unset the variable to work around a
+failed deployment: going back is an operation of its own, described in the
+private operations runbook. These steps, the variable and the secret go away with
+the Vercel project.
 
 A core release involves this Cloud promotion: the public tag cannot be
 created only on a commit actually deployed. After promotion, the wizard launches
@@ -258,8 +268,8 @@ pentest required but not completed before opening approval gate.
 The workstation never loads `.env` and does not create any trust artifacts. He
 only does a quick test of the release scripts before preparing the request;
 lint, typecheck, tests, audit, web build, artifacts, signature and notarization
-spin in disposable runners. Production secrets remain in the
-GitHub environments or in the organization's Vercel integration.
+spin in disposable runners. Production secrets remain in the GitHub environments
+and in the production server's environment files.
 
 Internally, `scripts/prepare-release.mjs` refuses a non-SemVer version or an
 existing tag. `Public core release` runs three jobs behind one
@@ -357,19 +367,15 @@ gh attestation verify minddy-v0.10.0-source.tar.gz --repo mangue-dev/minddy
 A “reproducible build” here means that the recipe, Node/pnpm versions,
 the lockfile and controls live in GitHub Actions and run in a
 blank runner. The source archives are bit-for-bit reproducible for the same
-commit(`git archive` + `gzip -n`). The Next build verifies the web application; the
-deployed binary remains specific to the environment, because the variables
-`NEXT_PUBLIC_*` are part of the build. Minddy Cloud therefore registers its SHA and
-its Vercel identifier instead of presenting its build configured as a
-Generic self-hosting artifact.
+commit(`git archive` + `gzip -n`). The container image holds no environment
+value, only its commit and version: each instance reads its configuration when it
+starts. Minddy Cloud therefore runs the same kind of image as a self-hosted
+server.
 
-After each successful Cloud deployment, the operator saves in the repository
-private `mangue-dev/minddy-cloud-ops` an immutable provenance manifest: SHA and
-version of this core, tree and head of migrations, private configuration SHA,
-contract/configuration fingerprints, Vercel deployment identifier and project
-Supabase. The manifest does not contain any environment values ​​or client data.
-The public workflow stops at the Vercel verdict and never clones the private repository:
-this log supplements proof of exploitation without becoming a dependency of the heart.
+Each `Promote production` run records the promoted SHA and the digests of the
+application and operations images in its summary. The server's journal keeps the
+output of every deployment, and the operations repository, which is private, holds
+the server's configuration and runbooks. The public workflow never clones it.
 
 ## Migrations, updates and rollbacks
 
@@ -395,7 +401,7 @@ An emergency follows the same simple path as any Cloud patch:
    regression test;
 2. merge it into `main` through the normal reviewed pull request and green CI;
 3. run `npm run deploy`, approve the fast-forward, and verify that `production`
-   and the Vercel Production deployment both use the selected `main` SHA.
+   and `https://www.minddy.app/api/version` both name the selected `main` SHA.
 
 Never patch `production` directly, even temporarily. It is a deployed-SHA
 pointer, not a development branch; a direct change would break the guarantee
@@ -403,8 +409,11 @@ that every served commit was reviewed and tested on `main`.
 
 ### Rollback Cloud without rewriting
 
-Find `STABLE_SHA` in the last successful Vercel deployment. Do not move
-`production` backward or force-push it. From the current `main`, create a
+A deployment that fails its checks returns to the previous images by itself. This
+procedure is for a release that deployed correctly and must be withdrawn.
+
+Find `STABLE_SHA` in the summary of the last good `Promote production` run. Do not
+move `production` backward or force-push it. From the current `main`, create a
 short-lived rollback branch and produce a **new** rollback commit:
 
 ```bash
@@ -472,9 +481,9 @@ Partner Center to sign. Windows does not use the generic updater feed.
 The role must be transferable to another maintainer and the secrets must
 be rotary. The workflow attaches immutable binaries to GitHub Releases and
 updates the generic stream manifest **last**, after the binaries.
-Storage can be Vercel Blob as in
-[`desktop-release.md`](desktop-release.md), but its identifiers are those of
-organization and publication is carried out by the CI.
+The files go to Cloudflare R2, and to Vercel Blob for the apps installed before
+0.60.0 ([feed stores](desktop-release.md#feed-stores-vercel-blob-and-cloudflare-r2)).
+The CI holds its own credentials for both.
 
 ## Code agent runner
 
@@ -506,14 +515,13 @@ check it: the package needs the tag, and the tag comes after the promotion.
   environment and the other two depend on it;
 - `production` prohibits updates, force-pushes, and deletion for every human
   identity. Its only writable deploy key belongs to the promotion workflow;
-- Git Vercel integration must publish an exactly named GitHub Deployment
-  `Production`, otherwise the promotion ends in failure even if the branch has
-  advanced. After restarting the Vercel deployment, rerunning the command verifies the
-  same SHA and resumes waiting.
+- `cloud-production` also selects the production host, through the
+  `PRODUCTION_VPS` variable ([promotion to the production
+  server](#promotion-to-the-production-server)).
 
 Explicit approval is done in the GitHub interface while
 `npm run deploy` is waiting. It is logged with the run, the requested SHA and the
-Vercel verdict. Reproducible settings are listed in
+result of the deployment. Reproducible settings are listed in
 `.github/REPOSITORY_SETTINGS.md`.
 
 ## Prepublication validation for the first self-hosted release pair
@@ -627,5 +635,7 @@ Cloud deployment state is not a self-hosting artifact or a fallback service.
   content is false.
 - Release published: it is immutable. A correction gives a new
   version ; assets are not replaced silently.
-- Failed Cloud deployment: follow the Vercel/runbook base rollback. Don't
-  remove a correct public release to reflect a Cloud incident.
+- Failed Cloud deployment: the server returns to the previous images, and
+  `production` does not move. The reason is in the server's journal, because the
+  Actions logs are public. Applied migrations stay. Don't remove a correct
+  public release to reflect a Cloud incident.
