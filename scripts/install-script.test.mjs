@@ -124,11 +124,22 @@ function installedServer(paths, release = "0.50.0") {
 test("an installed server keeps its release: another release goes through minddyctl update", (t) => {
   const { paths, run, calls } = sandbox(t);
   installedServer(paths);
+  writeFileSync(join(paths.config, "backup.passphrase"), "a long enough passphrase\n");
   const result = run();
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /minddy v0\.50\.0 is installed on this server\. To move to v0\.51\.0, run sudo minddyctl update\./);
   assert.equal(readlinkSync(join(paths.prefix, "current")), "releases/v0.50.0");
   assert.equal(existsSync(join(paths.prefix, "releases/v0.51.0")), false);
+  assert.ok(!calls().some((line) => line.startsWith("minddyctl")));
+});
+
+test("an installation that stopped before its backup passphrase is sent to --update", (t) => {
+  const { paths, run, calls } = sandbox(t);
+  installedServer(paths);
+  const result = run();
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /may have stopped before the end\. To move to v0\.51\.0 and finish it, run this installer again with --update\./);
+  assert.equal(readlinkSync(join(paths.prefix, "current")), "releases/v0.50.0");
   assert.ok(!calls().some((line) => line.startsWith("minddyctl")));
 });
 

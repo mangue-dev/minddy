@@ -334,7 +334,9 @@ The application reports its own release in `/api/version` from
 after an update like the hosted one. A server whose `minddyctl` predates
 `update` moves with `install.sh --update`, which places the target release
 without switching to it and runs that release's `minddyctl update --to
-<target>`.
+<target>`. The same command repairs a 0.60.0 server whose installation stopped at
+`ops bootstrap`: an update that finds no backup passphrase creates it first,
+then turns on the daily backup and the host agent.
 
 ## Complete cold backup for the full reference profile
 

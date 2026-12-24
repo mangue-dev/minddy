@@ -1,5 +1,66 @@
 [
   {
+    "version": "0.60.0",
+    "copy": {
+      "en": {
+        "title": "Run your code agent in minddy, host minddy in one command",
+        "summary": "Claude Code, Codex and OpenCode work from an issue, on your own computers. minddy installs on your server with one command."
+      },
+      "fr": {
+        "title": "Votre agent code dans minddy, minddy sur votre serveur",
+        "summary": "Claude Code, Codex et OpenCode travaillent depuis un ticket, sur vos ordinateurs. Une commande installe minddy sur votre serveur."
+      },
+      "de": {
+        "title": "Dein Code-Agent in minddy, minddy auf deinem Server",
+        "summary": "Claude Code, Codex und OpenCode arbeiten von einem Ticket aus, auf deinen Computern. Ein Befehl installiert minddy auf deinem Server."
+      },
+      "pt-BR": {
+        "title": "Seu agente de código no minddy, o minddy no seu servidor",
+        "summary": "Claude Code, Codex e OpenCode trabalham a partir de um ticket, nos seus computadores. Um comando instala o minddy no seu servidor."
+      },
+      "it": {
+        "title": "Il tuo agente di codice in minddy, minddy sul tuo server",
+        "summary": "Claude Code, Codex e OpenCode lavorano da un ticket, sui tuoi computer. Un comando installa minddy sul tuo server."
+      },
+      "es": {
+        "title": "Tu agente de código en minddy, minddy en tu servidor",
+        "summary": "Claude Code, Codex y OpenCode trabajan desde una incidencia, en tus ordenadores. Un comando instala minddy en tu servidor."
+      }
+    },
+    "publishedAt": "2026-12-24T12:37:09.027Z",
+    "sha": "0812de4f7a209333d25d4a78c4d9f30fbeb9d6ba",
+    "deploymentId": 51586043702,
+    "featureIds": [
+      "code-agent-0600",
+      "code-runner-0600",
+      "self-hosting-0600",
+      "agent-launch-on-create-0600",
+      "agent-notebook-tasks-0600",
+      "agent-on-board-0600",
+      "agent-auto-fix-0600",
+      "several-pull-requests-0600",
+      "my-issues-0600",
+      "creation-form-0600",
+      "tables-0600",
+      "inline-videos-0600",
+      "image-reader-0600",
+      "page-icons-0600",
+      "database-links-0600",
+      "smart-fill-assignment-0600",
+      "agent-conversations-numo-0600",
+      "describe-database-view-0600",
+      "home-without-ai-0600",
+      "sidebar-rail-0600",
+      "hosting-france-0600",
+      "product-emails-0600",
+      "server-backups-0600",
+      "instance-administration-0600",
+      "instance-ai-0600",
+      "no-mail-server-0600",
+      "supabase-security-0600"
+    ]
+  },
+  {
     "version": "0.50.0",
     "layout": "bento",
     "copy": {

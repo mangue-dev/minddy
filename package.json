@@ -1,6 +1,6 @@
 {
   "name": "minddy",
-  "version": "0.60.0",
+  "version": "0.60.1",
   "packageManager": "pnpm@10.34.10",
   "private": true,
   "license": "AGPL-3.0-only",

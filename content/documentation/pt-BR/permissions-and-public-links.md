@@ -32,7 +32,7 @@
   "owner": "@mangue-dev",
   "updatedAt": "2026-12-09",
   "compatibility": {
-    "version": "0.60.0 (MIN-1242 release review)",
+    "version": "0.60.1 (release review)",
     "editions": [
       "Cloud",
       "self-hosted"

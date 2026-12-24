@@ -821,6 +821,23 @@ test("update backs up, pins the new release, migrates, starts and checks the ser
   assert.deepEqual(readdirSync(state).filter((name) => name.startsWith("update")), [], "the work folder and the lock are removed");
 });
 
+test("update finishes an installation that stopped before its passphrase, daily backup and agent", (t) => {
+  const { update, config, systemdDir } = updateSandbox(t, { systemd: true });
+  rmSync(join(config, "backup.passphrase"));
+  const result = update({}, "--yes");
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /✓ minddy 0\.52\.0 runs and answers/);
+  assert.ok(readFileSync(join(config, "backup.passphrase"), "utf8").trim().length >= 12);
+  assert.ok(existsSync(join(systemdDir, "minddy-backup.timer")));
+  assert.ok(existsSync(join(systemdDir, "minddy-agent.timer")));
+});
+
+test("update leaves the daily backup of a finished installation as it is", (t) => {
+  const { update, systemdDir } = updateSandbox(t, { systemd: true });
+  assert.equal(update({}, "--yes").status, 0);
+  assert.equal(existsSync(join(systemdDir, "minddy-backup.timer")), false, "a schedule turned off stays off");
+});
+
 test("an update whose new release does not answer as itself goes back to the previous one", (t) => {
   const { update, calls, readUpdate, env, prefix } = updateSandbox(t);
   const result = update({ SERVED_RELEASE: "0.51.0" }, "--yes");

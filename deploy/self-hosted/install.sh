@@ -16,7 +16,8 @@
 #                     move an instance to a new server (MIN-1145);
 #   --update          updates an installed server with the minddyctl of the
 #                     downloaded release, for a server whose minddyctl has no
-#                     update command yet (MIN-853).
+#                     update command yet (MIN-853) or whose installation
+#                     stopped before the end.
 #
 # To read before running: download this file and its signature from the
 # GitHub release, verify them as the self-hosting guide shows, then run
@@ -217,6 +218,11 @@ if [ "$action" = update ]; then
     exit 0
   fi
 elif [ -n "$running" ] && [ "$running" != "$tag" ]; then
+  # minddyctl install writes the passphrase after its last risky step, and the
+  # update command of 0.60.0 cannot run without it.
+  if [ ! -s "$CONFIG_DIR/backup.passphrase" ]; then
+    fail "minddy v$running is installed on this server without a backup passphrase: its installation may have stopped before the end. To move to v$tag and finish it, run this installer again with --update. Nothing was changed."
+  fi
   fail "minddy v$running is installed on this server. To move to v$tag, run sudo minddyctl update. If minddyctl has no update command, run this installer again with --update. Nothing was changed."
 fi
 target="$PREFIX/releases/v$tag"

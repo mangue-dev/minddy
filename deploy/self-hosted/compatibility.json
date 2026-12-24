@@ -841,6 +841,47 @@
         }
       },
       "migrationPolicy": "forward-only; bootstrap from the schema baseline and upgrade one published minddy release at a time"
+    },
+    {
+      "minddyRelease": "0.60.1",
+      "tag": "v0.60.1",
+      "schemaBaseline": "20270106090000_baseline.sql",
+      "supportedTopologies": [
+        "simple-managed-supabase",
+        "complete-official-supabase"
+      ],
+      "application": {
+        "node": "24",
+        "pnpm": "10.34.10",
+        "architectures": [
+          "linux/amd64",
+          "linux/arm64"
+        ]
+      },
+      "containerRuntime": {
+        "dockerEngineMinimum": "27.0.0",
+        "dockerComposePluginMinimum": "2.29.0"
+      },
+      "referenceCompose": {
+        "minddyImage": "ghcr.io/mangue-dev/minddy:v0.60.1",
+        "opsImage": "ghcr.io/mangue-dev/minddy-ops:v0.60.1",
+        "caddyImage": "caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+        "schedulerImage": "node:24.22.3-alpine3.23@sha256:3946fb783fdce8a2812136ea694bc95c698c4f4096f3fd18568dc27a8ac389dc"
+      },
+      "supabase": {
+        "simpleManaged": {
+          "requirement": "Postgres, Auth, Storage, and Realtime are reachable and pnpm verify:supabase passes."
+        },
+        "completeOfficial": {
+          "distribution": "https://github.com/supabase/supabase/tree/self-hosted/v0.8.7/docker",
+          "release": "self-hosted/v0.8.7",
+          "commit": "9a003b4ac08434d9b2cdce9d024ebf3785f653ca",
+          "dockerComposeSha256": "77f09023b06e58c4bfa5ed000df0604522c36c4e3055836ddda047585dda04d8",
+          "environmentTemplateSha256": "2013e23acbbdce72792689dce22893be7cc9b9b440b4919a7d14f9476a73b9cb",
+          "upgradePolicy": "Use the complete upstream Compose release as a tested image set; do not upgrade individual services."
+        }
+      },
+      "migrationPolicy": "forward-only; bootstrap from the schema baseline and upgrade one published minddy release at a time"
     }
   ]
 }
