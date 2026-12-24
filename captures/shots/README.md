@@ -3,6 +3,17 @@
 Each folder contains `intent.md`, its Playwright `shot.mjs`, lossless PNGs in
 `out/`, and a run history in `history.jsonl`.
 
+## December 24, 2026 refresh (0.60.0)
+
+The landing no longer shows captures (MIN-1246): `heroBoard`, `pagesEditor`,
+`featurePalette`, `feedbackBoard`, `scratchpad` and `numoPanel` remain beside
+the sign-in form. The first five were recaptured on `https://preview.minddy.app`
+serving `6447bf8e`, in six locales and both themes. The README also shows
+`feedbackBoard`, `pagesEditor`, `workflowIssue`, still in their 0.50.0 version. The icon rail moved the board and the page column right, so the
+`hero-board` width and the `pagesEditor` crop were recomputed. `numo` was not
+recaptured: its seeded conversation (`006-numo.mjs`) is missing from the preview
+conversation list.
+
 ## December 11, 2026 refresh (0.50.0)
 
 The landing shots were recaptured on `https://preview.minddy.app` serving

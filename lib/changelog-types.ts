@@ -8,7 +8,8 @@ export type ChangelogFigureName =
   | "smart-fill" | "pr-comments" | "mention-card"
   | "live-page" | "search" | "routine"
   | "review" | "usage" | "objective"
-  | "tabs" | "connections" | "relations";
+  | "tabs" | "connections" | "relations"
+  | "code-agent" | "computers" | "self-host";
 
 /** The groups of a release's other changes, in display order. */
 export type ChangelogCategory =

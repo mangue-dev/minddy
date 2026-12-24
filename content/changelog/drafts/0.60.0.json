@@ -1,0 +1,1011 @@
+{
+  "version": "0.60.0",
+  "copy": {
+    "en": {
+      "title": "Run your code agent in minddy, host minddy in one command",
+      "summary": "Claude Code, Codex and OpenCode work from an issue, on your own computers. minddy installs on your server with one command."
+    },
+    "fr": {
+      "title": "Votre agent code dans minddy, minddy sur votre serveur",
+      "summary": "Claude Code, Codex et OpenCode travaillent depuis un ticket, sur vos ordinateurs. Une commande installe minddy sur votre serveur."
+    },
+    "de": {
+      "title": "Dein Code-Agent in minddy, minddy auf deinem Server",
+      "summary": "Claude Code, Codex und OpenCode arbeiten von einem Ticket aus, auf deinen Computern. Ein Befehl installiert minddy auf deinem Server."
+    },
+    "pt-BR": {
+      "title": "Seu agente de código no minddy, o minddy no seu servidor",
+      "summary": "Claude Code, Codex e OpenCode trabalham a partir de um ticket, nos seus computadores. Um comando instala o minddy no seu servidor."
+    },
+    "it": {
+      "title": "Il tuo agente di codice in minddy, minddy sul tuo server",
+      "summary": "Claude Code, Codex e OpenCode lavorano da un ticket, sui tuoi computer. Un comando installa minddy sul tuo server."
+    },
+    "es": {
+      "title": "Tu agente de código en minddy, minddy en tu servidor",
+      "summary": "Claude Code, Codex y OpenCode trabajan desde una incidencia, en tus ordenadores. Un comando instala minddy en tu servidor."
+    }
+  },
+  "features": [
+    {
+      "id": "code-agent-0600",
+      "illustration": {
+        "kind": "code",
+        "name": "code-agent"
+      },
+      "copy": {
+        "en": {
+          "title": "Run your code agent in minddy",
+          "summary": "Claude Code, Codex or OpenCode works from an issue or a pull request.",
+          "details": [
+            "The desktop app runs the agent installed on your computer, with your own account and subscription. You follow its work, answer its permission requests and find its conversations on the Agents page.",
+            "minddy doesn't commit or push. The agent does, with your computer's access to the repository."
+          ]
+        },
+        "fr": {
+          "title": "Votre agent code dans minddy",
+          "summary": "Claude Code, Codex ou OpenCode travaille depuis un ticket ou une pull request.",
+          "details": [
+            "L'application de bureau lance l'agent installé sur votre ordinateur, avec votre compte et votre abonnement. Vous suivez son travail, répondez à ses demandes d'autorisation et retrouvez ses conversations sur la page Agents.",
+            "minddy ne fait ni commit ni push. L'agent s'en charge, avec l'accès au dépôt de votre ordinateur."
+          ]
+        },
+        "de": {
+          "title": "Dein Code-Agent in minddy",
+          "summary": "Claude Code, Codex oder OpenCode arbeitet von einem Ticket oder Pull Request aus.",
+          "details": [
+            "Die Desktop-App startet den Agenten, der auf deinem Computer installiert ist, mit deinem Konto und deinem Abo. Du verfolgst seine Arbeit, beantwortest seine Berechtigungsanfragen und findest seine Unterhaltungen auf der Seite Agenten.",
+            "minddy committet und pusht nicht. Das macht der Agent, mit dem Repository-Zugriff deines Computers."
+          ]
+        },
+        "pt-BR": {
+          "title": "Seu agente de código no minddy",
+          "summary": "Claude Code, Codex ou OpenCode trabalha a partir de um ticket ou pull request.",
+          "details": [
+            "O app para desktop executa o agente instalado no seu computador, com sua conta e sua assinatura. Você acompanha o trabalho, responde aos pedidos de permissão e encontra as conversas na página Agentes.",
+            "O minddy não faz commit nem push. O agente faz, com o acesso ao repositório do seu computador."
+          ]
+        },
+        "it": {
+          "title": "Il tuo agente in minddy",
+          "summary": "Claude Code, Codex o OpenCode lavora da un ticket o da una pull request.",
+          "details": [
+            "L'app desktop avvia l'agente installato sul tuo computer, con il tuo account e il tuo abbonamento. Segui il suo lavoro, rispondi alle richieste di autorizzazione e ritrovi le conversazioni nella pagina Agenti.",
+            "minddy non fa commit né push. Li fa l'agente, con l'accesso al repository del tuo computer."
+          ]
+        },
+        "es": {
+          "title": "Tu agente de código en minddy",
+          "summary": "Claude Code, Codex u OpenCode trabaja desde una incidencia o una pull request.",
+          "details": [
+            "La app de escritorio ejecuta el agente instalado en tu ordenador, con tu cuenta y tu suscripción. Sigues su trabajo, respondes a sus solicitudes de permiso y encuentras sus conversaciones en la página Agentes.",
+            "minddy no hace commit ni push. Lo hace el agente, con el acceso al repositorio de tu ordenador."
+          ]
+        }
+      }
+    },
+    {
+      "id": "code-runner-0600",
+      "illustration": {
+        "kind": "code",
+        "name": "computers"
+      },
+      "copy": {
+        "en": {
+          "title": "Run it on another computer",
+          "summary": "A Mac mini, a server or a PC runs the agent, and you steer it from any device.",
+          "details": [
+            "One command installs the minddy runner on macOS, Linux or Windows. It runs as a service and only makes outgoing connections.",
+            "You can share a computer with the members of a project. Their agents run commands there with your user account, so share it with people you trust."
+          ]
+        },
+        "fr": {
+          "title": "L'agent sur un autre ordinateur",
+          "summary": "Un Mac mini, un serveur ou un PC fait tourner l'agent, et vous le dirigez depuis n'importe quel appareil.",
+          "details": [
+            "Une commande installe le runner minddy sur macOS, Linux ou Windows. Il tourne comme un service et n'établit que des connexions sortantes.",
+            "Vous pouvez partager un ordinateur avec les membres d'un projet. Leurs agents y exécutent des commandes avec votre compte utilisateur : partagez-le avec des personnes de confiance."
+          ]
+        },
+        "de": {
+          "title": "Agent auf anderem Computer",
+          "summary": "Ein Mac mini, ein Server oder ein PC führt den Agenten aus, und du steuerst ihn von jedem Gerät.",
+          "details": [
+            "Ein Befehl installiert den minddy-Runner auf macOS, Linux oder Windows. Er läuft als Dienst und baut nur ausgehende Verbindungen auf.",
+            "Du kannst einen Computer mit den Mitgliedern eines Projekts teilen. Ihre Agenten führen dort Befehle mit deinem Benutzerkonto aus. Teile ihn deshalb nur mit Personen, denen du vertraust."
+          ]
+        },
+        "pt-BR": {
+          "title": "O agente em outro computador",
+          "summary": "Um Mac mini, um servidor ou um PC executa o agente, e você o conduz de qualquer dispositivo.",
+          "details": [
+            "Um comando instala o runner do minddy no macOS, Linux ou Windows. Ele roda como serviço e só faz conexões de saída.",
+            "Você pode compartilhar um computador com os membros de um projeto. Os agentes deles executam comandos ali com a sua conta de usuário, então compartilhe com pessoas de confiança."
+          ]
+        },
+        "it": {
+          "title": "L'agente su un altro computer",
+          "summary": "Un Mac mini, un server o un PC esegue l'agente, e tu lo guidi da qualsiasi dispositivo.",
+          "details": [
+            "Un comando installa il runner di minddy su macOS, Linux o Windows. Gira come servizio e apre solo connessioni in uscita.",
+            "Puoi condividere un computer con i membri di un progetto. I loro agenti vi eseguono comandi con il tuo account utente, quindi condividilo con persone di cui ti fidi."
+          ]
+        },
+        "es": {
+          "title": "El agente en otro ordenador",
+          "summary": "Un Mac mini, un servidor o un PC ejecuta el agente, y tú lo diriges desde cualquier dispositivo.",
+          "details": [
+            "Un comando instala el runner de minddy en macOS, Linux o Windows. Se ejecuta como servicio y solo abre conexiones salientes.",
+            "Puedes compartir un ordenador con los miembros de un proyecto. Sus agentes ejecutan comandos en él con tu cuenta de usuario, así que compártelo con personas de confianza."
+          ]
+        }
+      }
+    },
+    {
+      "id": "self-hosting-0600",
+      "illustration": {
+        "kind": "code",
+        "name": "self-host"
+      },
+      "copy": {
+        "en": {
+          "title": "Host minddy on your server",
+          "summary": "One command installs it on Linux. Docker is the only prerequisite.",
+          "details": [
+            "The installer checks the release's signature, generates the secrets and turns on a daily encrypted backup. Later updates start from the administration page or with one command, and back the server up first.",
+            "On your own computer, the desktop app installs a local instance and keeps it up to date. It needs Docker too."
+          ]
+        },
+        "fr": {
+          "title": "minddy sur votre serveur",
+          "summary": "Une commande l'installe sous Linux. Docker est le seul prérequis.",
+          "details": [
+            "L'installateur vérifie la signature de la version, génère les secrets et active une sauvegarde chiffrée quotidienne. Les mises à jour se lancent ensuite depuis l'administration ou avec une commande, après une sauvegarde du serveur.",
+            "Sur votre ordinateur, l'application de bureau installe une instance locale et la tient à jour. Docker y est aussi nécessaire."
+          ]
+        },
+        "de": {
+          "title": "minddy auf deinem Server",
+          "summary": "Ein Befehl installiert es unter Linux. Einzige Voraussetzung ist Docker.",
+          "details": [
+            "Der Installer prüft die Signatur der Version, erzeugt die Geheimnisse und aktiviert ein tägliches verschlüsseltes Backup. Spätere Updates startest du in der Administration oder mit einem Befehl. Vorher wird der Server gesichert.",
+            "Auf deinem eigenen Computer installiert die Desktop-App eine lokale Instanz und hält sie aktuell. Auch dafür brauchst du Docker."
+          ]
+        },
+        "pt-BR": {
+          "title": "O minddy no seu servidor",
+          "summary": "Um comando instala no Linux. O Docker é o único pré-requisito.",
+          "details": [
+            "O instalador verifica a assinatura da versão, gera os segredos e ativa um backup diário criptografado. As atualizações seguintes partem da administração ou de um comando, depois de um backup do servidor.",
+            "No seu computador, o app para desktop instala uma instância local e a mantém atualizada. Ela também precisa do Docker."
+          ]
+        },
+        "it": {
+          "title": "minddy sul tuo server",
+          "summary": "Un comando lo installa su Linux. Docker è l'unico prerequisito.",
+          "details": [
+            "Il programma di installazione verifica la firma della versione, genera i segreti e attiva un backup cifrato quotidiano. Gli aggiornamenti successivi partono dall'amministrazione o da un comando, dopo un backup del server.",
+            "Sul tuo computer, l'app desktop installa un'istanza locale e la tiene aggiornata. Anche qui serve Docker."
+          ]
+        },
+        "es": {
+          "title": "minddy en tu servidor",
+          "summary": "Un comando lo instala en Linux. Docker es el único requisito.",
+          "details": [
+            "El instalador comprueba la firma de la versión, genera los secretos y activa una copia de seguridad cifrada diaria. Las actualizaciones posteriores se inician desde la administración o con un comando, tras una copia del servidor.",
+            "En tu ordenador, la app de escritorio instala una instancia local y la mantiene al día. También necesita Docker."
+          ]
+        }
+      }
+    }
+  ],
+  "changes": [
+    {
+      "id": "agent-launch-on-create-0600",
+      "category": "code",
+      "copy": {
+        "en": {
+          "title": "Create an issue and launch the agent",
+          "summary": "The agent starts once Smart Fill has completed the issue."
+        },
+        "fr": {
+          "title": "Créez un ticket et lancez l'agent",
+          "summary": "L'agent démarre une fois le ticket complété par Smart Fill."
+        },
+        "de": {
+          "title": "Ticket erstellen und Agenten starten",
+          "summary": "Der Agent startet, sobald Smart Fill das Ticket ausgefüllt hat."
+        },
+        "pt-BR": {
+          "title": "Crie um ticket e inicie o agente",
+          "summary": "O agente começa depois que o Smart Fill completa o ticket."
+        },
+        "it": {
+          "title": "Crea un ticket e avvia l'agente",
+          "summary": "L'agente parte quando Smart Fill ha completato il ticket."
+        },
+        "es": {
+          "title": "Crea una incidencia y lanza el agente",
+          "summary": "El agente empieza cuando Smart Fill ha completado la incidencia."
+        }
+      }
+    },
+    {
+      "id": "agent-notebook-tasks-0600",
+      "category": "code",
+      "copy": {
+        "en": {
+          "title": "Give the agent a task from your notes",
+          "summary": "From the notebook or a page, for one task or a whole section."
+        },
+        "fr": {
+          "title": "Confiez une tâche de vos notes à l'agent",
+          "summary": "Depuis le carnet ou une page, pour une tâche ou une section entière."
+        },
+        "de": {
+          "title": "Gib dem Agenten eine Aufgabe aus deinen Notizen",
+          "summary": "Aus dem Aufgabennotizbuch oder einer Seite, für eine Aufgabe oder einen ganzen Abschnitt."
+        },
+        "pt-BR": {
+          "title": "Passe ao agente uma tarefa das suas notas",
+          "summary": "A partir do caderno ou de uma página, para uma tarefa ou uma seção inteira."
+        },
+        "it": {
+          "title": "Affida all'agente un'attività dalle note",
+          "summary": "Dal taccuino o da una pagina, per un'attività o un'intera sezione."
+        },
+        "es": {
+          "title": "Dale al agente una tarea de tus notas",
+          "summary": "Desde el cuaderno o una página, para una tarea o una sección entera."
+        }
+      }
+    },
+    {
+      "id": "agent-on-board-0600",
+      "category": "code",
+      "copy": {
+        "en": {
+          "title": "The agent shows on the board",
+          "summary": "The issue's card says whether it is planning, reviewing or working."
+        },
+        "fr": {
+          "title": "L'agent visible sur le tableau",
+          "summary": "La carte du ticket indique s'il planifie, relit ou travaille."
+        },
+        "de": {
+          "title": "Der Agent auf dem Board",
+          "summary": "Die Karte des Tickets zeigt, ob er plant, prüft oder arbeitet."
+        },
+        "pt-BR": {
+          "title": "O agente aparece no quadro",
+          "summary": "O cartão do ticket mostra se ele está planejando, revisando ou trabalhando."
+        },
+        "it": {
+          "title": "L'agente visibile sulla board",
+          "summary": "La scheda del ticket indica se sta pianificando, rivedendo o lavorando."
+        },
+        "es": {
+          "title": "El agente se ve en el tablero",
+          "summary": "La tarjeta de la incidencia indica si planifica, revisa o trabaja."
+        }
+      }
+    },
+    {
+      "id": "agent-auto-fix-0600",
+      "category": "code",
+      "copy": {
+        "en": {
+          "title": "Automatic fixes for a failed CI",
+          "summary": "Turn auto-fix on in a conversation, and the agent repairs its pull request's failed checks."
+        },
+        "fr": {
+          "title": "Correction automatique de la CI",
+          "summary": "Activez-la dans une conversation : l'agent corrige les checks en échec de sa pull request."
+        },
+        "de": {
+          "title": "Automatische Korrektur der CI",
+          "summary": "Aktiviere sie in einer Unterhaltung, und der Agent behebt fehlgeschlagene Checks seines Pull Requests."
+        },
+        "pt-BR": {
+          "title": "Correção automática da CI",
+          "summary": "Ative em uma conversa, e o agente corrige os checks com falha da pull request dele."
+        },
+        "it": {
+          "title": "Correzione automatica della CI",
+          "summary": "Attivala in una conversazione e l'agente corregge i check falliti della sua pull request."
+        },
+        "es": {
+          "title": "Corrección automática de la CI",
+          "summary": "Actívala en una conversación y el agente corrige los checks fallidos de su pull request."
+        }
+      }
+    },
+    {
+      "id": "several-pull-requests-0600",
+      "category": "code",
+      "copy": {
+        "en": {
+          "title": "Several pull requests per issue",
+          "summary": "The issue isn't done while one of them is still open."
+        },
+        "fr": {
+          "title": "Plusieurs pull requests par ticket",
+          "summary": "Le ticket reste ouvert tant que l'une d'elles l'est."
+        },
+        "de": {
+          "title": "Mehrere Pull Requests pro Ticket",
+          "summary": "Das Ticket bleibt offen, solange einer davon offen ist."
+        },
+        "pt-BR": {
+          "title": "Várias pull requests por ticket",
+          "summary": "O ticket fica aberto enquanto uma delas estiver aberta."
+        },
+        "it": {
+          "title": "Più pull request per ticket",
+          "summary": "Il ticket resta aperto finché una di esse lo è."
+        },
+        "es": {
+          "title": "Varias pull requests por incidencia",
+          "summary": "La incidencia sigue abierta mientras alguna lo esté."
+        }
+      }
+    },
+    {
+      "id": "my-issues-0600",
+      "category": "issues",
+      "copy": {
+        "en": {
+          "title": "All issues becomes My issues",
+          "summary": "The page keeps its filters and your cycle. The extra views created there are removed; project views stay."
+        },
+        "fr": {
+          "title": "Tous les tickets devient Mes tickets",
+          "summary": "La page garde ses filtres et votre cycle. Les vues ajoutées là sont supprimées ; celles des projets restent."
+        },
+        "de": {
+          "title": "Alle Tickets heißt jetzt Meine Tickets",
+          "summary": "Filter und Zyklus bleiben. Dort zusätzlich angelegte Ansichten entfallen, die der Projekte bleiben."
+        },
+        "pt-BR": {
+          "title": "Todos os tickets vira Meus tickets",
+          "summary": "A página mantém os filtros e seu ciclo. As visualizações criadas ali são removidas; as dos projetos ficam."
+        },
+        "it": {
+          "title": "Tutti i ticket diventa I miei ticket",
+          "summary": "La pagina conserva i filtri e il tuo ciclo. Le viste aggiunte lì vengono rimosse; quelle dei progetti restano."
+        },
+        "es": {
+          "title": "Todas las incidencias pasa a Mis incidencias",
+          "summary": "La página conserva sus filtros y tu ciclo. Las vistas añadidas ahí se eliminan; las de los proyectos siguen."
+        }
+      }
+    },
+    {
+      "id": "creation-form-0600",
+      "category": "issues",
+      "copy": {
+        "en": {
+          "title": "Shorter creation forms",
+          "summary": "They show the properties you set, and one menu adds the others."
+        },
+        "fr": {
+          "title": "Des formulaires de création plus courts",
+          "summary": "Ils montrent les propriétés renseignées, et un seul menu ajoute les autres."
+        },
+        "de": {
+          "title": "Kürzere Formulare beim Erstellen",
+          "summary": "Sie zeigen nur gesetzte Eigenschaften, ein Menü fügt die übrigen hinzu."
+        },
+        "pt-BR": {
+          "title": "Formulários de criação mais curtos",
+          "summary": "Eles mostram as propriedades preenchidas, e um único menu adiciona as outras."
+        },
+        "it": {
+          "title": "Moduli di creazione più brevi",
+          "summary": "Mostrano le proprietà impostate e un solo menu aggiunge le altre."
+        },
+        "es": {
+          "title": "Formularios de creación más cortos",
+          "summary": "Muestran las propiedades definidas, y un solo menú añade las demás."
+        }
+      }
+    },
+    {
+      "id": "tables-0600",
+      "category": "pages",
+      "copy": {
+        "en": {
+          "title": "Tables in every text",
+          "summary": "Pages, issues, comments and the notebook now keep and edit Markdown tables."
+        },
+        "fr": {
+          "title": "Des tableaux dans tous les textes",
+          "summary": "Pages, tickets, commentaires et carnet conservent et modifient désormais les tableaux Markdown."
+        },
+        "de": {
+          "title": "Tabellen in allen Texten",
+          "summary": "Seiten, Tickets, Kommentare und Aufgabennotizbuch behalten Markdown-Tabellen jetzt bei und bearbeiten sie."
+        },
+        "pt-BR": {
+          "title": "Tabelas em todos os textos",
+          "summary": "Páginas, tickets, comentários e o caderno agora mantêm e editam tabelas Markdown."
+        },
+        "it": {
+          "title": "Tabelle in tutti i testi",
+          "summary": "Pagine, ticket, commenti e taccuino ora conservano e modificano le tabelle Markdown."
+        },
+        "es": {
+          "title": "Tablas en todos los textos",
+          "summary": "Páginas, incidencias, comentarios y el cuaderno ahora conservan y editan tablas Markdown."
+        }
+      }
+    },
+    {
+      "id": "inline-videos-0600",
+      "category": "pages",
+      "copy": {
+        "en": {
+          "title": "Videos play in place",
+          "summary": "MP4, WebM and QuickTime files, up to 20 MB."
+        },
+        "fr": {
+          "title": "Des vidéos lues sur place",
+          "summary": "Fichiers MP4, WebM et QuickTime, jusqu'à 20 Mo."
+        },
+        "de": {
+          "title": "Videos direkt im Text abspielen",
+          "summary": "MP4-, WebM- und QuickTime-Dateien bis 20 MB."
+        },
+        "pt-BR": {
+          "title": "Vídeos reproduzidos no texto",
+          "summary": "Arquivos MP4, WebM e QuickTime de até 20 MB."
+        },
+        "it": {
+          "title": "Video riprodotti nel testo",
+          "summary": "File MP4, WebM e QuickTime fino a 20 MB."
+        },
+        "es": {
+          "title": "Vídeos que se reproducen en el texto",
+          "summary": "Archivos MP4, WebM y QuickTime de hasta 20 MB."
+        }
+      }
+    },
+    {
+      "id": "image-reader-0600",
+      "category": "pages",
+      "copy": {
+        "en": {
+          "title": "Browse and zoom images",
+          "summary": "Move from one image of a text to the next, and zoom with the wheel or a pinch."
+        },
+        "fr": {
+          "title": "Parcourez et agrandissez les images",
+          "summary": "Passez d'une image à l'autre dans un texte, et zoomez à la molette ou en pinçant."
+        },
+        "de": {
+          "title": "Bilder durchblättern und vergrößern",
+          "summary": "Wechsle zwischen den Bildern eines Textes und zoome mit Mausrad oder zwei Fingern."
+        },
+        "pt-BR": {
+          "title": "Navegue e amplie as imagens",
+          "summary": "Passe de uma imagem do texto para outra e amplie com a roda ou com dois dedos."
+        },
+        "it": {
+          "title": "Sfoglia e ingrandisci le immagini",
+          "summary": "Passa da un'immagine all'altra di un testo e ingrandisci con la rotellina o con due dita."
+        },
+        "es": {
+          "title": "Recorre y amplía las imágenes",
+          "summary": "Pasa de una imagen a otra en un texto y amplía con la rueda o con dos dedos."
+        }
+      }
+    },
+    {
+      "id": "page-icons-0600",
+      "category": "pages",
+      "copy": {
+        "en": {
+          "title": "Icons from your files or a site",
+          "summary": "Pages and databases also take an uploaded image or a website's icon."
+        },
+        "fr": {
+          "title": "Des icônes issues de vos fichiers ou d'un site",
+          "summary": "Les pages et bases de données acceptent aussi une image importée ou l'icône d'un site."
+        },
+        "de": {
+          "title": "Symbole aus Dateien oder von Websites",
+          "summary": "Seiten und Datenbanken nehmen auch ein hochgeladenes Bild oder das Symbol einer Website."
+        },
+        "pt-BR": {
+          "title": "Ícones dos seus arquivos ou de um site",
+          "summary": "Páginas e bancos de dados também aceitam uma imagem enviada ou o ícone de um site."
+        },
+        "it": {
+          "title": "Icone dai tuoi file o da un sito",
+          "summary": "Pagine e database accettano anche un'immagine caricata o l'icona di un sito."
+        },
+        "es": {
+          "title": "Iconos de tus archivos o de un sitio",
+          "summary": "Las páginas y bases de datos también admiten una imagen subida o el icono de un sitio."
+        }
+      }
+    },
+    {
+      "id": "database-links-0600",
+      "category": "pages",
+      "copy": {
+        "en": {
+          "title": "Links inside databases",
+          "summary": "A column links to other pages, and text cells accept mentions."
+        },
+        "fr": {
+          "title": "Des liens dans les bases de données",
+          "summary": "Une colonne relie d'autres pages, et les cellules de texte acceptent les mentions."
+        },
+        "de": {
+          "title": "Verknüpfungen in Datenbanken",
+          "summary": "Eine Spalte verknüpft andere Seiten, und Textzellen nehmen Erwähnungen auf."
+        },
+        "pt-BR": {
+          "title": "Links dentro dos bancos de dados",
+          "summary": "Uma coluna vincula outras páginas, e as células de texto aceitam menções."
+        },
+        "it": {
+          "title": "Collegamenti nei database",
+          "summary": "Una colonna collega altre pagine e le celle di testo accettano le menzioni."
+        },
+        "es": {
+          "title": "Enlaces en las bases de datos",
+          "summary": "Una columna enlaza otras páginas y las celdas de texto admiten menciones."
+        }
+      }
+    },
+    {
+      "id": "smart-fill-assignment-0600",
+      "category": "numo",
+      "copy": {
+        "en": {
+          "title": "Smart Fill also picks the assignee",
+          "summary": "It replaces Smart Assign, and chooses who leads an objective too."
+        },
+        "fr": {
+          "title": "Smart Fill choisit aussi l'assigné",
+          "summary": "Il remplace Smart Assign et choisit également qui mène un objectif."
+        },
+        "de": {
+          "title": "Smart Fill wählt auch die Zuständigen",
+          "summary": "Es ersetzt Smart Assign und bestimmt auch, wer ein Ziel leitet."
+        },
+        "pt-BR": {
+          "title": "O Smart Fill também escolhe o responsável",
+          "summary": "Ele substitui o Smart Assign e escolhe também quem lidera um objetivo."
+        },
+        "it": {
+          "title": "Smart Fill sceglie anche l'assegnatario",
+          "summary": "Sostituisce Smart Assign e sceglie anche chi guida un obiettivo."
+        },
+        "es": {
+          "title": "Smart Fill también elige al responsable",
+          "summary": "Sustituye a Smart Assign y elige también quién lidera un objetivo."
+        }
+      }
+    },
+    {
+      "id": "agent-conversations-numo-0600",
+      "category": "numo",
+      "copy": {
+        "en": {
+          "title": "Numo reads your agent's conversations",
+          "summary": "Agents connected over MCP can read them too."
+        },
+        "fr": {
+          "title": "Numo lit les conversations de votre agent",
+          "summary": "Les agents connectés par MCP peuvent les lire aussi."
+        },
+        "de": {
+          "title": "Numo liest die Unterhaltungen deines Agenten",
+          "summary": "Über MCP verbundene Agenten können das auch."
+        },
+        "pt-BR": {
+          "title": "O Numo lê as conversas do seu agente",
+          "summary": "Os agentes conectados por MCP também podem ler."
+        },
+        "it": {
+          "title": "Numo legge le conversazioni del tuo agente",
+          "summary": "Possono leggerle anche gli agenti collegati via MCP."
+        },
+        "es": {
+          "title": "Numo lee las conversaciones de tu agente",
+          "summary": "Los agentes conectados por MCP también pueden leerlas."
+        }
+      }
+    },
+    {
+      "id": "describe-database-view-0600",
+      "category": "numo",
+      "copy": {
+        "en": {
+          "title": "Describe a database view",
+          "summary": "Numo sets its filters, its sort and its columns."
+        },
+        "fr": {
+          "title": "Décrivez une vue de base de données",
+          "summary": "Numo règle ses filtres, son tri et ses colonnes."
+        },
+        "de": {
+          "title": "Beschreibe eine Datenbankansicht",
+          "summary": "Numo stellt Filter, Sortierung und Spalten ein."
+        },
+        "pt-BR": {
+          "title": "Descreva uma visualização do banco de dados",
+          "summary": "O Numo define os filtros, a ordem e as colunas."
+        },
+        "it": {
+          "title": "Descrivi una vista del database",
+          "summary": "Numo imposta filtri, ordinamento e colonne."
+        },
+        "es": {
+          "title": "Describe una vista de base de datos",
+          "summary": "Numo ajusta sus filtros, su orden y sus columnas."
+        }
+      }
+    },
+    {
+      "id": "home-without-ai-0600",
+      "category": "numo",
+      "copy": {
+        "en": {
+          "title": "A Home page that works without AI",
+          "summary": "It lists your issues, your cycle, your notifications and your recent projects."
+        },
+        "fr": {
+          "title": "Un accueil utile sans IA",
+          "summary": "Il réunit vos tickets, votre cycle, vos notifications et vos projets récents."
+        },
+        "de": {
+          "title": "Eine Startseite, die ohne KI auskommt",
+          "summary": "Sie zeigt deine Tickets, deinen Zyklus, Benachrichtigungen und letzte Projekte."
+        },
+        "pt-BR": {
+          "title": "Uma página inicial que funciona sem IA",
+          "summary": "Ela reúne seus tickets, seu ciclo, suas notificações e seus projetos recentes."
+        },
+        "it": {
+          "title": "Una home utile anche senza IA",
+          "summary": "Riunisce i tuoi ticket, il tuo ciclo, le notifiche e i progetti recenti."
+        },
+        "es": {
+          "title": "Un inicio útil sin IA",
+          "summary": "Reúne tus incidencias, tu ciclo, tus notificaciones y tus proyectos recientes."
+        }
+      }
+    },
+    {
+      "id": "sidebar-rail-0600",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "Navigation in two parts",
+          "summary": "A column of icons holds Home, the inbox, code review and agents. Issues and projects are in the sidebar."
+        },
+        "fr": {
+          "title": "Une navigation en deux parties",
+          "summary": "Une colonne d'icônes réunit Accueil, Inbox, Code review et Agents. Tickets et projets sont dans la barre latérale."
+        },
+        "de": {
+          "title": "Navigation in zwei Teilen",
+          "summary": "Eine Symbolspalte enthält Startseite, Posteingang, Code-Review und Agenten. Tickets und Projekte stehen in der Seitenleiste."
+        },
+        "pt-BR": {
+          "title": "Navegação em duas partes",
+          "summary": "Uma coluna de ícones traz página inicial, caixa de entrada, revisão de código e agentes. Tickets e projetos ficam na barra lateral."
+        },
+        "it": {
+          "title": "Navigazione in due parti",
+          "summary": "Una colonna di icone contiene Home, posta in arrivo, revisione del codice e agenti. Ticket e progetti sono nella barra laterale."
+        },
+        "es": {
+          "title": "Navegación en dos partes",
+          "summary": "Una columna de iconos reúne inicio, bandeja de entrada, revisión de código y agentes. Incidencias y proyectos van en la barra lateral."
+        }
+      }
+    },
+    {
+      "id": "hosting-france-0600",
+      "category": "account",
+      "copy": {
+        "en": {
+          "title": "minddy Cloud is hosted in France",
+          "summary": "Your data is stored on OVHcloud servers in Roubaix. Its encrypted backups stay in the European Union."
+        },
+        "fr": {
+          "title": "minddy Cloud est hébergé en France",
+          "summary": "Vos données sont stockées sur des serveurs OVHcloud à Roubaix. Leurs sauvegardes chiffrées restent dans l'Union européenne."
+        },
+        "de": {
+          "title": "minddy Cloud wird in Frankreich gehostet",
+          "summary": "Deine Daten liegen auf Servern von OVHcloud in Roubaix. Ihre verschlüsselten Backups bleiben in der Europäischen Union."
+        },
+        "pt-BR": {
+          "title": "O minddy Cloud é hospedado na França",
+          "summary": "Seus dados ficam em servidores da OVHcloud em Roubaix. Os backups criptografados permanecem na União Europeia."
+        },
+        "it": {
+          "title": "minddy Cloud è ospitato in Francia",
+          "summary": "I tuoi dati sono su server OVHcloud a Roubaix. I backup cifrati restano nell'Unione europea."
+        },
+        "es": {
+          "title": "minddy Cloud se aloja en Francia",
+          "summary": "Tus datos están en servidores de OVHcloud en Roubaix. Sus copias cifradas permanecen en la Unión Europea."
+        }
+      }
+    },
+    {
+      "id": "product-emails-0600",
+      "category": "account",
+      "copy": {
+        "en": {
+          "title": "Choose the emails you get",
+          "summary": "Getting started, usage alerts and announcements each have a switch in your notification settings."
+        },
+        "fr": {
+          "title": "Choisissez les e-mails que vous recevez",
+          "summary": "Premiers pas, alertes d'utilisation et annonces se règlent séparément dans vos notifications."
+        },
+        "de": {
+          "title": "Wähle, welche E-Mails du bekommst",
+          "summary": "Erste Schritte, Nutzungshinweise und Ankündigungen stellst du einzeln in deinen Benachrichtigungen ein."
+        },
+        "pt-BR": {
+          "title": "Escolha os e-mails que recebe",
+          "summary": "Primeiros passos, avisos de uso e anúncios são ajustados separadamente nas suas notificações."
+        },
+        "it": {
+          "title": "Scegli le email che ricevi",
+          "summary": "Primi passi, avvisi di utilizzo e annunci si regolano separatamente nelle notifiche."
+        },
+        "es": {
+          "title": "Elige los correos que recibes",
+          "summary": "Primeros pasos, avisos de uso y anuncios se configuran por separado en tus notificaciones."
+        }
+      }
+    },
+    {
+      "id": "server-backups-0600",
+      "category": "self-hosting",
+      "copy": {
+        "en": {
+          "title": "Back up a running server",
+          "summary": "One encrypted archive holds the database, the files and the keys, and restores on a new server."
+        },
+        "fr": {
+          "title": "Sauvegardez un serveur en marche",
+          "summary": "Une archive chiffrée réunit la base, les fichiers et les clés, et se restaure sur un nouveau serveur."
+        },
+        "de": {
+          "title": "Laufenden Server sichern",
+          "summary": "Ein verschlüsseltes Archiv enthält Datenbank, Dateien und Schlüssel und lässt sich auf einem neuen Server wiederherstellen."
+        },
+        "pt-BR": {
+          "title": "Faça backup de um servidor em execução",
+          "summary": "Um arquivo criptografado reúne o banco, os arquivos e as chaves, e pode ser restaurado em um novo servidor."
+        },
+        "it": {
+          "title": "Backup di un server in funzione",
+          "summary": "Un archivio cifrato contiene database, file e chiavi, e si ripristina su un nuovo server."
+        },
+        "es": {
+          "title": "Copia de un servidor en marcha",
+          "summary": "Un archivo cifrado reúne la base de datos, los archivos y las claves, y se restaura en un servidor nuevo."
+        }
+      }
+    },
+    {
+      "id": "instance-administration-0600",
+      "category": "self-hosting",
+      "copy": {
+        "en": {
+          "title": "The instance in the administration",
+          "summary": "It shows services, disk space and backups, and edits the instance's variables."
+        },
+        "fr": {
+          "title": "L'instance dans l'administration",
+          "summary": "Elle affiche services, espace disque et sauvegardes, et modifie les variables de l'instance."
+        },
+        "de": {
+          "title": "Die Instanz in der Administration",
+          "summary": "Sie zeigt Dienste, Speicherplatz und Backups und ändert die Variablen der Instanz."
+        },
+        "pt-BR": {
+          "title": "A instância na administração",
+          "summary": "Ela mostra serviços, espaço em disco e backups, e edita as variáveis da instância."
+        },
+        "it": {
+          "title": "L'istanza nell'amministrazione",
+          "summary": "Mostra servizi, spazio su disco e backup, e modifica le variabili dell'istanza."
+        },
+        "es": {
+          "title": "La instancia en la administración",
+          "summary": "Muestra servicios, espacio en disco y copias, y edita las variables de la instancia."
+        }
+      }
+    },
+    {
+      "id": "instance-ai-0600",
+      "category": "self-hosting",
+      "copy": {
+        "en": {
+          "title": "One AI for the whole instance",
+          "summary": "Share a provider with every account, with a monthly cap if you want one."
+        },
+        "fr": {
+          "title": "Une IA pour toute l'instance",
+          "summary": "Partagez un fournisseur avec tous les comptes, avec un plafond mensuel si vous le souhaitez."
+        },
+        "de": {
+          "title": "Eine KI für die ganze Instanz",
+          "summary": "Teile einen Anbieter mit allen Konten, auf Wunsch mit einem monatlichen Limit."
+        },
+        "pt-BR": {
+          "title": "Uma IA para toda a instância",
+          "summary": "Compartilhe um provedor com todas as contas, com um limite mensal se quiser."
+        },
+        "it": {
+          "title": "Un'IA per tutta l'istanza",
+          "summary": "Condividi un provider con tutti gli account, con un limite mensile se vuoi."
+        },
+        "es": {
+          "title": "Una IA para toda la instancia",
+          "summary": "Comparte un proveedor con todas las cuentas, con un límite mensual si quieres."
+        }
+      }
+    },
+    {
+      "id": "no-mail-server-0600",
+      "category": "self-hosting",
+      "copy": {
+        "en": {
+          "title": "No email server required",
+          "summary": "Without one, accounts are created without a confirmation email."
+        },
+        "fr": {
+          "title": "Aucun serveur d'e-mail requis",
+          "summary": "Sans lui, les comptes se créent sans e-mail de confirmation."
+        },
+        "de": {
+          "title": "Kein E-Mail-Server nötig",
+          "summary": "Ohne ihn werden Konten ohne Bestätigungs-E-Mail erstellt."
+        },
+        "pt-BR": {
+          "title": "Nenhum servidor de e-mail necessário",
+          "summary": "Sem ele, as contas são criadas sem e-mail de confirmação."
+        },
+        "it": {
+          "title": "Nessun server email richiesto",
+          "summary": "Senza, gli account si creano senza email di conferma."
+        },
+        "es": {
+          "title": "Sin servidor de correo obligatorio",
+          "summary": "Sin él, las cuentas se crean sin correo de confirmación."
+        }
+      }
+    },
+    {
+      "id": "supabase-security-0600",
+      "category": "self-hosting",
+      "copy": {
+        "en": {
+          "title": "Security fixes for Supabase",
+          "summary": "The full profile moves to v0.8.7, which fixes GHSA-3vm6-7667-4q5h and GHSA-r7g6-jjgr-mh3q (Auth) and GHSA-96wh-5j83-x95c (Storage)."
+        },
+        "fr": {
+          "title": "Correctifs de sécurité de Supabase",
+          "summary": "Le profil full passe à la v0.8.7, qui corrige GHSA-3vm6-7667-4q5h et GHSA-r7g6-jjgr-mh3q (Auth) et GHSA-96wh-5j83-x95c (Storage)."
+        },
+        "de": {
+          "title": "Sicherheitskorrekturen für Supabase",
+          "summary": "Das full-Profil wechselt auf v0.8.7 und behebt GHSA-3vm6-7667-4q5h und GHSA-r7g6-jjgr-mh3q (Auth) sowie GHSA-96wh-5j83-x95c (Storage)."
+        },
+        "pt-BR": {
+          "title": "Correções de segurança do Supabase",
+          "summary": "O perfil full passa à v0.8.7, que corrige GHSA-3vm6-7667-4q5h e GHSA-r7g6-jjgr-mh3q (Auth) e GHSA-96wh-5j83-x95c (Storage)."
+        },
+        "it": {
+          "title": "Correzioni di sicurezza di Supabase",
+          "summary": "Il profilo full passa alla v0.8.7, che corregge GHSA-3vm6-7667-4q5h e GHSA-r7g6-jjgr-mh3q (Auth) e GHSA-96wh-5j83-x95c (Storage)."
+        },
+        "es": {
+          "title": "Correcciones de seguridad de Supabase",
+          "summary": "El perfil full pasa a la v0.8.7, que corrige GHSA-3vm6-7667-4q5h y GHSA-r7g6-jjgr-mh3q (Auth) y GHSA-96wh-5j83-x95c (Storage)."
+        }
+      }
+    }
+  ],
+  "evidence": {
+    "commits": [
+      "e9d1d1b523cf87b1a70a756a4c1026015bd86f74",
+      "117ce2a1a87012e3f5297631028beacfe57c11e5",
+      "f384782b98f6c8b242f659662692a2460bff24d1",
+      "22a292e7cbf799f5d75100942f1db38e74d672df",
+      "91e468411fb0e1e077e04c12b3bb75a03ca94c9d",
+      "d5c20a9d2603f9d5f3b67ac1371bc86aa4649093",
+      "1c8cb30772e33f1732d5ed1fc88b5e4fba8f3dac",
+      "1e65b79ef0113e423bedd774371537946d00ef4a",
+      "fdeac1be70770dada528f77a7c6fdca71b2f7a49",
+      "636dbb0180c8c1fa6024e24785ce57e8351c6a62",
+      "c2c7eb81257b3558df160fc0115517ffeab9792f",
+      "b4e754e190d324ca031a2b96da868816bf4849f2",
+      "820792be73df13c36cd5cf11a8dc82bc2fa2b54d",
+      "5b3d0d7d08ae19d434918fa7f4bab540bce16c1d",
+      "4d28bc6e35ffacd25ccc61fd20bc7eab155011d9",
+      "4ea2169ba486ceb7406cce07b062b36d606a0e54",
+      "b08885864d0aa756fdb12b50648bfb766d89b264",
+      "8e8a2c51e69d472d6c33d1d0ca4da3ca1f7f500c",
+      "53882ecac872162d1ce5c70d8f427123ba74f93c",
+      "a0f004f94fb62c39702ebe2c9919c22fbf715aad",
+      "925816ca6b66300d654b26f1b1b0c3464132eb0c",
+      "7b1f4395f7b96f04f5bdaa4dbb893d82c90bacac",
+      "981045f6507b28ee811726bdfef206a75f0e88f8",
+      "655a7cc26c1b7bfb8fefd8d92b733876fcd3b7f4",
+      "9011cd6bc5065ba83fcbe5ef441c42e114e6ccec",
+      "a9fe14fb1ef7a2d3f8db0244f7fa0974750108a5",
+      "f03b9d94545656daaddda97b1d282e074376d104",
+      "bd60c9f88608366b6c00f7085bd270d1ba1ea986",
+      "32c8eda4237a547614a191389efd3e8667d43fa2",
+      "f4d21c66b2c782c156a73dd3f0668c39d600c5f0",
+      "03ef6b5ebc73b8fe74826de1e5fa28d59dcf6c8f",
+      "e87a7d3aa76344550a38575bd8c9a2fac3eaa662",
+      "c6636f799f3a6d02d908f72bd2bda6ba3997b338",
+      "94e5a4f39cdc6b325784fa29e1961048d8ecaafb",
+      "0315c83671dda7d33323f56bbbc13deccc9a23bb",
+      "7f63e8669cbeed15ed4eba5728eb9b331f51cbe9",
+      "21d0f8ccff9643ed43fbe1d9e1ecac7d72ba9991",
+      "b3abbe7b5e4aafd89abc0d3c5342ede924e876bf",
+      "e1a69a91ad93470c20c8d491a53c48d7e72d9fa7"
+    ],
+    "issues": [
+      "MIN-654",
+      "MIN-852",
+      "MIN-853",
+      "MIN-855",
+      "MIN-860",
+      "MIN-864",
+      "MIN-1132",
+      "MIN-1144",
+      "MIN-1145",
+      "MIN-1146",
+      "MIN-1147",
+      "MIN-1154",
+      "MIN-1167",
+      "MIN-1168",
+      "MIN-1186",
+      "MIN-1187",
+      "MIN-1190",
+      "MIN-1191",
+      "MIN-1207",
+      "MIN-1209",
+      "MIN-1212",
+      "MIN-1213",
+      "MIN-1215",
+      "MIN-1216",
+      "MIN-1217",
+      "MIN-1227",
+      "MIN-1233",
+      "MIN-1234",
+      "MIN-1245",
+      "MIN-1247",
+      "MIN-1249",
+      "MIN-1250",
+      "MIN-1251",
+      "MIN-1252",
+      "MIN-1253",
+      "MIN-1255",
+      "MIN-1258",
+      "MIN-1260",
+      "MIN-1263",
+      "MIN-1264",
+      "MIN-1266",
+      "MIN-1268"
+    ]
+  }
+}

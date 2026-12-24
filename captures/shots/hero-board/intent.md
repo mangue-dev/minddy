@@ -78,7 +78,8 @@ column to a third of a card. It does not read like “there is more to the
 right”; it reads like a broken image. Hence the width aligned with the gutter
 and the automatic check in the script. The width moved from 1736 to 1792 on
 2026-09-21: the sidebar got wider on the landing-refinements layout, so the
-whole board shifted right.
+whole board shifted right. It moved again to 1872 on 2026-12-24, when the icon
+rail joined the sidebar.
 - **The name of the view is no longer fixed in the database (corrected).** The
 “All” tab was a `views` row whose name, translated at creation
 (`ensureBaselineViews`), remained French in the English variant. It now

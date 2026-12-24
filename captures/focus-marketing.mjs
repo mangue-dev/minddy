@@ -8,8 +8,9 @@ import sharp from 'sharp';
 // sheet sits further right. The agent crop retired with Numo's code work (MIN-747).
 // Recomputed for 0.40.0 (2026-11-17): pages and the pull request detail share
 // one wider, centered content column, so both crops start further left.
+// Recomputed for 0.60.0 (2026-12-24): the icon rail moved the page column right.
 const shots = [
-  { id: 'pagesEditor', shot: 'pages-editor', x: .315, y: .10, width: .54, ratio: 16 / 10 },
+  { id: 'pagesEditor', shot: 'pages-editor', x: .33, y: .10, width: .54, ratio: 16 / 10 },
   { id: 'feedbackBoard', shot: 'feedback-board', x: .20, y: .05, width: .43, height: .45, ratio: 16 / 10 },
   { id: 'featurePalette', shot: 'palette', x: .292, y: .153, width: .414, height: .40, ratio: 16 / 10 },
   { id: 'workflowPr', shot: 'pull-request', x: .28, y: .10, width: .645, ratio: 4 / 3 },

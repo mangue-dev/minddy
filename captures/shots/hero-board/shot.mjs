@@ -8,9 +8,10 @@
  * - the board is a KANBAN, grouped by status by default. The “list view”
  * of the catalog instruction does not exist in the product;
  * - the columns are 352 px with a fixed pitch of 364. The board starts at
- * 345 (wider sidebar, layout of 2026-09): the right edges fall to 697,
- * 1061, 1425, 1789, 2153… The width 1792 therefore stops in the gutter
- * after the 4th column, instead of cutting a card;
+ * 401 (icon rail and sidebar, layout of 2026-12): the right edges fall to
+ * 753, 1117, 1481, 1845, 2209… The content pane stops 12 px before the
+ * window, so the width 1872 ends just after the 4th column, instead of
+ * cutting a card;
  * - there is no `data-testid` on this screen. The waiting anchor is
  * therefore the identifier of a ticket, which does not change from one language to another.
  *
@@ -37,7 +38,7 @@ const OUT = "captures/shots/hero-board/out";
 const AURORA = auroraProjectId(CAPTURE.baseUrl);
 
 /** 16/10, positioned on the gutter which follows the 4th column. See intent.md. */
-const VIEWPORT = { width: 1792, height: 1120 };
+const VIEWPORT = { width: 1872, height: 1170 };
 
 const PUBLISH = process.argv.includes("--publish");
 const VARIANTS = CAPTURE_VARIANTS;
@@ -64,6 +65,8 @@ async function capture({ locale, theme }) {
     // fail here, where the message says what to fix.
     const check = await page.evaluate(() => {
       const heads = [...document.querySelectorAll("main h2")];
+      // The pane's own margin, past which nothing of a column shows.
+      const paneRight = window.innerWidth - 12;
       const columns = heads.map((h) => {
         let el = h;
         while (el && el.getBoundingClientRect().width < 200) el = el.parentElement;
@@ -71,9 +74,9 @@ async function capture({ locale, theme }) {
         return { name: h.textContent.trim(), left: r.left, right: r.right };
       });
       return {
-        entire: columns.filter((c) => c.right <= window.innerWidth).length,
+        entire: columns.filter((c) => c.right <= paneRight).length,
         straddling: columns
-          .filter((c) => c.left < window.innerWidth && c.right > window.innerWidth)
+          .filter((c) => c.left < paneRight && c.right > paneRight)
           .map((c) => c.name),
         // Cards show the issue key and the title alone (MIN-987): count keys.
         cards: [...document.querySelectorAll("main *")].filter(

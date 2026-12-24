@@ -10,7 +10,8 @@ export const MAX_PAGE_BYTES = 48 * 1024;
 export const CHANGELOG_FIGURES = ["invite", "guest-comment", "model-tiers", "agent-conversation",
   "commits", "mention-menu", "library", "numo-home", "phone", "open-in-agent", "database",
   "smart-fill", "pr-comments", "mention-card", "live-page", "search", "routine",
-  "review", "usage", "objective", "tabs", "connections", "relations"];
+  "review", "usage", "objective", "tabs", "connections", "relations",
+  "code-agent", "computers", "self-host"];
 /** Drawings named by releases published before `changes` existed. Nothing renders them anymore. */
 const RETIRED_DRAWINGS = ["shield", "board", "assistant", "pages", "connections", "activity", "desktop",
   "smart-fill", "smart-assign", "microphone", "relations", "pull-request", "tabs",

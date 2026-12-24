@@ -75,10 +75,10 @@ async function capture({ locale, theme }) {
           struck,
           expected,
           missingSubpages: subpages.filter((t) => !treeText.includes(t)),
-          // The pill is an ANCHOR to the ticket: plain text would mean
-          // that the mention was stored as text, not as a node.
+          // The pill is an ANCHOR to the ticket, its key followed by its title:
+          // plain text would mean that the mention was stored as text, not as a node.
           pill: [...document.querySelectorAll("main a")].some(
-            (a) => (a.textContent || "").trim() === mention,
+            (a) => (a.textContent || "").trim().startsWith(`${mention} `),
           ),
           // Nothing open: no menu, no tooltip, no block handle.
           open: document.querySelectorAll(
