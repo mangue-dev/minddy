@@ -654,8 +654,10 @@ export function CodeChat({
                   onChange={(model, effort) => void controller.changeModel(model, effort)}
                   fast={session.fastMode}
                   onFastChange={(next) => void controller.changeFast(next)}
-                  onPermissionModeChange={(mode) => void controller.changePermissionMode(mode)}
-                  // Everyone can read the agent's settings; its owner changes them between turns.
+                  // Its owner changes the permissions at any time, the other settings between turns.
+                  onPermissionModeChange={readOnly === null
+                    ? (mode) => void controller.changePermissionMode(mode) : undefined}
+                  permissionModeNote={working && !controller.livePermissionMode ? t("permissionModeNextTurn") : undefined}
                   readOnly={readOnly !== null || working}
                 />
                 {context ? <CodeContextMeter usage={context} /> : null}

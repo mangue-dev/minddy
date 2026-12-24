@@ -11,7 +11,7 @@ import {
 } from "./opencode-protocol";
 import {
   isOpenCodeV2PermissionMode, OPENCODE_V2_PERMISSION_MODES, opencodeV2Capabilities, opencodeV2PermissionModeOf,
-  OpenCodeV2Translator, type OpenCodeV2FormField,
+  OpenCodeV2Translator, type OpenCodeV2FormField, type OpenCodeV2PermissionMode,
 } from "./opencode-v2-parser";
 
 /**
@@ -132,6 +132,10 @@ export class OpenCodeV2Client {
   private sessionId: string | null = null;
   /** The model and variant last given to the session, as `provider/model` and variant. */
   private applied: { model: string | null; effort: string | null } | null = null;
+  /** The last permission mode change, which the next one waits for. */
+  private switching: Promise<unknown> = Promise.resolve();
+  /** The last change did not reach every sub-agent: the same mode is set again when next asked for. */
+  private missedSubagent = false;
   private data: string[] = [];
   private readonly options: OpenCodeV2ClientOptions;
 
@@ -254,7 +258,7 @@ export class OpenCodeV2Client {
     const command = this.translator.turnActive ? null : await this.commandOf(text);
     if (!this.translator.turnActive) {
       // Never in another mode than the one chosen: it might ask for less (MIN-1275).
-      if (!(await this.applyPermissionMode(sessionId, turn.permissionMode ?? null))) return;
+      if (!(await this.setPermissionMode(turn.permissionMode ?? null))) return;
       this.emitAll(this.translator.startTurn(this.newId(), model ? turn.model : null, turn.effort));
     }
     try {
@@ -302,22 +306,81 @@ export class OpenCodeV2Client {
   }
 
   /**
-   * Sets the session's rules for a mode other than its own. A refusal is
-   * shown in OpenCode's words, and false.
+   * Sets the session's rules for a mode other than its own, a running turn
+   * and every sub-agent included: OpenCode reads them again before each tool.
+   * A refusal is shown in OpenCode's words, and false.
    */
+  setPermissionMode(mode: string | null): Promise<boolean> {
+    const sessionId = this.requireSession();
+    // One at a time: each compares with the mode the one before it left.
+    const switched = this.switching.then(() => this.applyPermissionMode(sessionId, mode));
+    this.switching = switched;
+    return switched;
+  }
+
   private async applyPermissionMode(sessionId: string, mode: string | null): Promise<boolean> {
-    if (!isOpenCodeV2PermissionMode(mode) || mode === this.translator.currentPermissionMode) return true;
-    let problem: string | null = null;
-    try {
-      const response = await this.call("PATCH", `/api/session/${sessionId}`,
-        { permissions: OPENCODE_V2_PERMISSION_MODES[mode].rules });
-      if (!ok(response)) problem = failure(response, "OpenCode did not take the permission mode");
-    } catch (error) {
-      problem = `OpenCode did not take the permission mode: ${errorText(error)}`;
+    if (!isOpenCodeV2PermissionMode(mode)) return true;
+    if (mode === this.translator.currentPermissionMode && !this.missedSubagent) return true;
+    const problem = await this.setRules(sessionId, mode);
+    if (problem) {
+      this.options.emit({ type: "error", message: problem });
+      return false;
     }
-    if (problem) this.options.emit({ type: "error", message: problem });
-    else this.translator.setPermissionMode(mode);
-    return problem === null;
+    this.translator.setPermissionMode(mode);
+    // A sub-agent's session copied the rules when it started, and keeps them once
+    // finished, when the agent can still send it more work: all change with the root.
+    const { ids, problem: unlisted } = await this.subagents(sessionId);
+    const problems = await Promise.all(ids.map((id) => this.setRules(id, mode)));
+    const missed = problems.find((failed) => failed !== null) ?? unlisted;
+    this.missedSubagent = missed !== null;
+    if (missed) this.options.emit({ type: "error", message: `A sub-agent may keep its previous permissions. ${missed}` });
+    return true;
+  }
+
+  /**
+   * Every session under this one, finished or not, as OpenCode lists them:
+   * the translator only knows those seen since the app started. Its own are
+   * kept when the list cannot be read, with the reason.
+   */
+  private async subagents(root: string): Promise<{ ids: string[]; problem: string | null }> {
+    const found = new Set(this.translator.subagents());
+    let problem: string | null = null;
+    // Grows while it is read: a sub-agent can have its own.
+    const parents = new Set([root, ...found]);
+    for (const parent of parents) {
+      let query: string | null = `parentID=${encodeURIComponent(parent)}`;
+      while (query) {
+        const response: OpenCodeResponse | string = await this.call("GET", `/api/session?${query}&limit=100`).catch(errorText);
+        if (typeof response === "string" || !ok(response)) {
+          problem ??= typeof response === "string" ? response : failure(response, "OpenCode did not list the sub-agents");
+          break;
+        }
+        const body = asRecord(response.body);
+        const page = Array.isArray(body.data) ? body.data : [];
+        for (const item of page) {
+          const id = asString(asRecord(item).id);
+          if (id && id !== root) {
+            found.add(id);
+            parents.add(id);
+          }
+        }
+        const next: string | undefined = page.length ? asString(asRecord(body.cursor).next) : undefined;
+        query = next ? `cursor=${encodeURIComponent(next)}` : null;
+      }
+    }
+    return { ids: [...found], problem };
+  }
+
+  /** Null once the session has the mode's rules, or is gone; else why not. */
+  private async setRules(sessionId: string, mode: OpenCodeV2PermissionMode): Promise<string | null> {
+    try {
+      const response = await this.call("PATCH", `/api/session/${encodeURIComponent(sessionId)}`,
+        { permissions: OPENCODE_V2_PERMISSION_MODES[mode].rules });
+      if (ok(response) || (response.status === 404 && sessionId !== this.sessionId)) return null;
+      return failure(response, "OpenCode did not take the permission mode");
+    } catch (error) {
+      return `OpenCode did not take the permission mode: ${errorText(error)}`;
+    }
   }
 
   /**
@@ -362,7 +425,8 @@ export class OpenCodeV2Client {
   }
 
   async respond(requestId: string, answer: CodeAnswer): Promise<void> {
-    const sessionId = this.requireSession();
+    // OpenCode only knows a request in the session that made it, a sub-agent's included.
+    const sessionId = encodeURIComponent(this.translator.askerOf(requestId) ?? this.requireSession());
     const id = encodeURIComponent(requestId);
     let response: OpenCodeResponse;
     if (answer.kind === "approval") {

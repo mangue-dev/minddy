@@ -42,7 +42,7 @@ function fakeRecorder(state: { session: CodeSession; events: CodeEvent[]; runnin
 
 let recorder: ReturnType<typeof fakeRecorder>;
 let release: ReturnType<typeof vi.fn>;
-let bridge: Record<"start" | "send" | "interrupt" | "respond" | "capabilities", ReturnType<typeof vi.fn>>;
+let bridge: Record<"start" | "send" | "interrupt" | "respond" | "setPermissionMode" | "capabilities", ReturnType<typeof vi.fn>>;
 let deps: CodeCommandDeps;
 
 function setUp(events: CodeEvent[], running: boolean, steer = false) {
@@ -53,6 +53,7 @@ function setUp(events: CodeEvent[], running: boolean, steer = false) {
     send: vi.fn(async () => true),
     interrupt: vi.fn(async () => true),
     respond: vi.fn(async () => true),
+    setPermissionMode: vi.fn(async () => "applied"),
     capabilities: vi.fn(async () => ({ steer })),
   };
   deps = {
@@ -163,6 +164,26 @@ describe("runCodeCommand", () => {
     setUp(working, false);
     expect(await runCodeCommand(answer, deps)).toEqual({ status: "failed", reason: "not_running" });
     expect(bridge.respond).not.toHaveBeenCalled();
+  });
+
+  it("changes the permission mode of the running turn, and puts it back when the CLI refuses it (MIN-1317)", async () => {
+    const change = command({ kind: "permission_mode", mode: "bypassPermissions" });
+    setUp(working, true);
+    expect(await runCodeCommand(change, deps)).toEqual({ status: "done" });
+    expect(bridge.setPermissionMode).toHaveBeenCalledWith({ sessionId: "s1", mode: "bypassPermissions" });
+    expect(recorder.state().session.permissionMode).toBe("bypassPermissions");
+    expect(bridge.send).not.toHaveBeenCalled();
+
+    setUp(working, true);
+    bridge.setPermissionMode.mockResolvedValue("refused");
+    expect(await runCodeCommand(change, deps)).toEqual({ status: "failed", reason: "failed" });
+    expect(recorder.state().session.permissionMode).toBe("default");
+
+    // The CLI stopped meanwhile: the next message starts it in that mode.
+    setUp(working, false);
+    expect(await runCodeCommand(change, deps)).toEqual({ status: "done" });
+    expect(bridge.setPermissionMode).not.toHaveBeenCalled();
+    expect(bridge.start).not.toHaveBeenCalled();
   });
 
   it("stops the turn without holding the session", async () => {

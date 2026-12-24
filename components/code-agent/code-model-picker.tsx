@@ -76,6 +76,7 @@ export function CodeModelPicker({
   onFastChange,
   permissionMode = null,
   onPermissionModeChange,
+  permissionModeNote,
   disabled,
   readOnly = false,
   inline = false,
@@ -96,10 +97,12 @@ export function CodeModelPicker({
   onFastChange?: (fast: boolean) => void;
   /** The session's mode, as chosen or as the CLI last reported it. */
   permissionMode?: string | null;
-  /** Omitted where the mode cannot be chosen. */
+  /** Omitted where the mode cannot be chosen; given, it can be chosen even in a `readOnly` picker (MIN-1317). */
   onPermissionModeChange?: (mode: string) => void;
+  /** Said under the mode: when a pick takes effect, if not at once. */
+  permissionModeNote?: string;
   disabled?: boolean;
-  /** Opens to read the settings; nothing can be changed. */
+  /** Opens to read the settings; nothing can be changed but the permission mode, with its own handler. */
   readOnly?: boolean;
   /** Within the start screen's title: the model alone, or the CLI until one is known. */
   inline?: boolean;
@@ -122,7 +125,7 @@ export function CodeModelPicker({
   const currentKind = codePermissionModeOf(capabilities, permissionMode)?.kind ?? null;
   // A mode the CLI did not file under a kind: its own settings apply.
   const modeText = currentKind ? t(PERMISSION_KINDS[currentKind].label) : permissionMode ? t("permissionModeCliDefault") : null;
-  const canPickMode = Boolean(onPermissionModeChange) && !readOnly && kinds.length > 0;
+  const canPickMode = Boolean(onPermissionModeChange) && kinds.length > 0;
 
   const pickModel = (next: CodeAgentModel) => {
     onChange(next.id, codeEffortFor(next, effort));
@@ -267,6 +270,9 @@ export function CodeModelPicker({
             <CodePickerRow label={t("permissionModeLabel")}>
               <span className="min-w-0 truncate px-1 text-muted-foreground">{modeText}</span>
             </CodePickerRow>
+          ) : null}
+          {canPickMode && permissionModeNote ? (
+            <p className="pl-1 text-xs text-muted-foreground">{permissionModeNote}</p>
           ) : null}
         </div>
       </ResponsivePopoverContent>

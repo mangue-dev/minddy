@@ -296,6 +296,39 @@ describe("code session manager", () => {
     ]);
   });
 
+  describe("changing the permission mode of a running CLI (MIN-1317)", () => {
+    const pick = (manager: CodeSessionManager, mode: string) => manager.setPermissionMode({ sessionId: SESSION, mode });
+
+    it("switches to a declared mode only, and says when the CLI refused it", async () => {
+      const { start, manager, run } = setup();
+      const setPermissionMode = vi.fn(async (_mode: string) => true);
+      expect(await pick(manager, "default")).toBe("next_turn");
+      await start();
+      // An adapter whose CLI only takes a mode with a turn.
+      expect(await pick(manager, "default")).toBe("next_turn");
+      Object.assign(run, { setPermissionMode });
+      expect(await pick(manager, "bypassPermissions")).toBe("applied");
+      expect(await pick(manager, "on-request")).toBe("refused");
+      expect(setPermissionMode).toHaveBeenCalledExactlyOnceWith("bypassPermissions");
+      setPermissionMode.mockResolvedValueOnce(false);
+      expect(await pick(manager, "default")).toBe("refused");
+    });
+
+    it("keeps a mode picked while a message is on its way, over the message's own", async () => {
+      let recorded!: (tree: string) => void;
+      const snapshot = vi.fn(() => new Promise<string>((resolve) => { recorded = resolve; }));
+      const { start, manager, run } = setup({ git: { head: async () => at("main"), uncommitted: async () => [], snapshot } });
+      Object.assign(run, { setPermissionMode: vi.fn(async () => true) });
+      await start();
+      const sent = manager.send({ sessionId: SESSION, text: "Go", model: null, effort: null, permissionMode: "bypassPermissions" });
+      await vi.waitFor(() => expect(snapshot).toHaveBeenCalled());
+      expect(await pick(manager, "default")).toBe("applied");
+      recorded("tree");
+      await sent;
+      expect(run.send).toHaveBeenCalledWith("Go", expect.objectContaining({ permissionMode: "default" }), []);
+    });
+  });
+
   it("starts a session once, even when the page asks twice", async () => {
     const { start, adapter } = setup();
     const [first, second] = await Promise.all([start(), start()]);

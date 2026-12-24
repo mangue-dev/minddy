@@ -48,6 +48,7 @@ import {
   parseCodeAttachInput,
   parseCodeCli,
   parseCodeFolderPath,
+  parseCodePermissionModeInput,
   parseCodeRespondInput,
   parseCodeSendInput,
   parseCodeStartInput,
@@ -62,6 +63,8 @@ import {
   type CodeLoginResult,
   type CodeRepoChoice,
   type CodeRepoState,
+  type CodePermissionModeInput,
+  type CodePermissionModeOutcome,
   type CodeRespondInput,
   type CodeSendInput,
   type CodeStartInput,
@@ -149,6 +152,8 @@ interface InvokeChannels {
   "minddy:code:send": { args: [input: CodeSendInput]; result: boolean };
   "minddy:code:interrupt": { args: [sessionId: string]; result: boolean };
   "minddy:code:respond": { args: [input: CodeRespondInput]; result: boolean };
+  /** Changes the permission mode of a session's CLI, its running turn included where the CLI takes it. */
+  "minddy:code:permission-mode": { args: [input: CodePermissionModeInput]; result: CodePermissionModeOutcome };
   /** The sessions whose CLI runs, for a page that has just loaded. */
   "minddy:code:live": { args: []; result: string[] };
   "minddy:code:attach": { args: [input: { sessionId: string; afterSeq: number }]; result: CodeAttachResult | null };
@@ -348,6 +353,7 @@ export const DESKTOP_IPC: Contract = {
   "minddy:code:send": invoke("code", false, one(parseCodeSendInput)),
   "minddy:code:interrupt": invoke("code", false, one(parseCodeUuid)),
   "minddy:code:respond": invoke("code", false, one(parseCodeRespondInput)),
+  "minddy:code:permission-mode": invoke("code", "refused", one(parseCodePermissionModeInput)),
   "minddy:code:live": invoke("code", [], noArgs),
   "minddy:code:attach": invoke("code", null, one(parseCodeAttachInput)),
   "minddy:code:close": invoke("code", undefined, one(parseCodeUuid)),

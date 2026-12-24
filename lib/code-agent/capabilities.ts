@@ -80,6 +80,11 @@ export interface CodeAgentCapabilities {
    * app) or empty: the mode the CLI reports is shown, never changed.
    */
   permissionModes?: CodeAgentPermissionMode[];
+  /**
+   * A mode picked while a turn runs holds from the turn's next action. Absent
+   * (an older desktop app) or false: it holds from the next turn.
+   */
+  livePermissionMode?: boolean;
   /** The mode a new session starts in, when the CLI says before one starts. */
   defaultPermissionMode?: string | null;
   /** The model the CLI uses when none is chosen; null when it does not say. */

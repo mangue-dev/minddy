@@ -1,7 +1,7 @@
 import path from "node:path";
 
 import {
-  parseCodeRespondInput, parseCodeSendInput, parseCodeStartInput, type CodeEventMessage, type CodeStartInput,
+  parseCodePermissionModeInput, parseCodeRespondInput, parseCodeSendInput, parseCodeStartInput, type CodeEventMessage, type CodeStartInput,
 } from "@/lib/code-agent/desktop";
 import { claudeAdapter } from "@/lib/code-agent/engine/claude";
 import { codexAdapter } from "@/lib/code-agent/engine/codex";
@@ -127,6 +127,10 @@ export function createRunnerMachine({ config, api }: { config: string; api: Runn
     respond: async (input) => {
       const parsed = parseCodeRespondInput(input);
       return parsed ? sessions.respond(parsed) : false;
+    },
+    setPermissionMode: async (input) => {
+      const parsed = parseCodePermissionModeInput(input);
+      return parsed ? sessions.setPermissionMode(parsed) : "refused";
     },
     live: async () => sessions.live(),
     attach: async (sessionId, afterSeq) => sessions.attach(sessionId, afterSeq),

@@ -3935,6 +3935,7 @@
     "permissionModeAutoHint": "Runs routine actions, asks about risky ones",
     "permissionModeFullAccess": "Full access",
     "permissionModeFullAccessHint": "Runs everything without asking",
+    "permissionModeNextTurn": "Applies once the agent finishes this turn",
     "pullRequest": "Pull request",
     "autoFix": "Auto-fix",
     "autoFixFailed": "Couldn't change auto-fix. Try again.",

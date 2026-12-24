@@ -111,6 +111,8 @@ export class ClaudeProtocol {
   private readonly permissions = new Map<string, PermissionRequest>();
   /** The model and effort last asked for; null is the CLI's default. */
   private requested: ClaudeTurnSettings = { model: null, effort: null };
+  /** The last permission mode change, which the next one waits for. */
+  private switching: Promise<unknown> = Promise.resolve();
   /** Fast mode as last asked: at start (`claudeArgs`), then on a turn. */
   private fast = false;
 
@@ -182,7 +184,7 @@ export class ClaudeProtocol {
   async send(text: string, settings: ClaudeTurnSettings & { permissionMode?: string | null; fast?: boolean },
     files: readonly CodeCliFile[] = []): Promise<void> {
     // Never in another mode than the one chosen: it might ask for less (MIN-1275).
-    if (settings.permissionMode && !(await this.applyPermissionMode(settings.permissionMode))) return;
+    if (settings.permissionMode && !(await this.setPermissionMode(settings.permissionMode))) return;
     if (settings.fast !== undefined && settings.fast !== this.fast) {
       this.fast = settings.fast;
       // Session settings, as `--settings` gives them: the person's own file is left alone.
@@ -212,9 +214,18 @@ export class ClaudeProtocol {
   }
 
   /**
-   * Switches the session's permission mode. A refusal (a mode the CLI does
-   * not offer this session) is shown in the CLI's words, and false.
+   * Switches the session's permission mode, a running turn included: Claude
+   * Code reads it again before each tool. A request already waiting still
+   * waits for its answer. A refusal (a mode the CLI does not offer this
+   * session) is shown in the CLI's words, and false.
    */
+  setPermissionMode(mode: string): Promise<boolean> {
+    // One at a time: each compares with the mode the one before it left.
+    const switched = this.switching.then(() => this.applyPermissionMode(mode));
+    this.switching = switched;
+    return switched;
+  }
+
   private async applyPermissionMode(mode: string): Promise<boolean> {
     if (mode === this.options.parser.currentPermissionMode) return true;
     try {

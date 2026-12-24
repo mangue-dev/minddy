@@ -133,6 +133,7 @@ export const claudeAdapter: CodeAgentAdapter = {
     started = true;
     return {
       send: (text, turn, files) => session.protocol.send(text, turn, files),
+      setPermissionMode: (mode) => session.protocol.setPermissionMode(mode),
       interrupt: () => session.protocol.interrupt(),
       respond: async (requestId, answer) => session.protocol.respond(requestId, answer),
       close: async (abrupt) => {

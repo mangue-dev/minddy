@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { queryOptions, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 import { useAuthOptional } from "./auth-context";
@@ -44,7 +44,9 @@ import type { AttachmentInput } from "./types";
  * web, the phone, another computer), also drives it while that computer is
  * online (MIN-1200): a message, a stop or an answer goes to it as a command
  * through the server, and a change of model or permission mode is saved on
- * the session, which that computer reads before the next turn. Another member
+ * the session, which that computer reads before the next turn. A permission
+ * mode picked while a turn runs goes to it as a command too, when its CLI
+ * takes one mid-turn (MIN-1317). Another member
  * only reads.
  */
 
@@ -127,8 +129,14 @@ export interface CodeSessionController {
   changeModel(model: string | null, effort: string | null): Promise<void>;
   /** Saves fast mode for the session; the next turn runs in it where the model offers it. */
   changeFast(fast: boolean): Promise<void>;
-  /** Saves a permission mode the CLI declared; the next turn runs in it. */
+  /**
+   * Saves a permission mode the CLI declared. A CLI that runs switches to it
+   * at once where it can (`livePermissionMode`), else with the next turn; one
+   * it refuses is put back.
+   */
   changePermissionMode(mode: string): Promise<void>;
+  /** A permission mode picked now reaches the running turn, not only the next one. */
+  livePermissionMode: boolean;
 }
 
 function errorText(error: unknown): string {
@@ -151,11 +159,17 @@ export function useCodeSession(sessionId: string): CodeSessionController {
   const [sending, setSending] = useState(false);
   const [startProblem, setStartProblem] = useState<CodeStartProblem | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  /** From another device: the permission mode on its way to the computer, shown until it holds or fails. */
+  const [pickedMode, setPickedMode] = useState<string | null>(null);
+  /** The last permission mode pick, which the next one waits for: the last one picked is the one saved. */
+  const picking = useRef<Promise<void>>(Promise.resolve());
 
   // A new conversation starts from nothing.
   useEffect(() => {
     setSending(false);
     setStartProblem(null);
+    setPickedMode(null);
+    picking.current = Promise.resolve();
   }, [sessionId]);
 
   useEffect(() => {
@@ -180,7 +194,9 @@ export function useCodeSession(sessionId: string): CodeSessionController {
   const peeked = bridge ? codeRecordersFor(bridge).peek(sessionId) : null;
   const recorder = held?.state().session.id === sessionId ? held : peeked;
   const recorded = useSyncExternalStore(recorder?.watch ?? watchNothing, () => recorder?.state() ?? null, () => null);
-  const session = recorded?.session ?? saved?.session ?? null;
+  const stored = recorded?.session ?? saved?.session ?? null;
+  const session = useMemo(() => (stored && pickedMode !== null ? { ...stored, permissionMode: pickedMode } : stored),
+    [stored, pickedMode]);
   const storedEvents = recorded?.events ?? saved?.events ?? NO_EVENTS;
   const runAlive = recorded?.running ?? false;
 
@@ -242,6 +258,10 @@ export function useCodeSession(sessionId: string): CodeSessionController {
   const ownCapabilities = useCodeCapabilities(session?.cli ?? null, session?.projectId ?? null);
   const deviceCapabilities = useCodeMachineCapabilities(sessionDevice, session?.cli ?? null, ownCapabilities === null);
   const capabilities = ownCapabilities ?? deviceCapabilities;
+  // What the computer that runs the CLI can do, not this one.
+  const livePermissionMode = holderDevice
+    ? session !== null && holderDevice.capabilities[session.cli]?.livePermissionMode === true
+    : live && capabilities?.livePermissionMode === true && bridge?.setPermissionMode !== undefined;
 
   const followerLive = Boolean(session && (session.status === "running" || session.status === "waiting_input") &&
     isCodeSessionFresh(session, now));
@@ -263,7 +283,9 @@ export function useCodeSession(sessionId: string): CodeSessionController {
       const sent = await sendCodeCommandApi(sessionId, input);
       const outcome = await waitForCodeCommandApi(sent.id);
       if (outcome.status !== "failed") return true;
-      setStartProblem({ reason: outcome.reason ?? "failed" });
+      const reason = outcome.reason ?? "failed";
+      // A refused permission mode is no failed start: the CLI says why in the conversation.
+      if (input.kind !== "permission_mode" || reason !== "failed") setStartProblem({ reason });
     } catch (error) {
       setStartProblem(error instanceof CodeDeviceOfflineError
         ? { reason: error.reason } : { reason: "failed", message: errorText(error) });
@@ -368,19 +390,42 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     await recorder.patch({ fastMode: fast });
   }, [recorder, remote, session, patchRemote]);
 
-  const changePermissionMode = useCallback(async (mode: string) => {
+  const applyPermissionMode = useCallback(async (mode: string) => {
     // The next conversation starts in it, with whichever CLI.
     const kind = codePermissionModeOf(capabilities, mode)?.kind;
     if (remote) {
+      if (busy && livePermissionMode) {
+        if (!(await command({ kind: "permission_mode", mode }))) return;
+        await patchRemote({ permissionMode: mode });
+      } else {
+        await patchRemote({ permissionMode: mode });
+      }
       if (kind) writeCodePermissionPreference(kind);
-      await patchRemote({ permissionMode: mode });
       return;
     }
     if (!recorder) return;
+    const previous = recorder.state().session.permissionMode;
     recorder.preview({ permissionMode: mode });
+    const outcome = recorder.state().running
+      ? await bridge?.setPermissionMode?.({ sessionId, mode }).catch(() => "refused" as const) : undefined;
+    if (outcome === "refused") {
+      // The CLI said why in the conversation.
+      if (recorder.state().session.permissionMode === mode) recorder.preview({ permissionMode: previous });
+      return;
+    }
     if (kind) writeCodePermissionPreference(kind);
     await recorder.patch({ permissionMode: mode });
-  }, [recorder, capabilities, remote, patchRemote]);
+  }, [recorder, bridge, sessionId, capabilities, remote, busy, livePermissionMode, command, patchRemote]);
+
+  const changePermissionMode = useCallback((mode: string) => {
+    if (remote && busy && livePermissionMode) setPickedMode(mode);
+    const picked = picking.current.then(() => applyPermissionMode(mode)).finally(() => {
+      if (picking.current === settled) setPickedMode(null);
+    });
+    const settled = picked.catch(() => {});
+    picking.current = settled;
+    return picked;
+  }, [remote, busy, livePermissionMode, applyPermissionMode]);
 
   /**
    * Says what the message being sent asks of the agent (MIN-1216), for the
@@ -417,5 +462,6 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     changeModel,
     changeFast,
     changePermissionMode,
+    livePermissionMode,
   };
 }

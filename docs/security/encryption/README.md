@@ -3261,3 +3261,11 @@ else; `broadcast_code_session` does not carry the column. Their records come
 from the preview database once the migration was applied there; other records
 were left as they were. The migration is additive: the previous release neither
 reads nor writes the column.
+
+## Permission mode of a running code agent turn
+
+Migration `20270109200257` lets `code_session_commands` hold one more `kind`,
+`permission_mode`. Its payload, the id of a mode the CLI declared, is sealed
+like the others. No table, column, function, trigger or policy changes, so the
+inventory records stay as they were. The previous release never sends or claims
+that kind.

@@ -19,11 +19,13 @@ import type { CodeSessionDetail } from "./sessions";
  *   the end of the turn when asked to, and otherwise stops the turn and goes
  *   first once it ended, through the queue the keeper empties;
  * - a stop stops the running turn;
- * - an answer goes to the CLI that asked, which must still run.
+ * - an answer goes to the CLI that asked, which must still run;
+ * - a permission mode (MIN-1317) goes to the CLI that runs, for its running
+ *   turn; the device that picked it saves it on the session once it holds.
  */
 
 export interface CodeCommandDeps {
-  bridge: Pick<DesktopCodeBridge, "start" | "send" | "interrupt" | "respond" | "capabilities">;
+  bridge: Pick<DesktopCodeBridge, "start" | "send" | "interrupt" | "respond" | "setPermissionMode" | "capabilities">;
   recorders: Pick<CodeSessionRecorders, "hold">;
   /** The session as the server holds it now. */
   read(sessionId: string): Promise<CodeSessionDetail>;
@@ -50,6 +52,15 @@ export async function runCodeCommand(command: CodeCommand, deps: CodeCommandDeps
         sessionId: session.id, requestId: command.requestId, answer: command.answer,
       });
       return accepted ? { status: "done" } : { status: "failed", reason: "not_running" };
+    }
+
+    if (command.kind === "permission_mode") {
+      recorder.preview({ permissionMode: command.mode });
+      const outcome = running
+        ? await deps.bridge.setPermissionMode?.({ sessionId: session.id, mode: command.mode }) : undefined;
+      if (outcome !== "refused") return { status: "done" };
+      if (recorder.state().session.permissionMode === command.mode) recorder.preview({ permissionMode: session.permissionMode });
+      return { status: "failed", reason: "failed" };
     }
 
     // The choices made on the other device are already saved on the session; the recorder shows them at once.

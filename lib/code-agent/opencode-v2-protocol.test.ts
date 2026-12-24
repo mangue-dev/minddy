@@ -16,7 +16,7 @@ interface Sent {
   body?: unknown;
 }
 
-type Route = OpenCodeResponse | ((body: unknown) => OpenCodeResponse);
+type Route = OpenCodeResponse | ((body: unknown, path: string) => OpenCodeResponse);
 
 /** A v2 server that answers by `METHOD path` (without the query), 404 otherwise. */
 function fakeServer(routes: Record<string, Route> = {}) {
@@ -28,6 +28,7 @@ function fakeServer(routes: Record<string, Route> = {}) {
     [`POST /api/session/${SESSION}/model`]: { status: 204, body: null },
     [`POST /api/session/${SESSION}/interrupt`]: { status: 200, body: { interrupted: true } },
     "GET /api/model/default": { status: 200, body: { data: { id: "big-pickle", providerID: "opencode" } } },
+    "GET /api/session": { status: 200, body: { data: [], cursor: {} } },
     ...routes,
   };
   const transport: OpenCodeTransport = {
@@ -35,7 +36,7 @@ function fakeServer(routes: Record<string, Route> = {}) {
       sent.push({ method, path: fullPath, ...(body === undefined ? {} : { body }) });
       const route = all[`${method} ${fullPath.split("?")[0]}`];
       if (!route) return { status: 404, body: { _tag: "NotFound", message: "Not found" } };
-      return typeof route === "function" ? route(body) : route;
+      return typeof route === "function" ? route(body, fullPath) : route;
     },
   };
   return { transport, sent };
@@ -183,7 +184,7 @@ describe("OpenCodeV2Client", () => {
     });
     await client.start(null);
     await client.send("hello", { model: null, effort: null, permissionMode: "ask" });
-    expect(sent.slice(-2)).toEqual([
+    expect(sent.filter(({ method, path }) => method !== "GET" && path !== "/api/session")).toEqual([
       { method: "PATCH", path: `/api/session/${SESSION}`,
         body: { permissions: [{ action: "*", resource: "*", effect: "ask" }] } },
       { method: "POST", path: `/api/session/${SESSION}/prompt`, body: { text: "hello" } },
@@ -200,8 +201,66 @@ describe("OpenCodeV2Client", () => {
 
     stream("session.execution.succeeded", {});
     await client.send("back", { model: null, effort: null, permissionMode: "auto" });
-    expect(sent.at(-2)).toEqual({ method: "PATCH", path: `/api/session/${SESSION}`, body: { permissions: [] } });
+    expect(sent.filter(({ method }) => method === "PATCH").at(-1)).toEqual(
+      { method: "PATCH", path: `/api/session/${SESSION}`, body: { permissions: [] } });
     expect(events.at(-1)).toMatchObject({ type: "turn_started", permissionMode: "auto" });
+  });
+
+  it("switches the rules of a running turn, without starting another (MIN-1317)", async () => {
+    const { client, sent } = setup({ [`PATCH /api/session/${SESSION}`]: { status: 204, body: null } });
+    await client.start(null);
+    await client.send("hello", { model: null, effort: null, permissionMode: "ask" });
+    const before = sent.length;
+    expect(client.turnActive).toBe(true);
+    expect(await client.setPermissionMode("full-access")).toBe(true);
+    expect(sent.slice(before).filter(({ method }) => method !== "GET")).toEqual([{ method: "PATCH", path: `/api/session/${SESSION}`,
+      body: { permissions: [{ action: "*", resource: "*", effect: "allow" }] } }]);
+  });
+
+  it("switches every sub-agent with it, finished ones and their own included (MIN-1317)", async () => {
+    const done = { status: 204, body: null };
+    // ses_old finished before the app started: only OpenCode's list knows it, over two pages.
+    const pages: Record<string, unknown> = {
+      [`parentID=${SESSION}&limit=100`]: { data: [{ id: "ses_child" }], cursor: { next: "p2" } },
+      "cursor=p2&limit=100": { data: [{ id: "ses_old" }], cursor: {} },
+      "parentID=ses_old&limit=100": { data: [{ id: "ses_nested" }], cursor: {} },
+    };
+    const { client, events, sent, stream } = setup({
+      "GET /api/session": (_body, path) => ({ status: 200, body: pages[path.split("?")[1]!] ?? { data: [], cursor: {} } }),
+      [`PATCH /api/session/${SESSION}`]: done, "PATCH /api/session/ses_child": done, "PATCH /api/session/ses_old": done,
+      "PATCH /api/session/ses_nested": { status: 404, body: { _tag: "NotFound", message: "no such session" } },
+    });
+    await client.start(null);
+    await client.send("hello", { model: null, effort: null, permissionMode: "full-access" });
+    stream("session.created", { sessionID: "ses_child", parentID: SESSION, agent: "general" });
+    stream("session.execution.started", { sessionID: "ses_child" });
+    stream("session.execution.succeeded", { sessionID: "ses_child" });
+    const before = sent.length;
+    expect(await client.setPermissionMode("ask")).toBe(true);
+    const patched = sent.slice(before).filter(({ method }) => method === "PATCH");
+    expect(patched.map(routeOf)).toEqual([`PATCH /api/session/${SESSION}`,
+      "PATCH /api/session/ses_child", "PATCH /api/session/ses_old", "PATCH /api/session/ses_nested"]);
+    expect(patched.every((request) => JSON.stringify(request.body).includes('"ask"'))).toBe(true);
+    expect(events.filter((event) => event.type === "error")).toEqual([]);
+  });
+
+  it("says when a sub-agent may have kept its permissions, and tries again on the same pick (MIN-1317)", async () => {
+    let busy = true;
+    const { client, events, sent } = setup({ [`PATCH /api/session/${SESSION}`]: { status: 204, body: null },
+      "GET /api/session": (_body, path) => ({ status: 200,
+        body: { data: path.includes(`parentID=${SESSION}`) ? [{ id: "ses_child" }] : [], cursor: {} } }),
+      "PATCH /api/session/ses_child": () => (busy ? { status: 500, body: { _tag: "Failure", message: "busy" } } : { status: 204, body: null }) });
+    await client.start(null);
+    expect(await client.setPermissionMode("ask")).toBe(true);
+    expect(events.filter((event) => event.type === "error")).toEqual([{ type: "error",
+      message: "A sub-agent may keep its previous permissions. OpenCode did not take the permission mode: busy" }]);
+    busy = false;
+    let before = sent.length;
+    expect(await client.setPermissionMode("ask")).toBe(true);
+    expect(sent.slice(before).map(routeOf)).toContain("PATCH /api/session/ses_child");
+    before = sent.length;
+    expect(await client.setPermissionMode("ask")).toBe(true);
+    expect(sent).toHaveLength(before);
   });
 
   it("says why OpenCode refused a mode, and runs no turn under other rules (MIN-1275)", async () => {
@@ -301,6 +360,19 @@ describe("OpenCodeV2Client", () => {
       "POST /api/session/ses_child/interrupt", `POST /api/session/${SESSION}/interrupt`]);
     expect(events.at(-1)).toEqual({ type: "turn_finished", turnId: "turn-1", reason: "interrupted" });
     expect(client.turnActive).toBe(false);
+  });
+
+  it("answers a sub-agent's request in the sub-agent's own session (MIN-1317)", async () => {
+    const { client, events, sent, stream } = setup({
+      "POST /api/session/ses_child/permission/per_2/reply": { status: 204, body: null },
+    });
+    await client.start(null);
+    await client.send("hello", { model: null, effort: null });
+    stream("session.created", { sessionID: "ses_child", parentID: SESSION, agent: "general" });
+    stream("permission.asked", { sessionID: "ses_child", id: "per_2", action: "shell", resources: ["ls"] });
+    await client.respond("per_2", { kind: "approval", decision: "allow" });
+    expect(routeOf(sent.at(-1)!)).toBe("POST /api/session/ses_child/permission/per_2/reply");
+    expect(events.some((event) => event.type === "error")).toBe(false);
   });
 
   it("answers approvals, fills forms with option values, and dismisses an empty one", async () => {

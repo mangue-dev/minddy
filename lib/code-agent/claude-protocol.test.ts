@@ -215,6 +215,29 @@ describe("ClaudeProtocol", () => {
     expect(cli.written.at(-1)?.message.content).toBe("go");
   });
 
+  it("switches the mode of a running turn, one change after the other (MIN-1317)", async () => {
+    const cli = fakeCli({ initialize: INITIALIZE, get_settings: settings("claude-opus-5-5", "high") });
+    await cli.protocol.initialize();
+    await cli.protocol.send("go", { model: null, effort: null, permissionMode: "default" });
+    cli.receive({ type: "system", subtype: "init", session_id: "native-1" });
+    const before = cli.written.length;
+    // Back to the first mode before the CLI answered: the last pick is the one that holds.
+    const picks = await Promise.all(["bypassPermissions", "default"].map((mode) => cli.protocol.setPermissionMode(mode)));
+    expect(picks).toEqual([true, true]);
+    expect(cli.written.slice(before).map((line) => line.request)).toEqual([
+      { subtype: "set_permission_mode", mode: "bypassPermissions" }, { subtype: "set_permission_mode", mode: "default" }]);
+  });
+
+  it("says a refused change in the CLI's words and keeps the mode it had (MIN-1317)", async () => {
+    const cli = fakeCli({ initialize: INITIALIZE }, { set_permission_mode: "auto mode is unavailable" });
+    await cli.protocol.initialize();
+    expect(await cli.protocol.setPermissionMode("auto")).toBe(false);
+    expect(cli.events).toEqual([{ type: "error", message: "auto mode is unavailable" }]);
+    // Still in its own mode: a turn in it needs no switch.
+    await cli.protocol.send("go", { model: null, effort: null, permissionMode: "default" });
+    expect(cli.written.at(-1)?.message.content).toBe("go");
+  });
+
   it("goes back to the CLI's default model when the choice is cleared", async () => {
     const cli = fakeCli({ initialize: INITIALIZE, get_settings: settings("claude-opus-5-5", "high") });
     await cli.protocol.initialize({ model: "sonnet", effort: "high" });
