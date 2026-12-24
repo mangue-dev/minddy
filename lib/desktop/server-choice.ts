@@ -41,8 +41,15 @@ export function serverChoiceEnvironment(origin: string): AppEnv {
   return "production";
 }
 
-export function serverChoiceUrl(origin: string): string {
-  return `${SERVER_CHOICE_ORIGIN}/?env=${serverChoiceEnvironment(origin)}`;
+/** The page opens on the choice of a server, or straight on the removal of the local instance. */
+export type ServerChoiceView = "choice" | "remove";
+
+export function serverChoiceUrl(origin: string, view: ServerChoiceView = "choice"): string {
+  return `${SERVER_CHOICE_ORIGIN}/?env=${serverChoiceEnvironment(origin)}${view === "remove" ? "&view=remove" : ""}`;
+}
+
+export function serverChoiceViewFromSearch(search: string): ServerChoiceView {
+  return new URLSearchParams(search).get("view") === "remove" ? "remove" : "choice";
 }
 
 /** The environment from the page's own query, allowlisted. */
@@ -79,23 +86,27 @@ export interface DesktopServerChoiceState {
   /** An installation runs: a reloaded page shows its progress, not a new form. */
   installRunning: boolean;
   /**
-   * The app installed minddy on this computer and the window shows another
-   * server: the page offers to open it again (MIN-1163).
+   * The app installed minddy on this computer: the page offers to open it
+   * again (MIN-1163), whichever server the window shows, and to remove it.
    */
   localInstance: boolean;
   /** The release the app installs and updates its instance to, e.g. `0.51.0`. */
   release: string;
   /** The instance the app manages is starting, updating or failed to (MIN-1147). */
   runtime: LocalRuntimeStatus | null;
+  /** The name of the account the app signs in on this computer, when it knows it. */
+  accountName: string | null;
 }
 
 /**
  * What the window shows while the instance on this computer starts. An update
- * goes through `UPDATE_STEPS`; a failure carries its message and, when the
- * app can fix it, the Docker action of its button.
+ * goes through `UPDATE_STEPS`; `opening` lasts from the server's first answer
+ * until its page is in the window; `stopping` is the app quitting. A failure
+ * carries its message and, when the app can fix it, the Docker action of its
+ * button.
  */
 export interface LocalRuntimeStatus {
-  phase: "starting" | "updating" | "failed";
+  phase: "starting" | "updating" | "opening" | "stopping" | "failed";
   /** The update step running or failed; absent for a plain start. */
   step?: UpdateStep;
   detail?: InstallMessage;

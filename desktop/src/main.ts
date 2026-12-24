@@ -65,16 +65,23 @@ import { createWindowStallRecovery, DESKTOP_DEV_HANG_GRACE_MS } from "@/lib/desk
 import {
   desktopRecoveryLocale,
   desktopRecoveryMessages,
+  dockerPasswordCopy,
   repositoryTrustCopy,
   restartFailedCopy,
   stallPromptCopy,
+  uninstallCopy,
   type DesktopRecoveryMessages,
 } from "@/lib/desktop/recovery-copy";
 import { loadLocalRecoveryDocument } from "@/lib/desktop/local-recovery-load";
 import { loadDesktopWindow } from "@/lib/desktop/window-load";
 import { createLocalStartupSelection } from "@/lib/desktop/local-startup-selection";
 import { installMessage, type InstallMessage } from "@/lib/desktop/local-installer";
-import { isServerChoiceDocument, serverChoiceUrl } from "@/lib/desktop/server-choice";
+import {
+  isServerChoiceDocument,
+  resolveServerChoiceLocale,
+  serverChoiceUrl,
+  type ServerChoiceView,
+} from "@/lib/desktop/server-choice";
 import { routeDisposition } from "@/lib/desktop/window-routes";
 import { parseWnsHelperChannel } from "@/lib/desktop/wns";
 import {
@@ -129,7 +136,7 @@ import { codeImagePreview } from "./code-agent/image-preview";
 import { updateHandlers } from "./update-handlers";
 import { notificationHandlers, pushHandlers } from "./notification-handlers";
 import { windowHandlers } from "./window-handlers";
-import { localAccountSession, setLocalAccountPassword } from "./local-account";
+import { localAccountName, localAccountSession, setLocalAccountPassword } from "./local-account";
 import {
   LOCAL_INSTALL_RELEASE,
   cancelLocalInstall,
@@ -143,6 +150,8 @@ import {
   isInstanceRoot,
   localDiagnostic,
   localRuntimeNeedsStop,
+  localRuntimeOpenFailed,
+  localRuntimeOpened,
   localRuntimeStatus,
   onLocalRuntimeStatus,
   ownsLocalRuntime,
@@ -150,17 +159,15 @@ import {
   restoreLocalInstance,
   startLocalRuntime,
   stopLocalRuntime,
+  stopLocalRuntimeForQuit,
   uninstallLocalInstance,
   validateLocalRuntimeRoot,
   writeLocalRuntimeRoot,
 } from "./local-runtime";
 import {
   DEFAULT_INSTANCE_ID,
-  forgetKeys,
   instanceBackupsDir,
   instanceLogsDir,
-  readInstance,
-  removeInstanceFolder,
 } from "./local-instance-store";
 import { installToolchain } from "./local-toolchain";
 import {
@@ -441,9 +448,9 @@ function rebuildAppMenu(): void {
  * app itself starts on minddy Cloud. The main process only answers the page's
  * bridge calls (`server-choice.ts`).
  */
-function showServerChoice(): void {
+function showServerChoice(view: ServerChoiceView = "choice"): void {
   if (!mainWindow) return;
-  loadDesktopWindow(mainWindow, serverChoiceUrl(origin));
+  loadDesktopWindow(mainWindow, serverChoiceUrl(origin, view));
   revealWindow(mainWindow);
 }
 
@@ -454,17 +461,19 @@ function serverChoiceIpcHandlers() {
       cloudOrigin: DESKTOP_ORIGIN,
       isCustomServer: customServerOrigin !== null,
       installRunning: localInstallRunning(),
-      localInstance: customServerOrigin !== LOCAL_SELF_HOST_ORIGIN && installedLocalRoot() !== null,
+      localInstance: installedLocalRoot() !== null,
       release: LOCAL_INSTALL_RELEASE,
       runtime: localRuntimeStatus(),
+      accountName: localAccountName(readLocalRuntimeRoot()),
     }),
     useCloud: useMinddyCloud,
     connect: setCustomServer,
     useExistingInstallation: useLocalMinddy,
     useLocal: () => useLocalMinddy.run(openInstalledLocal),
+    uninstall: uninstallLocal,
     prerequisites: checkLocalPrerequisites,
     install: async (report) => {
-      const result = await runLocalInstall(report);
+      const result = await runLocalInstall(report, { passwordPrompt: dockerPasswordPrompt() });
       if (!result.root) return { error: result.error };
       writeDesktopServerOrigin(LOCAL_SELF_HOST_ORIGIN);
       // The app signs its own account in on the way (`minddy:local-account:session`).
@@ -483,7 +492,7 @@ function serverChoiceIpcHandlers() {
       if (!root) return { error: installMessage("localStartFailed") };
       const step = action === "install" ? "docker" : (`docker-${action}` as const);
       try {
-        await installToolchain([step], new AbortController().signal, () => {});
+        await installToolchain([step], new AbortController().signal, () => {}, { passwordPrompt: dockerPasswordPrompt() });
       } catch (error) {
         const detail = (error as { detail?: InstallMessage }).detail;
         return { error: detail ?? installMessage("localStartFailed") };
@@ -501,6 +510,11 @@ function serverChoiceIpcHandlers() {
       loadDesktopWindow(mainWindow, `${origin}${DESKTOP_ENTRY_PATH}`);
     },
   });
+}
+
+/** What macOS shows with its password window, in the language of the page the install runs from. */
+function dockerPasswordPrompt(): string {
+  return dockerPasswordCopy(desktopRecoveryMessages(resolveServerChoiceLocale(app.getPreferredSystemLanguages())));
 }
 
 /**
@@ -712,6 +726,8 @@ function localInstanceMenu(root: string): LocalInstanceMenu {
         if (mainWindow) loadDesktopWindow(mainWindow, `${LOCAL_SELF_HOST_ORIGIN}${DESKTOP_ENTRY_PATH}`);
       } catch (error) {
         failed("The backup could not be restored", error);
+        // The instance runs again on the data it had: back to it.
+        if (mainWindow && ownsLocalRuntime(root)) loadDesktopWindow(mainWindow, `${LOCAL_SELF_HOST_ORIGIN}${DESKTOP_ENTRY_PATH}`);
       }
     },
     showBackups: () => void shell.openPath(instanceBackupsDir({ id: DEFAULT_INSTANCE_ID })),
@@ -730,33 +746,38 @@ function localInstanceMenu(root: string): LocalInstanceMenu {
         failed("The diagnostic could not be saved", error);
       }
     },
-    uninstall: async () => {
-      const { response } = await message({
-        type: "warning",
-        message: "Uninstall the local instance?",
-        detail: "Keep the data to install it again later with the same projects and accounts. Deleting the data removes the database, the files and the backups on this computer, and cannot be undone.",
-        buttons: ["Cancel", "Uninstall, Keep the Data", "Uninstall and Delete the Data"],
-        defaultId: 0,
-        cancelId: 0,
-      });
-      if (response === 0) return;
-      const keepData = response === 1;
-      const state = readInstance(DEFAULT_INSTANCE_ID);
-      try {
-        await uninstallLocalInstance({ keepData });
-        if (!keepData && state) {
-          removeInstanceFolder(state.id);
-          forgetKeys(state.projectId);
-        }
-      } catch (error) {
-        failed("The local instance could not be uninstalled", error);
-        return;
-      }
-      writeDesktopServerOrigin(null);
-      applyServerOrigin(null);
-      showServerChoice();
-    },
+    uninstall: () => showServerChoice("remove"),
   };
+}
+
+/**
+ * Removes the instance the app installed, once its native dialog is accepted
+ * (MIN-1297). Asked for from the app's own page only, whichever server the
+ * window was showing. A refusal or a cancel changes nothing.
+ */
+async function uninstallLocal(): Promise<{ error?: InstallMessage }> {
+  const window = mainWindow;
+  if (!window || window.isDestroyed() || !installedLocalRoot()) return {};
+  const { response } = await dialog.showMessageBox(window, {
+    type: "warning",
+    ...uninstallCopy(await recoveryMessagesFor(window)),
+    defaultId: 0,
+    cancelId: 0,
+  });
+  if (response === 0) return {};
+  ++localRuntimeGeneration;
+  try {
+    await uninstallLocalInstance({ keepData: response === 1 });
+  } catch (error) {
+    const detail = (error as { detail?: InstallMessage }).detail;
+    return { error: detail && "code" in detail ? detail : installMessage("uninstallFailed") };
+  }
+  if (customServerOrigin === LOCAL_SELF_HOST_ORIGIN) {
+    writeDesktopServerOrigin(null);
+    applyServerOrigin(null, DESKTOP_ENTRY_PATH, { load: false });
+  }
+  if (!quitting) showServerChoice();
+  return {};
 }
 
 /** The local instance's runtime and backend logs, in the system's file manager. */
@@ -1059,7 +1080,9 @@ function createWindow(
   // Leaving the server choice abandons an installation in progress; its
   // success navigates away only once nothing is left to cancel.
   window.webContents.on("did-navigate", (_event, url) => {
-    if (!isServerChoiceDocument(url)) cancelLocalInstall();
+    if (isServerChoiceDocument(url)) return;
+    cancelLocalInstall();
+    if (url.startsWith(`${LOCAL_SELF_HOST_ORIGIN}/`)) localRuntimeOpened();
   });
   window.on("unresponsive", () => stallRecovery.unresponsive());
   window.on("responsive", () => stallRecovery.responsive());
@@ -1089,6 +1112,12 @@ function createWindow(
         errorDescription,
         origin,
       });
+      if (origin === LOCAL_SELF_HOST_ORIGIN && localRuntimeStatus()?.phase === "opening") {
+        // The app's own page explains it and offers the retry.
+        localRuntimeOpenFailed();
+        loadDesktopWindow(window, serverChoiceUrl(origin));
+        return;
+      }
       const html = desktopServerUnavailableHtml(
         origin,
         validatedUrl,
@@ -1212,7 +1241,9 @@ async function within(work: Promise<unknown>, ms: number): Promise<void> {
 
 /**
  * What quitting waits for: the code agents, then the local instance, which
- * the hidden page still needs to save how their conversations ended.
+ * their page still needs to save how their conversations ended. Only then does
+ * the window say that minddy is closing (MIN-1297): showing it replaces that
+ * page. A window the person had closed stays closed.
  */
 async function stopBeforeQuit(): Promise<void> {
   if (hasLiveCodeProcesses()) {
@@ -1220,7 +1251,12 @@ async function stopBeforeQuit(): Promise<void> {
     await within(stopAllCodeProcesses(), 7_000);
     await new Promise((resolve) => setTimeout(resolve, 1_000));
   }
-  await within(stopLocalRuntime(), 60_000);
+  if (!localRuntimeNeedsStop()) return;
+  const stopped = stopLocalRuntimeForQuit();
+  if (mainWindow && !mainWindow.isDestroyed() && !isServerChoiceDocument(mainWindow.webContents.getURL())) {
+    loadDesktopWindow(mainWindow, serverChoiceUrl(origin));
+  }
+  await within(stopped, 60_000);
 }
 
 /**
@@ -1318,7 +1354,8 @@ function registerIpc(): void {
         origin: () => origin,
         openExternal,
         authLinks: authLinkDelivery,
-        showServerChoice,
+        showServerChoice: () => showServerChoice(),
+        useCloud: useMinddyCloud,
       }),
       ...localHandlers<ShellIpcEvent>({
         runtimeRoot: readLocalRuntimeRoot,
@@ -1329,6 +1366,8 @@ function registerIpc(): void {
         startRuntime: startLocalRuntime,
         reloadWindow: () => mainWindow?.webContents.reload(),
         openLog: openLocalLogs,
+        managed: () => installedLocalRoot() !== null,
+        showRemoval: () => showServerChoice("remove"),
       }),
       ...codeHandlers<ShellIpcEvent>({
         detect: detectCodeClis,
@@ -1681,9 +1720,9 @@ if (!app.requestSingleInstanceLock()) {
       const generation = localRuntimeGeneration;
       showLocalRuntimeStatus();
       void useLocalMinddy.run(() => startLocalRuntime(localRoot)
-        .then(async () => {
+        .then(() => {
           if (generation !== localRuntimeGeneration || quitting) return { error: installMessage("installCanceled") };
-          await mainWindow?.loadURL(`${LOCAL_SELF_HOST_ORIGIN}${DESKTOP_ENTRY_PATH}`);
+          if (mainWindow) loadDesktopWindow(mainWindow, `${LOCAL_SELF_HOST_ORIGIN}${DESKTOP_ENTRY_PATH}`);
           return {};
         })
         .catch((error): { error?: InstallMessage } => {
@@ -1742,13 +1781,20 @@ if (!app.requestSingleInstanceLock()) {
    * containers (MIN-1147), within a minute; Docker itself keeps running for
    * whatever else it serves.
    */
+  let stoppingForQuit = false;
   let stoppedForQuit = false;
   app.on("before-quit", (event) => {
     quitting = true;
     cancelLocalInstall();
+    if (stoppingForQuit && !stoppedForQuit) {
+      event.preventDefault();
+      return;
+    }
     if (!stoppedForQuit && (hasLiveCodeProcesses() || localRuntimeNeedsStop())) {
       event.preventDefault();
-      mainWindow?.hide();
+      stoppingForQuit = true;
+      // Code agents alone stop in seconds: nothing to say about it.
+      if (!localRuntimeNeedsStop()) mainWindow?.hide();
       void stopBeforeQuit().finally(() => {
         stoppedForQuit = true;
         app.quit();

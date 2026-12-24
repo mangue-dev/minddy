@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { ADMIN_SECTIONS } from "./admin-sections";
 import {
   adminSectionVisible,
   giftSectionVisible,
@@ -24,6 +25,29 @@ describe("visibleAdminTabs", () => {
   });
 });
 
+describe("the model roles of the AI tab (MIN-1297)", () => {
+  const visible = (id: string, instance: { cloud: boolean; sharedAi: boolean | null }) =>
+    adminSectionVisible({ id, tab: "ai" }, visibleAdminTabs(instance.sharedAi, instance.cloud), instance);
+
+  it("lead nowhere on a self-hosted instance until it has a provider", () => {
+    const without = { cloud: false, sharedAi: false };
+    const roles = [
+      ADMIN_SECTIONS.modelsAssistant, ADMIN_SECTIONS.modelsEmbeddings,
+      ADMIN_SECTIONS.modelsVoice, ADMIN_SECTIONS.modelsDecision,
+    ];
+    expect(roles.filter((id) => visible(id, without))).toEqual([]);
+    expect(roles.filter((id) => visible(id, { cloud: false, sharedAi: true }))).toEqual(roles);
+    expect(roles.filter((id) => visible(id, { cloud: false, sharedAi: null }))).toEqual(roles);
+    // What still works without one: adding it, and the members' own keys.
+    expect(visible(ADMIN_SECTIONS.modelsByok, without)).toBe(true);
+    expect(visible("ai-providers", without)).toBe(true);
+  });
+
+  it("stay on minddy Cloud", () => {
+    expect(visible(ADMIN_SECTIONS.modelsAssistant, { cloud: true, sharedAi: false })).toBe(true);
+  });
+});
+
 describe("Instance and Variables tabs (MIN-847, MIN-1146, MIN-1185)", () => {
   it("always shows the Instance tab, and the Variables tab on a self-hosted instance", () => {
     expect(visibleAdminTabs(true, false)).toEqual(["accounts", "costs", "ai", "instance", "variables"]);
@@ -33,23 +57,23 @@ describe("Instance and Variables tabs (MIN-847, MIN-1146, MIN-1185)", () => {
   it("shows the Variables tab on minddy Cloud once its file turns editing on (MIN-654)", () => {
     expect(visibleAdminTabs(true, true, true)).toEqual(["accounts", "costs", "ai", "instance", "variables"]);
     const variables = { id: "instance-variables", tab: "variables" as const };
-    expect(adminSectionVisible(variables, visibleAdminTabs(true, true, true), { cloud: true })).toBe(true);
+    expect(adminSectionVisible(variables, visibleAdminTabs(true, true, true), { cloud: true, sharedAi: true })).toBe(true);
   });
 
   it("lists the variables section on a self-hosted instance, overrides on or off", () => {
     const variables = { id: "instance-variables", tab: "variables" as const };
-    expect(adminSectionVisible(variables, visibleAdminTabs(true, false), { cloud: false })).toBe(true);
-    expect(adminSectionVisible(variables, visibleAdminTabs(true, true), { cloud: true })).toBe(false);
-    expect(adminSectionVisible({ id: "costs-summary", tab: "costs" }, visibleAdminTabs(false), { cloud: false })).toBe(false);
+    expect(adminSectionVisible(variables, visibleAdminTabs(true, false), { cloud: false, sharedAi: true })).toBe(true);
+    expect(adminSectionVisible(variables, visibleAdminTabs(true, true), { cloud: true, sharedAi: true })).toBe(false);
+    expect(adminSectionVisible({ id: "costs-summary", tab: "costs" }, visibleAdminTabs(false), { cloud: false, sharedAi: true })).toBe(false);
   });
 
   it("keeps the health but not the server operations on minddy Cloud", () => {
     const tabs = visibleAdminTabs(true, true);
-    const cloud = { cloud: true };
+    const cloud = { cloud: true, sharedAi: true };
     expect(adminSectionVisible({ id: "instance-health", tab: "instance" }, tabs, cloud)).toBe(true);
     expect(adminSectionVisible({ id: "instance-backups", tab: "instance" }, tabs, cloud)).toBe(false);
     expect(adminSectionVisible({ id: "instance-maintenance", tab: "instance" }, tabs, cloud)).toBe(false);
-    expect(adminSectionVisible({ id: "instance-backups", tab: "instance" }, tabs, { cloud: false })).toBe(true);
+    expect(adminSectionVisible({ id: "instance-backups", tab: "instance" }, tabs, { cloud: false, sharedAi: true })).toBe(true);
   });
 
   it("sends a link to the variables of the Instance tab to the Variables tab", () => {

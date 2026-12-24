@@ -128,3 +128,36 @@ describe("DropdownMenuSearchScope with a row focused", () => {
     expect(document.activeElement).toBe(rename);
   });
 });
+
+// MIN-1297: the menu toggles on `pointerdown`, so a double-click opened it and
+// closed it again.
+describe("DropdownMenu double-click", () => {
+  const press = async (trigger: HTMLElement, clientX: number) => {
+    await act(async () => {
+      trigger.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, cancelable: true, button: 0, clientX }));
+    });
+  };
+
+  it("stays open on the second press, and closes on a press of its own", async () => {
+    let now = 100_000;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    await act(async () => {
+      root.render(
+        <DropdownMenu>
+          <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem>Link an objective</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>,
+      );
+    });
+    const trigger = container.querySelector<HTMLElement>("button")!;
+    await press(trigger, 400);
+    now += 150;
+    await press(trigger, 401);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    now += 1_000;
+    await press(trigger, 401);
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  });
+});

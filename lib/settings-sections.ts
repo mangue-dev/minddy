@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { BrainIcon, Mic01Icon, AppWindowIcon as AppWindow, AiAutoRotateIcon as CycleIcon, Analytics01Icon, BlurIcon, ChartLineData01Icon, Copy01Icon, LaptopIcon, ServerStack01Icon, Link01Icon, Moon02Icon, PlayIcon, SearchList01Icon, Sun01Icon, UserCheck01Icon, BellRingIcon as BellRing, Mail01Icon as Mail, CalendarClockIcon, CodeSimpleIcon as Code2, Download, GitBranchIcon as GitBranch, ImportIcon, InboxIcon as Inbox, Keyboard, KeyRoundIcon as KeyRound, Languages, ListPlus, Target01Icon, LockIcon, LogOut, MessageMultiple01Icon as MessagesSquare, Palette, PlugIcon as Plug, RepeatIcon as Repeat, Settings02Icon as Settings2, ShieldOff, Sparkles, TagsIcon as Tags, TicketIcon as Ticket, Trash2, TriangleAlertIcon, Upload04Icon as Upload, ViewOffIcon, UserGroupIcon as Users, UserIcon as User } from "@hugeicons/core-free-icons";
 import { useTranslations } from "next-intl";
 import { useDesktopWindowMaterial } from "@/lib/desktop/use-window-material";
+import { useCanShareLinks } from "@/lib/use-public-reachability";
 import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
 import { useRuntimeConfig } from "@/lib/runtime-config-provider";
 import { SMART_FILL_ICON } from "@/components/feature-icons";
@@ -106,6 +107,13 @@ const AI_SETTINGS_SECTIONS: readonly SettingsSectionId[] = [
 
 /** Sections that need an embedding model (MIN-1182): issue indexing. */
 const EMBEDDING_SETTINGS_SECTIONS: readonly SettingsSectionId[] = ["account-issue-indexing"];
+
+/**
+ * Sections about what the project shows outside, which a local instance has
+ * nobody to show to (MIN-1297). Their tab stays reachable while something is
+ * still shared, so search does not lead to it.
+ */
+const SHARING_SETTINGS_SECTIONS: readonly SettingsSectionId[] = ["project-feedback-board", "project-shares"];
 
 /** Whether a settings tab is shown to an account, given whether it has AI. */
 export function isSettingsTabShown(tab: AccountSettingsTab | ProjectSettingsTab, hasAi: boolean): boolean {
@@ -298,6 +306,7 @@ export function useSettingsSections(): SettingsSection[] {
   const tProjectStats = useTranslations("ProjectStats");
   const hasAi = useAiRoleAvailable("llm");
   const hasEmbedding = useAiRoleAvailable("embedding");
+  const canShare = useCanShareLinks();
 
   return useMemo(() => {
     const accountTabs: Record<AccountSettingsTab, string> = {
@@ -1112,8 +1121,9 @@ export function useSettingsSections(): SettingsSection[] {
     ];
     return sections.filter((section) =>
       isSettingsTabShown(section.tab, hasAi) && (hasAi || !AI_SETTINGS_SECTIONS.includes(section.id)) &&
-      (hasEmbedding || !EMBEDDING_SETTINGS_SECTIONS.includes(section.id)));
-  }, [hasAi, hasEmbedding,
+      (hasEmbedding || !EMBEDDING_SETTINGS_SECTIONS.includes(section.id)) &&
+      (canShare || !SHARING_SETTINGS_SECTIONS.includes(section.id)));
+  }, [hasAi, hasEmbedding, canShare,
     tAccount,
     tSecurity,
     tData,

@@ -482,13 +482,17 @@ const nextConfig = {
     "/api/**": ["content/knowledge/**"],
     "/og": ["app/fonts/share-image/*.ttf"],
     "/og/documentation": ["app/fonts/share-image/*.ttf"],
-    "/**": [".pages-md/**", "content/changelog/releases/*.json", "content/changelog/revisions/*.json", "content/documentation/**/*.md", "content/blog/*.md"],
+    "/**": [".pages-md/**", "content/changelog/releases/*.json", "content/changelog/revisions/*.json", "content/changelog/drafts/*.json", "content/documentation/**/*.md", "content/blog/*.md"],
   },
   // Bridge Vercel's server-only VERCEL_ENV into a public var so client
   // components (e.g. the sidebar env badge) can tell prod/preview/local apart.
   // Unset locally → "development". Inlined at build time.
   env: {
     NEXT_PUBLIC_VERCEL_ENV: process.env.VERCEL_ENV ?? "development",
+    // When this build was made: the date a self-hosted instance gives the
+    // announcement of its own version (lib/server/changelog.ts). Kept in the
+    // environment, so the build's worker processes inline the same one.
+    MINDDY_BUILD_DATE: (process.env.MINDDY_BUILD_DATE ??= new Date().toISOString()),
     // The SHA of the commit that produced THIS bundle (MIN-157). Server-only at
     // Vercel like VERCEL_ENV, therefore bridged here — and inlined to the build, which is
     // exactly the point: the constant remains that of the version loaded in

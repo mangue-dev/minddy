@@ -26,6 +26,7 @@ const choiceState = (overrides: Partial<DesktopServerChoiceState> = {}): Desktop
   localInstance: false,
   release: "0.51.0",
   runtime: null,
+  accountName: null,
   ...overrides,
 });
 
@@ -36,6 +37,7 @@ function serverChoice(overrides: Partial<DesktopServerChoiceBridge> = {}): Deskt
     connect: vi.fn().mockResolvedValue({ error: { code: "serverInvalid" } }),
     useExistingInstallation: vi.fn().mockResolvedValue({}),
     useLocal: vi.fn().mockResolvedValue({}),
+    uninstall: vi.fn().mockResolvedValue({}),
     prerequisites: vi.fn().mockResolvedValue([
       { id: "supabase", state: "outdated", version: "2.90.0" },
       { id: "docker", state: "stopped" },
@@ -59,11 +61,11 @@ function serverChoice(overrides: Partial<DesktopServerChoiceBridge> = {}): Deskt
   };
 }
 
-async function render() {
+async function render(view?: "choice" | "remove") {
   await act(async () => {
     root.render(
       <NextIntlClientProvider locale="en" messages={messages}>
-        <DesktopServerChoice env="production" />
+        <DesktopServerChoice env="production" view={view} />
       </NextIntlClientProvider>,
     );
   });
@@ -108,6 +110,66 @@ describe("DesktopServerChoice", () => {
     expect(container.querySelector('[aria-current="page"]')?.textContent).toBe(messages.DesktopWelcome.selfHostHeading);
   });
 
+  it("draws nothing before the main process answers (MIN-1297)", async () => {
+    let answer: (value: DesktopServerChoiceState) => void = () => {};
+    const bridge = serverChoice({ state: vi.fn(() => new Promise<DesktopServerChoiceState | null>((resolve) => { answer = resolve; })) });
+    state.bridge = { serverChoice: bridge, openExternal: vi.fn() };
+    await render();
+    expect(container.textContent).toBe("");
+    await act(async () => answer(choiceState({ runtime: { phase: "starting" }, accountName: "Ada" })));
+    expect(container.textContent).toContain(messages.DesktopWelcome.runtimeStartingHeading);
+    expect(container.textContent).not.toContain(messages.DesktopWelcome.selfHostHeading);
+  });
+
+  it("never shows the choice of a server between the start and the instance (MIN-1297)", async () => {
+    const bridge = serverChoice({ state: vi.fn().mockResolvedValue(choiceState({ runtime: { phase: "starting" }, accountName: "Ada", localInstance: true })) });
+    state.bridge = { serverChoice: bridge, openExternal: vi.fn() };
+    await render();
+    // Whose minddy this is, never the internal address of its account.
+    expect(container.textContent).toContain("Ada");
+    expect(container.textContent).toContain(messages.DesktopWelcome.localFolderTitle);
+    await act(async () => runtime?.({ phase: "opening" }));
+    expect(container.textContent).toContain(messages.DesktopWelcome.runtimeOpeningHeading);
+    expect(container.textContent).not.toContain(messages.DesktopWelcome.selfHostHeading);
+    // Leaving for Cloud stops the instance: the page stays as it is meanwhile.
+    await click(messages.DesktopWelcome.useCloud);
+    expect(bridge.useCloud).toHaveBeenCalledOnce();
+    await act(async () => runtime?.(null));
+    expect(container.textContent).not.toContain(messages.DesktopWelcome.selfHostHeading);
+  });
+
+  it("says that the instance is stopping while the app closes, with nothing to press (MIN-1297)", async () => {
+    state.bridge = { serverChoice: serverChoice({ state: vi.fn().mockResolvedValue(choiceState({ runtime: { phase: "stopping" } })) }), openExternal: vi.fn() };
+    await render();
+    expect(container.textContent).toContain(messages.DesktopWelcome.runtimeStoppingHeading);
+    expect(container.querySelectorAll("main button")).toHaveLength(0);
+  });
+
+  it.each([
+    ["minddy Cloud", { isCustomServer: false }],
+    ["another server", { isCustomServer: true, origin: "https://tickets.example.test" }],
+    ["the instance itself", { isCustomServer: true, origin: "http://localhost:6463" }],
+  ])("offers the installed instance when %s is selected (MIN-1297)", async (_name, selected) => {
+    const bridge = serverChoice({ state: vi.fn().mockResolvedValue(choiceState({ localInstance: true, ...selected })) });
+    state.bridge = { serverChoice: bridge, openExternal: vi.fn() };
+    await render();
+    await click(messages.DesktopWelcome.openLocalTitle);
+    expect(bridge.useLocal).toHaveBeenCalledOnce();
+  });
+
+  it("removes the instance from its own screen, and says why it could not (MIN-1297)", async () => {
+    const bridge = serverChoice({
+      state: vi.fn().mockResolvedValue(choiceState({ localInstance: true })),
+      uninstall: vi.fn().mockResolvedValue({ error: { code: "uninstallFailed" } }),
+    });
+    state.bridge = { serverChoice: bridge, openExternal: vi.fn() };
+    await render("remove");
+    expect(container.textContent).toContain(messages.DesktopWelcome.removeLead);
+    await click(messages.DesktopWelcome.removeAction);
+    expect(bridge.uninstall).toHaveBeenCalledOnce();
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(messages.DesktopWelcome.uninstallFailed);
+  });
+
   it("offers the way back to the instance the app installed, and to Cloud (MIN-1163)", async () => {
     const bridge = serverChoice({
       state: vi.fn().mockResolvedValue(choiceState({ localInstance: true, isCustomServer: true, origin: "https://tickets.example.test" })),
@@ -116,7 +178,7 @@ describe("DesktopServerChoice", () => {
     await render();
     await click(messages.DesktopWelcome.openLocalTitle);
     expect(bridge.useLocal).toHaveBeenCalledOnce();
-    await click(messages.DesktopWelcome.useCloud);
+    await click(messages.DesktopWelcome.cloudBody);
     expect(bridge.useCloud).toHaveBeenCalledOnce();
   });
 
@@ -124,7 +186,8 @@ describe("DesktopServerChoice", () => {
     state.bridge = { serverChoice: serverChoice(), openExternal: vi.fn() };
     await render();
     expect(container.textContent).not.toContain(messages.DesktopWelcome.openLocalTitle);
-    expect(container.textContent).not.toContain(messages.DesktopWelcome.useCloud);
+    expect(container.textContent).not.toContain(messages.DesktopWelcome.cloudBody);
+    expect(container.textContent).not.toContain(messages.DesktopWelcome.removeTitle);
   });
 
   it("groups every existing installation, local or remote, on one step", async () => {
@@ -216,7 +279,7 @@ describe("DesktopServerChoice", () => {
     expect(container.textContent).toContain(messages.DesktopWelcome.serverInvalid);
   });
 
-  it("says what the installer will install, then lists the tool steps it runs", async () => {
+  it("says what the installer will install, then shows the stage under way", async () => {
     const bridge = serverChoice();
     state.bridge = { serverChoice: bridge, openExternal: vi.fn() };
     await render();
@@ -232,14 +295,77 @@ describe("DesktopServerChoice", () => {
     await click(messages.DesktopWelcome.install);
     expect(bridge.install).toHaveBeenCalledWith();
     await act(async () => {
-      progress?.({ step: "supabase", state: "done" });
+      progress?.({ step: "docker-install", state: "done" });
       progress?.({ step: "docker-start", state: "failed", detail: { code: "dockerTimeout" } });
+      progress?.({ step: "cli-download", state: "pending" });
     });
-    expect(container.textContent).toContain(messages.DesktopWelcome.stepSupabase);
+    expect([...container.querySelectorAll("[data-step]")].map((step) => step.getAttribute("data-step"))).toEqual(["docker-install", "docker-start"]);
+    // The other stages keep their steps folded.
+    expect(container.textContent).not.toContain(messages.DesktopWelcome.stepSupabase);
     expect(container.textContent).toContain(messages.DesktopWelcome.dockerTimeout);
     expect(container.textContent).toContain("Download minddy 0.51.0");
     await click(messages.DesktopWelcome.installManually);
     expect(bridge.openToolDownload).toHaveBeenCalledWith("docker");
+  });
+
+  it("shows sizes, waits for the person's answer, and does not call a refusal a failure (MIN-1297)", async () => {
+    const bridge = serverChoice({ state: vi.fn().mockResolvedValue(choiceState({ installRunning: true })) });
+    state.bridge = { serverChoice: bridge, openExternal: vi.fn() };
+    await render();
+    await act(async () => {
+      for (const step of ["docker-download", "docker-install"] as const) progress?.({ step, state: "pending" });
+      progress?.({ step: "docker-download", state: "running", transfer: { unit: "bytes", received: 210_000_000, total: 600_000_000 } });
+    });
+    expect(container.textContent).toContain("210 MB of 600 MB");
+    expect(container.querySelector('[role="progressbar"]')).not.toBeNull();
+    await act(async () => progress?.({ step: "docker-download", state: "running", transfer: { unit: "bytes", received: 210_000_000 } }));
+    // Without a total there is no share to show.
+    expect(container.querySelector('[role="progressbar"]')).toBeNull();
+
+    await act(async () => {
+      progress?.({ step: "docker-download", state: "done" });
+      progress?.({ step: "docker-install", state: "running", detail: { code: "systemPasswordPrompt" } });
+    });
+    expect(container.textContent).toContain(messages.DesktopWelcome.yourTurn);
+    expect(container.textContent).toContain(messages.DesktopWelcome.promptHidden);
+
+    await act(async () => progress?.({ step: "docker-install", state: "failed", detail: { code: "authorizationDeclined" } }));
+    expect(container.textContent).toContain(messages.DesktopWelcome.authorizationDeclined);
+    expect(container.textContent).toContain(messages.DesktopWelcome.installPaused);
+    expect(container.textContent).not.toContain(messages.DesktopWelcome.installFailed);
+    expect(container.querySelector(".text-destructive")).toBeNull();
+  });
+
+  it("proves that a silent step still runs (MIN-1297)", async () => {
+    vi.useFakeTimers();
+    try {
+      const bridge = serverChoice({ state: vi.fn().mockResolvedValue(choiceState({ installRunning: true })) });
+      state.bridge = { serverChoice: bridge, openExternal: vi.fn() };
+      await render();
+      await act(async () => progress?.({ step: "database-configure", state: "running" }));
+      await act(async () => vi.advanceTimersByTime(59_000));
+      expect(container.textContent).toContain("0:59");
+      expect(container.textContent).not.toContain(messages.DesktopWelcome.stillWorking);
+      await act(async () => vi.advanceTimersByTime(6_000));
+      expect(container.textContent).toContain("1:05");
+      expect(container.textContent).toContain(messages.DesktopWelcome.stillWorking);
+      // The clock stays out of what a screen reader announces.
+      expect(container.querySelector('[role="status"].sr-only')?.textContent).not.toContain("1:05");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("warns about the system's windows before installing Docker, and only then (MIN-1297)", async () => {
+    const prerequisites = vi.fn().mockResolvedValue([{ id: "supabase", state: "ready" }, { id: "docker", state: "missing" }]);
+    state.bridge = { serverChoice: serverChoice({ prerequisites }), platform: "win32", openExternal: vi.fn() };
+    await render();
+    await click(messages.DesktopWelcome.installTitle);
+    expect(container.textContent).toContain(messages.DesktopWelcome.promptsInstaller);
+    expect(container.textContent).not.toContain(messages.DesktopWelcome.promptsPassword);
+    prerequisites.mockResolvedValue([{ id: "supabase", state: "missing" }, { id: "docker", state: "ready" }]);
+    await click(messages.DesktopWelcome.recheck);
+    expect(container.textContent).not.toContain(messages.DesktopWelcome.promptsTitle);
   });
 
   it("shows a running installation again after a reload, with Cancel", async () => {
@@ -251,7 +377,7 @@ describe("DesktopServerChoice", () => {
     expect(container.textContent).toContain(messages.DesktopWelcome.progressHeading);
     await click(messages.DesktopWelcome.cancel);
     expect(bridge.cancelInstall).toHaveBeenCalledOnce();
-    await act(async () => progress?.({ step: "start", state: "failed", detail: { code: "localStackExposed" } }));
+    await act(async () => progress?.({ step: "server-start", state: "failed", detail: { code: "localStackExposed" } }));
     expect(container.textContent).toContain(messages.DesktopWelcome.localStackExposed);
     expect(container.textContent).toContain(messages.DesktopWelcome.retry);
     await click(messages.DesktopWelcome.viewLog);
@@ -264,7 +390,7 @@ describe("DesktopServerChoice", () => {
     });
     state.bridge = { serverChoice: bridge, openExternal: vi.fn() };
     await render();
-    await act(async () => progress?.({ step: "prepare", state: "running", detail: { text: "→ the running local Supabase stack publishes ports" } }));
+    await act(async () => progress?.({ step: "database-configure", state: "running", detail: { text: "→ the running local Supabase stack publishes ports" } }));
     expect(container.textContent).not.toContain("Supabase stack");
   });
 

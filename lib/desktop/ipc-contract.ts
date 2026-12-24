@@ -101,6 +101,8 @@ interface InvokeChannels {
   /** `null` when the value cannot be a password. */
   "minddy:local-account:set-password": { args: [password: string | null]; result: boolean };
   "minddy:local-runtime:restart": { args: []; result: boolean };
+  /** Whether the app installed the instance the page belongs to, and so can remove it (MIN-1297). */
+  "minddy:local-runtime:managed": { args: []; result: boolean };
   "minddy:update:check": { args: []; result: void };
   "minddy:linux-background:get": { args: []; result: LinuxBackgroundNotificationState | null };
   "minddy:linux-background:set": { args: [enabled: boolean]; result: LinuxBackgroundNotificationState | null };
@@ -115,6 +117,8 @@ interface InvokeChannels {
   "minddy:server-choice:local": { args: []; result: ServerChoiceAnswer };
   "minddy:server-choice:prerequisites": { args: []; result: LocalPrerequisiteResult[] };
   "minddy:server-choice:install": { args: []; result: ServerChoiceAnswer };
+  /** Asks in a native dialog, then removes the instance the app installed (MIN-1297). */
+  "minddy:server-choice:uninstall": { args: []; result: ServerChoiceAnswer };
   /** Starts the local instance again after a failure (MIN-1147). */
   "minddy:server-choice:runtime-retry": { args: []; result: ServerChoiceAnswer };
   /** `null` when the page asked for an action that is not a Docker fix. */
@@ -158,6 +162,8 @@ interface InvokeChannels {
 interface SendChannels {
   "minddy:window-chrome": [theme: "light" | "dark", followsSystem?: boolean];
   "minddy:server-picker:open": [];
+  /** Back to minddy Cloud, from another server's settings (MIN-1297). */
+  "minddy:server:use-cloud": [];
   "minddy:open-external": [url: string];
   "minddy:open-agent-app": [link: string];
   "minddy:windows-store:open": [];
@@ -172,6 +178,8 @@ interface SendChannels {
   "minddy:server-choice:open-log": [];
   "minddy:server-choice:close": [];
   "minddy:local-runtime:open-log": [];
+  /** Opens the app's own removal screen: the instance's page never removes anything itself. */
+  "minddy:local-runtime:remove": [];
 }
 
 /**
@@ -283,6 +291,7 @@ export const DESKTOP_IPC: Contract = {
     typeof raw === "string" && raw.length >= MIN_PASSWORD_LENGTH && raw.length <= 1024 ? raw : null,
   ]),
   "minddy:local-runtime:restart": invoke("local", false, noArgs),
+  "minddy:local-runtime:managed": invoke("local", false, noArgs),
   "minddy:update:check": invoke("app", undefined, noArgs),
   "minddy:linux-background:get": invoke("app", null, noArgs),
   "minddy:linux-background:set": invoke("app", null, flag),
@@ -304,6 +313,9 @@ export const DESKTOP_IPC: Contract = {
   }),
   "minddy:server-choice:existing": invoke("welcome", SERVER_CHOICE_REFUSED, noArgs),
   "minddy:server-choice:local": invoke("welcome", SERVER_CHOICE_REFUSED, noArgs),
+  // `welcome`, not `local`: a page the instance serves must not be able to
+  // delete anything from this computer.
+  "minddy:server-choice:uninstall": invoke("welcome", SERVER_CHOICE_REFUSED, noArgs),
   "minddy:server-choice:prerequisites": invoke("welcome", [], noArgs),
   "minddy:server-choice:install": invoke("welcome", SERVER_CHOICE_REFUSED, noArgs),
   "minddy:server-choice:runtime-retry": invoke("welcome", SERVER_CHOICE_REFUSED, noArgs),
@@ -348,6 +360,7 @@ export const DESKTOP_IPC: Contract = {
       : null,
   ),
   "minddy:server-picker:open": send("window", noArgs),
+  "minddy:server:use-cloud": send("app", noArgs),
   "minddy:open-external": send("window", ([url]) => (typeof url === "string" ? [url] : null)),
   "minddy:open-agent-app": send("app", ([link]) => (isAgentAppLink(link) ? [link] : null)),
   "minddy:windows-store:open": send("app", noArgs),
@@ -376,6 +389,7 @@ export const DESKTOP_IPC: Contract = {
   "minddy:server-choice:close": send("welcome", noArgs),
   // The same folder, for the local instance's own sign-in page (MIN-1163).
   "minddy:local-runtime:open-log": send("local", noArgs),
+  "minddy:local-runtime:remove": send("local", noArgs),
 
   "minddy:window-material-state": {
     kind: "state",

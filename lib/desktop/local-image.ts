@@ -28,6 +28,26 @@ export function parseImageSchema(text: string | null | undefined): string | null
   return /^\d{14}_[0-9A-Za-z_]+$/.test(value) ? value : null;
 }
 
+/**
+ * Counts the parts of an image from what `docker pull` prints when it is not
+ * in a terminal: one line per change, `<layer>: Pulling fs layer`, then
+ * `Pull complete`. Chunks may split a line anywhere.
+ */
+export function createPullProgress(): (chunk: string) => { received: number; total: number } | null {
+  const parts = new Map<string, boolean>();
+  let rest = "";
+  return (chunk) => {
+    const lines = (rest + chunk).split(/\r?\n/);
+    rest = lines.pop() ?? "";
+    for (const line of lines) {
+      const match = /^([0-9a-f]{12}): (.+)$/.exec(line.trim());
+      if (!match) continue;
+      parts.set(match[1], parts.get(match[1]) || /^(?:Pull complete|Already exists)/.test(match[2]));
+    }
+    return parts.size === 0 ? null : { received: [...parts.values()].filter(Boolean).length, total: parts.size };
+  };
+}
+
 export type ImageCompatibility = "compatible" | "older" | "unknown";
 
 /**

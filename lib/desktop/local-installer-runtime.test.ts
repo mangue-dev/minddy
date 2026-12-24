@@ -47,6 +47,7 @@ vi.mock("../../desktop/src/local-toolchain", async () => {
 vi.mock("../../desktop/src/local-runtime", () => ({
   startLocalRuntime: mocks.startLocalRuntime,
   stopLocalRuntime: mocks.stopLocalRuntime,
+  localRuntimeOpened: vi.fn(),
   writeLocalRuntimeInstance: mocks.writeLocalRuntimeInstance,
   markManaged: (dir: string) => {
     mkdirSync(path.join(dir, ".git"), { recursive: true });
@@ -116,7 +117,7 @@ describe("local installer flow (MIN-1147)", () => {
   it("installs an instance of its own in the app's data folder, with nothing to clone or choose", async () => {
     const { result, steps } = await install();
     expect(result).toEqual({ root: instance() });
-    expect(steps).toEqual(["image:done", "configure:done", "prepare:done", "start:done", "account:done"]);
+    expect(steps).toEqual(["server-download:done", "database-download:done", "database-configure:done", "server-start:done", "account:done"]);
     // Its own project: a developer's `minddy` stack is never touched.
     expect(state().projectId).toMatch(/^minddy_desktop_[0-9a-f]{8}$/);
     expect(state().postgresMajor).toBe(17);
@@ -170,7 +171,7 @@ describe("local installer flow (MIN-1147)", () => {
     mocks.backendInstall.mockRejectedValue(new BackendFailure({ code: "dockerPullFailed" }));
     const { result, steps } = await install();
     expect(result).toEqual({ error: { code: "dockerPullFailed" } });
-    expect(steps).toEqual(["image:failed"]);
+    expect(steps).toEqual(["server-download:failed"]);
     expect(mocks.startLocalRuntime).not.toHaveBeenCalled();
   });
   it("migrates nothing when the server image is older than the kit (MIN-1160)", async () => {
@@ -178,9 +179,30 @@ describe("local installer flow (MIN-1147)", () => {
     mocks.backendInstall.mockRejectedValue(new BackendFailure({ code: "serverImageTooOld" }));
     const { result, steps } = await install();
     expect(result).toEqual({ error: { code: "serverImageTooOld" } });
-    expect(steps).toEqual(["image:failed"]);
+    expect(steps).toEqual(["server-download:failed"]);
     expect(mocks.backendMigrate).not.toHaveBeenCalled();
     expect(mocks.startLocalRuntime).not.toHaveBeenCalled();
+  });
+
+  it("announces the tool steps, then installs Docker first and the Supabase CLI with the database (MIN-1297)", async () => {
+    let docker = "stopped";
+    let cli = "";
+    mocks.dockerStatus.mockImplementation(async () => ({ state: docker }));
+    mocks.runTool.mockImplementation(async (argv: string[]) => ({
+      ok: argv[0] === "supabase" ? cli !== "" : argv[1] !== "volume",
+      stdout: argv[0] === "supabase" ? cli : "",
+      output: "",
+    }));
+    mocks.installToolchain.mockImplementation(async (actions: string[]) => {
+      if (actions.includes("supabase")) cli = "2.115.0";
+      else docker = "ready";
+    });
+    const { result, steps } = await install();
+    expect(result.error).toBeUndefined();
+    expect(steps.slice(0, 2)).toEqual(["docker-start:pending", "cli-download:pending"]);
+    expect(mocks.installToolchain.mock.calls.map(([actions]) => actions)).toEqual([["docker-start"], ["supabase"]]);
+    expect(mocks.installToolchain.mock.invocationCallOrder[1]).toBeGreaterThan(mocks.backendInstall.mock.invocationCallOrder[0]);
+    expect(mocks.installToolchain.mock.invocationCallOrder[1]).toBeLessThan(mocks.backendMigrate.mock.invocationCallOrder[0]);
   });
 
   // MIN-1161: an installed Docker that is slow to answer is waited for.
@@ -190,7 +212,7 @@ describe("local installer flow (MIN-1147)", () => {
       .mockResolvedValue({ state: "ready", version: "28.1.1" });
     const { result } = await install();
     expect(result.error).toBeUndefined();
-    expect(mocks.installToolchain).toHaveBeenCalledWith(["docker-start"], expect.anything(), expect.any(Function));
+    expect(mocks.installToolchain).toHaveBeenCalledWith(["docker-start"], expect.anything(), expect.any(Function), {});
   });
 
   it("stops before updating a Docker that turned out too old once started", async () => {
@@ -198,7 +220,7 @@ describe("local installer flow (MIN-1147)", () => {
       .mockResolvedValueOnce({ state: "stopped" })
       .mockResolvedValue({ state: "outdated", version: "26.1.4" });
     const { result } = await install();
-    expect(mocks.installToolchain).toHaveBeenCalledWith(["docker-start"], expect.anything(), expect.any(Function));
+    expect(mocks.installToolchain).toHaveBeenCalledWith(["docker-start"], expect.anything(), expect.any(Function), {});
     expect(result).toEqual({ error: { code: "dockerOutdatedVersion", values: { version: "26.1.4", minimum: "27.0.0" } } });
     expect(mocks.backendInstall).not.toHaveBeenCalled();
   });

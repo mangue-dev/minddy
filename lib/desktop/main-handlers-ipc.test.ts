@@ -67,6 +67,7 @@ function setup() {
       openExternal: vi.fn(),
       authLinks,
       showServerChoice: vi.fn(),
+      useCloud: vi.fn(),
     },
     local: {
       runtimeRoot: vi.fn((): string | null => "/clone"),
@@ -77,6 +78,8 @@ function setup() {
       startRuntime: vi.fn(async () => {}),
       reloadWindow: vi.fn(),
       openLog: vi.fn(),
+      managed: vi.fn(() => true),
+      showRemoval: vi.fn(),
     },
     update: {
       checkForUpdates: vi.fn(),
@@ -165,6 +168,7 @@ function setup() {
       connect: vi.fn(),
       useExistingInstallation: vi.fn(async () => ({})),
       useLocal: vi.fn(async () => ({})),
+      uninstall: vi.fn(async () => ({})),
       prerequisites: vi.fn(async () => []),
       install: vi.fn(async () => ({})),
       retryRuntime: vi.fn(async () => ({})),

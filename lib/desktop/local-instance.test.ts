@@ -16,6 +16,7 @@ import {
   newProjectId,
   parseContainerListing,
   parseInstanceState,
+  projectVolumes,
   redactDiagnostic,
   renderSupabaseConfig,
   restartDelayMs,
@@ -216,5 +217,13 @@ describe("keys", () => {
     expect(withArchivedDataKeys(current, archived)).toBe(
       "MINDDY_PUBLIC_SUPABASE_URL=http://127.0.0.1:54421\nMINDDY_DATA_ROOT_KEY=theirs\nAI_KEY_ENCRYPTION_SECRET=ai\n",
     );
+  });
+});
+
+describe("the volumes an uninstall deletes (MIN-1297)", () => {
+  it("takes the project's own, never those of a project whose name ends the same", () => {
+    expect(
+      projectVolumes(["supabase_db_minddy", "supabase_storage_minddy", "supabase_db_other_minddy", "minddy", "supabase_db_minddy_2"], "minddy"),
+    ).toEqual(["supabase_db_minddy", "supabase_storage_minddy"]);
   });
 });

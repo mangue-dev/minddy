@@ -8,13 +8,15 @@ interface NavigationDependencies {
   /** The sign-in link held for the current document (auth-link-delivery.ts). */
   authLinks: { ready: (renderer: number) => void; notReady: (renderer: number) => void };
   showServerChoice: () => void;
+  useCloud: () => void;
 }
 
 type NavigationChannel =
   | "minddy:open-external"
   | "minddy:open-agent-app"
   | "minddy:auth-link"
-  | "minddy:server-picker:open";
+  | "minddy:server-picker:open"
+  | "minddy:server:use-cloud";
 
 /** Where the page asks the shell to go: the system browser, an agent app, a held sign-in link, the server choice. */
 export function navigationHandlers<E extends { sender: { id: number } }>(
@@ -37,5 +39,6 @@ export function navigationHandlers<E extends { sender: { id: number } }>(
       notReady: ({ sender }) => deps.authLinks.notReady(sender.id),
     },
     "minddy:server-picker:open": () => deps.showServerChoice(),
+    "minddy:server:use-cloud": () => deps.useCloud(),
   };
 }

@@ -225,8 +225,8 @@ export function AdminDashboard() {
 
   const sections = useAdminSections();
   const searchableSections = useMemo(
-    () => sections.filter((section) => adminSectionVisible(section, visibleTabs, { cloud: cloudInstance })),
-    [sections, visibleTabs, cloudInstance],
+    () => sections.filter((section) => adminSectionVisible(section, visibleTabs, { cloud: cloudInstance, sharedAi: openRouterLinked })),
+    [sections, visibleTabs, cloudInstance, openRouterLinked],
   );
   const matches = useMemo(() => {
     if (!query.trim()) return [];

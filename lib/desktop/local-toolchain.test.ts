@@ -5,15 +5,20 @@ import {
   MANAGED_SUPABASE_CLI_VERSION,
   DOCKER_CODE_REQUIREMENT,
   SUPABASE_CLI_SHA256,
+  administratorScript,
+  authorizedCommand,
   dockerDesktopUrl,
-  downloadPercent,
   linuxDockerRoute,
   linuxPrivilegedScript,
+  promptDeclined,
   signedByDocker,
   supabaseCliAsset,
   toolchainPathEntries,
   toolchainPathFallbacks,
   toolchainPlan,
+  toolchainSteps,
+  windowsInstallerScript,
+  windowsInstallerSucceeded,
 } from "./local-toolchain";
 import type { LocalPrerequisiteResult } from "./local-installer";
 
@@ -24,11 +29,11 @@ describe("toolchain plan", () => {
     expect(toolchainPlan([ready("supabase"), ready("docker")])).toEqual([]);
   });
 
-  it("installs the Supabase CLI first, then does the one thing Docker needs", () => {
-    expect(toolchainPlan([])).toEqual(["supabase", "docker"]);
+  it("does the one thing Docker needs first, then installs the Supabase CLI", () => {
+    expect(toolchainPlan([])).toEqual(["docker", "supabase"]);
     expect(toolchainPlan([{ id: "supabase", state: "outdated", version: "2.90.0" }, { id: "docker", state: "stopped" }])).toEqual([
-      "supabase",
       "docker-start",
+      "supabase",
     ]);
     expect(toolchainPlan([ready("supabase"), { id: "docker", state: "outdated", version: "24.0.0" }])).toEqual(["docker-upgrade"]);
     expect(toolchainPlan([ready("supabase"), { id: "docker", state: "permission" }])).toEqual(["docker-grant"]);
@@ -114,9 +119,42 @@ describe("toolchain on this computer", () => {
     expect(linuxDockerRoute("docker-start", { state: "unresponsive", dockerDesktop: true })).toBe("wait");
   });
 
-  it("reports download progress only with a known size", () => {
-    expect(downloadPercent(50, 200)).toBe(25);
-    expect(downloadPercent(300, 200)).toBe(100);
-    expect(downloadPercent(50, null)).toBeNull();
+  it("announces the steps each action runs (MIN-1297)", () => {
+    expect(toolchainSteps("docker", "darwin")).toEqual(["docker-download", "docker-verify", "docker-install", "docker-start"]);
+    // Docker's Linux script has no signature of its own to check.
+    expect(toolchainSteps("docker", "linux")).toEqual(["docker-download", "docker-install", "docker-start"]);
+    expect(toolchainSteps("docker-grant", "linux")).toEqual(["docker-grant", "docker-start"]);
+    expect(toolchainSteps("supabase", "win32")).toEqual(["cli-download"]);
+  });
+});
+
+describe("the system's own consent (MIN-1297)", () => {
+  it("says why macOS asks for the password, and when it was accepted", () => {
+    const command = authorizedCommand("/tmp/it's here", "/bin/true");
+    expect(command).toBe(`/usr/bin/touch '/tmp/it'"'"'s here' && /bin/true`);
+    expect(administratorScript('echo "a"', 'minddy "needs" it')).toBe(
+      'do shell script "echo \\"a\\"" with prompt "minddy \\"needs\\" it" with administrator privileges',
+    );
+    expect(administratorScript("x", undefined)).toBe('do shell script "x" with administrator privileges');
+  });
+
+  it("tells a refusal from a failure on each system", () => {
+    expect(promptDeclined("darwin", { code: 1, output: "execution error: User canceled. (-128)" })).toBe(true);
+    expect(promptDeclined("darwin", { code: 1, output: "execution error: installer failed (1)" })).toBe(false);
+    expect(promptDeclined("win32", { code: 1223, output: "" })).toBe(true);
+    expect(promptDeclined("win32", { code: 1, output: "" })).toBe(false);
+    expect(promptDeclined("linux", { code: 126, output: "" })).toBe(true);
+    expect(promptDeclined("linux", { code: 127, output: "" })).toBe(false);
+  });
+
+  it("waits for the Windows installer's own process and returns its code", () => {
+    const script = windowsInstallerScript("C:\\Users\\o'neil\\Docker Desktop Installer.exe");
+    expect(script).toContain("-PassThru");
+    expect(script).not.toMatch(/-Wait\b/);
+    expect(script).toContain("o''neil");
+    expect(windowsInstallerSucceeded(0)).toBe(true);
+    expect(windowsInstallerSucceeded(3010)).toBe(true);
+    expect(windowsInstallerSucceeded(1)).toBe(false);
+    expect(windowsInstallerSucceeded(null)).toBe(false);
   });
 });

@@ -8,7 +8,7 @@ import { escapeClosesMenusFirst } from "@/lib/escape-layers"
 import { useOverlayCollisionPadding } from "@/components/ui/overlay-collision-padding"
 import { OverlayOpenProvider, useFrozenWhileClosed, useOverlayOpen, useOverlayState } from "@/components/ui/overlay-freeze"
 import { useMergedRef } from "@/components/ui/menu-scroll-fade"
-import { listenOutsideClick } from "@/lib/overlay-dismiss"
+import { ignoreRepeatedPress, listenOutsideClick, toggleOncePerPress } from "@/lib/overlay-dismiss"
 
 function Popover({
   open,
@@ -34,9 +34,10 @@ function Popover({
 }
 
 function PopoverTrigger({
+  onClick,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Trigger>) {
-  return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />
+  return <PopoverPrimitive.Trigger data-slot="popover-trigger" onClick={toggleOncePerPress(onClick)} {...props} />
 }
 
 function PopoverContent({
@@ -99,6 +100,7 @@ function PopoverContent({
         {...props}
         ref={mergedRef}
         onEscapeKeyDown={escapeClosesMenusFirst(props.onEscapeKeyDown)}
+        onPointerDownOutside={ignoreRepeatedPress(props.onPointerDownOutside)}
       >
         {shown}
       </PopoverPrimitive.Content>

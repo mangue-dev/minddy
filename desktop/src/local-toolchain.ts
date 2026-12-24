@@ -1,4 +1,5 @@
-import { createHash } from "node:crypto";
+import { spawn } from "node:child_process";
+import { createHash, randomUUID } from "node:crypto";
 import { createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -11,6 +12,9 @@ import {
   installMessage,
   type InstallMessage,
   type InstallMessageCode,
+  type LocalInstallProgress,
+  type LocalInstallStep,
+  type LocalInstallTransfer,
 } from "@/lib/desktop/local-installer";
 import { posixQuote } from "@/lib/desktop/local-runtime-platform";
 import {
@@ -32,14 +36,19 @@ import {
   DOCKER_CODE_REQUIREMENT,
   DOCKER_LINUX_SCRIPT_URL,
   MANAGED_SUPABASE_CLI_VERSION,
+  WINDOWS_INSTALLER_STARTED,
+  administratorScript,
+  authorizedCommand,
   dockerDesktopUrl,
-  downloadPercent,
   linuxDockerRoute,
   linuxPrivilegedScript,
+  promptDeclined,
   signedByDocker,
   supabaseCliAsset,
   toolchainArch,
   toolchainPathEntries,
+  windowsInstallerScript,
+  windowsInstallerSucceeded,
   type ToolchainAction,
 } from "@/lib/desktop/local-toolchain";
 import { setCodeEngineHost } from "@/lib/code-agent/engine/host";
@@ -76,25 +85,24 @@ async function download(
   url: string,
   file: string,
   signal: AbortSignal,
-  onProgress: (percent: number) => void,
+  onProgress: (transfer: LocalInstallTransfer) => void,
 ): Promise<string> {
   const response = await fetch(url, {
     signal,
     headers: { "User-Agent": `minddy-desktop/${app.getVersion()}` },
   });
   if (!response.ok || !response.body) throw new InstallFailure({ text: `${new URL(url).host}: HTTP ${response.status}` });
-  const total = Number(response.headers.get("content-length")) || null;
+  const total = Number(response.headers.get("content-length")) || undefined;
   const hash = createHash("sha256");
   let received = 0;
-  let last = -1;
+  let last = 0;
   const meter = new Transform({
     transform(chunk: Buffer, _encoding, done) {
       hash.update(chunk);
       received += chunk.length;
-      const percent = downloadPercent(received, total);
-      if (percent !== null && percent !== last) {
-        last = percent;
-        onProgress(percent);
+      if (Date.now() - last >= 250) {
+        last = Date.now();
+        onProgress({ unit: "bytes", received, total });
       }
       done(null, chunk);
     },
@@ -120,8 +128,13 @@ async function fetchText(url: string, signal: AbortSignal, accept?: string): Pro
 interface Context {
   signal: AbortSignal;
   temp: string;
-  /** Live detail for the running step. */
-  detail: (message: InstallMessage) => void;
+  /** Why the system asks for the password, in the app's language. */
+  passwordPrompt?: string;
+  /** Ends the running step and begins the next one. */
+  begin: (step: LocalInstallStep) => void;
+  /** Live detail for the running step; undefined clears it. */
+  detail: (message: InstallMessage | undefined) => void;
+  transfer: (transfer: LocalInstallTransfer) => void;
 }
 
 async function must(result: Promise<RunResult>, fallback: InstallMessageCode): Promise<RunResult> {
@@ -133,12 +146,48 @@ async function must(result: Promise<RunResult>, fallback: InstallMessageCode): P
   return settled;
 }
 
-const outputLine = (ctx: Context) => (line: string) => ctx.detail({ text: line });
+/**
+ * Runs a command the system asks the person about first, and says so for as
+ * long as its window is open. The command creates `marker` once it is allowed
+ * to run (or prints it, on Windows), so the page stops asking for an answer
+ * already given. A refusal is not a failure: it has its own message.
+ */
+async function withSystemPrompt(
+  ctx: Context,
+  message: InstallMessageCode,
+  run: (marker: string) => Promise<RunResult>,
+  fallback: InstallMessageCode,
+  succeeded: (result: RunResult) => boolean = (result) => result.ok,
+): Promise<void> {
+  const marker = path.join(ctx.temp, `authorized-${randomUUID()}`);
+  ctx.detail(installMessage(message));
+  const watch = setInterval(() => {
+    if (!existsSync(marker)) return;
+    clearInterval(watch);
+    ctx.detail(undefined);
+  }, 500);
+  try {
+    const result = await run(marker);
+    if (succeeded(result)) return;
+    if (promptDeclined(process.platform, result)) throw fail("authorizationDeclined");
+    noteDocker(`${message}: ended with code ${result.code ?? "?"}; output: ${lastOutputLine(result.output) ?? "none"}`);
+    throw fail(fallback);
+  } finally {
+    clearInterval(watch);
+  }
+}
+
+const administrator = (ctx: Context, command: string, fallback: InstallMessageCode) =>
+  withSystemPrompt(
+    ctx,
+    "systemPasswordPrompt",
+    (marker) =>
+      runTool(["osascript", "-e", administratorScript(authorizedCommand(marker, command), ctx.passwordPrompt)], { signal: ctx.signal }),
+    fallback,
+  );
 
 async function downloadVerified(ctx: Context, url: string, file: string, sha256?: string): Promise<void> {
-  const digest = await download(url, file, ctx.signal, (percent) =>
-    ctx.detail(installMessage("downloadProgress", { percent: String(percent) })),
-  );
+  const digest = await download(url, file, ctx.signal, ctx.transfer);
   if (sha256 && digest !== sha256) throw fail("verifyFailed");
 }
 
@@ -159,6 +208,7 @@ async function extractInto(ctx: Context, archive: string, target: string): Promi
 async function installSupabaseCli(ctx: Context): Promise<void> {
   const asset = supabaseCliAsset(process.platform, process.arch);
   if (!asset) throw fail("verifyFailed");
+  ctx.begin("cli-download");
   const file = path.join(ctx.temp, "supabase.tar.gz");
   await downloadVerified(ctx, asset.url, file, asset.sha256);
   const target = path.join(toolchainRoot(), "supabase", MANAGED_SUPABASE_CLI_VERSION);
@@ -240,7 +290,12 @@ export async function dockerStatus(): Promise<DockerStatus> {
 
 async function waitForDocker(ctx: Context): Promise<void> {
   let denied = false;
+  let gone = false;
   let last: DockerStatus | null = null;
+  // Docker Desktop may take a while to show its process after an installation,
+  // never minutes: a wait that saw none by then has nothing to wait for.
+  let seen = process.platform === "linux";
+  const deadline = Date.now() + DOCKER_START_TIMEOUT_MS;
   const ready = await waitFor(
     ctx,
     async () => {
@@ -248,14 +303,17 @@ async function waitForDocker(ctx: Context): Promise<void> {
       // On Linux a refused socket will not change before a new sign-in:
       // say so now rather than after twenty minutes.
       denied = last.state === "permission";
-      return last.state === "ready" || last.state === "outdated" || denied;
+      if (last.state === "ready" || last.state === "outdated" || denied) return true;
+      seen ||= await dockerDesktopProcessRunning();
+      gone = !seen && Date.now() > deadline;
+      return gone;
     },
     20 * 60_000,
     "dockerWaiting",
   );
-  noteDocker(`docker wait: ${ready ? (last as DockerStatus | null)?.state : "gave up"}`);
+  noteDocker(`docker wait: ${gone ? "Docker Desktop never started" : ready ? (last as DockerStatus | null)?.state : "gave up"}`);
   if (denied) throw fail("linuxSessionRestart");
-  if (ready) return;
+  if (ready && !gone) return;
   throw fail("dockerTimeout");
 }
 
@@ -290,6 +348,7 @@ function quietDockerDesktop(): void {
  * come up, so a computer where nothing could start it fails at once.
  */
 async function startDockerInBackground(signal: AbortSignal | undefined, state: DockerState): Promise<boolean> {
+  let launched = false;
   const running = process.platform === "linux" ? false : await dockerDesktopProcessRunning();
   if (state === "unresponsive" && (running || process.platform === "linux")) {
     noteDocker("docker start: already starting, waiting for it");
@@ -298,7 +357,9 @@ async function startDockerInBackground(signal: AbortSignal | undefined, state: D
   if (!running) quietDockerDesktop();
   for (const argv of dockerStartCommands(process.platform, { running })) {
     if (signal?.aborted) return false;
-    const result = await runTool(argv, { timeoutMs: 60_000, signal });
+    const app = argv[0] === dockerDesktopAppPath(process.platform);
+    const result = app ? await launch(argv) : await runTool(argv, { timeoutMs: 60_000, signal });
+    launched ||= result.ok && (app || argv[0] === "open");
     // `docker desktop start --detach` exits 0 even when it could not reach a
     // Docker Desktop that is not running (MIN-1161): a start counts only once
     // Docker Desktop's process is there.
@@ -308,8 +369,25 @@ async function startDockerInBackground(signal: AbortSignal | undefined, state: D
     );
     if (started) return true;
   }
-  // A Docker Desktop that runs may still bring its engine up on its own.
-  return running;
+  // A Docker Desktop that runs may still bring its engine up on its own, and
+  // one just opened may take longer than that to show its process.
+  return running || launched;
+}
+
+/**
+ * Starts a program that keeps running and lets go of it. `runTool` waits for
+ * the end and stops what runs past its deadline: given Docker Desktop itself,
+ * it closed the Docker it had just opened (MIN-1297).
+ */
+function launch(argv: readonly string[]): Promise<Pick<RunResult, "ok" | "failure" | "code">> {
+  return new Promise((resolve) => {
+    const child = spawn(argv[0], argv.slice(1), { detached: true, stdio: "ignore", windowsHide: true });
+    child.once("error", (error: NodeJS.ErrnoException) => resolve({ ok: false, ...(error.code === "ENOENT" ? { failure: "not-found" as const } : {}) }));
+    child.once("spawn", () => {
+      child.unref();
+      resolve({ ok: true, code: 0 });
+    });
+  });
 }
 
 /** Whether Docker Desktop's process shows up within a few seconds of a start. */
@@ -322,6 +400,48 @@ async function dockerDesktopAppears(signal: AbortSignal | undefined): Promise<bo
   return false;
 }
 
+/** Where the disk image is mounted, inside the attempt's temporary folder. */
+const MAC_MOUNT = "docker-volume";
+
+/**
+ * Unmounts Docker's disk image, forcing it when macOS still reads it: right
+ * after an installation, Spotlight or the system's checks often do. One that
+ * stays mounted is noted, never thrown: Docker is installed by then
+ * (MIN-1297), and `removeLeftovers` tries again at the next installation.
+ */
+async function detachDiskImage(mount: string): Promise<void> {
+  const mounted = () => existsSync(path.join(mount, "Docker.app"));
+  let output = "";
+  for (const force of [false, false, true]) {
+    const result = await runTool(["hdiutil", "detach", mount, "-quiet", ...(force ? ["-force"] : [])], { timeoutMs: 60_000 });
+    if (result.ok || !mounted()) return;
+    output = result.output.trim();
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+  }
+  noteDocker(`docker install: the disk image is still mounted${output ? ` (${output})` : ""}`);
+}
+
+/** Deletes a temporary folder; one that cannot go is noted, never a failure of what ran in it. */
+function removeTemporary(dir: string): void {
+  try {
+    rmSync(dir, { recursive: true, force: true });
+  } catch (error) {
+    noteDocker(`installation: ${path.basename(dir)} could not be deleted (${error instanceof Error ? error.message : String(error)})`);
+  }
+}
+
+const TEMPORARY_PREFIX = ".tmp-";
+
+/** What earlier attempts could not clean: a mounted disk image, downloaded installers. */
+async function removeLeftovers(): Promise<void> {
+  for (const entry of readdirSync(toolchainRoot())) {
+    if (!entry.startsWith(TEMPORARY_PREFIX)) continue;
+    const dir = path.join(toolchainRoot(), entry);
+    if (existsSync(path.join(dir, MAC_MOUNT, "Docker.app"))) await detachDiskImage(path.join(dir, MAC_MOUNT));
+    removeTemporary(dir);
+  }
+}
+
 /**
  * Docker Desktop for macOS, from its signed disk image. A first install runs
  * Docker's own command-line installer, which accepts the license up front, so
@@ -330,10 +450,12 @@ async function dockerDesktopAppears(signal: AbortSignal | undefined): Promise<bo
  * one, whose license is already accepted.
  */
 async function installMacDocker(ctx: Context, upgrade: boolean): Promise<void> {
+  ctx.begin("docker-download");
   const url = dockerDesktopUrl("darwin", toolchainArch(process.arch))!;
   const dmg = path.join(ctx.temp, "Docker.dmg");
   await downloadVerified(ctx, url, dmg);
-  const mount = path.join(ctx.temp, "docker-volume");
+  ctx.begin("docker-verify");
+  const mount = path.join(ctx.temp, MAC_MOUNT);
   mkdirSync(mount);
   await must(runTool(["hdiutil", "attach", "-nobrowse", "-readonly", "-mountpoint", mount, dmg], { signal: ctx.signal }), "verifyFailed");
   try {
@@ -341,38 +463,36 @@ async function installMacDocker(ctx: Context, upgrade: boolean): Promise<void> {
     await must(runTool(["codesign", "--verify", "--deep", "--strict", `-R=${DOCKER_CODE_REQUIREMENT}`, bundle]), "verifyFailed");
     const identity = await runTool(["codesign", "-dv", "--verbose=2", bundle]);
     if (!signedByDocker(identity.output)) throw fail("verifyFailed");
+    ctx.begin("docker-install");
     if (upgrade) {
       const copied = await runTool(["ditto", bundle, "/Applications/Docker.app"], { signal: ctx.signal });
       if (!copied.ok) {
         // A standard account cannot write /Applications: macOS asks for an
         // administrator, in its own dialog.
-        const command = `ditto ${posixQuote(bundle)} '/Applications/Docker.app'`;
-        await must(
-          runTool(["osascript", "-e", `do shell script ${JSON.stringify(command)} with administrator privileges`], { signal: ctx.signal }),
-          "localStartFailed",
-        );
+        await administrator(ctx, `ditto ${posixQuote(bundle)} '/Applications/Docker.app'`, "dockerInstallFailed");
       }
     } else {
-      ctx.detail(installMessage("systemPasswordPrompt"));
       const installer = path.join(bundle, "Contents", "MacOS", "install");
-      const command = `${posixQuote(installer)} --accept-license --user=${posixQuote(os.userInfo().username)}`;
-      await must(
-        runTool(["osascript", "-e", `do shell script ${JSON.stringify(command)} with administrator privileges`], { signal: ctx.signal }),
-        "localStartFailed",
+      await administrator(
+        ctx,
+        `${posixQuote(installer)} --accept-license --user=${posixQuote(os.userInfo().username)}`,
+        "dockerInstallFailed",
       );
     }
     noteDocker(`docker ${upgrade ? "update" : "install"}: Docker Desktop ${(await dockerDesktopVersion()) ?? "?"} in place`);
   } finally {
-    await runTool(["hdiutil", "detach", mount, "-quiet"]);
+    await detachDiskImage(mount);
   }
-  if (!dockerDesktopInstalled()) throw fail("localStartFailed");
+  if (!dockerDesktopInstalled()) throw fail("dockerInstallFailed");
   await startAndWait(ctx);
 }
 
 async function installWindowsDocker(ctx: Context): Promise<void> {
+  ctx.begin("docker-download");
   const url = dockerDesktopUrl("win32", toolchainArch(process.arch))!;
   const installer = path.join(ctx.temp, "Docker Desktop Installer.exe");
   await downloadVerified(ctx, url, installer);
+  ctx.begin("docker-verify");
   const literal = installer.replaceAll("'", "''");
   await must(
     runTool([
@@ -383,23 +503,26 @@ async function installWindowsDocker(ctx: Context): Promise<void> {
     ]),
     "verifyFailed",
   );
-  ctx.detail(installMessage("dockerInstallerOpen"));
+  ctx.begin("docker-install");
   // The installer needs elevation, which Start-Process asks through UAC.
   // `--quiet --accept-license` installs or updates without Docker's own
   // windows: no options, no license to accept at the first start.
-  await must(
-    runTool(
-      [
-        "powershell",
-        "-NoProfile",
-        "-Command",
-        `Start-Process -FilePath '${literal}' -ArgumentList 'install','--quiet','--accept-license' -Verb RunAs -Wait`,
-      ],
-      { signal: ctx.signal },
-    ),
-    "dockerTimeout",
+  await withSystemPrompt(
+    ctx,
+    "dockerInstallerOpen",
+    async (marker) => {
+      const result = await runTool(["powershell", "-NoProfile", "-Command", windowsInstallerScript(installer)], {
+        signal: ctx.signal,
+        onOutput: (line) => {
+          if (line === WINDOWS_INSTALLER_STARTED) writeFileSync(marker, "");
+        },
+      });
+      noteDocker(`docker install: Docker Desktop installer ended with code ${result.code ?? "?"}`);
+      return result;
+    },
+    "dockerInstallFailed",
+    (result) => windowsInstallerSucceeded(result.code),
   );
-  noteDocker("docker install: Docker Desktop installer finished");
   await startAndWait(ctx);
 }
 
@@ -409,6 +532,7 @@ async function installWindowsDocker(ctx: Context): Promise<void> {
  * the whole wait.
  */
 async function startAndWait(ctx: Context): Promise<void> {
+  ctx.begin("docker-start");
   const status = await dockerStatus();
   if (status.state === "ready" || status.state === "outdated") return;
   if (!(await startDockerInBackground(ctx.signal, status.state))) throw fail("dockerTimeout");
@@ -419,17 +543,22 @@ async function startAndWait(ctx: Context): Promise<void> {
 async function linuxPrivileged(ctx: Context, installDocker: boolean): Promise<void> {
   let dockerScript = "";
   if (installDocker) {
+    ctx.begin("docker-download");
     dockerScript = path.join(ctx.temp, "get-docker.sh");
     writeFileSync(dockerScript, await fetchText(DOCKER_LINUX_SCRIPT_URL, ctx.signal), { mode: 0o700 });
+    ctx.begin("docker-install");
   }
   const script = path.join(ctx.temp, "minddy-system-tools.sh");
-  writeFileSync(
-    script,
-    linuxPrivilegedScript({ docker: installDocker, user: os.userInfo().username, dockerScript }),
-    { mode: 0o700 },
+  await withSystemPrompt(
+    ctx,
+    "systemPasswordPrompt",
+    (marker) => {
+      const body = linuxPrivilegedScript({ docker: installDocker, user: os.userInfo().username, dockerScript });
+      writeFileSync(script, `: > ${posixQuote(marker)}\n${body}`, { mode: 0o700 });
+      return runTool(["pkexec", "sh", script], { signal: ctx.signal });
+    },
+    "linuxManual",
   );
-  ctx.detail(installMessage("systemPasswordPrompt"));
-  await must(runTool(["pkexec", "sh", script], { signal: ctx.signal, onOutput: outputLine(ctx) }), "linuxManual");
 }
 
 /**
@@ -452,13 +581,18 @@ async function installAction(action: ToolchainAction, ctx: Context): Promise<voi
   if (action === "supabase") return installSupabaseCli(ctx);
   if (process.platform === "linux") {
     const route = linuxDockerRoute(action, { state: (await dockerStatus()).state, dockerDesktop: dockerDesktopInstalled() });
-    if (route === "wait") return waitForDocker(ctx);
+    if (route === "wait") {
+      ctx.begin("docker-start");
+      return waitForDocker(ctx);
+    }
     if (route === "start") {
       noteDocker("docker start: Docker Desktop for Linux, started without the system prompt");
       return startAndWait(ctx);
     }
     // Installing, upgrading, starting and granting Docker Engine are one prompt.
+    if (action === "docker-start" || action === "docker-grant") ctx.begin(action);
     await linuxPrivileged(ctx, action === "docker" || action === "docker-upgrade");
+    if (action !== "docker-start") ctx.begin("docker-start");
     return waitForDocker(ctx);
   }
   switch (action) {
@@ -478,45 +612,50 @@ async function installAction(action: ToolchainAction, ctx: Context): Promise<voi
 }
 
 /**
- * Installs the planned tools in order, reporting each as a step. Throws the
- * message to show on the failed step.
+ * Installs the planned tools in order, reporting every step of each. Throws
+ * the message to show on the step that failed, the last one reported.
  */
 export async function installToolchain(
   plan: readonly ToolchainAction[],
   signal: AbortSignal,
-  report: (action: ToolchainAction, state: "running" | "done", detail?: InstallMessage) => void,
+  report: (progress: LocalInstallProgress) => void,
+  options: { passwordPrompt?: string } = {},
 ): Promise<void> {
   if (plan.length === 0) return;
   mkdirSync(toolchainRoot(), { recursive: true });
+  await removeLeftovers();
   // On the same volume as the toolchain: the extracted folders are moved in
   // with a rename, which fails across volumes (a tmpfs `/tmp` on Linux).
-  const temp = mkdtempSync(path.join(toolchainRoot(), ".tmp-"));
+  const temp = mkdtempSync(path.join(toolchainRoot(), TEMPORARY_PREFIX));
   try {
     for (const action of plan) {
-      let last = 0;
+      let step: LocalInstallStep | null = null;
+      const running = (extra: Pick<LocalInstallProgress, "detail" | "transfer">) => {
+        if (step) report({ step, state: "running", ...extra });
+      };
       const ctx: Context = {
         signal,
         temp,
-        detail: (message) => {
-          // Raw output is throttled (npm prints hundreds of lines a second);
-          // what the step waits for always shows.
-          const now = Date.now();
-          if ("text" in message && now - last < 250) return;
-          last = now;
-          report(action, "running", message);
+        passwordPrompt: options.passwordPrompt,
+        begin: (next) => {
+          if (step === next) return;
+          if (step) report({ step, state: "done" });
+          step = next;
+          report({ step: next, state: "running" });
         },
+        detail: (detail) => running(detail ? { detail } : {}),
+        transfer: (transfer) => running({ transfer }),
       };
-      report(action, "running");
       await installAction(action, ctx);
       if (signal.aborted) throw fail("installCanceled");
-      report(action, "done");
+      if (step) report({ step, state: "done" });
     }
   } catch (error) {
     if (signal.aborted) throw fail("installCanceled");
     if (error instanceof InstallFailure) throw error;
     throw error instanceof Error ? new InstallFailure({ text: error.message }) : fail("localStartFailed");
   } finally {
-    rmSync(temp, { recursive: true, force: true });
+    removeTemporary(temp);
   }
 }
 

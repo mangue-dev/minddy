@@ -8,9 +8,7 @@ const mocks = vi.hoisted(() => ({
   pathname: "/projects/aur-1",
   link: undefined as unknown,
   linkPending: false,
-  canInvite: true,
 }));
-vi.mock("@/lib/use-public-reachability", () => ({ useCanInvite: () => mocks.canInvite }));
 // The link's state comes from the sharing flow's own query.
 vi.mock("@tanstack/react-query", () => ({
   useQuery: ({ select, enabled }: { select?: (data: unknown) => unknown; enabled: boolean }) =>
@@ -55,7 +53,6 @@ beforeEach(async () => {
   mocks.pathname = "/projects/aur-1";
   mocks.link = undefined;
   mocks.linkPending = false;
-  mocks.canInvite = true;
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -104,16 +101,6 @@ describe("ProjectSharePanel", () => {
       tab?.focus();
     });
   };
-
-  it("holds only the element's link on an instance nobody else can reach (MIN-1166)", async () => {
-    mocks.canInvite = false;
-    mocks.link = null;
-    await act(() => openProjectSharePanel({ projectId: "p1", linkShare }));
-    expect(host.querySelector("[data-members]")).toBeNull();
-    expect(host.querySelector('[role="tab"]')).toBeNull();
-    expect(host.textContent).toContain("Members.shareOnlyView");
-    expect(host.textContent).toContain("Share view");
-  });
 
   it("offers to share an element that has no link yet", async () => {
     mocks.link = null;

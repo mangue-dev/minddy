@@ -23,6 +23,7 @@ import {
   SIDEBAR_TOOLTIP_DELAY_MS,
 } from "@/lib/sidebar-control-styles";
 import { cn } from "@/lib/utils";
+import { oncePerPress } from "@/lib/overlay-dismiss";
 
 /** The section a route belongs to, for the rail's selected button. */
 export function railSectionForPath(pathname: string): "home" | "code-review" | "agents" | null {
@@ -142,7 +143,7 @@ function RailButton({
       aria-haspopup={popup ? "dialog" : undefined}
       data-inbox-trigger={popup || undefined}
       className={className}
-      onClick={disabled ? undefined : onClick}
+      onClick={disabled || !onClick ? undefined : oncePerPress(() => onClick())}
       onPointerEnter={onWarm}
       onFocus={onWarm}
     >

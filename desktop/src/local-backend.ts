@@ -6,6 +6,7 @@ import { utilityProcess } from "electron";
 import { parseEnvFile } from "@/lib/desktop/local-account";
 import { classifyDockerFailure, problemFix } from "@/lib/desktop/local-docker";
 import {
+  CLI_PROJECT_LABEL,
   INSTANCE_LABEL,
   appContainerEnvironment,
   appRunArguments,
@@ -13,14 +14,21 @@ import {
   databaseContainer,
   newProjectId,
   parseContainerListing,
+  projectVolumes,
   schedulerRunArguments,
   serverContainerPlan,
   withArchivedDataKeys,
   type LocalInstanceState,
   type ObservedContainer,
 } from "@/lib/desktop/local-instance";
-import { IMAGE_SCHEMA_FILE, imageCompatibility, newestMigration, parseImageSchema } from "@/lib/desktop/local-image";
-import { installMessage, kitProblemCode, lastOutputLine, type InstallMessage } from "@/lib/desktop/local-installer";
+import { IMAGE_SCHEMA_FILE, createPullProgress, imageCompatibility, newestMigration, parseImageSchema } from "@/lib/desktop/local-image";
+import {
+  installMessage,
+  kitProblemCode,
+  lastOutputLine,
+  type InstallMessage,
+  type LocalInstallTransfer,
+} from "@/lib/desktop/local-installer";
 import {
   appendLog,
   instanceBackupsDir,
@@ -92,6 +100,8 @@ export function failureOf(result: RunResult, fallback: InstallMessage = installM
 }
 
 export type Report = (line: string) => void;
+/** How much of the server image arrived; undefined while nothing can be counted. */
+export type ReportTransfer = (transfer: LocalInstallTransfer | undefined) => void;
 
 export interface InstanceStatus {
   app?: ObservedContainer;
@@ -100,7 +110,7 @@ export interface InstanceStatus {
 
 export interface LocalBackend {
   /** Pulls what the instance runs, before anything else changes. */
-  install(state: LocalInstanceState, signal: AbortSignal, report: Report): Promise<void>;
+  install(state: LocalInstanceState, signal: AbortSignal, report: Report, transfer?: ReportTransfer): Promise<void>;
   /** Starts the database stack alone, its migrations untouched: what a backup before an update needs. */
   startDatabase(state: LocalInstanceState, signal: AbortSignal, report: Report): Promise<void>;
   /** Starts the database stack (applying migrations), then the server and the scheduler. */
@@ -124,8 +134,13 @@ export interface LocalBackend {
     report: Report,
     options?: { passphrase?: string },
   ): Promise<LocalInstanceState>;
-  /** Removes the containers and, unless `keepData`, the volumes. */
-  uninstall(state: LocalInstanceState, options: { keepData: boolean }): Promise<void>;
+  /**
+   * Removes the containers and minddy's images and, unless `keepData`, the
+   * volumes of the instance's project and of `otherProjects`, the ones
+   * restores replaced. Rejects when a container or a volume is still there:
+   * the caller then keeps the folder and the keys that open the data.
+   */
+  uninstall(state: LocalInstanceState, options: { keepData: boolean; otherProjects?: readonly string[] }): Promise<void>;
 }
 
 // ---------------------------------------------------------------------------
@@ -188,13 +203,20 @@ async function runKit(
 async function docker(
   state: LocalInstanceState,
   args: string[],
-  options: { signal?: AbortSignal; timeoutMs?: number; env?: Record<string, string>; report?: Report } = {},
+  options: {
+    signal?: AbortSignal;
+    timeoutMs?: number;
+    env?: Record<string, string>;
+    report?: Report;
+    onChunk?: (text: string) => void;
+  } = {},
 ): Promise<RunResult> {
   const result = await runTool(["docker", ...args], {
     signal: options.signal,
     timeoutMs: options.timeoutMs ?? 120_000,
     env: options.env,
     onOutput: options.report,
+    onChunk: options.onChunk,
   });
   // Never the arguments of `run`: they hold no secret, but they are long.
   appendLog(state, BACKEND_LOG, `docker ${args[0]} → ${result.ok ? "ok" : "failed"}${result.ok ? "" : `: ${lastOutputLine(result.output) ?? ""}`}`);
@@ -247,10 +269,25 @@ async function imagePresent(state: LocalInstanceState, image: string): Promise<b
 }
 
 /** The image, present on this computer; a build without one stops here with the reason. */
-async function pull(state: LocalInstanceState, image: string | null, signal: AbortSignal, report: Report): Promise<string> {
+async function pull(
+  state: LocalInstanceState,
+  image: string | null,
+  signal: AbortSignal,
+  report: Report,
+  transfer?: ReportTransfer,
+): Promise<string> {
   if (!image) throw new BackendFailure(installMessage("serverImageMissing"));
   if (await imagePresent(state, image)) return image;
-  const result = await docker(state, ["pull", image], { signal, timeoutMs: 60 * 60_000, report });
+  const count = createPullProgress();
+  const result = await docker(state, ["pull", image], {
+    signal,
+    timeoutMs: 60 * 60_000,
+    report,
+    onChunk: (text) => {
+      const parts = count(text);
+      if (parts) transfer?.({ unit: "parts", ...parts });
+    },
+  });
   if (!result.ok) throw failureOf(result, installMessage("dockerPullFailed"));
   return image;
 }
@@ -298,6 +335,48 @@ async function listContainers(state: LocalInstanceState): Promise<ObservedContai
 async function removeContainer(state: LocalInstanceState, name: string): Promise<void> {
   await docker(state, ["stop", "--time", "20", name], { timeoutMs: 60_000 });
   await docker(state, ["rm", "--force", name], { timeoutMs: 60_000 });
+}
+
+/** Both containers at once: each may take its whole delay to stop. */
+async function removeServerContainers(state: LocalInstanceState): Promise<void> {
+  await Promise.all([
+    removeContainer(state, containerName(state, "scheduler")),
+    removeContainer(state, containerName(state, "app")),
+  ]);
+}
+
+/** One command's output lines; a command that failed stops the uninstall, since nothing proves what is left. */
+async function dockerLines(state: LocalInstanceState, args: string[]): Promise<string[]> {
+  const result = await docker(state, args, { timeoutMs: 60_000 });
+  if (!result.ok) throw failureOf(result, installMessage("uninstallFailed"));
+  return result.stdout.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+}
+
+/**
+ * Removes what `supabase stop` left of a project, then checks that nothing
+ * is: the CLI may be missing, or fail without saying so.
+ */
+async function removeProject(state: LocalInstanceState, projectId: string, options: { keepData: boolean }): Promise<void> {
+  const label = `label=${CLI_PROJECT_LABEL}=${projectId}`;
+  const containers = () => dockerLines(state, ["ps", "--all", "--quiet", "--filter", label]);
+  const volumes = async () => [
+    ...new Set([
+      ...(await dockerLines(state, ["volume", "ls", "--quiet", "--filter", label])),
+      ...projectVolumes(await dockerLines(state, ["volume", "ls", "--quiet"]), projectId),
+    ]),
+  ];
+  const left = await containers();
+  if (left.length > 0) await docker(state, ["rm", "--force", ...left], { timeoutMs: 120_000 });
+  const servers = (await dockerLines(state, ["ps", "--all", "--filter", `label=${INSTANCE_LABEL}=${state.id}`, "--format", "{{.Names}}"]));
+  let output = "";
+  if (!options.keepData) {
+    const data = await volumes();
+    if (data.length > 0) output = (await docker(state, ["volume", "rm", ...data], { timeoutMs: 120_000 })).output;
+  }
+  const remaining = [...servers, ...(await containers()), ...(options.keepData ? [] : await volumes())];
+  if (remaining.length > 0) {
+    throw new BackendFailure(installMessage("uninstallFailed"), `still there: ${remaining.join(", ")}\n${output}`);
+  }
 }
 
 /** The scheduler's program, from the kit the app was built with. */
@@ -399,8 +478,10 @@ async function bootstrap(state: LocalInstanceState, signal: AbortSignal, report:
 }
 
 export const dockerCliBackend: LocalBackend = {
-  async install(state, signal, report) {
-    const server = await pull(state, SERVER_IMAGE, signal, report);
+  async install(state, signal, report, transfer) {
+    const server = await pull(state, SERVER_IMAGE, signal, report, transfer);
+    // What follows is short and has no size of its own.
+    transfer?.(undefined);
     await pull(state, SCHEDULER_IMAGE, signal, report);
     // Before anything migrates: the kit's schema must not be ahead of the server.
     await ensureImageMatchesKit(state, server);
@@ -424,8 +505,7 @@ export const dockerCliBackend: LocalBackend = {
   },
 
   async stop(state) {
-    await removeContainer(state, containerName(state, "scheduler"));
-    await removeContainer(state, containerName(state, "app"));
+    await removeServerContainers(state);
     await stopStack(state, { deleteData: false });
   },
 
@@ -577,10 +657,19 @@ export const dockerCliBackend: LocalBackend = {
     }
   },
 
-  async uninstall(state, { keepData }) {
-    await removeContainer(state, containerName(state, "scheduler"));
-    await removeContainer(state, containerName(state, "app"));
-    // `--no-backup` removes the project's volumes: the data itself.
-    await stopStack(state, { deleteData: !keepData });
+  async uninstall(state, { keepData, otherProjects = [] }) {
+    await removeServerContainers(state);
+    const projects = [state.projectId, ...(keepData ? [] : otherProjects.filter((id) => id !== state.projectId))];
+    for (const projectId of projects) {
+      // `--no-backup` removes the project's volumes: the data itself.
+      await stopStack({ ...state, projectId }, { deleteData: !keepData });
+      await removeProject(state, projectId, { keepData });
+    }
+    // Best effort from here: another container may use them, and none holds data.
+    for (const image of new Set([SERVER_IMAGE, OPS_IMAGE, state.image, state.previousImage])) {
+      if (image) await docker(state, ["image", "rm", image], { timeoutMs: 120_000 });
+    }
+    // Docker refuses to remove a network something still uses.
+    if (!keepData) await docker(state, ["network", "rm", stackNetwork(state)], { timeoutMs: 30_000 });
   },
 };

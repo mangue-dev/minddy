@@ -123,12 +123,16 @@ Runtime reads `<supabase-origin>/storage/v1/object/public/changelog`. Set
 instance that should follow the Cloud announcements. The base must serve
 `index.json` and `releases/<version>.json`; it is an operator-controlled server
 setting. A missing or unavailable catalog falls back to the checked-in verified
-history, never to drafts. That history holds every published release:
+history. That history holds every published release:
 `npm run changelog:sync-history` copies a version from the production catalog
 once it is published, verified against its index entry, and the next release
 ships it. An instance shows only the releases up to its own version, so a
 development server and a self-hosted instance announce what they run and make
-no request to minddy Cloud. `--check` fails when the history lags the catalog. Self-hosted operators may serve that same catalog from
+no request to minddy Cloud. The history cannot hold the version being released,
+because it is copied from the catalog after publication: a self-hosted instance
+announces its own version from the checked-in draft of that version, dated by
+its build (`MINDDY_BUILD_DATE`, which `next.config.mjs` sets). minddy Cloud and
+every other version never read a draft. `--check` fails when the history lags the catalog. Self-hosted operators may serve that same catalog from
 their own storage. No publisher is invoked by a build, ordinary commit, or test.
 
 ## Historical backfill

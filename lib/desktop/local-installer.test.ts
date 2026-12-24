@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  LOCAL_INSTALL_STEPS,
+  LOCAL_INSTALL_STAGES,
+  awaitsPerson,
   evaluatePrerequisite,
   findWindowsExecutable,
+  installStages,
   installerCommand,
   kitProblemCode,
   lastOutputLine,
   loginShellPathProbe,
   pageMessage,
+  stoppedByPerson,
   withAdminEmail,
   withConfigOverrides,
   withLocalOwnerAdmin,
@@ -39,8 +42,42 @@ describe("local installer prerequisites", () => {
 });
 
 describe("local installer steps", () => {
-  it("downloads the image, configures, prepares, starts and signs in, with no folder to choose", () => {
-    expect(LOCAL_INSTALL_STEPS).toEqual(["image", "configure", "prepare", "start", "account"]);
+  it("groups every step under four stages (MIN-1297)", () => {
+    expect(LOCAL_INSTALL_STAGES.map((stage) => stage.id)).toEqual(["docker", "server", "database", "open"]);
+    expect(installStages({}).map((stage) => stage.state)).toEqual(["running", "pending", "pending", "pending"]);
+  });
+
+  it("lists the tool steps only once announced, and follows the stage under way", () => {
+    const stages = installStages({
+      "docker-start": { step: "docker-start", state: "done" },
+      "cli-download": { step: "cli-download", state: "pending" },
+      "server-download": { step: "server-download", state: "running" },
+    });
+    expect(stages.map((stage) => stage.state)).toEqual(["done", "running", "pending", "pending"]);
+    expect(stages[0].steps).toEqual(["docker-start"]);
+    expect(stages[2].steps).toEqual(["cli-download", "database-download", "database-configure"]);
+  });
+
+  it("counts Docker as done when it was ready from the start", () => {
+    const stages = installStages({ "server-download": { step: "server-download", state: "running" } });
+    expect(stages[0]).toEqual({ id: "docker", state: "done", steps: [] });
+  });
+
+  it("marks the stage of a failed step", () => {
+    const stages = installStages({
+      "server-download": { step: "server-download", state: "done" },
+      "database-download": { step: "database-download", state: "failed" },
+    });
+    expect(stages.map((stage) => stage.state)).toEqual(["done", "done", "failed", "pending"]);
+  });
+
+  it("tells a window waiting for the person, and their refusal, from a failure", () => {
+    expect(awaitsPerson({ code: "systemPasswordPrompt" })).toBe(true);
+    expect(awaitsPerson({ code: "dockerWaiting" })).toBe(false);
+    expect(stoppedByPerson({ code: "authorizationDeclined" })).toBe(true);
+    expect(stoppedByPerson({ code: "installCanceled" })).toBe(true);
+    expect(stoppedByPerson({ code: "dockerInstallFailed" })).toBe(false);
+    expect(stoppedByPerson(null)).toBe(false);
   });
 
   it("records the instance's administrator once", () => {

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { oncePerPress } from "@/lib/overlay-dismiss";
 import { matchAskUserAnswers, parseAskUserQuestions } from "@/lib/ask-user";
 import { AppIcon } from "@/components/icon";
 import { SeedProposalCard } from "./seed-proposal-card";
@@ -1084,7 +1085,7 @@ function ToolCallDetailsRow({
           variant="ghost"
           size="sm"
           aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
+          onClick={oncePerPress(() => setOpen((o) => !o))}
           className={cn(
             TOOL_LINE_CLASS,
             "group h-auto w-fit min-w-0 max-w-full justify-start bg-transparent px-0 text-left font-normal hover:bg-transparent hover:text-foreground",

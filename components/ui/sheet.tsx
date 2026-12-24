@@ -5,7 +5,7 @@ import { Dialog as SheetPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 import { escapeClosesMenusFirst } from "@/lib/escape-layers"
-import { releasePoppersBelow } from "@/lib/overlay-dismiss"
+import { ignoreRepeatedPress, releasePoppersBelow } from "@/lib/overlay-dismiss"
 import { CloseButton } from "./close-button"
 import { OverlayOpenProvider, useFrozenWhileClosed, useOverlayOpen } from "@/components/ui/overlay-freeze"
 
@@ -112,6 +112,7 @@ function SheetContent({
         )}
         {...props}
         onEscapeKeyDown={escapeClosesMenusFirst(props.onEscapeKeyDown)}
+        onPointerDownOutside={ignoreRepeatedPress(props.onPointerDownOutside)}
       >
         {shown}
         {showCloseButton && (

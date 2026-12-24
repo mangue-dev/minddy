@@ -7,6 +7,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { oncePerPress } from "@/lib/overlay-dismiss";
 import { parsePatchFiles } from "@pierre/diffs";
 import { FileDiff } from "@pierre/diffs/react";
 import type { FileDiff as FileDiffInstance, PostRenderPhase } from "@pierre/diffs";
@@ -240,7 +241,7 @@ export function PrHunk({
           <button
             data-testid="pr-hunk-toggle"
             type="button"
-            onClick={toggleCollapsed}
+            onClick={oncePerPress(toggleCollapsed)}
             aria-expanded={!collapsed}
             className="flex min-w-0 flex-1 items-center gap-1.5 px-2.5 py-1.5 text-left outline-none"
           >

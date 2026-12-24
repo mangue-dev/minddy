@@ -6,7 +6,7 @@ import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 import { escapeClosesMenusFirst } from "@/lib/escape-layers"
-import { releasePoppersBelow } from "@/lib/overlay-dismiss"
+import { ignoreRepeatedPress, releasePoppersBelow } from "@/lib/overlay-dismiss"
 import { Button } from "./button"
 import { CloseButton } from "./close-button"
 import { COARSE_INSET_HIT_AREA } from "./touch-target"
@@ -110,6 +110,7 @@ function ModalDialogContent({
         )}
         {...props}
         onEscapeKeyDown={escapeClosesMenusFirst(props.onEscapeKeyDown)}
+        onPointerDownOutside={ignoreRepeatedPress(props.onPointerDownOutside)}
       >
         {shown}
         {showCloseButton && (

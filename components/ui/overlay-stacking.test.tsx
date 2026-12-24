@@ -104,11 +104,15 @@ async function openPagePopover() {
   expect(byTestId("page-popover")).not.toBeNull();
 }
 
+// Each press lands elsewhere: two in the same place, this close together, are
+// one double-click (lib/overlay-dismiss.ts).
+let pressX = 0;
 async function pressOutside() {
   const target = byTestId("outside")!;
+  pressX += 100;
   await act(async () => {
     for (const type of ["pointerdown", "pointerup", "click"]) {
-      target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
+      target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: pressX }));
     }
     await new Promise((resolve) => setTimeout(resolve, 0));
   });

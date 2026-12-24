@@ -14,6 +14,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { cn } from "@/lib/utils";
+import { oncePerPress } from "@/lib/overlay-dismiss";
 import {
   Tooltip,
   TooltipContent,
@@ -170,7 +171,7 @@ export function CodeBlockSurface({
             size="sm"
             aria-expanded={expanded}
             onMouseDown={(event) => event.preventDefault()}
-            onClick={() => setExpanded((current) => !current)}
+            onClick={oncePerPress(() => setExpanded((current) => !current))}
           >
             {expanded ? (
               <HugeiconsIcon icon={ArrowUp01Icon} className="size-3.5" />

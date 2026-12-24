@@ -103,6 +103,8 @@ export async function runTool(
     timeoutMs?: number;
     signal?: AbortSignal;
     onOutput?: (line: string) => void;
+    /** Everything the command prints, in chunks: `onOutput` only gives each chunk's last line. */
+    onChunk?: (text: string) => void;
     /** Added to the tools' environment: a value that must stay off the command line. */
     env?: Record<string, string | undefined>;
   } = {},
@@ -157,6 +159,7 @@ export async function runTool(
       if (isStdout) stdout += text;
       // Only the tail is ever shown; keep memory bounded on long builds.
       output = (output + text).slice(-8_000);
+      options.onChunk?.(text);
       const line = lastOutputLine(text);
       if (line) options.onOutput?.(line);
     };

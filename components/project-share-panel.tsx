@@ -32,7 +32,6 @@ import {
 } from "@/lib/project-share-panel";
 import { useProjects } from "@/lib/projects-context";
 import { useProjectPresence } from "@/lib/use-project-presence";
-import { useCanInvite } from "@/lib/use-public-reachability";
 import { cn } from "@/lib/utils";
 
 type LinkKind = NonNullable<ProjectSharePanelRequest["linkShare"]>["kind"];
@@ -104,7 +103,6 @@ function PanelBody({ request, open }: { request: ProjectSharePanelRequest; open:
     [others, user],
   );
   const [tab, setTab] = useState<"project" | "link">("project");
-  const canInvite = useCanInvite();
 
   const members = (
     <div className="flex flex-col gap-6">
@@ -122,13 +120,11 @@ function PanelBody({ request, open }: { request: ProjectSharePanelRequest; open:
           })}
         </SidePanelTitle>
         <SidePanelDescription className="sr-only">
-          {!canInvite && linkShare ? linkShare.label : t("inviteToProject")}
+          {t("inviteToProject")}
         </SidePanelDescription>
       </SidePanelHeader>
       <SidePanelBody className="pt-0">
-        {linkShare && !canInvite ? (
-          <LinkShare linkShare={linkShare} enabled={open} />
-        ) : linkShare ? (
+        {linkShare ? (
           <Tabs value={tab} onValueChange={(value) => setTab(value === "link" ? "link" : "project")}>
             <TabsList variant="line" className={cn(TAB_LIST_DENSE, "w-full -translate-x-3")}>
               {/* Each tab carries the name of what it shares: the project,

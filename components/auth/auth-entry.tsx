@@ -10,6 +10,7 @@ import { authReturnPath } from "@/lib/auth-return";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { OrDivider } from "@/components/ui/or-divider";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/spinner";
 import { RedirectingScreen } from "@/components/auth/redirecting-screen";
@@ -23,7 +24,6 @@ import {
   AuthMethodsSkeleton,
   MailGlyph,
   OAuthButtons,
-  OrDivider,
   PasswordRules,
   SelfHostButton,
   SignupLegalNotice,

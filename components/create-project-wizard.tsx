@@ -26,6 +26,7 @@ import {
 import { bindGitRepoApi } from "@/lib/git-integration-api";
 import {
   importProjectIconApi,
+  previewProjectIconApi,
   uploadProjectIconDataUrlApi,
 } from "@/lib/projects-api";
 import {
@@ -186,6 +187,10 @@ export function CreateProjectWizard({
   // already compressed image to send).
   const [icon, setIcon] = useState<ProjectIconChoice>({ kind: "none" });
   const iconPreviewUrl = icon.kind === "none" ? null : icon.previewUrl;
+  // The website address as typed. It is kept apart from the choice, which only
+  // changes once the site's icon was found.
+  const [siteUrl, setSiteUrl] = useState("");
+  const [siteRefused, setSiteRefused] = useState(false);
 
   // “Git repository” step — everything counts, no project involved.
   // The repository is chosen in the shared Git wizard, which opens over this
@@ -248,6 +253,8 @@ export function CreateProjectWizard({
     setKey("");
     setKeyTouched(false);
     setIcon({ kind: "none" });
+    setSiteUrl("");
+    setSiteRefused(false);
     setGitWizardOpen(false);
     setGitResumeConnectionId(null);
     setRepo(null);
@@ -271,6 +278,8 @@ export function CreateProjectWizard({
     setKey(draft.key);
     setKeyTouched(draft.keyTouched);
     setIcon(draft.icon);
+    setSiteUrl(draft.icon.kind === "site" ? draft.icon.siteUrl : "");
+    setSiteRefused(false);
     setRepo(draft.repo);
     // The CSV did not make the trip (see `DraftSeed`): the drop zone
     // leaves empty, with the note that explains why.
@@ -365,7 +374,9 @@ export function CreateProjectWizard({
   /** Return to steps already validated only (stepper + return link). */
   const goToStep = (target: number) => {
     if (submitting) return;
-    if (target >= 0 && target < stepIndex) setStepIndex(target);
+    if (target < 0 || target >= stepIndex) return;
+    setError(null);
+    setStepIndex(target);
   };
 
 
@@ -425,6 +436,53 @@ export function CreateProjectWizard({
       return;
     }
     setKey(finalKey);
+    setStepIndex((i) => i + 1);
+  };
+
+  // ── "Icon" step ────────────────────────────────────────────────────────
+  const changeSiteUrl = (next: string) => {
+    setSiteUrl(next);
+    setSiteRefused(false);
+    setError(null);
+  };
+
+  /** Another source was chosen: an address left in the field no longer counts. */
+  const changeIcon = (choice: ProjectIconChoice) => {
+    setIcon(choice);
+    changeSiteUrl("");
+  };
+
+  /** Resolves `true` once the site's icon is the project's; says why otherwise. */
+  const importSiteIcon = async (): Promise<boolean> => {
+    const url = siteUrl.trim();
+    const session = sessionRef.current;
+    setSubmitting(true);
+    setSiteRefused(false);
+    setError(null);
+    try {
+      const { icon_url } = await previewProjectIconApi(url);
+      if (session !== sessionRef.current) return false;
+      setIcon({ kind: "site", previewUrl: icon_url, siteUrl: url });
+      return true;
+    } catch (err) {
+      if (session !== sessionRef.current) return false;
+      setSiteRefused(true);
+      setError(t("iconSiteFailed", { reason: (err as Error).message }));
+      return false;
+    } finally {
+      if (session === sessionRef.current) setSubmitting(false);
+    }
+  };
+
+  /** An address typed and not imported is a choice too (MIN-1297): Continue
+      imports it, and stays on the step when the site gives no icon. */
+  const leaveIconStep = async () => {
+    if (submitting) return;
+    const url = siteUrl.trim();
+    const imported = icon.kind === "site" && icon.siteUrl === url;
+    if (url && !imported && !(await importSiteIcon())) return;
+    setSiteRefused(false);
+    setError(null);
     setStepIndex((i) => i + 1);
   };
 
@@ -659,11 +717,14 @@ export function CreateProjectWizard({
       subtitle: t("wizardIconDesc"),
       content: (
         <ProjectIconPicker
-          centered
-          projectId={null}
           seed={previewOrbSeed}
           iconUrl={iconPreviewUrl}
-          onChanged={setIcon}
+          siteUrl={siteUrl}
+          siteInvalid={siteRefused}
+          importing={submitting}
+          onSiteUrlChange={changeSiteUrl}
+          onImportSite={() => void importSiteIcon()}
+          onChanged={changeIcon}
           onSeedChanged={setOrbSeed}
         />
       ),
@@ -825,6 +886,7 @@ export function CreateProjectWizard({
         error={error}
         onSubmit={(id) => {
           if (id === "project") submitProjectStep();
+          else if (id === "icon") void leaveIconStep();
           else if (id === "seed") leaveSeedStep(seed);
           else if (id === "finish") void finish();
           else setStepIndex((i) => i + 1);

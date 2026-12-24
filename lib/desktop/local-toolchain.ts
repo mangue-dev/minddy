@@ -19,7 +19,7 @@
  */
 
 import type { DockerState } from "./local-docker";
-import type { LocalPrerequisiteResult } from "./local-installer";
+import type { LocalInstallStep, LocalPrerequisiteResult } from "./local-installer";
 import { posixQuote } from "./local-runtime-platform";
 
 /** Supabase CLI as pinned by the release workflow (`SUPABASE_CLI_VERSION`). */
@@ -69,24 +69,37 @@ export type ToolchainAction =
   | "docker-upgrade"
   | "docker-grant";
 
-export const TOOLCHAIN_ACTIONS: readonly ToolchainAction[] = [
-  "supabase",
-  "docker",
-  "docker-upgrade",
-  "docker-grant",
-  "docker-start",
-];
+/**
+ * The steps an action goes through, announced to the page before any runs.
+ * Docker Desktop's download is checked against Docker's signature; Docker's
+ * Linux script comes over HTTPS alone, and the system's password prompt
+ * covers the rest.
+ */
+export function toolchainSteps(action: ToolchainAction, platform: NodeJS.Platform): LocalInstallStep[] {
+  switch (action) {
+    case "supabase":
+      return ["cli-download"];
+    case "docker":
+    case "docker-upgrade":
+      return platform === "linux"
+        ? ["docker-download", "docker-install", "docker-start"]
+        : ["docker-download", "docker-verify", "docker-install", "docker-start"];
+    case "docker-grant":
+      return platform === "linux" ? ["docker-grant", "docker-start"] : ["docker-start"];
+    case "docker-start":
+      return ["docker-start"];
+  }
+}
 
 /**
- * The installation plan: the Supabase CLI first (a quick download), Docker
- * last because its own prompts can keep the person busy while nothing else
- * waits on them. Docker's state comes from `lib/desktop/local-docker.ts`.
+ * The installation plan: Docker, which everything else runs in, then the
+ * Supabase CLI, installed with the database it prepares. Docker's state comes
+ * from `lib/desktop/local-docker.ts`.
  */
 export function toolchainPlan(results: readonly LocalPrerequisiteResult[]): ToolchainAction[] {
   const state = (id: LocalPrerequisiteResult["id"]) =>
     results.find((result) => result.id === id)?.state ?? "missing";
   const plan: ToolchainAction[] = [];
-  if (state("supabase") !== "ready") plan.push("supabase");
   const docker = state("docker");
   // Installed but stopped, or slow to answer: started and waited for, never
   // installed again.
@@ -94,6 +107,7 @@ export function toolchainPlan(results: readonly LocalPrerequisiteResult[]): Tool
   else if (docker === "outdated") plan.push("docker-upgrade");
   else if (docker === "permission") plan.push("docker-grant");
   else if (docker !== "ready") plan.push("docker");
+  if (state("supabase") !== "ready") plan.push("supabase");
   return plan;
 }
 
@@ -193,8 +207,49 @@ export function linuxDockerRoute(
   return "privileged";
 }
 
-/** A download's progress as a whole percentage, or null without a known size. */
-export function downloadPercent(received: number, total: number | null): number | null {
-  if (!total || total <= 0) return null;
-  return Math.min(100, Math.floor((received / total) * 100));
+/** The first thing the privileged command does: tell the app the prompt was accepted. */
+export function authorizedCommand(marker: string, command: string): string {
+  return `/usr/bin/touch ${posixQuote(marker)} && ${command}`;
+}
+
+/** The AppleScript that runs a command as administrator, its password window saying why. */
+export function administratorScript(command: string, prompt: string | undefined): string {
+  const why = prompt ? ` with prompt ${JSON.stringify(prompt)}` : "";
+  return `do shell script ${JSON.stringify(command)}${why} with administrator privileges`;
+}
+
+/** Windows' own code for an elevation the person refused (`ERROR_CANCELLED`). */
+export const WINDOWS_ELEVATION_DECLINED = 1223;
+/** What the installer script prints once Windows let it start. */
+export const WINDOWS_INSTALLER_STARTED = "minddy:installer-started";
+
+/**
+ * Runs Docker Desktop's installer elevated and exits with its code. Waiting on
+ * the installer's own process, not with `Start-Process -Wait`, does not also
+ * wait for the Docker Desktop it may start.
+ */
+export function windowsInstallerScript(installer: string): string {
+  const literal = installer.replaceAll("'", "''");
+  return [
+    `try { $p = Start-Process -FilePath '${literal}' -ArgumentList 'install','--quiet','--accept-license' -Verb RunAs -PassThru -ErrorAction Stop }`,
+    `catch { exit ${WINDOWS_ELEVATION_DECLINED} }`,
+    // Read now: without its handle the process loses its exit code.
+    "$null = $p.Handle",
+    `Write-Output '${WINDOWS_INSTALLER_STARTED}'`,
+    "$p.WaitForExit()",
+    "if ($null -eq $p.ExitCode) { exit 0 }",
+    "exit $p.ExitCode",
+  ].join("\n");
+}
+
+/** 3010 is a success that asks for a restart, which Docker's own start then reports. */
+export function windowsInstallerSucceeded(code: number | null | undefined): boolean {
+  return code === 0 || code === 3010;
+}
+
+/** Whether the person dismissed the system's prompt, whichever system asked. */
+export function promptDeclined(platform: NodeJS.Platform, result: { code?: number | null; output: string }): boolean {
+  if (platform === "darwin") return /\(-128\)/.test(result.output);
+  if (platform === "win32") return result.code === WINDOWS_ELEVATION_DECLINED;
+  return result.code === 126;
 }

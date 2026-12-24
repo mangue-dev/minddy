@@ -146,17 +146,14 @@ describe("ProjectShareButton", () => {
     expect(mocks.tutorial!.enabled).toBe(false);
   });
 
-  it("keeps only a link to share on an instance nobody else can reach (MIN-1166)", async () => {
+  it("offers neither an invitation nor a link on an instance nobody else can reach (MIN-1166, MIN-1297)", async () => {
     mocks.instanceCanInvite = false;
     mocks.members = [member(0)];
     await render();
     expect(host.innerHTML).toBe("");
 
-    const linkShare = { kind: "page" as const, name: "Notes", label: "Share page", onOpen: vi.fn() };
-    await render({ linkShare });
-    expect(host.querySelector("button")).toBeTruthy();
-    // Alone in the project, but there is nobody to invite.
-    expect(mocks.tutorial!.enabled).toBe(false);
+    await render({ linkShare: { kind: "page", name: "Notes", label: "Share page", onOpen: vi.fn() } });
+    expect(host.innerHTML).toBe("");
   });
 
   it("leaves the faces to a header that already shows who is on the element", async () => {

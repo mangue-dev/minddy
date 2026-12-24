@@ -1,6 +1,8 @@
 /**
  * The words of the desktop shell's dialogs, in the app's language: recovery
- * (MIN-1179) and the trust a repository's own agent settings need (MIN-1275).
+ * (MIN-1179), the trust a repository's own agent settings need (MIN-1275), the
+ * removal of the local instance and the reason macOS gives with its password
+ * window (MIN-1297).
  *
  * These dialogs belong to the main process, which has no next-intl: it reads
  * the `DesktopRecovery` namespace of each catalog directly. The named JSON
@@ -52,6 +54,20 @@ export function restartFailedCopy(messages: DesktopRecoveryMessages) {
     message: messages.failedMessage,
     detail: messages.failedDetail,
     buttons: [messages.close],
+  };
+}
+
+/** Why macOS asks for the password, in the system's own window. */
+export function dockerPasswordCopy(messages: DesktopRecoveryMessages): string {
+  return messages.dockerPasswordPrompt;
+}
+
+/** What `dialog.showMessageBox` asks before the local instance is removed: cancel, keep the data, delete it. */
+export function uninstallCopy(messages: DesktopRecoveryMessages) {
+  return {
+    message: messages.uninstallMessage,
+    detail: messages.uninstallDetail,
+    buttons: [messages.uninstallCancel, messages.uninstallKeep, messages.uninstallDelete],
   };
 }
 

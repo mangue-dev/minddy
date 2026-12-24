@@ -19,3 +19,13 @@ export function usePublicReachability(): PublicReachability {
 export function useCanInvite(): boolean {
   return invitationsReachPeople(usePublicReachability());
 }
+
+/**
+ * Whether a link handed out by this instance can reach anyone (MIN-1297): the
+ * same rule for what is shown to people outside the project — a page, database
+ * or view link, a share guest, the public board. A local instance offers to
+ * create none of them; what already exists stays listed, to be turned off.
+ */
+export function useCanShareLinks(): boolean {
+  return invitationsReachPeople(usePublicReachability());
+}

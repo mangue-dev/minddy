@@ -33,7 +33,7 @@ import {
 import { TruncatedText } from "@/components/ui/truncated-text";
 import { RowsSkeleton } from "@/components/loading-skeletons";
 import { ReachabilityNote } from "@/components/reachability-note";
-import { usePublicReachability } from "@/lib/use-public-reachability";
+import { useCanShareLinks, usePublicReachability } from "@/lib/use-public-reachability";
 import { SettingsEmpty, SettingsGroup, SettingsListRow } from "@/components/settings/settings-ui";
 import { PagePublishDialog, pageShareKey } from "@/components/pages/page-publish-dialog";
 import { ViewShareDialog, viewShareKey } from "@/components/view-share-flow";
@@ -120,6 +120,9 @@ function ShareRow({
   const format = useFormatter();
   const linkCopy = useCopyFeedback();
   const board = useShareOnBoard(projectId);
+  // Nobody else opens a link of a local instance: it is listed to be opened
+  // or turned off, not to be handed out further (MIN-1297).
+  const canShare = useCanShareLinks();
 
   const title = share.title.trim() || tPages("untitled");
   const totals = share.days.reduce(
@@ -183,7 +186,7 @@ function ShareRow({
       action={
         <>
           {visited && <VisitsSparkline days={share.days} label={t("sparklineLabel")} />}
-          {boardEnabled && !share.disabled && (
+          {canShare && boardEnabled && !share.disabled && (
             // The switch says in words what it decides.
             <label className="flex shrink-0 cursor-pointer items-center gap-2 text-xs text-muted-foreground">
               {t("onBoardShort")}
@@ -221,7 +224,7 @@ function ShareRow({
                   {tPublish("copyLink")}
                 </DropdownMenuItem>
               )}
-              {!share.disabled && (
+              {canShare && !share.disabled && (
                 <DropdownMenuItem onSelect={() => onEdit(share)}>
                   <HugeiconsIcon icon={PencilEdit02Icon} />
                   {tc("edit")}

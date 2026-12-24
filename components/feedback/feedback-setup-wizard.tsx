@@ -47,6 +47,7 @@ import { CopyStateIcon, CopyStatus } from "@/components/ui/copy-state-icon";
 import { useCopyFeedback } from "@/lib/use-copy-feedback";
 import { ReachabilityNote } from "@/components/reachability-note";
 import { useCapability } from "@/lib/use-capability";
+import { useCanShareLinks } from "@/lib/use-public-reachability";
 
 /**
  * The returns configuration wizard — THE entry point to the tab
@@ -62,6 +63,9 @@ import { useCapability } from "@/lib/use-capability";
  * board → type → SSO → what the public sees → appearance → review → where the
  * plug in → prompt
  * API → type → review → where to plug it in → prompt
+ *
+ * A local instance has no visitors for a board (MIN-1297): the first question
+ * is not asked there, and the course is the API's.
  *
  * The middle steps don't reinvent anything: they are the rows and the cards
  * from the Returns tab, imported as is
@@ -110,7 +114,9 @@ export function FeedbackSetupWizard({
   const tBoard = useTranslations("FeedbackBoard");
   const emailAvailable = useCapability("transactionalEmail") === "available";
   const queryClient = useQueryClient();
-  const [mode, setMode] = useState<Mode>("board");
+  const canShare = useCanShareLinks();
+  const [chosenMode, setMode] = useState<Mode>("board");
+  const mode: Mode = canShare ? chosenMode : "api";
   const [sso, setSso] = useState(true);
   const [placement, setPlacement] = useState("");
   const [stepIndex, setStepIndex] = useState(0);
@@ -170,7 +176,7 @@ export function FeedbackSetupWizard({
   const steps: StepId[] =
     mode === "board"
       ? ["type", "sso", "board", "look", "review", "placement", "done"]
-      : ["type", "review", "placement", "done"];
+      : canShare ? ["type", "review", "placement", "done"] : ["review", "placement", "done"];
 
   const reset = () => {
     sessionRef.current += 1;
@@ -507,6 +513,8 @@ export function FeedbackSetupWizard({
               {t("feedbackWizardPlacementKeyNote")}
             </p>
           )}
+          {/* The first step says it everywhere else, before the choice. */}
+          {!canShare && <ReachabilityNote subject="integration" className="text-xs leading-relaxed" />}
         </div>
       ),
     },

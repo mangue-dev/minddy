@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import {
-  LOCAL_INSTALL_STEPS,
+  LOCAL_INSTALL_STAGES,
   LOCAL_PREREQUISITES,
   LOCAL_PREREQUISITE_INFO,
   dockerPrerequisite,
@@ -14,12 +14,13 @@ import {
   type InstallMessage,
   type LocalInstallProgress,
   type LocalInstallStep,
+  type LocalPrerequisiteId,
   type LocalPrerequisiteResult,
 } from "@/lib/desktop/local-installer";
 import { LOCAL_ACCOUNT_EMAIL } from "@/lib/desktop/local-account";
-import { databaseVolume, type LocalInstanceState } from "@/lib/desktop/local-instance";
+import { databaseContainer, databaseVolume, type LocalInstanceState } from "@/lib/desktop/local-instance";
 import { DOCKER_ENGINE_MINIMUM } from "@/lib/desktop/local-docker";
-import { toolchainPlan } from "@/lib/desktop/local-toolchain";
+import { toolchainPlan, toolchainSteps, type ToolchainAction } from "@/lib/desktop/local-toolchain";
 import { BackendFailure, SERVER_RELEASE, dockerCliBackend } from "./local-backend";
 import { ensureLocalAccount } from "./local-account";
 import { writeLocalEncryption } from "./local-encryption";
@@ -36,7 +37,7 @@ import {
   verifiedKit,
   writeFileAtomic,
 } from "./local-instance-store";
-import { markManaged, startLocalRuntime, stopLocalRuntime, writeLocalRuntimeInstance } from "./local-runtime";
+import { localRuntimeOpened, markManaged, startLocalRuntime, stopLocalRuntime, writeLocalRuntimeInstance } from "./local-runtime";
 import { prepareLocalStackSecrets } from "./local-stack-secrets";
 import { InstallFailure, dockerStatus, installToolchain, runTool } from "./local-toolchain";
 
@@ -75,7 +76,7 @@ export function localInstallRunning(): boolean {
 export function cancelLocalInstall(): void {
   if (!current) return;
   current.controller.abort();
-  if (current.step === "start") void stopLocalRuntime();
+  if (current.step === "server-start") void stopLocalRuntime();
 }
 
 /**
@@ -94,6 +95,20 @@ async function instanceToInstall(): Promise<LocalInstanceState> {
   return createInstance();
 }
 
+/** Calls `onReady` once the database container exists: the Supabase CLI has all its images by then. */
+function watchDatabaseContainer(state: LocalInstanceState, signal: AbortSignal, onReady: () => void): () => void {
+  let stopped = false;
+  void (async () => {
+    while (!stopped && !signal.aborted) {
+      await new Promise((resolve) => setTimeout(resolve, 3_000));
+      if (stopped || signal.aborted) return;
+      const found = await runTool(["docker", "container", "inspect", "--format", "{{.Id}}", databaseContainer(state.projectId)], { timeoutMs: 15_000 });
+      if (found.ok && !stopped) return onReady();
+    }
+  })();
+  return () => { stopped = true; };
+}
+
 /**
  * Runs the installation and reports each step. Resolves with the instance's
  * folder, or an error the window shows as is. The caller owns what follows a
@@ -101,6 +116,7 @@ async function instanceToInstall(): Promise<LocalInstanceState> {
  */
 export async function runLocalInstall(
   report: (progress: LocalInstallProgress) => void,
+  options: { passwordPrompt?: string } = {},
 ): Promise<{ root?: string; error?: InstallMessage }> {
   if (current) return { error: installMessage("installBusy") };
   const attempt = { controller: new AbortController(), step: null as LocalInstallStep | null };
@@ -110,6 +126,19 @@ export async function runLocalInstall(
     attempt.step = step;
     report({ step, state: "running" });
   };
+  const done = () => {
+    if (attempt.step) report({ step: attempt.step, state: "done" });
+  };
+  const install = (actions: ToolchainAction[]) =>
+    installToolchain(
+      actions,
+      signal,
+      (progress) => {
+        attempt.step = progress.step;
+        report(progress);
+      },
+      options,
+    );
   // A command's lines stay in the instance's logs (`runKit` writes the kit's
   // to `backend.log`): the page shows catalog messages only (MIN-1162).
   const quiet = () => {};
@@ -123,15 +152,16 @@ export async function runLocalInstall(
     } catch {
       throw new InstallFailure(installMessage("kitInvalid"));
     }
-    // Missing tools first, each its own step; then a second look, so a tool
-    // that installed but still does not answer stops here with its name.
+    // Docker first, then a second look, so one that installed but still does
+    // not answer stops here with its name. The Supabase CLI comes with the
+    // database it prepares.
     const plan = toolchainPlan(await checkLocalPrerequisites());
-    await installToolchain(plan, signal, (action, state, detail) => {
-      attempt.step = action;
-      report({ step: action, state, detail });
-    });
-    if (plan.length > 0) {
-      const missing = (await checkLocalPrerequisites()).find((result) => result.state !== "ready");
+    for (const action of plan) {
+      for (const step of toolchainSteps(action, process.platform)) report({ step, state: "pending" });
+    }
+    const docker = plan.filter((action) => action !== "supabase");
+    const checkTool = async (id: LocalPrerequisiteId) => {
+      const missing = (await checkLocalPrerequisites()).find((result) => result.id === id && result.state !== "ready");
       // A Docker that was only stopped can turn out too old once it answers:
       // updating it restarts it, which the page asks about first.
       if (missing?.id === "docker" && missing.state === "outdated" && !plan.includes("docker-upgrade")) {
@@ -142,19 +172,30 @@ export async function runLocalInstall(
       if (missing) {
         throw new InstallFailure(installMessage("toolStillMissing", { tool: LOCAL_PREREQUISITE_INFO[missing.id].name }));
       }
+    };
+    if (docker.length > 0) {
+      await install(docker);
+      await checkTool("docker");
     }
+    canceled();
 
-    begin("image");
+    begin("server-download");
     // A local instance the app already runs holds the ports and the images.
     await stopLocalRuntime();
     const state = await instanceToInstall();
     const root = instanceDir(state.id);
     markManaged(root);
-    await dockerCliBackend.install(state, signal, quiet);
+    await dockerCliBackend.install(state, signal, quiet, (transfer) =>
+      report({ step: "server-download", state: "running", ...(transfer ? { transfer } : {}) }),
+    );
     canceled();
-    report({ step: "image", state: "done" });
+    done();
 
-    begin("configure");
+    if (plan.includes("supabase")) {
+      await install(["supabase"]);
+      await checkTool("supabase");
+    }
+    begin("database-download");
     // Keys first: a project taken up again opens its data with its own.
     await restoreKeys(state);
     const envFile = instanceEnvFile(state);
@@ -164,24 +205,32 @@ export async function runLocalInstall(
     // (MIN-1141); its own Supabase keys and a loopback-only stack (MIN-1142).
     await writeLocalEncryption(root);
     await prepareLocalStackSecrets(root, { notify: false });
-    report({ step: "configure", state: "done" });
-
-    begin("prepare");
-    await dockerCliBackend.migrate(state, signal, quiet);
+    const downloaded = () => {
+      if (attempt.step !== "database-download") return;
+      done();
+      begin("database-configure");
+    };
+    const stopWatching = watchDatabaseContainer(state, signal, downloaded);
+    try {
+      await dockerCliBackend.migrate(state, signal, quiet);
+    } finally {
+      stopWatching();
+    }
     canceled();
-    report({ step: "prepare", state: "done" });
+    downloaded();
+    done();
 
-    begin("start");
+    begin("server-start");
     writeLocalRuntimeInstance(state.id);
     await startLocalRuntime(root);
     canceled();
-    report({ step: "start", state: "done" });
+    done();
 
     // The owner the app signs in with: no email, no password to type.
     begin("account");
     await ensureLocalAccount(root);
     canceled();
-    report({ step: "account", state: "done" });
+    done();
     return { root };
   } catch (error) {
     const detail: InstallMessage =
@@ -192,13 +241,16 @@ export async function runLocalInstall(
           : error instanceof Error
             ? { text: error.message }
             : installMessage("localStartFailed");
-    const failed = attempt.step ?? LOCAL_INSTALL_STEPS[0];
+    const failed = attempt.step ?? LOCAL_INSTALL_STAGES[0].steps[0];
     // What the page will not show, for the log it links to.
     appendLog(
       { id: DEFAULT_INSTANCE_ID },
       RUNTIME_LOG,
       `[${new Date().toISOString()}] install failed at ${failed}: ${error instanceof Error ? error.message : String(error)}`,
     );
+    // The server may run while its account could not be made: the window does
+    // not go to it, so its opening is over.
+    localRuntimeOpened();
     report({ step: failed, state: "failed", detail });
     return { error: detail };
   } finally {

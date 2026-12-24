@@ -74,7 +74,22 @@ vi.mock("@/components/ui/tooltip", () => ({
   useTooltipScope: () => ({ provided: false, insideTrigger: false }),
 }));
 vi.mock("@/components/project-orb", () => ({ ProjectOrb: () => null }));
-vi.mock("@/components/project-icon-picker", () => ({ ProjectIconPicker: () => null }));
+vi.mock("@/components/project-icon-picker", () => ({
+  ProjectIconPicker: ({ iconUrl, siteUrl, siteInvalid, onSiteUrlChange, onChanged }: {
+    iconUrl: string | null; siteUrl: string; siteInvalid: boolean;
+    onSiteUrlChange: (url: string) => void; onChanged: (choice: { kind: "none" }) => void;
+  }) => <div data-icon={iconUrl ?? "generated"} data-refused={siteInvalid}>
+    <span data-address>{siteUrl}</span>
+    <button data-type-address onClick={() => onSiteUrlChange("acme.test")} />
+    <button data-clear-address onClick={() => onSiteUrlChange("")} />
+    <button data-use-generated onClick={() => onChanged({ kind: "none" })} />
+  </div>,
+}));
+const previewIcon = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/projects-api", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  previewProjectIconApi: previewIcon,
+}));
 vi.mock("@/components/git/git-connect-wizard", () => ({ GitConnectWizard: () => null }));
 vi.mock("@/components/code-agent/wizard-code-folders", () => ({ WizardCodeFolderPicker: () => null }));
 vi.mock("@/lib/code-agent/use-code-desktop", () => ({ useCodeBridge: () => null, linkCodeRepoHere: vi.fn() }));
@@ -217,6 +232,50 @@ describe("closing while Finish runs", () => {
     // The user closed the wizard: they stay where they are.
     expect(mocks.push).not.toHaveBeenCalled();
     expect(mocks.close).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the website address of the icon step (MIN-1297)", () => {
+  const title = () => host.querySelector("h1")?.textContent;
+  const press = (name: string) =>
+    act(async () => host.querySelector<HTMLButtonElement>(`[${name}]`)!.click());
+
+  it("imports an address that was typed without pressing Import", async () => {
+    previewIcon.mockResolvedValue({ icon_url: "data:image/webp;base64,AA" });
+    await mount({ step: "icon" });
+    await press("data-type-address");
+    await submit();
+    expect(previewIcon).toHaveBeenCalledExactlyOnceWith("acme.test");
+    expect(title()).toBe(en.Projects.wizardGitTitle);
+  });
+
+  it("stays on the step and says why when the site gives no icon", async () => {
+    previewIcon.mockRejectedValue(new Error(en.ApiErrors.iconNotFound));
+    await mount({ step: "icon" });
+    await press("data-type-address");
+    await submit();
+    expect(title()).toBe(en.Projects.wizardIconTitle);
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain(en.ApiErrors.iconNotFound);
+    expect(host.querySelector("[data-refused]")?.getAttribute("data-refused")).toBe("true");
+
+    // Clearing the address is the way on without it.
+    await press("data-clear-address");
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    await submit();
+    expect(title()).toBe(en.Projects.wizardGitTitle);
+    expect(previewIcon).toHaveBeenCalledOnce();
+  });
+
+  it("does not import again the address of a resumed draft, and drops it with the icon", async () => {
+    await mount({ step: "icon", icon: { kind: "site", siteUrl: "acme.test", previewUrl: "data:x" } });
+    expect(host.querySelector("[data-address]")?.textContent).toBe("acme.test");
+    await press("data-use-generated");
+    expect(host.querySelector("[data-address]")?.textContent).toBe("");
+    await press("data-type-address");
+    await mount({ step: "icon", icon: { kind: "site", siteUrl: "acme.test", previewUrl: "data:x" } });
+    await submit();
+    expect(title()).toBe(en.Projects.wizardGitTitle);
+    expect(previewIcon).not.toHaveBeenCalled();
   });
 });
 

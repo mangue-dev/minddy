@@ -18,6 +18,7 @@ import {
   useFeedbackBoardSettings,
 } from "@/components/feedback/feedback-settings-shared";
 import { FeedbackParticipantsGroup } from "@/components/feedback/feedback-participants-group";
+import { useCanShareLinks } from "@/lib/use-public-reachability";
 import { FeedbackSetupWizard } from "@/components/feedback/feedback-setup-wizard";
 import { EmptyScene } from "@/components/empty-scene";
 import { SettingsGroup, SettingsRow } from "@/components/settings/settings-ui";
@@ -64,6 +65,10 @@ export function ProjectFeedbackSettings({
     patchBoard,
     post,
   } = useFeedbackBoardSettings(projectId);
+
+  // The public board has no visitors on a local instance: it shows there only
+  // while it is on, to turn it off. The API stays (MIN-1297).
+  const canShare = useCanShareLinks();
 
   const { integrations } = useIntegrationsQuery(projectId);
   const feedbackKeyCount = integrations.filter(
@@ -138,7 +143,7 @@ export function ProjectFeedbackSettings({
       {/* "Feedback" as a tab of the collaboration board: whether it is there,
           what visitors may do in it and how they are identified. The board
           itself (address, accent, links) lives in Sharing. */}
-      <SettingsGroup
+      {(canShare || boardOn) && <SettingsGroup
         title={t("feedbackPublicTitle")}
         help={t("feedbackPublicHelp")}
         action={
@@ -161,7 +166,7 @@ export function ProjectFeedbackSettings({
         ) : (
           <SettingsRow label={t("feedbackBoardOff")} />
         )}
-      </SettingsGroup>
+      </SettingsGroup>}
 
       {/* ── Channel 2: the keys your backend carries ──────────────────── */}
       <SettingsGroup

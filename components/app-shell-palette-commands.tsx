@@ -577,7 +577,10 @@ export function useShellCommandGroups({
       entityType: "navigation",
       onSelect: () => router.push(`/admin?tab=${tab}`),
     }));
-    const sectionRows: PaletteItem[] = adminSections.filter((section) => adminSectionVisible(section, tabs, { cloud: adminCapabilities.cloud })).map((section) => {
+    const sectionRows: PaletteItem[] = adminSections.filter((section) => adminSectionVisible(section, tabs, {
+      cloud: adminCapabilities.cloud,
+      sharedAi: adminCapabilities.sharedAiConfigured(),
+    })).map((section) => {
       const href = `/admin?tab=${section.tab}&${ADMIN_SECTION_PARAM}=${section.id}`;
       return {
         key: `admin-section-${section.id}`,

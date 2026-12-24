@@ -58,6 +58,7 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { oncePerPress } from "@/lib/overlay-dismiss";
 import { toast } from "sonner";
 import { useShare } from "@/lib/share-context";
 import { SidePanel, SidePanelBody, SidePanelClose, SidePanelContent, SidePanelFooter, SidePanelTitle } from "@/components/ui/side-panel";
@@ -474,7 +475,7 @@ function VersionCard({
     >
       <button
         type="button"
-        onClick={onToggle}
+        onClick={oncePerPress(onToggle)}
         aria-expanded={open}
         className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left outline-none"
       >

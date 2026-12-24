@@ -1,33 +1,26 @@
 "use client";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Delete02Icon, ImageUploadIcon, ShuffleIcon } from "@hugeicons/core-free-icons";
+import { ImageUploadIcon, ShuffleIcon } from "@hugeicons/core-free-icons";
 import { createUuid } from "@/lib/create-uuid";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { OrDivider } from "@/components/ui/or-divider";
 import { Spinner } from "@/components/ui/spinner";
-import { cn } from "@/lib/utils";
-import { useMobileLayout } from "@/lib/use-mobile-layout";
 import { toast } from "sonner";
 import { ProjectOrb } from "@/components/project-orb";
 import { DropOverlay, useFileDrop } from "@/components/resources";
 import {
   clearProjectIconApi,
   importProjectIconApi,
-  previewProjectIconApi,
   previewProjectIconFileApi,
   regenerateProjectOrbApi,
   uploadProjectIconApi,
 } from "@/lib/projects-api";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { PROJECTS_KEY } from "@/lib/query-keys";
 import { isImeComposing } from "@/lib/keyboard/ime";
 
@@ -57,21 +50,20 @@ export function useProjectIconActions({
   const refresh = () =>
     void queryClient.invalidateQueries({ queryKey: PROJECTS_KEY });
 
-  /** Resolves `true` once the favicon is imported, `false` otherwise. */
+  /**
+   * Resolves `true` once the favicon is imported, `false` otherwise. A draft
+   * has no project to import into: the wizard resolves the address itself, so
+   * that its Continue button and the Import button share one path.
+   */
   const handleImport = async (rawUrl: string): Promise<boolean> => {
     const url = rawUrl.trim();
-    if (!url || busy) return false;
+    if (!url || busy || projectId === null) return false;
     setImporting(true);
     try {
-      if (projectId === null) {
-        const { icon_url } = await previewProjectIconApi(url);
-        onChanged({ kind: "site", previewUrl: icon_url, siteUrl: url });
-      } else {
-        const { icon_url } = await importProjectIconApi(projectId, url);
-        toast.success(t("iconImportedToast"));
-        onChanged({ kind: "site", previewUrl: icon_url, siteUrl: url });
-        refresh();
-      }
+      const { icon_url } = await importProjectIconApi(projectId, url);
+      toast.success(t("iconImportedToast"));
+      onChanged({ kind: "site", previewUrl: icon_url, siteUrl: url });
+      refresh();
       return true;
     } catch (err) {
       toast.error((err as Error).message);
@@ -167,28 +159,6 @@ export function useProjectIconActions({
   };
 }
 
-/**
- * Project icon (MIN-62): user-submitted image, site favicon
- * live, or return to generated orb. Shared between the “Icon” step of the
- * creation wizard (`centered`, large thumbnail above the field) and the general
- * settings tab (compact row). Checked: the parent provides `iconUrl` and
- * receives the new choice via `onChanged`.
- *
- * `projectId: null` = DRAFT mode (wizard): the project does not exist yet,
- * so nothing is stored — we only resolve the favicon or compress the
- * file for the preview, and `onChanged` provides enough to replay the real import once the project is created (see {@link ProjectIconChoice}).
- *
- * Without an imported icon, it's the orb that we see, and the only way we have on
- * is to restart its draw - the button then takes the place of
- * "Withdraw", which would have nothing to withdraw.
- *
- * The file sending is not announced: it's the PREVIEW that is the button. On
- * hover it is covered with a veil and an icon, and the whole picker accepts the
- * drag and drop. An icon is something that is replaced twice in the life
- * of a project — giving it one more field and one more button would weigh down two screens
- * permanently for a rare gesture.
- */
-
 /** What the parent should remember from the choice — and play again, if there is no plan yet. */
 export type ProjectIconChoice =
   /** Favicon of a site: this is the SITE that we keep, the import will re-resolve it. */
@@ -197,257 +167,148 @@ export type ProjectIconChoice =
   | { kind: "file"; previewUrl: string }
   | { kind: "none" };
 
+/** A phone gives every action the full width (MIN-907). */
+const ACTION_CLASS = "shrink-0 app-mobile:h-12 app-mobile:w-full app-mobile:rounded-full";
+
+/**
+ * The "Icon" step of the creation wizard (MIN-62, MIN-1297): the icon as the
+ * project will show it, then its three sources, each under its own name — an
+ * uploaded image, the generated icon and the icon of a website. A file dropped
+ * anywhere on the step is an upload.
+ *
+ * The project does not exist yet, so nothing is stored: `onChanged` provides
+ * enough to replay the real import once it is created (see
+ * {@link ProjectIconChoice}). The website address belongs to the wizard, whose
+ * Continue button must know about an address that was typed and not imported.
+ */
 export function ProjectIconPicker({
-  projectId,
   seed,
   iconUrl,
+  siteUrl,
+  siteInvalid,
+  importing,
+  onSiteUrlChange,
+  onImportSite,
   onChanged,
   onSeedChanged,
-  centered = false,
 }: {
-  projectId: string | null;
-  /** Generated orb seed — `projectOrbSeed(project)`, or the draft id. */
+  /** Generated orb seed: the draft's own draw, or its id. */
   seed: string;
   iconUrl: string | null;
+  siteUrl: string;
+  /** The address on screen was refused: the wizard shows why under the step. */
+  siteInvalid: boolean;
+  importing: boolean;
+  onSiteUrlChange: (siteUrl: string) => void;
+  onImportSite: () => void;
   onChanged: (choice: ProjectIconChoice) => void;
-  /**
- * The draw has been restarted. The existing project does not need it - the cache
- * `projects` refreshed sends the new seed back to it - but the DRAFT
- * if: nothing is stored as long as the project does not exist, it is up to the wizard of
- * to remember it and put it on creation.
- */
-  onSeedChanged?: (seed: string) => void;
-  centered?: boolean;
+  /** The orb was drawn again: the wizard keeps the seed until the project exists. */
+  onSeedChanged: (seed: string) => void;
 }) {
   const t = useTranslations("Projects");
-  const tCommon = useTranslations("Common");
-  const mobile = useMobileLayout() === true;
+  const tSettings = useTranslations("Settings");
+  const fieldId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [siteUrl, setSiteUrl] = useState("");
-  const {
-    handleImport: importSite,
-    handleFile,
-    handleRemove,
-    handleReroll,
-    busy,
-    importing,
-    uploading,
-    removing,
-    rerolling,
-  } = useProjectIconActions({ projectId, onChanged, onSeedChanged });
-  const handleImport = () => importSite(siteUrl);
+  const { handleFile, handleRemove, handleReroll, busy: iconBusy, uploading } =
+    useProjectIconActions({ projectId: null, onChanged, onSeedChanged });
+  const busy = iconBusy || importing;
+  const { dragging, handlers } = useFileDrop((files) => {
+    if (!busy) void handleFile(files[0]);
+  });
 
-  const { dragging, handlers } = useFileDrop((files) => void handleFile(files[0]));
-
-  const fileInput = (
-    <input
-      ref={fileInputRef}
-      type="file"
-      accept="image/*"
-      className="hidden"
-      onChange={(e) => {
-        void handleFile(e.target.files?.[0]);
-        // Reset: re-choosing THE SAME file should restart a sending.
-        e.target.value = "";
-      }}
-    />
-  );
-
-  /** The preview IS the file import button — sail + icon on hover. */
-  const preview = (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
+  return (
+    <div {...handlers} className="relative flex w-full flex-col gap-6 rounded-2xl">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          void handleFile(e.target.files?.[0]);
+          // Reset: re-choosing THE SAME file should restart a sending.
+          e.target.value = "";
+        }}
+      />
+      <div className="flex flex-col items-center gap-3">
+        <ProjectOrb seed={seed} iconUrl={iconUrl} className="size-16 rounded-2xl ring-1 ring-border" />
+        <Button
           type="button"
+          variant="outline"
+          className={ACTION_CLASS}
           disabled={busy}
-          aria-label={t("iconUploadLabel")}
           onClick={() => fileInputRef.current?.click()}
-          className={cn(
-            "group relative shrink-0 overflow-hidden outline-none",
-            "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-            centered ? "size-16 rounded-2xl ring-1 ring-border" : "size-9 rounded-[10px]"
-          )}
         >
-          <ProjectOrb
-            seed={seed}
-            iconUrl={iconUrl}
-            className="size-full rounded-[inherit]"
+          {uploading ? <Spinner /> : <HugeiconsIcon icon={ImageUploadIcon} />}
+          {t("iconUploadLabel")}
+        </Button>
+      </div>
+
+      <div className="flex items-center justify-between gap-3 text-left app-mobile:flex-col app-mobile:items-stretch">
+        <div className="min-w-0">
+          <p className="text-sm font-medium">{t("iconGeneratedTitle")}</p>
+          <p className="text-sm text-muted-foreground">{t("iconGeneratedHint")}</p>
+        </div>
+        {/* Drawing again changes nothing on screen while an image covers the
+            generated icon: the button brings it back first. */}
+        <Button
+          type="button"
+          variant="outline"
+          className={ACTION_CLASS}
+          disabled={busy}
+          onClick={() => void (iconUrl ? handleRemove() : handleReroll())}
+        >
+          {!iconUrl && <HugeiconsIcon icon={ShuffleIcon} />}
+          {iconUrl ? t("iconGeneratedUse") : t("iconGeneratedAgain")}
+        </Button>
+      </div>
+
+      <OrDivider />
+
+      <div className="flex flex-col gap-1.5 text-left">
+        <label htmlFor={fieldId} className="text-sm font-medium">{t("iconSiteTitle")}</label>
+        <p id={`${fieldId}-hint`} className="text-sm text-muted-foreground">
+          {tSettings("importSiteIconHint")}
+        </p>
+        <div className="flex items-center gap-2 app-mobile:flex-col app-mobile:items-stretch">
+          <Input
+            id={fieldId}
+            aria-describedby={`${fieldId}-hint`}
+            aria-invalid={siteInvalid || undefined}
+            value={siteUrl}
+            onChange={(e) => onSiteUrlChange(e.target.value)}
+            placeholder={t("iconSiteUrlPlaceholder")}
+            inputMode="url"
+            spellCheck={false}
+            autoCapitalize="none"
+            autoCorrect="off"
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              if (isImeComposing(e) || busy || !siteUrl.trim()) return;
+              onImportSite();
+            }}
           />
-          {/* Fixed black veil, not `bg-foreground/60`: in dark theme this
- washes out the preview instead of covering it, and the icon loses its
- contrast. A darkening can be read in the same way in both themes. */}
-          <span
-            aria-hidden
-            className={cn(
-              "absolute inset-0 flex items-center justify-center bg-black/55 text-white",
-              "opacity-0 transition-opacity duration-150",
-              "group-hover:opacity-100 group-focus-visible:opacity-100",
-              uploading && "opacity-100"
-            )}
+          <Button
+            type="button"
+            variant="outline"
+            className={ACTION_CLASS}
+            disabled={busy || !siteUrl.trim()}
+            onClick={onImportSite}
           >
-            {uploading ? (
-              <Spinner className={centered ? "size-5" : "size-4"} />
-            ) : (
-              <HugeiconsIcon icon={ImageUploadIcon} className={centered ? "size-6" : "size-4"} strokeWidth={1.75} />
-            )}
-          </span>
-        </button>
-      </TooltipTrigger>
-      <TooltipContent>{t("iconUploadLabel")}</TooltipContent>
-    </Tooltip>
-  );
-
-  const input = (
-    <Input
-      value={siteUrl}
-      onChange={(e) => setSiteUrl(e.target.value)}
-      placeholder={t("iconSiteUrlPlaceholder")}
-      aria-label={t("iconSiteUrlPlaceholder")}
-      inputMode="url"
-      spellCheck={false}
-      autoCapitalize="none"
-      autoCorrect="off"
-      onKeyDown={(e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          if (isImeComposing(e)) return;
-          void handleImport();
-        }
-      }}
-    />
-  );
-
-  const importButton = (
-    <Button
-      type="button"
-      variant="outline"
-      className="shrink-0"
-      disabled={busy || !siteUrl.trim()}
-      onClick={() => void handleImport()}
-    >
-      {importing && <Spinner />}
-      {t("iconImportButton")}
-    </Button>
-  );
-
-  /** Recast the orb: ONLY offered when it's her we see. With a
- * icon imported on top, the button would promise an invisible change.
- * A gesture, therefore an icon — like its neighbor “Remove”. */
-  const rerollButton = (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          aria-label={t("orbRerollLabel")}
-          className="shrink-0"
-          disabled={busy}
-          onClick={() => void handleReroll()}
-        >
-          {rerolling ? <Spinner /> : <HugeiconsIcon icon={ShuffleIcon} />}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>{t("orbRerollLabel")}</TooltipContent>
-    </Tooltip>
-  );
-
-  /** Remove icon: a gesture, not a setting — so an icon, next to its
- * neighbor "Import", and only when there is something to remove.
- * The label changes to tooltip and `aria-label`. */
-  const removeButton = (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          aria-label={tCommon("remove")}
-          className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
-          disabled={busy}
-          onClick={() => void handleRemove()}
-        >
-          {removing ? <Spinner /> : <HugeiconsIcon icon={Delete02Icon} />}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>{tCommon("remove")}</TooltipContent>
-    </Tooltip>
-  );
-
-  // Almost opaque background: the drop zone covers the preview, and without it the label
-  // would land across the orb. During a drag, it is the target that we
-  // is what should be read, not what it replaces.
-  const dropOverlay = (
-    <DropOverlay
-      show={dragging}
-      label={t("iconDropLabel")}
-      icon={<HugeiconsIcon icon={ImageUploadIcon} className="size-4 shrink-0" aria-hidden />}
-      className="bg-background/85"
-    />
-  );
-
-  // Wizard on a phone (MIN-907): the profile screen's layout, the picture
-  // above full-width buttons, then the site field and its button.
-  if (centered && mobile) {
-    return (
-      <div {...handlers} className="relative flex w-full flex-col items-center gap-4 rounded-2xl">
-        {fileInput}
-        {preview}
-        <div className="grid w-full gap-2">
-          <Button type="button" variant="outline" className="h-12 w-full gap-2 rounded-full" disabled={busy} onClick={() => fileInputRef.current?.click()}>
-            {uploading ? <Spinner /> : <HugeiconsIcon icon={ImageUploadIcon} />}
-            {t("iconUploadLabel")}
-          </Button>
-          {iconUrl ? (
-            <Button type="button" variant="outline" className="h-12 w-full gap-2 rounded-full text-destructive hover:text-destructive" disabled={busy} onClick={() => void handleRemove()}>
-              {removing ? <Spinner /> : <HugeiconsIcon icon={Delete02Icon} />}
-              {tCommon("remove")}
-            </Button>
-          ) : (
-            <Button type="button" variant="outline" className="h-12 w-full gap-2 rounded-full" disabled={busy} onClick={() => void handleReroll()}>
-              {rerolling ? <Spinner /> : <HugeiconsIcon icon={ShuffleIcon} />}
-              {t("orbRerollLabel")}
-            </Button>
-          )}
-          {input}
-          <Button type="button" variant="outline" className="h-12 w-full rounded-full" disabled={busy || !siteUrl.trim()} onClick={() => void handleImport()}>
             {importing && <Spinner />}
             {t("iconImportButton")}
           </Button>
         </div>
-        {dropOverlay}
       </div>
-    );
-  }
 
-  // Wizard: large thumbnail centered above the field, like AutoKap.
-  if (centered) {
-    return (
-      <div
-        {...handlers}
-        className="relative flex w-full flex-col items-center gap-5 rounded-2xl"
-      >
-        {fileInput}
-        {preview}
-        <div className="flex w-full items-center gap-2">
-          {input}
-          {importButton}
-          {iconUrl ? removeButton : rerollButton}
-        </div>
-        {dropOverlay}
-      </div>
-    );
-  }
-
-  // Settings: single row — preview, field, import, remove.
-  return (
-    <div {...handlers} className="relative flex items-center gap-2 rounded-xl">
-      {fileInput}
-      {preview}
-      {input}
-      {importButton}
-      {iconUrl ? removeButton : rerollButton}
-      {dropOverlay}
+      {/* Almost opaque background: during a drag, the target is what should be
+          read, not what it covers. */}
+      <DropOverlay
+        show={dragging}
+        label={t("iconDropLabel")}
+        icon={<HugeiconsIcon icon={ImageUploadIcon} className="size-4 shrink-0" aria-hidden />}
+        className="bg-background/85"
+      />
     </div>
   );
 }

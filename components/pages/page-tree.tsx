@@ -28,6 +28,7 @@ import Link from "@/components/app-link";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { oncePerPress } from "@/lib/overlay-dismiss";
 import { MIN_HIT_AREA } from "@/components/ui/touch-target";
 import type { PageSummary } from "@/lib/pages-api";
 import type { PageTreeNode } from "@/lib/pages";
@@ -492,7 +493,7 @@ function PageRow({
       <AppTooltip label={t("toggleChildren")}>
         <button
           type="button"
-          onClick={onToggle}
+          onClick={oncePerPress(onToggle)}
           aria-expanded={hasChildren ? open : undefined}
           aria-label={t("toggleChildren")}
           tabIndex={hasChildren ? 0 : -1}
