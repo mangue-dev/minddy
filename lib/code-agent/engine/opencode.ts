@@ -25,8 +25,8 @@ import { startCodeProcess, type CodeProcess } from "./process";
  *
  * A repository's own configuration (`opencode.json`, `.opencode/`) is a
  * setting of the whole server, and its plugins run as soon as a call names the
- * folder: a second server that reads none serves the repositories the person
- * has not trusted (repo-trust.ts, MIN-1275).
+ * folder: a second server that reads none serves the repositories that are not
+ * trusted (repo-trust.ts, MIN-1275).
  */
 
 const START_TIMEOUT_MS = 30_000;
@@ -82,10 +82,10 @@ async function launch(slot: ServerSlot): Promise<Server> {
     argv: [executable, "serve", "--port", "0", "--hostname", "127.0.0.1"],
     cwd: os.homedir(),
     env: { OPENCODE_SERVER_PASSWORD: password,
-      // The second name wins over the first where both exist, and the person may have set it.
-      // Watching its files, the server would load a repository's new plugin before anyone is asked.
-      OPENCODE_DISABLE_FILEWATCHER: "1", OPENCODE_FILEWATCHER_DISABLE: "1",
-      ...(slot.trusted ? {} : { OPENCODE_DISABLE_PROJECT_CONFIG: "1", OPENCODE_CONFIG_PROJECT_DISABLE: "1" }),
+      // Of each pair, the second name wins over the first where both exist, and the person may have set it.
+      // Watching its files, the server would load a plugin a branch brings to a repository that is not trusted.
+      ...(slot.trusted ? {} : { OPENCODE_DISABLE_FILEWATCHER: "1", OPENCODE_FILEWATCHER_DISABLE: "1",
+        OPENCODE_DISABLE_PROJECT_CONFIG: "1", OPENCODE_CONFIG_PROJECT_DISABLE: "1" }),
       OPENCODE_CONFIG_CONTENT: opencodeConfigContent((await toolEnvironment()).OPENCODE_CONFIG_CONTENT) },
     // The app may itself run inside OpenCode: its session variables must not leak into the server.
     removeEnv: (name) => INHERITED_SESSION_ENV.has(name.toUpperCase()),

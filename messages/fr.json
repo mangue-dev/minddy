@@ -8469,10 +8469,6 @@
     "offlineBody": "Vérifiez votre connexion, puis réessayez."
   },
   "DesktopRecovery": {
-    "trustMessage": "Faire confiance aux réglages d’agent de « {folder} » ?",
-    "trustDetail": "Ce dépôt contient des réglages pour les agents de code : hooks, skills, serveurs MCP ou autorisations. Ils peuvent exécuter des commandes sur cet ordinateur avant que l’agent ne vous demande quoi que ce soit. N’acceptez que si vous faites confiance à toutes les personnes qui peuvent modifier ce dépôt. Sans eux, l’agent démarre avec vos propres réglages.",
-    "trustWithout": "Démarrer sans eux",
-    "trustAccept": "Faire confiance",
     "title": "Récupérer minddy",
     "loading": "Cette page met plus de temps que prévu à charger",
     "unresponsive": "Cette fenêtre ne répond plus",

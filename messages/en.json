@@ -8469,10 +8469,6 @@
     "offlineBody": "Check your connection, then try again."
   },
   "DesktopRecovery": {
-    "trustMessage": "Trust the agent settings in “{folder}”?",
-    "trustDetail": "This repository has settings for coding agents: hooks, skills, MCP servers or permissions. They can run commands on this computer before the agent asks you anything. Trust them only if you trust everyone who can change this repository. Without them, the agent starts with your own settings.",
-    "trustWithout": "Start without them",
-    "trustAccept": "Trust",
     "title": "Recover minddy",
     "loading": "This page is taking longer to load",
     "unresponsive": "This window is not responding",

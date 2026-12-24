@@ -68,10 +68,10 @@ export interface CodeSessionManagerDeps {
    */
   mcpAlone?(input: CodeStartInput): Promise<boolean>;
   /**
-   * Whether the CLI settings kept in a repository may load (repo-trust.ts):
-   * `ensure` asks the person when it must. Absent: never.
+   * Whether the CLI settings kept in a repository may load (repo-trust.ts).
+   * Absent: never.
    */
-  trust?: Pick<CodeRepoTrust, "trusted" | "ensure">;
+  trust?: CodeRepoTrust;
   /** Delivers events to the main window. */
   deliver(message: CodeEventMessage): void;
   /**
@@ -106,9 +106,9 @@ interface LiveSession {
   cwd: string;
   /** What it was started with, to start it again. */
   input: CodeStartInput;
-  /** The CLI loaded the settings kept in the repository, which the person trusted as they were. */
+  /** The CLI loaded the settings kept in the repository. */
   trusted: boolean;
-  /** They changed since, and the CLI was kept from loading the change: it starts again before the next turn. */
+  /** They may no longer load, and the CLI was kept from loading a change: it starts again before the next turn. */
   stale: boolean;
   /** Another CLI takes over the conversation, and the numbers of its events. */
   replaced: boolean;
@@ -194,7 +194,7 @@ export class CodeSessionManager {
     const adapter = this.deps.adapters[cli];
     if (!adapter || !(await this.deps.installed(cli))) return null;
     const cwd = projectId ? this.deps.repository(projectId) : null;
-    return adapter.capabilities(cwd ?? process.cwd(), cwd !== null && await this.deps.trust?.trusted(cwd, cwd) === true);
+    return adapter.capabilities(cwd ?? process.cwd(), cwd !== null && await this.deps.trust?.trusted() === true);
   }
 
   /** How much of the person's plan a CLI on this computer has used; null when it cannot say. */
@@ -288,7 +288,7 @@ export class CodeSessionManager {
         mcpAlone,
         untrusted: trusted ? [] : [...new Set([cwd, repository ?? cwd].flatMap((folder) => [folder, canonical(folder)]))],
         ...(trusted ? { settingsHold: async () => {
-          const hold = await this.settingsHold(session);
+          const hold = await this.settingsHold();
           if (!hold) session.stale = true;
           return hold;
         } } : {}),
@@ -318,9 +318,9 @@ export class CodeSessionManager {
   }
 
   /**
-   * Starts a session's CLI again when the repository's settings are no longer
-   * those the person trusted: a branch checked out since, a pull. They are
-   * asked, and the conversation goes on where it was. Null when it could not.
+   * Starts a session's CLI again, without the repository's settings, once the
+   * machine's owner stopped trusting them. The conversation goes on where it
+   * was. Null when it could not.
    */
   private current(sessionId: string): Promise<LiveSession | null> {
     const pending = this.renewing.get(sessionId);
@@ -334,14 +334,13 @@ export class CodeSessionManager {
     return checked;
   }
 
-  /** Whether the folder still holds settings the person trusted. */
-  private async settingsHold(session: LiveSession): Promise<boolean> {
-    const repository = this.deps.repository(session.input.projectId) ?? session.cwd;
-    return await this.deps.trust?.trusted(repository, session.cwd).catch(() => false) === true;
+  /** Whether the repository's settings may still load. */
+  private async settingsHold(): Promise<boolean> {
+    return await this.deps.trust?.trusted().catch(() => false) === true;
   }
 
   private async checked(sessionId: string, session: LiveSession, run: CodeAgentRun): Promise<LiveSession | null> {
-    if (await this.settingsHold(session) && !session.stale) return session;
+    if (await this.settingsHold() && !session.stale) return session;
     // The last turn's changes are still being read: they are part of the conversation.
     await withTimeout(session.reports, REPORTS_TIMEOUT_MS).catch(() => {});
     await session.queue;
@@ -435,7 +434,7 @@ export class CodeSessionManager {
     if (session) {
       this.sessions.delete(sessionId);
       session.closing = true;
-      await session.run?.close(session.trusted && !(await this.settingsHold(session)));
+      await session.run?.close(session.trusted && !(await this.settingsHold()));
     }
     await starting?.result;
   }

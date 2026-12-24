@@ -13,7 +13,7 @@ import { startCodeProcess, type CodeProcess } from "./process";
  * The Codex adapter (MIN-1132): one `codex app-server` process per session,
  * driven by `CodexClient`. The person's `~/.codex` configuration (MCP
  * servers, instructions, approval policy, sandbox) applies as is; a
- * repository's own `.codex` only once they trusted it (repo-trust.ts).
+ * repository's own `.codex` only where it is trusted (repo-trust.ts).
  */
 
 /** How long the model list stays fresh: it is read again before each start. */

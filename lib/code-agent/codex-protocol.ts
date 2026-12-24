@@ -49,7 +49,7 @@ export interface CodexOpenOptions {
   instructions?: string | null;
   /** No MCP server but `mcp` may start (adapter.ts). */
   mcpAlone?: boolean;
-  /** Folders whose own Codex settings stay out: the repository the person has not trusted (repo-trust.ts). */
+  /** Folders whose own Codex settings stay out: a repository that is not trusted (repo-trust.ts). */
   untrusted?: readonly string[];
 }
 

@@ -66,7 +66,6 @@ import {
   desktopRecoveryLocale,
   desktopRecoveryMessages,
   dockerPasswordCopy,
-  repositoryTrustCopy,
   restartFailedCopy,
   stallPromptCopy,
   uninstallCopy,
@@ -116,7 +115,7 @@ import { registerServerChoiceScheme, serveServerChoicePage, serverChoiceHandlers
 import { navigationHandlers } from "./navigation-handlers";
 import { localHandlers } from "./local-handlers";
 import { codeHandlers } from "./code-handlers";
-import { CodeRepoTrust, type CodeTrustQuestion } from "@/lib/code-agent/engine/repo-trust";
+import { terminalRepoTrust } from "@/lib/code-agent/engine/repo-trust";
 import { CodeSessionManager } from "@/lib/code-agent/engine/session-manager";
 import { detectCodeClis } from "@/lib/code-agent/engine/detect";
 import { openCodeCliLogin } from "@/lib/code-agent/engine/login";
@@ -1298,21 +1297,6 @@ const codeMcpAccess = new CodeMcpAccess({
 /** The files people send to the code agents of this app, kept a week (MIN-1203). */
 const codeFiles = codeFilesStore(() => path.join(app.getPath("userData"), "code-attachments"));
 
-/** How long a conversation waits for the trust question: it may have been started from a phone. */
-const TRUST_QUESTION_MS = 60_000;
-
-/** Asks natively, so that no page can answer: these settings run commands before any approval (MIN-1275). */
-async function askRepositoryTrust(question: CodeTrustQuestion): Promise<boolean | null> {
-  const window = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
-  if (!window) return null;
-  const messages = await recoveryMessagesFor(window);
-  const signal = AbortSignal.timeout(TRUST_QUESTION_MS);
-  const { response } = await dialog.showMessageBox(window, {
-    type: "warning", ...repositoryTrustCopy(question, messages), defaultId: 0, cancelId: 0, signal,
-  });
-  return response === 1 ? true : signal.aborted ? null : false;
-}
-
 const codeSessions = new CodeSessionManager({
   adapters: { claude: claudeAdapter, codex: codexAdapter, opencode: opencodeAdapter },
   repository: (projectId) => codeRepoPath(app.getPath("userData"), projectId, origin),
@@ -1322,7 +1306,7 @@ const codeSessions = new CodeSessionManager({
     return "cwd" in workspace ? workspace.cwd : workspace;
   },
   installed: async (cli) => (await detectCodeClis()).some((status) => status.cli === cli && status.installed),
-  trust: new CodeRepoTrust({ folder: () => app.getPath("userData"), ask: askRepositoryTrust }),
+  trust: terminalRepoTrust,
   mcp: (input) => codeMcpAccess.server(codeSessionOrigins.get(input.sessionId) ?? origin, input.cli),
   git: { head: gitHead, uncommitted: uncommittedFiles, snapshot: snapshotTree, diff: treeDiff },
   files: codeFiles,
