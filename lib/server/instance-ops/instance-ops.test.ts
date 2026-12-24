@@ -103,6 +103,24 @@ describe("readAgentState", () => {
     expect(read.state.operations.map((entry) => entry.operation)).toEqual(["backup"]);
   });
 
+  it("reads the memory, processor and archive, and drops a measure out of range", async () => {
+    const dir = opsFolder();
+    const measures = {
+      memory: { availableBytes: 7e9, totalBytes: 12e9 },
+      cpu: { usedPercent: 25, cores: 6 },
+      archive: { lastSentAt: "2026-12-12T09:58:00Z", pendingSince: null },
+    };
+    writeState(dir, { ...baseState(new Date(NOW).toISOString()), ...measures });
+    const read = await readAgentState(dir, NOW);
+    if (read.kind !== "fresh") throw new Error(read.kind);
+    expect(read.state).toMatchObject(measures);
+    writeState(dir, { ...baseState(new Date(NOW).toISOString()), memory: { availableBytes: 1, totalBytes: 0 }, cpu: { usedPercent: 140, cores: 6 } });
+    const broken = await readAgentState(dir, NOW);
+    if (broken.kind !== "fresh") throw new Error(broken.kind);
+    expect(broken.state).toMatchObject({ memory: null, cpu: null, archive: null });
+    expect(broken.state.backup?.ok).toBe(true);
+  });
+
   it("reads the last update and the next release, and drops an update report it cannot trust", async () => {
     const dir = opsFolder();
     const update = { operation: "update", from: "0.51.0", to: "0.52.0", state: "running", step: "migrate", startedAt: new Date(NOW).toISOString(), finishedAt: null, error: null, archive: null };

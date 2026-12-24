@@ -5,7 +5,7 @@ import { SCHEDULED_JOBS } from "@/lib/scheduled-jobs";
 import { dueJobs, readJobRuns, recordJobRun, reportSchema } from "@/lib/server/scheduled-job-runs";
 
 /**
- * The self-hosted scheduler's side of the job list (MIN-865).
+ * The scheduler's side of the job list (MIN-865).
  *
  * `GET` answers which jobs are due now: each job whose latest scheduled time
  * is later than its last recorded run. A pass missed while the machine slept
@@ -13,7 +13,7 @@ import { dueJobs, readJobRuns, recordJobRun, reportSchema } from "@/lib/server/s
  * `POST` records a run the scheduler made, with its HTTP status or error.
  *
  * The scheduler (`deploy/self-hosted/scheduler.mjs`) then calls the job's own
- * route: no job logic lives here. Vercel Cron on the Cloud does not use it.
+ * route: no job logic lives here. Vercel Cron does not use it.
  */
 
 export const runtime = "nodejs";

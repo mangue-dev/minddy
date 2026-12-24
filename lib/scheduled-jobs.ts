@@ -1,11 +1,11 @@
 /**
  * The scheduled jobs of minddy (MIN-865): one list, read by every scheduler.
  *
- * - On the Cloud, Vercel Cron calls them from `vercel.json`, which
- *   `lib/scheduled-jobs.test.ts` keeps identical to this list.
- * - On a self-hosted instance, `deploy/self-hosted/scheduler.mjs` holds no
- *   list of its own: every minute it asks `/api/cron/schedule` which jobs are
+ * - `deploy/self-hosted/scheduler.mjs`, on a self-hosted instance and on
+ *   minddy Cloud, holds no list of its own: every minute it asks `/api/cron/schedule` which jobs are
  *   due, calls them, and reports each run back.
+ * - Vercel Cron, for a deployment on Vercel, calls them from `vercel.json`,
+ *   which `lib/scheduled-jobs.test.ts` keeps identical to this list.
  *
  * Schedules are five-field cron expressions read in UTC. Each field is `*`,
  * `*\/n` or a comma-separated list of numbers; day of month and day of week

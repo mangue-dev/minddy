@@ -13,13 +13,12 @@ import {
 } from "@/lib/scheduled-jobs";
 
 /**
- * The runs of the scheduled jobs on a self-hosted instance (MIN-865), as the
- * scheduler reports them to `/api/cron/schedule`.
+ * The runs of the scheduled jobs (MIN-865), as the scheduler reports them to
+ * `/api/cron/schedule`, on a self-hosted instance and on minddy Cloud.
  *
  * One `app_config` row per job, so two jobs finishing together never
  * overwrite each other's record; `app_config` is encrypted at rest by the
- * system-scope codec and readable by `service_role` only. Vercel Cron on the
- * Cloud reports nothing: it needs no catch-up and has no Instance tab.
+ * system-scope codec and readable by `service_role` only.
  */
 
 const KEY_PREFIX = "scheduled_job_run:";

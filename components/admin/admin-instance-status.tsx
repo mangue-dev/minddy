@@ -33,6 +33,7 @@ import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { LOCAL_INSTANCE_ORIGIN } from "@/lib/desktop/local-account";
 import type { MessageKey } from "@/lib/i18n-keys";
 import {
+  ARCHIVE_LATE_MS,
   INSTANCE_AGENT_COMMAND,
   INSTANCE_OPERATION_COMMANDS,
   operationInFlight,
@@ -282,9 +283,9 @@ export function AdminInstanceStatus({ ops }: { ops: InstanceOperations }) {
       <ServicesGroup />
       {/* The Cloud's server reports its backups; nothing there runs from here. */}
       {cloud && !status.backup ? null : <BackupsGroup status={status} ops={ops} />}
+      <JobsGroup status={status} local={ops.local} />
       {cloud ? null : (
         <>
-          <JobsGroup status={status} local={ops.local} />
           <MaintenanceGroup status={status} ops={ops} />
           <ActivityGroup operations={status.operations} />
         </>
@@ -301,6 +302,7 @@ function HealthGroup({ status, local }: { status: InstanceStatusView; local: boo
   const hasState = status.generatedAt !== null;
   const problems = status.services.filter((service) => serviceCondition(service) !== "running");
   const diskLow = status.disk?.totalBytes ? status.disk.availableBytes / status.disk.totalBytes < 0.1 : false;
+  const memoryLow = status.memory ? status.memory.availableBytes / status.memory.totalBytes < 0.1 : false;
   const noAgent = status.transport === "none" && !local;
   // The desktop app's local instance has no agent: its health is its features.
   if (!hasState && !noAgent) return null;
@@ -322,6 +324,10 @@ function HealthGroup({ status, local }: { status: InstanceStatusView; local: boo
         <SettingsRow label={t("health.noAgentTitle")} hint={t("health.noAgent")} orientation="vertical">
           <Command command={INSTANCE_AGENT_COMMAND} />
         </SettingsRow>
+      ) : null}
+      {/* Elsewhere the version is under Updates, which the Cloud does not have. */}
+      {status.transport === "cloud" && BUNDLE_RELEASE ? (
+        <SettingsRow label={t("health.version")} control={<span className="font-mono text-sm">{BUNDLE_RELEASE}</span>} />
       ) : null}
       {status.services.length > 0 ? (
         <SettingsRow
@@ -354,6 +360,27 @@ function HealthGroup({ status, local }: { status: InstanceStatusView; local: boo
               {status.disk.totalBytes
                 ? t("health.diskValue", { free: bytes(status.disk.availableBytes), total: bytes(status.disk.totalBytes) })
                 : t("health.diskValueFree", { free: bytes(status.disk.availableBytes) })}
+            </span>
+          }
+        />
+      ) : null}
+      {status.memory ? (
+        <SettingsRow
+          label={t("health.memory")}
+          hint={memoryLow ? t("health.memoryLow") : undefined}
+          control={
+            <span className={cn("text-sm", memoryLow && "text-warning-strong")}>
+              {t("health.memoryValue", { free: bytes(status.memory.availableBytes), total: bytes(status.memory.totalBytes) })}
+            </span>
+          }
+        />
+      ) : null}
+      {status.cpu ? (
+        <SettingsRow
+          label={t("health.cpu")}
+          control={
+            <span className="text-sm">
+              {t("health.cpuValue", { used: status.cpu.usedPercent / 100, cores: status.cpu.cores })}
             </span>
           }
         />
@@ -703,7 +730,9 @@ function BackupsGroup({ status, ops }: { status: InstanceStatusView; ops: Instan
   const t = useTranslations("Admin");
   const relative = useRelative();
   const bytes = useBytes();
-  const { backup, verify } = status;
+  const now = useLiveNow();
+  const { backup, verify, archive } = status;
+  const archiveLate = archive?.pendingSince ? now.getTime() - Date.parse(archive.pendingSince) > ARCHIVE_LATE_MS : false;
   let summary: ReactNode = <span className="text-sm text-muted-foreground">{t("health.backupNone")}</span>;
   if (backup?.ok) {
     summary = <MetaList className="text-sm" items={[relative(backup.finishedAt), backup.bytes !== null ? bytes(backup.bytes) : null]} />;
@@ -732,6 +761,15 @@ function BackupsGroup({ status, ops }: { status: InstanceStatusView; ops: Instan
         ) : null}
         {status.transport === "cloud" ? null : <CommandFallback ops={ops} operation="backup" />}
       </SettingsRow>
+      {archive ? (
+        <SettingsRow
+          label={t("health.archive")}
+          hint={archiveLate ? t("health.archiveLateHint", { time: relative(archive.pendingSince) }) : undefined}
+          control={archiveLate
+            ? <StateMark tone="bad" label={t("health.archiveLate")} />
+            : <StateMark tone="ok" label={archive.lastSentAt ? t("health.archiveSent", { time: relative(archive.lastSentAt) }) : t("health.archiveNone")} />}
+        />
+      ) : null}
       {verify ? (
         <SettingsRow
           label={t("health.verifyLast")}
@@ -778,7 +816,7 @@ function JobsGroup({ status, local }: { status: InstanceStatusView; local: boole
             : t(local ? "health.jobsNoneLocal" : "health.jobsNoneHint")}
           orientation="vertical"
         >
-          {local ? null : <Command command="sudo minddyctl logs scheduler" />}
+          {local ? null : <Command command={status.transport === "cloud" ? "docker compose logs scheduler" : "sudo minddyctl logs scheduler"} />}
         </SettingsRow>
       ) : null}
       {reportedAt ? (

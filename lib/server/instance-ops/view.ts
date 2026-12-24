@@ -19,7 +19,7 @@ export interface StatusInputs {
   pending: string[];
   history: InstanceOperationEntry[];
   names: Map<string, string>;
-  /** The scheduled jobs (MIN-865); `null` on the Cloud or when unreadable. */
+  /** The scheduled jobs (MIN-865); `null` when unreadable. */
   jobs: { jobs: ScheduledJobState[]; lastReportAt: string | null } | null;
 }
 
@@ -63,6 +63,9 @@ export function buildStatusView({ cloud, read, pending, history, names, jobs }: 
       availableBytes: state.disk.availableBytes,
       totalBytes: state.disk.totalBytes ?? null,
     } : null,
+    memory: state?.memory ?? null,
+    cpu: state?.cpu ?? null,
+    archive: state?.archive ?? null,
     backup: state?.backup ? {
       ok: state.backup.ok,
       finishedAt: state.backup.finishedAt ?? null,
@@ -123,8 +126,7 @@ export async function instanceStatus(): Promise<InstanceStatusView> {
   ]);
   const [names, jobs] = await Promise.all([
     actorNames(new Set(history.map((entry) => entry.actorId))).catch(() => new Map<string, string>()),
-    // The Cloud's jobs run on Vercel Cron, which reports nothing here.
-    cloud ? Promise.resolve(null) : readJobRuns().then((runs) => jobStates(runs, new Date())).catch((error: Error) => {
+    readJobRuns().then((runs) => jobStates(runs, new Date())).catch((error: Error) => {
       console.error("[instance-ops] scheduled job runs unreadable:", error.message);
       return null;
     }),
