@@ -12,7 +12,7 @@ import type { JSONContent } from "@tiptap/core";
  * a DOM (`window.DOMParser`, `document.createElement`), because tiptap reads the
  * markdown through HTML and an editor — even without a line of
  * rendered — mounts on an element. In a browser and under jsdom, it is there.
- * In a Vercel function, there is nothing.
+ * In the Node server, there is nothing.
  *
  * This module is this “nothing” filled, once and for all: it installs a DOM
  * jsdom on globals on the first call, then renders the projection async. THE
@@ -32,22 +32,12 @@ import type { JSONContent } from "@tiptap/core";
  * would cost editing for each page read, for nothing — the document itself is
  * disposable and created by call (see `pageEditor`).
  *
- * ⚠️ **jsdom is stuck in 26.x, and it's not update laziness.**
- * The Vercel function runs on Node 24, but launched with
- * `--no-experimental-require-module` : l'interop `require()` d'un module ESM y
- * is CUT (read on `process.execArgv`, in production). Gold jsdom 27+ did
- * switch dependencies to ESM-only (`@exodus/bytes` via
- * `html-encoding-sniffer@6`, `@csstools/css-calc` via `@asamuzakjp/css-color`) :
- * jsdom's internal `require` raises `ERR_REQUIRE_ESM`, and `import()`
- * below fails en bloc. It has NO symptoms locally — the Vite loader
- * and the Node of the post loads jsdom 30 very well — and it breaks in production
- * any page writing, on all four surfaces at once.
- * `lib/server/pages-projection-loadable.test.ts` replays the exact condition:
- * if it falls, it is the version of jsdom that must be lowered, not the test.
+ * jsdom 27 and later `require()` ES modules, which Node 24 supports by default.
+ * They do not load under `--no-experimental-require-module`, the flag Vercel
+ * functions run with, so this server cannot run there (MIN-1240).
  *
- * ⚠️ **And `lib/pages-markdown.ts` is NOT imported — it is loaded by path,
- * from a separate esbuild bundle.** Second build trap, cousin of the first
- * (MIN-295): Next bundler substitutes `typeof window` → `"undefined"` side
+ * ⚠️ **`lib/pages-markdown.ts` is NOT imported — it is loaded by path,
+ * from a separate esbuild bundle.** A build trap (MIN-295): Next bundler substitutes `typeof window` → `"undefined"` side
  * server, which reduces `elementFromString` from `@tiptap/core` to a `throw`
  * unconditional. The DOM installed lower can't do anything about it — the decision is made
  * at COMPILATION, before jsdom existed. See `scripts/build-pages-md.mjs`,

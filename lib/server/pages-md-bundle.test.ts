@@ -30,9 +30,6 @@ import { describe, expect, it } from "vitest";
 const REPO = path.resolve(import.meta.dirname, "..", "..");
 const BUNDLE = path.join(REPO, ".pages-md", "main.js");
 
-/** The exact flag that Vercel passes to Node (taken from `process.execArgv`). */
-const VERCEL_NODE_FLAG = "--no-experimental-require-module";
-
 describe("the pages' Markdown projection bundle", () => {
   it("keeps elementFromString's `typeof window` guard at runtime", () => {
     const source = readFileSync(BUNDLE, "utf8");
@@ -53,11 +50,10 @@ describe("the pages' Markdown projection bundle", () => {
   // The 5 s default failed half the time once other suites launched parallel
   // subprocesses (MIN-359): a case whose failure depends on its neighbors teaches
   // nothing about what it tests.
-  it("loads and projects under the Vercel condition", { timeout: 20_000 }, () => {
-    // Pass the entire graph to `require` in a Node process without ESM interop — the
-    // trap already encountered with jsdom, and the one that rules out
-    // `serverExternalPackages`: `tiptap-markdown` and `@tiptap/extension-unique-id`
-    // expose a `require` entry point but are under `"type": "module"`.
+  it("loads and projects in a plain Node process", { timeout: 20_000 }, () => {
+    // Pass the entire graph to `require` in a Node process, as the server does. The
+    // Vite loader of this suite resolves modules differently and would hide a
+    // package that Node cannot load.
     const probe = `
       const { JSDOM } = require("jsdom");
       const win = new JSDOM("<!doctype html><html><body></body></html>").window;
@@ -78,11 +74,11 @@ describe("the pages' Markdown projection bundle", () => {
     `;
 
     const run = () =>
-      execFileSync(process.execPath, [VERCEL_NODE_FLAG, "-e", probe], {
+      execFileSync(process.execPath, ["-e", probe], {
         cwd: REPO,
         stdio: "pipe",
       });
 
-    expect(run, "the projection does not run under the Vercel condition").not.toThrow();
+    expect(run, "the projection does not run in a plain Node process").not.toThrow();
   });
 });
