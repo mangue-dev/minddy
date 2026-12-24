@@ -1,436 +1,301 @@
 "use client";
 
-import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
-
+import { ArrowLeft01Icon, ArrowRight01Icon, CheckIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Cancel01Icon, CheckIcon, SquareIcon } from "@hugeicons/core-free-icons";
-import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
-import { IconButton } from "@/components/ui/icon-button";
-import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { SendShortcutTooltip } from "@/components/send-shortcut";
-import { AppIcon } from "@/components/icon";
-import { useIsSendShortcut } from "@/lib/keyboard/use-send-mode";
-import {
-  composeAskUserReply,
-  type AskUserQuestion,
-} from "@/lib/ask-user";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Button } from "@/components/ui/button";
+import { GROUP_SURFACE } from "@/components/ui/card";
+import { IconButton } from "@/components/ui/icon-button";
+import { composeAskUserReply, type AskUserOption, type AskUserQuestion } from "@/lib/ask-user";
 import { isImeComposing } from "@/lib/keyboard/ime";
+import { useIsSendShortcut } from "@/lib/keyboard/use-send-mode";
+import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
+import { cn } from "@/lib/utils";
 
 /**
- * `ask_user` question card (MIN-86) — shared between Numo chat and feed
- * of the code agent, in parity with the AskUserQuestion tool from Claude Code:
- * PAGINED (one set of questions at a time, chips-tabs + Previous/Next),
- * options in vertical list with description and “Recommended” badge, radio
- * (exclusive choice, full circle when checked) or checkboxes (`multiSelect`),
- * “Something else…” which becomes an inline input, a GLOBAL SEND
- * (a single Send button validates the whole thing) and a cross to SKIP the
- * questions without answering.
+ * The open `ask_user` questions (MIN-86, redrawn in MIN-1301), shared by Numo
+ * and the code agent. The card takes the composer's place, and its surface:
+ * same gray, same radius. It shows one question at a time, each option on its
+ * own card. Choosing only selects; the main button moves to the next question
+ * without an answer, then sends every answer at once.
  *
- * The VIVANTE card replaces the composer (Claude Code/Codex pattern) — rendered by
- * the host surface with `onAnswer`/`onSkip`. Without `onAnswer`, it is the simple
- * inert recording of a past question, posted in the thread.
+ * Past questions are not drawn here: the thread folds them into a summary line
+ * (`AskUserSummaryRow` in tool-call-display.tsx).
  */
 
 interface AskUserCardProps {
   questions: AskUserQuestion[];
-  /** Sends the composed response as a user message. Absent = inert card. */
-  onAnswer?: (text: string) => void;
-  /** Skip the questions without answering (cross at the top right of the card). */
-  onSkip?: () => void;
+  /** Sends the composed answers as a user message. */
+  onAnswer: (text: string) => void;
+  /** Leaves the questions unanswered. */
+  onSkip: () => void;
 }
 
-/** Draft answer to a question: options checked + free entry. */
-type Draft = { values: string[]; other: boolean; otherValue: string };
+/** The answer being prepared: the options chosen, and the person's own words. */
+type Draft = { values: string[]; other: string };
 
-/** Delay before automatic advance to the next set after a radio choice: the
- time to SEE the option is checked — without it, the immediate tab change
- looks like a bug. */
-const AUTO_ADVANCE_MS = 250;
+const EMPTY_DRAFT: Draft = { values: [], other: "" };
 
-const EMPTY_DRAFT: Draft = { values: [], other: false, otherValue: "" };
-
-function draftAnswered(d: Draft | undefined): boolean {
-  return !!d && (d.values.length > 0 || d.otherValue.trim().length > 0);
+function draftAnswer({ values, other }: Draft): string {
+  return [...values, other.trim()].filter(Boolean).join(", ");
 }
 
-/** Answer to a question: options checked + possible free entry, attached. */
-function draftAnswer(d: Draft | undefined): string {
-  if (!d) return "";
-  const parts = [...d.values];
-  if (d.otherValue.trim()) parts.push(d.otherValue.trim());
-  return parts.join(", ");
-}
+/** The white card of an option or of the free answer, edged by the accent once chosen. */
+const answerCard = (chosen: boolean) =>
+  cn(
+    "rounded-lg bg-background ring-inset transition-shadow",
+    chosen ? "ring-[1.5px] ring-primary" : "ring-1 ring-transparent",
+  );
 
 export function AskUserCard({ questions, onAnswer, onSkip }: AskUserCardProps) {
   const t = useTranslations("ToolCall");
-  // The free-answer field is named by the question it answers.
-  const questionId = useId();
+  const tCommon = useTranslations("Common");
+  const id = useId();
   const isSend = useIsSendShortcut();
   const [drafts, setDrafts] = useState<Record<number, Draft>>({});
   const [current, setCurrent] = useState(0);
   const [submitted, setSubmitted] = useState(false);
 
-  // Delayed automatic advance (radio choice) — canceled by any interaction
-  // intermediate (deselection, manual navigation) and disassembly.
-  const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (advanceTimer.current) clearTimeout(advanceTimer.current);
-    },
-    []
-  );
-  const clearAdvance = () => {
-    if (advanceTimer.current) {
-      clearTimeout(advanceTimer.current);
-      advanceTimer.current = null;
-    }
-  };
-  const goTo = (i: number) => {
-    clearAdvance();
-    setCurrent(i);
-  };
+  // The main button is disabled again on the question it opens, which would
+  // drop the keyboard focus: it goes to that question's first answer instead.
+  const answersRef = useRef<HTMLDivElement>(null);
+  const focusAnswers = useRef(false);
+  useEffect(() => {
+    if (!focusAnswers.current) return;
+    focusAnswers.current = false;
+    const first = answersRef.current?.querySelector("input");
+    if (first && (first.type !== "text" || allowInputAutoFocus())) first.focus();
+  }, [current]);
 
   if (questions.length === 0) return null;
 
-  const live = !!onAnswer && !submitted;
-  const sets = questions.length;
-  const page = Math.min(current, sets - 1);
-  const q = questions[page];
-  const draft = drafts[page];
-  const isLast = page === sets - 1;
-  const allAnswered = questions.every((_, i) => draftAnswered(drafts[i]));
-  const showSkip = live && !!onSkip;
-  // Without options, the question calls for a free answer: the field is displayed
-  // directly, without going through the “Something else…” line.
-  const freeOnly = q.options.length === 0;
+  const total = questions.length;
+  const page = Math.min(current, total - 1);
+  const question = questions[page];
+  const draft = drafts[page] ?? EMPTY_DRAFT;
+  const answers = questions.map((_, index) => draftAnswer(drafts[index] ?? EMPTY_DRAFT));
+  const answered = answers[page] !== "";
+  // The next question without an answer, back to the start after the last one.
+  const nextOpen = questions
+    .map((_, offset) => (page + offset) % total)
+    .find((index) => index !== page && answers[index] === "");
+  const questionId = `${id}-question`;
 
-  const submit = () => {
-    if (!onAnswer || !allAnswered) return;
-    const entries = questions.map((question, i) => ({
-      question: question.question,
-      answer: draftAnswer(drafts[i]),
-    }));
+  const setDraft = (next: Draft) => setDrafts((previous) => ({ ...previous, [page]: next }));
+
+  const choose = (label: string) => {
+    if (!question.multiSelect) {
+      setDraft({ values: [label], other: "" });
+      return;
+    }
+    const values = draft.values.includes(label)
+      ? draft.values.filter((value) => value !== label)
+      : [...draft.values, label];
+    setDraft({ ...draft, values });
+  };
+
+  const advance = () => {
+    if (submitted || !answered) return;
+    if (nextOpen !== undefined) {
+      focusAnswers.current = true;
+      setCurrent(nextOpen);
+      return;
+    }
     setSubmitted(true);
-    onAnswer(composeAskUserReply(entries));
+    onAnswer(composeAskUserReply(questions.map((entry, index) => ({ question: entry.question, answer: answers[index] }))));
   };
 
   const skip = () => {
-    if (!showSkip) return;
     setSubmitted(true);
-    onSkip!();
+    onSkip();
   };
 
-  const setDraft = (index: number, next: Draft) =>
-    setDrafts((prev) => ({ ...prev, [index]: next }));
-
-  const pickOption = (label: string) => {
-    if (!live) return;
-    const d = drafts[page] ?? EMPTY_DRAFT;
-    if (q.multiSelect) {
-      // Checkbox: you can combine freely, free entry remains independent.
-      const values = d.values.includes(label)
-        ? d.values.filter((v) => v !== label)
-        : [...d.values, label];
-      setDraft(page, { ...d, values });
-    } else {
-      // Radio: exclusive choice — selecting closes “Something else…”, clicking again deselects.
-      const selecting = !d.values.includes(label);
-      clearAdvance();
-      setDraft(page, {
-        values: selecting ? [label] : [],
-        other: false,
-        otherValue: "",
-      });
-      // Responding on the radio advances to the next set on its own, after a short
-      // delay which lets SEE the selection (the checkboxes remain manual —
-      // we check several). Never automatic sending: since last
-      // set, it is the Send button which validates.
-      if (selecting && sets > 1 && !isLast) {
-        advanceTimer.current = setTimeout(() => {
-          advanceTimer.current = null;
-          setCurrent(page + 1);
-        }, AUTO_ADVANCE_MS);
-      }
+  // Enter in a field submits the form by itself; this adds the send shortcut.
+  const onKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.key !== "Enter") return;
+    if (isImeComposing(event)) {
+      event.preventDefault();
+      return;
     }
+    // Enter alone on a button presses that button.
+    if (event.target instanceof HTMLButtonElement && !event.metaKey && !event.ctrlKey) return;
+    if (!isSend(event)) return;
+    event.preventDefault();
+    advance();
   };
-
-  const pickOther = () => {
-    if (!live) return;
-    clearAdvance();
-    const d = drafts[page] ?? EMPTY_DRAFT;
-    if (q.multiSelect) {
-      // Checkbox: “Something else…” is checked/unchecked as an option.
-      setDraft(page, d.other ? { ...d, other: false, otherValue: "" } : { ...d, other: true });
-    } else {
-      setDraft(page, { values: [], other: true, otherValue: "" });
-    }
-  };
-
-  // Selection indicator: radio = FULL circle when checked; checkbox = checkbox.
-  const OptionIcon = ({ selected }: { selected: boolean }) => {
-    if (q.multiSelect) {
-      const Icon = selected ? CheckIcon : SquareIcon;
-      return (
-        <AppIcon
-          icon={Icon}
-          className={cn(
-            "mt-0.5 h-3.5 w-3.5 shrink-0",
-            selected ? "text-primary" : "opacity-50"
-          )}
-        />
-      );
-    }
-    // Classic radio: ring + space + full dot when checked. Ink
-    // (`primary`), like the Checkbox primitive — no branding color.
-    return (
-      <span
-        aria-hidden
-        className={cn(
-          "mt-[3px] flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border",
-          selected ? "border-primary" : "border-muted-foreground/40"
-        )}
-      >
-        {selected && <span className="h-2 w-2 rounded-full bg-primary" />}
-      </span>
-    );
-  };
-
-  const optionRow = (
-    label: string,
-    description: string,
-    recommended: boolean,
-    selected: boolean,
-    onClick: () => void
-  ) => (
-    <button
-      key={label}
-      type="button"
-      disabled={!live}
-      onClick={onClick}
-      className={cn(
-        "flex w-full items-start gap-2 rounded-lg px-2.5 py-1.5 text-left transition-colors",
-        selected
-          ? "bg-accent text-foreground"
-          : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
-        !live && "cursor-default opacity-60 hover:bg-transparent"
-      )}
-    >
-      <OptionIcon selected={selected} />
-      <span className="flex min-w-0 flex-col">
-        <span className="leading-snug">
-          {label}
-          {recommended && (
-            <span className="ml-1.5 rounded-full bg-primary/10 px-1.5 py-px text-[0.625rem] font-medium text-foreground">
-              {t("recommendedBadge")}
-            </span>
-          )}
-        </span>
-        {description && (
-          <span className="text-xs leading-snug opacity-70">{description}</span>
-        )}
-      </span>
-    </button>
-  );
-
-  // `withIcon`: the entry REPLACES the line “Something else…” (radio / question
-  // free) and keeps its indicator; without icon, it is displayed BELOW the line
-  // checked (multi-selection).
-  const otherInput = (withIcon: boolean) => (
-    <div className={cn("flex items-center gap-2 py-1", withIcon ? "px-2.5" : "pl-8 pr-2.5")}>
-      {withIcon && (
-        <span
-          aria-hidden
-          className={cn(
-            "flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border",
-            draft?.otherValue.trim()
-              ? "border-primary"
-              : "border-muted-foreground/40"
-          )}
-        >
-          {!!draft?.otherValue.trim() && (
-            <span className="h-2 w-2 rounded-full bg-primary" />
-          )}
-        </span>
-      )}
-      <Input
-        autoFocus={!freeOnly && allowInputAutoFocus()}
-        value={draft?.otherValue ?? ""}
-        disabled={!live}
-        placeholder={t("freeAnswerPlaceholder")}
-        aria-labelledby={questionId}
-        onChange={(e) =>
-          setDraft(page, {
-            ...(drafts[page] ?? EMPTY_DRAFT),
-            other: true,
-            otherValue: e.target.value,
-          })
-        }
-        onKeyDown={(e) => {
-          if (e.key !== "Enter") return;
-          e.preventDefault();
-          if (isImeComposing(e)) return;
-          // Enter: advance to the next set, or send from the last one.
-          if (!isLast) goTo(page + 1);
-          else if (allAnswered) submit();
-        }}
-        className="h-7 flex-1 bg-background text-sm"
-      />
-    </div>
-  );
 
   return (
-    // The map takes the PLACE of the composer: it takes up the surface (map
-    // edged, light shade, rounded-2xl) rather than a branded shade — she
-    // thus follows the light/dark theme like the rest of the interface.
-    //
-    // It also includes the SHORTCUT: ⌘/Ctrl+Enter sends the responses —
-    // or Entry only, if the account has it set that way. The free response field
-    // keeps priority (Enter advances one question and `preventDefault`),
-    // hence the `defaultPrevented` guard: without it, in “Enter send” mode,
-    // the same strike would advance AND send.
-    <div
-      className="relative rounded-2xl border border-border bg-card px-3.5 py-3 text-sm"
-      onKeyDown={(e) => {
-        if (e.defaultPrevented) return;
-        if (!isSend(e) || !live || !allAnswered) return;
-        e.preventDefault();
-        submit();
+    <form
+      {...GROUP_SURFACE}
+      className="rounded-[26px] bg-control p-2.5 text-sm app-mobile:rounded-[30px]"
+      aria-labelledby={questionId}
+      onKeyDown={onKeyDown}
+      onSubmit={(event: FormEvent) => {
+        event.preventDefault();
+        advance();
       }}
     >
-      {/* “Skip questions” cross — top right corner of the card. */}
-      {showSkip && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <IconButton
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={skip}
-              aria-label={t("skipQuestions")}
-              className="absolute right-2 top-2 size-6 rounded-md p-1 text-muted-foreground hover:text-foreground"
-            >
-              <HugeiconsIcon icon={Cancel01Icon} className="h-3.5 w-3.5" />
-            </IconButton>
-          </TooltipTrigger>
-          <TooltipContent side="top" sideOffset={6}>
-            {t("skipQuestions")}
-          </TooltipContent>
-        </Tooltip>
-      )}
-
-      {/* Chips-tabs from sets — multi-question only. */}
-      {sets > 1 && (
-        <div
-          className={cn(
-            "mb-2.5 flex flex-wrap items-center gap-1.5 border-b border-border pb-2.5",
-            showSkip && "pr-7"
-          )}
-        >
-          {questions.map((question, i) => {
-            const active = i === page;
-            return (
-              <button
-                key={i}
-                type="button"
-                onClick={() => goTo(i)}
-                className={cn(
-                  "rounded-full border px-2 py-0.5 text-xs transition-colors",
-                  active
-                    ? "border-border bg-accent text-foreground"
-                    : "border-transparent text-muted-foreground hover:bg-accent/50 hover:text-foreground"
-                )}
-              >
-                <span className="block max-w-24 truncate">
-                  {question.header || `${i + 1}`}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Set courant : question + options en liste verticale. */}
-      <div className="flex flex-col gap-1.5">
+      <div className="flex items-start gap-3 pt-1 pr-1 pb-2.5 pl-2.5">
         <p
           id={questionId}
-          className={cn(
-            "leading-relaxed",
-            sets === 1 && showSkip && "pr-7"
-          )}
+          aria-live="polite"
+          className="min-w-0 flex-1 py-0.5 text-[15px] leading-snug font-semibold app-mobile:text-base app-mobile:leading-snug [overflow-wrap:anywhere]"
         >
-          {q.question}
+          {question.question}
         </p>
-        <div className="flex flex-col gap-0.5">
-          {q.options.map((o) =>
-            optionRow(
-              o.label,
-              o.description,
-              o.recommended,
-              !!draft && draft.values.includes(o.label),
-              () => pickOption(o.label)
-            )
-          )}
-          {/* “Something else…”: the line transforms into an input field when clicked. */}
-          {freeOnly || (draft?.other && !q.multiSelect)
-            ? otherInput(true)
-            : optionRow(t("otherOption"), "", false, !!draft?.other, pickOther)}
-          {/* In multi-selection, “Something else…” remains checked AND opens the field below. */}
-          {q.multiSelect && draft?.other && otherInput(false)}
-        </div>
+        {total > 1 ? (
+          // The phone's taller arrows stay level with the first line of the question.
+          <div className="flex shrink-0 items-center gap-0.5 app-mobile:-my-1.5 text-xs text-muted-foreground tabular-nums">
+            <IconButton
+              type="button"
+              size="sm"
+              className="size-6 bg-transparent"
+              aria-label={t("previousQuestion")}
+              disabled={submitted || page === 0}
+              onClick={() => setCurrent(page - 1)}
+            >
+              <HugeiconsIcon icon={ArrowLeft01Icon} className="size-3.5" />
+            </IconButton>
+            <span>{t("questionPosition", { current: page + 1, total })}</span>
+            <IconButton
+              type="button"
+              size="sm"
+              className="size-6 bg-transparent"
+              aria-label={t("nextQuestion")}
+              disabled={submitted || page === total - 1}
+              onClick={() => setCurrent(page + 1)}
+            >
+              <HugeiconsIcon icon={ArrowRight01Icon} className="size-3.5" />
+            </IconButton>
+          </div>
+        ) : null}
       </div>
 
-      {/* Foot: free navigation between sets, GLOBAL sending to the last one. */}
-      {(sets > 1 || live) && (
-        <div className="mt-1 flex items-center justify-between gap-2 pt-1.5">
-          <div>
-            {sets > 1 && page > 0 && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => goTo(page - 1)}
-                className="h-7 rounded-full px-3 text-muted-foreground"
-              >
-                {t("answerPrev")}
-              </Button>
-            )}
-          </div>
-          <div className="flex items-center gap-2">
-            {sets > 1 && !isLast && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => goTo(page + 1)}
-                className="h-7 rounded-full px-3"
-              >
-                {t("answerNext")}
-              </Button>
-            )}
-            {live && (isLast || allAnswered) && (
-              <SendShortcutTooltip label={t("answerSend")}>
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={!allAnswered}
-                  onClick={submit}
-                  className="h-7 rounded-full px-3.5"
-                >
-                  {t("answerSend")}
-                </Button>
-              </SendShortcutTooltip>
-            )}
-          </div>
-        </div>
+      <div
+        // Remounted per question, so each one opens scrolled to its first answer.
+        key={page}
+        ref={answersRef}
+        role={question.multiSelect || question.options.length === 0 ? "group" : "radiogroup"}
+        aria-labelledby={questionId}
+        className="flex max-h-[50dvh] flex-col gap-1.5 overflow-y-auto overscroll-contain rounded-lg app-mobile:max-h-[calc(var(--mobile-visible-height)*0.5)]"
+      >
+        {question.options.map((option, index) => (
+          <AnswerOption
+            key={index}
+            name={`${id}-${page}`}
+            option={option}
+            multiple={question.multiSelect}
+            checked={draft.values.includes(option.label)}
+            disabled={submitted}
+            recommended={option.recommended ? t("recommendedBadge") : null}
+            onChoose={() => choose(option.label)}
+          />
+        ))}
+        <input
+          type="text"
+          value={draft.other}
+          disabled={submitted}
+          placeholder={question.options.length === 0 ? t("freeAnswerPlaceholder") : t("otherOption")}
+          aria-label={question.options.length === 0 ? t("freeAnswerPlaceholder") : t("otherOption")}
+          aria-describedby={questionId}
+          onChange={(event) => {
+            const other = event.target.value;
+            // One answer only: the person's own words replace the option.
+            setDraft({ values: question.multiSelect || !other.trim() ? draft.values : [], other });
+          }}
+          className={cn(
+            answerCard(draft.other.trim() !== ""),
+            "h-11 w-full shrink-0 px-3.5 text-base outline-none placeholder:text-muted-foreground disabled:opacity-60 app-desktop:text-sm",
+          )}
+        />
+      </div>
+
+      <div className="flex items-center justify-between gap-2 pt-2.5">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="bg-transparent px-3 text-muted-foreground"
+          disabled={submitted}
+          onClick={skip}
+        >
+          {tCommon("skip")}
+        </Button>
+        {nextOpen === undefined ? (
+          <SendShortcutTooltip label={t("answerSend")}>
+            <Button type="submit" size="sm" className="px-3.5" disabled={submitted || !answered}>
+              {t("answerSend")}
+            </Button>
+          </SendShortcutTooltip>
+        ) : (
+          <Button type="submit" size="sm" className="px-3.5" disabled={submitted || !answered}>
+            {t("answerNext")}
+          </Button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+/** One option: the whole card is the label of a native radio or checkbox. */
+function AnswerOption({
+  name,
+  option,
+  multiple,
+  checked,
+  disabled,
+  recommended,
+  onChoose,
+}: {
+  name: string;
+  option: AskUserOption;
+  multiple: boolean;
+  checked: boolean;
+  disabled: boolean;
+  recommended: ReactNode;
+  onChoose: () => void;
+}) {
+  return (
+    <label
+      className={cn(
+        answerCard(checked),
+        "flex min-h-11 shrink-0 items-center gap-3.5 px-3.5 py-2.5",
+        disabled ? "opacity-60" : !checked && "hover:ring-input",
       )}
-    </div>
+    >
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5 [overflow-wrap:anywhere]">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 leading-snug font-medium">
+          {option.label}
+          {recommended ? (
+            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-3xs font-medium text-primary">{recommended}</span>
+          ) : null}
+        </span>
+        {option.description ? (
+          <span className="text-md leading-snug text-muted-foreground">{option.description}</span>
+        ) : null}
+      </span>
+      <span className="relative grid size-[18px] shrink-0 place-items-center">
+        <input
+          type={multiple ? "checkbox" : "radio"}
+          name={name}
+          checked={checked}
+          disabled={disabled}
+          onChange={onChoose}
+          className={cn(
+            "size-full appearance-none border-[1.5px] border-muted-foreground/70 bg-background outline-none checked:border-primary",
+            multiple ? "rounded-[5px] checked:bg-primary" : "rounded-full checked:border-[5.5px]",
+          )}
+        />
+        {multiple && checked ? (
+          <HugeiconsIcon
+            icon={CheckIcon}
+            className="pointer-events-none absolute size-3.5 text-primary-foreground"
+            aria-hidden
+          />
+        ) : null}
+      </span>
+    </label>
   );
 }
