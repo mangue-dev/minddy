@@ -3805,6 +3805,41 @@ html[data-desktop-app] .app-content-header { -webkit-app-region: drag; }
 html[data-desktop-app] :is(button, a, input, textarea, select, [role="tab"], [role="tablist"], [role="menu"], [role="menuitem"], [role="tooltip"], [role="dialog"], [contenteditable="true"], [tabindex]) {
   -webkit-app-region: no-drag;
 }
+/* Chromium collects these regions without clipping them to their scroll
+   container (MIN-1310): a code block or a row scrolled out of view above still
+   cuts its rectangle out of the page header and the tab bar over it, and a long
+   conversation left no place to grab the window by. The page and the secondary
+   sidebar lie below every drag region, so their controls need no exception,
+   except those of the headers themselves. `initial`, because Chromium ignores
+   `none` here. Surfaces floating over a header (menus, dialogs, the find bar)
+   render outside both or keep their own region. */
+html[data-desktop-app] .app-shell :is(main, .sidebar-nav-panel)
+  :is(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    label,
+    summary,
+    [role="button"],
+    [role="link"],
+    [role="menuitem"],
+    [role="combobox"],
+    [role="tab"],
+    [role="tablist"],
+    [role="option"],
+    [role="checkbox"],
+    [role="switch"],
+    [contenteditable="true"],
+    [tabindex]
+  ):not(
+    :is(.app-content-header, .secondary-sidebar-header, [role="menu"], [role="dialog"], [data-floating-surface]) *,
+    [role="menu"],
+    [role="dialog"]
+  ) {
+  -webkit-app-region: initial;
+}
 html[data-integrated-caption-controls]:not([data-desktop-platform="darwin"]) .app-titlebar-safe-area {
   margin-left: env(titlebar-area-x, 0px);
   width: env(titlebar-area-width, 100%);
