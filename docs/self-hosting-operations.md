@@ -149,6 +149,45 @@ commands that `minddyctl` calls.
   the manifest and unwraps up to 20 `envelope_data_keys` with the archived
   `MINDDY_DATA_ROOT_KEY`.
 
+### Continuous backups
+
+`minddyctl backup continuous --on` adds `compose.continuous.yml` to every
+Compose command of the complete profile while `MINDDY_BACKUP_CONTINUOUS=on` in
+`/etc/minddy/backup.env`. Without it, the database runs exactly as
+`compose.full.yml` sets it.
+
+- **Path of a change.** PostgreSQL closes a WAL file at least every five
+  minutes (`archive_timeout`) and copies it into
+  `/var/lib/minddy/continuous/wal-spool`. The `continuous-backup` service runs
+  `continuous-backup.mjs` in the `minddy-ops` image, as the database's user
+  (100:101), without capabilities, and sends each file with WAL-G before it
+  deletes it. The database never waits for the network; a bucket that does not
+  answer fills the disk instead.
+- **What it stores.** Under `<prefix>continuous/<id>/`: the WAL files, a base
+  backup every day after 01:00 UTC (full once a week, a difference otherwise)
+  and tar archives of the Storage files (new ones every hour, all of them once
+  a week). WAL-G encrypts everything with `MINDDY_BACKUP_CONTINUOUS_KEY`, which
+  the daily archive carries in `config/backup.env`.
+- **One folder per history.** A restore gives the database a history of its
+  own, so it changes `MINDDY_BACKUP_CONTINUOUS_ID` and starts with a full
+  backup. Two servers never write into the same folder. Retention works inside
+  the current folder only.
+- **WAL-G.** `minddyctl` downloads the version pinned at the top of the script
+  from GitHub into `/var/lib/minddy/continuous/bin` and checks its SHA-256. To
+  change the version, change the URL and both hashes together, then run a
+  restore with it. When an update cannot download the new one, the previous
+  one stays in use.
+- **`restore --to`.** Everything is downloaded into
+  `/var/lib/minddy/restore-<id>` while minddy runs. The stack then stops,
+  `volumes/db/data` moves to `data.before-restore-<id>`, and PostgreSQL replays
+  the WAL files in a container named `minddy-recovery-<id>`, with archiving off
+  and no other service. If the replay fails, the previous folder comes back
+  and minddy starts on it. For `latest` on the same server, the files still in
+  the spool are replayed too.
+- **Upstream command.** `compose.continuous.yml` repeats the upstream `db`
+  command to add the archiving settings;
+  `scripts/validate-self-hosted-compose.mjs` fails when upstream changes it.
+
 CI runs `scripts/self-hosting-backup.integration.test.mjs` in the installer
 job: it backs up a running Supabase CLI stack with the `minddy-ops` image,
 destroys it, restores into a stack started without migrations, checks the
@@ -199,9 +238,9 @@ processor share used since the previous reading, the last backup and archive
 check, the last diagnostic and the recent results. The scheduled jobs are not
 in it: the scheduler reports each run to the app itself (see
 [scheduled jobs](self-hosting.md#scheduled-jobs)).
-A writer other than `minddyctl` may add `archive`, for a database whose changes
-are archived between two backups: `lastSentAt`, and `pendingSince`, the date of
-the oldest change still waiting. The tab says **Late** after ten minutes.
+`archive` is there while continuous backups are on, or when a writer other than
+`minddyctl` adds it for a database it archives itself: `lastSentAt`, and
+`pendingSince`, the date of the oldest change still waiting. The tab says **Late** after ten minutes.
 It also carries the published releases: at most every six hours the agent
 reads the latest release tag from GitHub (a `HEAD` request on the latest
 release page) and the release list of `deploy/self-hosted/compatibility.json`

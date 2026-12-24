@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
@@ -324,6 +325,169 @@ test("restore opens the archive, moves the current data aside and rebuilds the i
   assert.match(readFileSync(join(systemdDir, "minddy-backup.timer"), "utf8"), /OnCalendar=\*-\*-\* 03:30:00/,
     "a server restored from an archive backs up every day too");
 });
+
+// --- Continuous backups (MIN-654) --------------------------------------------
+
+const S3_SETTINGS = [
+  "MINDDY_BACKUP_S3_ENDPOINT=https://s3.example.com", "MINDDY_BACKUP_S3_BUCKET=backups",
+  "MINDDY_BACKUP_S3_ACCESS_KEY_ID=id", "MINDDY_BACKUP_S3_SECRET_ACCESS_KEY=secret", "",
+].join("\n");
+
+/** A complete-profile sandbox whose release knows continuous backups, with a WAL-G the release accepts. */
+function continuousSandbox(t, { on = true, ...options } = {}) {
+  const box = sandbox(t, options);
+  for (const name of ["compose.continuous.yml", "continuous-backup.mjs"]) copyFileSync(join(ROOT, "deploy/self-hosted", name), join(box.release, name));
+  const program = "#!/bin/sh\n";
+  const sum = createHash("sha256").update(program).digest("hex");
+  const script = join(box.release, "minddyctl");
+  writeFileSync(script, readFileSync(script, "utf8").replace(/^(WALG_SHA256_A\w+)=.*$/gm, `$1=${sum}`));
+  mkdirSync(join(box.state, "continuous/bin"), { recursive: true });
+  writeFileSync(join(box.state, "continuous/bin/wal-g"), program, { mode: 0o755 });
+  mkdirSync(join(box.supabase, "docker/volumes/db/data"), { recursive: true });
+  writeFileSync(join(box.supabase, "docker/volumes/db/data/current"), "");
+  mkdirSync(join(box.supabase, "docker/volumes/storage"), { recursive: true });
+  const envFile = join(box.config, "backup.env");
+  writeFileSync(envFile, `${S3_SETTINGS}${on ? `MINDDY_BACKUP_CONTINUOUS=on\nMINDDY_BACKUP_CONTINUOUS_ID=20261224T160000Z-1a2b\nMINDDY_BACKUP_CONTINUOUS_KEY=${"ab".repeat(32)}\n` : ""}`);
+  const owner = `${process.getuid()}:${process.getgid()}`;
+  const runWith = (extra, ...args) => box.runWith({ MINDDY_DB_OWNER: owner, ...extra }, ...args);
+  const setting = (key) => new RegExp(`^${key}=(.*)$`, "m").exec(readFileSync(envFile, "utf8"))?.[1];
+  return { ...box, envFile, runWith, run: (...args) => runWith({}, ...args), setting };
+}
+
+test("backup continuous --on checks the bucket before it restarts the database", (t) => {
+  const { run, calls, setting, state, release } = continuousSandbox(t, { on: false });
+  assert.match(run("backup", "continuous").stdout, /are off/);
+  const result = run("backup", "continuous", "--on");
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(setting("MINDDY_BACKUP_CONTINUOUS"), "on");
+  assert.match(setting("MINDDY_BACKUP_CONTINUOUS_ID"), /^\d{8}T\d{6}Z-[0-9a-f]{4}$/);
+  assert.match(setting("MINDDY_BACKUP_CONTINUOUS_KEY"), /^[0-9a-f]{64}$/);
+  const log = calls();
+  const check = log.findIndex((line) => line.endsWith("/opt/continuous-backup.mjs check"));
+  const start = log.findIndex((line) => line.includes(`-f ${release}/compose.continuous.yml`) && line.endsWith(" db continuous-backup"));
+  assert.ok(check >= 0 && start > check, "the bucket is checked first");
+  assert.match(log[check], /--read-only --tmpfs \/tmp --cap-drop ALL --security-opt no-new-privileges:true --user \d+:\d+/);
+  assert.ok(!log.some((line) => line.includes(setting("MINDDY_BACKUP_CONTINUOUS_KEY"))), "the key stays off every command line");
+  assert.equal(statSync(join(state, "continuous/wal-spool")).mode & 0o777, 0o700);
+  assert.match(run("backup", "continuous", "--on").stderr, /on already/);
+});
+
+test("continuous backups refuse a missing bucket, the managed profile and a WAL-G that is not the pinned one", (t) => {
+  const missing = continuousSandbox(t, { on: false });
+  writeFileSync(missing.envFile, "MINDDY_BACKUP_S3_ENDPOINT=https://s3.example.com\n");
+  assert.match(missing.run("backup", "continuous", "--on").stderr, /set MINDDY_BACKUP_S3_BUCKET/);
+
+  const managed = continuousSandbox(t, { on: false, mode: "managed" });
+  assert.match(managed.run("backup", "continuous", "--on").stderr, /complete profile/);
+  assert.match(managed.run("restore", "--to", "latest", "--yes").stderr, /complete profile/);
+
+  const tampered = continuousSandbox(t, { on: false });
+  rmSync(join(tampered.state, "continuous/bin/wal-g"));
+  assert.match(tampered.run("backup", "continuous", "--on").stderr, /not the expected file/);
+  assert.equal(tampered.setting("MINDDY_BACKUP_CONTINUOUS"), undefined);
+});
+
+test("every Compose command carries the continuous file while they are on, and --off removes it", (t) => {
+  const { run, calls, setting } = continuousSandbox(t);
+  run("status");
+  assert.ok(calls().filter((line) => line.includes(" ps")).every((line) => line.includes("compose.continuous.yml")));
+  const result = run("backup", "continuous", "--off");
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(setting("MINDDY_BACKUP_CONTINUOUS"), "off");
+  const last = calls().filter((line) => line.endsWith("up -d --wait --wait-timeout 300 db")).at(-1);
+  assert.ok(last && !last.includes("compose.continuous.yml"));
+  assert.match(result.stdout, /continuous\/20261224T160000Z-1a2b\//);
+});
+
+test("a link the database plants in the spool is never followed as root", (t) => {
+  const { run, dir, state } = continuousSandbox(t);
+  const target = join(dir, "host-folder");
+  mkdirSync(target, { mode: 0o755 });
+  mkdirSync(join(state, "continuous/wal-spool"), { recursive: true });
+  symlinkSync(target, join(state, "continuous/wal-spool/archive_status"));
+  assert.equal(run("up").status, 0);
+  assert.equal(statSync(target).mode & 0o777, 0o755);
+});
+
+test("the state says since when a change waits, and ignores what is not a date", (t) => {
+  const { run, state } = continuousSandbox(t);
+  const folder = join(state, "continuous");
+  mkdirSync(join(folder, "wal-spool"), { recursive: true });
+  mkdirSync(join(folder, "state"), { recursive: true });
+  writeFileSync(join(folder, "state/last-sent"), "2026-12-24T16:00:00.000Z\n");
+  writeFileSync(join(folder, "state/unsaved-since"), '","injected":"\n');
+  run("agent");
+  assert.deepEqual(readState(state).archive, { lastSentAt: "2026-12-24T16:00:00.000Z", pendingSince: null });
+  const segment = join(folder, "wal-spool/000000010000000000000004");
+  writeFileSync(segment, "");
+  utimesSync(segment, new Date("2026-12-24T16:05:00Z"), new Date("2026-12-24T16:05:00Z"));
+  run("agent");
+  assert.equal(readState(state).archive.pendingSince, "2026-12-24T16:05:00Z");
+});
+
+/** Answers for the download and the recovery container: `replay` ends well or not, or `interrupt` names the signal that arrives. */
+function recoveryDocker(box, { replay = true, interrupt = "" } = {}) {
+  const docker = join(box.dir, "bin/docker");
+  writeFileSync(docker, readFileSync(docker, "utf8").replace('case "$*" in\n', `case "$*" in
+  *"continuous-backup.mjs fetch --to"*)
+    for arg do case $arg in *:/restore) into=\${arg%:/restore} ;; esac; done
+    mkdir -p "$into/data" "$into/wal"; : > "$into/data/restored"
+    printf 'TARGET=2026-12-24T15:00:00+00\\nBOUNDED=yes\\n' > "$into/restore.env" ;;
+  *"--name minddy-recovery-"*) ${interrupt ? `kill -${interrupt} "$(ps -o ppid= -p $PPID | tr -d ' ')" $PPID; sleep 1; exit 130` : replay ? ":" : "exit 1"} ;;
+  *"pg_is_in_recovery"*) echo f ;;
+`));
+}
+
+test("restore --to downloads while minddy runs, replays, then starts a new series of backups", (t) => {
+  const box = continuousSandbox(t);
+  recoveryDocker(box);
+  assert.match(box.run("restore", "--to", "2026-12-24T15:00:00Z").stderr, /add --yes/);
+  assert.match(box.run("restore", "--to", "latest", "--from", "../other", "--yes").stderr, /name of a folder/);
+  const result = box.run("restore", "--to", "2026-12-24T15:00:00Z", "--yes");
+  assert.equal(result.status, 0, result.stderr);
+  const log = box.calls();
+  let position = -1;
+  for (const pattern of [
+    /continuous-backup\.mjs fetch --to 2026-12-24T15:00:00Z/, / down$/, /archive_mode=off.*recovery_target_time=2026-12-24T15:00:00\+00/,
+    /--network none .*place-files/, /up -d --wait --wait-timeout 300 db auth storage$/, /ops bootstrap$/, /up -d --remove-orphans --wait/,
+  ]) {
+    const next = log.findIndex((line, index) => index > position && pattern.test(line));
+    assert.ok(next > position, `${pattern} runs in order`);
+    position = next;
+  }
+  const volumes = join(box.supabase, "docker/volumes/db");
+  assert.ok(existsSync(join(volumes, "data/restored")));
+  const aside = readdirSync(volumes).find((name) => name.startsWith("data.before-restore-"));
+  assert.ok(existsSync(join(volumes, aside, "current")));
+  assert.notEqual(box.setting("MINDDY_BACKUP_CONTINUOUS_ID"), "20261224T160000Z-1a2b");
+  assert.match(result.stdout, /--from 20261224T160000Z-1a2b/);
+  assert.deepEqual(readdirSync(box.state).filter((name) => name.startsWith("restore-")), [], "the download is removed");
+});
+
+test("a replay that fails puts the current database back and starts minddy", (t) => {
+  const box = continuousSandbox(t);
+  recoveryDocker(box, { replay: false });
+  const result = box.run("restore", "--to", "latest", "--yes");
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /runs again on the database it had/);
+  assert.deepEqual(readdirSync(join(box.supabase, "docker/volumes/db")), ["data"]);
+  assert.ok(existsSync(join(box.supabase, "docker/volumes/db/data/current")));
+  assert.equal(box.setting("MINDDY_BACKUP_CONTINUOUS_ID"), "20261224T160000Z-1a2b", "the series goes on");
+  assert.ok(box.calls().some((line) => /up -d --remove-orphans/.test(line)));
+});
+
+for (const signal of ["INT", "TERM", "HUP"]) {
+  test(`a replay interrupted by ${signal} puts the current database back and starts minddy`, (t) => {
+    const box = continuousSandbox(t);
+    recoveryDocker(box, { interrupt: signal });
+    const result = box.run("restore", "--to", "latest", "--yes");
+    assert.notEqual(result.status, 0);
+    assert.deepEqual(readdirSync(join(box.supabase, "docker/volumes/db")), ["data"]);
+    assert.ok(existsSync(join(box.supabase, "docker/volumes/db/data/current")));
+    assert.ok(box.calls().some((line) => /up -d --remove-orphans/.test(line)));
+    assert.deepEqual(readdirSync(box.state).filter((name) => name.startsWith("restore-")), [], "the download is removed");
+  });
+}
 
 // --- Host agent (MIN-1146) ---------------------------------------------------
 

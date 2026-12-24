@@ -26,6 +26,8 @@ const upstreamBaseUrl = "https://raw.githubusercontent.com/supabase/supabase";
 export const REQUIRED_PROFILE_FILES = [
   "deploy/self-hosted/compose.managed.yml",
   "deploy/self-hosted/compose.full.yml",
+  "deploy/self-hosted/compose.continuous.yml",
+  "deploy/self-hosted/continuous-backup.mjs",
   "deploy/self-hosted/Caddyfile",
   "deploy/self-hosted/Caddyfile.full",
   "deploy/self-hosted/scheduler.mjs",
@@ -66,10 +68,24 @@ export function assertReleaseReferences(entry, environment) {
       schedulerImage: "SCHEDULER_IMAGE",
     }[name];
     if (!variable) throw new Error(`Unknown reference image ${name} in the compatibility row.`);
-    if (environment[variable] !== expected) throw new Error(`${variable} must be pinned to ${expected}.`);
+    // Empty in .env.example: the Compose files then use the tag of MINDDY_RELEASE.
+    const actual = environment[variable] || (variable === "MINDDY_OPS_IMAGE" ? `ghcr.io/mangue-dev/minddy-ops:v${environment.MINDDY_RELEASE}` : "");
+    if (actual !== expected) throw new Error(`${variable} must be pinned to ${expected}.`);
   }
   if (!entry.application.architectures.includes("linux/amd64") || !entry.application.architectures.includes("linux/arm64")) {
     throw new Error("The compatibility row must support linux/amd64 and linux/arm64.");
+  }
+}
+
+/**
+ * compose.continuous.yml replaces the command of `db` to add the archiving
+ * settings (MIN-654). It must keep everything the upstream command sets.
+ */
+export function assertDatabaseCommandKept(fullConfig, continuousConfig) {
+  const upstream = fullConfig.services.db.command;
+  const continuous = continuousConfig.services.db.command;
+  if (!Array.isArray(upstream) || !Array.isArray(continuous) || upstream.some((part, index) => continuous[index] !== part)) {
+    throw new Error("The upstream database command changed: update the command of db in compose.continuous.yml.");
   }
 }
 
@@ -81,6 +97,7 @@ export function createDisposableEnvironment(entry, directory, upstream = {}) {
     ...(entry.referenceCompose.opsImage ? { MINDDY_OPS_IMAGE: entry.referenceCompose.opsImage } : {}),
     CADDY_IMAGE: entry.referenceCompose.caddyImage,
     SCHEDULER_IMAGE: entry.referenceCompose.schedulerImage,
+    MINDDY_CONFIG_DIR: directory,
     MINDDY_DEPLOY_DIR: deployDirectory,
     MINDDY_ENV_FILE: join(directory, "deployment.env"),
     MINDDY_HOST: "http://localhost",
@@ -153,7 +170,12 @@ export async function validate({ checkPlatforms = true } = {}) {
     await writeFile(join(upstreamDirectory, "docker-compose.yml"), upstreamCompose);
     const fullEnvironment = createDisposableEnvironment(entry, temporaryDirectory, parseEnvironment(upstreamEnvironment));
     await writeFile(join(temporaryDirectory, "deployment.env"), serializeEnvironment(fullEnvironment));
-    run("docker", ["compose", "--env-file", join(temporaryDirectory, "deployment.env"), "-f", join(upstreamDirectory, "docker-compose.yml"), "-f", join(deployDirectory, "compose.full.yml"), "config", "--quiet"]);
+    await writeFile(join(temporaryDirectory, "backup.env"), "MINDDY_BACKUP_CONTINUOUS=on\n");
+    const fullConfig = (...overlays) => JSON.parse(run("docker", [
+      "compose", "--env-file", join(temporaryDirectory, "deployment.env"), "-f", join(upstreamDirectory, "docker-compose.yml"),
+      ...["compose.full.yml", ...overlays].flatMap((name) => ["-f", join(deployDirectory, name)]), "config", "--format", "json",
+    ]));
+    assertDatabaseCommandKept(fullConfig(), fullConfig("compose.continuous.yml"));
 
     if (checkPlatforms) {
       assertImagePlatforms(entry.referenceCompose.caddyImage);

@@ -11,6 +11,7 @@
 #   /etc/minddy/                  configuration (minddy.env, minddy.env.app, minddyctl.conf)
 #   /var/lib/minddy/supabase/     official Supabase files and data (complete profile)
 #   /var/lib/minddy/backups/      encrypted backup archives (MIN-1145)
+#   /var/lib/minddy/continuous/   continuous backups (MIN-654): WAL-G, the WAL files to send, their state
 #   /var/lib/minddy/status/       results of the last backup, verification and agent operations
 #   /var/lib/minddy/ops/          the host agent's channel with the application (MIN-1146):
 #                                 state/ (read-only for the app), requests/ (written by the app)
@@ -31,6 +32,13 @@ SYSTEMD_DIR=${MINDDY_SYSTEMD_DIR:-/etc/systemd/system}
 SYSTEMD_RUN=${MINDDY_SYSTEMD_RUN:-/run/systemd/system}
 PROC_DIR=${MINDDY_PROC_DIR:-/proc}
 DEFAULT_BACKUP_TIME=03:30
+CONTINUOUS_DIR="$STATE_DIR/continuous"
+# postgres in the database image pinned by compose.full.yml.
+DB_OWNER=${MINDDY_DB_OWNER:-100:101}
+# WAL-G sends the continuous backups. Downloaded only when they are turned on.
+WALG_URL="https://github.com/wal-g/wal-g/releases/download/v3.0.10"
+WALG_SHA256_AMD64=481204eec9ca4418be345eea39da8dc6ff9cbcb16c7c259294b50477dc62f377
+WALG_SHA256_ARM64=165c22724471127d2a08cbd3ff33503454f5252f5c5a8ab4aa0116895b880a40
 OPS_DIR="$STATE_DIR/ops"
 AGENT_STATE_DIR="$OPS_DIR/state"
 REQUESTS_DIR="$OPS_DIR/requests"
@@ -137,12 +145,18 @@ load_settings() {
 # whose deployment file predates it (adopt).
 compose() {
   if [ "$MODE" = full ]; then
+    if continuous_on; then set -- -f "$DEPLOY_DIR/compose.continuous.yml" "$@"; fi
     MINDDY_DEPLOY_DIR=$DEPLOY_DIR MINDDY_OPS_IMAGE=$OPS_IMAGE MINDDY_STATE_DIR=$STATE_DIR \
       docker compose --env-file "$ENV_FILE" -f "$SUPABASE_DIR/docker/docker-compose.yml" -f "$DEPLOY_DIR/compose.full.yml" "$@"
   else
     MINDDY_DEPLOY_DIR=$DEPLOY_DIR MINDDY_OPS_IMAGE=$OPS_IMAGE MINDDY_STATE_DIR=$STATE_DIR \
       docker compose --env-file "$ENV_FILE" -f "$DEPLOY_DIR/compose.managed.yml" "$@"
   fi
+}
+
+# Continuous backups are on, and this release knows them.
+continuous_on() {
+  [ "$(read_value "$BACKUP_ENV" MINDDY_BACKUP_CONTINUOUS)" = on ] && [ -f "$DEPLOY_DIR/compose.continuous.yml" ]
 }
 
 tty_flag() {
@@ -204,6 +218,7 @@ retire_on_demand_services() {
 
 start_stack() {
   prepare_ops_dirs
+  if [ "$MODE" = full ] && continuous_on; then prepare_continuous; fi
   render_app_env
   compose up -d --remove-orphans --wait --wait-timeout 300
   if [ "$MODE" = full ]; then retire_on_demand_services; fi
@@ -575,9 +590,299 @@ cmd_backup_schedule() {
   esac
 }
 
+# --- Continuous backups (MIN-654) ----------------------------------------
+#
+# compose.continuous.yml describes the service, continuous-backup.mjs what it
+# does. Here: turning it on and off, and the restore to a chosen moment.
+
+# The WAL-G program, checked against the SHA-256 this release pins.
+ensure_walg() {
+  case $(uname -m) in
+    x86_64|amd64) walg_asset=wal-g-pg-24.04-amd64; walg_sum=$WALG_SHA256_AMD64 ;;
+    aarch64|arm64) walg_asset=wal-g-pg-24.04-aarch64; walg_sum=$WALG_SHA256_ARM64 ;;
+    *) fail "continuous backups run on x86-64 and arm64 only." ;;
+  esac
+  walg="$CONTINUOUS_DIR/bin/wal-g"
+  if [ -f "$walg" ] && [ "$(sha256sum "$walg" | cut -d ' ' -f 1)" = "$walg_sum" ]; then return 0; fi
+  say "→ download WAL-G."
+  if download_to "$WALG_URL/$walg_asset" "$walg.tmp" && [ "$(sha256sum "$walg.tmp" | cut -d ' ' -f 1)" = "$walg_sum" ]; then
+    chmod 0755 "$walg.tmp"
+    mv "$walg.tmp" "$walg"
+    return 0
+  fi
+  rm -f "$walg.tmp"
+  # An update must not stop minddy because github.com does not answer.
+  [ -f "$walg" ] || fail "WAL-G could not be downloaded from github.com, or is not the expected file. Try again later."
+  say "! the WAL-G of this release could not be downloaded: continuous backups keep the previous one."
+}
+
+prepare_continuous() {
+  install -d -m 0755 "$STATE_DIR" "$CONTINUOUS_DIR" "$CONTINUOUS_DIR/bin"
+  # The containers write in both folders: never touch what an existing one
+  # holds as root, where a link planted there would be followed.
+  # WAL-G looks for archive_status next to the files it sends.
+  for folder in wal-spool state; do
+    if [ -d "$CONTINUOUS_DIR/$folder" ]; then continue; fi
+    rm -rf "$CONTINUOUS_DIR/.$folder.new"
+    install -d -m 0700 "$CONTINUOUS_DIR/.$folder.new"
+    if [ "$folder" = wal-spool ]; then install -d -m 0700 "$CONTINUOUS_DIR/.$folder.new/archive_status"; fi
+    chown -R "$DB_OWNER" "$CONTINUOUS_DIR/.$folder.new"
+    mv "$CONTINUOUS_DIR/.$folder.new" "$CONTINUOUS_DIR/$folder"
+  done
+  printf 'root:x:0:0:root:/root:/bin/sh\npostgres:x:%s:postgres:/tmp:/bin/sh\n' "$DB_OWNER" > "$CONTINUOUS_DIR/passwd"
+  chmod 0644 "$CONTINUOUS_DIR/passwd"
+  ensure_walg
+}
+
+# A command of continuous-backup.mjs, as the database's user and without
+# access to the minddy containers. CONTINUOUS_FROM reads another chain;
+# CONTINUOUS_VOLUME is the one folder it may use.
+continuous_run() {
+  docker run --rm --init --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true \
+    --user "$DB_OWNER" --env-file "$BACKUP_ENV" \
+    ${CONTINUOUS_FROM:+--env MINDDY_BACKUP_CONTINUOUS_ID="$CONTINUOUS_FROM"} \
+    ${CONTINUOUS_VOLUME:+--volume "$CONTINUOUS_VOLUME"} \
+    --volume "$DEPLOY_DIR/continuous-backup.mjs:/opt/continuous-backup.mjs:ro" \
+    --volume "$CONTINUOUS_DIR/bin:/opt/wal-g:ro" --volume "$CONTINUOUS_DIR/passwd:/etc/passwd:ro" \
+    --entrypoint node "$OPS_IMAGE" /opt/continuous-backup.mjs "$@"
+}
+
+continuous_id() { read_value "$BACKUP_ENV" MINDDY_BACKUP_CONTINUOUS_ID; }
+
+# Another history of the database: a folder of its own in the bucket, and a
+# full backup at once. Two servers never write into the same one.
+start_new_chain() {
+  set_env_value "$BACKUP_ENV" MINDDY_BACKUP_CONTINUOUS_ID \
+    "$(date -u +%Y%m%dT%H%M%SZ)-$(od -An -N2 -tx1 /dev/urandom | tr -d ' \n')"
+  rm -rf "${CONTINUOUS_DIR:?}/wal-spool" "${CONTINUOUS_DIR:?}/state"
+  prepare_continuous
+}
+
+continuous_enable() {
+  if continuous_on; then fail "continuous backups are on already. To start again with other settings, run minddyctl backup continuous --off first."; fi
+  [ -f "$DEPLOY_DIR/compose.continuous.yml" ] || fail "$DEPLOY_DIR/compose.continuous.yml is missing: update minddy first."
+  command -v curl > /dev/null 2>&1 || fail "continuous backups download WAL-G with curl: install it and try again."
+  for key in ENDPOINT BUCKET ACCESS_KEY_ID SECRET_ACCESS_KEY; do
+    [ -n "$(read_value "$BACKUP_ENV" "MINDDY_BACKUP_S3_$key")" ] \
+      || fail "continuous backups go to an S3-compatible bucket: set MINDDY_BACKUP_S3_$key in $BACKUP_ENV first."
+  done
+  data="$SUPABASE_DIR/docker/volumes/db/data"
+  [ -d "$data" ] || fail "$data is missing: start minddy once (minddyctl up) first."
+  # shellcheck disable=SC2012 # ls -n is the portable way to read an owner; one known path.
+  owner=$(ls -ldn "$data" | awk '{ print $3 }')
+  [ "$owner" = "${DB_OWNER%:*}" ] || fail "$data belongs to the user $owner instead of ${DB_OWNER%:*}, PostgreSQL's in this release's image."
+  if [ -z "$(read_value "$BACKUP_ENV" MINDDY_BACKUP_CONTINUOUS_KEY)" ]; then
+    set_env_value "$BACKUP_ENV" MINDDY_BACKUP_CONTINUOUS_KEY "$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+  fi
+  start_new_chain
+  ensure_ops_image "$OPS_IMAGE"
+  say "→ check the bucket."
+  continuous_run check || fail "the bucket cannot be used, so continuous backups stay off."
+  say "→ restart the database with archiving on. minddy does not answer for about 20 seconds."
+  set_env_value "$BACKUP_ENV" MINDDY_BACKUP_CONTINUOUS on
+  if ! compose up -d --wait --wait-timeout 300 db continuous-backup; then
+    set_env_value "$BACKUP_ENV" MINDDY_BACKUP_CONTINUOUS off
+    compose up -d --remove-orphans --wait --wait-timeout 300 || true
+    fail "the database did not start with archiving on: continuous backups are off again. See minddyctl logs db."
+  fi
+  say "✓ continuous backups are on. The first full backup runs now; follow it with: minddyctl backup continuous --status"
+  say "  Their encryption key is in $BACKUP_ENV, and in every archive made from now on. Run minddyctl backup now and"
+  say "  keep that archive and its passphrase away from this server: restoring on a new server needs them."
+}
+
+continuous_disable() {
+  if ! continuous_on; then say "✓ continuous backups are off."; return 0; fi
+  say "→ restart the database with archiving off. minddy does not answer for about 20 seconds."
+  compose rm --stop --force continuous-backup > /dev/null
+  set_env_value "$BACKUP_ENV" MINDDY_BACKUP_CONTINUOUS off
+  compose up -d --wait --wait-timeout 300 db
+  rm -rf "${CONTINUOUS_DIR:?}/wal-spool"
+  say "✓ continuous backups are off. What was sent stays in the bucket, under continuous/$(continuous_id)/,"
+  say "  and minddyctl restore --to still reads it. Nothing deletes it any more: remove that folder once you no longer need it."
+}
+
+cmd_backup_continuous() {
+  require_root "backup continuous"
+  check_docker
+  load_settings
+  [ "$MODE" = full ] || fail "continuous backups belong to the complete profile; on the managed profile, turn on point-in-time recovery in your Supabase project."
+  case ${1:-} in
+    --on) continuous_enable ;;
+    --off) continuous_disable ;;
+    ""|--status)
+      if ! continuous_on; then say "Continuous backups are off. Turn them on with: minddyctl backup continuous --on"; return 0; fi
+      say "Continuous backups are on, in the folder continuous/$(continuous_id)/ of the bucket."
+      CONTINUOUS_VOLUME="$CONTINUOUS_DIR/state:/state:ro" continuous_run status ;;
+    *) fail "backup continuous takes --on, --off or --status." ;;
+  esac
+}
+
+# The one line of a state file when it is a date; empty otherwise.
+state_date() {
+  if [ ! -f "$1" ] || [ -L "$1" ]; then return 0; fi
+  head -c 40 "$1" | grep -Ex '[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{3})?Z' || true
+}
+
+# When a change was last sent, and since when one waits: the oldest WAL file
+# in the spool, or what the service reports as not saved.
+archive_json() {
+  if [ "$MODE" != full ] || ! continuous_on; then printf 'null'; return 0; fi
+  # shellcheck disable=SC2010,SC2012 # ls -tr is the portable sort by age; each name is checked.
+  oldest=$(ls -1tr "$CONTINUOUS_DIR/wal-spool" 2> /dev/null | grep -Ex '[0-9A-F]{24}' | head -n 1) || true
+  waiting=""
+  if [ -n "$oldest" ]; then waiting=$(date -u -r "$CONTINUOUS_DIR/wal-spool/$oldest" +%Y-%m-%dT%H:%M:%SZ 2> /dev/null) || waiting=""; fi
+  waiting=$(printf '%s\n%s\n' "$waiting" "$(state_date "$CONTINUOUS_DIR/state/unsaved-since")" | sed '/^$/d' | sort | head -n 1)
+  printf '{"lastSentAt":%s,"pendingSince":%s}' \
+    "$(json_or_null "$(state_date "$CONTINUOUS_DIR/state/last-sent")")" "$(json_or_null "$waiting")"
+}
+
+# Replays the WAL files on the downloaded base backup, in a container of the
+# database image that nothing else can reach, until PostgreSQL opens it.
+replay_wal() {
+  target=$(read_value "$fetched/restore.env" TARGET)
+  set -- -c config_file=/etc/postgresql/postgresql.conf -c log_min_messages=log -c archive_mode=off \
+    -c "restore_command=cp /wal-restore/%f %p" -c recovery_target_timeline=latest
+  if [ "$target" != latest ]; then set -- "$@" -c "recovery_target_time=$target" -c recovery_target_action=promote; fi
+  compose run -d --no-deps --name "$recovery" --volume "$fetched/wal:/wal-restore:ro" db postgres "$@" > /dev/null
+  while :; do
+    if [ "$(docker exec "$recovery" psql -U supabase_admin -d postgres -Atqc 'select pg_is_in_recovery()' 2> /dev/null)" = f ]; then break; fi
+    if [ "$(docker inspect --format '{{.State.Running}}' "$recovery" 2> /dev/null)" != true ]; then
+      docker logs "$recovery" 2>&1 | grep -E 'FATAL|PANIC' | tail -n 3 >&2 || true
+      fail "PostgreSQL could not replay the changes up to that moment."
+    fi
+    sleep 2
+  done
+  docker stop --time 300 "$recovery" > /dev/null
+  docker rm -f "$recovery" > /dev/null
+}
+
+# From the running stack to a stopped one whose database stands at the chosen
+# moment.
+restore_to_steps() {
+  stop_stack
+  if [ "$(read_value "$fetched/restore.env" BOUNDED)" = no ]; then
+    # The last changes: those the server did not send before it stopped.
+    if [ "$from" = "$current" ] && [ -d "$CONTINUOUS_DIR/wal-spool" ]; then
+      find "$CONTINUOUS_DIR/wal-spool" -maxdepth 1 -type f ! -name '*.tmp' -exec cp -P -p {} "$fetched/wal/" \;
+      chown -R "$DB_OWNER" "$fetched/wal"
+    fi
+    continuous_run fetch-wal --into /restore
+  fi
+  if [ -e "$data" ]; then mv "$data" "$data.before-restore-$id"; fi
+  : > "$work/moved"
+  mv "$fetched/data" "$data"
+  say "→ replay the changes."
+  replay_wal
+  say "→ put the missing Storage files back."
+  docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL \
+    --cap-add CHOWN --cap-add FOWNER --cap-add DAC_OVERRIDE --security-opt no-new-privileges:true \
+    --volume "$DEPLOY_DIR/continuous-backup.mjs:/opt/continuous-backup.mjs:ro" \
+    --volume "$fetched:/restore:ro" --volume "$SUPABASE_DIR/docker/volumes/storage:/storage" \
+    --entrypoint node "$OPS_IMAGE" /opt/continuous-backup.mjs place-files --into /restore --storage /storage
+}
+
+# minddyctl restore --to: the database as it was at a chosen moment, from the
+# continuous backups. Everything is downloaded while minddy still runs, and
+# the current database comes back if the replay fails.
+cmd_restore_to() {
+  moment=""
+  from=""
+  confirmed=no
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --to) moment=${2:-}; [ -n "$moment" ] || fail "--to needs latest, or a date and time."; shift 2 ;;
+      --from) from=${2:-}; [ -n "$from" ] || fail "--from needs the name of a folder under continuous/."; shift 2 ;;
+      --yes) confirmed=yes; shift ;;
+      *) fail "unknown restore option: $1 (restore takes an archive, or --to)." ;;
+    esac
+  done
+  case $from in *[!A-Za-z0-9-]*) fail "--from takes the name of a folder under continuous/, such as 20261224T160000Z-1a2b." ;; esac
+  load_settings
+  [ "$MODE" = full ] || fail "restore --to belongs to the complete profile; on the managed profile, use your Supabase project's own recovery."
+  current=$(continuous_id)
+  from=${from:-$current}
+  [ -n "$from" ] || fail "there are no continuous backups to restore from. Restore an archive instead: minddyctl restore <archive>"
+  if [ "$confirmed" != yes ]; then
+    [ -t 0 ] || fail "restore replaces this server's database: add --yes to run it without a terminal."
+    say "minddy will return to its state of: $moment. Every change made after that moment is lost."
+    say "The database it replaces is moved aside, not deleted. minddy stops while the changes are replayed."
+    printf 'Type RESTORE to continue: '
+    IFS= read -r answer
+    [ "$answer" = RESTORE ] || fail "cancelled. Nothing was changed."
+  fi
+  id=$(date -u +%Y%m%dT%H%M%SZ)
+  work="$STATE_DIR/restore-$id"
+  fetched="$work/fetched"
+  recovery="minddy-recovery-$id"
+  data="$SUPABASE_DIR/docker/volumes/db/data"
+  # The download holds the data in clear: it never outlives the command.
+  # shellcheck disable=SC2329 # Invoked by the trap.
+  cleanup_restore_to() {
+    docker rm -f "$recovery" > /dev/null 2>&1 || true
+    rm -rf "$work"
+  }
+  trap cleanup_restore_to EXIT
+  trap 'exit 130' HUP INT TERM
+  install -d -m 0700 "$work" "$fetched"
+  chown "$DB_OWNER" "$fetched"
+  prepare_continuous
+  ensure_ops_image "$OPS_IMAGE"
+  CONTINUOUS_FROM=$from
+  CONTINUOUS_VOLUME="$fetched:/restore"
+  continuous_run fetch --to "$moment" --into /restore || fail "the backups could not be read. Nothing was changed."
+  # PostgreSQL stops at the first change after the chosen moment: make sure
+  # there is one, even on a server nobody uses.
+  compose exec -T db psql -U supabase_admin -d postgres -Atqc 'select txid_current()' > /dev/null 2>&1 || true
+  # From here, an interruption stops the steps, which run in a subshell, and
+  # not this shell: it goes on to put the current database back. A closed
+  # connection also takes the terminal away, and writing to it would fail.
+  trap ':' INT TERM
+  trap 'exec > /dev/null 2>&1' HUP
+  say "→ stop minddy."
+  checked restore_to_steps
+  if [ "$CHECKED" -ne 0 ]; then
+    say "→ put the current database back and start minddy."
+    docker rm -f "$recovery" > /dev/null 2>&1 || true
+    if [ -f "$work/moved" ]; then
+      rm -rf "$data"
+      if [ -e "$data.before-restore-$id" ]; then mv "$data.before-restore-$id" "$data"; fi
+    fi
+    start_stack
+    fail "the restore failed; minddy runs again on the database it had."
+  fi
+  if continuous_on; then start_new_chain; fi
+  say "→ start the database and the Supabase services."
+  prepare_ops_dirs
+  render_app_env
+  start_platform_services
+  # A moment before the last update: its database needs the newer migrations.
+  ops bootstrap
+  say "→ start minddy."
+  compose up -d --remove-orphans --wait --wait-timeout 300
+  retire_on_demand_services
+  say ""
+  say "✓ minddy runs on its database of: $moment."
+  say "  The database it replaced is in $data.before-restore-$id."
+  say "  Delete that folder once you have checked the instance."
+  if continuous_on; then
+    say "  The continuous backups go on in a new folder of the bucket. To choose another moment of the previous one:"
+    say "    minddyctl restore --to <date and time> --from $from"
+  fi
+}
+
+# Everything but minddy itself, its proxy and the tools around them.
+start_platform_services() {
+  services=$(compose config --services | grep -v -x -e minddy -e caddy -e scheduler -e ops -e continuous-backup)
+  # shellcheck disable=SC2086 # One service name per word.
+  compose up -d --wait --wait-timeout 300 $services
+}
+
 cmd_restore() {
   require_root restore
   check_docker
+  for argument do
+    if [ "$argument" = --to ]; then cmd_restore_to "$@"; return 0; fi
+  done
   archive=${1:-}
   [ -n "$archive" ] || fail "restore needs an archive: minddyctl restore <archive>"
   shift
@@ -642,9 +947,14 @@ cmd_restore() {
   say "→ start a new database and the Supabase services."
   prepare_ops_dirs
   render_app_env
-  services=$(compose config --services | grep -v -x -e minddy -e caddy -e scheduler -e ops)
-  # shellcheck disable=SC2086 # One service name per word.
-  compose up -d --wait --wait-timeout 300 $services
+  # The new database has a history of its own: its continuous backups too.
+  previous_chain=""
+  if continuous_on; then
+    previous_chain=$(continuous_id)
+    start_new_chain
+    say "→ the continuous backups go on in a new folder; the previous one is continuous/$previous_chain/."
+  fi
+  start_platform_services
   say "→ load the archived database."
   compose --profile ops run --rm -T --volume "$work/archive:$work/archive:ro" ops restore-database "$work/archive"
   ops bootstrap
@@ -665,6 +975,10 @@ cmd_restore() {
   say "✓ minddy runs on the restored archive $(basename "$archive")."
   say "  The data it replaced is in $SUPABASE_DIR/docker/volumes/*.before-restore-$id."
   say "  Delete those folders once you have checked the instance."
+  if [ -n "$previous_chain" ]; then
+    say "  The continuous backups hold the changes made after this archive. To replay them:"
+    say "    minddyctl restore --to latest --from $previous_chain"
+  fi
 }
 
 # --- Restart and host agent (MIN-1146) -----------------------------------
@@ -849,6 +1163,7 @@ state_json() {
     "$(json_or_null "$latest")" "$(json_or_null "$next")"
   printf '"services":%s,"disk":%s,' "$(services_json)" "$(disk_json)"
   printf '"memory":%s,"cpu":%s,' "$(memory_json)" "$(cpu_json)"
+  printf '"archive":%s,' "$(archive_json)"
   printf '"backup":'; embed_json "$STATUS_DIR/backup.json"
   printf ',"verify":'; embed_json "$STATUS_DIR/verify.json"
   printf ',"update":'; embed_json "$STATUS_DIR/update.json"
@@ -1475,9 +1790,15 @@ Usage: minddyctl <command> [options]
                        Restore an archive into a throwaway database and check it.
   backup schedule [--at HH:MM | --off | --status]
                        Set, stop or show the daily backup.
+  backup continuous [--on | --off | --status]
+                       Send every change to an S3-compatible bucket as it is
+                       made (complete profile).
   backup passphrase    Choose the passphrase new archives are encrypted with.
   restore <archive> [--passphrase-file <file>] [--yes]
                        Replace this server's data with an archive's.
+  restore --to <latest | date and time> [--from <folder>] [--yes]
+                       Return the database to a chosen moment, from the
+                       continuous backups.
   update [--to <release>] [--check] [--yes]
                        Back up, then move to the next published release.
   rollback [--yes]     Go back to the release before the last update.
@@ -1510,6 +1831,7 @@ case $command in
       verify) shift; cmd_backup_verify "$@" ;;
       schedule) shift; cmd_backup_schedule "$@" ;;
       passphrase) shift; cmd_backup_passphrase ;;
+      continuous) shift; cmd_backup_continuous "$@" ;;
       *) cmd_backup "$@" ;;
     esac ;;
   restore) cmd_restore "$@" ;;
