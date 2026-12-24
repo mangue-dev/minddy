@@ -69,8 +69,9 @@ Vercel Production deployment → `vX.Y.Z`
   by Minddy Cloud. Humans do not commit or merge into it. The protected
   `Promote production` workflow is its only writer and may only fast-forward it
   from a green `main` SHA after `cloud-production` approval.
-- A public `vX.Y.Z` tag can only be created from the promoted `production` SHA
-  after Vercel has reported a successful GitHub Deployment named `Production`.
+- A public `vX.Y.Z` tag can only be created from the promoted `production` SHA,
+  after Vercel has reported a successful GitHub Deployment named `Production` or
+  the production server has answered with that SHA.
 
 Each branch has its own database: `main` deploys preview against the
 preview server's own database, and `production` deploys Minddy Cloud against
@@ -214,7 +215,8 @@ With the server, the order after approval is:
 3. **Check the public address.** `https://www.minddy.app/api/version` must name
    the SHA.
 4. **Fast-forward `production`**, purge the Cloudflare cache of
-   `www.minddy.app`, then publish the changelog and submit to IndexNow. A failed
+   `www.minddy.app`, then publish the changelog, whose proof of deployment is
+   the commit the public address answers with, and submit to IndexNow. A failed
    deployment therefore leaves `production` on the commit still served.
 
 The image comes from `Deploy preview` for two reasons. Production runs the exact

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { CHANGELOG_CATEGORIES, CHANGELOG_LOCALES, revisionMatches, validateDraft, validateNewDraft, validateRevision, validateRelease, validateIndex, toIndexEntry, isSupportedChangelogVersion } from "./changelog-lib.mjs";
-import { publishRelease, createStorage } from "./changelog-publish.mjs";
+import { publishRelease, createStorage, serverProof } from "./changelog-publish.mjs";
 import { syncHistory } from "./changelog-sync-history.mjs";
 const read = file => JSON.parse(readFileSync(new URL(`../content/changelog/${file}`, import.meta.url), "utf8"));
 const seed = read("releases/0.11.0.json");
@@ -155,6 +155,24 @@ test("a failed or preview deployment cannot publish anything", async () => {
     await assert.rejects(publishRelease({ draft: draft(), sha, proof: altered, index: [], upload: async (...args) => uploads.push(args) }));
     assert.equal(uploads.length, 0);
   }
+});
+
+test("on the production server, the public address proves the deployment", async () => {
+  const serving = commit => async url => {
+    assert.equal(url, "https://www.minddy.app/api/version");
+    return Response.json({ commit });
+  };
+  const now = new Date("2026-12-30T10:00:00Z");
+  assert.deepEqual(await serverProof(sha, { runId: "42", fetcher: serving(sha), now }),
+    { ...proof, deploymentId: 42, publishedAt: now.toISOString() });
+  await assert.rejects(serverProof(sha, { runId: "42", fetcher: serving("b".repeat(40)), now }), /serves b/);
+  await assert.rejects(serverProof(sha, { runId: "42", fetcher: async () => new Response("", { status: 503 }), now }), /no commit/);
+  await assert.rejects(serverProof(sha, { runId: undefined, fetcher: serving(sha), now }), /exact SHA is required/);
+  // The release file of an interrupted publication cannot change: a retry signs the same one.
+  const uploaded = { ...draft(), sha, deploymentId: 7, publishedAt: "2026-12-29T10:00:00Z" };
+  assert.deepEqual(await serverProof(sha, { runId: "42", uploaded, fetcher: serving(sha), now }),
+    { ...proof, deploymentId: 7, publishedAt: uploaded.publishedAt });
+  assert.equal((await serverProof(sha, { runId: "42", uploaded: { ...uploaded, sha: "b".repeat(40) }, fetcher: serving(sha), now })).deploymentId, 42);
 });
 
 test("publication uploads release content before advancing the index", async () => {

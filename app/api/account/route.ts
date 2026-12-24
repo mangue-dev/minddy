@@ -73,7 +73,7 @@ export async function DELETE(request: NextRequest) {
         { status: 403 }
       );
     }
-    if (!(await verifyAccountPassword(email, password))) {
+    if (!(await verifyAccountPassword(email, password, request.headers))) {
       return NextResponse.json({ error: t("reauthPasswordInvalid") }, { status: 403 });
     }
   } else if (!isRecentlyAuthenticated(auth.claims)) {

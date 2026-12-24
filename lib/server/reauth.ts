@@ -1,6 +1,8 @@
 import { supabaseServerFetch } from "@/lib/server/supabase-fetch";
 import "server-only";
 
+import { visitorAddressHeaders } from "@/lib/server/request-ip";
+
 import { createClient } from "@supabase/supabase-js";
 
 /**
@@ -185,13 +187,17 @@ export function hasFreshPrimaryAuthentication(
  */
 export async function verifyAccountPassword(
   email: string,
-  password: string
+  password: string,
+  headers: Headers
 ): Promise<boolean> {
   if (!email || !password) return false;
   const supabase = createClient(
     process.env.MINDDY_PUBLIC_SUPABASE_URL!,
     process.env.MINDDY_PUBLIC_SUPABASE_ANON_KEY!,
-    { global: { fetch: supabaseServerFetch }, auth: { persistSession: false, autoRefreshToken: false } }
+    {
+      global: { fetch: supabaseServerFetch, headers: visitorAddressHeaders(headers) },
+      auth: { persistSession: false, autoRefreshToken: false },
+    }
   );
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return false;

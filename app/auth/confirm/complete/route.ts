@@ -1,4 +1,5 @@
 import { supabaseServerFetch } from "@/lib/server/supabase-fetch";
+import { visitorAddressHeaders } from "@/lib/server/request-ip";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
@@ -54,7 +55,7 @@ export async function POST(request: NextRequest) {
     {
       // `Secure` on session cookies (MIN-351, lib/session-cookies.ts):
       // this is where the session opens after an e-mail link.
-      global: { fetch: supabaseServerFetch },
+      global: { fetch: supabaseServerFetch, headers: visitorAddressHeaders(request.headers) },
       cookieOptions: serverSupabaseCookieOptions(),
       cookies: {
         getAll() {

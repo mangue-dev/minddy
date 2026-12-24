@@ -1,4 +1,5 @@
 import { supabaseServerFetch } from "@/lib/server/supabase-fetch";
+import { visitorAddressHeaders } from "@/lib/server/request-ip";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
@@ -122,7 +123,7 @@ export async function GET(request: NextRequest) {
       // `Secure` on session cookies: the package does not set it
       // (MIN-351, lib/session-cookies.ts). Here as in `cookieOptions` —
       // it is this adapter that writes, and it receives its options from the client.
-      global: { fetch: supabaseServerFetch },
+      global: { fetch: supabaseServerFetch, headers: visitorAddressHeaders(request.headers) },
       cookieOptions: serverSupabaseCookieOptions(),
       cookies: {
         getAll() {

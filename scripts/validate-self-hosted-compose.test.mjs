@@ -196,6 +196,12 @@ test("the full profile closes the phone sign-up the upstream example opens", () 
   assert.match(profile, /GOTRUE_SMS_AUTOCONFIRM: "false"/);
 });
 
+test("Auth counts its attempts per visitor address", () => {
+  const profile = readFileSync(resolve(root, "deploy/self-hosted/compose.full.yml"), "utf8");
+  // Without this header Auth silently skips every per-address limit (MIN-1241).
+  assert.match(profile, /GOTRUE_RATE_LIMIT_HEADER: X-Forwarded-For\n/);
+});
+
 test("Auth keeps no database connection long enough to outlive a database restart", () => {
   const profile = readFileSync(resolve(root, "deploy/self-hosted/compose.full.yml"), "utf8");
   // Auth answers one 500 for each idle connection PostgreSQL has closed.

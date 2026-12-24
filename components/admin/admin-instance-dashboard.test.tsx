@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import messages from "@/messages/en.json";
+import { ADMIN_SECTIONS, adminSectionAnchor } from "@/lib/admin-sections";
 
 const auth = vi.hoisted(() => ({
   firstTotpFactorId: vi.fn(),
@@ -414,6 +415,18 @@ describe("Instance health (MIN-1146, MIN-1185)", () => {
     expect(host.textContent).toContain("Update to 0.52.0 failed");
     expect(host.textContent).toContain("0.51.0 runs again, with the same data.");
     expect(host.textContent).toContain("the application answers as 0.51.0 instead of minddy 0.52.0.");
+  });
+
+  it("reports the Cloud's backups without an action or a command", async () => {
+    const warning = "The last full backup is 30 hours old.";
+    const cloud = { ...agentStatus(), transport: "cloud", canOperate: false };
+    await renderWith({ ...cloud, backup: { ...cloud.backup, warnings: [warning] } });
+    const backups = host.querySelector(`#${adminSectionAnchor(ADMIN_SECTIONS.instanceBackups)}`)!;
+    expect(backups.textContent).toContain(warning);
+    expect(button("Back up now")).toBeUndefined();
+    expect(host.textContent).not.toContain("minddyctl");
+    await renderWith({ ...cloud, backup: null });
+    expect(host.textContent).not.toContain("Last backup");
   });
 
   it("shows the commands to run on the server without an agent", async () => {

@@ -377,6 +377,9 @@ jobs:
       - name: Publish changelog after verified production deployment
         env:
           GH_TOKEN: ${{ github.token }}
+          # Where the proof of the deployment comes from: Vercel's GitHub
+          # deployment, or the commit the production server answers with.
+          MINDDY_PRODUCTION_HOST: ${{ steps.host.outputs.vps == 'true' && 'server' || 'vercel' }}
           TARGET_SHA: ${{ inputs.sha }}
           MINDDY_PUBLIC_SUPABASE_URL: ${{ secrets.MINDDY_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
