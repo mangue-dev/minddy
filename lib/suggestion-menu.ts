@@ -55,6 +55,39 @@ export function stepSuggestion(current: number, count: number, direction: "up" |
   return direction === "down" ? (current + 1) % rows : (current - 1 + rows) % rows;
 }
 
+/**
+ * The first row of the section below or above the highlighted one. The
+ * "Close menu" row counts as a last section of its own, and the walk wraps
+ * like the plain one.
+ */
+export function stepSuggestionSection(
+  current: number,
+  sections: readonly { start: number; items: readonly unknown[] }[],
+  count: number,
+  direction: "up" | "down",
+): number {
+  const starts = [...sections.filter((section) => section.items.length > 0).map((section) => section.start), count];
+  if (current < 0 || current > count) return direction === "down" ? starts[0] : count;
+  const at = starts.findLastIndex((start) => start <= current);
+  return starts[(at + (direction === "down" ? 1 : -1) + starts.length) % starts.length];
+}
+
+/**
+ * Where an arrow key takes the highlight: one row, or with ⌘ (Ctrl elsewhere)
+ * one section.
+ */
+export function walkSuggestions(
+  event: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey">,
+  current: number,
+  sections: readonly { start: number; items: readonly unknown[] }[],
+  count: number,
+): number {
+  const direction = event.key === "ArrowUp" ? "up" : "down";
+  return event.metaKey || event.ctrlKey
+    ? stepSuggestionSection(current, sections, count, direction)
+    : stepSuggestion(current, count, direction);
+}
+
 /** The section of a mention list, by the type of what it cites. The first
     five hold what the surface being written is tied to, listed before the
     rest: what Numo cited in the conversation, the sub-pages, the relations,

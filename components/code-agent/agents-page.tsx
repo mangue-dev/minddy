@@ -13,6 +13,7 @@ import CodeSessionsPane, { filterCodeSessions } from "@/components/code-agent/co
 import { EmptyScene } from "@/components/empty-scene";
 import { AGENTS_ICON } from "@/components/feature-icons";
 import { PageScroll } from "@/components/page-scroll";
+import { ShellComposerSlotContext, useShellComposers } from "@/components/assistant/shell-composer-slot";
 import { CollectionSidebar, type SidebarBrowseTarget } from "@/components/secondary-sidebar";
 import { useAccountPreference } from "@/components/settings/use-account-preference";
 import { AppTooltip } from "@/components/ui/app-tooltip";
@@ -30,6 +31,7 @@ import {
 import type { CodeSessionDetail } from "@/lib/code-agent/sessions";
 import { codeSessionQueryKey, fetchCodeSessionSince } from "@/lib/code-sessions-api";
 import { usePublishCurrentView } from "@/lib/current-view-context";
+import { useTypeaheadTarget } from "@/lib/keyboard/typeahead";
 import { useMobileCollectionState } from "@/lib/mobile-collection-state";
 import { useProjects } from "@/lib/projects-context";
 import { expandParam } from "@/lib/ref-registry";
@@ -39,6 +41,9 @@ import { useMyCodeSessions } from "@/lib/use-my-code-sessions";
 
 /** `/agents?session=new`: the start screen, asked for from another page's menu. */
 const NEW_SESSION = "new";
+
+/** The page holds code composers alone. */
+const NO_NUMO_COMPOSER = { current: null };
 
 /**
  * The Agents page (MIN-1234): the person's code conversations in the sidebar,
@@ -164,6 +169,16 @@ function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
     : null);
   usePublishCurrentView(browse ? null : { href: openId ? agentSessionHref(openId) : "/agents" });
 
+  // Letters typed in a burst go to the composer on screen, as on Home; a
+  // single key stays a shortcut (lib/keyboard/typeahead.ts). The assistant
+  // panel takes the keys pressed inside it.
+  const { register, shown: shownComposer } = useShellComposers(NO_NUMO_COMPOSER, true);
+  useTypeaheadTarget(tabActive && !browse ? {
+    accepts: (target) => shownComposer() !== null
+      && !(target instanceof Element && target.closest('[data-slot="sheet-content"]')),
+    type: (text) => shownComposer()?.append(text),
+  } : null);
+
   const shown = useMemo(() => sessions && filterCodeSessions(sessions, state.allProjects, query),
     [sessions, state.allProjects, query]);
   const sidebar = (
@@ -209,7 +224,11 @@ function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
 
   let pane;
   if (view.kind === "chat" || canStart) {
-    pane = <CodeSessionsPane state={state} projectId={null} intro />;
+    pane = (
+      <ShellComposerSlotContext.Provider value={register}>
+        <CodeSessionsPane state={state} projectId={null} intro />
+      </ShellComposerSlotContext.Provider>
+    );
   } else if (projectsLoading || (!sessions && !failed)) {
     pane = <div className="flex min-h-0 flex-1 flex-col justify-end"><AgentsComposerSkeleton /></div>;
   } else {

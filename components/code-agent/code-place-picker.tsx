@@ -3,9 +3,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { Add01Icon, ArrowDown01Icon, GitBranchIcon } from "@hugeicons/core-free-icons";
 import { ProjectOrb } from "@/components/project-orb";
 import { SearchSelect } from "@/components/search-select";
+import { AppTooltip } from "@/components/ui/app-tooltip";
 import { Button } from "@/components/ui/button";
 import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from "@/components/ui/responsive-popover";
 import {
@@ -37,7 +38,9 @@ const ADD_MACHINE = "__add_machine__";
  * computer with the desktop app, there only. Under the folder, a switch asks for
  * a worktree of it instead of the folder itself (MIN-1233). ⌘⇧P opens it while it shows,
  * as the creation dialogs open their project. Once the conversation started
- * (no `onProjectChange` nor `onMachineChange`), it only names both.
+ * (no `onProjectChange` nor `onMachineChange`), it only names both. An icon
+ * after the name marks a conversation that works in a worktree; one in the
+ * project's folder shows nothing.
  *
  * `inline`, it is the computer or the project written in the start screen's
  * sentence (MIN-1234), which opens the same popover.
@@ -69,7 +72,7 @@ export function CodePlacePicker({
   local: boolean;
   onMachineChange?: (deviceId: string) => void;
   onAddMachine?: () => void;
-  /** The conversation gets a worktree rather than the repository folder. */
+  /** The conversation works in a worktree rather than in the repository folder. */
   worktree?: boolean;
   onWorktreeChange?: (worktree: boolean) => void;
   disabled?: boolean;
@@ -106,15 +109,24 @@ export function CodePlacePicker({
 
   if (!project) return null;
   const machineText = chosen ? label(chosen) : t("noMachine");
+  const inWorktree = Boolean(chosen) && worktree && !inline;
   const pill = (
     <>
       {inline === "machine" ? null
         : <ProjectOrb seed={projectOrbSeed(project)} iconUrl={project.icon_url} className="size-4 shrink-0" />}
       {chosen && inline !== "project" ? <CodeMachineGlyph device={chosen} className={inline ? "size-4" : "size-3.5"} /> : null}
       <span className={cn("min-w-0 truncate", inline && CODE_INLINE_PICKER_LABEL_CLASS)}>{inline === "project" ? project.name : machineText}</span>
+      {inWorktree ? (
+        <AppTooltip label={t("inWorktree")}>
+          <span className="flex shrink-0">
+            <HugeiconsIcon icon={GitBranchIcon} aria-hidden className="size-3.5 text-muted-foreground" />
+          </span>
+        </AppTooltip>
+      ) : null}
     </>
   );
-  const ariaLabel = t("placeAria", { project: project.name, machine: machineText });
+  const place = t("placeAria", { project: project.name, machine: machineText });
+  const ariaLabel = inWorktree ? `${place}, ${t("inWorktree")}` : place;
   const triggerClass = inline ? cn(CODE_INLINE_PICKER_CLASS, "px-2.5 py-1 leading-5 font-medium") : CODE_COMPOSER_PILL_CLASS;
 
   if (!interactive) {

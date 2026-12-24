@@ -79,7 +79,7 @@ import { useScrollFade } from "@/lib/use-scroll-fade";
 import { useContextMentions } from "@/lib/use-context-mentions";
 import { CommentFollowUpButton } from "@/components/comment-follow-up-button";
 import { commentFollowUp } from "@/lib/comment-follow-up";
-import { IssueResourcesSection } from "@/components/issue-resources-section";
+import { IssueResourcesDropZone, IssueResourcesSection } from "@/components/issue-resources-section";
 import { IssueCodeWorkSection } from "@/components/issue-code-work-section";
 import { IssuePullRequestsSection } from "@/components/issue-pull-requests-section";
 import { LinkCommitDialog } from "@/components/link-commit-dialog";
@@ -902,6 +902,8 @@ export function IssueSidePanel({
           // Suppress the open-autofocus so nothing is focused on open.
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
+          <IssueResourcesDropZone issueId={issue.id} projectId={issue.project_id} identifier={identifier}
+            disabled={readOnly || guest} announce={tab !== "description"}>
           {/* Header: parent → identifier · agent state · dictate · more · close */}
           <div data-mobile-sheet-header className="flex shrink-0 items-center justify-between gap-4 px-6 pt-5 pb-3">
             <div className="flex min-w-0 items-center gap-1">
@@ -1447,6 +1449,7 @@ export function IssueSidePanel({
             while working — same signal as the Numo “thinking” icon
             which replaces the mic in the header. */}
           <AgentBeamOverlay active={numoBusy} />
+          </IssueResourcesDropZone>
         </SidePanelContent>
       </SidePanel>
 

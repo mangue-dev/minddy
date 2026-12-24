@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { SidePanel, SidePanelBody, SidePanelContent, SidePanelDescription, SidePanelHeader, SidePanelTitle } from "@/components/ui/side-panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
@@ -353,24 +353,21 @@ function UserSheet({
           });
 
   return (
-    <Sheet open onOpenChange={(open) => !open && onClose()}>
-      <SheetContent
-        side="right"
-        className="flex !w-full flex-col gap-0 sm:!w-[92%] sm:!max-w-[540px]"
-      >
+    <SidePanel open onOpenChange={(open) => !open && onClose()}>
+      <SidePanelContent className="app-desktop:w-[min(540px,calc(100vw-2rem))]">
         {/* ── Who is it ───────────────────────── ────────────────────────── */}
         {/* Header on panel card surface; the body, for its part, passes into
             `bg-background` — the shell convention (gray background, maps
             white), otherwise `bg-card` cards on a `bg-card` panel
             would not come off of anything. */}
-        <SheetHeader className="shrink-0 gap-3 border-b border-border pr-12">
+        <SidePanelHeader>
           <div className="flex min-w-0 items-center gap-3">
             <UserAvatar seed={user.userId} className="size-9 shrink-0" />
             <div className="flex min-w-0 flex-col">
-              <SheetTitle className="truncate">{user.name}</SheetTitle>
-              <SheetDescription className="truncate text-xs">
+              <SidePanelTitle className="truncate">{user.name}</SidePanelTitle>
+              <SidePanelDescription className="truncate text-xs">
                 {user.email ?? "—"}
-              </SheetDescription>
+              </SidePanelDescription>
             </div>
           </div>
           {/* The state of the account, in tablets: the plan, what sets it apart, what
@@ -385,9 +382,9 @@ function UserSheet({
               </Badge>
             ) : null}
           </div>
-        </SheetHeader>
+        </SidePanelHeader>
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-background p-4">
+        <SidePanelBody className="min-h-0 space-y-4 bg-background p-4">
           <SettingsGroup
             title={t("users.accountTitle")}
           >
@@ -666,8 +663,8 @@ function UserSheet({
             />
           </SettingsGroup>
           ) : null}
-        </div>
-      </SheetContent>
+        </SidePanelBody>
+      </SidePanelContent>
       <AlertDialog open={roleChange === "grant"} onOpenChange={(open) => !open && setRoleChange(null)}>
         <AlertDialogContent>
           <AlertDialogHeader icon={ShieldUserIcon}>
@@ -696,7 +693,7 @@ function UserSheet({
         errorKeys={ROLE_ERROR_KEYS}
         description={t("users.roleReauthDescription")}
       />
-    </Sheet>
+    </SidePanel>
   );
 }
 

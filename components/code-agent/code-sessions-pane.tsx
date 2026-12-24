@@ -59,6 +59,7 @@ function CodeSessionsView({ state, projectId, pageContext, intro }: {
         pendingMessage={view.pending}
         initialMessage={view.draft?.message}
         initialTurnKind={view.draft?.turnKind ?? null}
+        focusOnOpen={view.focus}
         className="min-h-0 flex-1"
       />
     );
@@ -79,6 +80,8 @@ function CodeSessionsView({ state, projectId, pageContext, intro }: {
         initialMessage={draft.message || undefined}
         initialTurnKind={draft.turnKind}
         autoSend={prepared.autoSend}
+        // Nothing to send yet: the person came to write it.
+        focusOnOpen={!draft.message.trim()}
         initialAttachments={draft.attachments}
         pageContext={draft.context}
         memoryKey={`new:${draft.key}`}
@@ -114,11 +117,14 @@ function NewFreeSession({ state, projectId, pageContext, intro, initialMessage, 
   /** Send it at once (lib/use-my-code-sessions.ts). */
   autoSend?: boolean;
 }) {
-  const { projects, sessions, started, newProjectId, setNewProjectId } = state;
+  const { projects: offered, writableProjects, sessions, started, newProjectId, setNewProjectId } = state;
   // The project picked here, else the one on screen, else the latest conversation's.
-  const project = [newProjectId, projectId, sessions?.[0]?.projectId]
-    .flatMap((id) => projects.find((candidate) => candidate.id === id) ?? [])[0] ?? projects[0];
+  const project = [newProjectId, projectId]
+    .flatMap((id) => writableProjects.find((candidate) => candidate.id === id) ?? [])[0]
+    ?? offered.find((candidate) => candidate.id === sessions?.[0]?.projectId) ?? offered[0];
   if (!project) return null;
+  // A hidden project already in use stays in its own picker.
+  const projects = offered.includes(project) ? offered : [project, ...offered];
   return (
     <CodeNewSession
       className="min-h-0 flex-1"

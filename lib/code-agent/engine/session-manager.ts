@@ -473,6 +473,7 @@ export class CodeSessionManager {
   private emit(sessionId: string, session: LiveSession, event: CodeAdapterEvent): void {
     const current = this.sessions.get(sessionId);
     if (session.replaced || (current && current !== session)) return;
+    if (event.type === "session") event = { ...event, worktree: !session.inRepository };
     if (event.type === "question") session.requests.set(event.requestId, true);
     else if (event.type === "approval") session.requests.set(event.requestId, event.truncated !== true);
     else if (event.type === "question_answered" || event.type === "approval_resolved") session.requests.delete(event.requestId);

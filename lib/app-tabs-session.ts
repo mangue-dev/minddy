@@ -1,6 +1,6 @@
 import { createUuid } from "@/lib/create-uuid";
 import { createHomeTab, moveAppTabBefore, reconcileAppTabs, selectTabAfterClose, sortAppTabs, type AppTab, type AppTabPatch } from "./app-tabs";
-import { appTabDestinationKey, normalizeAppTabLocation, sameAppTabDestination, withOneShotParams } from "./app-tab-location";
+import { appTabDestinationKey, appTabItem, normalizeAppTabLocation, sameAppTabDestination, withOneShotParams } from "./app-tab-location";
 import { AppTabRequestError } from "./app-tabs-api";
 
 /** Whether `url` reopens the remembered destination's page while carrying no
@@ -380,7 +380,8 @@ export class AppTabsSession {
     clearTimeout(this.timer);
     void this.flushLocation();
   };
-  private select(tab: AppTab) {
+  /** `address`: where to navigate when it says more than the tab keeps (`?action=`). */
+  private select(tab: AppTab, address = tab.href) {
     if (this.disposed) return;
     const previous = this.snapshot.activeId;
     if (this.snapshot.recovering && previous && previous !== tab.id) {
@@ -392,7 +393,7 @@ export class AppTabsSession {
     this.observedHref = tab.href;
     this.emit({ activeId: tab.id, recovering: false });
     this.remember(tab.id, tab.href);
-    this.navigate(tab.href);
+    this.navigate(address);
   }
   private setTarget(href: string) {
     this.target = href;
@@ -415,10 +416,35 @@ export class AppTabsSession {
     const matches = (tab: AppTab) => sameAppTabDestination(href, tab.href);
     const active = this.active();
     const tab = (active && matches(active) ? active : null) ?? this.snapshot.tabs.find(matches);
-    if (!tab) return false;
+    if (!tab) return this.openInItemTab(href);
     void this.activate(tab.id);
     return true;
   };
+  /**
+   * A conversation or a pull request opens in the tab that already shows its
+   * page, whatever item it is on: the one showing this very item, else the
+   * tab in use, else the first of the strip.
+   */
+  private openInItemTab(href: string): boolean {
+    const item = appTabItem(href);
+    if (!item) return false;
+    const ofPage = this.snapshot.tabs.filter((tab) => tab.href.split(/[?#]/)[0] === item.page);
+    const key = appTabDestinationKey(item.destination);
+    const showing = ofPage.filter((tab) => appTabDestinationKey(tab.href) === key);
+    const candidates = showing.length ? showing : ofPage;
+    const target = candidates.find((tab) => tab.id === this.snapshot.activeId) ?? candidates[0];
+    if (!target) return false;
+    void this.run(async () => {
+      if (!(await this.saveEditors())) return;
+      const tab = this.snapshot.tabs.find((row) => row.id === target.id);
+      if (!tab) return;
+      this.locations.set(tab.id, item.destination);
+      this.merge(tab);
+      void this.flushLocation();
+      this.select({ ...tab, href: item.destination }, href);
+    }, true);
+    return true;
+  }
   /** Prepared same-tab navigation still saves editors and lets route observation persist the location. */
   navigateInCurrentTab = (href: string): boolean => {
     if (this.disposed || !this.snapshot.activeId || this.snapshot.recovering || !normalizeAppTabLocation(href)) return false;

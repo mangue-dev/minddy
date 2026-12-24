@@ -4,9 +4,10 @@ import { Fragment } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuSub, DropdownMenuSubContent,
   DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { KbdShortcut } from "@/components/ui/kbd";
 import type { BuildActions } from "./build-actions";
 
 /**
@@ -27,7 +28,7 @@ export function BuildButton({ actions, variant = "outline", size = "sm", label, 
   disabled?: boolean;
   className?: string;
 }) {
-  const { entries, kindEntries, label: ownLabel, run } = actions;
+  const { entries, kindEntries, primaryKind, label: ownLabel, run } = actions;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild disabled={disabled}>
@@ -53,6 +54,8 @@ export function BuildButton({ actions, variant = "outline", size = "sm", label, 
                     <DropdownMenuItem key={kind.kind} onSelect={() => run(entry.destination, kind.kind)}>
                       {kind.icon}
                       {kind.label}
+                      {/* The keys run this kind at once: they belong to it, not to the destination. */}
+                      <Shortcut keys={kind.kind === primaryKind ? entry.shortcut : undefined} />
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuSubContent>
@@ -61,6 +64,7 @@ export function BuildButton({ actions, variant = "outline", size = "sm", label, 
               <DropdownMenuItem onSelect={() => run(entry.destination)}>
                 {entry.icon}
                 {entry.label}
+                <Shortcut keys={entry.shortcut} />
               </DropdownMenuItem>
             )}
           </Fragment>
@@ -68,4 +72,8 @@ export function BuildButton({ actions, variant = "outline", size = "sm", label, 
       </DropdownMenuContent>
     </DropdownMenu>
   );
+}
+
+function Shortcut({ keys }: { keys: string | undefined }) {
+  return keys ? <DropdownMenuShortcut><KbdShortcut shortcut={keys} /></DropdownMenuShortcut> : null;
 }

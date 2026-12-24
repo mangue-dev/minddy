@@ -21,7 +21,6 @@ vi.mock("@/lib/use-assistant-chat", () => ({ useAssistantChat: () => ({
 }) }));
 vi.mock("@/lib/runtime-config-provider", () => ({ useRuntimeConfig: () => ({ appUrl: "http://localhost" }) }));
 vi.mock("@/lib/use-mobile-layout", () => ({ useMobileLayout: () => false, useMobileViewport: () => {} }));
-vi.mock("@/components/agent-beam", () => ({ AgentBeam: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock("@/components/numo-icon", () => ({ NumoIcon: () => null }));
 vi.mock("@/components/ui/app-tooltip", () => ({
   AppTooltip: ({ children }: { children: React.ReactNode }) => children,

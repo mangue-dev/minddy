@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, type RefObject } from "react";
+import { isTypingTarget } from "@/lib/keyboard/keyboard-context";
 import type { ChatInputHandle } from "./chat-input";
 
 /**
@@ -21,6 +22,22 @@ export function useShellComposerSlot(composer: RefObject<ChatInputHandle | null>
     if (!register || !enabled) return;
     return register(composer);
   }, [register, composer, enabled]);
+}
+
+/**
+ * Puts the caret in `composer` once, when it first shows, for a surface opened
+ * to write in it (Custom on a pull request, ⇧@ on an issue card). The composer
+ * mounts after the surface, once the computer's agents are read: each render
+ * looks for it until it is there. A field the person moved to meanwhile keeps
+ * the focus.
+ */
+export function useComposerFocusOnOpen(composer: RefObject<ChatInputHandle | null>, wanted: boolean): void {
+  const waiting = useRef(wanted);
+  useEffect(() => {
+    if (!waiting.current || !composer.current) return;
+    waiting.current = false;
+    if (!isTypingTarget(document.activeElement)) composer.current.focus();
+  });
 }
 
 /**

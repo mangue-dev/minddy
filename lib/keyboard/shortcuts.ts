@@ -171,6 +171,7 @@ export const CHEATSHEET: CheatsheetSection[] = [
       // The shortcut that ALSO accepts multiple selection: when the pill is
       // up, “@” speaks of checked tickets (MIN-105) — like ⇧P below.
       { id: "card.askNumo", labelKey: "askNumo", keys: [["@"]] },
+      { id: "card.askCodeAgent", labelKey: "askCodeAgent", keys: [["⇧", "@"]] },
       { id: "card.copyPrompt", labelKey: "copyPrompt", keys: [["⇧", "P"]] },
       { id: "card.launchAgent", labelKey: "launchAgent", keys: [["⇧", "A"]] },
       // Mounted wherever DictateButton carries the shortcut: ticket panel

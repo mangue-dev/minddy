@@ -21,7 +21,6 @@ import { DocumentationHelpResponse } from "./documentation-help-links";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 import { useScrollFade } from "@/lib/use-scroll-fade";
 import { ScrollFadeEdges } from "@/components/scroll-fade-edges";
-import { AgentBeam } from "@/components/agent-beam";
 import { useRuntimeConfig } from "@/lib/runtime-config-provider";
 import type { SelfHostingHelpContext } from "@/lib/self-hosting-help-context";
 import { documentationPath } from "@/lib/documentation-core.mjs";
@@ -95,14 +94,14 @@ export function DocumentationNumo({ open, onClose, articleId, sections, locale, 
         <p>{t("numoSignInRequired")}</p>
         <a href={`/login?redirect=${encodeURIComponent(documentationPath(articleId, locale))}`} onClick={preserveDocumentationPosition} className="mt-1 inline-flex min-h-11 items-center rounded font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">{auth("signIn")}</a>
       </div>}
-      <AgentBeam active={open && busy} keepMounted className="relative rounded-md">
+      <div className="relative">
         <Textarea ref={input} value={draft} disabled={!authenticated} aria-describedby={!authenticated ? "documentation-numo-sign-in" : undefined} onChange={event => setDraft(event.target.value)} aria-label={t("numoQuestion")} placeholder={t("numoQuestion")} className="max-h-36 min-h-24 resize-none pb-12" maxLength={10000} onKeyDown={event => {
           if (event.key === "Enter" && !event.shiftKey && !isImeComposing(event)) { event.preventDefault(); submit(); }
         }} />
         {busy
           ? <Button type="button" size="icon" className="absolute bottom-2 right-2 size-8 rounded-full" aria-label={assistant("stop")} onClick={abort}><HugeiconsIcon icon={SquareIcon} className="size-3 fill-current" aria-hidden /></Button>
           : <div className="absolute bottom-2 right-2"><SendButtonWithCost cost={null} isLoading={false} disabled={!authenticated || !draft.trim()} onClick={submit} ariaLabel={assistant("send")} tooltipLabel={assistant("send")} /></div>}
-      </AgentBeam>
+      </div>
       {authenticated && <p className="text-center text-xs text-muted-foreground">{t("numoUsage")}</p>}
     </form>
   </div>;

@@ -15,8 +15,8 @@ import { useMobileLayout } from "@/lib/use-mobile-layout";
 import { cn } from "@/lib/utils";
 import { oncePerPress } from "@/lib/overlay-dismiss";
 
-/** Up to this many files, the list is open at first; beyond, it waits to be opened. */
-const OPEN_UP_TO = 5;
+/** How many files the list shows before "Show more". */
+const FIRST_FILES = 5;
 
 type ChangeKind = "created" | "deleted" | "edited";
 
@@ -86,12 +86,15 @@ function FileRow({ change }: { change: CodeFileChange }) {
 
 /**
  * The files an exchange changed (MIN-1132): one line that says how many, which
- * folds the list away. Each file shows its kind and its lines, and opens
+ * folds the list away. Past the first ones, "Show more" brings the others.
+ * Each file shows its kind and its lines, and opens
  * its diff in a popover when git read the turn (MIN-1205).
  */
 export function CodeFileChanges({ changes }: { changes: readonly CodeFileChange[] }) {
   const t = useTranslations("CodeAgent");
-  const [open, setOpen] = useState(changes.length <= OPEN_UP_TO);
+  const tc = useTranslations("Common");
+  const [open, setOpen] = useState(true);
+  const [all, setAll] = useState(false);
   if (changes.length === 0) return null;
 
   return (
@@ -110,7 +113,14 @@ export function CodeFileChanges({ changes }: { changes: readonly CodeFileChange[
       </button>
       {open ? (
         <ul className="space-y-0.5 px-1.5 pb-1.5">
-          {changes.map((change) => <FileRow key={change.path} change={change} />)}
+          {(all ? changes : changes.slice(0, FIRST_FILES)).map((change) => <FileRow key={change.path} change={change} />)}
+          {!all && changes.length > FIRST_FILES ? (
+            <li>
+              <button type="button" onClick={() => setAll(true)} className={cn(ROW, TOGGLE, "text-sm text-muted-foreground")}>
+                {tc("showMore")}
+              </button>
+            </li>
+          ) : null}
         </ul>
       ) : null}
     </div>

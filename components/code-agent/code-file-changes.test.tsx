@@ -79,9 +79,13 @@ describe("CodeFileChanges (MIN-1205)", () => {
     expect(host.textContent).not.toContain("a.ts");
   });
 
-  it("starts folded past five files", async () => {
-    await render(Array.from({ length: 6 }, (_, index) => ({ path: `src/f${index}.ts`, change: "added" as const })));
-    expect(toggle("6 files created")!.getAttribute("aria-expanded")).toBe("false");
-    expect(host.textContent).not.toContain("f0.ts");
+  it("shows five files at first, and the others once asked", async () => {
+    await render(Array.from({ length: 7 }, (_, index) => ({ path: `src/f${index}.ts`, change: "added" as const })));
+    expect(toggle("7 files created")!.getAttribute("aria-expanded")).toBe("true");
+    expect(host.textContent).toContain("f4.ts");
+    expect(host.textContent).not.toContain("f5.ts");
+    await act(async () => toggle("Show more")!.click());
+    expect(host.textContent).toContain("f6.ts");
+    expect(toggle("Show more")).toBeUndefined();
   });
 });

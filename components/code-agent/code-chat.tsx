@@ -37,7 +37,7 @@ import { codePendingMessage, type CodePendingMessage } from "@/lib/code-agent/pe
 import { codeMessageFiles } from "@/lib/code-agent/send-files";
 import { codeOpenCallIds, codeTurnsByUserMessage } from "@/lib/code-agent/session-state";
 import {
-  codeEventsToAssistantMessages, codeTurnSummaries, CODE_APPROVAL_TOOL,
+  codeEventsToAssistantMessages, codeTurnSummaries, CODE_APPROVAL_TOOL, isSteeredCodeMessage,
   type CodeFileChange, type CodeSubagentView, type CodeTurnSummary,
 } from "@/lib/code-agent/to-assistant-messages";
 import { buildToolCallResultsFromMessages, toolCallItemsOf, type ToolCallResult } from "@/lib/tool-call-view";
@@ -51,11 +51,11 @@ import { CodePlacePicker } from "./code-place-picker";
 import type { WorkEvent } from "@/lib/work-event-groups";
 import { cn } from "@/lib/utils";
 import { AppIcon } from "@/components/icon";
-import { useShellComposerSlot } from "@/components/assistant/shell-composer-slot";
+import { useComposerFocusOnOpen, useShellComposerSlot } from "@/components/assistant/shell-composer-slot";
 import { useKeptCodeDraft } from "./code-composer-memory";
 import { CodeApprovalCard } from "./code-approval-card";
 import { CodeFileChanges } from "./code-file-changes";
-import { CODE_COLUMN } from "./code-column";
+import { CODE_COLUMN, CODE_THREAD_SPACING } from "./code-column";
 import { CodeComposerBar, CodeProjectChip, pendingUserMessage, useCodeAttachProps } from "./code-composer";
 import { CodeContextMeter } from "./code-context-meter";
 import { useComposerCommands } from "./use-composer-commands";
@@ -80,6 +80,15 @@ function rememberSent(sessionId: string, rank: number, at: string): void {
   const times = sentTimes.get(sessionId) ?? new Map<number, number>();
   times.set(rank, Date.parse(at));
   sentTimes.set(sessionId, times);
+}
+
+/** Whether the conversation works in a worktree, as its CLI's last start said. */
+function codeWorksInWorktree(events: readonly CodeEvent[]): boolean {
+  for (let index = events.length - 1; index >= 0; index -= 1) {
+    const event = events[index];
+    if (event.type === "session" && event.worktree !== undefined) return event.worktree;
+  }
+  return false;
 }
 
 /** The events with each echoed message dated no later than its send. */
@@ -171,9 +180,10 @@ function changedFiles(turns: readonly CodeTurnSummary[]): CodeFileChange[] {
 /**
  * A code agent conversation (MIN-1132): Numo's chat over the events of a CLI
  * session. Turns fold into "Worked for" with their reasoning, text and tool
- * lines; a command unfolds its output, a sub-agent its own work; each
- * exchange ends with the files it changed and, when it differs from the one
- * before, says which model and reasoning ran it. A question or a permission
+ * lines, and with what the person wrote while the agent worked; a command
+ * unfolds its output, a sub-agent its own work. The last exchange ends with
+ * the files it changed, and each one says which model and reasoning ran it
+ * when they differ from the one before. A question or a permission
  * takes the composer's place. Under the composer, the project and the agent
  * (CLI, model, reasoning, permission mode) stay in view. Its owner writes and
  * stops it from the computer that runs it; everyone else reads along.
@@ -183,7 +193,7 @@ function changedFiles(turns: readonly CodeTurnSummary[]): CodeFileChange[] {
  * was started with.
  */
 export function CodeChat({
-  sessionId, pendingMessage = null, initialMessage, initialTurnKind = null, headerStart, className,
+  sessionId, pendingMessage = null, initialMessage, initialTurnKind = null, focusOnOpen = false, headerStart, className,
 }: {
   sessionId: string;
   pendingMessage?: CodePendingMessage | null;
@@ -191,6 +201,8 @@ export function CodeChat({
   initialMessage?: string;
   /** What that message asks of the agent (MIN-1216); the person's own messages are work. */
   initialTurnKind?: CodeTurnKind | null;
+  /** Opened to write in it: the composer takes the focus. */
+  focusOnOpen?: boolean;
   /** What leads back to where the conversation was opened from. */
   headerStart?: ReactNode;
   className?: string;
@@ -216,9 +228,10 @@ export function CodeChat({
   const keptDraft = useKeptCodeDraft(`session:${sessionId}`, initialMessage);
   // Typed anywhere in the assistant, a burst goes to this composer (MIN-1132).
   useShellComposerSlot(chatInputRef);
+  useComposerFocusOnOpen(chatInputRef, focusOnOpen);
 
   // The message sent, until the CLI echoes it: the number of messages it had echoed then.
-  const [pending, setPending] = useState<(CodePendingMessage & { echoed: number }) | null>(() => {
+  const [pending, setPending] = useState<(CodePendingMessage & { echoed: number; steered?: boolean }) | null>(() => {
     if (!pendingMessage || echoedPending.has(`${sessionId}:${pendingMessage.at}`)) return null;
     rememberSent(sessionId, 0, pendingMessage.at);
     return { ...pendingMessage, echoed: 0 };
@@ -234,10 +247,14 @@ export function CodeChat({
 
   const messages = useMemo(() => {
     const list = codeEventsToAssistantMessages(events, { conversationId: sessionId });
-    return shownPending ? [...list, pendingUserMessage(shownPending, sessionId)] : list;
+    if (!shownPending) return list;
+    const message = pendingUserMessage(shownPending, sessionId);
+    if (shownPending.steered) message.metadata.codeSteered = true;
+    return [...list, message];
   }, [events, sessionId, shownPending]);
   const summaries = useMemo(() => codeTurnSummaries(events), [events]);
   const todos = useMemo(() => currentCodeTodos(events), [events]);
+  const worktree = useMemo(() => codeWorksInWorktree(events), [events]);
   const commands = useComposerCommands(capabilities);
   const sessionModel = session?.model ?? null;
   const context = useMemo(() => codeContextUsage(events, capabilities?.models, sessionModel),
@@ -274,7 +291,8 @@ export function CodeChat({
     return { byMessageId, hiddenBubbleIds };
   }, [messages]);
 
-  const blocks = useMemo(() => buildAssistantBlocks(messages, { active: working }), [messages, working]);
+  const blocks = useMemo(() => buildAssistantBlocks(messages, { active: working, joinsTurn: isSteeredCodeMessage }),
+    [messages, working]);
   const copyIds = useMemo(() => copyableMessageIds(blocks), [blocks]);
   const latestCopyId = useMemo(() => [...copyIds].at(-1), [copyIds]);
   const openers = useMemo(
@@ -321,13 +339,13 @@ export function CodeChat({
     }
     const sent = codePendingMessage(text, new Date(), attachments);
     rememberSent(sessionId, echoed, sent.at);
-    setPending({ ...sent, echoed });
+    setPending({ ...sent, echoed, steered: busy && capabilities?.steer === true && !options.afterTurn });
     void controller.send(text, attachments, options).then((sent) => {
       if (sent) return;
       setPending(null);
       chatInputRef.current?.fill(text);
     });
-  }, [controller, echoed, sessionId, working, capabilities]);
+  }, [controller, echoed, sessionId, working, busy, capabilities]);
 
   /** Holds a message until the running turn ends; with no turn running, sends it. */
   const sendLater = useCallback((text: string, attachments: readonly AttachmentInput[] = []) => {
@@ -364,7 +382,8 @@ export function CodeChat({
   }
 
   const cliName = CODE_AGENT_CLI_LABELS[session.cli];
-  const userMessageCount = openers.length;
+  // Each message sent brings the thread back to its end, one that joined the running turn included.
+  const userMessageCount = openers.length + messages.filter(isSteeredCodeMessage).length;
   const renderMessage = (message: AssistantMessage) => {
     if (askUserReplies.hiddenBubbleIds.has(message.id)) return null;
     if (message.role === "assistant" && isCodeError(message) && message.content) {
@@ -418,11 +437,13 @@ export function CodeChat({
       </AppTooltip>
     );
   };
-  const exchangeFooter = (index: number, last = false): ReactNode => {
+  // Under the last exchange alone: what the conversation just did, not a
+  // history to scroll past.
+  const lastExchangeFiles = (index: number): ReactNode => {
     const turns = turnsByExchange.get(index) ?? [];
-    // The changed files close the turn: while the agent still works on the
-    // last exchange, the edits it reports are steps, not the outcome.
-    if (last && working && turns.at(-1)?.endedAt == null) return null;
+    // The changed files close the turn: while the agent still works, the
+    // edits it reports are steps, not the outcome.
+    if (working && turns.at(-1)?.endedAt == null) return null;
     const files = changedFiles(turns);
     return files.length > 0 ? <CodeFileChanges key={`files-${index}`} changes={files} /> : null;
   };
@@ -441,6 +462,11 @@ export function CodeChat({
     };
     for (const message of block.work) {
       if (askUserReplies.hiddenBubbleIds.has(message.id)) continue;
+      // Sent while the agent worked: a step of the same work.
+      if (message.role === "user") {
+        work.push({ key: message.id, kind: "text", content: renderMessage(message) });
+        continue;
+      }
       addReasoning(`${message.id}-reasoning`, message);
       if (message.content?.trim()) {
         work.push({
@@ -483,7 +509,6 @@ export function CodeChat({
   let exchange = -1;
   for (const block of blocks) {
     if (block.kind === "message" && block.message.role === "user") {
-      nodes.push(exchangeFooter(exchange));
       exchange += 1;
       nodes.push(renderMessage(block.message), exchangeHeader(exchange));
     } else if (block.kind === "message") {
@@ -492,7 +517,7 @@ export function CodeChat({
       nodes.push(renderTurn(block));
     }
   }
-  nodes.push(exchangeFooter(exchange, true));
+  nodes.push(lastExchangeFiles(exchange));
 
   const readOnlyNotice = readOnly === "other_member"
     ? t("readOnlyOtherMember", { name: session.owner.name })
@@ -513,7 +538,7 @@ export function CodeChat({
               aria-busy={working}
               aria-live={working ? "off" : "polite"}
             >
-              <ConversationContent className={cn(CODE_COLUMN, "gap-6 py-4")}>
+              <ConversationContent className={cn(CODE_COLUMN, CODE_THREAD_SPACING)}>
                 {nodes}
               </ConversationContent>
               <ConversationScrollButton />
@@ -605,7 +630,6 @@ export function CodeChat({
                     onSend: (text, resources) => sendLater(text, codeMessageFiles(resources)),
                   }]}
                 streamingSendLabel={capabilities?.steer === true ? t("sendSteer") : t("sendInterrupt")}
-                  beam={working}
                 />
               </div>
             </>
@@ -615,6 +639,7 @@ export function CodeChat({
               <CodeSessionPlace
                 project={projects.find((candidate) => candidate.id === session.projectId)}
                 deviceId={session.deviceId ?? null}
+                worktree={worktree}
               />
             )}
             agent={(
@@ -648,9 +673,14 @@ export function CodeChat({
  * and its computer, which it stays on. The computer shows to its owner,
  * whose machines these are; anyone else reads the project's name.
  */
-function CodeSessionPlace({ project, deviceId }: { project: Project | undefined; deviceId: string | null }) {
+function CodeSessionPlace({ project, deviceId, worktree }: {
+  project: Project | undefined; deviceId: string | null; worktree: boolean;
+}) {
   const localId = useCodeDeviceId();
   const { all } = useCodeMachines({ enabled: deviceId !== null });
   if (!deviceId || !all.some((device) => device.id === deviceId)) return <CodeProjectChip project={project} />;
-  return <CodePlacePicker project={project} machines={all} chosenId={deviceId} localId={localId} local={deviceId === localId} />;
+  return (
+    <CodePlacePicker project={project} machines={all} chosenId={deviceId} localId={localId} local={deviceId === localId}
+      worktree={worktree} />
+  );
 }

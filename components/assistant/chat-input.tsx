@@ -17,7 +17,8 @@ import { knownMentionLabel } from "@/lib/mention-resolution";
 import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, ArrowUp01Icon, AttachmentIcon, Layers01Icon, SquareIcon } from "@hugeicons/core-free-icons";
+import { ArrowUp } from "lucide-react";
+import { Add01Icon, AttachmentIcon, Layers01Icon, SquareIcon } from "@hugeicons/core-free-icons";
 import {
   type ReactNode,
   useRef,
@@ -36,7 +37,6 @@ import { MAX_CHAT_ATTACHMENTS, MAX_INLINE_MESSAGE_CHARS, pastedTextStamp } from 
 import { dateMentionOptions, datesFirst } from "@/lib/mention-date";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { SplitButton } from "@/components/ui/split-button";
 import {
   CommandGroup,
   CommandItem,
@@ -45,7 +45,6 @@ import {
 } from "@/components/ui/command";
 import { SendButtonWithCost } from "@/components/ui/send-button-with-cost";
 import { cn } from "@/lib/utils";
-import { AgentBeam } from "@/components/agent-beam";
 import { DictateButton } from "@/components/ai-elements/dictate-button";
 import { MentionChip } from "@/components/mention-chip";
 import {
@@ -88,7 +87,7 @@ import {
   withDateMentions,
 } from "@/lib/mention-menu";
 import { useSemanticMentions } from "@/lib/use-semantic-mentions";
-import { stepSuggestion } from "@/lib/suggestion-menu";
+import { walkSuggestions } from "@/lib/suggestion-menu";
 import { SemanticSearchingHint } from "@/components/semantic-searching-hint";
 import { revealCaretClearOfFade, useScrollFade } from "@/lib/use-scroll-fade";
 import { assistantDraftHtml } from "@/lib/assistant-composer-draft";
@@ -478,12 +477,6 @@ export interface ChatInputProps {
   /** Shared upload queue paired with the retained Numo draft. */
   attachmentUploads?: AttachmentUploads;
   /**
-   * Animated “response in progress” border around the surface (same effect as the
-   * exit cards). Numo chat and agent chat activates it so much
-   * that a response is generated.
-   */
-  beam?: boolean;
-  /**
    * During a response in progress (`isStreaming`), authorizes SEND: the Stop button
    * only appears if the input is empty; as soon as you type, it becomes a button
    * d'envoi. L'agent conversationnel l'active (envoyer = interrompre + steerer en
@@ -549,7 +542,6 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       onEmptyChange,
       restoreCaretAtEnd = false,
       attachmentUploads,
-      beam,
       sendWhileStreaming,
       alternateSends,
       streamingSendLabel,
@@ -854,8 +846,8 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
     );
     // In the order the list shows them, section by section: the keyboard
     // walks this order, and the index after the last one is “Close menu”.
-    const mentionOptions = useMemo(
-      () => sectionedMentions(foundMentionOptions).ordered,
+    const { ordered: mentionOptions, sections: mentionSections } = useMemo(
+      () => sectionedMentions(foundMentionOptions),
       [foundMentionOptions],
     );
     // The list also stays open while a search by meaning runs, so a
@@ -1366,6 +1358,8 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       collectSkills,
     ]);
     const handleSubmit = useCallback(() => submitWith(onSend), [submitWith, onSend]);
+    const splitSend = isStreaming && !!alternateSends?.length;
+    const sendLabel = (splitSend && streamingSendLabel) || t("send");
 
     const handleKeyDown = useCallback(
       (e: React.KeyboardEvent) => {
@@ -1394,6 +1388,11 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             e.preventDefault();
             const n = slashOptions.length;
+            // One section: ⌘ and an arrow go to its first or last row.
+            if (e.metaKey || e.ctrlKey) {
+              setSlashIndex(e.key === "ArrowDown" ? n - 1 : 0);
+              return;
+            }
             setSlashIndex((i) => {
               const from = Math.min(i, n - 1);
               return e.key === "ArrowDown" ? (from + 1) % n : (from - 1 + n) % n;
@@ -1419,7 +1418,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             e.preventDefault();
             setMentionIndex(
-              stepSuggestion(activeMention, mentionOptions.length, e.key === "ArrowUp" ? "up" : "down"),
+              walkSuggestions(e, activeMention, mentionSections, mentionOptions.length),
             );
             return;
           }
@@ -1455,6 +1454,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
         handleSubmit,
         mentionOpen,
         mentionOptions,
+        mentionSections,
         activeMention,
         insertMention,
         closeMentionMenu,
@@ -1884,10 +1884,6 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
             style={menuPlacement("18rem")}
           />
         )}
-        {/* `keepMounted`: the dial must NEVER be reassembled when the border
- turns on or off — otherwise the editor loses focus (the FocusScope of the
- Sheet then rests it on the shell) and the text typed during the
- response disappears. */}
         {mergedContext && contextPlacement === "above" ? (
           <div className="relative z-0 mx-3 -mb-7 flex min-h-[70px] items-start rounded-t-[1.5rem] bg-muted/60 px-2 pt-2 dark:bg-muted/35">
             {mergedContext}
@@ -1900,9 +1896,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
         inside take their gutter from it: a `rounded-md` pill behind
         `radius - radius-md` stays concentric with the surface, as the 32px
         round buttons do behind the row's own padding. */}
-        <AgentBeam
-          active={!!beam}
-          keepMounted
+        <div
           className="relative z-10 rounded-(--composer-radius) [--composer-gutter:calc(var(--composer-radius)_-_var(--radius-md))] [--composer-radius:26px] pointer-coarse:[--composer-radius:27px] app-mobile:[--composer-radius:30px]"
         >
         <div
@@ -2257,57 +2251,38 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                               aria-disabled="true"
                               className="pointer-events-none inline-flex h-8 w-8 items-center justify-center rounded-full bg-muted text-muted-foreground"
                             >
-                              <HugeiconsIcon icon={ArrowUp01Icon} className="h-3.5 w-3.5" />
+                              <ArrowUp className="h-3.5 w-3.5" />
                             </span>
                           </span>
                         </TooltipTrigger>
                         <TooltipContent side="top">{sendDisabledTooltip}</TooltipContent>
                       </Tooltip>
                     ) : (
-                      isStreaming && alternateSends?.length ? (
-                        <SplitButton
-                          size="icon-sm"
-                          onClick={handleSubmit}
-                          disabled={(disabled ?? false) || uploads.uploading}
-                          aria-label={streamingSendLabel ?? t("send")}
-                          actionTooltip={
-                            <span className="inline-flex items-center gap-1.5">
-                              {streamingSendLabel ?? t("send")}
-                              <SendShortcutKeys />
-                            </span>
-                          }
-                          menuLabel={t("sendOptions")}
-                          actionClassName="h-8 w-8"
-                          triggerClassName="h-8 w-6"
-                          menu={alternateSends.map((option) => (
-                            <DropdownMenuItem
-                              key={option.key}
-                              onSelect={() => submitWith((text, attachments) => option.onSend(text, attachments))}
-                            >
-                              {option.label}
-                            </DropdownMenuItem>
-                          ))}
-                        >
-                          <HugeiconsIcon icon={ArrowUp01Icon} className="h-3.5 w-3.5" />
-                        </SplitButton>
-                      ) : (
                       <SendButtonWithCost
                         cost={null}
                         isLoading={false}
                         disabled={(disabled ?? false) || (sendDisabled ?? false) || uploads.uploading}
                         onClick={handleSubmit}
-                        ariaLabel={t("send")}
+                        ariaLabel={sendLabel}
                         // Entrance no longer leaving, the shortcut which leaves must be
                         // read somewhere: when hovering over the button, like on
                         // all the send buttons in the app.
                         tooltipLabel={
                           <span className="inline-flex items-center gap-1.5">
-                            {t("send")}
+                            {sendLabel}
                             <SendShortcutKeys />
                           </span>
                         }
+                        menuLabel={t("sendOptions")}
+                        menu={splitSend ? alternateSends?.map((option) => (
+                          <DropdownMenuItem
+                            key={option.key}
+                            onSelect={() => submitWith((text, attachments) => option.onSend(text, attachments))}
+                          >
+                            {option.label}
+                          </DropdownMenuItem>
+                        )) : undefined}
                       />
-                      )
                     ))}
                 </>
               )}
@@ -2315,7 +2290,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
           </div>
           </div>
         </div>
-        </AgentBeam>
+        </div>
       </div>
     );
   }

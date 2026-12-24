@@ -253,6 +253,25 @@ describe("CodeChat", () => {
     expect(text()).toContain("1 failed");
   });
 
+  it("shows the changed files under the last exchange alone", async () => {
+    h.controller = controller(changedFiles);
+    await render();
+    expect(text()).toContain("a.ts");
+    h.controller = controller(events(
+      { type: "user_message", text: "Fix the failing test" },
+      { type: "turn_started", turnId: "t1", model: null, effort: null },
+      { type: "turn_finished", turnId: "t1", reason: "done" },
+      { type: "file_changed", path: "lib/a.ts", change: "modified", additions: 3, deletions: 1 },
+      { type: "user_message", text: "And the other" },
+      { type: "turn_started", turnId: "t2", model: null, effort: null },
+      { type: "turn_finished", turnId: "t2", reason: "done" },
+      { type: "file_changed", path: "lib/b.ts", change: "modified", additions: 1, deletions: 1 },
+    ));
+    await render();
+    expect(text()).toContain("b.ts");
+    expect(text()).not.toContain("a.ts");
+  });
+
   it("opens a file's diff from the files card, every turn of the exchange that changed it included (MIN-1205)", async () => {
     h.controller = controller(events(
       { type: "user_message", text: "Fix the failing test" },

@@ -15,7 +15,7 @@ import type { CodePendingMessage } from "@/lib/code-agent/pending-message";
 import { projectOrbSeed } from "@/lib/project-orb-colors";
 import type { Project } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { CODE_COLUMN } from "./code-column";
+import { CODE_COLUMN, CODE_THREAD_SPACING } from "./code-column";
 import { CODE_COMPOSER_PILL_CLASS } from "./code-model-picker";
 
 /**
@@ -55,7 +55,7 @@ export function CodePendingThread({ pending }: { pending: CodePendingMessage }) 
   const message = useMemo(() => pendingUserMessage(pending, "pending"), [pending]);
   return (
     <Conversation className="min-h-0 flex-1" anchor={`pending:${pending.at}`} aria-busy>
-      <ConversationContent className={cn(CODE_COLUMN, "gap-6 py-4")}>
+      <ConversationContent className={cn(CODE_COLUMN, CODE_THREAD_SPACING)}>
         <ChatMessage message={message} />
         <div className="flex flex-col gap-3">
           <WorkAccordion startedAt={pending.at} endedAt={null} active>

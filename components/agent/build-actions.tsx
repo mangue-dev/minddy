@@ -67,6 +67,11 @@ export interface BuildOptions {
   onDelivered?: (kind: BuildKind, destination: BuildDestination) => void;
   /** The toast of a prompt that was only copied; "Prompt copied" by default, or when it returns nothing. */
   copiedMessage?: (kind: BuildKind) => string | undefined;
+  /**
+   * The record answers ⇧A and ⇧P (`launchAgent`, `handOff`), which run
+   * `primaryKind`: its button and menus show the keys on that option alone.
+   */
+  shortcuts?: boolean;
   /** How many records `kind` moves to “In progress”, named by the toast of an app. */
   movedCount?: (kind: BuildKind) => number;
 }
@@ -76,6 +81,8 @@ export interface BuildEntry {
   destination: BuildDestination;
   label: string;
   icon: ReactNode;
+  /** The keys that run `primaryKind` here: shown on that kind, or on the entry when it has no kinds. */
+  shortcut?: string;
 }
 
 export interface BuildKindEntry {
@@ -116,6 +123,15 @@ function destinationId(destination: BuildDestination): string {
   return destination.kind;
 }
 
+/** ⇧A on the first agent destination, ⇧P on the first other one: what `launchAgent` and `handOff` pick. */
+function withShortcuts(entries: BuildEntry[], shown: boolean): BuildEntry[] {
+  if (!shown) return entries;
+  const firstAgent = entries.find((entry) => entry.destination.kind === "agent");
+  const firstOther = entries.find((entry) => entry.destination.kind !== "agent");
+  return entries.map((entry) => entry === firstAgent ? { ...entry, shortcut: "⇧A" }
+    : entry === firstOther ? { ...entry, shortcut: "⇧P" } : entry);
+}
+
 /**
  * The Build actions of a record (MIN-1206): one prompt, sent to minddy's
  * code agent, opened in an app connected to minddy's MCP, or copied. The
@@ -135,13 +151,13 @@ export function useBuildActions(options: BuildOptions) {
   const delivery = usePromptDelivery();
   const announce = usePromptAnnouncement();
   const { prompt, kinds, primaryKind = "implement", hasPlan = false, customInAgent = false, agent, agentLabel,
-    onDelivered, copiedMessage, movedCount } = options;
+    onDelivered, copiedMessage, movedCount, shortcuts = false } = options;
   const [custom, setCustom] = useState<BuildDestination | null>(null);
   const tMachines = useTranslations("CodeMachines");
   const machineName = useCodeMachineName();
   const { machines, localId } = useCodeAgentMachines({ enabled: agent !== null });
 
-  const entries = useMemo<BuildEntry[]>(() => [
+  const entries = useMemo<BuildEntry[]>(() => withShortcuts([
     ...(!agent ? [] : machines.length === 0 ? [{
       id: "agent", destination: { kind: "agent" } as const, label: t("launchAgent"),
       icon: <HugeiconsIcon icon={CodeSimpleIcon} className="size-4" />,
@@ -162,7 +178,7 @@ export function useBuildActions(options: BuildOptions) {
       id: "copy", destination: { kind: "copy" } as const, label: tIssue("copyAsPrompt"),
       icon: <HugeiconsIcon icon={Copy01Icon} className="size-4" />,
     },
-  ], [agent, machines, localId, machineName, tMachines, delivery.targets, t, tIssue]);
+  ], shortcuts), [agent, machines, localId, machineName, tMachines, delivery.targets, t, tIssue, shortcuts]);
 
   const kindEntries = useMemo<BuildKindEntry[] | null>(() => kinds ? kinds.map((kind) => ({
     kind,
@@ -246,11 +262,15 @@ export function useBuildActions(options: BuildOptions) {
         label: kind.label,
         keywords: kind.keywords,
         icon: kind.icon,
+        ...(entry.shortcut && kind.kind === primaryKind ? { shortcut: entry.shortcut } : {}),
         transfersFocus: kind.opensDialog,
         onSelect: () => run(entry.destination, kind.kind),
       })),
-    } : { onSelect: () => run(entry.destination) }),
-  })), [entries, kindEntries, run]);
+    } : {
+      ...(entry.shortcut ? { shortcut: entry.shortcut } : {}),
+      onSelect: () => run(entry.destination),
+    }),
+  })), [entries, kindEntries, primaryKind, run]);
 
   const dialog = (
     <CustomPromptDialog

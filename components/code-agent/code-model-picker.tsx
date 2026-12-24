@@ -31,10 +31,12 @@ export const CODE_COMPOSER_PILL_CLASS =
 /**
  * A picker written into a sentence of the start screen: a filled pill at the
  * text's own size. Its label (`CODE_INLINE_PICKER_LABEL_CLASS`) sets the
- * pill's baseline, so its words sit on the sentence's line.
+ * pill's baseline, so its words sit on the sentence's line. A phone keeps
+ * those sizes, where a button is otherwise 44px tall with a larger icon: only
+ * the touch area grows.
  */
 export const CODE_INLINE_PICKER_CLASS =
-  "inline-flex h-auto max-w-full gap-1.5 rounded-full border-0 bg-control align-baseline text-foreground hover:bg-control-hover aria-expanded:bg-control-hover";
+  "inline-flex h-auto max-w-full gap-1.5 rounded-full border-0 bg-control align-baseline text-foreground hover:bg-control-hover aria-expanded:bg-control-hover app-mobile:not-data-[variant=link]:min-h-0 app-mobile:not-data-[variant=link]:px-2.5 app-mobile:[&>svg]:min-h-0 app-mobile:[&>svg]:min-w-0";
 
 export const CODE_INLINE_PICKER_LABEL_CLASS = "self-baseline";
 
@@ -144,7 +146,7 @@ export function CodeModelPicker({
             ...(fastOn ? [t("fastModeLabel")] : []),
           ].join(", ")}
           disabled={disabled}
-          className={inline ? cn(CODE_INLINE_PICKER_CLASS, "gap-2 px-3 py-1 text-[length:inherit] leading-snug font-semibold") : CODE_COMPOSER_PILL_CLASS}
+          className={inline ? cn(CODE_INLINE_PICKER_CLASS, "gap-2 px-3 py-1 text-[length:inherit] leading-snug font-semibold app-mobile:not-data-[variant=link]:px-3") : CODE_COMPOSER_PILL_CLASS}
         >
           <McpAgentLogo agent={cli} size={14} className={inline ? "size-[1em]" : undefined} />
           <span className={cn("min-w-0 truncate", inline && CODE_INLINE_PICKER_LABEL_CLASS)}>{modelText}</span>

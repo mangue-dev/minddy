@@ -30,7 +30,7 @@ function AgentsSidebar({ working }: { working?: boolean }) {
   const groups: { title: string; rows: Row[] }[] = [
     { title: tAgents("groupWaiting"), rows: [waiting] },
     { title: tAgents("groupRunning"), rows: working ? [expired, webhooks] : [webhooks] },
-    { title: tAgents("groupEarlier"), rows: working ? [applePay] : [expired, applePay] },
+    { title: tAgents("groupInactive"), rows: working ? [applePay] : [expired, applePay] },
   ];
   return (
     <PaneSidebar>

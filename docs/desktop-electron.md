@@ -474,23 +474,25 @@ the assistant, as it does in the creation dialogs.
 Numo's launcher signals the code conversations of this computer as it does
 Numo's own, while the panel is closed: the beam while a turn runs, then a dot
 until the conversation shows, orange when the CLI waits on an answer; a click
-opens that conversation. With the panel open, the Chat and Code tabs carry the
-same beam and dot for the mode not shown. The recorder that hears every
-session reports each one's status
-([code-activity.ts](../lib/code-agent/code-activity.ts)), and a chat on
-screen marks its conversation seen.
+opens that conversation. The Agents page shows those conversations itself:
+there the launcher keeps the beam for Numo's own work. With the panel open, the
+Chat and Code tabs carry the same beam and dot for the mode not shown. The
+recorder that hears every session reports each one's status
+([code-activity.ts](../lib/code-agent/code-activity.ts)), and a chat on screen
+marks its conversation seen.
 
 A message typed while the agent works goes into the running turn, which takes
-it at its next step: Claude Code reads it from its standard input, Codex gets
-it through `turn/steer`, OpenCode adds it to the run. A CLI that does not
-declare `steer` in its capabilities, as with an older desktop app, has its
-turn stopped and the message sent first once it has. The send button's menu
-offers the other way: the message waits in a queue above the composer, where
-it can be removed, and leaves when the turn before it ends; a failed turn
-holds the queue. The page keeps the queue in memory
-([message-queue.ts](../lib/code-agent/message-queue.ts)), and the recorder
-that hears every session sends it, so it leaves with the conversation closed;
-a reload drops it.
+it at its next step, and the thread shows it among that turn's steps: Claude
+Code reads it from its standard input, Codex gets it through `turn/steer`,
+OpenCode adds it to the run. A CLI that does not declare `steer` in its
+capabilities, as with an older desktop app, has its turn stopped and the
+message sent first once it has. The send button's menu offers the other way:
+the message waits in a queue above the composer, where it can be removed, and
+leaves when the turn before it ends; a failed turn holds the queue. The page
+keeps the queue in memory
+([message-queue.ts](../lib/code-agent/message-queue.ts)), and the recorder that
+hears every session sends it, so it leaves with the conversation closed; a
+reload drops it.
 
 Files attached in the code composer (MIN-1203) follow Numo's path: up to five,
 20 MB each, uploaded to the person's `chat/{uid}/…` storage, and the user
@@ -715,7 +717,7 @@ roles: the main process guarantees that no public page is displayed, and
 it’s the PAGE that avoids getting there — the legal notices on the screen
 registration opens the browser themselves rather than browsing.
 
-The cookie banner: a floating card that asks permission
+The cookie banner: a bar pinned to the page that asks permission
 to measure is aimed at someone who has just arrived from nowhere, and in a
 app installed it only says one thing — “this is a website in a
 window”. The choice does not disappear. It arises **once**, in the center, in the

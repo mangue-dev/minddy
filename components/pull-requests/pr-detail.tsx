@@ -16,6 +16,7 @@ import {
 } from "@/lib/comment-focus";
 import { useBuildActions, type BuildKind } from "@/components/agent/build-actions";
 import { BuildButton } from "@/components/agent/build-button";
+import { useBuildShortcuts } from "@/components/agent/use-build-shortcuts";
 import { pullRequestCodeDraft } from "@/lib/code-agent/code-draft";
 import { turnKindOf } from "@/lib/code-agent/turn-kind";
 import { useFormatter, useTranslations } from "next-intl";
@@ -1355,7 +1356,9 @@ export function PrDetail({
     agent: prAgent,
     agentLabel: tCode("startOnPullRequest"),
     copiedMessage: (kind) => (kind === "fix" ? t("unresolvedPromptCopied") : undefined),
+    shortcuts: !isTerminal,
   });
+  useBuildShortcuts(prBuild, !isTerminal && !loading);
   // A review conversation's own fix, under the thread (MIN-1206).
   const reviewThreadActions = useMemo(() => ({
     prompt: (thread: (typeof unresolvedThreads)[number]) => buildPullRequestFeedbackPrompt(feedbackContext, [thread]),
@@ -2034,10 +2037,10 @@ export function PrDetail({
             the toolbar and the file tree, without hunting for the wheel. */}
         {tab === "files" && scrolledDown ? (
           <Button
-            variant="ghost"
+            variant="outline"
             size="icon-sm"
             aria-label={t("scrollToTop")}
-            className="absolute bottom-4 right-4 z-20 hidden rounded-full border border-border bg-card text-muted-foreground shadow-md hover:text-foreground app-desktop:inline-flex app-desktop:right-6"
+            className="absolute bottom-4 right-4 z-20 hidden rounded-full text-muted-foreground shadow-md hover:text-foreground app-desktop:inline-flex app-desktop:right-6"
             onClick={() =>
               scrollContainerRef.current?.scrollTo({ top: 0, behavior: "instant" })
             }

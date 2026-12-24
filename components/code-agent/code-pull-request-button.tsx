@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import AppLink from "@/components/app-link";
 import { AppIcon } from "@/components/icon";
+import { PrReadinessIcon } from "@/components/pull-requests/pr-readiness";
 import { PR_STATE_ICONS, PR_STATE_STYLES } from "@/components/pull-requests/pr-state-styles";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuCheckboxItem } from "@/components/ui/dropdown-menu";
@@ -18,6 +19,9 @@ import { codeSessionQueryKey, setCodeAutoFixApi } from "@/lib/code-sessions-api"
 import { MY_CODE_SESSIONS_KEY } from "@/lib/query-keys";
 import { usePullRequestReadinessBatchQuery } from "@/lib/use-pull-request-queries";
 import { cn } from "@/lib/utils";
+
+/** Same polling floor as the boards: realtime invalidation does the rest. */
+const READINESS_POLL_MS = 5 * 60_000;
 
 /** An option that stays in the open menu once clicked, with what it does under its name. */
 function OptionItem({ label, hint, checked, disabled, onToggle }: {
@@ -38,7 +42,8 @@ function OptionItem({ label, hint, checked, disabled, onToggle }: {
  * A conversation's pull request in its header: a link to it, and for the
  * conversation's owner, while it is open, a menu that lets it move on by
  * itself (MIN-1252): merging once it is ready, and having the agent fix its
- * CI. The forge is asked about the merge only once the menu opens.
+ * CI. While it is open, its readiness follows its number, as on an issue
+ * card; a draft's is asked of the forge only once the menu opens.
  */
 export function CodePullRequestButton({ session }: { session: CodeSession & { pullRequestId: string } }) {
   const t = useTranslations("CodeAgent");
@@ -48,14 +53,22 @@ export function CodePullRequestButton({ session }: { session: CodeSession & { pu
   const [menuOpen, setMenuOpen] = useState(false);
   const [saving, setSaving] = useState<"merge" | "fix" | null>(null);
   const { pullRequestId: prId, pullRequestState: state } = session;
-  const { readinessByPrId, mergeFlowByPrId, loading } = usePullRequestReadinessBatchQuery(menuOpen ? [prId] : []);
+  const { readinessByPrId, mergeFlowByPrId, unavailablePrIds, error, loading } = usePullRequestReadinessBatchQuery(
+    state === "open" || menuOpen ? [prId] : [], { minPollMs: menuOpen ? 0 : READINESS_POLL_MS });
+  const readiness = readinessByPrId[prId];
+  const flow = mergeFlowByPrId[prId];
+  const merging = flow?.active === true;
 
   const link = (
-    <AppLink href={pullRequestHref(prId)}
-      aria-label={[t("pullRequest"), session.pullRequestRef].filter(Boolean).join(" ")}>
+    <AppLink href={pullRequestHref(prId)}>
       <AppIcon icon={PR_STATE_ICONS[state ?? "open"]} aria-hidden
         className={cn("size-4", state && PR_STATE_STYLES[state], "bg-transparent dark:bg-transparent")} />
-      {session.pullRequestRef ?? t("pullRequest")}
+      {session.pullRequestRef ? (
+        <span><span className="sr-only">{t("pullRequest")} </span>{session.pullRequestRef}</span>
+      ) : t("pullRequest")}
+      {state === "open" && !loading ? (
+        <PrReadinessIcon readiness={readiness ?? null} unavailable={error || unavailablePrIds.has(prId)} autoMerge={merging} />
+      ) : null}
     </AppLink>
   );
   const live = state === "open" || state === "draft";
@@ -63,9 +76,6 @@ export function CodePullRequestButton({ session }: { session: CodeSession & { pu
     return <Button asChild variant="outline" size="sm" className="shrink-0">{link}</Button>;
   }
 
-  const readiness = readinessByPrId[prId];
-  const flow = mergeFlowByPrId[prId];
-  const merging = flow?.active === true;
   const mergeable = readiness?.mergeAllowed === true;
   // Same rule as the pull request page: offered while the merge must wait, or to cancel it once set.
   const canAutoMerge = state === "open" && flow?.canWrite === true && readiness !== undefined &&

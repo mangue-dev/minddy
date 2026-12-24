@@ -8,9 +8,10 @@ import { assistantMessageReasoning } from "./assistant-reasoning";
  * the answer.
  *
  * A turn is a user message, then everything Numo produces up to its answer.
- * User messages stay visible and separate turns, with one exception: the
+ * User messages stay visible and separate turns, with two exceptions: the
  * answer to an ask_user question continues the same turn (Numo only paused),
- * so asking a question never opens a second accordion.
+ * so asking a question never opens a second accordion, and a message the
+ * caller says joined the running turn (`joinsTurn`) is a step of it.
  */
 
 export type AssistantTurn = {
@@ -107,9 +108,15 @@ export function buildAssistantBlocks(
      * would show under work newer than itself.
      */
     pendingWork?: boolean;
+    /**
+     * A user message that joined the running turn (the code agent takes one
+     * at its next step): it is a step of that turn's work, and opens neither
+     * a turn nor an accordion of its own.
+     */
+    joinsTurn?: (message: AssistantMessage) => boolean;
   } = {},
 ): AssistantBlock[] {
-  const { active = false, pendingWork = false } = options;
+  const { active = false, pendingWork = false, joinsTurn } = options;
   const blocks: AssistantBlock[] = [];
   let work: AssistantMessage[] = [];
   // The user message that opened the current turn: it gives the turn its key
@@ -161,6 +168,11 @@ export function buildAssistantBlocks(
         // merely paused mid-work. The message rides inside the ongoing turn
         // (the shell maps it onto the ask_user line instead of showing a
         // bubble), which keeps the turn's key, timer and accordion.
+        prevVisible = m;
+        continue;
+      }
+      if (opener && joinsTurn?.(m)) {
+        work.push(m);
         prevVisible = m;
         continue;
       }

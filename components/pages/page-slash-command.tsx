@@ -32,7 +32,7 @@ import {
   type SlashGroup,
 } from "@/components/pages/blocks";
 import { tableAround } from "@/components/pages/table-editing";
-import { groupBySection, stepSuggestion } from "@/lib/suggestion-menu";
+import { groupBySection, walkSuggestions } from "@/lib/suggestion-menu";
 import {
   SuggestionMenu,
 } from "@/components/editor/suggestion-menu";
@@ -211,7 +211,7 @@ const SlashMenu = forwardRef<SlashMenuRef, SlashProps>(function SlashMenu(
     onKeyDown: (event) => {
       if (event.key === "ArrowUp" || event.key === "ArrowDown") {
         setKeyboard(true);
-        setSelected((s) => stepSuggestion(s, count, event.key === "ArrowUp" ? "up" : "down"));
+        setSelected((s) => walkSuggestions(event, s, sections, count));
         return true;
       }
       if (event.key === "Enter" || event.key === "Tab") {

@@ -29,6 +29,14 @@ import {
 import { eventKey } from "@/lib/keyboard/event-key";
 import { isTypingTarget } from "@/lib/keyboard/keyboard-context";
 import { innermostHovered } from "@/lib/keyboard/hover-keys";
+import { hasVisibleOpenDialog } from "@/lib/visible-overlays";
+import { useOptionalAssistantPanelActions } from "@/lib/assistant-panel-context";
+import { useAuthOptional } from "@/lib/auth-context";
+import { issueCodeDraft } from "@/lib/code-agent/code-draft";
+import { codeProjects } from "@/lib/code-agent/use-code-projects";
+import { issueIdentifier } from "@/lib/issue-constants";
+import { suggestedBranchName } from "@/lib/issue-prompt";
+import { useOptionalProjects } from "@/lib/projects-context";
 import type { Issue } from "@/lib/types";
 import { useNumoAvailable } from "@/lib/use-ai-availability";
 
@@ -43,6 +51,18 @@ function isAtSign(e: KeyboardEvent): boolean {
   if (eventKey(e) !== "@") return false;
   if (e.metaKey) return false;
   return !(e.ctrlKey && !e.altKey);
+}
+
+/**
+ * “⇧@”: the same key with Shift, for the code agent. Where “@” is a bare key
+ * (a French Apple keyboard), Shift makes it another character, told by its
+ * place left of the 1 row or under Escape. Where “@” already takes Shift or
+ * Option on the 2 key, both together are the shortcut.
+ */
+export function isShiftAt(e: KeyboardEvent): boolean {
+  if (!e.shiftKey || e.metaKey || e.ctrlKey) return false;
+  if (e.altKey) return e.code === "Digit2";
+  return eventKey(e) === "#" && (e.code === "Backquote" || e.code === "IntlBackslash");
 }
 
 /** Nothing selected — a constant rather than a new `[]` each time it is rendered. */
@@ -65,12 +85,15 @@ function createAskNumo<T>() {
   function AskProvider({
     selection,
     onAsk,
+    onCode,
     children,
   }: {
     /** What is selected, and which takes precedence over hover. Empty if surface
  * does not have multi-select. */
     selection: readonly T[];
     onAsk: (targets: T[]) => void;
+    /** “⇧@” on the thing under the pointer, which the code agent takes one at a time; null where it cannot. */
+    onCode?: ((target: T) => void) | null;
     children: ReactNode;
   }) {
     // The assembled elements, each knowing how to make their own fresh version of the thing
@@ -82,6 +105,8 @@ function createAskNumo<T>() {
     selectionRef.current = selection;
     const askRef = useRef(onAsk);
     askRef.current = onAsk;
+    const codeRef = useRef(onCode);
+    codeRef.current = onCode;
 
     const register = useCallback((el: Element, get: () => T) => {
       const targets = targetsRef.current;
@@ -93,10 +118,21 @@ function createAskNumo<T>() {
 
     // Without AI (MIN-851) "@" is no shortcut: the key is left alone.
     const numoAvailable = useNumoAvailable();
+    const codeAvailable = !!onCode;
     useEffect(() => {
-      if (!numoAvailable) return;
+      if (!numoAvailable && !codeAvailable) return;
       const onKey = (e: KeyboardEvent) => {
-        if (!isAtSign(e)) return;
+        if (codeAvailable && isShiftAt(e)) {
+          if (e.repeat || isTypingTarget(e.target) || hasVisibleOpenDialog()) return;
+          const selected = selectionRef.current;
+          const target = innermostHovered(targetsRef.current)?.() ?? (selected.length === 1 ? selected[0] : undefined);
+          if (!target) return;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          codeRef.current?.(target);
+          return;
+        }
+        if (!numoAvailable || !isAtSign(e)) return;
         // Never during an entry: “@” is a character (a mention, a
         // adresse e-mail), pas un raccourci.
         if (isTypingTarget(e.target)) return;
@@ -111,7 +147,7 @@ function createAskNumo<T>() {
       };
       window.addEventListener("keydown", onKey, true);
       return () => window.removeEventListener("keydown", onKey, true);
-    }, [numoAvailable]);
+    }, [numoAvailable, codeAvailable]);
 
     const value = useMemo(() => ({ register }), [register]);
 
@@ -149,6 +185,31 @@ function createAskNumo<T>() {
 const issueAsk = createAskNumo<Issue>();
 
 /**
+ * Opens the assistant's Code tab on an issue, its composer empty and focused.
+ * Null outside the app (a shared board) and without a project to code in.
+ */
+function useOpenIssueInCode(): ((issue: Issue) => void) | null {
+  const assistant = useOptionalAssistantPanelActions();
+  const projects = useOptionalProjects()?.projects;
+  const userId = useAuthOptional()?.user?.id ?? null;
+  return useMemo(() => {
+    const writable = codeProjects(projects ?? [], userId);
+    if (!assistant || writable.length === 0) return null;
+    return (issue) => {
+      const project = writable.find((candidate) => candidate.id === issue.project_id);
+      if (!project) return;
+      const identifier = issueIdentifier(project.key, issue.number);
+      assistant.open({
+        codeDraft: issueCodeDraft({
+          issueId: issue.id, projectId: issue.project_id, branch: suggestedBranchName(identifier, issue.title),
+          identifier, title: issue.title,
+        }, ""),
+      });
+    };
+  }, [assistant, projects, userId]);
+}
+
+/**
  * Set up by a board (or the sorting column): arbitrates what “@” sends to
  * Numo. Selection takes precedence over hover — when the pill is there, it
  * is the current mode.
@@ -163,7 +224,7 @@ export function AskNumoProvider({
   children: ReactNode;
 }) {
   return (
-    <issueAsk.AskProvider selection={selectedIssues} onAsk={onAskNumo}>
+    <issueAsk.AskProvider selection={selectedIssues} onAsk={onAskNumo} onCode={useOpenIssueInCode()}>
       {children}
     </issueAsk.AskProvider>
   );
