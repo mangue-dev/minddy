@@ -83,17 +83,19 @@ export function useIssueBuild({
   const issueId = issue?.id ?? null;
   const projectId = issue?.project_id ?? null;
   // The branch a worktree of the issue gets the first time.
-  const branch = issue ? suggestedBranchName(issueIdentifier(projectKey, issue.number), issue.title) : "";
+  const title = issue?.title ?? "";
+  const identifier = issue ? issueIdentifier(projectKey, issue.number) : "";
+  const branch = issue ? suggestedBranchName(identifier, title) : "";
   const agent = useMemo(() => (
     machines.available && assistant && canWrite && issueId && projectId
       ? (message: string, kind: BuildKind, deviceId?: string) => {
         if (deviceId) chooseCodeMachine(projectId, deviceId);
         assistant.open({
-          codeDraft: issueCodeDraft({ issueId, projectId, branch }, message, turnKindOf(kind, { hasPlan })),
+          codeDraft: issueCodeDraft({ issueId, projectId, branch, identifier, title }, message, turnKindOf(kind, { hasPlan })),
         });
       }
       : null
-  ), [machines.available, assistant, canWrite, issueId, projectId, branch, hasPlan]);
+  ), [machines.available, assistant, canWrite, issueId, projectId, branch, identifier, title, hasPlan]);
 
   return useBuildActions({
     prompt,

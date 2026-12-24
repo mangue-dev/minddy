@@ -53,4 +53,15 @@ describe("codeAgentContext", () => {
     expect(inRepository({ kind: "free", issueId: null, branch: "minddy-3f2a9c81" })).not.toContain("minddy-3f2a9c81");
     expect(inRepository(null, null)).not.toContain("on the branch");
   });
+
+  it("names neither the issue nor the pull request whose context pill is off (MIN-1290)", () => {
+    const text = (workspace: CodeWorkspaceRequest) =>
+      codeAgentContext({ workspace, worktree: false, branch: "main", minddy: true, ownSettings: true });
+    const issue = text({ kind: "issue", issueId: ISSUE, branch: "min-42-dark-theme", issueHidden: true });
+    expect(issue).not.toContain(ISSUE);
+    expect(issue).not.toContain("issue's work");
+    // Where the work goes is not context about the issue.
+    expect(issue).toContain("name it min-42-dark-theme");
+    expect(text({ kind: "pull_request", issueId: null, branch: "feat", pullRequestHidden: true })).not.toContain("feat");
+  });
 });

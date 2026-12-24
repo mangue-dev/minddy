@@ -63,7 +63,7 @@ export async function runCodeCommand(command: CodeCommand, deps: CodeCommandDeps
     if (command.kind === "start") {
       // A conversation another device created for this machine; a repeated start goes in as a message.
       const outcome = await sendToCodeSession(deps.bridge, recorder, () => deps.read(session.id), {
-        text: command.text, attachments, choices,
+        text: command.text, attachments, choices, context: command.context,
         workspace: {
           branch: command.branch ?? null, fromFork: command.fromFork === true, worktree: command.worktree === true,
         },

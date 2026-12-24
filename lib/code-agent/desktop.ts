@@ -7,9 +7,11 @@
  * event format. Every value from the page is bounded; none names a path.
  */
 
+import type { AssistantPageContext } from "@/lib/assistant-types";
 import { CODE_AGENT_CLIS, type CodeAgentCapabilities, type CodeAgentCli } from "./capabilities";
 import type { CodeEvent } from "./events";
 import { CODE_ATTACHMENTS_MAX } from "./images";
+import { parseCodePageContext } from "./page-context";
 import type { CodeFolderListing } from "./remote";
 
 export type { CodeAgentCapabilities, CodeAgentCli };
@@ -84,6 +86,10 @@ export interface CodeWorkspaceRequest {
   pullRequestHead?: boolean;
   /** The pull request's head lives in a fork: the repository's remote does not have it. */
   fromFork?: boolean;
+  /** The person turned the issue's context pill off (MIN-1290): the agent is not told about it. */
+  issueHidden?: boolean;
+  /** The same for the pull request's. */
+  pullRequestHidden?: boolean;
 }
 
 export interface CodeStartInput {
@@ -129,6 +135,8 @@ export interface CodeSendInput {
   text: string;
   /** Files sent with the message; absent from an older page. */
   attachments?: CodeSendAttachment[];
+  /** What minddy attached to it (page-context.ts); absent from an older page and after the first message. */
+  context?: AssistantPageContext;
   model: string | null;
   effort: string | null;
   /** Runs in the CLI's fast mode; absent from an older page, which leaves it as it is. */
@@ -274,6 +282,8 @@ function parseWorkspace(value: unknown): CodeWorkspaceRequest | null | undefined
     ...(input.worktree === true ? { worktree: true } : {}),
     ...(input.pullRequestHead === true ? { pullRequestHead: true } : {}),
     ...(input.fromFork === true ? { fromFork: true } : {}),
+    ...(input.issueHidden === true ? { issueHidden: true } : {}),
+    ...(input.pullRequestHidden === true ? { pullRequestHidden: true } : {}),
   };
 }
 
@@ -332,8 +342,10 @@ export function parseCodeSendInput(value: unknown): CodeSendInput | null {
     typeof text !== "string" || (!text.trim() && attachments.length === 0) || text.length > CODE_MESSAGE_MAX_CHARS) {
     return null;
   }
+  const context = parseCodePageContext(input.context);
   return {
     sessionId, text, model, effort, permissionMode,
+    ...(context ? { context } : {}),
     ...(typeof input.fast === "boolean" ? { fast: input.fast } : {}),
     ...(attachments.length ? { attachments: attachments as CodeSendAttachment[] } : {}),
   };

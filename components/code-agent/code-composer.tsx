@@ -41,6 +41,7 @@ export function pendingUserMessage(pending: CodePendingMessage, conversationId: 
     tool_call_id: null,
     tool_name: null,
     metadata: pending.attachments?.length ? { attachments: pending.attachments } : {},
+    ...(pending.context ? { context: pending.context } : {}),
     created_at: pending.at,
   };
 }

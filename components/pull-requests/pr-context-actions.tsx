@@ -306,10 +306,12 @@ export function usePrContextActions({
           id: pr.prId,
           projectId: project.id,
           reference: prIdentifier(pr.provider, pr.pr_number),
+          number: pr.pr_number,
           url: data?.pr?.url ?? pr.pr_url,
           branch: data?.pr?.head ?? pr.head_branch,
           fromFork: data?.pr?.headFromBaseRepository === false,
-          issue: linked ? { id: linked.id, identifier: issueIdentifier(linked.project_key, linked.number) } : null,
+          issue: linked
+            ? { id: linked.id, identifier: issueIdentifier(linked.project_key, linked.number), title: linked.title } : null,
         } : null;
         const promptFor = (kind: PrBuildKind) => (
           kind === "fix" ? fixPrompt : buildPullRequestReviewPrompt(context, source)

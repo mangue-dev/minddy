@@ -94,6 +94,7 @@ export function useMyCodeSessions({ open, initialSessionId = null }: { open: boo
     const seed = ++seeds.current;
     // Asked again from the record: its message, not what was left in the composer.
     composerMemory.drafts.delete(`new:${draft.key}`);
+    composerMemory.ignoredContext.delete(`new:${draft.key}`);
     if (draft.origin === "free") setNewProjectId(draft.projectId);
     setView({ kind: "new", draft: { draft, seed } });
     // Sent only once no agent of the person's is known to work on the

@@ -1,6 +1,7 @@
 import {
   CodeDeviceOfflineError, createCodeSessionApi, deleteCodeSessionApi, sendCodeCommandApi, waitForCodeCommandApi,
 } from "@/lib/code-sessions-api";
+import type { AssistantPageContext } from "@/lib/assistant-types";
 import type { DesktopCodeBridge } from "@/lib/desktop/bridge";
 import type { AttachmentInput } from "@/lib/types";
 import { writeCodeCliPreference, writeCodeModelPreference } from "./cli-preference";
@@ -48,6 +49,8 @@ export interface CodeSessionStart {
   message: string;
   /** Files sent with the first message, already in the person's storage. */
   attachments?: readonly AttachmentInput[];
+  /** What minddy attaches to it, as the composer's pills showed it (MIN-1290). */
+  context?: AssistantPageContext;
 }
 
 export type CodeSessionStartResult =
@@ -86,13 +89,14 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
     const result = await bridge.start({
       sessionId: session.id, projectId, cli, model, effort, fast: fastMode, resumeId: null, nextSeq: 0,
       workspace: codeWorkspaceRequest(session, {
-        branch: start.branch, fromFork: start.fromFork, worktree: start.worktree,
+        branch: start.branch, fromFork: start.fromFork, worktree: start.worktree, context: start.context,
       }),
     });
     if (!result.ok) return fail(result.reason, result.message);
     const attachments = await codeSendAttachments(start.attachments ?? []);
     if (!(await bridge.send({
       sessionId: session.id, text: message, model, effort, fast: fastMode, permissionMode, ...(attachments.length ? { attachments } : {}),
+      ...(start.context ? { context: start.context } : {}),
     }))) return fail("failed");
     writeCodeCliPreference(cli);
     writeCodeModelPreference(cli, { model, effort, fast: fastMode });
@@ -132,6 +136,7 @@ export async function startCodeSessionOn(deviceId: string,
     const sent = await sendCodeCommandApi(session.id, {
       kind: "start", text: message, model, effort, fastMode, permissionMode,
       branch: start.branch ?? null, fromFork: start.fromFork === true, worktree: start.worktree === true,
+      ...(start.context ? { context: start.context } : {}),
       ...(files.length ? {
         attachments: files.map(({ storage_path, file_name, mime_type, size_bytes }) => ({
           storage_path, file_name, mime_type, size_bytes,

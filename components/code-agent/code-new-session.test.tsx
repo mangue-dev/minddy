@@ -65,9 +65,10 @@ vi.mock("@/components/assistant/chat-message", () => ({
 // opens on `initialValue` or `draftHtml`, and publishes every change.
 vi.mock("@/components/assistant/chat-input", () => ({
   ChatInput: forwardRef(function ChatInput(
-    { initialValue, draftHtml, onDraftHtmlChange, onSend, disabled, sendDisabled }: {
+    { initialValue, draftHtml, onDraftHtmlChange, onSend, disabled, sendDisabled, contextSlot }: {
       initialValue?: string; draftHtml?: string; onDraftHtmlChange?: (html: string) => void;
       onSend: (text: string) => void; disabled?: boolean; sendDisabled?: boolean;
+      contextSlot?: (attachments: { resources: []; pending: [] }) => ReactNode;
     },
     ref,
   ) {
@@ -79,6 +80,7 @@ vi.mock("@/components/assistant/chat-input", () => ({
     }));
     return (
       <div>
+        {contextSlot?.({ resources: [], pending: [] })}
         <textarea
           ref={field}
           aria-label="composer"
@@ -416,5 +418,45 @@ describe("the model a conversation starts on (MIN-1234)", () => {
     expect(field().value).toBe("Fix the login page");
     // The picker asks for it: no warning on top.
     expect(host.querySelector('[role="alert"]')).toBeNull();
+  });
+});
+
+describe("the context a new code conversation starts with (MIN-1290)", () => {
+  const page = { projectId: "p1", issueId: "i1", issueIdentifier: "WEB-12", issueTitle: "Dark theme" };
+  const pill = (label: string) => [...host.querySelectorAll<HTMLElement>(".context-pill")]
+    .find((candidate) => candidate.textContent?.includes(label));
+  const ignore = async (label: string) => act(async () => pill(label)?.querySelector("button")?.click());
+
+  it("shows what is on screen as pills and sends it with the first message", async () => {
+    h.start.mockReturnValue(new Promise(() => {}));
+    await render(true, undefined, { pageContext: page });
+    expect(pill("Website")).toBeTruthy();
+    expect(pill("WEB-12")).toBeTruthy();
+    await type("Fix this");
+    await send();
+    expect(h.start.mock.lastCall?.[0].context).toEqual(page);
+    // They are on the message from now on.
+    expect(pill("WEB-12")).toBeUndefined();
+  });
+
+  it("leaves out a pill turned off, still off after a switch to Chat, until the conversation starts", async () => {
+    h.start.mockResolvedValue({ ok: true, sessionId: "s1", session: { id: "s1" } as never });
+    await render(true, undefined, { pageContext: page });
+    await ignore("WEB-12");
+    await render(false);
+    await render(true, undefined, { pageContext: page });
+    await type("Fix this");
+    await send();
+    expect(h.start.mock.lastCall?.[0].context).toEqual({ projectId: "p1" });
+    expect(memory.ignoredContext.size).toBe(0);
+  });
+
+  it("says that nothing is attached once every pill is off", async () => {
+    h.start.mockReturnValue(new Promise(() => {}));
+    await render(true);
+    await ignore("Website");
+    await type("Fix this");
+    await send();
+    expect(h.start.mock.lastCall?.[0].context).toEqual({});
   });
 });

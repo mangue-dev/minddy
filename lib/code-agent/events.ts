@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   CODE_ATTACHMENTS_MAX, CODE_IMAGE_PREVIEW_MAX_CHARS, CODE_IMAGES_MAX, type CodeFoundImage,
 } from "./images";
+import { parseCodePageContext } from "./page-context";
 import { CODE_TODO_STATUSES, CODE_TODO_TEXT_MAX, CODE_TODOS_MAX } from "./todos";
 import { CODE_DIFF_PATCH_MAX_CHARS } from "./turn-diff";
 
@@ -75,6 +76,9 @@ export const codeAttachmentSchema = z.object({
 
 export type CodeAttachment = z.infer<typeof codeAttachmentSchema>;
 
+/** The minddy context sent with a message (MIN-1290): its known fields, bounded (page-context.ts). */
+export const codePageContextSchema = z.record(z.string(), z.unknown()).transform((value) => parseCodePageContext(value));
+
 const images = z.array(codeImageSchema).max(CODE_IMAGES_MAX).optional();
 const moreImages = z.number().int().positive().max(10_000).optional();
 
@@ -131,9 +135,14 @@ const codeEventBodySchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("session"), nativeSessionId: id, cliVersion: optionalLabel }),
   /** The session was resumed; `external` when the CLI's session moved on outside minddy. */
   z.object({ type: z.literal("resumed"), external: z.boolean() }),
-  /** A message the person sent, including a prefilled one from an entry point. */
+  /**
+   * A message the person sent, including a prefilled one from an entry point.
+   * `context`: what minddy attached to it, shown as pills; empty when the
+   * person turned all of it off.
+   */
   z.object({ type: z.literal("user_message"), text: longText,
-    attachments: z.array(codeAttachmentSchema).max(CODE_ATTACHMENTS_MAX).optional() }),
+    attachments: z.array(codeAttachmentSchema).max(CODE_ATTACHMENTS_MAX).optional(),
+    context: codePageContextSchema.optional() }),
   /**
    * The parameters a turn really ran with, as the CLI reports them. A turn the
    * CLI starts by itself (a background sub-agent finished) has no user message.

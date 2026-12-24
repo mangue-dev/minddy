@@ -63,4 +63,19 @@ describe("startCodeSession", () => {
       expect(api.send.mock.lastCall?.[1]).toMatchObject({ kind: "start", worktree });
     }
   });
+
+  it("hands the message's context over, here and elsewhere, and hides the issue left out of it (MIN-1290)", async () => {
+    api.create.mockResolvedValue({ ...SESSION, origin: "issue", issueId: "i1" });
+    const request = { projectId: "p1", origin: "issue" as const, issueId: "i1", cli: "claude" as const, cliVersion: null,
+      model: null, effort: null, message: "Fix it" };
+    for (const [context, hidden] of [[{ projectId: "p1", issueId: "i1" }, false], [{ projectId: "p1" }, true], [{}, true]] as const) {
+      const desktop = bridge();
+      await startCodeSession(desktop as unknown as DesktopCodeBridge, { ...request, context });
+      const [[started]] = desktop.start.mock.calls as unknown as [[{ workspace: { issueHidden?: boolean } }]];
+      expect(started.workspace.issueHidden === true).toBe(hidden);
+      expect(desktop.send).toHaveBeenCalledWith(expect.objectContaining({ context }));
+      await startCodeSessionOn("mini", { ...request, context });
+      expect(api.send.mock.lastCall?.[1]).toMatchObject({ kind: "start", context });
+    }
+  });
 });

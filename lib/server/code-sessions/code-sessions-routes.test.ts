@@ -1455,7 +1455,7 @@ describe("agent conversations as a model reads them", () => {
   it("returns the exchange, and the agent's work only when asked", async () => {
     const id = await start({ origin: "issue", issueId: ISSUE });
     await store(id, [
-      event(0, { type: "user_message", text: "Fix the login", attachments: [
+      event(0, { type: "user_message", text: "Fix the login", context: { pageId: "g1", pageTitle: "Login" }, attachments: [
         { storage_path: "chat/u/f", file_name: "error.png", mime_type: "image/png", size_bytes: 12 }] }),
       event(1, { type: "reasoning", messageId: "r1", text: "secret thoughts" }),
       event(2, { type: "tool_started", toolId: "c1", name: "Bash", tool: { kind: "command", command: "npm test" } }),
@@ -1474,7 +1474,8 @@ describe("agent conversations as a model reads them", () => {
     expect(page.next_before).toBeNull();
     expect(page.entries.map((entry) => entry.type)).toEqual([
       "user_message", "question", "question_answered", "agent_message", "turn_ended"]);
-    expect(page.entries[0]).toMatchObject({ text: "Fix the login", attachments: ["error.png"] });
+    expect(page.entries[0]).toMatchObject({ text: "Fix the login", attachments: ["error.png"],
+      context: ['Page "Login" (page id: g1)'] });
 
     const work = (await readAgentConversation(READER, { conversationId: id, includeWork: true }))!;
     expect(work.entries.map((entry) => entry.type)).toEqual([

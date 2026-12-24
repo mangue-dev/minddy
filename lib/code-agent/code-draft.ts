@@ -1,3 +1,4 @@
+import type { AssistantPageContext } from "@/lib/assistant-types";
 import type { CodePullRequestTarget } from "./pull-request-target";
 import type { CodeSessionOrigin, CodeTurnKind } from "./sessions";
 import type { ResourceInput } from "@/lib/types";
@@ -30,17 +31,30 @@ export interface CodeDraft {
   autoSend?: boolean;
   /** Files sent with an `autoSend` message, as the composer they were attached in had them. */
   attachments?: ResourceInput[];
+  /**
+   * What its context pills show, in place of the page's own (MIN-1290): the
+   * record it is about, not what happens to be open behind.
+   */
+  context: AssistantPageContext;
+}
+
+/** The context of a conversation on an issue. */
+export function issueCodeContext(
+  { issueId, projectId, identifier, title }: { issueId: string; projectId: string; identifier: string; title: string },
+): AssistantPageContext {
+  return { projectId, issueId, issueIdentifier: identifier, issueTitle: title };
 }
 
 /** On an issue. */
 export function issueCodeDraft(
-  { issueId, projectId, branch }: { issueId: string; projectId: string; branch: string },
+  issue: { issueId: string; projectId: string; branch: string; identifier: string; title: string },
   message: string,
   turnKind: CodeTurnKind | null = null,
 ): CodeDraft {
+  const { issueId, projectId, branch } = issue;
   return {
     key: `issue:${issueId}`, projectId, origin: "issue", issueId, pullRequestId: null, branch, fromFork: false, message,
-    turnKind, autoSend: message.trim() !== "",
+    turnKind, autoSend: message.trim() !== "", context: issueCodeContext(issue),
   };
 }
 
@@ -51,6 +65,12 @@ export function pullRequestCodeDraft(target: CodePullRequestTarget, message: str
     key: `pr:${target.id}`, projectId: target.projectId, origin: "pull_request", issueId: target.issue?.id ?? null,
     pullRequestId: target.id, branch: target.branch, fromFork: target.fromFork, message, turnKind,
     autoSend: message.trim() !== "",
+    context: {
+      projectId: target.projectId, pullRequestId: target.id, prNumber: target.number,
+      ...(target.branch ? { prHeadRef: target.branch } : {}),
+      ...(target.issue
+        ? { issueId: target.issue.id, issueIdentifier: target.issue.identifier, issueTitle: target.issue.title } : {}),
+    },
   };
 }
 
@@ -58,6 +78,6 @@ export function pullRequestCodeDraft(target: CodePullRequestTarget, message: str
 export function freeCodeDraft(projectId: string, message: string): CodeDraft {
   return {
     key: "free", projectId, origin: "free", issueId: null, pullRequestId: null, branch: null, fromFork: false, message,
-    turnKind: null, autoSend: message.trim() !== "",
+    turnKind: null, autoSend: message.trim() !== "", context: { projectId },
   };
 }

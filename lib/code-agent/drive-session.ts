@@ -1,4 +1,5 @@
 import type { DesktopCodeBridge } from "@/lib/desktop/bridge";
+import type { AssistantPageContext } from "@/lib/assistant-types";
 import type { AttachmentInput } from "@/lib/types";
 import type { CodeSendAttachment, CodeStartFailure } from "./desktop";
 import { codeSendAttachments } from "./send-files";
@@ -36,12 +37,16 @@ type Bridge = Pick<DesktopCodeBridge, "start" | "send">;
  * must not take a `seq` it already has.
  */
 export async function ensureCodeSessionRunning(bridge: Bridge, recorder: CodeSessionRecorder,
-  read: () => Promise<CodeSessionDetail>, workspace: CodeWorkspaceHints = {}): Promise<CodeDriveOutcome> {
+  read: () => Promise<CodeSessionDetail>, workspace: CodeWorkspaceHints = {},
+  context?: AssistantPageContext): Promise<CodeDriveOutcome> {
   if (recorder.state().running) return { ok: true };
   recorder.absorb(await read());
   // Nor continue a turn a past run of the app left open.
   await recorder.settle();
-  const { session } = recorder.state();
+  const { session, events } = recorder.state();
+  // What the person left out of the first message stays left out when the CLI starts again.
+  const opening = events.find((event) => event.type === "user_message" && !event.parent);
+  const shown = opening?.type === "user_message" ? opening.context : context;
   const result = await bridge.start({
     sessionId: session.id,
     projectId: session.projectId,
@@ -52,7 +57,7 @@ export async function ensureCodeSessionRunning(bridge: Bridge, recorder: CodeSes
     resumeId: session.nativeSessionId,
     nextSeq: recorder.nextSeq,
     // The machine reopens the worktree the session started in, if any; the hints decide the first time.
-    workspace: codeWorkspaceRequest(session, workspace),
+    workspace: codeWorkspaceRequest(session, { ...workspace, context: shown }),
   });
   if (!result.ok) return { ok: false, reason: result.reason, ...(result.message ? { message: result.message } : {}) };
   rememberCodeCapabilities(session.cli, session.projectId, result.capabilities);
@@ -77,16 +82,18 @@ export async function sendToCodeSession(bridge: Bridge, recorder: CodeSessionRec
   read: () => Promise<CodeSessionDetail>, message: {
     text: string;
     attachments?: readonly AttachmentInput[];
+    /** What minddy attached to it: a conversation's first message only. */
+    context?: AssistantPageContext;
     choices?: CodeSendChoices;
     workspace?: CodeWorkspaceHints;
   }, readFiles: CodeFileReader = codeSendAttachments): Promise<CodeDriveOutcome> {
-  const started = await ensureCodeSessionRunning(bridge, recorder, read, message.workspace);
+  const started = await ensureCodeSessionRunning(bridge, recorder, read, message.workspace, message.context);
   if (!started.ok) return started;
   const attachments = await readFiles(message.attachments ?? []);
   const { model, effort, fastMode, permissionMode } = { ...recorder.state().session, ...message.choices };
   const accepted = await bridge.send({
     sessionId: recorder.state().session.id, text: message.text, model, effort, fast: fastMode, permissionMode,
-    ...(attachments.length ? { attachments } : {}),
+    ...(attachments.length ? { attachments } : {}), ...(message.context ? { context: message.context } : {}),
   });
   return accepted ? { ok: true } : { ok: false, reason: "failed" };
 }

@@ -1317,13 +1317,14 @@ export function PrDetail({
     id: item.prId,
     projectId: codeProject.id,
     reference: identifier,
+    number: item.pr_number,
     url: pr?.url ?? item.pr_url,
     branch: pr?.head ?? item.head_branch,
     fromFork: pr?.headFromBaseRepository === false,
     issue: linkedCodeIssue
-      ? { id: linkedCodeIssue.id, identifier: issueIdentifier(linkedCodeIssue.project_key, linkedCodeIssue.number) }
+      ? { id: linkedCodeIssue.id, identifier: issueIdentifier(linkedCodeIssue.project_key, linkedCodeIssue.number), title: linkedCodeIssue.title }
       : null,
-  } : null, [codeProject, item.prId, identifier, pr?.url, item.pr_url, pr?.head, item.head_branch,
+  } : null, [codeProject, item.prId, item.pr_number, identifier, pr?.url, item.pr_url, pr?.head, item.head_branch,
     pr?.headFromBaseRepository, linkedCodeIssue]);
   const prAgent = useMemo(() => codeTarget
     ? (message: string, kind?: BuildKind, deviceId?: string) => {

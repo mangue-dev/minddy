@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext } from "react";
+import { createContext, useCallback, useContext, useState } from "react";
 import type { CodeComposerMemory } from "@/lib/code-agent/composer-memory";
 
 const CodeComposerMemoryContext = createContext<CodeComposerMemory | null>(null);
@@ -38,4 +38,19 @@ export function useKeptCodeDraft(key: string | null, initialValue?: string): {
     draftHtml: kept,
     onDraftHtmlChange,
   };
+}
+
+const NONE_IGNORED: ReadonlySet<string> = new Set();
+
+/** The context pills turned off in the composer `key`, and what turns one off or on again. */
+export function useIgnoredCodeContext(key: string | null): [ReadonlySet<string>, (pill: string) => void] {
+  const memory = useCodeComposerMemory();
+  const [ignored, setIgnored] = useState(() => (key === null ? undefined : memory?.ignoredContext.get(key)) ?? NONE_IGNORED);
+  const toggle = useCallback((pill: string) => {
+    const next = new Set(ignored);
+    if (!next.delete(pill)) next.add(pill);
+    if (key !== null) memory?.ignoredContext.set(key, next);
+    setIgnored(next);
+  }, [memory, key, ignored]);
+  return [ignored, toggle];
 }

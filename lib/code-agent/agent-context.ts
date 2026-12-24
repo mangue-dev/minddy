@@ -7,6 +7,10 @@ import type { CodeWorkspaceRequest } from "./desktop";
  * issue it works on, whether the folder is its own, nor that minddy follows
  * the pull request opened from its branch. Each adapter hands it over the way
  * its CLI takes one.
+ *
+ * The issue and the pull request it names are those the conversation shows as
+ * context pills on its first message (page-context.ts, MIN-1290). Said here
+ * too, they outlive a compaction; a pill the person turned off is not said.
  */
 
 export interface CodeAgentContextInput {
@@ -41,10 +45,11 @@ function repositoryContext(workspace: CodeWorkspaceRequest | null, branch: strin
   ];
   if (workspace?.branch && workspace.branch !== branch) {
     if (workspace.kind === "pull_request" || workspace.pullRequestHead) {
+      if (workspace.pullRequestHidden) return lines.join(" ");
       const fork = workspace.fromFork ? ", in a fork of the repository" : "";
       lines.push(`This conversation is about a pull request whose head branch is ${workspace.branch}${fork}.`);
     } else if (workspace.kind === "issue") {
-      lines.push(`When this issue's work needs a branch, name it ${workspace.branch}.`);
+      lines.push(`When this ${workspace.issueHidden ? "conversation" : "issue"}'s work needs a branch, name it ${workspace.branch}.`);
     }
   }
   return lines.join(" ");
@@ -55,7 +60,7 @@ export function codeAgentContext({ workspace, worktree, branch, minddy, ownSetti
     "You are running inside minddy, an issue tracker. The person reads this conversation and answers you in minddy's app, sometimes from another device than this computer: write in your messages what they need to know rather than expecting them to look at this computer.",
     worktree ? worktreeContext(workspace, branch) : repositoryContext(workspace, branch),
   ];
-  if (workspace?.issueId) {
+  if (workspace?.issueId && !workspace.issueHidden) {
     lines.push(minddy
       ? `This conversation is about minddy issue ${workspace.issueId}. Read its description, plan and comments with minddy's MCP tools (minddy_get_issue) when the request depends on them.`
       : `This conversation is about minddy issue ${workspace.issueId}.`);

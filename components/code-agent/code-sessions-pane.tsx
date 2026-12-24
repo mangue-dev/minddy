@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RowsSkeleton, TextLinesSkeleton } from "@/components/loading-skeletons";
 import { matchesFilter } from "@/components/sidebar-filter-field";
 import { isUuid } from "@/lib/app-urls";
+import type { AssistantPageContext } from "@/lib/assistant-types";
 import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
 import { splitPinnedCodeSessions } from "@/lib/code-agent/session-groups";
 import type { CodeSession, CodeSessionDetail } from "@/lib/code-agent/sessions";
@@ -24,23 +25,26 @@ import { CodeSessionRow } from "./code-session-row";
  * conversations popover lists the viewer's own (`CodeSessionList`), and its
  * new-conversation button returns to the composer.
  */
-export default function CodeSessionsPane({ state, projectId, intro = false }: {
+export default function CodeSessionsPane({ state, projectId, pageContext = null, intro = false }: {
   state: MyCodeSessionsState;
   /** The project on screen, offered first for a new conversation. */
   projectId: string | null;
+  /** What is on screen, offered as context for a new conversation (MIN-1290). */
+  pageContext?: AssistantPageContext | null;
   /** A new conversation opens on the start screen's sentence (the Agents page, MIN-1234). */
   intro?: boolean;
 }) {
   return (
     <CodeComposerMemoryProvider value={state.composerMemory}>
-      <CodeSessionsView state={state} projectId={projectId} intro={intro} />
+      <CodeSessionsView state={state} projectId={projectId} pageContext={pageContext} intro={intro} />
     </CodeComposerMemoryProvider>
   );
 }
 
-function CodeSessionsView({ state, projectId, intro }: {
+function CodeSessionsView({ state, projectId, pageContext, intro }: {
   state: MyCodeSessionsState;
   projectId: string | null;
+  pageContext: AssistantPageContext | null;
   intro: boolean;
 }) {
   const { view, canStart } = state;
@@ -76,6 +80,7 @@ function CodeSessionsView({ state, projectId, intro }: {
         initialTurnKind={draft.turnKind}
         autoSend={prepared.autoSend}
         initialAttachments={draft.attachments}
+        pageContext={draft.context}
         memoryKey={`new:${draft.key}`}
         onStarted={state.started}
       />
@@ -87,6 +92,8 @@ function CodeSessionsView({ state, projectId, intro }: {
         key={prepared ? prepared.seed : undefined}
         state={state}
         projectId={projectId}
+        // A prompt handed over from elsewhere brings its own: the page behind has no say in it.
+        pageContext={prepared?.draft.context ?? pageContext}
         intro={intro}
         initialMessage={prepared?.draft.message || undefined}
         autoSend={prepared?.autoSend}
@@ -97,9 +104,10 @@ function CodeSessionsView({ state, projectId, intro }: {
 }
 
 /** A conversation on a project's code alone. */
-function NewFreeSession({ state, projectId, intro, initialMessage, autoSend }: {
+function NewFreeSession({ state, projectId, pageContext, intro, initialMessage, autoSend }: {
   state: MyCodeSessionsState;
   projectId: string | null;
+  pageContext: AssistantPageContext | null;
   intro: boolean;
   /** What Build wrote in the composer for the person to send (MIN-1206). */
   initialMessage?: string;
@@ -121,6 +129,7 @@ function NewFreeSession({ state, projectId, intro, initialMessage, autoSend }: {
       intro={intro}
       initialMessage={initialMessage}
       autoSend={autoSend}
+      pageContext={pageContext}
       memoryKey="new:free"
       onStarted={started}
     />

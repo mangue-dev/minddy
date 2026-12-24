@@ -271,6 +271,17 @@ describe("code session manager", () => {
     expect(await manager.send({ sessionId: SESSION, text: "Again", model: "unknown", effort: null })).toBe(false);
   });
 
+  it("keeps the message as written with its context beside it, which the CLI reads after it (MIN-1290)", async () => {
+    const { start, manager, run, delivered } = setup();
+    await start();
+    const context = { issueId: "i1", issueIdentifier: "MIN-42", issueTitle: "Dark theme" };
+    await manager.send({ sessionId: SESSION, text: "/review this", context, model: null, effort: null });
+    expect(delivered[0].events[0]).toMatchObject({ type: "user_message", text: "/review this", context });
+    const [[text]] = run.send.mock.calls as unknown as [[string]];
+    expect(text).toMatch(/^\/review this\n\n/);
+    expect(text).toContain('Issue MIN-42 "Dark theme" (issue id: i1)');
+  });
+
   it("hands the CLI a permission mode it declared, and leaves the session's alone otherwise", async () => {
     const { start, manager, run } = setup();
     await start();
