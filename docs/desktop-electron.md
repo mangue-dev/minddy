@@ -269,7 +269,10 @@ for the end of the turn when asked, or stops the turn and sends it first. It
 reports `done` or `failed` with a reason (`PATCH /api/code-commands/<id>`),
 which the sending device polls and shows. A change of model, reasoning or
 permission mode is saved on the session and applies from the next message on
-every device. Commands are deleted after a day, and desktop installations
+every device. A permission mode picked while a turn runs is a command as well
+(`permission_mode`, MIN-1317), when that installation's CLI declares
+`livePermissionMode`: the sending device saves it on the session once the CLI
+took it. Commands are deleted after a day, and desktop installations
 silent for 30 days by the retention job; a runner stays listed until its owner
 removes it.
 
@@ -330,7 +333,24 @@ its "dangerously bypass approvals and sandbox" for full access; a mode that
 asks routes its requests to the person, not to Codex's automatic reviewer.
 OpenCode 2 sets rules on the session (`PATCH /api/session/{id}`,
 `permissions`) over the agent's and the person's. OpenCode 1 declares no mode.
-A refusal shows in the CLI's words and the turn runs in the mode it had;
+
+The mode can change while a turn runs (MIN-1317), the other settings between
+turns only. A CLI that takes it mid-turn declares `livePermissionMode`: Claude
+Code and OpenCode 2 read the mode again before each tool, so the change holds
+from the next action, whichever way it goes, sub-agents included. An OpenCode
+one has its own copy of the rules and can be sent more work once finished, so
+minddy changes every session OpenCode lists under the conversation's, and says
+so in the conversation when it cannot. A request already
+shown keeps waiting for its answer, full access included: minddy never answers
+one in the person's place. Codex has no such request (`turn/settings/update`
+takes neither an approval policy nor a sandbox): its running turn ends in the
+mode it started in, the pick goes with the next `turn/start`, and the popover
+says so. So it does for an app or a runner that predates the
+`minddy:code:permission-mode` channel. A mode picked while a message is on its
+way wins over the message's own.
+
+A mode the CLI refuses shows in the CLI's words, and the session goes back to
+the mode it had; a message sent with one starts no turn;
 `turn_started.permissionMode` reports the mode each turn ran in, which the
 session then holds. The kind last picked, in a composer or in a conversation,
 is kept like the CLI and the model

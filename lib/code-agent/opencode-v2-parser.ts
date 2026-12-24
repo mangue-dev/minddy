@@ -102,6 +102,8 @@ export class OpenCodeV2Translator {
   private readonly unlinkedTasks = new Map<string, string[]>();
   private readonly children = new Map<string, Child>();
   private readonly forms = new Map<string, OpenCodeV2FormField[]>();
+  /** The session that asked each permission or question: a sub-agent's own, for its requests. */
+  private readonly askers = new Map<string, string>();
   /** Files already reported for an assistant message, by its id. */
   private readonly reported = new Map<string, Set<string>>();
   private turn: Turn | null = null;
@@ -148,6 +150,11 @@ export class OpenCodeV2Translator {
     return this.permissionMode;
   }
 
+  /** Every sub-agent session seen, finished or not. */
+  subagents(): string[] {
+    return [...this.children.keys()];
+  }
+
   /** Sub-agent sessions still at work, to stop them with the turn. */
   runningSubagents(): string[] {
     return [...this.children.entries()].flatMap(([id, child]) => (child.finished ? [] : [id]));
@@ -156,6 +163,11 @@ export class OpenCodeV2Translator {
   /** The fields of an open form, or null when unknown. */
   formFields(formId: string): OpenCodeV2FormField[] | null {
     return this.forms.get(formId) ?? null;
+  }
+
+  /** The session to answer a request in; null when unknown. */
+  askerOf(requestId: string): string | null {
+    return this.askers.get(requestId) ?? null;
   }
 
   startTurn(turnId: string, model: string | null, effort: string | null): CodeEventInput[] {
@@ -604,6 +616,7 @@ export class OpenCodeV2Translator {
     const sessionId = data.sessionID;
     const requestId = asString(data.id);
     if (!requestId || !this.inFamily(sessionId)) return;
+    if (typeof sessionId === "string") this.askers.set(requestId, sessionId);
     const source = asRecord(data.source);
     const toolId = source.type === "tool" ? asString(source.id) : undefined;
     const known = toolId ? this.tools.get(toolId) : undefined;
@@ -653,6 +666,7 @@ export class OpenCodeV2Translator {
     }
     if (!questions.length) return;
     this.forms.set(formId, fields);
+    if (typeof sessionId === "string") this.askers.set(formId, sessionId);
     this.emit(sessionId, { type: "question", requestId: formId, questions: questions.slice(0, 4) });
   }
 
@@ -832,6 +846,7 @@ export function opencodeV2Capabilities(providersBody: unknown, modelsBody: unkno
     models,
     defaultModel: defaultModel && ids.has(defaultModel) ? defaultModel : null,
     permissionModes: Object.entries(OPENCODE_V2_PERMISSION_MODES).map(([id, mode]) => ({ id, kind: mode.kind })),
+    livePermissionMode: true,
     // A new session has no rules of its own.
     defaultPermissionMode: "auto",
     interrupt: true,

@@ -831,6 +831,14 @@ describe("driving a session from another device (MIN-1200)", () => {
     expect((await send(READER, id, { kind: "interrupt" })).status).toBe(403);
     expect((await send(STRANGER, id, { kind: "interrupt" })).status).toBe(404);
 
+    // A change of the running turn's permission mode too (MIN-1317).
+    const change = { kind: "permission_mode", mode: "bypassPermissions" };
+    expect((await send(READER, id, change)).status).toBe(403);
+    expect((await send(OWNER, id, { ...change, mode: "" })).status).toBe(400);
+    expect((await send(OWNER, id, change)).status).toBe(201);
+    expect((await claim(OWNER, DEVICE)).body.commands).toEqual([expect.objectContaining({ ...change, sessionId: id })]);
+    state.db.tables.code_session_commands = [];
+
     await as(OWNER, () => leaveRoute.POST(request(`/api/code-devices/${DEVICE}/leave`, "POST"), context(DEVICE)));
     const offline = await send(OWNER, id, { kind: "interrupt" });
     expect(offline.status).toBe(409);

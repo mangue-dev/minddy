@@ -117,7 +117,7 @@ function controller(list: CodeEvent[], over: Partial<CodeSessionController> = {}
     session: SESSION, events: list, loading: false, error: null, readOnly: null, activity: codeActivity(list),
     busy: false, agentLive: false, remote: false, checking: false, capabilities: CAPABILITIES, startProblem: null, clearStartProblem: vi.fn(),
     send: h.send, markTurn: h.markTurn, interrupt: h.interrupt, respond: h.respond, changeModel: h.changeModel, changeFast: h.changeFast,
-    changePermissionMode: h.changePermissionMode,
+    changePermissionMode: h.changePermissionMode, livePermissionMode: true,
     ...over,
   };
 }
@@ -407,7 +407,7 @@ describe("CodeChat", () => {
     expect(h.respond).toHaveBeenCalledWith("q1", { kind: "question", answers: [{ question: "Which?", answer: "B" }] });
   });
 
-  it("lets its owner pick one of three permission modes, between turns", async () => {
+  it("lets its owner pick one of three permission modes", async () => {
     h.controller = controller(events({ type: "user_message", text: "Go" }, { type: "turn_started", turnId: "t1" },
       { type: "turn_finished", turnId: "t1", reason: "done" }), { agentLive: true });
     vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
@@ -435,6 +435,25 @@ describe("CodeChat", () => {
       option.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     });
     expect(h.changePermissionMode).toHaveBeenCalledWith("bypassPermissions");
+  });
+
+  it("lets its owner change the permissions while a turn runs, and nothing else (MIN-1317)", async () => {
+    const running = events({ type: "user_message", text: "Go" }, { type: "turn_started", turnId: "t1" });
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    const select = (label: string) => document.body.querySelector<HTMLButtonElement>(`[role='combobox'][aria-label='${label}']`);
+    h.controller = controller(running, { busy: true, agentLive: true });
+    await render();
+    await act(async () => button("Opus").click());
+    expect(select("Permissions")?.disabled).toBe(false);
+    expect(select("Model")?.disabled).toBe(true);
+    expect(select("Reasoning")?.disabled).toBe(true);
+    expect(document.body.textContent).not.toContain("Applies once the agent finishes this turn");
+
+    // A CLI that takes a mode with a turn only: the picker says when it holds.
+    h.controller = controller(running, { busy: true, agentLive: true, livePermissionMode: false });
+    await render();
+    expect(select("Permissions")?.disabled).toBe(false);
+    expect(document.body.textContent).toContain("Applies once the agent finishes this turn");
   });
 
   it("finds a model by searching the model select", async () => {

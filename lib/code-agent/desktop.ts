@@ -158,6 +158,20 @@ export interface CodeRespondInput {
   answer: CodeAnswer;
 }
 
+export interface CodePermissionModeInput {
+  sessionId: string;
+  /** A mode the CLI declared in `permissionModes`. */
+  mode: string;
+}
+
+/**
+ * What became of a permission mode picked in a conversation (MIN-1317):
+ * `applied` to its CLI, the running turn included; `next_turn` when the CLI
+ * does not run or only takes a mode with a turn; `refused` by the CLI, which
+ * keeps the mode it had.
+ */
+export type CodePermissionModeOutcome = "applied" | "next_turn" | "refused";
+
 export interface CodeAttachResult {
   /** The CLI still runs for this session in this app. */
   running: boolean;
@@ -383,6 +397,13 @@ export function parseCodeRespondInput(value: unknown): CodeRespondInput | null {
   const requestId = label(input.requestId, 200);
   const answer = parseAnswer(input.answer);
   return sessionId && requestId && answer ? { sessionId, requestId, answer } : null;
+}
+
+export function parseCodePermissionModeInput(value: unknown): CodePermissionModeInput | null {
+  const input = record(value);
+  const sessionId = parseCodeUuid(input?.sessionId);
+  const mode = label(input?.mode, 50);
+  return sessionId && mode ? { sessionId, mode } : null;
 }
 
 export function parseCodeAttachInput(value: unknown): { sessionId: string; afterSeq: number } | null {

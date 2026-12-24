@@ -20,7 +20,7 @@ interface CodeDependencies {
   listFolders: (path: string | null) => Promise<CodeFolderAnswer>;
   forgetRepo: (projectId: string) => void;
   sessions: Pick<CodeSessionManager,
-    "capabilities" | "usage" | "start" | "send" | "interrupt" | "respond" | "live" | "attach" | "close">;
+    "capabilities" | "usage" | "start" | "send" | "interrupt" | "respond" | "setPermissionMode" | "live" | "attach" | "close">;
   /** Whether a session was started from the selected server, or not started yet. */
   ownSession: (sessionId: string) => boolean;
   worktrees: (size: boolean) => Promise<CodeWorktreeSummary[]>;
@@ -43,6 +43,7 @@ type CodeChannel =
   | "minddy:code:send"
   | "minddy:code:interrupt"
   | "minddy:code:respond"
+  | "minddy:code:permission-mode"
   | "minddy:code:live"
   | "minddy:code:attach"
   | "minddy:code:close"
@@ -104,6 +105,8 @@ export function codeHandlers<E>(deps: CodeDependencies): Pick<DesktopIpcHandlers
     "minddy:code:send": (_event, input) => deps.ownSession(input.sessionId) && deps.sessions.send(input),
     "minddy:code:interrupt": (_event, sessionId) => deps.ownSession(sessionId) && deps.sessions.interrupt(sessionId),
     "minddy:code:respond": (_event, input) => deps.ownSession(input.sessionId) && deps.sessions.respond(input),
+    "minddy:code:permission-mode": (_event, input) => deps.ownSession(input.sessionId)
+      ? deps.sessions.setPermissionMode(input) : "refused",
     "minddy:code:live": () => deps.sessions.live().filter(deps.ownSession),
     "minddy:code:attach": (_event, input) => deps.ownSession(input.sessionId)
       ? deps.sessions.attach(input.sessionId, input.afterSeq) : null,

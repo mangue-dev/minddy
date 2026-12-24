@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  CODE_MESSAGE_MAX_CHARS, isCodeBranchName, parseCodeAttachInput, parseCodeRespondInput, parseCodeSendInput,
+  CODE_MESSAGE_MAX_CHARS, isCodeBranchName, parseCodeAttachInput, parseCodePermissionModeInput, parseCodeRespondInput, parseCodeSendInput,
   parseCodeStartInput, parseCodeWorktreeRemoveInput,
 } from "./desktop";
 
@@ -70,6 +70,14 @@ describe("code agent IPC inputs", () => {
     expect(parseCodeSendInput({ sessionId: SESSION, text: "Go", permissionMode: "x".repeat(51) })).toBeNull();
     expect(parseCodeSendInput({ sessionId: SESSION, text: "Go", permissionMode: 3 })).toBeNull();
     expect(parseCodeSendInput({ sessionId: SESSION, text: "x".repeat(CODE_MESSAGE_MAX_CHARS + 1) })).toBeNull();
+  });
+
+  it("takes a permission mode by its bounded id only (MIN-1317)", () => {
+    expect(parseCodePermissionModeInput({ sessionId: SESSION, mode: " default ", cwd: "/tmp" })).toEqual({ sessionId: SESSION, mode: "default" });
+    for (const input of [{ sessionId: "../x", mode: "default" }, { sessionId: SESSION }, { sessionId: SESSION, mode: "" },
+      { sessionId: SESSION, mode: "x".repeat(51) }, null]) {
+      expect(parseCodePermissionModeInput(input)).toBeNull();
+    }
   });
 
   it("accepts up to five files from the person's chat storage, with or without text (MIN-1203)", () => {

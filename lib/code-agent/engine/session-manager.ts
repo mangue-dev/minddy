@@ -5,7 +5,7 @@ import {
   CODE_AGENT_CLI_LABELS, codeFastFor, codePermissionModeOf, isDeclaredCodeModel, type CodeAgentCapabilities, type CodeAgentCli,
 } from "@/lib/code-agent/capabilities";
 import type {
-  CodeAttachResult, CodeEventMessage, CodeRespondInput, CodeSendAttachment, CodeSendInput, CodeStartFailure,
+  CodeAttachResult, CodeEventMessage, CodePermissionModeInput, CodePermissionModeOutcome, CodeRespondInput, CodeSendAttachment, CodeSendInput, CodeStartFailure,
   CodeStartInput, CodeStartResult,
 } from "@/lib/code-agent/desktop";
 import { codeAgentContext } from "@/lib/code-agent/agent-context";
@@ -128,6 +128,8 @@ interface LiveSession {
    * can only be denied.
    */
   requests: Map<string, boolean>;
+  /** The mode last picked outside a message, a new object each time: it wins over that of a message being sent. */
+  pickedMode: { id: string } | null;
   /** The top-level turn that started and has not finished. */
   turnId: string | null;
   /** minddy stopped the CLI: what it cuts was not a failure. */
@@ -259,7 +261,7 @@ export class CodeSessionManager {
     const inRepository = repository !== null && canonical(cwd) === canonical(repository);
     const session: LiveSession = {
       cli: input.cli, cwd, input, trusted, stale: false, replaced: false, nativeSessionId: input.resumeId, run: null, capabilities, nextSeq: input.nextSeq, buffer: [], running: true,
-      requests: new Map(), turnId: null, closing: false, branch: null, inRepository, turnHead: null, reportedFiles: false, files: new Map(),
+      requests: new Map(), pickedMode: null, turnId: null, closing: false, branch: null, inRepository, turnHead: null, reportedFiles: false, files: new Map(),
       filesDir: null, reads: new Map(), knownImages: new Set(), minddy: false, queue: Promise.resolve(), waiting: 0,
       before: null, turnBefore: null, settled: Promise.resolve(), reports: Promise.resolve(), reportedPaths: new Set(), shared: false,
     };
@@ -373,6 +375,7 @@ export class CodeSessionManager {
     const session = await this.current(input.sessionId);
     if (!session?.running || !session.run || this.sessions.get(input.sessionId) !== session) return false;
     if (input.model && !isDeclaredCodeModel(session.capabilities, input.model, input.effort)) return false;
+    const { pickedMode } = session;
     const attachments = input.attachments ?? [];
     let files: CodeCliFile[] = [];
     if (attachments.length) {
@@ -398,11 +401,32 @@ export class CodeSessionManager {
     if (this.sessions.get(input.sessionId) !== session || !session.run) return false;
     // The conversation keeps the message as written; the CLI reads its mentions named, its context, and where its files are.
     // Only a mode the CLI declared is switched to; one it merely reported (Codex's own policy) stays as it is.
-    const permissionMode = codePermissionModeOf(session.capabilities, input.permissionMode)?.id ?? null;
+    // One picked since the message left is the person's last word.
+    const permissionMode = session.pickedMode !== pickedMode && session.pickedMode ? session.pickedMode.id
+      : codePermissionModeOf(session.capabilities, input.permissionMode)?.id ?? null;
     await session.run.send(codeCliText(input.text) + codeContextText(input.context, session.minddy) + codeFilesText(files),
       { model: input.model, effort: input.effort, permissionMode,
         ...(input.fast === undefined ? {} : { fast: codeFastFor(session.capabilities, input.model, input.fast) }) }, files);
     return true;
+  }
+
+  /**
+   * Switches a session to a mode its CLI declared, a running turn included
+   * where the CLI takes it (MIN-1317). The questions already asked still wait
+   * for their answer.
+   */
+  async setPermissionMode({ sessionId, mode }: CodePermissionModeInput): Promise<CodePermissionModeOutcome> {
+    const session = this.sessions.get(sessionId);
+    if (!session?.running || !session.run) return "next_turn";
+    const declared = codePermissionModeOf(session.capabilities, mode)?.id;
+    if (!declared) return "refused";
+    if (!session.run.setPermissionMode) return "next_turn";
+    const before = session.pickedMode;
+    const picked = { id: declared };
+    session.pickedMode = picked;
+    if (await session.run.setPermissionMode(declared).catch(() => false)) return "applied";
+    if (session.pickedMode === picked) session.pickedMode = before;
+    return "refused";
   }
 
   async interrupt(sessionId: string): Promise<boolean> {

@@ -77,6 +77,12 @@ export interface CodeAgentRun {
    * also hands them over in the form its CLI takes, when it takes one.
    */
   send(text: string, options: CodeTurnOptions, files: readonly CodeCliFile[]): Promise<void>;
+  /**
+   * Switches to a mode the adapter declared, a running turn included: from its
+   * next action on. False when the CLI refused it, which the run reports as an
+   * `error` event. Left out by an adapter whose CLI only takes one with a turn.
+   */
+  setPermissionMode?(mode: string): Promise<boolean>;
   /** Stops the running turn, keeping the session. */
   interrupt(): Promise<void>;
   /** Hands the person's answer to a question or an approval back to the CLI, as is. */

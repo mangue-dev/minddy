@@ -190,6 +190,45 @@ describe("useCodeSession", () => {
     expect(h.bridge?.send).toHaveBeenCalledWith(expect.objectContaining({ text: "Continue", permissionMode: "acceptEdits" }));
   });
 
+  describe("a permission mode picked while a turn runs (MIN-1317)", () => {
+    const MODES = { models: [], defaultModel: null, interrupt: true, resume: true, questions: true, approvals: true,
+      subagents: true, workflows: false, livePermissionMode: true,
+      permissionModes: [{ id: "default", kind: "ask" }, { id: "bypassPermissions", kind: "full_access" }] };
+    const pick = (mode: string) => act(async () => {
+      await current.changePermissionMode(mode);
+    });
+
+    it("goes to the CLI at once and is saved", async () => {
+      h.capabilities = MODES;
+      h.bridge!.setPermissionMode = vi.fn(async () => "applied");
+      await mount();
+      expect(current.livePermissionMode).toBe(true);
+      await pick("bypassPermissions");
+      expect(h.bridge!.setPermissionMode).toHaveBeenCalledWith({ sessionId: "s1", mode: "bypassPermissions" });
+      expect(h.update).toHaveBeenCalledWith("s1", { permissionMode: "bypassPermissions" });
+      expect(current.session?.permissionMode).toBe("bypassPermissions");
+    });
+
+    it("is put back, and never saved, when the CLI refuses it", async () => {
+      h.capabilities = MODES;
+      h.bridge!.setPermissionMode = vi.fn(async () => "refused");
+      await mount();
+      await pick("bypassPermissions");
+      // The mode the running turn reported.
+      expect(current.session?.permissionMode).toBe("acceptEdits");
+      expect(h.update).not.toHaveBeenCalledWith("s1", { permissionMode: "bypassPermissions" });
+      expect(window.localStorage.getItem("minddy.code-agent.permission")).toBeNull();
+    });
+
+    it("waits for the next turn on a CLI or an app that takes none mid-turn", async () => {
+      h.capabilities = { ...MODES, livePermissionMode: undefined };
+      await mount();
+      expect(current.livePermissionMode).toBe(false);
+      await pick("bypassPermissions");
+      expect(h.update).toHaveBeenCalledWith("s1", { permissionMode: "bypassPermissions" });
+    });
+  });
+
   it("follows another member's session read-only, reading events after the last one on each broadcast", async () => {
     h.userId = "someone-else";
     await mount();
@@ -292,6 +331,58 @@ describe("useCodeSession", () => {
       expect(h.command).toHaveBeenCalledWith("s1", { kind: "interrupt" });
       expect(h.command).toHaveBeenCalledWith("s1", { kind: "respond", requestId: "q1",
         answer: { kind: "approval", decision: "allow" } });
+    });
+
+    it("changes the permission mode of its running turn, once that computer says it holds (MIN-1317)", async () => {
+      const modes = (livePermissionMode: boolean) => ({ models: [], permissionModes: [{ id: "default", kind: "ask" }], livePermissionMode });
+      const now = new Date().toISOString();
+      h.fetch.mockResolvedValue({ session: { ...SESSION, status: "running", heartbeatAt: now, permissionMode: "bypassPermissions" },
+        events: [...saved, { seq: 3, at: now, type: "turn_started", turnId: "t2" }] });
+      h.update.mockImplementation(async (_id: string, patch: Partial<CodeSession>) =>
+        ({ ...SESSION, status: "running", heartbeatAt: now, ...patch }));
+      const [device] = await h.devices() as Array<Record<string, unknown>>;
+      h.devices.mockResolvedValue([{ ...device, capabilities: { claude: modes(true) } }]);
+      await open();
+      expect(current.busy).toBe(true);
+      expect(current.livePermissionMode).toBe(true);
+      let finish!: (state: unknown) => void;
+      h.wait.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+      let change!: Promise<void>;
+      await act(async () => {
+        change = current.changePermissionMode("default");
+      });
+      expect(h.command).toHaveBeenCalledWith("s1", { kind: "permission_mode", mode: "default" });
+      expect(current.session?.permissionMode).toBe("default");
+      expect(h.update).not.toHaveBeenCalled();
+      await act(async () => {
+        finish({ id: "c1", status: "failed", reason: "failed" });
+        await change;
+      });
+      // Refused: the mode the turn runs in shows again, and the CLI's own words say why.
+      expect(current.session?.permissionMode).toBe("bypassPermissions");
+      expect(h.update).not.toHaveBeenCalled();
+      expect(current.startProblem).toBeNull();
+
+      await act(async () => current.changePermissionMode("default"));
+      expect(h.update).toHaveBeenCalledWith("s1", { permissionMode: "default" });
+
+      // Two picks in a row: the second waits for the first, so the last one picked is the last one saved.
+      h.update.mockClear();
+      h.command.mockClear();
+      h.wait.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+      let last!: Promise<void>;
+      await act(async () => {
+        void current.changePermissionMode("bypassPermissions");
+        last = current.changePermissionMode("default");
+      });
+      expect(current.session?.permissionMode).toBe("default");
+      expect(h.command).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        finish({ id: "c1", status: "done", reason: null });
+        await last;
+      });
+      expect(h.update.mock.calls.map(([, patch]) => patch)).toEqual([
+        { permissionMode: "bypassPermissions" }, { permissionMode: "default" }]);
     });
 
     it("stays working from the send until the turn the other computer saved starts (MIN-1212)", async () => {

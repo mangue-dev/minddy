@@ -30,6 +30,7 @@ const capabilitiesSchema = z.object({
     fast: z.boolean().optional(),
   })).max(2_000),
   permissionModes: z.array(z.object({ id: text(50), kind: z.enum(CODE_PERMISSION_KINDS) })).max(20).optional(),
+  livePermissionMode: z.boolean().optional(),
   defaultPermissionMode: text(50).nullish(),
   defaultModel: text(300).nullable(),
   interrupt: z.boolean(),
@@ -128,6 +129,8 @@ export const codeCommandInputSchema = z.discriminatedUnion("kind", [
   }).strict().refine(notEmpty, { message: "Empty message" }),
   z.object({ kind: z.literal("interrupt") }).strict(),
   z.object({ kind: z.literal("respond"), requestId: text(200), answer: answerSchema }).strict(),
+  /** Changes the permission mode of the running turn (MIN-1317), on a machine whose CLI declares `livePermissionMode`. */
+  z.object({ kind: z.literal("permission_mode"), mode: text(50) }).strict(),
 ]);
 export type CodeCommandInput = z.infer<typeof codeCommandInputSchema>;
 

@@ -3935,6 +3935,7 @@
     "permissionModeAutoHint": "Esegue le azioni di routine, chiede per quelle rischiose",
     "permissionModeFullAccess": "Accesso completo",
     "permissionModeFullAccessHint": "Esegue tutto senza chiedere",
+    "permissionModeNextTurn": "Si applica quando l’agente avrà finito questo turno",
     "pullRequest": "Pull request",
     "autoFix": "Correzione automatica",
     "autoFixFailed": "Impossibile modificare la correzione automatica. Riprova.",
