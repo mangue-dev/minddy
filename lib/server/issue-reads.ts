@@ -228,12 +228,15 @@ export type LocatedIssueProject =
  * a missing issue, so the lookup never reveals what the user cannot see.
  *
  * It only locates: the caller still resolves the reference in that project
- * and checks the role there, exactly as with an explicit project id.
+ * and checks the role there, exactly as with an explicit project id. With
+ * `within`, for a connection limited to one project, the others are not even
+ * named as candidates (MIN-1275).
  */
 export async function locateIssueProject(
   db: SupabaseClient,
   userId: string,
   ref: unknown,
+  within: string | null = null,
 ): Promise<LocatedIssueProject> {
   const raw = typeof ref === "string" ? ref.trim() : "";
   if (!raw) {
@@ -264,7 +267,8 @@ export async function locateIssueProject(
   if (memberError) return { code: "database_error", error: memberError.message };
   const memberIds = (memberships ?? []).map((m) => m.project_id as string);
   const visibleProjects = (columns: string) => {
-    const query = db.from("projects").select(columns).is("deleted_at", null);
+    const all = db.from("projects").select(columns).is("deleted_at", null);
+    const query = within ? all.eq("id", within) : all;
     return memberIds.length
       ? query.or(`owner_id.eq.${userId},id.in.(${memberIds.join(",")})`)
       : query.eq("owner_id", userId);

@@ -61,6 +61,8 @@ export interface CodeOpenApproval {
   requestId: string;
   tool: string;
   summary: string;
+  /** Too long to show whole: it can only be denied. */
+  truncated: boolean;
 }
 
 export interface CodeActivity {
@@ -108,8 +110,8 @@ export function codeActivity(events: readonly CodeEvent[]): CodeActivity {
         approvals.clear();
         break;
       case "error":
-        // The conversation goes on: in a new session, or without minddy's tools.
-        if (event.code !== "resume_failed" && event.code !== "mcp_unavailable" && !turnActive) {
+        // The conversation goes on: in a new session, or without minddy's tools or the repository's settings.
+        if (event.code !== "resume_failed" && event.code !== "mcp_unavailable" && event.code !== "repository_untrusted" && !turnActive) {
           failed = true;
           awaitingTurn = false;
         }
@@ -121,7 +123,8 @@ export function codeActivity(events: readonly CodeEvent[]): CodeActivity {
         questions.delete(event.requestId);
         break;
       case "approval":
-        approvals.set(event.requestId, { requestId: event.requestId, tool: event.tool, summary: event.summary });
+        approvals.set(event.requestId, { requestId: event.requestId, tool: event.tool, summary: event.summary,
+          truncated: event.truncated === true });
         break;
       case "approval_resolved":
         approvals.delete(event.requestId);

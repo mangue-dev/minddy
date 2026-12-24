@@ -8,7 +8,7 @@ import { codeCommandOf } from "./commands";
 import type { CodeAnswer } from "./desktop";
 import type { CodeEventInput } from "./events";
 import { CODE_INLINE_IMAGE_MIMES, type CodeCliFile } from "./images";
-import { codexAloneMcpConfig, codexMcpConfig, mcpUnavailable, type CodeMcpServer } from "./mcp-server";
+import { codexMcpConfig, codexMcpName, mcpUnavailable, type CodeMcpServer } from "./mcp-server";
 
 /**
  * The client side of `codex app-server` (MIN-1132): JSON-RPC 2.0 over JSON
@@ -37,6 +37,20 @@ export interface CodexClientOptions {
   /** minddy's version, sent as the client's. */
   clientVersion: string;
   timeoutMs?: number;
+  /** Ends the process, when the thread is not what minddy asked for. */
+  stop?(): unknown;
+}
+
+export interface CodexOpenOptions {
+  resumeId: string | null;
+  model: string | null;
+  mcp?: CodeMcpServer | null;
+  /** Joins Codex's developer instructions (agent-context.ts). */
+  instructions?: string | null;
+  /** No MCP server but `mcp` may start (adapter.ts). */
+  mcpAlone?: boolean;
+  /** Folders whose own Codex settings stay out: the repository the person has not trusted (repo-trust.ts). */
+  untrusted?: readonly string[];
 }
 
 /** A request from the CLI waiting for the person. */
@@ -65,6 +79,11 @@ export class CodexClient {
   private stopped = false;
   /** minddy's own MCP server was added to the thread, so its failure is worth saying, once. */
   private givesMinddy = false;
+  /** The name minddy's server has in this thread. */
+  private minddyName: string = MCP_SERVER_NAME;
+  /** No other MCP server may start, and the one that did all the same. */
+  private alone = false;
+  private intruder: string | null = null;
   private readonly options: CodexClientOptions;
 
   constructor(options: CodexClientOptions) {
@@ -100,7 +119,8 @@ export class CodexClient {
     }
     if (method === "mcpServer/startupStatus/updated") {
       const { name, status, error } = obj(message.params);
-      if (this.givesMinddy && name === MCP_SERVER_NAME && status === "failed") {
+      if (this.alone && name !== this.minddyName) this.refuseServer(str(name) ?? "unknown");
+      if (this.givesMinddy && name === this.minddyName && status === "failed") {
         this.givesMinddy = false;
         this.options.emit(mcpUnavailable("codex", str(error)));
       }
@@ -184,18 +204,26 @@ export class CodexClient {
 
   /**
    * Opens the conversation: resumes the CLI's thread, or starts a new one
-   * when there is none or it can no longer be resumed. `instructions` join
-   * Codex's developer instructions (agent-context.ts).
+   * when there is none or it can no longer be resumed.
    */
-  async open(resumeId: string | null, model: string | null, mcp: CodeMcpServer | null = null,
-    instructions: string | null = null, mcpAlone = false): Promise<void> {
+  async open({ resumeId, model, mcp = null, instructions = null, mcpAlone = false, untrusted = [] }: CodexOpenOptions): Promise<void> {
     const { cwd } = this.options;
+    const own = mcp || mcpAlone || untrusted.length ? await this.ownSettings(untrusted.length === 0, mcpAlone) : {};
+    const servers = Object.keys(obj(own.mcp_servers));
     this.givesMinddy = mcp !== null;
+    this.minddyName = codexMcpName(servers);
+    this.translator.minddyServer = this.minddyName;
+    this.alone = mcpAlone;
     // Codex forgets it between processes: a resumed thread needs it again.
     // `update_plan` is off by default: it gives the agent its task list (todos.ts).
-    const servers = mcpAlone ? codexAloneMcpConfig(mcp) : mcp ? codexMcpConfig(mcp) : {};
-    const config = { ...servers, [CODEX_PLAN_TOOL]: true };
+    const config = {
+      ...codexMcpConfig(mcp, servers, mcpAlone),
+      ...(untrusted.length ? { projects: Object.fromEntries(untrusted.map((folder) => [folder, { trust_level: "untrusted" }])) } : {}),
+      [CODEX_PLAN_TOOL]: true,
+    };
     const options = { cwd, ...(model ? { model } : {}), config,
+      // An untrusted folder also changes how often Codex asks, unless told what the person chose.
+      ...(untrusted.length ? { approvalPolicy: str(own.approval_policy) ?? "on-request" } : {}),
       ...(instructions ? { developerInstructions: instructions } : {}) };
     let result: Json | null = null;
     if (resumeId) {
@@ -208,7 +236,34 @@ export class CodexClient {
     result ??= await this.request("thread/start", options);
     const events = this.translator.threadOpened(result);
     if (!events.length) throw new Error("Codex opened no thread");
+    if (this.intruder) throw new Error(intruderMessage(this.intruder));
     this.emitAll(events);
+  }
+
+  /**
+   * The person's Codex settings, with the folder's own unless it is not
+   * trusted. Their servers cannot be kept out without it: with `required`, a
+   * failed read refuses the start.
+   */
+  private async ownSettings(withFolder: boolean, required: boolean): Promise<Json> {
+    try {
+      const { config } = await this.request("config/read", { includeLayers: false, ...(withFolder ? { cwd: this.options.cwd } : {}) });
+      if (!config || typeof config !== "object") throw new Error("Codex did not return its settings");
+      return obj(config);
+    } catch (error) {
+      if (required || this.stopped) throw error;
+      return {};
+    }
+  }
+
+  /** Another MCP server started in a thread that must have none: the session ends. */
+  private refuseServer(name: string): void {
+    if (this.intruder) return;
+    this.intruder = name;
+    // While the thread opens, `open` refuses it.
+    if (!this.translator.threadId) return;
+    this.options.emit({ type: "error", message: intruderMessage(name) });
+    this.options.stop?.();
   }
 
   /**
@@ -384,7 +439,8 @@ export function codexReply(request: { method: string; params: Json }, answer: Co
       const requested = obj(request.params.permissions);
       const permissions: Json = {};
       if (allow) {
-        if (requested.network) permissions.network = requested.network;
+        // Only what the card showed (`CodexTranslator.approval`).
+        if (obj(requested.network).enabled === true) permissions.network = { enabled: true };
         if (requested.fileSystem) permissions.fileSystem = requested.fileSystem;
       }
       return { permissions, scope: "turn" };
@@ -394,6 +450,10 @@ export function codexReply(request: { method: string; params: Json }, answer: Co
       // prompt lists only `accept` and `cancel` (`cancel` also stops the turn).
       return { decision: allow ? "accept" : "decline" };
   }
+}
+
+function intruderMessage(name: string): string {
+  return `Codex started the computer's own MCP server "${name.slice(0, 200)}", which this conversation may not use.`;
 }
 
 function messageOf(error: unknown): string {

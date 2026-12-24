@@ -46,6 +46,8 @@ export const RUNNER_OUTDATED = "runner_outdated";
 export interface RunnerPairing {
   token: string;
   deviceId: string;
+  /** The minddy account the code came from, for the person at the machine to check (MIN-1275). */
+  account?: string;
 }
 
 /** What the page gets when it makes a pairing code. */

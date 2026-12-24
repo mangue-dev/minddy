@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { CodeFolderNotFoundError, listCodeFolder } from "@/lib/code-agent/engine/folders";
 import { codeRepoPath, linkCodeRepo } from "@/lib/code-agent/engine/repo-store";
 import { stopAllCodeProcesses } from "@/lib/code-agent/engine/process";
-import { endsCodeTurn, queueCodeMessage, takeQueuedCodeMessage } from "@/lib/code-agent/message-queue";
+import { clearCodeQueue, endsCodeTurn, queueCodeMessage, queuedCodeMessages, takeQueuedCodeMessage } from "@/lib/code-agent/message-queue";
 import {
   CODE_DEVICE_HEARTBEAT_MS, readCodeRepoFolders, type CodeCommandResult, type CodeHeartbeat, type CodeMachineCommand,
   type CodeMachinePlatform, type CodeMachineRequest, type CodeMachineRequestAnswer,
@@ -13,11 +13,13 @@ import { runCodeCommand } from "@/lib/code-agent/remote-commands";
 import { compareVersions } from "@/lib/code-agent/runner-version";
 import { CodeSessionRecorders } from "@/lib/code-agent/session-recorder";
 import { codeActivity } from "@/lib/code-agent/session-state";
+import type { CodeSession, UpdateCodeSessionInput } from "@/lib/code-agent/sessions";
 import { removeFinishedCodeWorktrees } from "@/lib/code-agent/worktree-cleanup";
-import { RunnerOutdatedError, RunnerRevokedError, type RunnerApi } from "./api";
+import { RunnerHttpError, RunnerOutdatedError, RunnerRevokedError, type RunnerApi } from "./api";
 import type { RunnerMachine } from "./engine";
 import type { RunnerLog } from "./log";
 import { ensureRepository, type RepositoryDeps } from "./repos";
+import { EXIT_RESTART, EXIT_STOP } from "./service";
 
 /**
  * The runner at work (MIN-1212), what the desktop app's session keeper does
@@ -91,7 +93,7 @@ export class RunnerLoop {
     this.recorders = new CodeSessionRecorders({
       bridge: machine.bridge,
       append: (sessionId, events) => api.appendEvents(sessionId, events),
-      update: (sessionId, change) => api.updateSession(sessionId, change),
+      update: (sessionId, change) => this.save(sessionId, change),
       publishLive: (sessionId, items) => api.publishLive(sessionId, items),
       persistIntervalMs: RUNNER_PERSIST_INTERVAL_MS,
     });
@@ -110,23 +112,11 @@ export class RunnerLoop {
   }
 
   start(): void {
-    const { bridge } = this.deps.machine;
     // A session the runner did not start here (none, unless it restarted mid-turn) is adopted.
     this.cleanups.push(this.recorders.onUnknown((sessionId) => void this.adopt(sessionId)));
     // A queued message leaves when the turn before it ends.
     this.cleanups.push(this.recorders.onEvents((session, events) => {
-      if (endsCodeTurn(events) !== "sent") return;
-      const next = takeQueuedCodeMessage(session.id);
-      if (!next) return;
-      const requeue = () => queueCodeMessage(session.id, next.text, { first: true, attachments: next.attachments });
-      void this.deps.api.files(next.attachments ?? [], session.id)
-        .then((attachments) => bridge.send({
-          sessionId: session.id, text: next.text, model: session.model, effort: session.effort,
-          ...(attachments.length ? { attachments } : {}),
-        }))
-        .then((accepted) => {
-          if (!accepted) requeue();
-        }, requeue);
+      if (endsCodeTurn(events) === "sent" && queuedCodeMessages(session.id).length > 0) void this.sendNext(session.id);
     }));
     void this.beat();
     void this.claimLoop();
@@ -145,6 +135,53 @@ export class RunnerLoop {
     await Promise.race([this.deps.machine.sessions.closeAll(), wait(3_000)]);
     await Promise.race([stopAllCodeProcesses(), wait(7_000)]);
     await this.deps.api.leave();
+  }
+
+  /** Saves where a conversation stands, and stops it when the instance says it may no longer run here. */
+  private async save(sessionId: string, change: UpdateCodeSessionInput): Promise<CodeSession> {
+    try {
+      const { session, mayRun } = await this.deps.api.updateSession(sessionId, change);
+      if (!mayRun) void this.endLost(sessionId);
+      return session;
+    } catch (error) {
+      if (error instanceof RunnerHttpError && (error.status === 403 || error.status === 404)) void this.endLost(sessionId);
+      throw error;
+    }
+  }
+
+  /** Stops a conversation whose starter lost the project or this machine: its turn, and the messages waiting for it. */
+  private async endLost(sessionId: string): Promise<void> {
+    clearCodeQueue(sessionId);
+    this.deps.log(`Conversation ${sessionId} stopped: its owner can no longer use this machine for its project.`);
+    await this.deps.machine.bridge.close(sessionId).catch(() => {});
+  }
+
+  /**
+   * Sends a conversation's next queued message, with the settings its owner
+   * has chosen by now: they may have picked a stricter permission mode since,
+   * or lost their access to this machine, and then nothing more is sent.
+   */
+  private async sendNext(sessionId: string): Promise<void> {
+    const { bridge } = this.deps.machine;
+    const next = takeQueuedCodeMessage(sessionId);
+    if (!next) return;
+    const requeue = () => queueCodeMessage(sessionId, next.text, { first: true, attachments: next.attachments });
+    try {
+      const { session, mayRun } = await this.deps.api.sessionSummary(sessionId);
+      if (!mayRun) {
+        await this.endLost(sessionId);
+        return;
+      }
+      const attachments = await this.deps.api.files(next.attachments ?? [], sessionId);
+      const accepted = await bridge.send({
+        sessionId, text: next.text, model: session.model, effort: session.effort,
+        fast: session.fastMode, permissionMode: session.permissionMode,
+        ...(attachments.length ? { attachments } : {}),
+      });
+      if (!accepted) requeue();
+    } catch {
+      requeue();
+    }
   }
 
   private async adopt(sessionId: string): Promise<void> {
@@ -206,7 +243,8 @@ export class RunnerLoop {
   private fatal(error: unknown): boolean {
     if (!(error instanceof RunnerRevokedError)) return false;
     this.deps.log("This machine was removed from minddy, or its token was revoked. Pair it again: minddy-runner pair <code>");
-    void this.stop().finally(() => this.deps.exit(2));
+    // Pairing again is the only way back: the service must not start it again and again.
+    void this.stop().finally(() => this.deps.exit(EXIT_STOP));
     return true;
   }
 
@@ -335,8 +373,8 @@ export class RunnerLoop {
     }
     this.deps.log("Updated. Restarting.");
     await this.stop();
-    // The service starts the new version again.
-    this.deps.exit(0);
+    // The service starts the new version.
+    this.deps.exit(EXIT_RESTART);
   }
 
   /**

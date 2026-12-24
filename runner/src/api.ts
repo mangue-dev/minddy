@@ -30,6 +30,13 @@ export class RunnerOutdatedError extends Error {
   }
 }
 
+/** The instance refused a request, with its HTTP status. */
+export class RunnerHttpError extends Error {
+  constructor(readonly status: number, reason: string | null) {
+    super(`HTTP ${status}${reason ? `: ${reason}` : ""}`);
+  }
+}
+
 /** The token was refused: the machine was removed from minddy, or its token revoked. */
 export class RunnerRevokedError extends Error {
   constructor() {
@@ -66,7 +73,7 @@ async function failure(response: Response): Promise<Error> {
     );
   }
   if (response.status === 401) return new RunnerRevokedError();
-  return new Error(`HTTP ${response.status}${typeof data?.error === "string" ? `: ${data.error}` : ""}`);
+  return new RunnerHttpError(response.status, typeof data?.error === "string" ? data.error : null);
 }
 
 /** Exchanges a pairing code for this machine's token; no token is needed. */
@@ -86,7 +93,13 @@ export async function pairRunner(origin: string, input: {
   if (!response.ok) throw await failure(response);
   const data = await body(response);
   if (typeof data?.token !== "string" || typeof data.deviceId !== "string") throw new Error("Unexpected pairing answer");
-  return { token: data.token, deviceId: data.deviceId };
+  return { token: data.token, deviceId: data.deviceId, ...(accountLabel(data.account) ? { account: accountLabel(data.account)! } : {}) };
+}
+
+/** The account's label as printed in a terminal: one line, without control characters. */
+function accountLabel(value: unknown): string | null {
+  // oxlint-disable-next-line no-control-regex -- control characters are exactly what a terminal must not receive.
+  return typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f-\u009f]/g, "").trim().slice(0, 200) || null : null;
 }
 
 export class RunnerApi {
@@ -143,6 +156,24 @@ export class RunnerApi {
     return { latest: typeof data?.latest === "string" ? data.latest : null };
   }
 
+  /**
+   * Signs the machine out: its token and what its CLIs held of minddy end,
+   * and it leaves its owner's list. True when nothing is left to end there.
+   */
+  async remove(): Promise<boolean> {
+    try {
+      const response = await this.request(this.devicePath(), { method: "DELETE", timeoutMs: 10_000 });
+      return response.ok || response.status === 401 || response.status === 404;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Whether the instance refuses this machine's token. Unreachable is not a refusal. */
+  async revoked(): Promise<boolean> {
+    return this.workingSessions().then(() => false, (error: unknown) => error instanceof RunnerRevokedError);
+  }
+
   /** Going away: the machine stays listed, offline. */
   async leave(): Promise<void> {
     await this.request(this.devicePath("/leave"), { method: "POST", timeoutMs: 5_000 }).catch(() => {});
@@ -172,7 +203,8 @@ export class RunnerApi {
   async session(id: string): Promise<CodeSessionDetail> {
     const page = (afterSeq: number) => this.json<CodeSessionPage>(
       `/api/code-sessions/${encodeURIComponent(id)}?afterSeq=${afterSeq}`);
-    const first = await page(0);
+    // From before the first event, whose number is 0: the message that opened the conversation.
+    const first = await page(-1);
     const events = [...first.events];
     for (let next = first.nextAfterSeq; next !== null;) {
       const more = await page(next);
@@ -182,11 +214,15 @@ export class RunnerApi {
     return { session: first.session, events };
   }
 
-  /** A session without its events. */
-  /** A session without its events: asked from past the last one an event number can be (a 32-bit column). */
-  async sessionSummary(id: string): Promise<CodeSession> {
-    return (await this.json<CodeSessionPage>(
-      `/api/code-sessions/${encodeURIComponent(id)}?afterSeq=${LAST_EVENT_SEQ}`)).session;
+  /**
+   * A session without its events, asked from past the last one an event
+   * number can be (a 32-bit column), and whether it may start another turn
+   * here: a teammate's no longer does once they lost their access (MIN-1275).
+   */
+  async sessionSummary(id: string): Promise<{ session: CodeSession; mayRun: boolean }> {
+    const page = await this.json<CodeSessionPage>(
+      `/api/code-sessions/${encodeURIComponent(id)}?afterSeq=${LAST_EVENT_SEQ}`);
+    return { session: page.session, mayRun: page.mayRun !== false };
   }
 
   async appendEvents(id: string, events: CodeEvent[]): Promise<number> {
@@ -209,11 +245,12 @@ export class RunnerApi {
     return (await body(response))?.live === false ? "off" : "sent";
   }
 
-  async updateSession(id: string, patch: UpdateCodeSessionInput): Promise<CodeSession> {
-    const data = await this.json<{ session: CodeSession }>(`/api/code-sessions/${encodeURIComponent(id)}`, {
+  /** Saves where a session stands; `mayRun` is false when its running turn must stop. */
+  async updateSession(id: string, patch: UpdateCodeSessionInput): Promise<{ session: CodeSession; mayRun: boolean }> {
+    const data = await this.json<{ session: CodeSession; mayRun?: boolean }>(`/api/code-sessions/${encodeURIComponent(id)}`, {
       method: "PATCH", body: JSON.stringify(patch),
     });
-    return data.session;
+    return { session: data.session, mayRun: data.mayRun !== false };
   }
 
   /** The sessions saved as working on this machine, teammates' ones included: a past run left them open. */

@@ -21,10 +21,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 3,
-  "sourceRevision": 3,
+  "revision": 4,
+  "sourceRevision": 4,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-22",
+  "updatedAt": "2026-12-24",
   "compatibility": {
     "version": "MIN-1212 (unreleased)",
     "editions": [
@@ -37,6 +37,8 @@
       "mobile"
     ],
     "evidence": [
+      "lib/code-agent/engine/repo-trust.ts",
+      "lib/server/code-sessions/sharing.ts",
       "lib/code-agent/runner-scripts.ts",
       "lib/code-agent/runner-install.ts",
       "runner/README.md",
@@ -60,10 +62,10 @@
     ]
   },
   "review": {
-    "revision": 3,
-    "fact": "agent:claude-code (MIN-1234: minddy keeps the path of a computer's repository folders as well as their names; checked against components/code-agent/code-folder-name.tsx, lib/code-agent/remote.ts and lib/server/code-sessions/remote.ts; covered by unit and route tests; no figure); agent:claude-code (MIN-1233: conversations on one repository share its folder unless **Worktree** is on; checked against lib/code-agent/engine/worktree.ts and components/code-agent/code-place-picker.tsx; rest of the article unchanged; no figure); agent:claude-code (MIN-1219: written from the runner's install scripts, service, credentials, paths and API client, the instance's machine removal and MCP token routes, and the Computers settings listed in compatibility.evidence; quoted labels checked against messages/en.json; the outgoing-only connection, the account the runner runs as, the token file and its mode, the 15-minute single-use pairing code, the unsupported 32-bit processors and the MCP apps kept after removal checked in the code; the operating-system commands (adduser, ufw, unattended-upgrades, loginctl) are standard Ubuntu and Debian commands, not run for this article; no walkthrough on a real VPS or home computer; no figure)",
-    "language": "agent:claude-code (en MIN-1234 sentence self-written; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1233 passages self-written with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en self-written with catalog UI labels; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-22"
+    "revision": 4,
+    "fact": "agent:claude-code (MIN-1275: the account shown after pairing, the project limit of a shared computer, repositories' own agent settings and the shorter removal steps; checked against runner/src/main.ts, lib/server/code-sessions/sharing.ts, lib/server/code-sessions/remote.ts and lib/code-agent/engine/repo-trust.ts; no figure); agent:claude-code (MIN-1234: minddy keeps the path of a computer's repository folders as well as their names; checked against components/code-agent/code-folder-name.tsx, lib/code-agent/remote.ts and lib/server/code-sessions/remote.ts; covered by unit and route tests; no figure); agent:claude-code (MIN-1233: conversations on one repository share its folder unless **Worktree** is on; checked against lib/code-agent/engine/worktree.ts and components/code-agent/code-place-picker.tsx; rest of the article unchanged; no figure); agent:claude-code (MIN-1219: written from the runner's install scripts, service, credentials, paths and API client, the instance's machine removal and MCP token routes, and the Computers settings listed in compatibility.evidence; quoted labels checked against messages/en.json; the outgoing-only connection, the account the runner runs as, the token file and its mode, the 15-minute single-use pairing code, the unsupported 32-bit processors and the MCP apps kept after removal checked in the code; the operating-system commands (adduser, ufw, unattended-upgrades, loginctl) are standard Ubuntu and Debian commands, not run for this article; no walkthrough on a real VPS or home computer; no figure)",
+    "language": "agent:claude-code (en MIN-1275 passages self-written with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1234 sentence self-written; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1233 passages self-written with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en self-written with catalog UI labels; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-24"
   },
   "related": [
     "code-agent",
@@ -102,8 +104,8 @@ Either way, use a computer, or at least a user account, that holds nothing else 
 
 - **Connections.** The runner only makes outgoing HTTPS requests to your minddy: it keeps one request open to wait for work and reports in every minute. No port needs to be open for it, at home or on a server, and it accepts no connection from the network. OpenCode listens on `127.0.0.1` only, with a random password.
 - **Account.** It runs as a service of the user account that installed it, and the agent's commands run with that account's rights. In **Full access**, the agent runs them without asking; **Ask first** and **Auto** ask you first, as described in [Start a conversation](/docs/code-agent#start-code-conversation).
-- **Token.** Pairing stores a machine token in `~/.config/minddy-runner/credentials.json` (`%APPDATA%\minddy-runner` on Windows), readable by that account only. The pairing code in the install command works once, for 15 minutes; nothing else in the command is secret. Removing the computer in minddy refuses its token at once.
-- **minddy access.** In your conversations, the agent reaches minddy through its MCP tools with your own access. Each computer and CLI shows under **Account settings → MCP → Connected apps**, where you can revoke it. In a conversation of a member you shared the computer with, the agent has that member's access, in that project only.
+- **Token.** Pairing stores a machine token in `~/.config/minddy-runner/credentials.json` (`%APPDATA%\minddy-runner` on Windows), readable by that account only. The pairing code in the install command works once, for 15 minutes; nothing else in the command is secret. Removing the computer in minddy refuses its token at once. Once paired, the runner prints the minddy account the computer belongs to: check that it is yours, since conversations started from it run commands there.
+- **minddy access.** In your conversations, the agent reaches minddy through its MCP tools with your own access. Each computer and CLI shows under **Account settings → MCP → Connected apps**, where you can revoke it. In a conversation of a member you shared the computer with, the agent has that member's access, in that project only. On a computer you have shared, even once, your own conversations reach their project only too.
 - **Repositories.** The runner clones a repository with the computer's own git access, into the `minddy` folder of the account's home folder. minddy shows the names and paths of that computer's folders, never its files.
 
 ## Set up a server you rent {#runner-vps}
@@ -167,6 +169,7 @@ To administer the computer from outside your home, prefer a VPN to forwarding a 
 - **Nothing else on the account.** Keep cloud provider credentials, production SSH keys, password managers and browser sessions off it. An MCP server or connector set up in a CLI on that computer is available to the agent in your conversations there.
 - **CLI accounts.** The conversations use the subscription or API key signed in to each CLI on that computer, including those of members you share it with.
 - **Sharing.** Share the computer only with people you would let use its keyboard: see [Share a computer with a project's team](/docs/code-agent#code-agent-share).
+- **Agent settings in repositories.** Hooks, plugins, skills and MCP servers kept in a repository don't load on a runner. `minddy-runner repo trust on` loads them for every repository on the computer: anyone who can push to one of them can then run commands there without the agent asking. `minddy-runner repo trust off` keeps them out again.
 - **An existing clone.** To use a clone already on the computer instead of letting the runner clone, run `minddy-runner repo add` followed by its folder.
 
 ## Keep the runner up to date {#runner-maintenance}
@@ -181,7 +184,6 @@ The installer puts `minddy-runner` in `~/.local/share/minddy-runner/bin` (`%LOCA
 
 ## Remove a runner {#runner-remove}
 
-1. In **Account settings → Code → Computers**, open the computer's menu and remove it. Its token stops working at once; the conversations it ran stay readable.
-2. Under **Account settings → MCP → Connected apps**, revoke the apps of that computer: removing the computer does not revoke them.
-3. On the computer, `minddy-runner logout` removes the service and forgets the token.
-4. Revoke the git access you gave it (deploy key or token) and sign out of the CLIs, then delete the `minddy` folder of the account, or the whole server.
+1. In **Account settings → Code → Computers**, open the computer's menu and remove it. Its token and its CLIs' connections to minddy stop working at once; the conversations it ran stay readable.
+2. On the computer, `minddy-runner logout` removes the service and the token. If you skipped the first step, it also removes the computer from minddy.
+3. Revoke the git access you gave it (deploy key or token) and sign out of the CLIs, then delete the `minddy` folder of the account, or the whole server.

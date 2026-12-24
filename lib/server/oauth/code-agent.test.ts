@@ -39,6 +39,7 @@ vi.mock("@/lib/supabase-service", () => ({
         insert: (values: Row) => { write = { kind: "insert", values }; return query; },
         update: (values: Row) => { write = { kind: "update", values }; return query; },
         eq: (column: string, value: unknown) => { filters.push((row) => row[column] === value); return query; },
+        in: (column: string, values: unknown[]) => { filters.push((row) => values.includes(row[column])); return query; },
         is: (column: string, value: unknown) => { filters.push((row) => (row[column] ?? null) === value); return query; },
         gt: (column: string, value: string) => { filters.push((row) => String(row[column]) > value); return query; },
         single: async () => ({ data: run()[0] ?? null, error: null }),
@@ -51,13 +52,14 @@ vi.mock("@/lib/supabase-service", () => ({
 }));
 
 import { CODE_AGENT_CLIENT_PREFIX } from "@/lib/mcp-agents";
-import { issueCodeAgentToken } from "./code-agent";
+import { issueCodeAgentToken, revokeCodeAgentGrants } from "./code-agent";
 import { verifyOAuthAccessToken } from "./grants";
 
 const ALICE = "aaaaaaaa-0000-4000-8000-000000000001";
 const BOB = "aaaaaaaa-0000-4000-8000-000000000002";
 const LAPTOP = "cccccccc-0000-4000-8000-000000000001";
 const DESKTOP = "cccccccc-0000-4000-8000-000000000002";
+const PROJECT = "dddddddd-0000-4000-8000-000000000001";
 const issue = (over: Partial<Parameters<typeof issueCodeAgentToken>[0]> = {}) =>
   issueCodeAgentToken({ userId: ALICE, deviceId: LAPTOP, cli: "claude", held: null, ...over });
 
@@ -112,10 +114,9 @@ describe("issueCodeAgentToken", () => {
   });
 
   it("limits a shared runner's grant to its project, apart from the person's own (MIN-1215)", async () => {
-    const PROJECT = "dddddddd-0000-4000-8000-000000000001";
     const own = await issue({ userId: BOB });
     const share = { deviceUserId: ALICE, deviceId: LAPTOP, projectId: PROJECT };
-    const limited = await issue({ userId: BOB, share });
+    const limited = await issue({ userId: BOB, project: { projectId: PROJECT, limited: true, share } });
 
     expect(await verifyOAuthAccessToken(own!.token!)).toMatchObject({ userId: BOB, projectId: null });
     expect(await verifyOAuthAccessToken(limited!.token!)).toMatchObject({ userId: BOB, projectId: PROJECT });
@@ -125,5 +126,48 @@ describe("issueCodeAgentToken", () => {
     // Two grants: issuing the limited one cut neither token.
     expect(state.tables.oauth_grants).toHaveLength(2);
     expect(await verifyOAuthAccessToken(own!.token!)).not.toBeNull();
+  });
+
+  it("knows one computer however its id is written (MIN-1275)", async () => {
+    const LETTERS = "ABCDEFAB-0000-4000-8000-000000000003";
+    const first = await issue({ deviceId: LETTERS });
+    expect((await issue({ deviceId: LETTERS.toLowerCase(), held: first!.token }))?.token).toBeNull();
+    expect(state.tables.oauth_grants).toHaveLength(1);
+  });
+
+  it("gives a runner's owner one token per project, limited once the runner was shared (MIN-1275)", async () => {
+    const project = (limited: boolean) => ({ projectId: PROJECT, limited, share: null });
+    const whole = await issue({ project: project(false) });
+    expect(await verifyOAuthAccessToken(whole!.token!)).toMatchObject({ userId: ALICE, projectId: null });
+
+    await revokeCodeAgentGrants(ALICE, LAPTOP, { accountWide: true });
+    expect(await verifyOAuthAccessToken(whole!.token!)).toBeNull();
+    const limited = await issue({ project: project(true), held: whole!.token });
+    expect(await verifyOAuthAccessToken(limited!.token!)).toMatchObject({ userId: ALICE, projectId: PROJECT });
+    // Sharing it with one more project leaves the limited access as it is.
+    await revokeCodeAgentGrants(ALICE, LAPTOP, { accountWide: true });
+    expect(await verifyOAuthAccessToken(limited!.token!)).not.toBeNull();
+  });
+
+  it("never takes whole access up again for a limited one, even left unrevoked (MIN-1275)", async () => {
+    const project = (limited: boolean) => ({ projectId: PROJECT, limited, share: null });
+    const whole = await issue({ project: project(false) });
+    const limited = await issue({ project: project(true), held: whole!.token });
+    expect(limited!.token).not.toBeNull();
+    expect(await verifyOAuthAccessToken(limited!.token!)).toMatchObject({ userId: ALICE, projectId: PROJECT });
+  });
+
+  it("ends everything the CLIs of a removed computer hold, and nothing else (MIN-1275)", async () => {
+    const removed = [
+      await issue(), await issue({ cli: "codex" }), await issue({ project: { projectId: PROJECT, limited: true, share: null } }),
+    ];
+    const kept = [await issue({ deviceId: DESKTOP }), await issue({ userId: BOB })];
+    // A grant from before grants named their computer.
+    delete state.tables.oauth_grants[0].machine_id;
+
+    await revokeCodeAgentGrants(ALICE, LAPTOP);
+    for (const token of removed) expect(await verifyOAuthAccessToken(token!.token!)).toBeNull();
+    for (const token of kept) expect(await verifyOAuthAccessToken(token!.token!)).not.toBeNull();
+    expect(state.tables.api_keys.filter((key) => key.revoked_at)).toHaveLength(3);
   });
 });

@@ -11,7 +11,7 @@ describe("codeAgentContext", () => {
       workspace: { kind: "issue", issueId: ISSUE, branch: "min-42-dark-theme", worktree: true },
       worktree: true,
       branch: "min-42-dark-theme",
-      minddy: true,
+      minddy: true, ownSettings: true,
     });
     expect(text).toContain("running inside minddy");
     expect(text).toContain("git worktree minddy made for an issue, shared by every conversation about it");
@@ -22,21 +22,21 @@ describe("codeAgentContext", () => {
 
   it("names no MCP tool when minddy's server is out of reach, and no issue outside one", () => {
     const issue = codeAgentContext({
-      workspace: { kind: "issue", issueId: ISSUE, branch: null }, worktree: true, branch: null, minddy: false,
+      workspace: { kind: "issue", issueId: ISSUE, branch: null }, worktree: true, branch: null, minddy: false, ownSettings: true,
     });
     expect(issue).toContain(`This conversation is about minddy issue ${ISSUE}.`);
     expect(issue).not.toContain("MCP");
     expect(issue).not.toContain("on the branch");
 
     const free = codeAgentContext({ workspace: { kind: "free", issueId: null, branch: "minddy-3f2a9c81" },
-      worktree: true, branch: "minddy-3f2a9c81", minddy: true });
+      worktree: true, branch: "minddy-3f2a9c81", minddy: true, ownSettings: true });
     expect(free).toContain("made for this conversation");
     expect(free).not.toContain("minddy issue 6");
   });
 
   it("tells an agent in the repository folder that it is the person's, and the branch the work is meant for (MIN-1233)", () => {
     const inRepository = (workspace: CodeWorkspaceRequest | null, branch: string | null = "main") =>
-      codeAgentContext({ workspace, worktree: false, branch, minddy: true });
+      codeAgentContext({ workspace, worktree: false, branch, minddy: true, ownSettings: true });
 
     const issue = inRepository({ kind: "issue", issueId: ISSUE, branch: "min-42-dark-theme" });
     expect(issue).not.toContain("worktree");

@@ -428,6 +428,15 @@ describe("a code agent session's change (MIN-1132)", () => {
     expect(keys({ updated_at: "2026-12-17T10:00:05Z", title_changed: true })).toEqual([conversation, ["code-sessions"]]);
     expect(keys({ updated_at: "2026-12-17T10:00:05Z", title_changed: false })).toEqual([conversation]);
   });
+
+  it("moves the same lists when it is personal, and so reaches its owner alone (MIN-1275)", () => {
+    const mine = (record: Record<string, unknown>) => keysForUserEvent(change("code_sessions", {
+      operation: "UPDATE", record: { ...before, ...record }, old_record: before,
+    })).map(({ key }) => key);
+    expect(mine({ updated_at: "2026-12-17T10:00:05Z" })).toEqual([conversation]);
+    expect(mine({ status: "idle" })).toEqual([conversation, ["code-sessions"]]);
+    expect(userCatchUpKeysForTable("code_sessions")).toEqual([["code-sessions"]]);
+  });
 });
 
 describe("every table broadcast on project:{id} has an answer", () => {

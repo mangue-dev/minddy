@@ -22,6 +22,7 @@ import {
 import { mayReceiveLocalSession } from "./local-account";
 import { navigationDecision } from "./nav-guard";
 import { isServerChoiceDocument } from "./server-choice";
+import { isPrivateHttpOrigin } from "./server-origin";
 
 /** What a policy compares the sending document with. */
 export interface DesktopSenderContext {
@@ -48,6 +49,8 @@ export function desktopSenderAllowed(
       return true;
     case "app":
       return navigationDecision(url, context.origin) === "allow";
+    case "code":
+      return navigationDecision(url, context.origin) === "allow" && !isPrivateHttpOrigin(context.origin);
     case "local":
       return mayReceiveLocalSession(url, context.localOrigin, context.customServerOrigin);
     case "welcome":

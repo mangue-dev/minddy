@@ -1,3 +1,4 @@
+import { approvalSummary } from "./approval-summary";
 import type { CodeAgentCapabilities, CodeAgentModel } from "./capabilities";
 import { codeCommand, codeCommandList, type CodeAgentCommand } from "./commands";
 import type { CodeEventInput, CodeTool } from "./events";
@@ -523,7 +524,7 @@ export class OpenCodeTranslator {
       requestId,
       ...(toolId ? { toolId } : {}),
       tool: short(mcp ? `${mcp.server}: ${mcp.tool}` : permission),
-      summary: summary.slice(0, 20_000),
+      ...approvalSummary(summary),
     });
   }
 

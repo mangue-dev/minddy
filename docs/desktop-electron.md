@@ -159,14 +159,19 @@ Every policy requires the main window's top frame, then:
 | Policy | Documents | Channels |
 | --- | --- | --- |
 | `window` | any document there: the selected server's pages, `minddy-app://welcome/`, the shell's `data:` recovery pages | external links, the server picker, window chrome, focus, storage flush, replays of window and update state |
-| `app` | a page of the selected server | notifications, badge, native push, Linux background, updates, agent app links, window material preference, local model discovery, sign-in links, the code agent (`code`) |
+| `app` | a page of the selected server | notifications, badge, native push, Linux background, updates, agent app links, window material preference, local model discovery, sign-in links |
+| `code` | the same, unless the selected server is reached over plain HTTP on a private address | the code agent (`minddy:code:*`) |
 | `local` | the local instance this app installed, while selected | its managed session and restart |
 | `welcome` | the bundled self-hosting page | `serverChoice` |
 
-The code agent's channels (`minddy:code:*`, MIN-1132) follow the rule that no
-argument names a file: a project's repository folder is picked in a native
-dialog and kept in `code-repos.json` under the app's data folder, and the page
-only learns the folder's name and path, to show them. The main process chooses
+The code agent's channels (`minddy:code:*`, MIN-1132) take a path in two
+calls only, the folder browser and the link of a repository folder to a
+project (§4.5). The link is kept in `code-repos.json` under the app's data
+folder, with the server it was made from: a page of another server sees no
+folder of it, and the sessions running for one server answer to that server's
+pages only. Over plain HTTP on the local network, anyone on the path could put
+their own page in the server's place, so the app offers no code agent there
+(MIN-1275). A session never takes a path. The main process chooses
 the CLI's executable, its arguments and the folder it runs in; the page sends ids, a model and effort
 that the CLI declared, and bounded text. A session runs in the project's
 repository folder as it is, and minddy runs no git command that changes it.
@@ -1159,11 +1164,14 @@ rights. The boundary that holds it:
 
 | What the page cannot do | What holds it |
 | --- | --- |
-| Name a program, or a folder for the agent | The page names folders only to minddy's folder browser (MIN-1212): `minddy:code:folders:list` lists a folder's subfolders (names, and whether each is a git repository) and `minddy:code:repo:link` links a folder's repository to a project. The main process checks `git rev-parse --show-toplevel` and records the top of the repository; a start or a send never carries a path, and the agent runs only in a linked repository or a worktree of it. An app without these channels uses `dialog.showOpenDialog` (`minddy:code:repo:choose`). Worktree removals name `<projectId>/<folder name>` ids that the parser checks. |
+| Name a program, or a folder for the agent | The page names folders only to minddy's folder browser (MIN-1212): `minddy:code:folders:list` lists a folder's subfolders (names, and whether each is a git repository) and `minddy:code:repo:link` links a folder's repository to a project. The main process checks `git rev-parse --show-toplevel` and records the top of the repository; a start or a send never carries a path, and the agent runs only in a linked repository or a worktree of it. An app without these channels uses `dialog.showOpenDialog` (`minddy:code:repo:choose`). Worktree removals name `<projectId>/<folder name>` ids that the parser checks, and a `.minddy/worktrees` that is a link is refused. |
 | Choose the executable or its arguments | The main process finds the CLI on the login shell's PATH or in its installer's folder and builds every argument. The page sends a session id, a CLI name from a fixed list, a model, a reasoning level and a permission mode that the CLI itself declared, and bounded text. |
-| Run git with its own arguments | Branch names pass the IPC parser and `git check-ref-format`; git runs without a shell. Once the worktree exists, minddy only reads it (status, the changes of a turn) and removes it when its work is over, never with uncommitted changes. |
+| Run git with its own arguments | Branch names pass the IPC parser and `git check-ref-format`; git runs without a shell. Once the worktree exists, minddy only reads it (status, the changes of a turn), without entering its submodules, whose git settings the agent can write, and removes it when its work is over, never with uncommitted changes. |
 | Reach another person's computer | A session's CLI runs only on the installation that started it (`device_id`). Another device sends commands through the server, accepted from the session's owner only and only while that installation is online; each command is claimed once and one nobody took within a minute is dropped. |
 | Read the CLI's credentials | Sign-in happens in the system terminal, through the CLI's own command. Claude Code's `get_settings` answer is reduced to its `applied` field and OpenCode's `key` and `options` are removed in the main process, because both carry the person's secrets. |
+| Have a repository run its own programs | A repository can carry settings that start hooks, plugins and MCP servers before any approval. The main process asks in a native dialog before a CLI loads them, remembers the answer for that exact content, and otherwise starts the CLI without them. A repository that has none starts the same way, since a branch may bring some during the conversation. Settings too large to be read whole stay out without a question. Trusted settings are compared again before each turn, and the CLI restarts when they changed. Until then the CLI loads no change: Claude Code asks through a `ConfigChange` hook and OpenCode's file watcher is off. A CLI whose settings changed is killed rather than asked to stop, so it runs no closing hook. A script that a trusted hook runs is read each time: one replaced by a branch the agent checks out can still run until that turn ends ([repo-trust.ts](../lib/code-agent/engine/repo-trust.ts)). On a runner, `minddy-runner repo trust on` accepts them all; off is the default. |
+| Hide what an approval covers | A request is shown as the CLI will run it, whole; one too long to show can only be denied ([approval-summary.ts](../lib/code-agent/approval-summary.ts)). |
+| Leave CLIs running for someone else | Signing out, a session that ends by itself, another account and a lost access all stop the conversations of the account that started them. |
 | Hand minddy's token to a command | The MCP token stays in the main process's memory and reaches the CLI in the message that configures it, never as an argument, an environment variable or a file that the agent's commands could read. |
 
 What the shell does not provide is confinement. A CLI in full access mode runs
@@ -1200,7 +1208,8 @@ process, so nothing on the runner reimplements a session.
 
 **Pairing.** Account settings → Code → Computers creates a `code_devices` row
 of kind `runner` and a pairing code (`POST /api/code-runners/pairings`):
-eight characters, stored as a hash, valid once for 15 minutes. The install
+eight characters, stored as a hash, valid once for 15 minutes; a new code
+expires the ones before it. The install
 script the instance serves (`/runner/install.sh`, `/runner/install.ps1`, from
 [runner-scripts.ts](../lib/code-agent/runner-scripts.ts)) installs Node 24
 when missing, checked against nodejs.org's SHA-256 list (the shell script
@@ -1209,7 +1218,9 @@ a program, as `VirTool:PowerShell/MaleficAms`, so the Windows one asks for
 Node.js to be installed first), installs the runner
 at the instance's version into a prefix of its own, then runs
 `minddy-runner pair`, which trades the code for a machine token
-(`POST /api/code-runners/pair`, rate limited per address). The token (`mdr_`
+(`POST /api/code-runners/pair`, rate limited per address) and prints the account
+the machine now belongs to. A machine already paired refuses another code until
+`minddy-runner logout`, which also removes it from minddy. The token (`mdr_`
 and 43 base64url characters) is stored as a hash on the server and in
 `credentials.json` on the machine, readable by the account only (mode 600, or
 an ACL granting the account's SID and SYSTEM through `icacls`).
@@ -1223,7 +1234,8 @@ project's repository is cloned from, and the answers to its owner's folder
 requests. Every request carries
 `x-minddy-runner-version`; below `RUNNER_MINIMUM_VERSION` the instance
 answers 426 and the runner stops taking commands until it is updated. Removing
-the machine revokes the token at once. The runner sends its token to the
+the machine revokes the token at once, with the MCP access its CLIs hold for
+its owner. Suspending the account refuses the token within a few minutes. The runner sends its token to the
 origin it paired with only, never follows a redirect, and never logs
 conversation content.
 
@@ -1260,8 +1272,20 @@ popover shows the name from any device and the path on hover
 the projects it is shared for, and no folder name.
 
 An `update` command waits
-until no turn runs, installs the instance's version with npm and exits for the
+until no turn runs, installs the latest published version with npm and exits for the
 service to start it again.
+
+**Sharing.** A member's agent runs under the runner's own account, so it can
+read whatever that account can, the runner's token included. The server
+therefore limits what the token gives rather than hiding it: from the first
+share on, the machine gets an MCP token for one conversation's project at a
+time, for its owner too, and the access it held for the whole account is
+revoked (`code_runner_credentials.shared_at`). Only a new pairing lifts the
+limit. A share counts while its owner can write in the project and ends with
+that right; ending it, or removing or demoting a member, stops the turns that
+depended on it, and each turn asks again before it starts
+([sharing.ts](../lib/server/code-sessions/sharing.ts)). The owner's own MCP
+servers stay out of a member's conversation.
 
 **Service.** A systemd user unit with lingering on Linux (`loginctl` turns it
 on, asking for an administrator in a terminal where polkit wants one), a

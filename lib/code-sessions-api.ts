@@ -1,5 +1,6 @@
 "use client";
 
+import { HttpResponseError } from "./backend-availability";
 import { fetchClientRead } from "./client-read";
 import type { CodeEvent } from "./code-agent/events";
 import type { CodeLiveItem, CodeLivePublishResult } from "./code-agent/live-text";
@@ -27,9 +28,14 @@ async function parseJson<T>(response: Response): Promise<T> {
     data = null;
   }
   if (!response.ok) {
-    throw new Error((data as { error?: string } | null)?.error || text.trim() || "Request failed");
+    throw new HttpResponseError((data as { error?: string } | null)?.error || text.trim() || "Request failed", response.status);
   }
   return data as T;
+}
+
+/** The conversation was deleted, or this account no longer has access to it: its agent must stop. */
+export function isCodeSessionLost(error: unknown): boolean {
+  return error instanceof HttpResponseError && (error.status === 403 || error.status === 404);
 }
 
 function send(path: string, method: "POST" | "PUT" | "PATCH" | "DELETE", body?: unknown): Promise<Response> {

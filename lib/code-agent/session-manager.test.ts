@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import type { CodeTrust } from "./engine/repo-trust";
 import { CodeSessionManager, type CodeSessionManagerDeps } from "./engine/session-manager";
 import type { CodeAdapterStartOptions, CodeAgentAdapter } from "./engine/adapter";
 import type { CodeGitHead } from "./engine/git-state";
@@ -43,6 +44,7 @@ function setup(overrides: Partial<CodeSessionManagerDeps> = {}) {
     workspace: async () => "/repo",
     installed: async () => true,
     mcp: async () => MCP,
+    trust: { trusted: async () => true, ensure: async () => "trusted" },
     deliver: (message) => delivered.push(message),
     now: () => new Date("2026-12-17T10:00:00.000Z"),
     ...overrides,
@@ -77,6 +79,144 @@ describe("code session manager", () => {
     expect(offline.delivered.flatMap((message) => message.events)).toEqual([
       expect.objectContaining({ type: "error", code: "mcp_unavailable" }),
     ]);
+  });
+
+  it("starts the CLI without the settings of a repository the person has not trusted, and says so (MIN-1275)", async () => {
+    const trusted = setup();
+    await trusted.start();
+    expect(trusted.options().untrusted).toEqual([]);
+    expect(trusted.adapter.capabilities).toHaveBeenCalledWith("/repo", true);
+
+    const ensure = vi.fn(async (): Promise<CodeTrust> => "refused");
+    const refused = setup({ workspace: async () => WORKTREE, trust: { trusted: async () => false, ensure } });
+    expect(await refused.start()).toMatchObject({ ok: true });
+    expect(ensure).toHaveBeenCalledExactlyOnceWith("/repo", WORKTREE);
+    // Reading what the CLI offers in the folder would load them too.
+    expect(refused.adapter.capabilities).toHaveBeenCalledExactlyOnceWith(WORKTREE, false);
+    expect(refused.options().untrusted).toEqual([WORKTREE, "/repo"]);
+    expect(refused.delivered[0].events).toEqual([expect.objectContaining({ type: "error", code: "repository_untrusted" })]);
+
+    await refused.manager.capabilities("claude", null);
+    expect(refused.adapter.capabilities).toHaveBeenLastCalledWith(process.cwd(), false);
+  });
+
+  it("starts without them in a repository that has none, for a branch may bring some, and says nothing (MIN-1275)", async () => {
+    const { start, options, delivered } = setup({ trust: { trusted: async () => false, ensure: async () => "none" } });
+    await start();
+    expect(options().untrusted).toEqual(["/repo"]);
+    expect(options().instructions).toContain("CLAUDE.md, AGENTS.md");
+    expect(delivered).toEqual([]);
+  });
+
+  describe("when the settings the person trusted changed since (MIN-1275)", () => {
+    function changing(answer: CodeTrust) {
+      const state = { trusted: true };
+      const ensure = vi.fn(async (): Promise<CodeTrust> => state.trusted ? "trusted" : answer);
+      return { state, ensure, ...setup({ trust: { trusted: async () => state.trusted, ensure } }) };
+    }
+    const message = { sessionId: SESSION, text: "Go on", model: null, effort: null };
+
+    it("starts the CLI again before the next turn, where the conversation was", async () => {
+      const { state, ensure, start, manager, adapter, run, options, delivered } = changing("refused");
+      await start({ nextSeq: 3 });
+      options().emit({ type: "session", nativeSessionId: "native-1", cliVersion: null });
+      expect(await manager.send(message)).toBe(true);
+      expect(adapter.start).toHaveBeenCalledOnce();
+
+      state.trusted = false;
+      expect(await manager.send(message)).toBe(true);
+      // Its last words may run what the new settings say.
+      expect(run.close).toHaveBeenCalledExactlyOnceWith(true);
+      expect(ensure).toHaveBeenCalledTimes(2);
+      expect(options()).toMatchObject({ resumeId: "native-1", untrusted: ["/repo"] });
+      expect(run.send).toHaveBeenCalledTimes(2);
+      // One conversation, never said to have ended: its events keep their numbers.
+      const events = delivered.flatMap((batch) => batch.events);
+      expect(events.map((event) => event.seq)).toEqual(events.map((_, index) => index + 3));
+      expect(events.map((event) => event.type)).toEqual(["session", "user_message", "error", "resumed", "user_message"]);
+      expect(delivered.some((batch) => batch.ended)).toBe(false);
+      expect(manager.attach(SESSION, 2)).toEqual({ running: true, events });
+    });
+
+    it("closes the CLI abruptly when its settings changed, and starts it again after a change it kept out", async () => {
+      const { state, start, manager, run, adapter, options } = changing("refused");
+      await start();
+      expect(await options().settingsHold!()).toBe(true);
+      expect(await manager.send(message)).toBe(true);
+      expect(adapter.start).toHaveBeenCalledOnce();
+      state.trusted = false;
+      expect(await options().settingsHold!()).toBe(false);
+      // The folder went back to settings the person trusted, which this CLI never loaded.
+      state.trusted = true;
+      expect(await manager.send(message)).toBe(true);
+      expect(adapter.start).toHaveBeenCalledTimes(2);
+
+      await manager.close(SESSION);
+      expect(run.close).toHaveBeenLastCalledWith(false);
+      await start();
+      state.trusted = false;
+      await manager.close(SESSION);
+      expect(run.close).toHaveBeenLastCalledWith(true);
+    });
+
+    it("reports what the last turn changed before the CLI that takes over", async () => {
+      let compared = () => {};
+      const files = new Promise<{ path: string; change: "modified"; binary: false }[]>((resolve) => {
+        compared = () => resolve([{ path: "a.ts", change: "modified", binary: false }, { path: "b.ts", change: "modified", binary: false }]);
+      });
+      const snapshot = vi.fn().mockResolvedValueOnce("before").mockResolvedValueOnce("after").mockResolvedValue("later");
+      const state = { trusted: true };
+      const { start, manager, run, options, delivered } = setup({
+        trust: { trusted: async () => state.trusted, ensure: async () => state.trusted ? "trusted" : "refused" },
+        git: { head: async () => at("main"), uncommitted: async () => [], snapshot, diff: () => files },
+      });
+      await start();
+      await manager.send(message);
+      options().emit({ type: "turn_started", turnId: "t1" });
+      options().emit({ type: "turn_finished", turnId: "t1", reason: "done" });
+      state.trusted = false;
+      const sending = manager.send(message);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      expect(run.close).not.toHaveBeenCalled();
+      compared();
+      expect(await sending).toBe(true);
+      const events = delivered.flatMap((batch) => batch.events);
+      expect(events.map((event) => event.seq)).toEqual(events.map((_, index) => index));
+      expect(events.map((event) => event.type)).toEqual(["user_message", "turn_started", "turn_finished",
+        "file_diff", "file_diff", "error", "user_message"]);
+    });
+
+    it("starts it once for the messages that arrive together, and not at all once the conversation was closed", async () => {
+      const { state, start, manager, adapter, run } = changing("refused");
+      await start();
+      state.trusted = false;
+      expect(await Promise.all([manager.send(message), manager.send(message)])).toEqual([true, true]);
+      expect(adapter.start).toHaveBeenCalledTimes(2);
+
+      const other = changing("refused");
+      await other.start();
+      other.state.trusted = false;
+      other.run.close.mockImplementationOnce(() => other.manager.close(SESSION));
+      expect(await other.manager.send(message)).toBe(false);
+      expect(other.adapter.start).toHaveBeenCalledOnce();
+      expect(other.delivered.at(-1)).toMatchObject({ ended: true });
+      expect(run.send).toHaveBeenCalledTimes(2);
+    });
+
+    it("leaves a running turn alone, and ends the conversation's CLI when it cannot start again", async () => {
+      const { state, start, manager, adapter, run, options, delivered } = changing("refused");
+      await start();
+      options().emit({ type: "turn_started", turnId: "t1" });
+      state.trusted = false;
+      expect(await manager.send(message)).toBe(true);
+      expect(adapter.start).toHaveBeenCalledOnce();
+
+      options().emit({ type: "turn_finished", turnId: "t1", reason: "done" });
+      vi.mocked(adapter.start).mockRejectedValueOnce(new Error("No"));
+      expect(await manager.send(message)).toBe(false);
+      expect(run.send).toHaveBeenCalledOnce();
+      expect(delivered.at(-1)).toMatchObject({ events: [], ended: true });
+    });
   });
 
   it("asks the CLI for minddy's server alone in a teammate's conversation (MIN-1215)", async () => {
@@ -153,14 +293,32 @@ describe("code session manager", () => {
   });
 
   it("records answers to questions and approvals before handing them to the CLI", async () => {
-    const { start, manager, run, delivered } = setup();
+    const { start, manager, run, delivered, options } = setup();
     await start();
+    options().emit({ type: "question", requestId: "q1", questions: [{ question: "Name?", header: "Name", multiSelect: false,
+      options: [{ label: "minus", description: "", recommended: false }, { label: "plus", description: "", recommended: false }] }] });
+    options().emit({ type: "approval", requestId: "a1", tool: "Bash", summary: "ls" });
+    delivered.length = 0;
     await manager.respond({ sessionId: SESSION, requestId: "q1",
       answer: { kind: "question", answers: [{ question: "Name?", answer: "minus" }] } });
     await manager.respond({ sessionId: SESSION, requestId: "a1", answer: { kind: "approval", decision: "deny" } });
     expect(delivered.flatMap((message) => message.events).map((event) => event.type))
       .toEqual(["question_answered", "approval_resolved"]);
     expect(run.respond).toHaveBeenLastCalledWith("a1", { kind: "approval", decision: "deny" });
+
+    // Too long to have been shown whole: it can be denied, never allowed (MIN-1275).
+    options().emit({ type: "approval", requestId: "a2", tool: "Bash", summary: "true ; …", truncated: true });
+    expect(await manager.respond({ sessionId: SESSION, requestId: "a2", answer: { kind: "approval", decision: "allow" } })).toBe(false);
+    expect(await manager.respond({ sessionId: SESSION, requestId: "a2", answer: { kind: "approval", decision: "deny" } })).toBe(true);
+
+    // Answered already, or never asked: nothing says it was allowed (MIN-1275).
+    vi.mocked(run.respond).mockClear();
+    delivered.length = 0;
+    for (const requestId of ["a1", "made-up"]) {
+      expect(await manager.respond({ sessionId: SESSION, requestId, answer: { kind: "approval", decision: "allow" } })).toBe(false);
+    }
+    expect(delivered).toEqual([]);
+    expect(run.respond).not.toHaveBeenCalled();
   });
 
   it("closes every session's CLI", async () => {

@@ -7,6 +7,7 @@ import { actsOnDevice, forbiddenForRunner, getCodeActor } from "@/lib/server/cod
 import { afterOrNow } from "@/lib/server/after-safe";
 import { codeSessionView, createCodeSession, listCodeSessions } from "@/lib/server/code-sessions/repository";
 import { titleCodeSession, writesOwnCodeTitle } from "@/lib/server/code-sessions/title";
+import { rateLimitRefusal } from "@/lib/server/session-rate-limit";
 
 /**
  * Code agent sessions (MIN-1132). GET lists an issue's sessions, with those of
@@ -41,6 +42,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const auth = await getAuthedUser(request);
   if (!auth.ok) return auth.response;
+  const limited = rateLimitRefusal(auth.user.id, "code-sessions-create", { limit: 60 });
+  if (limited) return limited;
 
   const parsed = createCodeSessionSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });

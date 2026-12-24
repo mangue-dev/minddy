@@ -4,6 +4,7 @@ import { z } from "zod";
 import { codeMachineRequestInputSchema } from "@/lib/code-agent/remote-schemas";
 import { getAuthedUser } from "@/lib/server/api-auth";
 import { createCodeMachineRequest } from "@/lib/server/code-sessions/machine-requests";
+import { rateLimitRefusal } from "@/lib/server/session-rate-limit";
 
 /**
  * Asks one of the caller's runners something only it can answer (MIN-1212):
@@ -21,6 +22,8 @@ export const runtime = "nodejs";
 export async function POST(request: NextRequest, { params }: RouteContext) {
   const auth = await getAuthedUser(request);
   if (!auth.ok) return auth.response;
+  const limited = rateLimitRefusal(auth.user.id, "code-machine-requests", { limit: 120 });
+  if (limited) return limited;
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
   const input = codeMachineRequestInputSchema.safeParse(await request.json().catch(() => null));

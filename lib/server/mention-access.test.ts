@@ -236,6 +236,15 @@ describe("resolving mention targets", () => {
     expect(Object.fromEntries(seeds)).toEqual({ [`member:${MEMBER}`]: `seed-${MEMBER}` });
   });
 
+  it("names nothing outside the one project a limited connection reaches (MIN-1275)", async () => {
+    const text = [`[@](mention:issue/${ISSUE_OK})`, `[@](mention:cycle/${CYCLE_MINE})`, `[@](mention:mcp/${MCP_MINE})`].join(" ");
+    expect(await readResultForReader("reader", text)).toContain("Linear");
+    const limited = await readResultForReader("reader", text, undefined, ALLOWED);
+    expect(limited).toContain("MIN-42");
+    expect(limited).not.toMatch(/Linear|2026-10-26/);
+    expect(await readResultForReader("reader", text, undefined, HIDDEN)).not.toMatch(/MIN-42|Linear|2026-10-26/);
+  });
+
   it("follows renames and hides inaccessible names in what agents read", async () => {
     const markdown = `See [@MIN-1](mention:issue/${ISSUE_OK}) and [@Secret roadmap](mention:page/${PAGE_HIDDEN}).`;
     expect(await markdownForReader("reader", markdown, service)).toBe(

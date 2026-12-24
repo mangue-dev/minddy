@@ -2,7 +2,9 @@ name: Runner npm release
 
 # Publishes `minddy-runner` (MIN-1212) to npm at the version of a public
 # release, from its tag, with npm provenance. npm authenticates this workflow
-# as the package's trusted publisher (OIDC): no npm token is stored.
+# as the package's trusted publisher (OIDC): no npm token is stored. The build
+# installs the project's dependencies, so it runs in a job that can neither
+# request that identity nor write anything but its artifact.
 on:
   workflow_dispatch:
     inputs:
@@ -18,14 +20,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
-    name: Publish minddy-runner ${{ inputs.version }}
+  build:
+    name: Build minddy-runner ${{ inputs.version }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: public-release
     permissions:
       contents: read
-      id-token: write
     steps:
       - name: Validate the version
         env:
@@ -45,7 +45,6 @@ jobs:
         with:
           node-version: 24
           check-latest: true
-          registry-url: https://registry.npmjs.org
 
       - run: pnpm install --frozen-lockfile
 
@@ -56,7 +55,50 @@ jobs:
           test "$(node -p 'require("./runner/package.json").version')" = "$VERSION"
           node scripts/build-runner.mjs
           node runner/dist/minddy-runner.mjs --version | grep -qx "$VERSION"
+          mkdir -p package
+          npm pack ./runner --ignore-scripts --pack-destination package
+          test -f "package/minddy-runner-$VERSION.tgz"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: minddy-runner-${{ inputs.version }}
+          path: package/minddy-runner-${{ inputs.version }}.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  # Runs no code of the repository or its dependencies: npm publishes the
+  # built archive, then the registry must serve that version.
+  publish:
+    name: Publish minddy-runner ${{ inputs.version }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: public-release
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          check-latest: true
+          registry-url: https://registry.npmjs.org
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: minddy-runner-${{ inputs.version }}
 
       - name: Publish to npm with provenance
-        working-directory: runner
-        run: npm publish --provenance --access public
+        env:
+          VERSION: ${{ inputs.version }}
+        run: npm publish "./minddy-runner-$VERSION.tgz" --provenance --access public --ignore-scripts
+
+      - name: Check the published version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            if [ "$(npm view "minddy-runner@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then exit 0; fi
+            sleep 10
+          done
+          echo "::error::npm does not serve minddy-runner@$VERSION yet."
+          exit 1

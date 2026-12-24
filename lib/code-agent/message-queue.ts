@@ -16,6 +16,9 @@ export interface QueuedCodeMessage {
   attachments?: AttachmentInput[];
 }
 
+/** Messages one conversation holds at most: beyond, they come from a loop rather than a person. */
+export const CODE_QUEUE_MAX = 50;
+
 const NONE: readonly QueuedCodeMessage[] = [];
 const queues = new Map<string, readonly QueuedCodeMessage[]>();
 const watchers = new Set<() => void>();
@@ -48,6 +51,11 @@ export function queueCodeMessage(sessionId: string, text: string,
 
 export function unqueueCodeMessage(sessionId: string, id: string): void {
   set(sessionId, queuedCodeMessages(sessionId).filter((message) => message.id !== id));
+}
+
+/** Drops everything a conversation still had to send. */
+export function clearCodeQueue(sessionId: string): void {
+  if (queues.has(sessionId)) set(sessionId, []);
 }
 
 /** Takes the oldest queued message off the queue. */

@@ -21,6 +21,8 @@ interface CodeDependencies {
   forgetRepo: (projectId: string) => void;
   sessions: Pick<CodeSessionManager,
     "capabilities" | "usage" | "start" | "send" | "interrupt" | "respond" | "live" | "attach" | "close">;
+  /** Whether a session was started from the selected server, or not started yet. */
+  ownSession: (sessionId: string) => boolean;
   worktrees: (size: boolean) => Promise<CodeWorktreeSummary[]>;
   removeWorktrees: (input: CodeWorktreeRemoveInput) => Promise<CodeWorktreeRemoval[]>;
 }
@@ -97,13 +99,17 @@ export function codeHandlers<E>(deps: CodeDependencies): Pick<DesktopIpcHandlers
       }
     },
     "minddy:code:repo:link": (_event, projectId, path) => deps.linkRepo(projectId, path),
-    "minddy:code:start": (_event, input) => deps.sessions.start(input),
-    "minddy:code:send": (_event, input) => deps.sessions.send(input),
-    "minddy:code:interrupt": (_event, sessionId) => deps.sessions.interrupt(sessionId),
-    "minddy:code:respond": (_event, input) => deps.sessions.respond(input),
-    "minddy:code:live": () => deps.sessions.live(),
-    "minddy:code:attach": (_event, input) => deps.sessions.attach(input.sessionId, input.afterSeq),
-    "minddy:code:close": (_event, sessionId) => deps.sessions.close(sessionId),
+    "minddy:code:start": (_event, input) => deps.ownSession(input.sessionId)
+      ? deps.sessions.start(input) : { ok: false, reason: "failed" },
+    "minddy:code:send": (_event, input) => deps.ownSession(input.sessionId) && deps.sessions.send(input),
+    "minddy:code:interrupt": (_event, sessionId) => deps.ownSession(sessionId) && deps.sessions.interrupt(sessionId),
+    "minddy:code:respond": (_event, input) => deps.ownSession(input.sessionId) && deps.sessions.respond(input),
+    "minddy:code:live": () => deps.sessions.live().filter(deps.ownSession),
+    "minddy:code:attach": (_event, input) => deps.ownSession(input.sessionId)
+      ? deps.sessions.attach(input.sessionId, input.afterSeq) : null,
+    "minddy:code:close": async (_event, sessionId) => {
+      if (deps.ownSession(sessionId)) await deps.sessions.close(sessionId);
+    },
     "minddy:code:worktrees:list": async (_event, input) => {
       try {
         return await deps.worktrees(input.size);

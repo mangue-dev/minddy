@@ -48,6 +48,20 @@ export interface CodeAdapterStartOptions extends CodeModelOptions {
    * shared runner, MIN-1215). An adapter that cannot keep them out refuses to start.
    */
   mcpAlone?: boolean;
+  /**
+   * The folders whose own CLI settings (hooks, MCP servers, plugins,
+   * permissions, environment) must not load, for they run commands before
+   * anyone is asked: the working folder and its repository, until the person
+   * trusts them (repo-trust.ts, MIN-1275). Empty: they load as in a terminal.
+   */
+  untrusted?: readonly string[];
+  /**
+   * With settings the person trusted: whether the folder still holds those.
+   * An adapter whose CLI loads a change while it runs asks before it does, and
+   * keeps the change out when this says no; the manager starts the CLI again
+   * before the next turn.
+   */
+  settingsHold?(): Promise<boolean>;
   /** What the agent is told about where it runs (agent-context.ts), added to its CLI's system prompt. */
   instructions: string | null;
   emit(event: CodeAdapterEvent): void;
@@ -66,14 +80,18 @@ export interface CodeAgentRun {
   interrupt(): Promise<void>;
   /** Hands the person's answer to a question or an approval back to the CLI, as is. */
   respond(requestId: string, answer: CodeAnswer): Promise<void>;
-  /** Ends the CLI's process. */
-  close(): Promise<void>;
+  /**
+   * Ends the CLI's process. `abrupt`: without letting it finish, for its last
+   * words may run what the repository's settings say, which changed since the
+   * person trusted them.
+   */
+  close(abrupt?: boolean): Promise<void>;
 }
 
 export interface CodeAgentAdapter {
   readonly cli: CodeAgentCli;
-  /** What the CLI can do and its models, read from the CLI itself. */
-  capabilities(cwd: string): Promise<CodeAgentCapabilities>;
+  /** What the CLI can do and its models, read from the CLI itself; the folder's own settings only count when it is `trusted`. */
+  capabilities(cwd: string, trusted: boolean): Promise<CodeAgentCapabilities>;
   /**
    * How much of the person's plan the CLI has used; null when it has no
    * plan with limits (an API key). A CLI that reports none leaves it out.

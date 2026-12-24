@@ -14,7 +14,7 @@ import {
 } from "@/lib/code-agent/remote";
 import { runCodeCommand } from "@/lib/code-agent/remote-commands";
 import {
-  claimCodeCommandsApi, fetchWorkingCodeSessions, finishCodeCommandApi, leaveCodeDeviceApi, sendCodeHeartbeatApi,
+  claimCodeCommandsApi, fetchWorkingCodeSessions, finishCodeCommandApi, isCodeSessionLost, leaveCodeDeviceApi, sendCodeHeartbeatApi,
 } from "@/lib/code-sessions-api";
 import { desktopBridgePlatform, getDesktopBridge, type DesktopCodeBridge } from "@/lib/desktop/bridge";
 import { CODE_COMMANDS_KEY } from "@/lib/query-keys";
@@ -199,6 +199,7 @@ export default function CodeSessionKeeper({ bridge, userId }: { bridge: DesktopC
     void codeSendAttachments(next.attachments ?? [])
       .then((attachments) => bridge.send({
         sessionId: session.id, text: next.text, model: session.model, effort: session.effort,
+        fast: session.fastMode, permissionMode: session.permissionMode,
         ...(attachments.length ? { attachments } : {}),
       }))
       .then((accepted) => {
@@ -240,7 +241,8 @@ export default function CodeSessionKeeper({ bridge, userId }: { bridge: DesktopC
         // Left running by the account signed in before this one.
         if (detail.session.owner.id !== userId) await bridge.close(sessionId);
         else await recorders.adopt(detail);
-      } catch {
+      } catch (error) {
+        if (isCodeSessionLost(error)) await bridge.close(sessionId).catch(() => {});
         // Offline: its next event tries again, and the desktop replays the rest.
       }
     };

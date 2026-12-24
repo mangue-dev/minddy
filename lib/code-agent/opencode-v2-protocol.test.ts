@@ -204,17 +204,14 @@ describe("OpenCodeV2Client", () => {
     expect(events.at(-1)).toMatchObject({ type: "turn_started", permissionMode: "auto" });
   });
 
-  it("says why OpenCode refused a mode, and runs the turn under the rules it had", async () => {
+  it("says why OpenCode refused a mode, and runs no turn under other rules (MIN-1275)", async () => {
     const { client, events, sent } = setup({
       [`PATCH /api/session/${SESSION}`]: { status: 400, body: { _tag: "BadRequest", message: "invalid ruleset" } },
     });
     await client.start(null);
     await client.send("hello", { model: null, effort: null, permissionMode: "full-access" });
-    expect(events.slice(-2)).toEqual([
-      { type: "error", message: "OpenCode did not take the permission mode: invalid ruleset" },
-      { type: "turn_started", turnId: "turn-1", model: null, effort: null, permissionMode: "auto" },
-    ]);
-    expect(routeOf(sent.at(-1)!)).toBe(`POST /api/session/${SESSION}/prompt`);
+    expect(events.at(-1)).toEqual({ type: "error", message: "OpenCode did not take the permission mode: invalid ruleset" });
+    expect(sent.map(routeOf)).not.toContain(`POST /api/session/${SESSION}/prompt`);
   });
 
   it("reads the mode of a resumed session from its rules", async () => {

@@ -70,9 +70,23 @@ export function recordingAccess(actor: CodeActor): "write" | "machine" {
   return actor.kind === "runner" ? "machine" : "write";
 }
 
+/**
+ * Whether the caller speaks for the machine that runs the session: its
+ * runner, or its owner's desktop app. The person who started a session on
+ * someone else's runner drives it, and records nothing in its place (MIN-1275).
+ */
+export function recordsOnMachine(actor: CodeActor, row: { user_id: string; device_user_id: string | null }): boolean {
+  return actor.kind === "runner" || (row.device_user_id ?? row.user_id) === actor.userId;
+}
+
 /** A runner acts on its own machine only; a person on any of theirs. */
 export function actsOnDevice(actor: CodeActor, deviceId: string): boolean {
   return actor.kind === "person" || actor.deviceId === deviceId.toLowerCase();
+}
+
+/** What a caller's requests are counted under: a machine apart from its owner, so that neither uses up the other's. */
+export function rateLimitKey(actor: CodeActor): string {
+  return actor.kind === "runner" ? `runner:${actor.deviceId}` : actor.userId;
 }
 
 export function forbiddenForRunner(): NextResponse {

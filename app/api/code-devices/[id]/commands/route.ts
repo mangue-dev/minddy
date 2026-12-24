@@ -3,7 +3,8 @@ import { z } from "zod";
 
 import { claimCodeMachineRequests } from "@/lib/server/code-sessions/machine-requests";
 import { claimCodeCommands } from "@/lib/server/code-sessions/remote";
-import { actsOnDevice, forbiddenForRunner, getCodeActor } from "@/lib/server/code-sessions/runner-auth";
+import { actsOnDevice, forbiddenForRunner, getCodeActor, rateLimitKey } from "@/lib/server/code-sessions/runner-auth";
+import { rateLimitRefusal } from "@/lib/server/session-rate-limit";
 
 /**
  * Claims the commands another device of the caller sent to this machine
@@ -32,8 +33,10 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
   if (!actsOnDevice(result.actor, id.data)) return forbiddenForRunner();
+  const limited = rateLimitRefusal(rateLimitKey(result.actor), "code-commands-claim", { limit: 240 });
+  if (limited) return limited;
 
-  const waitS = Math.min(MAX_WAIT_S, Math.max(0, Number(request.nextUrl.searchParams.get("wait") ?? 0) || 0));
+  const waitS = result.actor.kind !== "runner" ? 0 : Math.min(MAX_WAIT_S, Math.max(0, Number(request.nextUrl.searchParams.get("wait") ?? 0) || 0));
   const deadline = Date.now() + waitS * 1000;
   const deviceId = id.data.toLowerCase();
   const runner = result.actor.kind === "runner";

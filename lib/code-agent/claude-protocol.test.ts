@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { ClaudeStreamParser } from "./claude-parser";
 import { CLAUDE_ALONE_ENV, CLAUDE_ENV, claudeArgs, ClaudeProtocol } from "./claude-protocol";
@@ -14,13 +14,14 @@ type Json = Record<string, any>;
 const SECRET = "sk-ant-secret-value";
 
 /** `refusals` answers a request with an error, in the CLI's words. */
-function fakeCli(answers: Record<string, Json> = {}, refusals: Record<string, string> = {}) {
+function fakeCli(answers: Record<string, Json> = {}, refusals: Record<string, string> = {}, settingsHold?: () => Promise<boolean>) {
   const written: Json[] = [];
   const events: CodeEventInput[] = [];
   let turns = 0;
   const parser = new ClaudeStreamParser({ cwd: "/repo", turnId: () => `turn-${++turns}` });
   const protocol: ClaudeProtocol = new ClaudeProtocol({
     parser,
+    settingsHold,
     emit: (event) => events.push(event),
     write: (line) => {
       const message = JSON.parse(line) as Json;
@@ -60,7 +61,7 @@ describe("claudeArgs", () => {
       "--include-partial-messages", "--permission-prompt-tool", "stdio", "--forward-subagent-text",
       "--allow-dangerously-skip-permissions"]);
     expect(claudeArgs({ resumeId: "s1", model: "opus", effort: "high" }))
-      .toEqual([...base, "--resume", "s1", "--model", "opus", "--effort", "high"]);
+      .toEqual([...base, "--resume=s1", "--model", "opus", "--effort", "high"]);
     // Full access becomes a mode to switch to; the session starts in the person's own.
     expect(base.join(" ")).not.toMatch(/--permission-mode|--dangerously-skip-permissions/);
   });
@@ -79,6 +80,15 @@ describe("claudeArgs for a teammate's conversation", () => {
     expect(claudeArgs({ mcpAlone: true }).slice(-3)).toEqual(["--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}']);
     expect(claudeArgs({})).not.toContain("--strict-mcp-config");
     expect(CLAUDE_ALONE_ENV).toMatchObject({ ...CLAUDE_ENV, ENABLE_CLAUDEAI_MCP_SERVERS: "false" });
+  });
+});
+
+describe("claudeArgs in a repository that is not trusted", () => {
+  it("loads the person's settings alone, and does not add the folder, whose plugins would come with it (MIN-1275)", () => {
+    expect(claudeArgs({ untrusted: true, mcpAlone: true, filesDir: "/data/s1" }).slice(-7)).toEqual([
+      "--setting-sources", "user", "--add-dir", "/data/s1",
+      "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}']);
+    expect(claudeArgs({ untrusted: false })).not.toContain("--setting-sources");
   });
 });
 
@@ -101,6 +111,24 @@ describe("ClaudeProtocol", () => {
     await refused.protocol.connectMinddy(mcp);
     expect(refused.events).toEqual([{ type: "error", code: "mcp_unavailable",
       message: "Claude Code could not connect to minddy: HTTP 401" }]);
+  });
+
+  it("keeps changed settings out unless the person still trusts them (MIN-1275)", async () => {
+    const holds = vi.fn<() => Promise<boolean>>().mockResolvedValueOnce(true).mockResolvedValueOnce(false).mockRejectedValueOnce(new Error("No"));
+    const cli = fakeCli({ initialize: INITIALIZE }, {}, holds);
+    await cli.protocol.initialize();
+    const [{ hookCallbackIds: [callback] }] = cli.requests()[0].hooks.ConfigChange;
+    const ask = async (id: string) => {
+      cli.receive({ type: "control_request", request_id: id, request: { subtype: "hook_callback", callback_id: callback, input: {} } });
+      return (await vi.waitFor(() => cli.written.find((m) => m.response?.request_id === id) ?? expect.fail()))!.response;
+    };
+    expect(await ask("one")).toMatchObject({ subtype: "success", response: {} });
+    expect(await ask("two")).toMatchObject({ response: { decision: "block" } });
+    expect(await ask("three")).toMatchObject({ response: { decision: "block" } });
+
+    const restricted = fakeCli({ initialize: INITIALIZE });
+    await restricted.protocol.initialize();
+    expect(restricted.requests()[0]).toEqual({ subtype: "initialize" });
   });
 
   it("initializes, reads the applied settings and declares the CLI's models", async () => {
@@ -175,16 +203,16 @@ describe("ClaudeProtocol", () => {
     expect(cli.requests()).toHaveLength(3);
   });
 
-  it("shows a refused permission mode in the CLI's words and still sends the turn", async () => {
+  it("shows a refused permission mode in the CLI's words and sends nothing in another one (MIN-1275)", async () => {
     const refusal = "Cannot set permission mode to bypassPermissions because the session was not launched with --dangerously-skip-permissions";
     const cli = fakeCli({ initialize: INITIALIZE, get_settings: settings("claude-opus-5-5", "high") },
       { set_permission_mode: refusal });
     await cli.protocol.initialize();
     await cli.protocol.send("go", { model: null, effort: null, permissionMode: "bypassPermissions" });
     expect(cli.events).toEqual([{ type: "error", message: refusal }]);
+    expect(cli.written.some((line) => line.type === "user")).toBe(false);
+    await cli.protocol.send("go", { model: null, effort: null, permissionMode: "default" });
     expect(cli.written.at(-1)?.message.content).toBe("go");
-    cli.receive({ type: "system", subtype: "init", session_id: "native-1" });
-    expect(cli.events.at(-1)).toMatchObject({ type: "turn_started", permissionMode: "default" });
   });
 
   it("goes back to the CLI's default model when the choice is cleared", async () => {

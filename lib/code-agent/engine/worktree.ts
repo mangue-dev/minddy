@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { lstat, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 
@@ -155,6 +155,10 @@ export class CodeWorktrees {
     if (!format.ok) return failure("worktree_failed", format.output);
     this.excludeWorktrees(repo, await git(["rev-parse", "--git-common-dir"], repo));
 
+    if (!ownFolder(repo)) {
+      return failure("worktree_failed",
+        `${CODE_WORKTREES_DIR} in this repository is a link or a file, not a folder: minddy makes no worktree through it.`);
+    }
     const folder = this.freeFolder(repo, worktreeFolderName(branch));
     const local = await git(["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`], repo);
     let args: string[];
@@ -180,7 +184,7 @@ export class CodeWorktrees {
   async list(options: { size: boolean; inUse: (cwd: string) => boolean }): Promise<CodeWorktreeSummary[]> {
     const found = await this.located();
     return Promise.all(found.map(async (entry): Promise<CodeWorktreeSummary> => {
-      const status = await this.deps.git(["status", "--porcelain"], entry.path);
+      const changes = await this.changesIn(entry);
       return {
         id: entry.id,
         projectId: entry.projectId,
@@ -189,7 +193,7 @@ export class CodeWorktrees {
         folderName: path.basename(entry.path),
         branch: entry.branch,
         sizeBytes: options.size ? await folderSize(entry.path) : null,
-        changes: status.ok ? countStatusChanges(status.stdout) : 0,
+        changes: changes ?? 0,
         inUse: options.inUse(entry.path),
         usedAt: entry.usedAt ?? await modifiedAt(entry.path),
       };
@@ -223,20 +227,36 @@ export class CodeWorktrees {
     const { git, store } = this.deps;
     const id = entry.id;
     if (!input.force) {
-      const status = await git(["status", "--porcelain"], entry.path);
-      if (!status.ok) return { id, status: "failed" };
-      const changes = countStatusChanges(status.stdout);
+      const changes = await this.changesIn(entry);
+      if (changes === null) return { id, status: "failed" };
       if (changes > 0) return { id, status: "dirty", changes };
     }
     if (input.unusedOnly && deps.inUse(entry.path)) return { id, status: "busy" };
     if (!(await deps.release(entry.path))) return { id, status: "busy" };
-    const removed = await git(["worktree", "remove", ...(input.force ? ["--force"] : []), entry.path], entry.repo);
+    // git looks for changes itself, unless the person's settings hide new files from it.
+    const removed = await git(["-c", "status.showUntrackedFiles=normal", "worktree", "remove", ...(input.force ? ["--force"] : []), entry.path], entry.repo);
     if (!removed.ok) {
       const message = removed.output.trim().slice(0, 2_000);
       return message ? { id, status: "failed", message } : { id, status: "failed" };
     }
     if (entry.key) store.setWorktree(entry.projectId, entry.key, null);
     return { id, status: "removed" };
+  }
+
+  /**
+   * What removing a worktree would lose (MIN-1275): its uncommitted files,
+   * whatever the person's settings hide, and the commits no branch or tag
+   * holds. Files git ignores are not counted. Null when git cannot tell.
+   */
+  private async changesIn(entry: LocatedWorktree): Promise<number | null> {
+    const { git } = this.deps;
+    // A submodule is not entered: git would run there under that folder's own configuration.
+    const status = await git(["status", "--porcelain", "--untracked-files=normal", "--ignore-submodules=dirty"], entry.path);
+    if (!status.ok) return null;
+    const changes = countStatusChanges(status.stdout);
+    if (entry.branch) return changes;
+    const holders = await git(["for-each-ref", "--count=1", "--contains", "HEAD"], entry.path);
+    return holders.ok && holders.stdout.trim() ? changes : changes + 1;
   }
 
   /** The worktrees under each linked repository's `.minddy/worktrees`, with the key that made each. */
@@ -250,7 +270,8 @@ export class CodeWorktrees {
       await git(["worktree", "prune"], repo);
       const listing = await git(["worktree", "list", "--porcelain"], repo);
       if (!listing.ok) continue;
-      const root = folderKey(path.join(repo, CODE_WORKTREES_DIR));
+      // The real folder of the repository: a link there would point at someone else's worktrees.
+      const root = path.join(folderKey(repo), CODE_WORKTREES_DIR);
       const records = Object.entries(store.projectWorktrees(projectId));
       for (const entry of parseWorktreeList(listing.stdout)) {
         const folder = real(entry.path);
@@ -299,6 +320,20 @@ export class CodeWorktrees {
     for (let index = 2; existsSync(candidate); index += 1) candidate = path.join(root, `${name}-${index}`);
     return candidate;
   }
+}
+
+/**
+ * Makes the worktrees folder. False when the repository itself put a link or a
+ * file in its place: the worktree would land wherever it points (MIN-1275).
+ */
+function ownFolder(repo: string): boolean {
+  let folder = repo;
+  for (const name of CODE_WORKTREES_DIR.split("/")) {
+    folder = path.join(folder, name);
+    if (!lstatSync(folder, { throwIfNoEntry: false })) mkdirSync(folder);
+    if (!lstatSync(folder).isDirectory()) return false;
+  }
+  return true;
 }
 
 interface LocatedWorktree {

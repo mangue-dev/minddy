@@ -1,11 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { updateCodeSessionSchema } from "@/lib/code-agent/sessions";
+import { CODE_RECORDED_FIELDS, updateCodeSessionSchema } from "@/lib/code-agent/sessions";
 import { getAuthedUser } from "@/lib/server/api-auth";
-import { actsOnDevice, getCodeActor, recordingAccess } from "@/lib/server/code-sessions/runner-auth";
+import { actsOnDevice, getCodeActor, recordingAccess, recordsOnMachine } from "@/lib/server/code-sessions/runner-auth";
 import {
   archiveCodeSession, authorizeCodeSession, codeSessionView, readCodeEvents, updateCodeSession,
 } from "@/lib/server/code-sessions/repository";
+import { mayCodeSessionRun } from "@/lib/server/code-sessions/sharing";
 
 /**
  * One code agent session (MIN-1132), by id or short code. Every project member
@@ -13,7 +14,11 @@ import {
  * `nextAfterSeq` names the next page); only its owner updates or deletes it.
  * A runner (MIN-1212) reads and updates the sessions its own machine runs,
  * those of the teammates it is shared with included (MIN-1215), and never
- * deletes one.
+ * deletes one. `mayRun` tells it whether another turn may start: a teammate's
+ * session stops once the share or their access ended (MIN-1275), and what it
+ * already did can still be recorded. It is answered with each save of a
+ * working session too: a turn whose start was not saved yet when the access
+ * ended was not among those told to stop.
  */
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -40,11 +45,12 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
   const access = await authorizeCodeSession(actor.userId, id, actor.kind === "runner" ? "machine" : "read");
   if (!access.ok) return denied(access.status);
   if (!actsOnDevice(actor, access.row.device_id)) return denied(404);
-  const [session, page] = await Promise.all([
+  const [session, page, mayRun] = await Promise.all([
     codeSessionView(access.row, actor.userId),
     readCodeEvents(access.row, actor.userId, afterSeq),
+    actor.kind === "runner" ? mayCodeSessionRun(access.row) : null,
   ]);
-  return NextResponse.json({ session, ...page });
+  return NextResponse.json({ session, ...page, ...(mayRun === null ? {} : { mayRun }) });
 }
 
 export async function PATCH(request: NextRequest, { params }: RouteContext) {
@@ -61,8 +67,17 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   const access = await authorizeCodeSession(actor.userId, id, recordingAccess(actor));
   if (!access.ok) return denied(access.status);
   if (!actsOnDevice(actor, access.row.device_id)) return denied(404);
+  // What the CLI did is recorded by the machine that runs it, never by a guest of that machine.
+  if (!recordsOnMachine(actor, access.row) && CODE_RECORDED_FIELDS.some((field) => parsed.data[field] !== undefined)) {
+    return denied(403);
+  }
   const row = await updateCodeSession(access.row, parsed.data);
-  return NextResponse.json({ session: await codeSessionView(row, actor.userId) });
+  // Read after the save: an access ended since is seen here, one ended before found the session working.
+  const working = parsed.data.heartbeat || parsed.data.status === "running" || parsed.data.status === "waiting_input";
+  const mayRun = actor.kind === "runner" && working ? await mayCodeSessionRun(row) : null;
+  return NextResponse.json({
+    session: await codeSessionView(row, actor.userId), ...(mayRun === null ? {} : { mayRun }),
+  });
 }
 
 export async function DELETE(request: NextRequest, { params }: RouteContext) {

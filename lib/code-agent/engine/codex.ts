@@ -12,7 +12,8 @@ import { startCodeProcess, type CodeProcess } from "./process";
 /**
  * The Codex adapter (MIN-1132): one `codex app-server` process per session,
  * driven by `CodexClient`. The person's `~/.codex` configuration (MCP
- * servers, instructions, approval policy, sandbox) applies as is.
+ * servers, instructions, approval policy, sandbox) applies as is; a
+ * repository's own `.codex` only once they trusted it (repo-trust.ts).
  */
 
 /** How long the model list stays fresh: it is read again before each start. */
@@ -20,11 +21,11 @@ const CAPABILITIES_TTL_MS = 5 * 60_000;
 
 let cachedCapabilities: { at: number; value: Promise<CodeAgentCapabilities> } | null = null;
 
-async function launch(cwd: string, emit: (event: CodeEventInput) => void): Promise<{
+async function launch(cwd: string, emit: (event: CodeEventInput) => void, processCwd = cwd): Promise<{
   client: CodexClient;
   server: CodeProcess;
   /** Stops the CLI: a turn it cuts reads as interrupted, not as a failure. */
-  stop: () => Promise<void>;
+  stop: (abrupt?: boolean) => Promise<void>;
 }> {
   const executable = await findCodeCli("codex");
   if (!executable) throw new Error("Codex is not installed");
@@ -34,10 +35,11 @@ async function launch(cwd: string, emit: (event: CodeEventInput) => void): Promi
     emit,
     clientVersion: codeEngineHost().version(),
     write: (line) => child?.writeLine(line),
+    stop: () => child?.stop(),
   });
   child = await startCodeProcess({
     argv: [executable, "app-server"],
-    cwd,
+    cwd: processCwd,
     onStdoutLine: (line) => client.receive(line),
   });
   const server = child;
@@ -46,15 +48,16 @@ async function launch(cwd: string, emit: (event: CodeEventInput) => void): Promi
   return {
     client,
     server,
-    stop: () => {
+    stop: (abrupt) => {
       stopping = true;
-      return server.stop();
+      return server.stop(abrupt);
     },
   };
 }
 
 async function readCapabilities(cwd: string): Promise<CodeAgentCapabilities> {
-  const { client, stop } = await launch(cwd, () => {});
+  // Outside the folder: nobody was asked about its settings, and the models are the person's.
+  const { client, stop } = await launch(cwd, () => {}, os.homedir());
   try {
     await client.initialize();
     return await client.capabilities();
@@ -101,7 +104,7 @@ export const codexAdapter: CodeAgentAdapter = {
     try {
       await client.initialize();
       client.startFast(options.fast === true);
-      await client.open(options.resumeId, options.model, options.mcp, options.instructions, options.mcpAlone === true);
+      await client.open({ ...options, mcpAlone: options.mcpAlone === true });
     } catch (error) {
       await stop();
       throw error;

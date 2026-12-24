@@ -88,6 +88,11 @@ function createDatabase() {
           filters.push((row) => row.user_id === visible[1] || (row.issue_id ?? null) !== null || (row.pull_request_id ?? null) !== null);
           return builder;
         }
+        const party = /^user_id\.eq\.([^,]+),device_user_id\.eq\.([^,]+)$/.exec(expression);
+        if (party) {
+          filters.push((row) => row.user_id === party[1] || row.device_user_id === party[2]);
+          return builder;
+        }
         const match = /^issue_id\.eq\.([^,]+),pull_request_id\.in\.\((.*)\)$/.exec(expression);
         if (!match) throw new Error(`Unsupported or(): ${expression}`);
         const ids = match[2].split(",");
@@ -126,6 +131,7 @@ const MEMBER = "dddddddd-0000-4000-8000-000000000002";
 const READER = "dddddddd-0000-4000-8000-000000000003";
 const STRANGER = "dddddddd-0000-4000-8000-000000000004";
 const DEVICE = "eeeeeeee-0000-4000-8000-000000000001";
+const THIRD_ISSUE = "bbbbbbbb-0000-4000-8000-000000000003";
 const TRASHED_ISSUE = "bbbbbbbb-0000-4000-8000-0000000000ff";
 
 const roles: Record<string, Record<string, "owner" | "member" | "reader">> = {
@@ -140,8 +146,10 @@ const state = vi.hoisted(() => ({
   actor: "",
   /** The runner whose machine token signs the request, if any. */
   runner: null as string | null,
-  /** The MCP tokens issued: who for, and the share each one is limited to. */
-  issued: [] as Array<{ userId: string; share: unknown }>,
+  /** The MCP tokens issued: who for, and the project each one is for. */
+  issued: [] as Array<{ userId: string; project: unknown }>,
+  /** The machines whose MCP access was ended, and how much of it. */
+  revoked: [] as Array<{ userId: string; deviceId: string; accountWide: boolean }>,
   /** Where the pull request's branch lives, and whether its reader may write there. */
   fromFork: false,
   forgeWrite: true,
@@ -184,9 +192,12 @@ vi.mock("@/lib/server/project-access", () => ({
 }));
 vi.mock("@/lib/server/attachments", () => ({ downloadAttachment: async () => Buffer.from("file") }));
 vi.mock("@/lib/server/oauth/code-agent", () => ({
-  issueCodeAgentToken: async ({ userId, share }: { userId: string; share: unknown }) => {
-    state.issued.push({ userId, share });
+  issueCodeAgentToken: async ({ userId, project }: { userId: string; project: unknown }) => {
+    state.issued.push({ userId, project });
     return { token: "mdyat_issued_token_for_the_test", expiresIn: 60 };
+  },
+  revokeCodeAgentGrants: async (userId: string, deviceId: string, { accountWide = false }: { accountWide?: boolean } = {}) => {
+    state.revoked.push({ userId, deviceId, accountWide });
   },
 }));
 vi.mock("@/lib/server/auth-users", () => ({
@@ -220,6 +231,8 @@ const runningRoute = await import("@/app/api/code-sessions/running/route");
 const worktreesRoute = await import("@/app/api/code-sessions/worktrees/route");
 const sessionRoute = await import("@/app/api/code-sessions/[id]/route");
 const eventsRoute = await import("@/app/api/code-sessions/[id]/events/route");
+const liveRoute = await import("@/app/api/code-sessions/[id]/live/route");
+const { interruptGuestCodeSessions } = await import("@/lib/server/code-sessions/sharing");
 const devicesRoute = await import("@/app/api/code-devices/route");
 const deviceRoute = await import("@/app/api/code-devices/[id]/route");
 const leaveRoute = await import("@/app/api/code-devices/[id]/leave/route");
@@ -265,6 +278,8 @@ const event = (seq: number, body: Record<string, unknown>) => ({ seq, at: "2026-
 beforeEach(() => {
   state.db = createDatabase();
   state.runner = null;
+  state.issued = [];
+  state.revoked = [];
   state.db.tables.issues.push(
     { id: ISSUE, project_id: PROJECT, deleted_at: null },
     { id: OTHER_ISSUE, project_id: OTHER_PROJECT, deleted_at: null },
@@ -328,6 +343,12 @@ describe("code session routes", () => {
     state.db.tables.pull_request_issues.push({ pull_request_id: PULL_REQUEST, issue_id: ISSUE });
     expect(await read(MEMBER, onPullRequest)).toBe(200);
     expect(await write(onPullRequest)).toBe(403);
+
+    // Another project may link the same repository: its issue shares nothing of this one (MIN-1275).
+    state.db.tables.pull_request_issues.length = 0;
+    state.db.tables.issues.push({ id: THIRD_ISSUE, project_id: THIRD_PROJECT, deleted_at: null });
+    state.db.tables.pull_request_issues.push({ pull_request_id: PULL_REQUEST, issue_id: THIRD_ISSUE });
+    expect(await read(MEMBER, onPullRequest)).toBe(404);
     expect(await read(MEMBER, free)).toBe(404);
     expect(await read(STRANGER, onPullRequest)).toBe(404);
   });
@@ -526,7 +547,9 @@ describe("code session routes", () => {
   });
 
   it("shows the agents at work on the issues of the caller's projects, until their computer goes silent", async () => {
-    state.db.tables.pull_request_issues.push({ issue_id: OTHER_ISSUE, pull_request_id: PULL_REQUEST });
+    // The pull request is linked in two projects, one of which the reader is not in.
+    state.db.tables.pull_request_issues.push(
+      { issue_id: OTHER_ISSUE, pull_request_id: PULL_REQUEST }, { issue_id: ISSUE, pull_request_id: PULL_REQUEST });
     const start = async (actor: string, input: Record<string, unknown>, status: string) => {
       const id = (await createSession(actor, { model: "opus", effort: "high", ...input })).body.session.id;
       await as(actor, () => sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", { status, heartbeat: true }), context(id)));
@@ -549,7 +572,7 @@ describe("code session routes", () => {
     });
     // A conversation that never said what its turn does (MIN-1216).
     expect(body.agents.find((agent) => agent.sessionId === onPullRequest))
-      .toMatchObject({ issueIds: [OTHER_ISSUE], status: "waiting_input", turnKind: null, owner: { id: MEMBER } });
+      .toMatchObject({ issueIds: [ISSUE], status: "waiting_input", turnKind: null, owner: { id: MEMBER } });
     // The owner's next message says what it asks; anything else is refused.
     const mark = (turnKind: unknown) => as(OWNER, () =>
       sessionRoute.PATCH(request(`/api/code-sessions/${onIssue}`, "PATCH", { turnKind }), context(onIssue)));
@@ -690,6 +713,8 @@ describe("driving a session from another device (MIN-1200)", () => {
     expect(listed.body.devices).toEqual([expect.objectContaining({ id: DEVICE, offlineAt: expect.any(String) })]);
 
     await as(OWNER, () => deviceRoute.DELETE(request(`/api/code-devices/${DEVICE}`, "DELETE"), context(DEVICE)));
+    // Its CLIs' access to minddy ends with it (MIN-1275).
+    expect(state.revoked).toEqual([{ userId: OWNER, deviceId: DEVICE, accountWide: false }]);
     const removed = await as<{ devices: unknown[] }>(OWNER, () => devicesRoute.GET(request("/api/code-devices")));
     expect(removed.body.devices).toEqual([]);
   });
@@ -701,6 +726,22 @@ describe("driving a session from another device (MIN-1200)", () => {
       devicesRoute.GET(request("/api/code-devices")));
     expect(listed.body.devices).toEqual([expect.objectContaining({ clis: ["claude", "codex"],
       capabilities: { claude: CAPABILITIES } })]);
+  });
+
+  it("takes no new computer past an account's hundredth, and still hears the ones it has (MIN-1275)", async () => {
+    await heartbeat(OWNER, DEVICE, { clis: [] });
+    for (let index = 1; index < 100; index++) {
+      state.db.tables.code_devices.push({ id: `device-${index}`, user_id: OWNER, kind: "desktop", clis: [], seen_at: "" });
+    }
+    expect((await heartbeat(OWNER, OTHER_DEVICE, { clis: [] })).status).toBe(409);
+    expect((await heartbeat(OWNER, DEVICE, { clis: [] })).status).toBe(200);
+    expect((await heartbeat(MEMBER, OTHER_DEVICE, { clis: [] })).status).toBe(200);
+  });
+
+  it("answers a page at once, however long it asks to wait (MIN-1275)", async () => {
+    const started = Date.now();
+    await as(OWNER, () => inboxRoute.POST(request(`/api/code-devices/${DEVICE}/commands?wait=25`, "POST"), context(DEVICE)));
+    expect(Date.now() - started).toBeLessThan(900);
   });
 
   it("refuses a heartbeat that is not a CLI list", async () => {
@@ -997,18 +1038,18 @@ describe("sharing a runner with a project's team (MIN-1215)", () => {
   it("gives a teammate's conversation their own token, limited to its project while it is shared", async () => {
     const token = (device: string, sessionId?: string) => asRunner<{ token?: string; error?: string }>(device, () =>
       mcpTokenRoute.POST(request("/api/code-sessions/mcp-token", "POST", { cli: "claude", deviceId: device, sessionId })));
-    state.issued = [];
     await share(OWNER, RUNNER, [PROJECT]);
     const id = (await createSession(MEMBER, { origin: "free", deviceId: RUNNER })).body.session.id;
     const own = (await createSession(OWNER, { origin: "free", deviceId: RUNNER })).body.session.id;
 
     expect((await token(RUNNER, id)).status).toBe(200);
-    expect(state.issued.at(-1)).toEqual({ userId: MEMBER, share: { deviceUserId: OWNER, deviceId: RUNNER, projectId: PROJECT } });
-    // The owner's own conversation, or no session named: the owner's token, as before.
+    expect(state.issued.at(-1)).toEqual({ userId: MEMBER, project: {
+      projectId: PROJECT, limited: true, share: { deviceUserId: OWNER, deviceId: RUNNER, projectId: PROJECT },
+    } });
+    // The owner's own conversation: the owner's token. A runner always names one.
     expect((await token(RUNNER, own)).status).toBe(200);
-    expect(state.issued.at(-1)).toEqual({ userId: OWNER, share: null });
-    expect((await token(RUNNER)).status).toBe(200);
-    expect(state.issued.at(-1)).toEqual({ userId: OWNER, share: null });
+    expect(state.issued.at(-1)).toMatchObject({ userId: OWNER, project: { projectId: PROJECT, share: null } });
+    expect(await token(RUNNER)).toMatchObject({ status: 400, body: { error: "session_required" } });
 
     // Another machine of the owner, or a person's session, gets nothing for it.
     expect((await token(OLD_RUNNER, id)).status).toBe(403);
@@ -1017,7 +1058,143 @@ describe("sharing a runner with a project's team (MIN-1215)", () => {
 
     await share(OWNER, RUNNER, []);
     expect(await token(RUNNER, id)).toMatchObject({ status: 409, body: { error: "not_shared" } });
-    expect(state.issued).toHaveLength(3);
+    expect(state.issued).toHaveLength(2);
+  });
+
+  it("limits the owner's own token to its project once the runner was shared, for good (MIN-1275)", async () => {
+    state.db.tables.code_runner_credentials.push({ id: "credential", user_id: OWNER, device_id: RUNNER, shared_at: null, revoked_at: null });
+    const own = (await createSession(OWNER, { origin: "free", deviceId: RUNNER })).body.session.id;
+    const token = () => asRunner(RUNNER, () => mcpTokenRoute.POST(
+      request("/api/code-sessions/mcp-token", "POST", { cli: "claude", deviceId: RUNNER, sessionId: own })));
+    await token();
+    expect(state.issued.at(-1)).toEqual({ userId: OWNER, project: { projectId: PROJECT, limited: false, share: null } });
+
+    // The access already handed out ends before a project is shared, each time: a revocation may have failed.
+    const wide = { userId: OWNER, deviceId: RUNNER, accountWide: true };
+    await share(OWNER, RUNNER, [PROJECT]);
+    expect(state.revoked).toEqual([wide]);
+    await share(OWNER, RUNNER, [PROJECT, THIRD_PROJECT]);
+    expect(state.revoked).toEqual([wide, wide]);
+    await token();
+    expect(state.issued.at(-1)).toMatchObject({ project: { projectId: PROJECT, limited: true } });
+    await share(OWNER, RUNNER, []);
+    await token();
+    expect(state.issued.at(-1)).toMatchObject({ project: { projectId: PROJECT, limited: true } });
+  });
+
+  /** Runs `during` with a member's role in PROJECT changed, or none. */
+  async function withRole(userId: string, role: "reader" | null, during: () => Promise<void>) {
+    const before = roles[PROJECT][userId];
+    if (role) roles[PROJECT][userId] = role;
+    else delete roles[PROJECT][userId];
+    try {
+      await during();
+    } finally {
+      roles[PROJECT][userId] = before;
+    }
+  }
+  const mayRun = async (id: string) => (await asRunner<{ mayRun?: boolean }>(RUNNER, () =>
+    sessionRoute.GET(request(`/api/code-sessions/${id}`), context(id)))).body.mayRun;
+  const claim = () => asRunner<{ commands: Array<{ kind: string }> }>(RUNNER, () =>
+    inboxRoute.POST(request(`/api/code-devices/${RUNNER}/commands`, "POST"), context(RUNNER)));
+
+  it("starts nothing more for a teammate who lost their access, and stops the running turn (MIN-1275)", async () => {
+    await share(OWNER, RUNNER, [PROJECT]);
+    const id = (await createSession(MEMBER, { origin: "free", deviceId: RUNNER })).body.session.id;
+    expect(await mayRun(id)).toBe(true);
+    expect((await as<{ mayRun?: boolean }>(MEMBER, () =>
+      sessionRoute.GET(request(`/api/code-sessions/${id}`), context(id)))).body).not.toHaveProperty("mayRun");
+    await asRunner(RUNNER, () => sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", { status: "running" }), context(id)));
+    const waiting = (await send(MEMBER, id, message)).body.command!.id;
+
+    for (const role of ["reader", null] as const) {
+      await withRole(MEMBER, role, async () => {
+        expect(await mayRun(id)).toBe(false);
+        // Saving the turn it just started says so too, and is saved.
+        const save = (patch: unknown) => asRunner<{ mayRun?: boolean }>(RUNNER, () =>
+          sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", patch), context(id)));
+        expect(await save({ status: "running" })).toMatchObject({ status: 200, body: { mayRun: false } });
+        expect(await save({ heartbeat: true })).toMatchObject({ status: 200, body: { mayRun: false } });
+        expect((await save({ status: "idle" })).body).not.toHaveProperty("mayRun");
+        await save({ status: "running" });
+      });
+    }
+    await withRole(MEMBER, null, async () => {
+      await interruptGuestCodeSessions(PROJECT, { memberId: MEMBER });
+      // The message sent before is refused; the stop goes through.
+      expect((await claim()).body.commands.map((command) => command.kind)).toEqual(["interrupt"]);
+      expect(state.db.tables.code_session_commands.find((row) => row.id === waiting))
+        .toMatchObject({ status: "failed", reason: "not_shared" });
+      // What the turn did until then is still recorded.
+      expect((await asRunner(RUNNER, () => sessionRoute.PATCH(
+        request(`/api/code-sessions/${id}`, "PATCH", { status: "idle" }), context(id)))).status).toBe(200);
+    });
+  });
+
+  it("stops a teammate's running turn when the runner is no longer shared, and not its owner's (MIN-1275)", async () => {
+    await share(OWNER, RUNNER, [PROJECT]);
+    const theirs = (await createSession(MEMBER, { origin: "free", deviceId: RUNNER })).body.session.id;
+    const own = (await createSession(OWNER, { origin: "free", deviceId: RUNNER })).body.session.id;
+    for (const row of state.db.tables.code_sessions) row.status = "running";
+    await share(OWNER, RUNNER, []);
+    expect(state.db.tables.code_session_commands).toEqual([expect.objectContaining({
+      kind: "interrupt", session_id: theirs, user_id: OWNER, sender_id: MEMBER, device_id: RUNNER,
+    })]);
+    expect(await mayRun(theirs)).toBe(false);
+    expect(await mayRun(own)).toBe(true);
+  });
+
+  it("stops serving a project its owner can only read, and lets them change the others (MIN-1275)", async () => {
+    await share(OWNER, RUNNER, [PROJECT, THIRD_PROJECT]);
+    await withRole(OWNER, "reader", async () => {
+      expect((await devices(MEMBER)).body.devices).toEqual([expect.objectContaining({ sharedProjectIds: [THIRD_PROJECT] })]);
+      const saved = await share(OWNER, RUNNER, [PROJECT, THIRD_PROJECT]);
+      expect(saved).toMatchObject({ status: 200, body: { device: { sharedProjectIds: [THIRD_PROJECT] } } });
+      expect((await share(OWNER, RUNNER, [PROJECT, THIRD_PROJECT])).status).toBe(403);
+    });
+  });
+
+  it("lets a teammate record nothing in the runner's place (MIN-1275)", async () => {
+    await share(OWNER, RUNNER, [PROJECT]);
+    const id = (await createSession(MEMBER, { origin: "free", deviceId: RUNNER })).body.session.id;
+    const patch = (actor: () => Promise<{ status: number }>) => actor();
+    const asMember = (body: unknown) => patch(() => as(MEMBER, () =>
+      sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", body), context(id))));
+    for (const recorded of [{ status: "idle" }, { nativeSessionId: "abc" }, { cliVersion: "1.0.0" }, { branch: "main" }, { heartbeat: true }]) {
+      expect((await asMember(recorded)).status, JSON.stringify(recorded)).toBe(403);
+    }
+    expect((await asMember({ model: "opus", permissionMode: "plan", title: "Mine" })).status).toBe(200);
+    expect((await as(MEMBER, () => eventsRoute.POST(request(`/api/code-sessions/${id}/events`, "POST", {
+      events: [event(0, { type: "user_message", text: "hi" })],
+    }), context(id)))).status).toBe(403);
+    expect((await as(MEMBER, () => liveRoute.POST(request(`/api/code-sessions/${id}/live`, "POST", {
+      items: [{ id: "t", kind: "text", offset: 0, text: "hi" }],
+    }), context(id)))).status).not.toBe(200);
+  });
+
+  it("takes no CLI session id that could read as an option, and no event number past its column (MIN-1275)", async () => {
+    const id = (await createSession(OWNER, { origin: "issue", issueId: ISSUE })).body.session.id;
+    const native = (nativeSessionId: string) => as<SessionBody>(OWNER, () =>
+      sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", { nativeSessionId }), context(id)));
+    for (const refused of ["--version", "-r", "a b", "a=b", "../x", ""]) expect((await native(refused)).status, refused).toBe(400);
+    expect((await native("ses_01J-abc")).body.session.nativeSessionId).toBe("ses_01J-abc");
+    // Of no use to who only reads the conversation.
+    expect((await as<SessionBody>(MEMBER, () =>
+      sessionRoute.GET(request(`/api/code-sessions/${id}`), context(id)))).body.session.nativeSessionId).toBeNull();
+    const append = (seq: number) => as(OWNER, () => eventsRoute.POST(request(`/api/code-sessions/${id}/events`, "POST", {
+      events: [event(seq, { type: "user_message", text: "hi" })],
+    }), context(id)));
+    expect((await append(2_147_483_648)).status).toBe(400);
+    expect((await append(2_147_483_647)).status).toBe(200);
+  });
+
+  it("hands out the other commands when one of them cannot be read (MIN-1275)", async () => {
+    const id = (await createSession(OWNER, { origin: "free", deviceId: RUNNER })).body.session.id;
+    const broken = (await send(OWNER, id, message)).body.command!.id;
+    state.db.tables.code_session_commands[0].payload = "unreadable";
+    await send(OWNER, id, { ...message, text: "Then this" });
+    expect((await claim()).body.commands).toEqual([expect.objectContaining({ text: "Then this" })]);
+    expect(state.db.tables.code_session_commands.find((row) => row.id === broken)).toMatchObject({ status: "failed" });
   });
 
   it("stops taking a teammate's commands once the share ends, and never in another project", async () => {

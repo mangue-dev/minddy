@@ -3877,6 +3877,7 @@
     "approvalAllow": "Autoriser",
     "approvalDeny": "Refuser",
     "approvalTitle": "Autoriser {tool} ?",
+    "approvalTruncated": "Cette demande est trop longue pour être affichée en entier : elle ne peut pas être autorisée. Refusez-la et demandez à l’agent d’en faire une plus courte.",
     "approvalPending": "En attente de l’autorisation d’utiliser {tool}…",
     "approvalAllowed": "{tool} autorisé",
     "approvalDenied": "{tool} refusé",
@@ -3889,6 +3890,7 @@
     "commandOutputCut": "Seul le début de la sortie a été conservé.",
     "composerPlaceholder": "Écrire à {cli}",
     "errorMcpUnavailable": "{cli} n’a pas pu se connecter à minddy. Il ne peut ni lire ni modifier vos tickets dans cette conversation.",
+    "errorRepositoryUntrusted": "{cli} a démarré sans les réglages propres à ce dépôt (hooks, skills, serveurs MCP, autorisations), car ils ne sont pas approuvés sur cet ordinateur.",
     "errorResumeFailed": "La session {cli} précédente n’a pas pu être reprise. La conversation continue dans une nouvelle session.",
     "sendWhenDone": "Envoyer quand l'agent a terminé",
     "sendSteer": "Envoyer maintenant",
@@ -8436,6 +8438,10 @@
     "offlineBody": "Vérifiez votre connexion, puis réessayez."
   },
   "DesktopRecovery": {
+    "trustMessage": "Faire confiance aux réglages d’agent de « {folder} » ?",
+    "trustDetail": "Ce dépôt contient des réglages pour les agents de code : hooks, skills, serveurs MCP ou autorisations. Ils peuvent exécuter des commandes sur cet ordinateur avant que l’agent ne vous demande quoi que ce soit. N’acceptez que si vous faites confiance à toutes les personnes qui peuvent modifier ce dépôt. Sans eux, l’agent démarre avec vos propres réglages.",
+    "trustWithout": "Démarrer sans eux",
+    "trustAccept": "Faire confiance",
     "title": "Récupérer minddy",
     "loading": "Cette page met plus de temps que prévu à charger",
     "unresponsive": "Cette fenêtre ne répond plus",

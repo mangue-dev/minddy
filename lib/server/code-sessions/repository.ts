@@ -148,7 +148,8 @@ async function toViews(rows: readonly CodeSessionRow[], actorId: string): Promis
       origin: row.origin,
       cli: row.cli,
       cliVersion: row.cli_version,
-      nativeSessionId: row.native_session_id,
+      // Only what resumes the CLI needs it: its owner, and the machine that runs it.
+      nativeSessionId: row.user_id === actorId || (row.device_user_id ?? row.user_id) === actorId ? row.native_session_id : null,
       deviceId: row.device_id,
       // A row read before the column existed ran on its owner's machine.
       deviceUserId: row.device_user_id ?? row.user_id,
@@ -281,13 +282,14 @@ export interface ProjectCodeSessionsQuery {
   limit: number;
 }
 
-type CodeSessionSharing = Pick<CodeSessionRow, "user_id" | "issue_id" | "pull_request_id">;
+type CodeSessionSharing = Pick<CodeSessionRow, "user_id" | "project_id" | "issue_id" | "pull_request_id">;
 
 /**
  * Among sessions of projects `actorId` can open, keeps their own and the
  * shared ones: those an issue's Code tab lists, on the issue itself or on a
- * pull request linked to an issue they can open. Any other session of another
- * member is personal. The `code_sessions_select` policy holds the same rule.
+ * pull request linked to an issue of the session's own project. Several
+ * projects may link one repository: an issue of another one shares nothing.
+ * Any other session of another member is personal. The `code_sessions_select` policy holds the same rule.
  * With `sharedOnly`, their own personal sessions go too.
  */
 export async function ownOrSharedCodeSessions<T extends CodeSessionSharing>(actorId: string, rows: readonly T[],
@@ -295,7 +297,8 @@ export async function ownOrSharedCodeSessions<T extends CodeSessionSharing>(acto
   const own = (row: T) => !sharedOnly && row.user_id === actorId;
   const pullRequestIds = [...new Set(rows.flatMap((row) =>
     !own(row) && !row.issue_id && row.pull_request_id ? [row.pull_request_id] : []))];
-  const linked = new Set<string>();
+  // By pull request, the projects an issue shares its sessions in.
+  const linked = new Map<string, Set<string>>();
   if (pullRequestIds.length > 0) {
     const client = service();
     const { data: links, error } = await client.from("pull_request_issues")
@@ -307,11 +310,16 @@ export async function ownOrSharedCodeSessions<T extends CodeSessionSharing>(acto
     if (issueError) throw new Error("Unable to read the pull requests' issues");
     const held = (issues ?? []) as unknown as Array<{ id: string; project_id: string }>;
     const readable = await accessibleProjectIds(actorId, [...new Set(held.map((issue) => issue.project_id))]);
-    const open = new Set(held.filter((issue) => readable.has(issue.project_id)).map((issue) => issue.id));
-    for (const link of links ?? []) if (open.has(link.issue_id as string)) linked.add(link.pull_request_id as string);
+    const open = new Map(held.filter((issue) => readable.has(issue.project_id)).map((issue) => [issue.id, issue.project_id]));
+    for (const link of links ?? []) {
+      const projectId = open.get(link.issue_id as string);
+      if (!projectId) continue;
+      const pullRequestId = link.pull_request_id as string;
+      linked.set(pullRequestId, (linked.get(pullRequestId) ?? new Set()).add(projectId));
+    }
   }
   return rows.filter((row) => own(row) || row.issue_id !== null
-    || (row.pull_request_id !== null && linked.has(row.pull_request_id)));
+    || (row.pull_request_id !== null && linked.get(row.pull_request_id)?.has(row.project_id) === true));
 }
 
 const PROJECT_SESSION_PAGE = 100;
@@ -374,8 +382,9 @@ export async function listCodeSessions(actorId: string,
 
 /**
  * The agents at work in these projects, each with the issues it works on: its
- * own, or those its pull request is linked to. A session its computer stopped
- * reporting is left out. Nothing sealed is read.
+ * own, or those of the caller's projects its pull request is linked to. A
+ * session its computer stopped reporting is left out, and so is another
+ * member's personal one. Nothing sealed is read.
  */
 export async function listRunningCodeAgents(actorId: string,
   projectIds: readonly string[]): Promise<RunningCodeAgent[]> {
@@ -383,13 +392,13 @@ export async function listRunningCodeAgents(actorId: string,
   if (readable.length === 0) return [];
   const client = service();
   const { data, error } = await client.from("code_sessions")
-    .select("id, user_id, issue_id, pull_request_id, cli, device_id, model, effort, turn_kind, status")
+    .select("id, user_id, project_id, issue_id, pull_request_id, cli, device_id, model, effort, turn_kind, status")
     .is("archived_at", null).in("project_id", readable).in("status", WORKING_STATUSES)
     .gte("heartbeat_at", new Date(Date.now() - CODE_AGENT_FRESH_MS).toISOString())
     .order("created_at", { ascending: true }).limit(CODE_SESSION_LIST_LIMIT);
   if (error) throw new Error("Unable to list running code agents");
-  const rows = (data ?? []) as unknown as Array<Pick<CodeSessionRow,
-    "id" | "user_id" | "issue_id" | "pull_request_id" | "cli" | "device_id" | "model" | "effort" | "turn_kind" | "status">>;
+  const rows = await ownOrSharedCodeSessions(actorId, (data ?? []) as unknown as Array<Pick<CodeSessionRow,
+    "id" | "user_id" | "project_id" | "issue_id" | "pull_request_id" | "cli" | "device_id" | "model" | "effort" | "turn_kind" | "status">>);
   if (rows.length === 0) return [];
 
   const linked = new Map<string, string[]>();
@@ -398,7 +407,15 @@ export async function listRunningCodeAgents(actorId: string,
     const { data: links, error: linkError } = await client.from("pull_request_issues")
       .select("pull_request_id, issue_id").in("pull_request_id", pullRequestIds);
     if (linkError) throw new Error("Unable to read the pull requests' issues");
+    const issueIds = [...new Set((links ?? []).map((link) => link.issue_id as string))];
+    const { data: issues, error: issueError } = issueIds.length === 0 ? { data: [], error: null }
+      : await issueStore(client, actorId).select("id, project_id").in("id", issueIds);
+    if (issueError) throw new Error("Unable to read the pull requests' issues");
+    const issueProjects = new Map(((issues ?? []) as Array<{ id: string; project_id: string }>)
+      .map((issue) => [issue.id, issue.project_id]));
+    const open = await accessibleProjectIds(actorId, [...new Set(issueProjects.values())]);
     for (const link of links ?? []) {
+      if (!open.has(issueProjects.get(link.issue_id as string) ?? "")) continue;
       const held = linked.get(link.pull_request_id as string);
       if (held) held.push(link.issue_id as string);
       else linked.set(link.pull_request_id as string, [link.issue_id as string]);

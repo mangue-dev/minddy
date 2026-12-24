@@ -476,6 +476,25 @@ Storage can be Vercel Blob as in
 [`desktop-release.md`](desktop-release.md), but its identifiers are those of
 organization and publication is carried out by the CI.
 
+## Code agent runner
+
+`minddy-runner` ([runner/](../runner/README.md)) has the version of the public
+release and is published to npm from its tag. An instance's install scripts
+ask npm for that exact version, so publish it right after
+`Public core release` created the tag:
+
+```bash
+gh workflow run runner-release.yml --ref main -f version=X.Y.Z
+npm view minddy-runner@X.Y.Z version
+```
+
+`Runner npm release` builds the package in a job without any write access or
+identity, then a second job, behind the `public-release` approval, publishes
+that archive with npm provenance as the package's trusted publisher (workflow
+`runner-release.yml`, environment `public-release`). No npm token is stored.
+A release is complete only once npm serves the version. No earlier step can
+check it: the package needs the tag, and the tag comes after the promotion.
+
 ## GitHub approvals and settings
 
 - `cloud-production` protects `Promote production` with required maintainers;

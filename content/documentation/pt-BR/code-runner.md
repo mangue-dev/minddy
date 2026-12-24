@@ -21,10 +21,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 3,
-  "sourceRevision": 3,
+  "revision": 4,
+  "sourceRevision": 4,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-22",
+  "updatedAt": "2026-12-24",
   "compatibility": {
     "version": "MIN-1212 (unreleased)",
     "editions": [
@@ -37,6 +37,8 @@
       "mobile"
     ],
     "evidence": [
+      "lib/code-agent/engine/repo-trust.ts",
+      "lib/server/code-sessions/sharing.ts",
       "lib/code-agent/runner-scripts.ts",
       "lib/code-agent/runner-install.ts",
       "runner/README.md",
@@ -60,10 +62,10 @@
     ]
   },
   "review": {
-    "revision": 3,
-    "fact": "agent:claude-code (MIN-1234: minddy keeps the path of a computer's repository folders as well as their names; checked against components/code-agent/code-folder-name.tsx, lib/code-agent/remote.ts and lib/server/code-sessions/remote.ts; covered by unit and route tests; no figure); agent:claude-code (MIN-1233: conversations on one repository share its folder unless **Worktree** is on; checked against lib/code-agent/engine/worktree.ts and components/code-agent/code-place-picker.tsx; rest of the article unchanged; no figure); agent:claude-code (MIN-1219: translated from en revision 1; facts as reviewed in en; no figure)",
-    "language": "agent:claude-code (pt-BR MIN-1234 sentence self-written; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR MIN-1233 passages translated from en revision 2, informal register, labels taken from messages/pt-BR.json; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR translated from en revision 1, informal (você) register and locale glossary, labels taken from messages/pt-BR.json and the pt-BR code-agent article; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-22"
+    "revision": 4,
+    "fact": "agent:claude-code (MIN-1275: the account shown after pairing, the project limit of a shared computer, repositories' own agent settings and the shorter removal steps; checked against runner/src/main.ts, lib/server/code-sessions/sharing.ts, lib/server/code-sessions/remote.ts and lib/code-agent/engine/repo-trust.ts; no figure); agent:claude-code (MIN-1234: minddy keeps the path of a computer's repository folders as well as their names; checked against components/code-agent/code-folder-name.tsx, lib/code-agent/remote.ts and lib/server/code-sessions/remote.ts; covered by unit and route tests; no figure); agent:claude-code (MIN-1233: conversations on one repository share its folder unless **Worktree** is on; checked against lib/code-agent/engine/worktree.ts and components/code-agent/code-place-picker.tsx; rest of the article unchanged; no figure); agent:claude-code (MIN-1219: translated from en revision 1; facts as reviewed in en; no figure)",
+    "language": "agent:claude-code (pt-BR MIN-1275 passages self-written with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR MIN-1234 sentence self-written; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR MIN-1233 passages translated from en revision 2, informal register, labels taken from messages/pt-BR.json; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR translated from en revision 1, informal (você) register and locale glossary, labels taken from messages/pt-BR.json and the pt-BR code-agent article; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-24"
   },
   "related": [
     "code-agent",
@@ -102,8 +104,8 @@ Em qualquer caso, use um computador, ou pelo menos uma conta de usuário, que n�
 
 - **Conexões.** O runner só faz requisições HTTPS de saída para o seu minddy: ele mantém uma requisição aberta para esperar trabalho e dá sinal a cada minuto. Nenhuma porta precisa estar aberta para ele, nem em casa nem em um servidor, e ele não aceita nenhuma conexão vinda da rede. O OpenCode escuta só em `127.0.0.1`, com uma senha aleatória.
 - **Conta.** Ele roda como um serviço da conta de usuário que o instalou, e os comandos do agente rodam com os direitos dessa conta. Em **Acesso total**, o agente os executa sem perguntar; **Perguntar antes** e **Auto** perguntam a você primeiro, como descrito em [Iniciar uma conversa](/docs/code-agent#start-code-conversation).
-- **Token.** O pareamento guarda um token de máquina em `~/.config/minddy-runner/credentials.json` (`%APPDATA%\minddy-runner` no Windows), que só essa conta pode ler. O código de pareamento do comando de instalação vale uma vez, por 15 minutos; nada mais no comando é secreto. Remover o computador no minddy recusa o token dele na hora.
-- **Acesso ao minddy.** Nas suas conversas, o agente acessa o minddy pelas ferramentas MCP do minddy, com o seu próprio acesso. Cada computador e cada CLI aparece em **Configurações da conta → MCP → Aplicativos conectados**, onde você pode revogá-los. Na conversa de um membro com quem você compartilhou o computador, o agente tem o acesso desse membro, só nesse projeto.
+- **Token.** O pareamento guarda um token de máquina em `~/.config/minddy-runner/credentials.json` (`%APPDATA%\minddy-runner` no Windows), que só essa conta pode ler. O código de pareamento do comando de instalação vale uma vez, por 15 minutos; nada mais no comando é secreto. Remover o computador no minddy recusa o token dele na hora. Depois do pareamento, o runner mostra a conta do minddy à qual o computador pertence: confira se é a sua, pois as conversas iniciadas por ela executam comandos nele.
+- **Acesso ao minddy.** Nas suas conversas, o agente acessa o minddy pelas ferramentas MCP do minddy, com o seu próprio acesso. Cada computador e cada CLI aparece em **Configurações da conta → MCP → Aplicativos conectados**, onde você pode revogá-los. Na conversa de um membro com quem você compartilhou o computador, o agente tem o acesso desse membro, só nesse projeto. Em um computador que você compartilhou, mesmo que uma única vez, as suas próprias conversas também acessam só o projeto delas.
 - **Repositórios.** O runner clona um repositório com o próprio acesso git do computador, na pasta `minddy` da pasta pessoal da conta. O minddy mostra os nomes e os caminhos das pastas desse computador, nunca os arquivos dele.
 
 ## Configurar um servidor alugado {#runner-vps}
@@ -167,6 +169,7 @@ Para administrar o computador de fora de casa, prefira uma VPN a redirecionar um
 - **Nada mais na conta.** Mantenha fora dela credenciais de provedores de nuvem, chaves SSH de produção, gerenciadores de senhas e sessões de navegador. Um servidor MCP ou conector configurado em uma CLI nesse computador fica disponível para o agente nas suas conversas ali.
 - **Contas das CLIs.** As conversas usam a assinatura ou a chave de API conectada em cada CLI nesse computador, inclusive as conversas dos membros com quem você o compartilha.
 - **Compartilhamento.** Compartilhe o computador só com pessoas a quem você entregaria o teclado dele: veja [Compartilhar um computador com a equipe de um projeto](/docs/code-agent#code-agent-share).
+- **Configurações de agente nos repositórios.** Hooks, plugins, skills e servidores MCP guardados em um repositório não são carregados em um runner. `minddy-runner repo trust on` os carrega para todos os repositórios do computador: qualquer pessoa que possa fazer push para um deles poderá então executar comandos nele sem que o agente pergunte. `minddy-runner repo trust off` volta a deixá-los de fora.
 - **Um clone existente.** Para usar um clone que já está no computador em vez de deixar o runner clonar, execute `minddy-runner repo add` seguido da pasta dele.
 
 ## Manter o runner atualizado {#runner-maintenance}
@@ -181,7 +184,6 @@ O instalador coloca o `minddy-runner` em `~/.local/share/minddy-runner/bin` (`%L
 
 ## Remover um runner {#runner-remove}
 
-1. Em **Configurações da conta → Código → Computadores**, abra o menu do computador e remova-o. O token dele para de funcionar na hora; as conversas que ele rodou continuam legíveis.
-2. Em **Configurações da conta → MCP → Aplicativos conectados**, revogue os aplicativos desse computador: remover o computador não os revoga.
-3. No computador, `minddy-runner logout` remove o serviço e esquece o token.
-4. Revogue o acesso git que você deu a ele (deploy key ou token) e saia das CLIs; depois exclua a pasta `minddy` da conta, ou o servidor inteiro.
+1. Em **Configurações da conta → Código → Computadores**, abra o menu do computador e remova-o. O token dele e as conexões das CLIs dele com o minddy param de funcionar na hora; as conversas que ele rodou continuam legíveis.
+2. No computador, `minddy-runner logout` remove o serviço e o token. Se você pulou a primeira etapa, ele também remove o computador do minddy.
+3. Revogue o acesso git que você deu a ele (deploy key ou token) e saia das CLIs; depois exclua a pasta `minddy` da conta, ou o servidor inteiro.

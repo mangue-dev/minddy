@@ -311,6 +311,8 @@ vi.mock("@/lib/server/invitation-email-icon", () => ({
 
 // The background hook, made observable: we keep the promise for
 // be able to wait for it — without ever detaching it, like the real `afterOrNow`.
+const interruptGuestCodeSessions = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/server/code-sessions/sharing", () => ({ interruptGuestCodeSessions }));
 vi.mock("@/lib/server/after-safe", () => ({
   afterOrNow: (work: () => void | Promise<void>) => {
     background.push(Promise.resolve(work()));
@@ -339,6 +341,7 @@ const settle = () => Promise.all(background.splice(0));
 
 beforeEach(() => {
   vi.unstubAllEnvs();
+  interruptGuestCodeSessions.mockClear();
   vi.stubEnv("EMAIL_PROVIDER", "resend");
   vi.stubEnv("RESEND_API_KEY", "resend-key");
   vi.stubEnv("FEEDBACK_EMAIL_FROM", "feedback@example.test");
@@ -784,6 +787,8 @@ describe("project roles (MIN-693)", () => {
       role: "reader",
     });
     expect(result).toEqual({ ok: true, role: "reader", canComment: false, unassigned: 3 });
+    // Their agents stop on the project's shared runners (MIN-1275).
+    expect(interruptGuestCodeSessions).toHaveBeenCalledExactlyOnceWith(PROJECT, { memberId: MEMBER });
     expect(rpcCalls).toEqual([{
       name: "update_project_member_role_guarded",
       args: {
@@ -873,6 +878,7 @@ describe("project roles (MIN-693)", () => {
       name: "remove_project_member_guarded",
       args: { p_project_id: PROJECT, p_actor_id: OWNER, p_user_id: MEMBER },
     }]);
+    expect(interruptGuestCodeSessions).toHaveBeenCalledExactlyOnceWith(PROJECT, { memberId: MEMBER });
   });
 });
 

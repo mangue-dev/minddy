@@ -7,6 +7,7 @@ import {
   RUNNER_PAIRING_ALPHABET, RUNNER_PAIRING_LENGTH, RUNNER_PAIRING_TTL_MS, RUNNER_TOKEN_PATTERN, RUNNER_TOKEN_PREFIX,
   normalizePairingCode, type RunnerPairing, type RunnerPairingCode,
 } from "@/lib/code-agent/runner-protocol";
+import { authDisplayName } from "@/lib/display-name";
 import { getServiceClient } from "@/lib/supabase-service";
 import { decodeCodeMachineName, encodeCodeMachineName } from "./code-session-content";
 
@@ -38,7 +39,8 @@ function pairingCode(): string {
 /**
  * Makes a pairing code for the caller. The machine it will create gets its
  * id now, so the page can watch it come online, and the name and icon chosen
- * before the code was made.
+ * before the code was made. Only the last code made works: the ones before
+ * it that no machine used yet expire (MIN-1275).
  */
 export async function createRunnerPairing(userId: string, input: { name: string | null; icon: CodeMachineIcon | null }):
   Promise<RunnerPairingCode> {
@@ -46,6 +48,10 @@ export async function createRunnerPairing(userId: string, input: { name: string 
   const id = randomUUID();
   const deviceId = randomUUID();
   const expiresAt = new Date(Date.now() + RUNNER_PAIRING_TTL_MS).toISOString();
+  const now = new Date().toISOString();
+  const { error: expireError } = await service().from("code_runner_pairings").update({ expires_at: now })
+    .eq("user_id", userId).is("consumed_at", null).gt("expires_at", now);
+  if (expireError) throw new Error("Unable to expire the previous pairing codes");
   const { error } = await service().from("code_runner_pairings").insert({
     id,
     user_id: userId,
@@ -114,7 +120,28 @@ export async function exchangeRunnerPairing(input: { code: string; platform: Cod
     token_hash: digest(token),
   });
   if (tokenError) throw new Error("Unable to store the machine token");
-  return { token, deviceId: pairing.device_id };
+  const account = await accountLabel(pairing.user_id);
+  return { token, deviceId: pairing.device_id, ...(account ? { account } : {}) };
+}
+
+/**
+ * The account a machine was just paired with, as its owner knows it. A code
+ * someone else handed over pairs the machine with their account: the person
+ * at the machine sees whose it is.
+ */
+async function accountLabel(userId: string): Promise<string | null> {
+  const { data } = await service().auth.admin.getUserById(userId).catch(() => ({ data: null }));
+  const user = data?.user;
+  if (!user) return null;
+  const name = authDisplayName(user.user_metadata, user.email, "");
+  return (user.email ? name ? `${name} (${user.email})` : user.email : name) || null;
+}
+
+/** Whether an administrator suspended the account. An answer Auth could not give is not a refusal. */
+async function suspended(userId: string): Promise<boolean | null> {
+  const { data, error } = await service().auth.admin.getUserById(userId).catch(() => ({ data: null, error: true }));
+  if (error || !data?.user) return null;
+  return Date.parse(data.user.banned_until ?? "") > Date.now();
 }
 
 /** Whether one of the caller's pairing codes made its machine yet. */
@@ -135,8 +162,9 @@ export interface RunnerIdentity {
 }
 
 /**
- * The machine a token names, while it is not revoked. Records when it was
- * last used, at most every few minutes.
+ * The machine a token names, while it is not revoked. Every few minutes,
+ * records its use and checks that the account is not suspended: while it is,
+ * the use is not recorded, so every request checks again and is refused.
  */
 export async function verifyRunnerToken(token: string): Promise<RunnerIdentity | null> {
   if (!RUNNER_TOKEN_PATTERN.test(token)) return null;
@@ -149,7 +177,9 @@ export async function verifyRunnerToken(token: string): Promise<RunnerIdentity |
   const row = data as { id: string; user_id: string; device_id: string; last_used_at: string | null };
   const last = row.last_used_at ? Date.parse(row.last_used_at) : 0;
   if (Date.now() - last > LAST_USED_STEP_MS) {
-    await client.from("code_runner_credentials").update({ last_used_at: new Date().toISOString() }).eq("id", row.id);
+    const banned = await suspended(row.user_id);
+    if (banned) return null;
+    if (banned === false) await client.from("code_runner_credentials").update({ last_used_at: new Date().toISOString() }).eq("id", row.id);
   }
   return { userId: row.user_id, deviceId: row.device_id };
 }

@@ -136,8 +136,8 @@ beforeEach(() => {
 });
 
 describe("locateIssueProject", () => {
-  const locate = (ref: string) => locateIssueProject(
-    { from: query } as unknown as Parameters<typeof locateIssueProject>[0], USER, ref);
+  const locate = (ref: string, within?: string) => locateIssueProject(
+    { from: query } as unknown as Parameters<typeof locateIssueProject>[0], USER, ref, within);
 
   it("finds the project of an issue UUID and of an identifier, whatever its case", async () => {
     expect(await locate(ISSUE_SHARED)).toEqual({ projectId: SHARED });
@@ -166,6 +166,14 @@ describe("locateIssueProject", () => {
     h.tables.projects.push({ id: SAME_KEY, key: "MIN", name: "minddy two", owner_id: USER });
     expect(await locate("MIN-42")).toEqual({ projectId: MINE });
     expect(await locate("MIN-99")).toMatchObject({ code: "issue_not_found" });
+  });
+
+  it("names no other project to a connection limited to one (MIN-1275)", async () => {
+    h.tables.projects.push({ id: SAME_KEY, key: "MIN", name: "minddy two", owner_id: USER });
+    h.tables.issues.push({ id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", project_id: SAME_KEY, number: 42 });
+    expect(await locate("MIN-42", MINE)).toEqual({ projectId: MINE });
+    expect(await locate("MIN-42", SHARED)).toMatchObject({ code: "issue_not_found" });
+    expect(await locate(ISSUE_MINE, SHARED)).toMatchObject({ code: "issue_not_found" });
   });
 });
 

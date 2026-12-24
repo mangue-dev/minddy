@@ -1,3 +1,4 @@
+import { approvalSummary } from "./approval-summary";
 import type { CodeAgentCapabilities, CodeAgentModel, CodeAgentPermissionMode } from "./capabilities";
 import { CODE_KEPT_BUILTINS, codeCommand, codeCommandList, type CodeAgentCommand } from "./commands";
 import type { CodeEventInput, CodeTool } from "./events";
@@ -225,7 +226,7 @@ export class ClaudeStreamParser {
     return [withParent({
       type: "approval", requestId, ...(toolId ? { toolId } : {}),
       tool: clip(mcp ? `${mcp.server}: ${mcp.tool}` : tool, 200),
-      summary: clip(this.summary(tool, input), 20_000),
+      ...approvalSummary(this.summary(tool, input)),
     })];
   }
 
@@ -633,12 +634,15 @@ export class ClaudeStreamParser {
   }
 
   private summary(tool: string, input: Json): string {
-    if (tool === "Bash" && str(input.command)) return str(input.command) as string;
+    // An MCP tool gives these names its own meaning: all it receives is shown.
+    if (mcpName(tool)) return JSON.stringify(input);
+    // A command that asks to leave the sandbox shows all it asks.
+    if (tool === "Bash" && str(input.command) && !input.dangerouslyDisableSandbox) return str(input.command) as string;
     const file = str(input.file_path) ?? str(input.notebook_path);
     if (file) return this.relative(file);
     if (str(input.url)) return str(input.url) as string;
     if (str(input.query)) return str(input.query) as string;
-    return clip(JSON.stringify(input), 2_000);
+    return JSON.stringify(input);
   }
 }
 

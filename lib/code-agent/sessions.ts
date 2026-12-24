@@ -107,7 +107,15 @@ export interface CodeSessionDetail {
 /** One read of a session: `nextAfterSeq` is where the next read starts, null when nothing is left. */
 export interface CodeSessionPage extends CodeSessionDetail {
   nextAfterSeq: number | null;
+  /** For a runner only: whether the session may start another turn on it (MIN-1275). */
+  mayRun?: boolean;
 }
+
+/**
+ * A CLI's own session id. It becomes an argument of the command that resumes
+ * it: it never starts with a dash, and holds nothing but an id's characters.
+ */
+export const CODE_NATIVE_SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,199}$/;
 
 const label = (max: number) => z.string().trim().min(1).max(max);
 
@@ -149,7 +157,7 @@ export type CreateCodeSessionInput = z.infer<typeof createCodeSessionSchema>;
 
 export const updateCodeSessionSchema = z.object({
   status: z.enum(CODE_SESSION_STATUSES).optional(),
-  nativeSessionId: label(200).nullish(),
+  nativeSessionId: z.string().regex(CODE_NATIVE_SESSION_ID).nullish(),
   cliVersion: label(100).nullish(),
   title: label(200).nullish(),
   branch: label(500).nullish(),
@@ -165,6 +173,10 @@ export const updateCodeSessionSchema = z.object({
   pinned: z.boolean().optional(),
 }).strict().refine((patch) => Object.keys(patch).length > 0, { message: "Nothing to update" });
 export type UpdateCodeSessionInput = z.infer<typeof updateCodeSessionSchema>;
+
+/** What only the machine that runs a session records: where its CLI stands and works. */
+export const CODE_RECORDED_FIELDS = ["status", "nativeSessionId", "cliVersion", "branch", "heartbeat"] as const satisfies
+  readonly (keyof UpdateCodeSessionInput)[];
 
 /**
  * Which sessions a list returns: an issue's (with its pull requests'), the

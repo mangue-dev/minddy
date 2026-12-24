@@ -5,6 +5,7 @@ import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
 import { detectCodeClis } from "@/lib/code-agent/engine/detect";
 import { setCodeEngineHost } from "@/lib/code-agent/engine/host";
 import { gitTopLevel, linkCodeRepo } from "@/lib/code-agent/engine/repo-store";
+import { trustAllCodeRepos, trustsAllCodeRepos } from "@/lib/code-agent/engine/repo-trust";
 import { runTool } from "@/lib/code-agent/engine/tools";
 import { CODE_MACHINE_PLATFORMS, type CodeMachinePlatform } from "@/lib/code-agent/remote";
 import { runnerCliLoginCommand } from "@/lib/code-agent/runner-install";
@@ -58,8 +59,9 @@ Usage:
   minddy-runner service install|uninstall      Start with the machine, as this account
   minddy-runner status                         Show the pairing, the CLIs and the service
   minddy-runner repo add <folder>              Use a folder already cloned here for its projects
+  minddy-runner repo trust on|off              Load the agent settings kept in the repositories
   minddy-runner update                         Install the latest version
-  minddy-runner logout                         Forget this machine's token
+  minddy-runner logout                         Remove this machine from minddy and forget its token
 `;
 
 function requireCredentials(): RunnerCredentials {
@@ -87,10 +89,19 @@ function serverOption(args: string[]): string {
   return url.origin;
 }
 
+function pairedWith(credentials: Pick<RunnerCredentials, "origin" | "account">): string {
+  return credentials.account ? `${credentials.origin} as ${credentials.account}` : credentials.origin;
+}
+
 async function pair(args: string[]): Promise<void> {
   const code = normalizePairingCode(args.find((arg, index) => !arg.startsWith("--") && args[index - 1] !== "--server") ?? "");
   if (!code) throw new Error("Give the pairing code minddy shows, like ABCD-2345.");
   const origin = serverOption(args);
+  // Pairing over it would leave the first machine's token working, with nothing here to end it.
+  const held = readCredentials(paths.credentials);
+  if (held && !await apiFor(held).revoked()) {
+    throw new Error(`This machine is already paired with ${pairedWith(held)}. Run "minddy-runner logout" first.`);
+  }
   let pairing;
   try {
     pairing = await pairRunner(origin, { code, platform: platform(), version: VERSION });
@@ -101,7 +112,8 @@ async function pair(args: string[]): Promise<void> {
     throw error;
   }
   writeCredentials(paths.credentials, { origin, ...pairing });
-  console.log(`Paired with ${origin}.`);
+  console.log(`Paired with ${pairedWith({ origin, ...pairing })}.`);
+  if (pairing.account) console.log("Not your account? Run \"minddy-runner logout\": conversations started from it run commands on this machine.");
   await printClis();
 }
 
@@ -163,10 +175,11 @@ async function start(): Promise<void> {
 async function status(): Promise<void> {
   console.log(`minddy-runner ${VERSION}`);
   const credentials = readCredentials(paths.credentials);
-  console.log(credentials ? `Paired with ${credentials.origin} (machine ${credentials.deviceId}).` : "Not paired.");
+  console.log(credentials ? `Paired with ${pairedWith(credentials)}, machine ${credentials.deviceId}.` : "Not paired.");
   console.log(`Service: ${serviceInstalled(paths.config) ? "installed" : "not installed"}.`);
   console.log(`Settings and log: ${paths.config}`);
   console.log(`Clones: ${paths.repositories}`);
+  console.log(`Agent settings kept in the repositories: ${trustsAllCodeRepos(paths.config) ? "loaded" : "not loaded"}.`);
   await printClis();
   if (credentials) {
     try {
@@ -221,6 +234,13 @@ async function main(): Promise<void> {
       return status();
     case "repo":
       if (args[0] === "add") return repoAdd(args.slice(1));
+      if (args[0] === "trust" && (args[1] === "on" || args[1] === "off")) {
+        trustAllCodeRepos(paths.config, args[1] === "on");
+        console.log(args[1] === "on"
+          ? "Conversations now load the agent settings kept in the repositories. Their hooks and MCP servers can run commands on this machine without asking, and anyone who can push a branch can change them."
+          : "Conversations no longer load the agent settings kept in the repositories.");
+        return;
+      }
       break;
     case "update": {
       const outcome = await installLatestRunner(script);
@@ -232,11 +252,16 @@ async function main(): Promise<void> {
       }
       return;
     }
-    case "logout":
+    case "logout": {
+      const credentials = readCredentials(paths.credentials);
       uninstallService(paths.config);
+      const removed = credentials ? await apiFor(credentials).remove() : true;
       removeCredentials(paths.credentials);
-      console.log("This machine's token is forgotten. Remove the computer in minddy's settings as well.");
+      console.log(removed
+        ? "This machine is removed from minddy and its token is forgotten."
+        : "This machine's token is forgotten here, but minddy could not be reached: remove the computer in minddy's settings, or its token keeps working.");
       return;
+    }
     case "--version":
     case "-v":
       console.log(VERSION);

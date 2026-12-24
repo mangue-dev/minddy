@@ -73,7 +73,8 @@ async function clone(projectId: string, deps: RepositoryDeps): Promise<Repositor
   }
   const repository = await deps.repository(projectId);
   if (!repository) return { ok: false, reason: "no_repo" };
-  mkdirSync(deps.repositories, { recursive: true });
+  // Closed to the machine's other accounts when the runner makes it; a folder already there keeps its owner's choice.
+  mkdirSync(deps.repositories, { recursive: true, mode: 0o700 });
   let message = "";
   for (const { argv, env } of cloneAttempts(repository, target)) {
     const result = await run(argv, { env, timeoutMs: 30 * 60_000 });

@@ -10,6 +10,8 @@ import type { CodeSession } from "./code-agent/sessions";
 import CodeSessionKeeper from "@/components/code-agent/code-session-keeper";
 import type { DesktopCodeBridge } from "./desktop/bridge";
 import { useCodeSession, type CodeSessionController } from "./use-code-session";
+import { HttpResponseError } from "./backend-availability";
+import { clearCodeQueue, queueCodeMessage } from "./code-agent/message-queue";
 import { emitCodeLive } from "./code-agent/live-signals";
 import { codeLiveAad, type CodeLiveItem } from "./code-agent/live-text";
 
@@ -32,7 +34,8 @@ const h = vi.hoisted(() => ({
   liveKey: vi.fn(async () => null as null | { version: number; key: string }),
 }));
 
-vi.mock("./code-sessions-api", () => ({
+vi.mock("./code-sessions-api", async (original) => ({
+  isCodeSessionLost: (await original<typeof import("./code-sessions-api")>()).isCodeSessionLost,
   codeSessionQueryKey: (id: string) => ["code-session", id],
   fetchCodeSessionSince: h.fetch,
   appendCodeEventsApi: h.append,
@@ -468,6 +471,42 @@ describe("CodeSessionKeeper", () => {
       expect(h.bridge?.start).toHaveBeenCalledWith(expect.objectContaining({ nextSeq: 7 }));
     });
   });
+
+  it("sends a queued message in the conversation's own permission mode (MIN-1275)", async () => {
+    h.bridge!.live.mockResolvedValue(["s1"]);
+    await keep();
+    await vi.waitFor(() => expect(h.bridge?.attach).toHaveBeenCalled());
+    // The running turn's mode, saved on the session.
+    await vi.waitFor(() => expect(h.update).toHaveBeenCalledWith("s1", expect.objectContaining({ permissionMode: "acceptEdits" })));
+    await act(async () => {});
+    queueCodeMessage("s1", "Then the docs");
+    try {
+      await act(async () => h.listener?.({ sessionId: "s1", ended: false, events: [
+        { seq: 6, at: at(6), type: "turn_finished", turnId: "t2", reason: "done" },
+      ] }));
+      await vi.waitFor(() => expect(h.bridge?.send).toHaveBeenCalledWith(
+        expect.objectContaining({ text: "Then the docs", permissionMode: "acceptEdits" })));
+    } finally {
+      clearCodeQueue("s1");
+    }
+  });
+
+  it.each([[403, true], [404, true], [503, false]])(
+    "on a %i answer, stops the agent of a conversation out of reach: %s (MIN-1275)", async (status, stops) => {
+      h.bridge!.live.mockResolvedValue(["s1"]);
+      h.fetch.mockRejectedValue(new HttpResponseError("no", status));
+      await keep();
+      await act(async () => {});
+      expect(h.bridge!.close.mock.calls).toEqual(stops ? [["s1"]] : []);
+
+      // The same while its events are being saved.
+      h.bridge!.close.mockClear();
+      h.fetch.mockResolvedValue({ session: SESSION, events: saved });
+      h.append.mockRejectedValueOnce(new HttpResponseError("no", status));
+      await mount();
+      await act(async () => {});
+      expect(h.bridge!.close.mock.calls).toEqual(stops ? [["s1"]] : []);
+    });
 
   it("stops a session another account left running", async () => {
     h.userId = "someone-else";

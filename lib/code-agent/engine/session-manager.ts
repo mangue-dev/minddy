@@ -20,6 +20,7 @@ import { changedSince, type GitFileStat } from "@/lib/code-agent/git-changes";
 import { turnDiffEntries, workingPath, type CodeDiffEntry } from "@/lib/code-agent/turn-diff";
 import type { CodeAdapterEvent, CodeAgentAdapter, CodeAgentRun } from "./adapter";
 import type { CodeGitHead, CodeTreeDiffFile } from "./git-state";
+import type { CodeRepoTrust } from "./repo-trust";
 
 /**
  * The code agent sessions running in this app (MIN-1132). Each one is a CLI
@@ -66,6 +67,11 @@ export interface CodeSessionManagerDeps {
    * (MIN-1215). Absent: never.
    */
   mcpAlone?(input: CodeStartInput): Promise<boolean>;
+  /**
+   * Whether the CLI settings kept in a repository may load (repo-trust.ts):
+   * `ensure` asks the person when it must. Absent: never.
+   */
+  trust?: Pick<CodeRepoTrust, "trusted" | "ensure">;
   /** Delivers events to the main window. */
   deliver(message: CodeEventMessage): void;
   /**
@@ -98,11 +104,27 @@ export interface CodeSessionManagerDeps {
 interface LiveSession {
   cli: CodeAgentCli;
   cwd: string;
+  /** What it was started with, to start it again. */
+  input: CodeStartInput;
+  /** The CLI loaded the settings kept in the repository, which the person trusted as they were. */
+  trusted: boolean;
+  /** They changed since, and the CLI was kept from loading the change: it starts again before the next turn. */
+  stale: boolean;
+  /** Another CLI takes over the conversation, and the numbers of its events. */
+  replaced: boolean;
+  /** The CLI's own session, once it said so. */
+  nativeSessionId: string | null;
   run: CodeAgentRun | null;
   capabilities: CodeAgentCapabilities;
   nextSeq: number;
   buffer: CodeEvent[];
   running: boolean;
+  /**
+   * The questions and approvals the CLI waits on: an answer to anything else
+   * is refused. False for an approval that could not be shown whole, which
+   * can only be denied.
+   */
+  requests: Map<string, boolean>;
   /** The top-level turn that started and has not finished. */
   turnId: string | null;
   /** minddy stopped the CLI: what it cuts was not a failure. */
@@ -139,12 +161,22 @@ interface LiveSession {
   turnBefore: { turnId: string; tree: Promise<string | null> } | null;
   /** The last turn's closing snapshot: the next message waits for it, so its work stays out. */
   settled: Promise<void>;
+  /** What the ended turns still have to report: the files they changed, the branch. */
+  reports: Promise<unknown>;
   /** The files the CLI said the running turn touched, as git names them. */
   reportedPaths: Set<string>;
   /** Another conversation worked in the same folder during the running turn. */
   shared: boolean;
 }
 
+/** The session runs without the settings kept in the repository. It is said, and the conversation goes on. */
+function repositoryUntrusted(cli: CodeAgentCli): CodeAdapterEvent {
+  return { type: "error", code: "repository_untrusted",
+    message: `${CODE_AGENT_CLI_LABELS[cli]} started without this repository's own settings: they are not trusted on this computer.` };
+}
+
+/** How long a restart waits for the last turn's changes: a large branch takes a while to compare. */
+const REPORTS_TIMEOUT_MS = 20_000;
 /** A plan's usage read less than this long ago is answered again as is: each read starts a CLI. */
 const USAGE_TTL_MS = 20_000;
 
@@ -152,6 +184,8 @@ export class CodeSessionManager {
   private readonly sessions = new Map<string, LiveSession>();
   private readonly usageReads = new Map<CodeAgentCli, { at: number; value: Promise<CodeCliUsage | null> }>();
   private readonly starting = new Map<string, { result: Promise<CodeStartResult>; cancelled: boolean }>();
+  /** Sessions being started again: the messages that arrive meanwhile wait for the same CLI. */
+  private readonly renewing = new Map<string, Promise<LiveSession | null>>();
 
   constructor(private readonly deps: CodeSessionManagerDeps) {}
 
@@ -160,7 +194,7 @@ export class CodeSessionManager {
     const adapter = this.deps.adapters[cli];
     if (!adapter || !(await this.deps.installed(cli))) return null;
     const cwd = projectId ? this.deps.repository(projectId) : null;
-    return adapter.capabilities(cwd ?? process.cwd());
+    return adapter.capabilities(cwd ?? process.cwd(), cwd !== null && await this.deps.trust?.trusted(cwd, cwd) === true);
   }
 
   /** How much of the person's plan a CLI on this computer has used; null when it cannot say. */
@@ -202,10 +236,14 @@ export class CodeSessionManager {
     if (!workspace) return { ok: false, reason: "no_repo" };
     if (typeof workspace !== "string") return { ok: false, ...workspace };
     const cwd = workspace;
+    const repository = this.deps.repository(input.projectId);
+    // Before anything runs in the folder: reading what the CLI offers there loads the same settings.
+    const trust = await this.deps.trust?.ensure(repository ?? cwd, cwd) ?? "refused";
+    const trusted = trust === "trusted";
 
     let capabilities: CodeAgentCapabilities;
     try {
-      capabilities = await adapter.capabilities(cwd);
+      capabilities = await adapter.capabilities(cwd, trusted);
     } catch (error) {
       return { ok: false, reason: "failed", message: messageOf(error) };
     }
@@ -213,13 +251,12 @@ export class CodeSessionManager {
       return { ok: false, reason: "invalid_model" };
     }
 
-    const repository = this.deps.repository(input.projectId);
     const inRepository = repository !== null && canonical(cwd) === canonical(repository);
     const session: LiveSession = {
-      cli: input.cli, cwd, run: null, capabilities, nextSeq: input.nextSeq, buffer: [], running: true,
-      turnId: null, closing: false, branch: null, inRepository, turnHead: null, reportedFiles: false, files: new Map(),
+      cli: input.cli, cwd, input, trusted, stale: false, replaced: false, nativeSessionId: input.resumeId, run: null, capabilities, nextSeq: input.nextSeq, buffer: [], running: true,
+      requests: new Map(), turnId: null, closing: false, branch: null, inRepository, turnHead: null, reportedFiles: false, files: new Map(),
       filesDir: null, reads: new Map(), knownImages: new Set(), queue: Promise.resolve(), waiting: 0,
-      before: null, turnBefore: null, settled: Promise.resolve(), reportedPaths: new Set(), shared: false,
+      before: null, turnBefore: null, settled: Promise.resolve(), reports: Promise.resolve(), reportedPaths: new Set(), shared: false,
     };
     const [mcp, mcpAlone, head, files, filesDir] = await Promise.all([
       this.deps.mcp(input),
@@ -249,8 +286,14 @@ export class CodeSessionManager {
         filesDir,
         mcp,
         mcpAlone,
+        untrusted: trusted ? [] : [...new Set([cwd, repository ?? cwd].flatMap((folder) => [folder, canonical(folder)]))],
+        ...(trusted ? { settingsHold: async () => {
+          const hold = await this.settingsHold(session);
+          if (!hold) session.stale = true;
+          return hold;
+        } } : {}),
         instructions: codeAgentContext({
-          workspace: input.workspace, worktree: !inRepository, branch, minddy: mcp !== null,
+          workspace: input.workspace, worktree: !inRepository, branch, minddy: mcp !== null, ownSettings: trusted,
         }),
         emit: (event) => this.emit(input.sessionId, session, event),
         ended: () => this.ended(input.sessionId, session),
@@ -266,6 +309,7 @@ export class CodeSessionManager {
     }
     session.run = run;
     if (!mcp) this.emit(input.sessionId, session, mcpUnavailable(input.cli));
+    if (trust === "refused") this.emit(input.sessionId, session, repositoryUntrusted(input.cli));
     // The CLI's session may have moved on outside minddy since; it is resumed as it is.
     if (input.resumeId) this.emit(input.sessionId, session, { type: "resumed", external: false });
     // The branch it starts on, which another conversation of the worktree may have changed.
@@ -273,9 +317,56 @@ export class CodeSessionManager {
     return { ok: true, capabilities };
   }
 
+  /**
+   * Starts a session's CLI again when the repository's settings are no longer
+   * those the person trusted: a branch checked out since, a pull. They are
+   * asked, and the conversation goes on where it was. Null when it could not.
+   */
+  private current(sessionId: string): Promise<LiveSession | null> {
+    const pending = this.renewing.get(sessionId);
+    if (pending) return pending;
+    const session = this.sessions.get(sessionId);
+    if (!session?.running || !session.run) return Promise.resolve(null);
+    // A message that joins a running turn cannot stop it.
+    if (!session.trusted || session.turnId !== null) return Promise.resolve(session);
+    const checked = this.checked(sessionId, session, session.run).finally(() => this.renewing.delete(sessionId));
+    this.renewing.set(sessionId, checked);
+    return checked;
+  }
+
+  /** Whether the folder still holds settings the person trusted. */
+  private async settingsHold(session: LiveSession): Promise<boolean> {
+    const repository = this.deps.repository(session.input.projectId) ?? session.cwd;
+    return await this.deps.trust?.trusted(repository, session.cwd).catch(() => false) === true;
+  }
+
+  private async checked(sessionId: string, session: LiveSession, run: CodeAgentRun): Promise<LiveSession | null> {
+    if (await this.settingsHold(session) && !session.stale) return session;
+    // The last turn's changes are still being read: they are part of the conversation.
+    await withTimeout(session.reports, REPORTS_TIMEOUT_MS).catch(() => {});
+    await session.queue;
+    if (this.sessions.get(sessionId) !== session || !session.running) return null;
+    if (session.turnId !== null) return session;
+    // Its end is not the conversation's.
+    session.running = false;
+    session.replaced = true;
+    await run.close(true);
+    // Closed meanwhile: it stays closed.
+    const closed = this.sessions.get(sessionId) !== session;
+    const result = closed ? null
+      : await this.start({ ...session.input, resumeId: session.nativeSessionId, nextSeq: session.nextSeq });
+    const renewed = this.sessions.get(sessionId);
+    if (!result?.ok || !renewed?.run) {
+      this.deps.deliver({ sessionId, events: [], ended: true });
+      return null;
+    }
+    renewed.buffer.unshift(...session.buffer);
+    return renewed;
+  }
+
   async send(input: CodeSendInput): Promise<boolean> {
-    const session = this.sessions.get(input.sessionId);
-    if (!session?.running || !session.run) return false;
+    const session = await this.current(input.sessionId);
+    if (!session?.running || !session.run || this.sessions.get(input.sessionId) !== session) return false;
     if (input.model && !isDeclaredCodeModel(session.capabilities, input.model, input.effort)) return false;
     const attachments = input.attachments ?? [];
     let files: CodeCliFile[] = [];
@@ -318,6 +409,11 @@ export class CodeSessionManager {
   async respond(input: CodeRespondInput): Promise<boolean> {
     const session = this.sessions.get(input.sessionId);
     if (!session?.running || !session.run) return false;
+    // Never recorded as answered when nothing asked it: the conversation says what the agent was allowed to do.
+    const allowable = session.requests.get(input.requestId);
+    if (allowable === undefined) return false;
+    if (!allowable && input.answer.kind === "approval" && input.answer.decision === "allow") return false;
+    session.requests.delete(input.requestId);
     this.emit(input.sessionId, session, input.answer.kind === "question"
       ? { type: "question_answered", requestId: input.requestId, answers: input.answer.answers }
       : { type: "approval_resolved", requestId: input.requestId, decision: input.answer.decision });
@@ -329,7 +425,7 @@ export class CodeSessionManager {
   attach(sessionId: string, afterSeq: number): CodeAttachResult | null {
     const session = this.sessions.get(sessionId);
     if (!session) return this.starting.has(sessionId) ? { running: false, events: [] } : null;
-    return { running: session.running, events: session.buffer.filter((event) => event.seq > afterSeq) };
+    return { running: session.running || this.renewing.has(sessionId), events: session.buffer.filter((event) => event.seq > afterSeq) };
   }
 
   async close(sessionId: string): Promise<void> {
@@ -339,21 +435,21 @@ export class CodeSessionManager {
     if (session) {
       this.sessions.delete(sessionId);
       session.closing = true;
-      await session.run?.close();
+      await session.run?.close(session.trusted && !(await this.settingsHold(session)));
     }
     await starting?.result;
   }
 
-  /**
-   * Stops the CLIs working in a folder before it goes away. False, stopping
-   * nothing, when one of them is in the middle of a turn.
-   */
   /** Whether a CLI of this app runs in a folder, mid-turn or between two. */
   inUse(cwd: string): boolean {
     const folder = canonical(cwd);
     return [...this.sessions.values()].some((session) => canonical(session.cwd) === folder);
   }
 
+  /**
+   * Stops the CLIs working in a folder before it goes away. False, stopping
+   * nothing, when one of them is in the middle of a turn.
+   */
   async release(cwd: string): Promise<boolean> {
     const folder = canonical(cwd);
     const inside = [...this.sessions.entries()].filter(([, session]) => canonical(session.cwd) === folder);
@@ -372,7 +468,11 @@ export class CodeSessionManager {
    */
   private emit(sessionId: string, session: LiveSession, event: CodeAdapterEvent): void {
     const current = this.sessions.get(sessionId);
-    if (current && current !== session) return;
+    if (session.replaced || (current && current !== session)) return;
+    if (event.type === "question") session.requests.set(event.requestId, true);
+    else if (event.type === "approval") session.requests.set(event.requestId, event.truncated !== true);
+    else if (event.type === "question_answered" || event.type === "approval_resolved") session.requests.delete(event.requestId);
+    else if (event.type === "turn_finished" && !event.parent) session.requests.clear();
     const at = event.at ?? (this.deps.now?.() ?? new Date()).toISOString();
     if (event.type === "tool_started" && event.tool.kind === "read" && event.tool.path) {
       session.reads.set(event.toolId, event.tool.path);
@@ -498,7 +598,7 @@ export class CodeSessionManager {
   private stamp(sessionId: string, session: LiveSession, event: CodeAdapterEvent): void {
     // The last words of a CLI that another one already replaced would take its numbers.
     const current = this.sessions.get(sessionId);
-    if (current && current !== session) return;
+    if (session.replaced || (current && current !== session)) return;
     const numbered = { ...withoutFound(event), at: event.at ?? (this.deps.now?.() ?? new Date()).toISOString(),
       seq: session.nextSeq++ } as CodeEvent;
     if (numbered.type === "text") {
@@ -508,6 +608,7 @@ export class CodeSessionManager {
     if (session.buffer.length > BUFFER_LIMIT) session.buffer.splice(0, session.buffer.length - BUFFER_LIMIT);
     this.deps.deliver({ sessionId, events: [numbered] });
 
+    if (event.type === "session") session.nativeSessionId = event.nativeSessionId;
     if (event.type === "file_changed") {
       session.reportedFiles = true;
       const reported = workingPath(session.cwd, event.path);
@@ -523,8 +624,8 @@ export class CodeSessionManager {
       session.turnId = null;
       // The turn used some of the plan: the next read asks the CLI again.
       this.usageReads.delete(session.cli);
-      void this.readGitState(sessionId, session);
-      this.finishTurnDiff(sessionId, session, event.turnId);
+      session.reports = Promise.allSettled([session.reports, this.readGitState(sessionId, session),
+        this.finishTurnDiff(sessionId, session, event.turnId)]);
     }
   }
 
@@ -562,7 +663,7 @@ export class CodeSessionManager {
    * A top-level turn ended: records the folder again, then reports each file
    * that changed between the two records, with its patch (`file_diff`).
    */
-  private finishTurnDiff(sessionId: string, session: LiveSession, turnId: string): void {
+  private async finishTurnDiff(sessionId: string, session: LiveSession, turnId: string): Promise<void> {
     const git = this.deps.git;
     const start = session.turnBefore;
     session.turnBefore = null;
@@ -571,20 +672,18 @@ export class CodeSessionManager {
     const after = git.snapshot(session.cwd).catch(() => null);
     session.settled = after.then(() => {});
     const options = { shared: session.shared, reported: new Set(session.reportedPaths) };
-    void (async () => {
-      const [from, to] = await Promise.all([start.tree, after]);
-      if (!from || !to || from === to) return;
-      const files = await diff(session.cwd, from, to, (entries) => turnDiffEntries(entries, options)).catch(() => []);
-      for (const file of files) {
-        this.emit(sessionId, session, {
-          type: "file_diff", turnId, path: file.path, change: file.change,
-          ...(file.additions !== undefined ? { additions: file.additions } : {}),
-          ...(file.deletions !== undefined ? { deletions: file.deletions } : {}),
-          ...(file.patch !== undefined ? { patch: file.patch } : {}),
-          ...(file.omitted ? { omitted: file.omitted } : {}),
-        });
-      }
-    })();
+    const [from, to] = await Promise.all([start.tree, after]);
+    if (!from || !to || from === to) return;
+    const files = await diff(session.cwd, from, to, (entries) => turnDiffEntries(entries, options)).catch(() => []);
+    for (const file of files) {
+      this.emit(sessionId, session, {
+        type: "file_diff", turnId, path: file.path, change: file.change,
+        ...(file.additions !== undefined ? { additions: file.additions } : {}),
+        ...(file.deletions !== undefined ? { deletions: file.deletions } : {}),
+        ...(file.patch !== undefined ? { patch: file.patch } : {}),
+        ...(file.omitted ? { omitted: file.omitted } : {}),
+      });
+    }
   }
 
   /**
