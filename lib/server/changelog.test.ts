@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { embeddedHistory, getChangelogFeature, getChangelogIndex, getChangelogPage, getChangelogRelease, getLatestHighlight } from "./changelog";
 import index from "@/content/changelog/index.json";
 const release = JSON.parse(readFileSync("content/changelog/releases/0.11.0.json", "utf8"));
 const revision = JSON.parse(readFileSync("content/changelog/revisions/0.11.0.json", "utf8"));
-/** The checked-in index, titled by the revision of each release. */
+/** The checked-in index, titled by the revision of each release that needs one. */
 const revisedIndex = index.map((entry) => {
-  const { copy, revisedAt } = JSON.parse(readFileSync(`content/changelog/revisions/${entry.version}.json`, "utf8"));
+  const file = `content/changelog/revisions/${entry.version}.json`;
+  // Only the releases in the retired format, up to 0.50.0, need a revision.
+  if (!("layout" in entry) && !existsSync(file)) return entry;
+  const { copy, revisedAt } = JSON.parse(readFileSync(file, "utf8"));
   return { ...entry, copy, revisedAt };
 });
 /** A release in the current format: one highlight, the rest in `changes`. */
