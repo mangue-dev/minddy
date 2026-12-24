@@ -105,9 +105,9 @@ classes from spreading and the lavender out of the code.
   `bg-foreground` / `text-background`.
 - **Grouped cards share it too.** The cards of a screen (settings groups,
   billing, statistics, trash, instance costs), a file or video block in a page,
-  a file of a pull request or commit diff and a coding agent's approval request
-  are the composer's `--control` gray with no outer border, the same surface as
-  a comment field. `SettingsGroup` and `<Card surface="group">` carry it; any
+  a file of a pull request or commit diff, a coding agent's approval request and
+  the question card of Numo and the coding agent are the composer's `--control`
+  gray with no outer border, the same surface as a comment field. `SettingsGroup` and `<Card surface="group">` carry it; any
   other element spreads `GROUP_SURFACE` (`components/ui/card.tsx`). Their fields, selects and switches take the next
   shade down (`[data-group-surface]` in `app/globals.css`), and a high-contrast
   palette gives them an edge back. A danger zone is tinted, not outlined.
