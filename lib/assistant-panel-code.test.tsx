@@ -9,6 +9,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AssistantPanelProvider, useAssistantPanel, type AssistantPanelContextValue } from "./assistant-panel-context";
 
 const h = vi.hoisted(() => ({ ai: false, loading: false, bridge: null as null | object, projects: false }));
+vi.mock("@/lib/code-agent/code-activity", () => ({
+  useCodeActivitySignals: () => ({ busy: false, unreadSessionId: null, awaitsAnswer: false }),
+}));
 vi.mock("@/lib/code-agent/use-code-projects", () => ({ useHasCodeProjects: () => h.projects }));
 vi.mock("@/lib/use-ai-availability", () => ({
   useAiAvailability: () => ({ loading: h.loading, runs: () => h.ai }),

@@ -767,8 +767,8 @@ html.dark {
 
 @utility icon-shimmer {
   @media (prefers-reduced-motion: no-preference) {
-    -webkit-mask: linear-gradient(90deg, rgb(0 0 0 / 0.5) 35%, black 50%, rgb(0 0 0 / 0.5) 65%) 100% center / 300% 100% no-repeat;
-    mask: linear-gradient(90deg, rgb(0 0 0 / 0.5) 35%, black 50%, rgb(0 0 0 / 0.5) 65%) 100% center / 300% 100% no-repeat;
+    -webkit-mask: linear-gradient(90deg, color-mix(in srgb, black 50%, transparent) 35%, black 50%, color-mix(in srgb, black 50%, transparent) 65%) 100% center / 300% 100% no-repeat;
+    mask: linear-gradient(90deg, color-mix(in srgb, black 50%, transparent) 35%, black 50%, color-mix(in srgb, black 50%, transparent) 65%) 100% center / 300% 100% no-repeat;
     animation: icon-shimmer 2.4s linear infinite;
   }
 }
