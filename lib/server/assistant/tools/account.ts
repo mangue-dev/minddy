@@ -116,6 +116,16 @@ export const ACCOUNT_NUMO_TOOLS = [
               description:
                 "When copying an issue's prompt, move that issue to in_progress.",
             },
+            code_auto_fix: {
+              type: "boolean",
+              description:
+                "Turn on auto-fix for each pull request opened during the user's code agent conversations: the agent fixes the CI when it fails. On by default. Applies to pull requests opened from now on.",
+            },
+            code_auto_merge: {
+              type: "boolean",
+              description:
+                "Turn on auto-merge for each pull request opened during the user's code agent conversations: it merges as soon as it is ready. Off by default. Applies to pull requests opened from now on.",
+            },
             dictation_cleanup: {
               type: "boolean",
               description:

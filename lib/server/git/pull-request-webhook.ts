@@ -14,6 +14,7 @@ import {
   type PullRequestUpsertOutcome,
 } from "@/lib/server/agent/pull-requests";
 import { journalPullRequestSignal } from "@/lib/server/numo/forge-signals";
+import { enablePendingAutoMerge } from "@/lib/server/code-sessions/pull-request-defaults";
 import { followPullRequests } from "@/lib/server/code-sessions/repository";
 import { reconcilePullRequestCommits } from "@/lib/server/git/commit-ingest";
 
@@ -86,6 +87,8 @@ export async function handleForgePullRequestEvent(event: ForgePullRequestEvent):
     await reconcilePullRequestCommits(ingested, ingested.state === "merged" ? [...event.mergeCommitShas] : []);
     // The conversation whose agent opened it follows it (MIN-1132).
     await followPullRequests(event, [ingested]);
+    // A draft now ready takes the auto-merge that waited for it (MIN-1315).
+    afterOrNow(() => enablePendingAutoMerge([ingested]));
   }
 
   await event.afterIngest?.();

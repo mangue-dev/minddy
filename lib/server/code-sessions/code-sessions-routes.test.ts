@@ -24,7 +24,7 @@ function createDatabase() {
       pinned_at: null, unread_since: null,
       created_at: new Date().toISOString(), updated_at: new Date().toISOString() }),
     code_session_pull_requests: () => ({ created_at: new Date().toISOString(), auto_fix: false, auto_fix_attempts: 0,
-      auto_fix_head_sha: null, auto_fix_command_id: null }),
+      auto_fix_head_sha: null, auto_fix_command_id: null, auto_merge_head_sha: null }),
     code_session_events: () => ({ created_at: new Date().toISOString() }),
     code_devices: () => ({ capabilities: {}, created_at: new Date().toISOString() }),
     code_session_commands: () => ({ status: "pending", reason: null, taken_at: null, finished_at: null,
@@ -129,7 +129,10 @@ function createDatabase() {
     return builder;
   }
 
-  return { tables, client: { from: (table: string) => query(table) } };
+  return { tables, client: {
+    from: (table: string) => query(table),
+    auth: { admin: { getUserById: async () => ({ data: { user: { user_metadata: state.preferences } }, error: null }) } },
+  } };
 }
 
 const PROJECT = "aaaaaaaa-0000-4000-8000-000000000001";
@@ -165,6 +168,14 @@ const state = vi.hoisted(() => ({
   /** Where the pull request's branch lives, and whether its reader may write there. */
   fromFork: false,
   forgeWrite: true,
+  /** The account's own metadata, where its preferences are. */
+  preferences: {} as Record<string, unknown>,
+  provider: "github",
+  draft: false,
+  author: "owner",
+  mergeAllowed: true,
+  /** The numbers of the pull requests the forge was asked to merge once ready. */
+  autoMerged: [] as number[],
   /** What the forge answers about the pull request's CI. */
   checks: { state: null, checks: [] } as { state: string | null; checks: Array<Record<string, unknown>> },
 }));
@@ -229,10 +240,19 @@ vi.mock("@/lib/server/git/repository-name-content", () => ({
   createRepositoryNameDecoder: () => async (_provider: string, name: string) => name,
 }));
 vi.mock("@/lib/server/agent/pr-scope", () => ({
-  resolvePrScope: async (_userId: string, pullRequest: { head_sha: string }) => ({ canWrite: state.forgeWrite, call: {}, forge: {
-    listChecks: async () => state.checks,
-    getPullRequest: async () => ({ headFromBaseRepository: !state.fromFork, headSha: pullRequest.head_sha }),
-  } }),
+  actorCall: () => ({}),
+  lockTarget: ({ pr }: { pr: { number: number } }) => ({ provider: state.provider, repoFullName: "acme/app", number: pr.number }),
+  resolvePrScope: async (_userId: string, pullRequest: { head_sha: string; number: number }) => ({
+    canWrite: state.forgeWrite, call: {}, pr: pullRequest, target: { provider: state.provider },
+    actor: async () => ({ kind: "actor", capability: "write", token: "t", login: "Owner" }),
+    forge: {
+      listChecks: async () => state.checks,
+      getPullRequest: async () => ({ headFromBaseRepository: !state.fromFork, headSha: pullRequest.head_sha, base: "main",
+        user: { login: state.author }, draft: state.draft, mergeFlowActive: state.autoMerged.includes(pullRequest.number) }),
+      getRepositoryMergePolicy: async () => ({ available: true, autoMergeAllowed: state.mergeAllowed, preferredMethod: "squash" }),
+      enablePullRequestMergeFlow: async () => { state.autoMerged.push(pullRequest.number); },
+    },
+  }),
 }));
 vi.mock("@/lib/server/agent/pull-requests", async (original) => ({
   ...(await original<typeof import("@/lib/server/agent/pull-requests")>()),
@@ -262,6 +282,8 @@ const runnerFilesRoute = await import("@/app/api/code-runners/files/route");
 const mcpTokenRoute = await import("@/app/api/code-sessions/mcp-token/route");
 const autoFixRoute = await import("@/app/api/code-sessions/[id]/auto-fix/route");
 const { buildAutoFixMessage, checkCodeAutoFix } = await import("@/lib/server/code-sessions/auto-fix");
+const { applyPullRequestDefaults, enablePendingAutoMerge } = await import("@/lib/server/code-sessions/pull-request-defaults");
+const { forgetPendingAutoMerge } = await import("@/lib/server/agent/merge-flow");
 const { findPullRequest } = await import("@/lib/server/agent/pull-requests");
 const { followPullRequests } = await import("@/lib/server/code-sessions/repository");
 const { AGENT_CONVERSATION_PAGE_CHARS, listAgentConversations, readAgentConversation } =
@@ -1641,6 +1663,126 @@ describe("fixing a pull request's CI without being asked (MIN-1252)", () => {
     const message = buildAutoFixMessage({ reference: "!12", headSha: "0123456789abcdef", failed: 2, attempt: 3 });
     expect(message).toContain("pull request !12 finished on commit 0123456789ab: 2 checks failed");
     expect(message).toContain("fix 3 of 3");
+  });
+});
+
+describe("the account's preferences for the pull requests its agents open (MIN-1315)", () => {
+  const link = (id: string) => state.db.tables.code_session_pull_requests.find((row) => row.session_id === id)!;
+  const LATER = "2999-01-01T00:00:00.000Z";
+  /** A conversation whose agent then opens a pull request, as the webhook tells it. */
+  const opened = async (over: Row = {}, sessions = 1) => {
+    const ids: string[] = [];
+    for (let count = 0; count < sessions; count += 1) {
+      const id = (await createSession(OWNER, { origin: "free" })).body.session.id;
+      await as(OWNER, () => sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", { branch: "fix" }), context(id)));
+      ids.push(id);
+    }
+    state.db.tables.pull_requests.push({ id: PULL_REQUEST, provider: state.provider, repo_full_name: "acme/app", number: 7,
+      state: "open", head_sha: "sha-1", head_branch: "fix", base_branch: "main", opened_at: LATER, merged_at: null, ...over });
+    await followPullRequests({ provider: "github", repoFullName: "acme/app" }, [(await findPullRequest(PULL_REQUEST))!]);
+    await vi.waitFor(() => expect(link(ids[0])).toBeDefined());
+    // What the link schedules, once more and awaited: nothing here may apply twice.
+    for (const id of ids) await applyPullRequestDefaults(id, [PULL_REQUEST]);
+    return ids;
+  };
+
+  beforeEach(() => {
+    Object.assign(state, { fromFork: false, forgeWrite: true, provider: "github", draft: false, author: "owner", mergeAllowed: true, autoMerged: [],
+      checks: { state: "pending", checks: [] }, preferences: { code_auto_fix: true, code_auto_merge: true } });
+    state.db.tables.project_git_links.push({ project_id: PROJECT, provider: "github",
+      repo_full_name: "acme/app", project: { id: PROJECT, key: "MIN", deleted_at: null } });
+  });
+
+  it("turns both options on, neither while the preferences are off, and auto-fix alone by default", async () => {
+    const [id] = await opened();
+    expect(link(id)).toMatchObject({ auto_fix: true, auto_merge_head_sha: null });
+    expect(state.autoMerged).toEqual([7]);
+
+    for (const [preferences, autoFix] of [[{ code_auto_fix: false }, false], [{}, true]] as const) {
+      state.db = createDatabase();
+      Object.assign(state, { preferences, autoMerged: [] });
+      state.db.tables.project_git_links.push({ project_id: PROJECT, provider: "github",
+        repo_full_name: "acme/app", project: { id: PROJECT, key: "MIN", deleted_at: null } });
+      const [other] = await opened();
+      expect(link(other)).toMatchObject({ auto_fix: autoFix, auto_merge_head_sha: null });
+      expect(state.autoMerged).toEqual([]);
+    }
+  });
+
+  it("leaves alone a pull request older than the conversation, and one from a fork", async () => {
+    const [id] = await opened({ opened_at: "2020-01-01T00:00:00.000Z" });
+    expect(link(id)).toMatchObject({ auto_fix: false, auto_merge_head_sha: null });
+    state.fromFork = true;
+    state.db.tables.pull_requests[0].opened_at = LATER;
+    await applyPullRequestDefaults(id, [PULL_REQUEST]);
+    expect(link(id)).toMatchObject({ auto_fix: false, auto_merge_head_sha: null });
+    expect(state.autoMerged).toEqual([]);
+  });
+
+  it("never merges with the owner's rights what someone else opened from the branch", async () => {
+    state.author = "teammate";
+    const [id] = await opened();
+    expect(link(id)).toMatchObject({ auto_fix: true, auto_merge_head_sha: null });
+    expect(state.autoMerged).toEqual([]);
+  });
+
+  it("goes to one conversation when two hold the pull request", async () => {
+    const ids = await opened({}, 2);
+    expect(ids.filter((id) => link(id).auto_fix)).toHaveLength(1);
+    expect(state.autoMerged).toEqual([7]);
+  });
+
+  it("waits for a draft to be ready, unless the preference or the person changed meanwhile", async () => {
+    state.draft = true;
+    const [id] = await opened({ state: "draft" });
+    expect(link(id)).toMatchObject({ auto_fix: true, auto_merge_head_sha: "sha-1" });
+    const ready = async () => enablePendingAutoMerge([(await findPullRequest(PULL_REQUEST))!]);
+    await ready();
+    expect(state.autoMerged).toEqual([]);
+
+    state.draft = false;
+    state.db.tables.pull_requests[0].state = "open";
+    await forgetPendingAutoMerge(PULL_REQUEST);
+    await ready();
+    expect(state.autoMerged).toEqual([]);
+
+    link(id).auto_merge_head_sha = "sha-1";
+    state.preferences = {};
+    await ready();
+    expect(link(id).auto_merge_head_sha).toBeNull();
+    expect(state.autoMerged).toEqual([]);
+
+    link(id).auto_merge_head_sha = "sha-1";
+    state.preferences = { code_auto_merge: true };
+    await Promise.all([ready(), ready()]);
+    expect(state.autoMerged).toEqual([7]);
+  });
+
+  it("drops the wait once another commit is pushed, by whoever may push to the branch", async () => {
+    state.draft = true;
+    const [id] = await opened({ state: "draft" });
+    state.draft = false;
+    Object.assign(state.db.tables.pull_requests[0], { state: "open", head_sha: "sha-2" });
+    await enablePendingAutoMerge([(await findPullRequest(PULL_REQUEST))!]);
+    expect(link(id).auto_merge_head_sha).toBeNull();
+    expect(state.autoMerged).toEqual([]);
+  });
+
+  it("never has GitLab merge before a pipeline runs", async () => {
+    Object.assign(state, { provider: "gitlab", checks: { state: null, checks: [] } });
+    const [id] = await opened();
+    expect(link(id).auto_merge_head_sha).toBe("sha-1");
+    expect(state.autoMerged).toEqual([]);
+    state.checks = { state: "pending", checks: [] };
+    await enablePendingAutoMerge([(await findPullRequest(PULL_REQUEST))!]);
+    expect(state.autoMerged).toEqual([7]);
+  });
+
+  it("gives up in a repository that does not allow auto-merge", async () => {
+    state.mergeAllowed = false;
+    const [id] = await opened();
+    expect(link(id)).toMatchObject({ auto_fix: true, auto_merge_head_sha: null });
+    expect(state.autoMerged).toEqual([]);
   });
 });
 

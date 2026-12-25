@@ -148,6 +148,10 @@ const syncPrCommentToIssues = vi.fn(async () => {});
 const backfillPendingPrComments = vi.fn(async () => {});
 vi.mock("@/lib/server/code-sessions/repository", () => ({ followPullRequests: async () => {} }));
 // Auto-fix of a code conversation's pull request (MIN-1252): what the receivers hand it.
+const enablePendingAutoMerge = vi.fn(async (_pullRequests: unknown[]) => {});
+vi.mock("@/lib/server/code-sessions/pull-request-defaults", () => ({
+  enablePendingAutoMerge: (pullRequests: unknown[]) => enablePendingAutoMerge(pullRequests),
+}));
 const checkCodeAutoFix = vi.fn(async (_pullRequests: unknown[]) => {});
 vi.mock("@/lib/server/code-sessions/auto-fix", () => ({
   checkCodeAutoFix: (pullRequests: unknown[]) => checkCodeAutoFix(pullRequests),
@@ -951,7 +955,10 @@ describe("forge signals for background Numo (MIN-926)", () => {
     const project = { id: 1001, path_with_namespace: "acme/app" };
     const pipeline = (status: string) => gitlabRequest(secret, { body: {
       object_kind: "pipeline", project, object_attributes: { status, sha: "head-2" } } });
+    // One that starts is what a merge request waiting to merge by itself needs (MIN-1315).
+    enablePendingAutoMerge.mockClear();
     await gitlabPOST(pipeline("running"));
+    await vi.waitFor(() => expect(enablePendingAutoMerge).toHaveBeenCalledTimes(1));
     // A branch pipeline names no merge request: its commit finds it.
     await gitlabPOST(pipeline("failed"));
     await vi.waitFor(() => expect(checkCodeAutoFix).toHaveBeenCalledTimes(3));

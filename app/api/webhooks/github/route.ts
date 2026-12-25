@@ -64,6 +64,7 @@ import type { PrLivePart } from "@/lib/pr-live";
 import type { PrActionEventType } from "@/lib/pr-events";
 import { afterOrNow } from "@/lib/server/after-safe";
 import { checkCodeAutoFix } from "@/lib/server/code-sessions/auto-fix";
+import { enablePendingAutoMerge } from "@/lib/server/code-sessions/pull-request-defaults";
 
 /**
  * POST /api/webhooks/github — receiver of the GitHub App's webhooks
@@ -732,7 +733,11 @@ async function pullRequestsOfChecks(
  */
 function autoFixChecks(repoFullName: string | undefined, headSha: string | undefined, numbers: number[]): void {
   if (!repoFullName || !headSha) return;
-  afterOrNow(async () => checkCodeAutoFix(await pullRequestsOfChecks(repoFullName, headSha, numbers)));
+  afterOrNow(async () => {
+    const pullRequests = await pullRequestsOfChecks(repoFullName, headSha, numbers);
+    await checkCodeAutoFix(pullRequests);
+    await enablePendingAutoMerge(pullRequests);
+  });
 }
 
 /**

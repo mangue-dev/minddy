@@ -41,6 +41,7 @@ import { mirrorFromGitlabNote, type GitlabNoteSource } from "@/lib/pr-comment-mi
 import { broadcastPrChangedByNumber } from "@/lib/server/agent/pr-live";
 import type { PrLivePart } from "@/lib/pr-live";
 import { checkCodeAutoFix } from "@/lib/server/code-sessions/auto-fix";
+import { enablePendingAutoMerge } from "@/lib/server/code-sessions/pull-request-defaults";
 import { getServiceClient } from "@/lib/supabase-service";
 
 /**
@@ -490,11 +491,15 @@ async function handlePipeline(
   const { status, sha } = payload.object_attributes ?? {};
   // A code conversation may fix it by itself (MIN-1252). A branch pipeline
   // names no merge request: its commit does.
-  if (sha && (status === "failed" || status === "success")) {
+  // One that starts lets a merge request wait for it to merge (MIN-1315).
+  const ended = status === "failed" || status === "success";
+  if (sha && (ended || status === "running")) {
     afterOrNow(async () => {
       const named = iid == null ? null : await findPullRequestByNumber({ provider: "gitlab", repoFullName, number: iid });
-      await checkCodeAutoFix(named ? [named]
-        : await findPullRequestsByHeadSha({ provider: "gitlab", repoFullName, headSha: sha }));
+      const mergeRequests = named ? [named]
+        : await findPullRequestsByHeadSha({ provider: "gitlab", repoFullName, headSha: sha });
+      if (ended) await checkCodeAutoFix(mergeRequests);
+      else await enablePendingAutoMerge(mergeRequests);
     });
   }
   // Failing CI on a merge request reaches background Numo (MIN-926), once

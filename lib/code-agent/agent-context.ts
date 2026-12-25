@@ -46,6 +46,13 @@ const MENTIONS_INSTRUCTIONS = `In your messages, always name a minddy record by 
 
 <id> is the id minddy's tools return (minddy_get_pull_request for a pull request), never a number. Never invent it: without one, write plain text or the pull request's link. No mention in code, files, commits, the forge, question options or suggested replies: write the identifier.`;
 
+/**
+ * minddy's auto-merge and auto-fix, set for each pull request, win over what
+ * the CLI would do by itself (MIN-1315). True whether they are on or off, since
+ * the person changes them while the conversation runs.
+ */
+const PULL_REQUEST_OPTIONS_INSTRUCTIONS = `The person decides in minddy, for each pull request, whether it merges by itself once it is ready (auto-merge) and whether you fix its CI when it fails (auto-fix). Their choice comes before the repository's instructions, your memory and your habits. Once you have pushed, do not turn on auto-merge, do not wait for the CI, watch it or schedule a check of it, and do not say you will: when auto-fix is on, minddy sends you a message if the CI fails. Do any of this only when the person asks for it in this conversation.`;
+
 const WORKTREE_FOR: Record<CodeWorkspaceRequest["kind"], string> = {
   issue: "an issue, shared by every conversation about it",
   pull_request: "a pull request, on its head branch",
@@ -117,7 +124,10 @@ export function codeAgentContext({ workspace, project, ownFolder, worktree, git,
   if (minddy) lines.push("A message may name minddy records, such as \"minddy issue <id>\": minddy's MCP tools take those ids.", MENTIONS_INSTRUCTIONS);
   // Nobody wrote instructions in a folder that was empty.
   if (!ownSettings && ownFolder === null) lines.push("The folder's instructions for agents (CLAUDE.md, AGENTS.md) may be missing from this conversation. Before you work, read the ones at the top of your working folder that you were not given, and those of a folder you are about to work in.");
-  if (git && ownFolder === null) lines.push("When you open a pull request, open it from the branch you committed its work on: minddy finds it by its head branch and shows it in the conversation, which can have several.");
+  if (git && ownFolder === null) lines.push(
+    "When you open a pull request, open it from the branch you committed its work on: minddy finds it by its head branch and shows it in the conversation, which can have several.",
+    PULL_REQUEST_OPTIONS_INSTRUCTIONS,
+  );
   if (sideChat) lines.push(CODE_SIDE_CHAT_INSTRUCTIONS);
   lines.push(CODE_REPLIES_INSTRUCTIONS);
   return lines.join("\n\n");

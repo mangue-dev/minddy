@@ -411,8 +411,10 @@ minddy, whose person may read it from another device; whether its folder is a
 worktree or the person's own repository folder, whose uncommitted changes it
 leaves alone, and the branch it starts on, or that it is a folder minddy made
 for a conversation without code to look at; the issue it is about and minddy's MCP tools to read it,
-when that server is connected; and that minddy finds the pull requests opened
-from the branches it committed to. Claude Code takes it with `--append-system-prompt`, Codex as
+when that server is connected; that minddy finds the pull requests opened
+from the branches it committed to; and that auto-merge and auto-fix are the
+person's to set in minddy, before the repository's instructions, so it neither
+watches the CI nor turns on auto-merge unless asked in the conversation. Claude Code takes it with `--append-system-prompt`, Codex as
 the thread's `developerInstructions`, OpenCode 1 as each message's `system`,
 and OpenCode 2 as the session's `minddy` instruction entry.
 
@@ -1518,6 +1520,17 @@ CLI and no machine needs code of its own
   unique index allows one conversation per pull request. A change that shows
   is followed by a write to `code_sessions`, whose broadcast has open pages
   refetch.
+- **Default.** Two account preferences (`code_auto_fix`, on until turned off,
+  and `code_auto_merge`, off until turned on)
+  turn on auto-fix and auto-merge once for each pull request opened after the
+  conversation started, in the first conversation linked to it
+  ([pull-request-defaults.ts](../lib/server/code-sessions/pull-request-defaults.ts)).
+  `auto_merge_head_sha` keeps the merge waiting while the pull request is a
+  draft or, on GitLab, which would merge at once, while no pipeline runs. Later
+  events of the pull request and its CI try again. The merge is signed by the
+  owner, so it is set only on a pull request their own forge account opened,
+  and another commit ends the wait; setting auto-merge by hand
+  in minddy clears it.
 - **Triggers.** A completed GitHub check suite, a final commit status, a
   finished GitLab pipeline, the option being turned on, and the first
   heartbeat of a machine after a silence of 75 seconds. Each one reads the

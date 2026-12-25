@@ -52,6 +52,9 @@ export const ACCOUNT_METADATA_COVERAGE: Readonly<Record<string, AccountKeyCovera
   code_agent_preferences: {
     humanOnly: "The code agent's last CLI, model and permission picks, kept in step with the desktop app's own copy.",
   },
+  // Code → Pull requests (MIN-1315)
+  code_auto_fix: { read: "code_auto_fix", sample: false },
+  code_auto_merge: { read: "code_auto_merge", sample: true },
   // Preferences → Voice dictation (MIN-773)
   dictation_cleanup: { read: "dictation_cleanup", sample: false },
   dictation_vocabulary: {

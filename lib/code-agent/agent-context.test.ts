@@ -21,6 +21,16 @@ describe("codeAgentContext", () => {
     expect(text).toContain("minddy finds it by its head branch");
   });
 
+  it("leaves auto-merge and the CI to minddy wherever it follows the pull requests (MIN-1315)", () => {
+    const text = (git: boolean) => codeAgentContext({
+      workspace: null, worktree: false, git, project: true, ownFolder: null, branch: git ? "main" : null, minddy: false, ownSettings: true,
+    });
+    expect(text(true)).toContain("comes before the repository's instructions");
+    expect(text(true)).toContain("do not turn on auto-merge, do not wait for the CI");
+    expect(text(true)).toContain("only when the person asks for it in this conversation");
+    expect(text(false)).not.toContain("auto-merge");
+  });
+
   it("names no MCP tool when minddy's server is out of reach, and no issue outside one", () => {
     const issue = codeAgentContext({
       workspace: { kind: "issue", issueId: ISSUE, branch: null }, worktree: true, git: true, project: true, ownFolder: null, branch: null, minddy: false, ownSettings: true,

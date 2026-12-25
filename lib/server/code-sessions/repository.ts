@@ -23,6 +23,7 @@ import {
   findPullRequestByHeadBranch, findPullRequestsWithProjects, isLivePullRequest, livePullRequestIds, projectsForRepo,
   pullRequestHeadsSince, readPullRequestReferences, repoForProject, type PullRequestHead, type RepoRef,
 } from "@/lib/server/agent/pull-requests";
+import { afterOrNow } from "@/lib/server/after-safe";
 import { fetchAuthUsersById, toNamed } from "@/lib/server/auth-users";
 import { fetchAvatarSeeds } from "@/lib/server/avatar-seeds";
 import { issueStore } from "@/lib/server/issue-store";
@@ -812,10 +813,18 @@ function headWorkedSince(pullRequest: PullRequestHead, since: string): string | 
 
 async function linkPullRequests(sessionId: string, pullRequestIds: readonly string[]): Promise<void> {
   if (pullRequestIds.length === 0) return;
-  const { error } = await service().from("code_session_pull_requests")
+  const { data, error } = await service().from("code_session_pull_requests")
     .upsert([...new Set(pullRequestIds)].map((id) => ({ session_id: sessionId, pull_request_id: id })),
-      { onConflict: "session_id,pull_request_id", ignoreDuplicates: true });
+      { onConflict: "session_id,pull_request_id", ignoreDuplicates: true })
+    .select("pull_request_id");
   if (error) throw new Error("Unable to attach the pull requests");
+  const added = ((data ?? []) as Array<{ pull_request_id: string }>).map((link) => link.pull_request_id);
+  if (added.length === 0) return;
+  // Imported lazily: that module reads this one.
+  afterOrNow(async () => {
+    const { applyPullRequestDefaults } = await import("./pull-request-defaults");
+    await applyPullRequestDefaults(sessionId, added);
+  });
 }
 
 /**

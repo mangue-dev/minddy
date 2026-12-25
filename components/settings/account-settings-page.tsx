@@ -14,6 +14,7 @@ import { AccountSecuritySection } from "@/components/settings/account-security-s
 import { AccountDesktopSection } from "@/components/settings/account-desktop-section";
 import { AccountCodeAgentsSection } from "@/components/settings/account-code-agents-section";
 import { AccountCodeMachinesSection } from "@/components/settings/account-code-machines-section";
+import { AccountCodePullRequestsSection } from "@/components/settings/account-code-pull-requests-section";
 import { AccountCodeWorktreesSection } from "@/components/settings/account-code-worktrees-section";
 import { AccountMobileSection } from "@/components/settings/account-mobile-section";
 import { AccountPreferencesSection } from "@/components/settings/account-preferences-section";
@@ -161,6 +162,7 @@ export default function AccountSettingsPage({ browse }: { browse?: SidebarBrowse
       content: (
         <>
           <AccountCodeMachinesSection />
+          <AccountCodePullRequestsSection />
           <AccountCodeAgentsSection />
           <AccountCodeWorktreesSection />
         </>
