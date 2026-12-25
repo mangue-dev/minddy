@@ -5,7 +5,7 @@ import {
   applyCodeLiveItems, CODE_LIVE_INTERVAL_MS, parseCodeLiveEnvelope, parseCodeLiveItems, CODE_LIVE_SNAPSHOT_MS, codeLiveDraftEvents, CodeLiveTextPublisher,
   pruneCodeLiveDrafts, type CodeLiveDrafts, type CodeLiveItem,
 } from "./live-text";
-import { CodeSessionRecorder } from "./session-recorder";
+import { CODE_TEXT_BATCH_MS, CodeSessionRecorder } from "./session-recorder";
 import type { CodeSession } from "./sessions";
 import { mergeCodeEvents } from "./session-state";
 import { codeEventsToAssistantMessages } from "./to-assistant-messages";
@@ -150,7 +150,7 @@ describe("the machine that runs the session", () => {
     }, { session, events: [] });
 
     recorder.receive({ sessionId: "s1", events: [delta(0, "Look"), delta(1, "ing")], ended: false });
-    await vi.advanceTimersByTimeAsync(CODE_LIVE_INTERVAL_MS);
+    await vi.advanceTimersByTimeAsync(CODE_TEXT_BATCH_MS + CODE_LIVE_INTERVAL_MS);
     expect(publishLive).toHaveBeenCalledWith("s1", [{ messageId: "m1", seq: 0, at: AT, start: 0, text: "Looking" }]);
 
     // The CLI stopped: what it had not finished is not sent.

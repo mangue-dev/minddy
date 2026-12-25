@@ -392,6 +392,11 @@ Exceptions, which need no dialog:
   `lib/motion.ts`. `prefers-reduced-motion` stops animations globally; never
   rely on motion to convey state. The primitives hold these rules, so a call
   site does not restate them:
+  - An endless "this is running" movement (`text-shimmer`, `icon-shimmer`,
+    `AgentOrb`) repaints the page on each frame, so it is drawn by the shared
+    20-frames-per-second clock of `lib/ambient-motion.ts`, never by a frame
+    loop of its own. A new one is added there, unless it animates only
+    `transform` or `opacity`.
   - A surface enters with `ease-out` and leaves about 20% faster than it
     entered. Menus, popovers, selects, hover cards and tooltips take 150ms in
     and 120ms out; dialogs 200ms and 150ms.
