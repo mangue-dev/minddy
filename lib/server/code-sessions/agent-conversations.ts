@@ -38,7 +38,8 @@ const OPTION_CHARS = 200;
 
 export interface AgentConversationSummary {
   id: string;
-  project_id: string;
+  /** Null for a conversation without a project, its owner's alone (MIN-1308). */
+  project_id: string | null;
   title: string | null;
   agent: string;
   model: string | null;

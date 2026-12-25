@@ -104,7 +104,7 @@ export function useCodeSessionActions({ onDeleted }: { onDeleted: (sessionId: st
   const actionsFor = useCallback((session: CodeSession): ContextMenuAction[] => {
     const own = session.owner.id === userId;
     const status = shownCodeStatus(session, Date.now());
-    const { issueId } = session;
+    const { issueId, projectId } = session;
     return [
       ...(own ? [{
         id: "code-session-pin",
@@ -121,12 +121,12 @@ export function useCodeSessionActions({ onDeleted }: { onDeleted: (sessionId: st
           setRenaming(session);
         },
       }] : []),
-      ...(issueId ? [{
+      ...(issueId && projectId ? [{
         id: "code-session-open-issue",
         label: t("openIssue"),
         icon: <HugeiconsIcon icon={TicketIcon} className="size-4" />,
         transfersFocus: true,
-        onSelect: () => openIssue(session.projectId, issueId),
+        onSelect: () => openIssue(projectId, issueId),
       }] : []),
       ...(own ? [{
         id: "code-session-delete",

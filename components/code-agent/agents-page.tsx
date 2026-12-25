@@ -4,15 +4,12 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, BubbleChatAddIcon, ListFilterIcon } from "@hugeicons/core-free-icons";
+import { BubbleChatAddIcon, ListFilterIcon } from "@hugeicons/core-free-icons";
 import { AgentsSessionList } from "@/components/code-agent/agents-session-list";
 import { AgentsComposerSkeleton } from "@/components/code-agent/agents-loading-skeleton";
 import { useCodeSessionActions } from "@/components/code-agent/code-session-actions";
 import { CodeSessionHeader } from "@/components/code-agent/code-session-header";
 import CodeSessionsPane, { filterCodeSessions } from "@/components/code-agent/code-sessions-pane";
-import { EmptyScene } from "@/components/empty-scene";
-import { AGENTS_ICON } from "@/components/feature-icons";
-import { PageScroll } from "@/components/page-scroll";
 import { ShellComposerSlotContext, useShellComposers } from "@/components/assistant/shell-composer-slot";
 import { CollectionSidebar, type SidebarBrowseTarget } from "@/components/secondary-sidebar";
 import { useAccountPreference } from "@/components/settings/use-account-preference";
@@ -33,7 +30,6 @@ import { codeSessionQueryKey, fetchCodeSessionSince } from "@/lib/code-sessions-
 import { usePublishCurrentView } from "@/lib/current-view-context";
 import { useTypeaheadTarget } from "@/lib/keyboard/typeahead";
 import { useMobileCollectionState } from "@/lib/mobile-collection-state";
-import { useProjects } from "@/lib/projects-context";
 import { expandParam } from "@/lib/ref-registry";
 import { useSecondarySidebar } from "@/lib/secondary-sidebar-context";
 import { SIDEBAR_HEADER_ACTION_CLASS } from "@/lib/sidebar-control-styles";
@@ -89,10 +85,8 @@ function ArrangementMenu({ value, onChange }: {
 function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
   const t = useTranslations("AgentsPage");
   const tAssistant = useTranslations("Assistant");
-  const tProjects = useTranslations("Projects");
   const tc = useTranslations("Common");
   const tabActive = useAppTabActive();
-  const { projects, loading: projectsLoading, openCreateProject } = useProjects();
   const { mobileHost } = useSecondarySidebar();
   const { searchParams } = useAppTabRoute();
   const linked = searchParams.get("session");
@@ -165,7 +159,7 @@ function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
 
   // Numo sees the conversation being read (MIN-1253).
   useAssistantContext(!browse && open
-    ? { projectId: open.projectId, codeSessionId: open.id, codeSessionTitle: open.title ?? undefined }
+    ? { projectId: open.projectId ?? undefined, codeSessionId: open.id, codeSessionTitle: open.title ?? undefined }
     : null);
   usePublishCurrentView(browse ? null : { href: openId ? agentSessionHref(openId) : "/agents" });
 
@@ -229,22 +223,8 @@ function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
         <CodeSessionsPane state={state} projectId={null} intro />
       </ShellComposerSlotContext.Provider>
     );
-  } else if (projectsLoading || (!sessions && !failed)) {
-    pane = <div className="flex min-h-0 flex-1 flex-col justify-end"><AgentsComposerSkeleton /></div>;
   } else {
-    // Nowhere to write to: a first project, or a role that allows it.
-    pane = (
-      <PageScroll className="min-w-0 px-6 py-8">
-        <EmptyScene icon={AGENTS_ICON} title={projects.length === 0 ? t("emptyNoProject") : t("emptyReadOnly")}>
-          {projects.length === 0 ? (
-            <Button onClick={openCreateProject}>
-              <HugeiconsIcon icon={Add01Icon} />
-              {tProjects("firstProject")}
-            </Button>
-          ) : null}
-        </EmptyScene>
-      </PageScroll>
-    );
+    pane = <div className="flex min-h-0 flex-1 flex-col justify-end"><AgentsComposerSkeleton /></div>;
   }
 
   return (

@@ -4,13 +4,16 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 import { desktopBridgePlatform, getDesktopBridge } from "@/lib/desktop/bridge";
 import {
-  CODE_MACHINE_PLATFORMS, canRunCodeProject, isCodeMachineAvailable, type CodeDevice, type CodeMachinePlatform,
+  CODE_MACHINE_PLATFORMS, canRunCodeProject, canRunCodeWithoutFolder, isCodeMachineAvailable, type CodeDevice,
+  type CodeMachinePlatform,
 } from "./remote";
 import { useCodeBridge, useCodeDeviceId } from "./use-code-desktop";
 import { useCodeMachines } from "./use-code-machines";
 
 /** The machine last chosen for each project, on this device (MIN-1212). */
 const STORAGE_KEY = "minddy:code-machine";
+/** Where the choice for conversations without a project is kept (MIN-1308). */
+const NO_PROJECT = "none";
 
 type Choices = Record<string, string>;
 
@@ -100,14 +103,16 @@ export interface CodeMachineChoice {
  * the one last chosen for the project while it is online, else this computer
  * when this is the desktop app, else the first online machine with a CLI,
  * preferring one that has the project's repository or clones it. A runner a
- * teammate shared (MIN-1215) is offered in the projects it serves only.
+ * teammate shared (MIN-1215) is offered in the projects it serves only, so
+ * never for a conversation without a project (`projectId` null, MIN-1308).
  */
-export function useCodeMachineChoice(projectId: string): CodeMachineChoice {
+export function useCodeMachineChoice(projectId: string | null): CodeMachineChoice {
   const bridge = useCodeBridge();
   const localId = useCodeDeviceId();
   const { all, devices, loaded } = useCodeMachines({ precise: true, projectId });
   const choices = useSyncExternalStore(subscribe, readChoices, () => NO_CHOICES);
-  const stored = choices[projectId] ?? null;
+  const key = projectId ?? NO_PROJECT;
+  const stored = choices[key] ?? null;
 
   const chosenId = useMemo(() => {
     const now = Date.now();
@@ -116,10 +121,12 @@ export function useCodeMachineChoice(projectId: string): CodeMachineChoice {
     if (usable(stored)) return stored;
     if (bridge && localId) return localId;
     const available = devices.filter((device) => isCodeMachineAvailable(device, now));
-    return (available.find((device) => canRunCodeProject(device, projectId)) ?? available[0])?.id ?? null;
+    const fits = (device: CodeDevice) => (projectId === null
+      ? canRunCodeWithoutFolder(device) : canRunCodeProject(device, projectId));
+    return (available.find(fits) ?? available[0])?.id ?? null;
   }, [stored, localId, bridge, devices, projectId]);
 
-  const choose = useCallback((deviceId: string) => writeChoice(projectId, deviceId), [projectId]);
+  const choose = useCallback((deviceId: string) => writeChoice(key, deviceId), [key]);
   // This computer is listed from the start, before its first report reaches the server.
   const machines = useMemo(() => (localId && !all.some((candidate) => candidate.id === localId)
     ? [thisComputer(localId), ...all] : all), [all, localId]);

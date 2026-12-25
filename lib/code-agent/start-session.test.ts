@@ -64,6 +64,22 @@ describe("startCodeSession", () => {
     }
   });
 
+  it("starts without a project or its folder where the app can, and refuses where it would use the folder (MIN-1308)", async () => {
+    const request = { projectId: null, withoutFolder: true, origin: "free" as const, cli: "claude" as const, cliVersion: null,
+      model: null, effort: null, message: "Plan a trip" };
+    const old = bridge();
+    expect(await startCodeSession(old as unknown as DesktopCodeBridge, request)).toMatchObject({ ok: false, reason: "unsupported" });
+    expect(api.create).not.toHaveBeenCalled();
+    expect(old.start).not.toHaveBeenCalled();
+
+    const desktop = { ...bridge(), withoutFolder: true };
+    expect(await startCodeSession(desktop as unknown as DesktopCodeBridge, request)).toMatchObject({ ok: true });
+    expect(api.create).toHaveBeenLastCalledWith(expect.objectContaining({ projectId: null, withoutFolder: true }));
+    expect(desktop.start).toHaveBeenCalledWith(expect.objectContaining({ projectId: null, withoutFolder: true }));
+    await startCodeSessionOn("mini", request);
+    expect(api.create).toHaveBeenLastCalledWith(expect.objectContaining({ projectId: null, withoutFolder: true, deviceId: "mini" }));
+  });
+
   it("hands the message's context over, here and elsewhere, and hides the issue left out of it (MIN-1290)", async () => {
     api.create.mockResolvedValue({ ...SESSION, origin: "issue", issueId: "i1" });
     const request = { projectId: "p1", origin: "issue" as const, issueId: "i1", cli: "claude" as const, cliVersion: null,

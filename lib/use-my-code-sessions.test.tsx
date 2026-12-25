@@ -10,7 +10,7 @@ import { useMyCodeSessions, type MyCodeSessionsState } from "./use-my-code-sessi
 
 const h = vi.hoisted(() => ({
   bridge: null as null | object, list: vi.fn(), issueList: vi.fn(), start: vi.fn(), projects: [] as object[],
-  hidden: new Set<string>(),
+  hidden: new Set<string>(), loading: false,
 }));
 vi.mock("./code-sessions-api", () => ({
   fetchMyCodeSessions: h.list, fetchIssueCodeSessions: h.issueList, codeSessionQueryKey: (id: string) => ["code-session", id],
@@ -20,7 +20,7 @@ vi.mock("./auth-context", () => ({ useAuthOptional: () => ({ user: { id: "me" } 
 vi.mock("./code-agent/use-code-desktop", () => ({ useCodeBridge: () => h.bridge }));
 vi.mock("./desktop/bridge", () => ({ getDesktopBridge: () => (h.bridge ? { code: h.bridge } : null) }));
 vi.mock("./projects-context", () => ({
-  useProjects: () => ({ projects: h.projects }), useOptionalProjects: () => ({ projects: h.projects }),
+  useProjects: () => ({ projects: h.projects, loading: h.loading }), useOptionalProjects: () => ({ projects: h.projects }),
 }));
 vi.mock("./use-hidden-projects", () => ({ useHiddenProjects: () => ({ hiddenProjectIds: h.hidden }) }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/agents" }));
@@ -45,6 +45,7 @@ beforeEach(() => {
   h.bridge = null;
   h.projects = [{ id: "p1", role: "owner" }, { id: "p2", role: "reader" }];
   h.hidden = new Set();
+  h.loading = false;
   h.list.mockReset().mockResolvedValue([]);
   h.issueList.mockReset().mockResolvedValue([]);
   h.start.mockReset().mockResolvedValue({ ok: true, sessionId: "new", session: { id: "new" } });
@@ -83,19 +84,21 @@ describe("useMyCodeSessions", () => {
     expect(current).toMatchObject({ visible: true, canStart: true, view: { kind: "new" } });
   });
 
-  it("shows for someone who only reads their projects with a conversation to read, listed or linked", async () => {
+  it("lets someone without a project to write in start one without any (MIN-1308)", async () => {
     h.projects = [{ id: "p2", role: "reader" }];
+    h.list.mockResolvedValue([{ id: "s1" }]);
     await mount();
-    expect(current).toMatchObject({ visible: false, listed: false, canStart: false });
-    await act(async () => current.setView({ kind: "chat", sessionId: "8b1e04aa" }));
-    expect(current).toMatchObject({ visible: true, listed: false });
+    expect(current).toMatchObject({ visible: true, listed: true, canStart: true, view: { kind: "new" }, projects: [] });
   });
 
-  it("opens on the latest conversation for someone who only reads their projects", async () => {
-    h.projects = [{ id: "p2", role: "reader" }];
-    h.list.mockResolvedValue([{ id: "s1" }, { id: "s0" }]);
+  it("waits for the projects before it opens a composer", async () => {
+    h.projects = [];
+    h.loading = true;
     await mount();
-    expect(current).toMatchObject({ visible: true, canStart: false, view: { kind: "chat", sessionId: "s1" } });
+    expect(current.canStart).toBe(false);
+    h.loading = false;
+    await mount();
+    expect(current.canStart).toBe(true);
   });
 });
 

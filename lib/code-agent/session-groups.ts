@@ -55,13 +55,17 @@ export function groupCodeSessionsByDate(sessions: readonly CodeSession[], now: n
   });
 }
 
+/** The group of the conversations without a project (MIN-1308), which no project id equals. */
+export const NO_PROJECT_GROUP = "no-project";
+
 /** The conversations by project id, the project worked on last first. */
 export function groupCodeSessionsByProject(sessions: readonly CodeSession[]): CodeSessionGroup<string>[] {
   const groups = new Map<string, CodeSession[]>();
   for (const session of sessions) {
-    const group = groups.get(session.projectId);
+    const key = session.projectId ?? NO_PROJECT_GROUP;
+    const group = groups.get(key);
     if (group) group.push(session);
-    else groups.set(session.projectId, [session]);
+    else groups.set(key, [session]);
   }
   return [...groups].map(([key, kept]) => ({ key, sessions: kept }));
 }

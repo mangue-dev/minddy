@@ -66,6 +66,8 @@ export interface CodeWorktreesDeps {
   store: WorktreeStore;
 }
 
+type WorktreeStart = Pick<CodeStartInput, "sessionId" | "workspace"> & { projectId: string };
+
 export type CodeWorkspace = { cwd: string } | { reason: CodeStartFailure; message?: string };
 
 function real(target: string): string {
@@ -104,7 +106,7 @@ export class CodeWorktrees {
    * key, or a new one. A folder without git has no worktree to give
    * (MIN-1291): the session works in the folder itself.
    */
-  async ensure(input: Pick<CodeStartInput, "sessionId" | "projectId" | "workspace">): Promise<CodeWorkspace> {
+  async ensure(input: WorktreeStart): Promise<CodeWorkspace> {
     const repo = this.deps.repository(input.projectId);
     if (!repo) return { reason: "no_repo" };
     if (!this.own(input) && (!input.workspace?.worktree || !isGitFolder(repo))) return { cwd: repo };
@@ -120,12 +122,12 @@ export class CodeWorktrees {
   }
 
   /** The worktree the session started in, if it did in one of this project. */
-  private own(input: Pick<CodeStartInput, "sessionId" | "projectId">): SessionWorktree | null {
+  private own(input: Pick<WorktreeStart, "sessionId" | "projectId">): SessionWorktree | null {
     const remembered = this.deps.store.sessionWorktree(input.sessionId);
     return remembered?.projectId === input.projectId ? remembered : null;
   }
 
-  private async prepare(input: Pick<CodeStartInput, "sessionId" | "projectId" | "workspace">): Promise<CodeWorkspace> {
+  private async prepare(input: WorktreeStart): Promise<CodeWorkspace> {
     const { git, store } = this.deps;
     const repo = this.deps.repository(input.projectId);
     if (!repo) return { reason: "no_repo" };

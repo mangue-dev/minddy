@@ -25,7 +25,7 @@ import type { CodeSessionDetail } from "./sessions";
  */
 
 export interface CodeCommandDeps {
-  bridge: Pick<DesktopCodeBridge, "start" | "send" | "interrupt" | "respond" | "setPermissionMode" | "capabilities">;
+  bridge: Pick<DesktopCodeBridge, "start" | "send" | "withoutFolder" | "interrupt" | "respond" | "setPermissionMode" | "capabilities">;
   recorders: Pick<CodeSessionRecorders, "hold">;
   /** The session as the server holds it now. */
   read(sessionId: string): Promise<CodeSessionDetail>;

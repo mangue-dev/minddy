@@ -25,7 +25,7 @@ import { useAiAvailability } from "@/lib/use-ai-availability";
 import type { CodePendingMessage } from "@/lib/code-agent/pending-message";
 import type { CodeDraft } from "@/lib/code-agent/code-draft";
 import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
-import { useHasCodeProjects } from "@/lib/code-agent/use-code-projects";
+import { useCodeOffered } from "@/lib/code-agent/use-code-projects";
 
 export interface OpenAssistantOptions {
   /** Project context attached by this opening; never replaces the conversation. */
@@ -206,8 +206,8 @@ export function AssistantPanelProvider({ children }: { children: ReactNode }) {
     numoBlockedRef.current = numoBlocked;
   }, [numoBlocked]);
   const codeBridge = useCodeBridge() !== null;
-  const hasCodeProjects = useHasCodeProjects();
-  const hasCode = codeBridge || hasCodeProjects;
+  const codeOffered = useCodeOffered();
+  const hasCode = codeBridge || codeOffered;
   const hasCodeRef = useRef(hasCode);
   useEffect(() => {
     hasCodeRef.current = hasCode;

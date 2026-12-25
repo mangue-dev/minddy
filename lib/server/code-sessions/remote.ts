@@ -5,14 +5,14 @@ import { randomUUID } from "node:crypto";
 import { isCodeAgentCli, type CodeAgentCli } from "@/lib/code-agent/capabilities";
 import { codeCommandInputSchema, type CodeMachinePatch } from "@/lib/code-agent/remote-schemas";
 import {
-  CODE_COMMAND_TTL_MS, CODE_DEVICE_FRESH_MS, CODE_DEVICE_SILENCE_MS, CODE_MACHINE_PLATFORMS, canShareCodeMachine, isCodeCommandFailure, isCodeMachineIcon,
+  CODE_COMMAND_TTL_MS, CODE_DEVICE_FRESH_MS, CODE_DEVICE_SILENCE_MS, CODE_MACHINE_PLATFORMS, canRunCodeWithoutFolder, canShareCodeMachine, isCodeCommandFailure, isCodeMachineIcon,
   type CodeCommandInput, type CodeCommandResult, type CodeCommandState, type CodeCommandStatus,
   type CodeDevice, type CodeHeartbeat, type CodeMachineCommand, type CodeMachineKind, type CodeMachinePlatform,
 } from "@/lib/code-agent/remote";
 import { revokeCodeAgentGrants } from "@/lib/server/oauth/code-agent";
 import { getServiceClient } from "@/lib/supabase-service";
 import {
-  decodeCodeCommandPayload, decodeCodeMachineName, decodeCodeRepoFolders, encodeCodeCommandPayload, encodeCodeMachineName,
+  codeSessionScope, decodeCodeCommandPayload, decodeCodeMachineName, decodeCodeRepoFolders, encodeCodeCommandPayload, encodeCodeMachineName,
   encodeCodeRepoFolders, type CodeRepoFolders,
 } from "./code-session-content";
 import type { CodeSessionRow } from "./repository";
@@ -282,32 +282,39 @@ export async function deviceOnline(userId: string, deviceId: string): Promise<bo
 
 export type CreateCodeCommandResult =
   | { ok: true; command: CodeCommandState }
-  | { ok: false; status: 400 | 409; reason: "attachment" | "device_offline" | "not_shared" };
+  | { ok: false; status: 400 | 409; reason: "attachment" | "device_offline" | "not_shared" | "unsupported" };
 
 /**
  * Addresses a command to the installation that runs `session`, which must be
  * online. The caller is the session's owner (`authorizeCodeSession` with
  * "write"). The files of a message must be in the owner's own chat storage.
  * On someone else's runner (MIN-1215), the runner must still be shared with
- * the session's project, and recent enough to be shared.
+ * the session's project, and recent enough to be shared. A machine too old to
+ * give a session a folder of its own is never asked to run one without its
+ * project's (MIN-1308): it would work in that folder instead.
  */
 export async function createCodeCommand(
-  session: Pick<CodeSessionRow, "id" | "user_id" | "device_id" | "device_user_id" | "project_id">,
+  session: Pick<CodeSessionRow, "id" | "user_id" | "device_id" | "device_user_id" | "project_id" | "without_folder">,
   input: CodeCommandInput): Promise<CreateCodeCommandResult> {
   if ((input.kind === "send" || input.kind === "start") &&
     input.attachments?.some((file) => !file.storage_path.startsWith(`chat/${session.user_id}/`))) {
     return { ok: false, status: 400, reason: "attachment" };
   }
   const machineOwner = session.device_user_id ?? session.user_id;
-  if (machineOwner !== session.user_id) {
+  const guest = machineOwner !== session.user_id;
+  const startsTurn = input.kind === "send" || input.kind === "start";
+  if (guest || (session.without_folder && startsTurn)) {
     const [shared, device] = await Promise.all([
-      isCodeDeviceShared(machineOwner, session.device_id, session.project_id),
+      !guest || (session.project_id !== null && isCodeDeviceShared(machineOwner, session.device_id, session.project_id)),
       service().from("code_devices").select("kind, version")
         .eq("user_id", machineOwner).eq("id", session.device_id).maybeSingle(),
     ]);
     if (device.error) throw new Error("Unable to read the code device");
     const row = device.data as { kind: string; version: string | null } | null;
-    if (!shared || !row || !canShareCodeMachine({ kind: row.kind === "runner" ? "runner" : "desktop", version: row.version })) {
+    if (session.without_folder && startsTurn && row && !canRunCodeWithoutFolder(row)) {
+      return { ok: false, status: 409, reason: "unsupported" };
+    }
+    if (guest && (!shared || !row || !canShareCodeMachine({ kind: row.kind === "runner" ? "runner" : "desktop", version: row.version }))) {
       return { ok: false, status: 409, reason: "not_shared" };
     }
   }
@@ -324,7 +331,7 @@ export async function createCodeCommand(
     sender_id: session.user_id,
     device_id: session.device_id,
     kind,
-    payload: await encodeCodeCommandPayload(id, session.project_id, payload),
+    payload: await encodeCodeCommandPayload(id, codeSessionScope(session), payload),
   });
   if (error) throw new Error("Unable to store the code command");
   return { ok: true, command: { id, status: "pending", reason: null } };
@@ -403,9 +410,9 @@ export async function claimCodeCommands(userId: string, deviceId: string): Promi
       notShared.push(row.id);
       continue;
     }
-    const projectId = row.session_id ? held.get(row.session_id)?.project_id : undefined;
+    const session = row.session_id ? held.get(row.session_id) : undefined;
     // A payload that does not open must not lose the other commands of the claim.
-    const payload = projectId ? await decodeCodeCommandPayload(row.id, projectId, row.payload, userId).catch(() => null) : null;
+    const payload = session ? await decodeCodeCommandPayload(row.id, codeSessionScope(session), row.payload, userId).catch(() => null) : null;
     const parsed = payload ? codeCommandInputSchema.safeParse({ ...(payload as object), kind: row.kind }) : null;
     if (parsed?.success && row.session_id) {
       commands.push({ ...parsed.data, id: row.id, sessionId: row.session_id, createdAt: row.created_at });

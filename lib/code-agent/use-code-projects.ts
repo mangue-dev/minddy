@@ -1,7 +1,5 @@
 "use client";
 
-import { useMemo } from "react";
-
 import { useAuthOptional } from "@/lib/auth-context";
 import { useOptionalProjects } from "@/lib/projects-context";
 import type { Project } from "@/lib/types";
@@ -13,13 +11,12 @@ export function codeProjects(projects: readonly Project[], userId: string | null
 }
 
 /**
- * Whether the viewer has a project to code in (MIN-1214): the Code mode is
- * offered then, whether or not a computer can run the agent now, since its
- * composer says how to add one. Outside the app's projects (a shared page),
- * there is none.
+ * Whether the viewer may start code conversations (MIN-1214): anyone signed in,
+ * with or without a project to code in (MIN-1308), whether or not a computer
+ * can run the agent now, since the composer says how to add one. Outside the
+ * app's projects (a shared page), it is not offered.
  */
-export function useHasCodeProjects(): boolean {
+export function useCodeOffered(): boolean {
   const userId = useAuthOptional()?.user?.id ?? null;
-  const projects = useOptionalProjects()?.projects;
-  return useMemo(() => codeProjects(projects ?? [], userId).length > 0, [projects, userId]);
+  return useOptionalProjects() !== null && userId !== null;
 }

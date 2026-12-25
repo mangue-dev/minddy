@@ -16,6 +16,8 @@ import type { CodePendingMessage } from "./pending-message";
  *   `failures`.
  * - `ignoredContext`: the context pills turned off in each new
  *   conversation's composer (MIN-1290), until it starts.
+ * - `withoutFolder`: the new conversations asked to start without their
+ *   project's folder (MIN-1308), by the project it was asked for.
  *
  * It lives in memory with the surface's other state, like Numo's draft: a
  * reload starts over.
@@ -23,6 +25,7 @@ import type { CodePendingMessage } from "./pending-message";
 export interface CodeComposerMemory {
   drafts: Map<string, string>;
   ignoredContext: Map<string, ReadonlySet<string>>;
+  withoutFolder: Map<string, string>;
   starting: Map<string, CodeStartingMemory>;
   /** Why a start ended while its composer was hidden, for the composer to say on return. */
   failures: Map<string, { reason: CodeCommandFailure; message?: string }>;
@@ -38,5 +41,8 @@ export interface CodeStartingMemory extends CodePendingMessage {
 }
 
 export function createCodeComposerMemory(): CodeComposerMemory {
-  return { drafts: new Map(), ignoredContext: new Map(), starting: new Map(), failures: new Map(), listeners: new Set() };
+  return {
+    drafts: new Map(), ignoredContext: new Map(), withoutFolder: new Map(), starting: new Map(), failures: new Map(),
+    listeners: new Set(),
+  };
 }

@@ -277,7 +277,7 @@ export function CodeFolderBrowser({ open, onOpenChange, deviceId, machineName, p
  * minddy's folder browser, or in the native dialog of a desktop app that
  * predates it. `choose` opens it; render `browser` where the gesture lives.
  */
-export function useHereRepoFolderChooser(projectId: string, onChosen?: () => void): {
+export function useHereRepoFolderChooser(projectId: string | null, onChosen?: () => void): {
   choose: () => void;
   choosing: boolean;
   browser: ReactNode;
@@ -298,7 +298,7 @@ export function useHereRepoFolderChooser(projectId: string, onChosen?: () => voi
       else if (choice?.status === "chosen") onChosen?.();
     }).finally(() => setChoosing(false));
   };
-  const browser = browsing ? (
+  const browser = browsing && projectId !== null ? (
     <CodeFolderBrowser open onOpenChange={setBrowsing} deviceId={null} projectId={projectId} onLinked={() => onChosen?.()} />
   ) : null;
   return { choose, choosing, browser };

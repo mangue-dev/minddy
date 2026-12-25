@@ -14,14 +14,15 @@ import { mcpEndpoint } from "@/lib/mcp-agents";
  * On a runner, every session names itself (MIN-1215, MIN-1275): the server
  * answers with the token of whoever started it, limited to its project for a
  * teammate, and for the owner as well once the machine was ever shared.
- * Those sessions share a token per person and project.
+ * Those sessions share a token per person and project. One without a project
+ * (MIN-1308) gets none on a machine that was shared.
  */
 
-/** A session on a runner: who started it, in which project. */
+/** A session on a runner: who started it, in which project if any. */
 export interface CodeMcpRunnerSession {
   sessionId: string;
   userId: string;
-  projectId: string;
+  projectId: string | null;
 }
 
 export interface CodeMcpAccessDeps {
@@ -42,7 +43,7 @@ export class CodeMcpAccess {
 
   /** minddy's server for a session of this CLI, or null when no token could be had. */
   server(origin: string, cli: CodeAgentCli, session: CodeMcpRunnerSession | null = null): Promise<CodeMcpServer | null> {
-    const key = session ? `${origin} ${cli} ${session.userId} ${session.projectId}` : `${origin} ${cli}`;
+    const key = session ? `${origin} ${cli} ${session.userId} ${session.projectId ?? ""}` : `${origin} ${cli}`;
     const request = (this.requests.get(key) ?? Promise.resolve(null))
       .then(() => this.issue(key, origin, cli, session))
       // Offline, or a server without the route: the session starts without minddy's tools.

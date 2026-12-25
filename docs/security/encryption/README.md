@@ -3269,3 +3269,22 @@ Migration `20270109200257` lets `code_session_commands` hold one more `kind`,
 like the others. No table, column, function, trigger or policy changes, so the
 inventory records stay as they were. The previous release never sends or claims
 that kind.
+
+## Code agent conversations without a project
+
+Migration `20270109200258` lets `code_sessions.project_id` be null and adds one
+clear column, `without_folder`: whether the agent works in a folder of its own
+instead of the project's. A check keeps a conversation without a project free of
+any issue or pull request, without a folder, and on a machine of its owner.
+
+The content of a conversation, its events and its commands is sealed under the
+project key when it has a project, and under its owner's user key otherwise.
+`codeSessionScope` in `lib/server/code-sessions/code-session-content.ts` makes
+that choice for every reader and writer. A conversation never changes project,
+so its content never needs a new key.
+
+`code_sessions_select` returns a conversation without a project to its owner
+only, and keeps its rule for the others. No function, trigger or grant changes:
+`broadcast_code_session` already sends a conversation without an issue to its
+owner's topic. The previous release always writes a project, so its rows stay
+readable by both releases.

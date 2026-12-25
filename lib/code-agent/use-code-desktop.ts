@@ -80,7 +80,8 @@ function announceRepo(projectId: string, repo: CodeRepoState | null): void {
   for (const watcher of repoWatchers) watcher(projectId, repo);
 }
 
-export function useCodeRepo(projectId: string): {
+/** A project's folder on this computer; without a project (`projectId` null), there is none to read. */
+export function useCodeRepo(projectId: string | null): {
   bridge: DesktopCodeBridge | null;
   repo: CodeRepoState | null;
   loaded: boolean;
@@ -92,12 +93,14 @@ export function useCodeRepo(projectId: string): {
   const bridge = useCodeBridge();
   // Kept with its project: another project's folder never shows for this one.
   const [read, setRead] = useState<{ projectId: string; repo: CodeRepoState | null } | null>(
-    lastRepos.has(projectId) ? { projectId, repo: lastRepos.get(projectId) ?? null } : null,
+    projectId !== null && lastRepos.has(projectId) ? { projectId, repo: lastRepos.get(projectId) ?? null } : null,
   );
-  const loaded = read?.projectId === projectId;
-  const repo = loaded ? read.repo : null;
+  const own = read?.projectId === projectId ? read : null;
+  const loaded = projectId === null || own !== null;
+  const repo = own?.repo ?? null;
 
   useEffect(() => {
+    if (projectId === null) return;
     const watcher = (changed: string, next: CodeRepoState | null) => {
       if (changed === projectId) setRead({ projectId, repo: next });
     };
@@ -106,7 +109,7 @@ export function useCodeRepo(projectId: string): {
   }, [projectId]);
 
   useEffect(() => {
-    if (!bridge) return;
+    if (!bridge || projectId === null) return;
     let current = true;
     if (lastRepos.has(projectId)) setRead({ projectId, repo: lastRepos.get(projectId) ?? null });
     void bridge.repo(projectId).then((state) => {
@@ -119,21 +122,21 @@ export function useCodeRepo(projectId: string): {
   }, [bridge, projectId]);
 
   const choose = useCallback(async () => {
-    if (!bridge) return null;
+    if (!bridge || projectId === null) return null;
     const choice = await bridge.chooseRepo(projectId);
     if (choice.status === "chosen") announceRepo(projectId, chosenRepo(choice));
     return choice;
   }, [bridge, projectId]);
 
   const linkPath = useCallback(async (path: string) => {
-    const choice = await bridge!.linkRepo!(projectId, path);
-    if (choice.status === "chosen") announceRepo(projectId, chosenRepo(choice));
+    const choice = await bridge!.linkRepo!(projectId!, path);
+    if (choice.status === "chosen") announceRepo(projectId!, chosenRepo(choice));
     return choice;
   }, [bridge, projectId]);
-  const link = bridge?.linkRepo ? linkPath : null;
+  const link = bridge?.linkRepo && projectId !== null ? linkPath : null;
 
   const forget = useCallback(async () => {
-    if (!bridge) return;
+    if (!bridge || projectId === null) return;
     await bridge.forgetRepo(projectId);
     announceRepo(projectId, null);
   }, [bridge, projectId]);

@@ -29,7 +29,7 @@ export interface CodeWorkspaceHints {
   worktree?: boolean;
 }
 
-type Bridge = Pick<DesktopCodeBridge, "start" | "send">;
+type Bridge = Pick<DesktopCodeBridge, "start" | "send" | "withoutFolder">;
 
 /**
  * Starts the session's CLI unless it already runs, resuming the CLI's own
@@ -44,12 +44,15 @@ export async function ensureCodeSessionRunning(bridge: Bridge, recorder: CodeSes
   // Nor continue a turn a past run of the app left open.
   await recorder.settle();
   const { session, events } = recorder.state();
+  // An older app would start it in the project's folder (MIN-1308).
+  if (session.withoutFolder && !bridge.withoutFolder) return { ok: false, reason: "unsupported" };
   // What the person left out of the first message stays left out when the CLI starts again.
   const opening = events.find((event) => event.type === "user_message" && !event.parent);
   const shown = opening?.type === "user_message" ? opening.context : context;
   const result = await bridge.start({
     sessionId: session.id,
     projectId: session.projectId,
+    ...(session.withoutFolder ? { withoutFolder: true } : {}),
     cli: session.cli,
     model: session.model,
     effort: session.effort,

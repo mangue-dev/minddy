@@ -21,6 +21,15 @@ describe("newCodeContext", () => {
   });
 });
 
+describe("newCodeContext without a project (MIN-1308)", () => {
+  it("offers what belongs to the person, and nothing of a project on screen", () => {
+    expect(newCodeContext(null, null)).toEqual({});
+    expect(newCodeContext({ cycleId: "c1", cycleLabel: "Jul 6–19" }, null)).toEqual({ cycleId: "c1", cycleLabel: "Jul 6–19" });
+    expect(newCodeContext(ISSUE, null)).toEqual({});
+    expect(newCodeContext({ issueIds: ["i1"], issueTitles: ["Dark theme"] }, null)).toEqual({});
+  });
+});
+
 describe("parseCodePageContext", () => {
   it("keeps the fields it knows, bounded, and tells an empty context from none", () => {
     expect(parseCodePageContext({ ...ISSUE, issueTitle: "x".repeat(900), admin: "root", prNumber: -1, extra: true }))

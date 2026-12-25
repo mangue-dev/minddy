@@ -97,7 +97,10 @@ export interface CodeWorkspaceRequest {
 
 export interface CodeStartInput {
   sessionId: string;
-  projectId: string;
+  /** Null for a conversation without a project (MIN-1308), which is also `withoutFolder`. */
+  projectId: string | null;
+  /** Works in a folder of its own rather than in the project's (MIN-1308), whatever `workspace` asks. */
+  withoutFolder?: boolean;
   cli: CodeAgentCli;
   model: string | null;
   effort: string | null;
@@ -308,6 +311,7 @@ export function parseCodeStartInput(value: unknown): CodeStartInput | null {
   const input = record(value);
   if (!input) return null;
   const sessionId = parseCodeUuid(input.sessionId);
+  const withoutFolder = input.withoutFolder === true;
   const projectId = parseCodeUuid(input.projectId);
   const cli = parseCodeCli(input.cli);
   const model = label(input.model, 200);
@@ -315,12 +319,12 @@ export function parseCodeStartInput(value: unknown): CodeStartInput | null {
   const resumeId = label(input.resumeId, 200);
   const nextSeq = input.nextSeq;
   const workspace = parseWorkspace(input.workspace);
-  if (!sessionId || !projectId || !cli || model === undefined || effort === undefined ||
+  if (!sessionId || (!projectId && !(withoutFolder && input.projectId === null)) || !cli || model === undefined || effort === undefined ||
     resumeId === undefined || workspace === undefined ||
     typeof nextSeq !== "number" || !Number.isSafeInteger(nextSeq) || nextSeq < 0) {
     return null;
   }
-  return { sessionId, projectId, cli, model, effort, ...(input.fast === true ? { fast: true } : {}),
+  return { sessionId, projectId, ...(withoutFolder ? { withoutFolder } : {}), cli, model, effort, ...(input.fast === true ? { fast: true } : {}),
     resumeId, nextSeq, workspace };
 }
 

@@ -29,6 +29,8 @@ export interface CodeDraft {
    * message in its composer instead: two agents would do the same work.
    */
   autoSend?: boolean;
+  /** The agent works without the project's folder (MIN-1308), as chosen where the message was written. */
+  withoutFolder?: boolean;
   /** Files sent with an `autoSend` message, as the composer they were attached in had them. */
   attachments?: ResourceInput[];
   /**

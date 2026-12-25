@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { CODE_AGENT_FRESH_MS } from "./running-agents";
 import {
-  cappedCodeSessions, CODE_SESSION_GROUP_LIMIT, groupCodeSessions, groupCodeSessionsByDate, groupCodeSessionsByProject, resolveCodeSessionArrangement,
+  cappedCodeSessions, CODE_SESSION_GROUP_LIMIT, groupCodeSessions, groupCodeSessionsByDate, groupCodeSessionsByProject,
+  NO_PROJECT_GROUP, resolveCodeSessionArrangement,
   splitPinnedCodeSessions,
 } from "./session-groups";
 import type { CodeSession, CodeSessionStatus } from "./sessions";
@@ -64,6 +65,13 @@ describe("the other arrangements", () => {
     const of = (id: string, projectId: string) => ({ ...session(id, "idle"), projectId });
     expect(groupCodeSessionsByProject([of("a", "p2"), of("b", "p1"), of("c", "p2")])
       .map((group) => [group.key, group.sessions.map(({ id }) => id)])).toEqual([["p2", ["a", "c"]], ["p1", ["b"]]]);
+  });
+
+  it("keeps the conversations without a project together (MIN-1308)", () => {
+    const of = (id: string, projectId: string | null) => ({ ...session(id, "idle"), projectId });
+    expect(groupCodeSessionsByProject([of("a", null), of("b", "p1"), of("c", null)])
+      .map((group) => [group.key, group.sessions.map(({ id }) => id)]))
+      .toEqual([[NO_PROJECT_GROUP, ["a", "c"]], ["p1", ["b"]]]);
   });
 
   it("reads the account's choice, by state when it has none or an unknown one", () => {

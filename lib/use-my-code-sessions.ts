@@ -42,22 +42,22 @@ export type MyCodeView =
  * A link also opens another member's conversation here, without listing it;
  * `initialSessionId` is the one the surface opens on.
  *
- * The mode shows for anyone with a project they can write to, whether or not
- * a computer can run the agent now (MIN-1214): its composer then says that
- * none is connected or online, and offers to add one. Without such a
- * project, it shows when there is something to read, and opens on the
- * latest conversation. The list itself lives in the header's conversations popover.
+ * The mode shows for anyone signed in, with or without a project they can
+ * write to (MIN-1308), and whether or not a computer can run the agent now
+ * (MIN-1214): its composer then says that none is connected or online, and
+ * offers to add one. The list itself lives in the header's conversations popover.
  */
 export function useMyCodeSessions({ open, initialSessionId = null }: { open: boolean; initialSessionId?: string | null }) {
   const userId = useAuthOptional()?.user?.id ?? null;
   const client = useQueryClient();
-  const { projects: allProjects } = useProjects();
+  const { projects: allProjects, loading: projectsLoading } = useProjects();
   const [chosen, setView] = useState<MyCodeView | null>(
     () => (initialSessionId ? { kind: "chat", sessionId: initialSessionId } : null),
   );
   // What the mode keeps while Chat shows (MIN-1132): the project picked for a
-  // new conversation, and each composer's draft and start in flight.
-  const [newProjectId, setNewProjectId] = useState<string | null>(null);
+  // new conversation (null for none, undefined until one is picked), and each
+  // composer's draft and start in flight.
+  const [newProjectId, setNewProjectId] = useState<string | null | undefined>(undefined);
   const [composerMemory] = useState(createCodeComposerMemory);
 
   const query = useQuery({
@@ -71,13 +71,12 @@ export function useMyCodeSessions({ open, initialSessionId = null }: { open: boo
   const offered = useOfferedProjects(writableProjects);
   const projects = offered.length > 0 ? offered : writableProjects;
   // The composer itself says when no computer can run the agent (MIN-1214).
-  const canStart = projects.length > 0;
+  // While the projects load, it would open without one and switch after.
+  const canStart = userId !== null && (!projectsLoading || projects.length > 0);
 
   const listed = canStart || (sessions?.length ?? 0) > 0;
 
-  // The mode opens on the composer, or on the latest conversation for someone who only reads.
-  const latest = sessions?.[0]?.id;
-  const view: MyCodeView = chosen ?? (!canStart && latest ? { kind: "chat", sessionId: latest } : { kind: "new" });
+  const view: MyCodeView = chosen ?? { kind: "new" };
 
   /** A conversation the composer started: the chat opens on it with its first message. */
   const started = useCallback((session: CodeSession, pending: CodePendingMessage) => {
@@ -140,14 +139,14 @@ export function useMyCodeSessions({ open, initialSessionId = null }: { open: boo
     /** All of them: a conversation prepared on a hidden project still opens in it. */
     writableProjects,
     allProjects,
-    /** A new conversation can be written: there is a project to write to. */
+    /** A new conversation can be written, in a project or without one. */
     canStart,
-    /** There is a list to go to; false for someone who only reads a linked conversation. */
+    /** There is a list to go to. */
     listed,
     visible: listed || chosen?.kind === "chat",
     view,
     setView,
-    /** The project picked for a new conversation, kept while the mode is hidden. */
+    /** The project picked for a new conversation, null for none, kept while the mode is hidden. */
     newProjectId,
     setNewProjectId,
     composerMemory,

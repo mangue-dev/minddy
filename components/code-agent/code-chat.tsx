@@ -568,7 +568,8 @@ export function CodeChat({
             <>
               {startProblem ? (
                 <CodeStartProblem
-                  reason={startProblem.reason}
+                  // What an older minddy lacks here is a folder of the conversation's own, not the CLI (MIN-1308).
+                  reason={startProblem.reason === "unsupported" && session.withoutFolder ? "folder_required" : startProblem.reason}
                   message={startProblem.message}
                   cli={session.cli}
                   projectId={session.projectId}
@@ -645,7 +646,9 @@ export function CodeChat({
           <CodeComposerBar
             project={(
               <CodeSessionPlace
-                project={projects.find((candidate) => candidate.id === session.projectId)}
+                project={session.projectId === null ? null
+                  : projects.find((candidate) => candidate.id === session.projectId)}
+                withoutFolder={session.withoutFolder}
                 deviceId={session.deviceId ?? null}
                 worktree={worktree}
               />
@@ -683,14 +686,15 @@ export function CodeChat({
  * and its computer, which it stays on. The computer shows to its owner,
  * whose machines these are; anyone else reads the project's name.
  */
-function CodeSessionPlace({ project, deviceId, worktree }: {
-  project: Project | undefined; deviceId: string | null; worktree: boolean;
+function CodeSessionPlace({ project, deviceId, worktree, withoutFolder }: {
+  /** Null for a conversation without a project (MIN-1308); undefined when it is not known here. */
+  project: Project | null | undefined; deviceId: string | null; worktree: boolean; withoutFolder: boolean;
 }) {
   const localId = useCodeDeviceId();
   const { all } = useCodeMachines({ enabled: deviceId !== null });
   if (!deviceId || !all.some((device) => device.id === deviceId)) return <CodeProjectChip project={project} />;
   return (
     <CodePlacePicker project={project} machines={all} chosenId={deviceId} localId={localId} local={deviceId === localId}
-      worktree={worktree} />
+      worktree={worktree} withoutFolder={withoutFolder} />
   );
 }

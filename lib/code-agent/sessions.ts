@@ -56,7 +56,10 @@ export interface CodeSessionOwner {
 
 export interface CodeSession {
   id: string;
-  projectId: string;
+  /** Null for a conversation without a project (MIN-1308): its owner's alone, on a machine of theirs. */
+  projectId: string | null;
+  /** The agent works in a folder of its own on the machine, not in the project's (MIN-1308). */
+  withoutFolder: boolean;
   issueId: string | null;
   /** Its issue's identifier, `MIN-42`. */
   issueRef: string | null;
@@ -133,7 +136,9 @@ const label = (max: number) => z.string().trim().min(1).max(max);
 export const CODE_TITLE_SOURCE_MAX_CHARS = 2_000;
 
 export const createCodeSessionSchema = z.object({
-  projectId: z.uuid(),
+  /** Null for a conversation without a project, which has no folder either. */
+  projectId: z.uuid().nullable(),
+  withoutFolder: z.boolean().optional(),
   issueId: z.uuid().nullish(),
   pullRequestId: z.uuid().nullish(),
   origin: z.enum(CODE_SESSION_ORIGINS),
@@ -161,6 +166,9 @@ export const createCodeSessionSchema = z.object({
   }
   if (input.origin === "free" && (input.issueId || input.pullRequestId)) {
     ctx.addIssue({ code: "custom", path: ["origin"], message: "A free session has no issue or pull request" });
+  }
+  if (input.projectId === null && (input.origin !== "free" || input.withoutFolder !== true)) {
+    ctx.addIssue({ code: "custom", path: ["projectId"], message: "A session without a project is free and has no folder" });
   }
 });
 export type CreateCodeSessionInput = z.infer<typeof createCodeSessionSchema>;

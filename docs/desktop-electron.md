@@ -180,6 +180,23 @@ it, there is no worktree to make: a session that asks for one runs in the folder
 itself, the page hides the switch when it knows (this computer only: a
 heartbeat does not say), the agent is told that the folder is not in git, and a
 turn reports the files its CLI named, without a diff.
+
+A session can also run without the project's folder, or without a project at
+all (MIN-1308, `code_sessions.without_folder`, `project_id` null). It works in
+`code-conversations/<sessionId>/` under the app's data folder, or under the
+runner's, which only the account that runs minddy can open
+([own-folder.ts](../lib/code-agent/engine/own-folder.ts)). It keeps that folder
+for good, because a CLI finds its session again by the folder it started in; a
+folder that stayed empty for a week is pruned at startup, and one that holds a
+file is never touched. No worktree is made and no repository cloned. The page
+offers it on this computer when the bridge declares `code.withoutFolder`, and
+elsewhere when the machine's version is recent enough
+(`canRunCodeWithoutFolder` in [remote.ts](../lib/code-agent/remote.ts)); the API
+checks that version again. A session without a project is its owner's alone:
+only a machine of theirs runs it, its content is sealed under their user key,
+and on a runner that was ever shared its CLI starts without minddy's MCP tools,
+since no project limits their token.
+
 With the **Worktree** switch of the composer's place popover (MIN-1233), off until
 someone turns it on and then kept with the other composer preferences
 (`minddy.code-agent.worktree`), a new session runs in a worktree the
@@ -372,7 +389,8 @@ system prompt and never shown in the conversation
 ([agent-context.ts](../lib/code-agent/agent-context.ts)): that it runs in
 minddy, whose person may read it from another device; whether its folder is a
 worktree or the person's own repository folder, whose uncommitted changes it
-leaves alone, and the branch it starts on; the issue it is about and minddy's MCP tools to read it,
+leaves alone, and the branch it starts on, or that it is a folder minddy made
+for a conversation without code to look at; the issue it is about and minddy's MCP tools to read it,
 when that server is connected; and that minddy finds the pull request opened
 from its branch. Claude Code takes it with `--append-system-prompt`, Codex as
 the thread's `developerInstructions`, OpenCode 1 as each message's `system`,
@@ -495,8 +513,9 @@ an issue, or on a pull request linked to none, is personal: other members
 cannot open it, even from its link (`authorizeCodeSession`,
 `code_sessions_select`). The Agents page
 (`/agents`) lists them too, grouped by what they wait for, with its own open
-conversation and drafts. Code mode opens on a composer, and the app also offers it to an account without AI: it uses the
-person's own CLI. A browser shows the mode only with a conversation to read.
+conversation and drafts. Code mode opens on a composer, for anyone signed in,
+with or without a project, and for an account without AI too: it uses the
+person's own CLI.
 `codeSessionHref` builds a conversation's link: the project board with
 `?issue=&session=` for an issue, where the panel hands it to the assistant,
 `/agents?session=` otherwise.
@@ -507,8 +526,9 @@ process hands the CLI the message with each mention named by what it points
 to and its id, which minddy's MCP tools take
 ([cli-message.ts](../lib/code-agent/cli-message.ts)). A project without its
 folder on this computer shows the app's empty state with the
-action that chooses it, above a new conversation's composer and above an
-issue's conversations. ⌘⇧P opens the project picker of a new conversation in
+action that chooses it, and the one that does without it, above a new
+conversation's composer and above an issue's conversations. A new conversation
+about no issue or pull request does without it by itself. ⌘⇧P opens the project picker of a new conversation in
 the assistant, as it does in the creation dialogs.
 
 The rail's Agents button shimmers while one of the person's conversations works

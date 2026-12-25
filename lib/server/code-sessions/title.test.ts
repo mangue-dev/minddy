@@ -13,7 +13,7 @@ vi.mock("./repository", () => ({ updateCodeSession: (...args: unknown[]) => upda
 
 import { titleCodeSession, writesOwnCodeTitle } from "./title";
 
-const row = { id: "s1", project_id: "p1", heartbeat_at: null, pull_request_id: null };
+const row = { id: "s1", user_id: "u1", project_id: "p1", heartbeat_at: null, pull_request_id: null };
 const title = () => titleCodeSession({ row, userId: "u1", message: "Fix the login redirect after OAuth", locale: "fr" });
 
 describe("titleCodeSession (MIN-1197)", () => {

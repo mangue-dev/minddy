@@ -26,7 +26,10 @@ function titleOf(text: string): string | null {
 }
 
 export interface CodeSessionStart {
-  projectId: string;
+  /** Null for a conversation without a project, which is also `withoutFolder` (MIN-1308). */
+  projectId: string | null;
+  /** The agent works in a folder of its own rather than in the project's. */
+  withoutFolder?: boolean;
   origin: CodeSessionOrigin;
   issueId?: string | null;
   pullRequestId?: string | null;
@@ -65,7 +68,7 @@ export type CodeSessionStartResult =
  */
 export async function startCodeSession(bridge: DesktopCodeBridge,
   start: CodeSessionStart): Promise<CodeSessionStartResult> {
-  const { projectId, origin, issueId = null, pullRequestId = null, cli, model, effort, fastMode = false,
+  const { projectId, withoutFolder = false, origin, issueId = null, pullRequestId = null, cli, model, effort, fastMode = false,
     permissionMode = null, turnKind = null } = start;
   const message = start.message.trim();
   let created: string | null = null;
@@ -76,18 +79,20 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
     }
     return { ok: false, reason, ...(detail ? { message: detail } : {}) };
   };
+  // An older app would work in the project's folder all the same (MIN-1308).
+  if (withoutFolder && !bridge.withoutFolder) return fail("unsupported");
   try {
     const deviceId = await bridge.deviceId();
     if (!deviceId) return fail("unsupported");
     const session = await createCodeSessionApi({
-      projectId, origin, issueId, pullRequestId, cli, deviceId,
+      projectId, withoutFolder, origin, issueId, pullRequestId, cli, deviceId,
       cliVersion: start.cliVersion, title: titleOf(message),
       firstMessage: message ? message.slice(0, CODE_TITLE_SOURCE_MAX_CHARS) : null, model, effort, fastMode, permissionMode,
       turnKind,
     });
     created = session.id;
     const result = await bridge.start({
-      sessionId: session.id, projectId, cli, model, effort, fast: fastMode, resumeId: null, nextSeq: 0,
+      sessionId: session.id, projectId, ...(withoutFolder ? { withoutFolder } : {}), cli, model, effort, fast: fastMode, resumeId: null, nextSeq: 0,
       workspace: codeWorkspaceRequest(session, {
         branch: start.branch, fromFork: start.fromFork, worktree: start.worktree, context: start.context,
       }),
@@ -116,7 +121,7 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
  */
 export async function startCodeSessionOn(deviceId: string,
   start: CodeSessionStart): Promise<CodeSessionStartResult> {
-  const { projectId, origin, issueId = null, pullRequestId = null, cli, model, effort, fastMode = false,
+  const { projectId, withoutFolder = false, origin, issueId = null, pullRequestId = null, cli, model, effort, fastMode = false,
     permissionMode = null, turnKind = null } = start;
   const message = start.message.trim();
   let created: string | null = null;
@@ -126,7 +131,7 @@ export async function startCodeSessionOn(deviceId: string,
   };
   try {
     const session = await createCodeSessionApi({
-      projectId, origin, issueId, pullRequestId, cli, deviceId,
+      projectId, withoutFolder, origin, issueId, pullRequestId, cli, deviceId,
       cliVersion: start.cliVersion, title: titleOf(message),
       firstMessage: message ? message.slice(0, CODE_TITLE_SOURCE_MAX_CHARS) : null, model, effort, fastMode, permissionMode,
       turnKind,

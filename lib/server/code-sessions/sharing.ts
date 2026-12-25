@@ -148,7 +148,7 @@ export async function interruptGuestCodeSessions(projectId: string,
       const id = randomUUID();
       return {
         id, session_id: row.id, user_id: row.device_user_id, sender_id: row.user_id, device_id: row.device_id,
-        kind: "interrupt", payload: await encodeCodeCommandPayload(id, projectId, {}),
+        kind: "interrupt", payload: await encodeCodeCommandPayload(id, { kind: "project", id: projectId }, {}),
       };
     }));
     const { error: insertError } = await service().from("code_session_commands").insert(commands);
@@ -232,11 +232,13 @@ export async function isCodeDeviceShared(ownerId: string, deviceId: string, proj
 /**
  * Whether a session may still run a turn on its machine: its starter can
  * write in the project and, on someone else's runner, the runner is still
- * shared with it.
+ * shared with it. One without a project (MIN-1308) runs on its starter's own
+ * machine, and nobody else's.
  */
-export async function mayCodeSessionRun(row: { user_id: string; device_id: string; device_user_id: string | null; project_id: string }):
+export async function mayCodeSessionRun(row: { user_id: string; device_id: string; device_user_id: string | null; project_id: string | null }):
   Promise<boolean> {
   const machineOwner = row.device_user_id ?? row.user_id;
+  if (!row.project_id) return machineOwner === row.user_id;
   const [access, shared] = await Promise.all([
     getProjectAccess(row.user_id, row.project_id),
     machineOwner === row.user_id ? true : isCodeDeviceShared(machineOwner, row.device_id, row.project_id),

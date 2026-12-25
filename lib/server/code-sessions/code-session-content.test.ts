@@ -12,39 +12,50 @@ vi.mock("@/lib/server/encryption/registry", () => ({ getEncryptedStore: () => st
 vi.mock("@/lib/server/encryption/audit", () => ({ auditDecryption: vi.fn() }));
 
 const {
-  decodeCodeEventPayload, decodeCodeRepoFolders, decodeCodeSessionRow, encodeCodeEventPayload, encodeCodeRepoFolders,
+  codeSessionScope, decodeCodeEventPayload, decodeCodeRepoFolders, decodeCodeSessionRow, encodeCodeEventPayload, encodeCodeRepoFolders,
   encodeCodeSessionFields,
   shouldSealCodeSessionContent,
 } = await import("./code-session-content");
 
 const PROJECT = "aaaaaaaa-0000-4000-8000-000000000001";
+const USER = "dddddddd-0000-4000-8000-000000000001";
+const SCOPE = { kind: "project", id: PROJECT } as const;
 
 describe("code session content", () => {
   it("seals only the content fields a write carries, and reads them back", async () => {
-    const sealed = await encodeCodeSessionFields("session-1", PROJECT, { title: "Fix login", branch: null }, true);
+    const sealed = await encodeCodeSessionFields("session-1", SCOPE, { title: "Fix login", branch: null }, true);
     expect(sealed.title).toMatch(/^mdyw1:1:/);
     expect(sealed.branch).toBeNull();
     expect(sealed).not.toHaveProperty("native_session_id");
-    const row = { id: "session-1", project_id: PROJECT, model: "opus", ...sealed };
+    const row = { id: "session-1", project_id: PROJECT, user_id: USER, model: "opus", ...sealed };
     expect(await decodeCodeSessionRow(row, null)).toEqual({ ...row, title: "Fix login" });
   });
 
   it("binds a value to its row and project", async () => {
-    const { title } = await encodeCodeSessionFields("session-1", PROJECT, { title: "Fix login" }, true);
-    await expect(decodeCodeSessionRow({ id: "session-2", project_id: PROJECT, title }, null)).rejects.toThrow();
-    await expect(decodeCodeSessionRow({ id: "session-1", project_id: "other-project", title }, null)).rejects.toThrow();
+    const { title } = await encodeCodeSessionFields("session-1", SCOPE, { title: "Fix login" }, true);
+    await expect(decodeCodeSessionRow({ id: "session-2", project_id: PROJECT, user_id: USER, title }, null)).rejects.toThrow();
+    await expect(decodeCodeSessionRow({ id: "session-1", project_id: "other-project", user_id: USER, title }, null)).rejects.toThrow();
+  });
+
+  it("seals a conversation without a project under its owner, whom nobody else's row can stand for (MIN-1308)", async () => {
+    const own = { id: "session-1", project_id: null, user_id: USER };
+    expect(codeSessionScope(own)).toEqual({ kind: "user", id: USER });
+    const { title } = await encodeCodeSessionFields("session-1", codeSessionScope(own), { title: "Plan a trip" }, true);
+    expect(await decodeCodeSessionRow({ ...own, title }, null)).toMatchObject({ title: "Plan a trip" });
+    await expect(decodeCodeSessionRow({ ...own, user_id: "other-user", title }, null)).rejects.toThrow();
+    await expect(decodeCodeSessionRow({ ...own, project_id: PROJECT, title }, null)).rejects.toThrow();
   });
 
   it("stores event payloads as JSON, sealed or not, and reads both", async () => {
     const payload = { at: "2026-12-17T10:00:00.000Z", text: "Done." };
-    const sealed = await encodeCodeEventPayload("event-1", PROJECT, payload, true);
+    const sealed = await encodeCodeEventPayload("event-1", SCOPE, payload, true);
     expect(sealed).toMatch(/^mdyw1:/);
-    expect(await decodeCodeEventPayload("event-1", PROJECT, sealed, null)).toEqual(payload);
-    await expect(decodeCodeEventPayload("event-2", PROJECT, sealed, null)).rejects.toThrow();
+    expect(await decodeCodeEventPayload("event-1", SCOPE, sealed, null)).toEqual(payload);
+    await expect(decodeCodeEventPayload("event-2", SCOPE, sealed, null)).rejects.toThrow();
 
-    const plain = await encodeCodeEventPayload("event-1", PROJECT, payload, false);
+    const plain = await encodeCodeEventPayload("event-1", SCOPE, payload, false);
     expect(JSON.parse(plain)).toEqual(payload);
-    expect(await decodeCodeEventPayload("event-1", PROJECT, plain, null)).toEqual(payload);
+    expect(await decodeCodeEventPayload("event-1", SCOPE, plain, null)).toEqual(payload);
   });
 
   it("keeps the paths of a machine's folders beside their names, which an earlier release still reads", async () => {

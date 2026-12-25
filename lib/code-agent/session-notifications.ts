@@ -42,7 +42,7 @@ function clip(text: string, max: number): string {
 
 /** Opens the conversation where it is listed: in its issue, or in the assistant. */
 export function codeSessionTarget(session: Pick<CodeSession, "id" | "origin" | "issueId" | "projectId">): string {
-  return session.origin === "issue" && session.issueId
+  return session.origin === "issue" && session.issueId && session.projectId
     ? codeSessionHref(session.id, { project: session.projectId, issue: { id: session.issueId } })
     : codeSessionHref(session.id);
 }

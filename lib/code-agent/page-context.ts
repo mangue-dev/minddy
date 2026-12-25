@@ -76,16 +76,17 @@ export function parseCodePageContext(value: unknown): AssistantPageContext | und
 /**
  * The context a new conversation offers: the project it works in and what
  * the page shows. Every member of that project can read the conversation, so
- * what is open in another project stays out of it.
+ * what is open in another project stays out of it. Without a project
+ * (`projectId` null, MIN-1308), only what belongs to the person is offered.
  */
-export function newCodeContext(page: AssistantPageContext | null | undefined, projectId: string): AssistantPageContext {
+export function newCodeContext(page: AssistantPageContext | null | undefined, projectId: string | null): AssistantPageContext {
   const context = parseCodePageContext(page ?? {}) ?? {};
-  if (context.projectId === projectId) return context;
-  if (context.projectId) return { projectId };
+  const project = projectId === null ? {} : { projectId };
+  if (context.projectId) return context.projectId === projectId ? context : project;
   const personal = Object.fromEntries(PERSONAL_FIELDS.flatMap((field) => (
     context[field] === undefined || (field === "settings" && context.settings === "project") ? [] : [[field, context[field]]]
   )));
-  return { projectId, ...personal };
+  return { ...project, ...personal };
 }
 
 /** A title on one line, quoted, with a space before it; nothing when there is none. */

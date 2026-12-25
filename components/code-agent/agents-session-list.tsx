@@ -7,7 +7,8 @@ import { CodeSessionRow } from "@/components/code-agent/code-session-row";
 import { AgentsListSkeleton } from "@/components/code-agent/agents-loading-skeleton";
 import { agentSessionHref } from "@/lib/app-urls";
 import {
-  cappedCodeSessions, groupCodeSessions, groupCodeSessionsByDate, groupCodeSessionsByProject, splitPinnedCodeSessions,
+  cappedCodeSessions, groupCodeSessions, groupCodeSessionsByDate, groupCodeSessionsByProject, NO_PROJECT_GROUP,
+  splitPinnedCodeSessions,
   type CodeSessionArrangement, type CodeSessionGroupKey,
 } from "@/lib/code-agent/session-groups";
 import type { CodeSession } from "@/lib/code-agent/sessions";
@@ -47,6 +48,7 @@ export function AgentsSessionList({ sessions, arrangement, failed, filtered, pro
   const tCode = useTranslations("CodeAgent");
   const tAssistant = useTranslations("Assistant");
   const tTabs = useTranslations("AppTabs");
+  const tMachines = useTranslations("CodeMachines");
   const tc = useTranslations("Common");
   const now = useLiveNow();
   /** The groups shown whole, by arrangement and key. */
@@ -66,7 +68,8 @@ export function AgentsSessionList({ sessions, arrangement, failed, filtered, pro
     ? groupCodeSessionsByDate(others, now.getTime()).map((group) => ({ ...group, label: tAssistant(`group.${group.key}`) }))
     : arrangement === "project"
       ? groupCodeSessionsByProject(others).map((group) => ({
-        ...group, label: projects.find((project) => project.id === group.key)?.name ?? tTabs("unavailableProject"),
+        ...group, label: group.key === NO_PROJECT_GROUP ? tMachines("noProject")
+          : projects.find((project) => project.id === group.key)?.name ?? tTabs("unavailableProject"),
       }))
       : groupCodeSessions(others, now.getTime()).map((group) => ({ ...group, label: t(GROUP_LABELS[group.key]) }));
   const groups = pinned.length > 0

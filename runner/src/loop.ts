@@ -338,7 +338,8 @@ export class RunnerLoop {
     try {
       if (command.kind === "start" || command.kind === "send") {
         const { session } = await api.session(command.sessionId);
-        if (!codeRepoPath(this.deps.repositories.config, session.projectId)) {
+        // A conversation without the project's folder needs no clone (MIN-1308).
+        if (session.projectId && !session.withoutFolder && !codeRepoPath(this.deps.repositories.config, session.projectId)) {
           const repository = await this.clone(session.projectId);
           if (!repository.ok) {
             return { status: "failed", reason: repository.reason, ...(repository.message ? { message: repository.message } : {}) };

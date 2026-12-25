@@ -131,6 +131,7 @@ import { claudeAdapter } from "@/lib/code-agent/engine/claude";
 import { codexAdapter } from "@/lib/code-agent/engine/codex";
 import { opencodeAdapter } from "@/lib/code-agent/engine/opencode";
 import { codeFilesStore } from "@/lib/code-agent/engine/files";
+import { codeOwnFolders } from "@/lib/code-agent/engine/own-folder";
 import { codeImagePreview } from "./code-agent/image-preview";
 import { updateHandlers } from "./update-handlers";
 import { notificationHandlers, pushHandlers } from "./notification-handlers";
@@ -1296,6 +1297,8 @@ const codeMcpAccess = new CodeMcpAccess({
 });
 /** The files people send to the code agents of this app, kept a week (MIN-1203). */
 const codeFiles = codeFilesStore(() => path.join(app.getPath("userData"), "code-attachments"));
+/** The folders of the conversations without a project's folder (MIN-1308). */
+const codeFolders = codeOwnFolders(() => path.join(app.getPath("userData"), "code-conversations"));
 
 const codeSessions = new CodeSessionManager({
   adapters: { claude: claudeAdapter, codex: codexAdapter, opencode: opencodeAdapter },
@@ -1304,6 +1307,10 @@ const codeSessions = new CodeSessionManager({
     codeSessionOrigins.set(input.sessionId, origin);
     const workspace = await codeWorktrees.ensure(input);
     return "cwd" in workspace ? workspace.cwd : workspace;
+  },
+  ownFolder: (input) => {
+    codeSessionOrigins.set(input.sessionId, origin);
+    return codeFolders.prepare(input.sessionId);
   },
   installed: async (cli) => (await detectCodeClis()).some((status) => status.cli === cli && status.installed),
   trust: terminalRepoTrust,
@@ -1688,6 +1695,8 @@ if (!app.requestSingleInstanceLock()) {
     registerIpc();
     // The files sent to code agents a week ago or more (MIN-1203).
     void codeFiles.prune();
+    // The conversations' own folders nothing was ever written in (MIN-1308).
+    void codeFolders.prune();
     const localSelected = customServerOrigin === LOCAL_SELF_HOST_ORIGIN;
     const localRoot = localSelected ? readLocalRuntimeRoot() : null;
     // Windows and Linux: start with the frame this origin's last document

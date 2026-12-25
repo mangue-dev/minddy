@@ -82,11 +82,11 @@ export default function IssueCodeSessions({ state, projectId, issueId, identifie
       issueId={issueId}
       branch={branch}
       pageContext={pageContext}
-      onSend={assistant ? (text, resources, context) => {
+      onSend={assistant ? (text, resources, context, withoutFolder) => {
         setRound((current) => current + 1);
         assistant.open({
           codeDraft: {
-            ...issueCodeDraft({ issueId, projectId, branch, identifier, title }, text), attachments: resources, context,
+            ...issueCodeDraft({ issueId, projectId, branch, identifier, title }, text), attachments: resources, context, withoutFolder,
           },
         });
       } : undefined}

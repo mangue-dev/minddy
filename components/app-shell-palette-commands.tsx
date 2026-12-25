@@ -35,7 +35,7 @@ import { adminSectionVisible, visibleAdminTabs, type AdminTabId } from "@/lib/ad
 import { projectPath } from "@/lib/app-urls";
 import { useAssistantPanelActions } from "@/lib/assistant-panel-context";
 import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
-import { useHasCodeProjects } from "@/lib/code-agent/use-code-projects";
+import { useCodeOffered } from "@/lib/code-agent/use-code-projects";
 import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { useAuth } from "@/lib/auth-context";
 import { useCreate } from "@/lib/create-context";
@@ -117,8 +117,8 @@ export function useShellCommandGroups({
   const { open: openAssistant, toggleCode: toggleCodeAgent } = useAssistantPanelActions();
   // The code agent opens wherever Code mode can (lib/assistant-panel-context.tsx).
   const codeBridge = useCodeBridge() !== null;
-  const hasCodeProjects = useHasCodeProjects();
-  const codeAvailable = codeBridge || hasCodeProjects;
+  const codeOffered = useCodeOffered();
+  const codeAvailable = codeBridge || codeOffered;
   const numoAvailable = useNumoAvailable();
   // Nobody else reaches a local instance (MIN-1166): no one to invite.
   const canInvite = useCanInvite();

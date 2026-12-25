@@ -22,7 +22,9 @@ import { rateLimitRefusal } from "@/lib/server/session-rate-limit";
  * shared and the teammate can still write in it. For its owner's, the token is
  * the owner's; it reaches the session's project only once the runner has been
  * shared, even if it no longer is (MIN-1275): whoever used it may have copied
- * its machine token.
+ * its machine token. One of its owner's without a project (MIN-1308) names no
+ * project to limit a token to: it gets the owner's whole access while the
+ * runner was never shared, and none after.
  */
 
 export const runtime = "nodejs";
@@ -35,6 +37,11 @@ const inputSchema = z.object({
   /** The session a runner asks for; required from a runner. */
   sessionId: z.uuid().nullish(),
 });
+
+/** No token without a project on a machine that was shared: the CLI starts without minddy's tools. */
+function noProject() {
+  return NextResponse.json({ error: "project_required" }, { status: 409 });
+}
 
 export async function POST(request: NextRequest) {
   const result = await getCodeActor(request);
@@ -57,7 +64,9 @@ export async function POST(request: NextRequest) {
     if (!session.ok) return NextResponse.json({ error: "not_found" }, { status: session.status });
     if (session.row.device_id !== actor.deviceId) return forbiddenForRunner();
     const projectId = session.row.project_id;
-    if (session.row.user_id === actor.userId) {
+    if (!projectId) {
+      if (await wasCodeDeviceShared(actor.userId, actor.deviceId)) return noProject();
+    } else if (session.row.user_id === actor.userId) {
       project = { projectId, limited: await wasCodeDeviceShared(actor.userId, actor.deviceId), share: null };
     } else {
       if (!(await isCodeDeviceShared(actor.userId, actor.deviceId, projectId))) {
@@ -73,9 +82,10 @@ export async function POST(request: NextRequest) {
     userId, deviceId: parsed.data.deviceId, cli: parsed.data.cli, held, project,
   });
   let issued = await issue(parsed.data.held ?? null);
-  if (actor.kind === "runner" && project && !project.limited && await wasCodeDeviceShared(actor.userId, actor.deviceId)) {
+  if (actor.kind === "runner" && !project?.limited && await wasCodeDeviceShared(actor.userId, actor.deviceId)) {
     // Shared while this token was being made: the share revoked those it saw, this ends the others.
     await revokeCodeAgentGrants(actor.userId, actor.deviceId, { accountWide: true });
+    if (!project) return noProject();
     project = { ...project, limited: true };
     issued = await issue(null);
   }
