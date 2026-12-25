@@ -1,33 +1,29 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import { mountOrb, type OrbState } from "@yogesharc/thinking-orbs/vanilla";
 import { onAmbientFrame } from "@/lib/ambient-motion";
-import { morphingOrb, ORB_MORPH_MS, type OrbDot } from "@/lib/orb-morph";
+import { mountMorphingOrb, ORB_MORPH_MS, type MorphingOrbState, type OrbPose } from "@/lib/orb-morph";
 import { cn } from "@/lib/utils";
 
 /** What an agent is doing, as its orb shows it. */
-export type AgentOrbState = Extract<
-  OrbState,
-  "reasoning" | "searching" | "working" | "background" | "compacting"
->;
+export type AgentOrbState = MorphingOrbState;
 
 const SIZE = 20;
 
 /**
- * The frames of the orbs that just left. The next action is often another
- * line, so its orb is another component, mounted in the same commit: it takes
- * the frame and carries on from it. Several may change at once (the heading of
+ * The orbs that just left, as they were. The next action is often another
+ * line, so its orb is another component, mounted in the same commit: it
+ * carries on from there. Several may change at once (the heading of
  * an open group and its line), in the same order each time. Later than that,
  * it is a new orb.
  */
-let left: { frame: readonly OrbDot[]; at: number }[] = [];
+let left: { pose: OrbPose; at: number }[] = [];
 const HANDOFF_MS = 50;
 
-function takeLeftFrame(): readonly OrbDot[] | null {
+function takeLeftPose(): OrbPose | null {
   const now = performance.now();
   left = left.filter(({ at }) => now - at <= HANDOFF_MS);
-  return left.shift()?.frame ?? null;
+  return left.shift()?.pose ?? null;
 }
 
 /**
@@ -38,8 +34,8 @@ function takeLeftFrame(): readonly OrbDot[] | null {
  *
  * It is drawn before the paint, which the package's own React component does
  * not do: an orb that moves from one line to the next would blink. Orbs of the
- * same state share one clock, so the next one carries on the same movement,
- * and the dots glide from one state to another (`lib/orb-morph.ts`).
+ * same state share one clock, and from one state to another the sphere keeps
+ * turning while its dots change (`lib/orb-morph.ts`).
  * The package redraws at the display's rate; here it draws one frame on each
  * step of the app's slow clock (`lib/ambient-motion.ts`) and rests in between.
  *
@@ -52,9 +48,8 @@ export function AgentOrb({ state, className }: { state: AgentOrbState; className
   useLayoutEffect(() => {
     if (!ref.current) return;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const from = still ? null : takeLeftFrame();
-    const { render, shown } = morphingOrb(from);
-    const orb = mountOrb(ref.current, { state, size: SIZE, render });
+    const from = still ? null : takeLeftPose();
+    const orb = mountMorphingOrb(ref.current, { state, size: SIZE, from });
     if (still) return orb.destroy;
     // The short change of state plays at the display's rate, then the slow clock takes over.
     const settledAt = from ? performance.now() + ORB_MORPH_MS : 0;
@@ -72,7 +67,7 @@ export function AgentOrb({ state, className }: { state: AgentOrbState; className
       stop();
       cancelAnimationFrame(frame);
       const now = performance.now();
-      left = [...left.filter(({ at }) => now - at <= HANDOFF_MS), { frame: shown(), at: now }];
+      left = [...left.filter(({ at }) => now - at <= HANDOFF_MS), { pose: orb.pose(), at: now }];
       orb.destroy();
     };
   }, [state]);
