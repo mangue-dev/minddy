@@ -29,6 +29,20 @@ if (runnerPackage.version !== version) {
   process.exit(1);
 }
 
+/**
+ * zod re-exports its error messages in every language, about 360 KB that no
+ * bundler can drop. The runner reads none of them: only English, zod's default,
+ * is kept.
+ */
+const zodEnglishOnly = {
+  name: "zod-english-only",
+  setup({ onLoad }) {
+    onLoad({ filter: /[\\/]zod[\\/]v4[\\/]locales[\\/]index\.js$/ }, () => ({
+      contents: 'export { default as en } from "./en.js";',
+    }));
+  },
+};
+
 await mkdir(path.dirname(OUT), { recursive: true });
 const result = await build({
   entryPoints: [path.join(repo, "runner", "src", "main.ts")],
@@ -48,6 +62,7 @@ const result = await build({
   tsconfig: path.join(repo, "runner", "tsconfig.json"),
   logLevel: "info",
   metafile: true,
+  plugins: [zodEnglishOnly],
 });
 await chmod(OUT, 0o755);
 
