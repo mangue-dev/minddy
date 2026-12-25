@@ -14,6 +14,7 @@
 import { describe, expect, it } from "vitest";
 import {
   bodyFromMarkdownServer,
+  ensurePageDom,
   markdownToPageServer,
   pageToMarkdownServer,
 } from "./pages-projection";
@@ -74,5 +75,14 @@ describe("projection de page côté serveur", () => {
       content: body,
     });
     expect(back).toBe(RICH);
+  });
+});
+
+describe("the DOM left on the server's globals", () => {
+  it("lets a web component library load after it (MIN-1305)", async () => {
+    await ensurePageDom();
+    // The library registers its element as soon as it sees `HTMLElement`: every
+    // page that renders a diff imports it, in a process that may have projected.
+    await expect(import("@pierre/diffs/react")).resolves.toHaveProperty("FileDiff");
   });
 });
