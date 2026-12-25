@@ -139,7 +139,11 @@ function codeThreadOf(messages: readonly AssistantMessage[], events: readonly Co
       }
     }
     const linked = message.metadata?.subagents as Record<string, CodeSubagentView> | undefined;
-    if (linked) for (const [callId, view] of Object.entries(linked)) subagents.set(callId, view);
+    if (linked) for (const [callId, view] of Object.entries(linked)) {
+      subagents.set(callId, view);
+      // OpenCode answers the call at once and the sub-agent works on in the background.
+      if (view.status === "running" && open.has(callId)) results.delete(callId);
+    }
   }
   const subagentTimes = new Map<string, { startedAt: string; endedAt: string | null }>();
   const images = new Map<string, { images: readonly CodeImage[]; more: number }>();
@@ -147,8 +151,16 @@ function codeThreadOf(messages: readonly AssistantMessage[], events: readonly Co
     if (event.type === "tool_finished" && (event.images?.length || event.moreImages)) {
       images.set(event.toolId, { images: event.images ?? [], more: event.moreImages ?? 0 });
     }
-    if (event.type === "subagent_started" && !subagentTimes.has(event.subagentId)) {
-      subagentTimes.set(event.subagentId, { startedAt: event.at, endedAt: null });
+    if (event.type === "subagent_started") {
+      const times = subagentTimes.get(event.subagentId);
+      if (!times) {
+        subagentTimes.set(event.subagentId, { startedAt: event.at, endedAt: null });
+      } else if (times.endedAt) {
+        // Given more work: the time it already worked counts, the wait in between does not.
+        const worked = Date.parse(times.endedAt) - Date.parse(times.startedAt);
+        times.startedAt = new Date(Date.parse(event.at) - worked).toISOString();
+        times.endedAt = null;
+      }
     } else if (event.type === "subagent_finished") {
       const times = subagentTimes.get(event.subagentId);
       if (times) times.endedAt = event.at;

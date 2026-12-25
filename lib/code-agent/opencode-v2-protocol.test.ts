@@ -362,6 +362,28 @@ describe("OpenCodeV2Client", () => {
     expect(client.turnActive).toBe(false);
   });
 
+  it("stops a finished sub-agent that was given more work (MIN-1320)", async () => {
+    const { client, events, sent, stream } = setup({
+      [`POST /api/session/${SESSION}/interrupt`]: { status: 200, body: { interrupted: false } },
+      "POST /api/session/ses_child/interrupt": { status: 200, body: { interrupted: true } },
+    });
+    await client.start(null);
+    await client.send("go", { model: null, effort: null });
+    stream("session.created", { sessionID: "ses_child", parentID: SESSION, agent: "general" });
+    stream("session.execution.started", { sessionID: "ses_child" });
+    stream("session.execution.succeeded", { sessionID: "ses_child" });
+    // The run alone says so, without the tool call that asked for it.
+    stream("session.execution.started", { sessionID: "ses_child" });
+    stream("session.execution.succeeded", {});
+    expect(client.turnActive).toBe(true);
+    await client.interrupt();
+    expect(sent.slice(-2).map(routeOf)).toEqual([
+      "POST /api/session/ses_child/interrupt", `POST /api/session/${SESSION}/interrupt`]);
+    expect(events.slice(-2)).toEqual([
+      { type: "subagent_finished", subagentId: "ses_child", status: "interrupted" },
+      { type: "turn_finished", turnId: "turn-1", reason: "interrupted" }]);
+  });
+
   it("answers a sub-agent's request in the sub-agent's own session (MIN-1317)", async () => {
     const { client, events, sent, stream } = setup({
       "POST /api/session/ses_child/permission/per_2/reply": { status: 204, body: null },

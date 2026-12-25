@@ -122,6 +122,14 @@ describe("codeOpenCallIds", () => {
     expect([...codeOpenCallIds(events)]).toEqual(["compaction:live"]);
   });
 
+  it("counts a sub-agent started again after it finished as working (MIN-1320)", () => {
+    const start: Body = { type: "subagent_started", subagentId: "sub", toolId: "call", description: "Explore" };
+    const finish: Body = { type: "subagent_finished", subagentId: "sub", status: "done" };
+    const turn: Body = { type: "turn_started", turnId: "t1" };
+    expect([...codeOpenCallIds(session(turn, start, finish, start))]).toEqual(["call"]);
+    expect([...codeOpenCallIds(session(turn, start, finish, start, finish))]).toEqual([]);
+  });
+
   it("keeps a background sub-agent working after its turn ended", () => {
     const events = session(
       { type: "turn_started", turnId: "t1" },

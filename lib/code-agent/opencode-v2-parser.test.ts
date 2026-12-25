@@ -191,6 +191,35 @@ describe("OpenCodeV2Translator on recorded sessions", () => {
     expect(ofType(events.slice(0, finished), "text").at(-1)?.text).toContain("subagent reports");
   });
 
+  it("keeps the turn open while a finished sub-agent works again on what the agent gave it (MIN-1320)", () => {
+    const running: Array<[string, string[]]> = [];
+    const { header } = fixture("subagent-restart");
+    const { events, translator } = replay("subagent-restart", {
+      before: (event, current) => {
+        if (event.type === "session.execution.succeeded") {
+          running.push([event.data.sessionID === header.root ? "root" : "child", current.runningSubagents()]);
+        }
+      },
+    });
+    const starts = ofType(events, "subagent_started");
+    const child = starts[0].subagentId;
+    // Each run of the sub-agent outlives the root's own: it is still the one to stop.
+    expect(running).toEqual([
+      ["root", [child]], ["child", [child]], ["root", [child]], ["child", [child]], ["root", []]]);
+    expect(translator.runningSubagents()).toEqual([]);
+    expect(ofType(events, "turn_started")).toHaveLength(1);
+    expect(ofType(events, "turn_finished")).toHaveLength(1);
+    expect(events.at(-1)).toMatchObject({ type: "turn_finished", reason: "done" });
+    expect(ofType(events, "text").at(-1)?.text).toContain("reported the output `hi`");
+    // The same sub-agent, linked to the call that first started it, once per run.
+    const firstCall = ofType(events, "tool_started").find((event) => event.name === "subagent")!;
+    expect(starts.map((event) => [event.subagentId, event.toolId, event.description])).toEqual([
+      [child, firstCall.toolId, "List directory files"], [child, firstCall.toolId, "Read note after delay"]]);
+    expect(ofType(events, "subagent_finished").map((event) => [event.subagentId, event.status, event.summary])).toEqual([
+      [child, "done", expect.stringContaining("README.md")], [child, "done", expect.stringContaining("hi")]]);
+    for (const event of stamped(events)) expect(codeEventSchema.safeParse(event).success).toBe(true);
+  });
+
   it("ends an interrupted turn, with the stopped command as failed", () => {
     const { events } = replay("interrupt", {
       before: (event, translator) => {

@@ -186,6 +186,8 @@ export function codeOpenCallIds(events: readonly CodeEvent[]): Set<string> {
   for (const event of list) {
     if (event.type === "tool_finished") finishedTools.add(event.toolId);
     else if (event.type === "subagent_finished") finishedSubagents.add(event.subagentId);
+    // Started again after it finished: at work again (MIN-1320).
+    else if (event.type === "subagent_started") finishedSubagents.delete(event.subagentId);
     else if (event.type === "workflow") workflows.set(event.workflowId, event.status);
     else if (event.type === "compaction") compactions.set(event.compactionId, event);
     else if (event.type === "turn_started" && !event.parent) currentTurnStart = event.seq;

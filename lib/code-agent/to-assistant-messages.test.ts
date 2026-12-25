@@ -296,6 +296,21 @@ describe("codeEventsToAssistantMessages", () => {
     expect(messages.at(-1)?.content).toBe("From nowhere");
   });
 
+  it("shows a sub-agent given more work once, running again until it finishes (MIN-1320)", () => {
+    const start = { type: "subagent_started", subagentId: "sa1", description: "Task" } as const;
+    const first = { type: "subagent_finished", subagentId: "sa1", status: "done", summary: "First" } as const;
+    const view = (messages: ReturnType<typeof convert>) => {
+      const hosts = messages.filter((message) => codeSubagentOf(message, "subagent:sa1"));
+      expect(hosts).toHaveLength(1);
+      return codeSubagentOf(hosts[0], "subagent:sa1")!;
+    };
+    const again = view(convert(session(start, first, start)));
+    expect(again.status).toBe("running");
+    expect(again.summary).toBeUndefined();
+    expect(view(convert(session(start, first, start, { ...first, summary: "Second" })))).toMatchObject({
+      status: "done", summary: "Second" });
+  });
+
   it("marks a failed sub-agent", () => {
     const messages = convert(session(
       { type: "subagent_started", subagentId: "sa1", description: "Task" },
