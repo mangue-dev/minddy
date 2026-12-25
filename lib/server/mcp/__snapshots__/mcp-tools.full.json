@@ -1331,7 +1331,7 @@
   {
     "name": "minddy_get_issue",
     "title": "Get issue",
-    "description": "Fetch one issue in full: every field (title, description, status, priority, effort, assignee, objective, due date, parent), its implementation plan (raw markdown plus parsed plan_tasks with stable task_index for minddy_update_plan_task, and plan_progress), comments with author names, resource metadata — files, links AND pages of the wiki (id + kind, file name/type/size, url, or page_id + live title, on the issue and on each comment; add one with minddy_add_resource, read one with minddy_get_resource) —, sub-issues, its `relations` (the issues it blocks, is blocked_by, or is related to, each with identifier/title/status — that is the order of work; write them with minddy_link_issues), and the last activity events (status changes, reassignments…) with resolved actors: 'what happened on this issue?'. It also carries `linked_feedback` — the user requests from the feedback board this issue implements (title, status, vote_count, comment_count). That is the WHY behind the work, in the users' own words: when an issue carries one, read it with minddy_get_feedback before deciding what to build, especially if it has comments — people qualify their request there. It carries `code_work` when commits or branches name the issue (pushed with or without a pull request): each commit's sha, title, url, authors, `closes` and `in_pull_request`, plus `commit_count`. A commit there means the work reached the repository, whatever the status says. Pass `brief` when a prompt asks for it ('plan', 'implement', 'verify', 'comments' or 'custom'): the result then starts with a `brief`, the procedure minddy wants followed for that task on this issue (plan status, branch guidance, conventions, what to save and report). Follow it; without the parameter, no brief is returned.",
+    "description": "Fetch one issue in full: every field (title, description, status, priority, effort, assignee, objective, due date, parent), its implementation plan (raw markdown, plan_progress, and plan_tasks: each task's task_index for minddy_update_plan_task, state and first words), comments with author names, resource metadata — files, links AND pages of the wiki (id + kind, file name/type/size, url, or page_id + live title, on the issue and on each comment; add one with minddy_add_resource, read one with minddy_get_resource) —, sub-issues (identifier, title, status, priority, effort, dates and plan_progress; read one by its identifier for its description and plan), its `relations` (the issues it blocks, is blocked_by, or is related to, each with identifier/title/status — that is the order of work; write them with minddy_link_issues), and the last activity events (status changes, reassignments…) with resolved actors: 'what happened on this issue?'. A task's full text is only in `plan`: task_index counts its checkboxes in order from 0. It also carries `linked_feedback` — the user requests from the feedback board this issue implements (title, status, vote_count, comment_count). That is the WHY behind the work, in the users' own words: when an issue carries one, read it with minddy_get_feedback before deciding what to build, especially if it has comments — people qualify their request there. It carries `code_work` when commits or branches name the issue (pushed with or without a pull request): each commit's sha, title, url, authors, `closes` and `in_pull_request`, plus `commit_count`. A commit there means the work reached the repository, whatever the status says. Pass `brief` when a prompt asks for it ('plan', 'implement', 'verify', 'comments' or 'custom'): the result then starts with a `brief`, the procedure minddy wants followed for that task on this issue (plan status, branch guidance, conventions, what to save and report). Follow it; without the parameter, no brief is returned. To read an issue AGAIN, pass `include` with the parts you need (['comments'], ['plan']…): the issue's fields and plan_progress always come, and `omitted` names the parts left out, which are not empty but unread.",
     "inputSchema": {
       "type": "object",
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1356,6 +1356,25 @@
             "comments",
             "custom"
           ]
+        },
+        "include": {
+          "description": "Return only these parts besides the issue's fields, to read an issue again at a lower cost. `omitted` lists the others. Omit to read everything.",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "description",
+              "plan",
+              "plan_tasks",
+              "comments",
+              "activity",
+              "sub_issues",
+              "relations",
+              "feedback",
+              "code_work"
+            ]
+          }
         }
       },
       "required": [
@@ -2314,7 +2333,7 @@
   {
     "name": "minddy_update_plan_task",
     "title": "Update plan tasks",
-    "description": "Flip one or several tasks of an issue's implementation plan to new states without resending the plan markdown, e.g. mark the finished tasks '- [x]' and the next one '- [~]' in a single call at the end of a work session. task_index comes from minddy_get_issue's plan_tasks (0-based, in document order; indexes are stable, state flips don't renumber). States: pending ('- [ ]'), in_progress ('- [~]'), completed ('- [x]'), cancelled ('- [-]'). All-or-nothing: an invalid index rejects the whole batch. Pass `expected_rev` (the `updated_at` of the minddy_get_issue whose plan_tasks you are using) to be refused when the plan changed since, instead of flipping whichever task now sits at that index. Returns the refreshed plan_tasks and plan_progress.",
+    "description": "Flip one or several tasks of an issue's implementation plan to new states without resending the plan markdown, e.g. mark the finished tasks '- [x]' and the next one '- [~]' in a single call at the end of a work session. task_index comes from minddy_get_issue's plan_tasks (0-based, in document order; indexes are stable, state flips don't renumber). States: pending ('- [ ]'), in_progress ('- [~]'), completed ('- [x]'), cancelled ('- [-]'). All-or-nothing: an invalid index rejects the whole batch. Pass `expected_rev` (the `updated_at` of the minddy_get_issue whose plan_tasks you are using) to be refused when the plan changed since, instead of flipping whichever task now sits at that index. Returns the tasks you flipped (plan_tasks, with the start of their text: check it is the task you meant), plan_progress and the new `updated_at`.",
     "inputSchema": {
       "type": "object",
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2377,7 +2396,7 @@
   {
     "name": "minddy_append_to_plan",
     "title": "Append to plan or description",
-    "description": "Add a block to an issue's implementation plan WITHOUT touching a single byte of what is already there — an extra task, a note, a precision that landed after the plan was written. The block goes at the END of the plan (just above its '## Questions' heading when it has one, so a new checkbox isn't read as an open question), or at the end of a named section with `section`. Creates the plan when the issue has none. Prefer this to minddy_update_issues { fields: { plan } }, which rewrites the whole plan and drops everything you don't resend; to reword something already written, use minddy_edit_issue_text. Pass field 'description' to add the block to the issue's DESCRIPTION instead (at its end, or under `section`), the same way. Returns the refreshed plan_tasks and plan_progress (for a plan).",
+    "description": "Add a block to an issue's implementation plan WITHOUT touching a single byte of what is already there — an extra task, a note, a precision that landed after the plan was written. The block goes at the END of the plan (just above its '## Questions' heading when it has one, so a new checkbox isn't read as an open question), or at the end of a named section with `section`. Creates the plan when the issue has none. Prefer this to minddy_update_issues { fields: { plan } }, which rewrites the whole plan and drops everything you don't resend; to reword something already written, use minddy_edit_issue_text. Pass field 'description' to add the block to the issue's DESCRIPTION instead (at its end, or under `section`), the same way. For a plan, returns the plan_tasks that are new or whose task_index moved, plan_progress and the new `updated_at`; a task not listed keeps its index.",
     "inputSchema": {
       "type": "object",
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2424,7 +2443,7 @@
   {
     "name": "minddy_edit_issue_text",
     "title": "Edit issue text",
-    "description": "Rewrite passages of an issue's plan or description IN PLACE, the way a code editor patches a file: old_string → new_string, copied verbatim from minddy_get_issue, and the match must be unique (add the surrounding lines, or set replace_all). Every other byte is left alone. This is how a decision gets reworded or a section rewritten without re-emitting the whole document through minddy_update_issues — and it is also the safe way round: a full rewrite silently overwrites whatever another client changed meanwhile, a stale old_string fails loudly. To ADD to a plan use minddy_append_to_plan, to flip a checkbox minddy_update_plan_task. Returns a unified diff of what changed (plus the refreshed plan_tasks when editing a plan). Several passages to change? Put the first in old_string/new_string and the others in `edits`: one call, one write.",
+    "description": "Rewrite passages of an issue's plan or description IN PLACE, the way a code editor patches a file: old_string → new_string, copied verbatim from minddy_get_issue, and the match must be unique (add the surrounding lines, or set replace_all). Every other byte is left alone. This is how a decision gets reworded or a section rewritten without re-emitting the whole document through minddy_update_issues — and it is also the safe way round: a full rewrite silently overwrites whatever another client changed meanwhile, a stale old_string fails loudly. To ADD to a plan use minddy_append_to_plan, to flip a checkbox minddy_update_plan_task. Returns a unified diff of what changed (for a plan, plus the plan_tasks that are new, reworded, flipped or moved to another task_index, plan_progress and the new `updated_at`). Several passages to change? Put the first in old_string/new_string and the others in `edits`: one call, one write.",
     "inputSchema": {
       "type": "object",
       "$schema": "https://json-schema.org/draft/2020-12/schema",

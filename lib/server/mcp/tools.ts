@@ -39,6 +39,7 @@ import { getServiceClient } from "@/lib/supabase-service";
 import { decodeProjectName } from "@/lib/server/project-content";
 import {
   getIssue,
+  linkedIssueSummary,
   listIssues,
   listMembers,
   searchIssues,
@@ -54,7 +55,11 @@ import { getRepoProvider } from "@/lib/repo-providers";
 import {
   MAX_PLAN_LENGTH,
   PLAN_TASK_STATES,
+  changedPlanTasks,
   parsePlan,
+  planTaskLabel,
+  planTaskList,
+  type PlanTaskEntry,
 } from "@/lib/plan";
 import {
   editIssueText,
@@ -420,19 +425,33 @@ async function readIssueText(
   };
 }
 
-/** The plan tasks after writing, with the indexes taken by
- * minddy_update_plan_task — the common return of the three plan tools. */
-function planTaskSummary(plan: string | null | undefined) {
-  const parsed = parsePlan(plan ?? "");
+/** Length of a task label here: the plan carries the full text, once. */
+const MCP_TASK_LABEL_MAX = 80;
+
+/** What the three plan tools return after writing: the tasks the write touched
+ *  (`flipped` names them, otherwise they are found by comparison), the progress,
+ *  and the revision to pass as `expected_rev` next. */
+function planWriteSummary(
+  before: string,
+  issue: Record<string, unknown>,
+  flipped?: ReadonlySet<number>,
+): { plan_tasks: PlanTaskEntry[]; plan_progress: { done: number; total: number }; updated_at?: string } {
+  const after = parsePlan(typeof issue.plan === "string" ? issue.plan : "");
   return {
-    plan_tasks: parsed.tasks.map((t) => ({
-      task_index: t.index,
-      state: t.state,
-      text: t.text,
-    })),
-    plan_progress: parsed.progress,
+    plan_tasks: flipped
+      ? planTaskList(after, MCP_TASK_LABEL_MAX).filter((task) => flipped.has(task.task_index))
+      : changedPlanTasks(parsePlan(before), after, MCP_TASK_LABEL_MAX),
+    plan_progress: after.progress,
+    ...(typeof issue.updated_at === "string" ? { updated_at: issue.updated_at } : {}),
   };
 }
+
+/** The parts of minddy_get_issue that `include` can select. The issue's other
+ *  fields and its plan_progress are always returned. */
+const ISSUE_READ_PARTS = [
+  "description", "plan", "plan_tasks", "comments", "activity", "sub_issues", "relations", "feedback", "code_work",
+] as const;
+type IssueReadPart = (typeof ISSUE_READ_PARTS)[number];
 
 /** This surface's tool names, so that a refused edit points to tools that exist here (see IssueTextTools). */
 const MCP_TEXT_TOOLS: IssueTextTools = {
@@ -896,7 +915,10 @@ async function recentActivity(
       type: e.type,
       field: e.field,
       from_value: forge ? forge.login : e.from_value,
-      to_value: e.to_value,
+      // A task event stores the start of the task's text, already in the plan.
+      to_value: typeof e.type === "string" && e.type.startsWith("plan_task_") && typeof e.to_value === "string"
+        ? planTaskLabel(e.to_value, MCP_TASK_LABEL_MAX)
+        : e.to_value,
       created_at: e.created_at,
     };
   });
@@ -1562,18 +1584,21 @@ export function registerMinddyTools(
       description:
         "Fetch one issue in full: every field (title, description, status, priority, " +
         "effort, assignee, objective, due date, parent), its implementation plan " +
-        "(raw markdown plus parsed plan_tasks with stable task_index for " +
-        "minddy_update_plan_task, and plan_progress), comments with author names, " +
+        "(raw markdown, plan_progress, and plan_tasks: each task's task_index for " +
+        "minddy_update_plan_task, state and first words), comments with author names, " +
         "resource metadata — files, links AND pages of the wiki (id + kind, file " +
         "name/type/size, url, or page_id + live title, on the issue and on each " +
         "comment; add one with " +
-        "minddy_add_resource, read one with minddy_get_resource) —, sub-issues, " +
+        "minddy_add_resource, read one with minddy_get_resource) —, sub-issues " +
+        "(identifier, title, status, priority, effort, dates and plan_progress; read " +
+        "one by its identifier for its description and plan), " +
         "its `relations` (the issues it blocks, is blocked_by, or is related to, " +
         "each with identifier/title/status — that is the order of work; write " +
         "them with minddy_link_issues), " +
         "and the last " +
         "activity events (status changes, reassignments…) with resolved actors: " +
-        "'what happened on this issue?'. It also carries `linked_feedback` — the " +
+        "'what happened on this issue?'. A task's full text is only in `plan`: " +
+        "task_index counts its checkboxes in order from 0. It also carries `linked_feedback` — the " +
         "user requests from the feedback board this issue implements (title, " +
         "status, vote_count, comment_count). That is the WHY behind the work, in " +
         "the users' own words: when an issue carries one, read it with " +
@@ -1587,7 +1612,9 @@ export function registerMinddyTools(
         "result then starts with a `brief`, the procedure minddy wants followed " +
         "for that task on this issue (plan status, branch guidance, conventions, " +
         "what to save and report). Follow it; without the parameter, no brief is " +
-        "returned.",
+        "returned. To read an issue AGAIN, pass `include` with the parts you need " +
+        "(['comments'], ['plan']…): the issue's fields and plan_progress always come, and " +
+        "`omitted` names the parts left out, which are not empty but unread.",
       inputSchema: z.object({
         project_id: ISSUE_PROJECT_ID,
         issue: ISSUE_REF,
@@ -1596,6 +1623,14 @@ export function registerMinddyTools(
           .optional()
           .describe(
             "The task a prompt sent you to do on this issue. Returns its procedure as `brief`, to follow.",
+          ),
+        include: z
+          .array(z.enum(ISSUE_READ_PARTS))
+          .min(1)
+          .optional()
+          .describe(
+            "Return only these parts besides the issue's fields, to read an issue again " +
+              "at a lower cost. `omitted` lists the others. Omit to read everything.",
           ),
       }),
       annotations: READ_ONLY,
@@ -1610,7 +1645,10 @@ export function registerMinddyTools(
       });
       if ("error" in r) return fail("issue_not_found", r.error);
 
-      const activity = await recentActivity({ issue_id: ref.issue.id }, scope.userId, scope.access.project.id);
+      const wants = (part: IssueReadPart) => !args.include || args.include.includes(part);
+      const activity = wants("activity")
+        ? await recentActivity({ issue_id: ref.issue.id }, scope.userId, scope.access.project.id)
+        : null;
 
       const plan = r.issue.plan;
       const parsed = typeof plan === "string" && plan ? parsePlan(plan) : null;
@@ -1621,21 +1659,28 @@ export function registerMinddyTools(
             args.brief,
           )
         : null;
+      const { description, plan: planText, ...fields } = r.issue;
+      const { issue: _issue, comments, sub_issues, relations, linked_feedback, code_work, duplicate_of, ...rest } = r;
+      const omitted = ISSUE_READ_PARTS.filter((part) => !wants(part));
       return okWithImages({
         // First, so an agent reads the procedure before the data it applies to.
         ...(brief ? { brief } : {}),
-        ...r,
-        activity,
-        ...(parsed
-          ? {
-              plan_tasks: parsed.tasks.map((t) => ({
-                task_index: t.index,
-                state: t.state,
-                text: t.text,
-              })),
-              plan_progress: parsed.progress,
-            }
-          : {}),
+        ...(omitted.length > 0 ? { omitted } : {}),
+        issue: {
+          ...fields,
+          ...(wants("description") ? { description } : {}),
+          ...(wants("plan") ? { plan: planText } : {}),
+        },
+        ...(wants("comments") ? { comments } : {}),
+        ...(wants("sub_issues") ? { sub_issues: sub_issues.map(linkedIssueSummary) } : {}),
+        ...(duplicate_of ? { duplicate_of: linkedIssueSummary(duplicate_of) } : {}),
+        ...(wants("relations") ? { relations } : {}),
+        ...(linked_feedback && wants("feedback") ? { linked_feedback } : {}),
+        ...(code_work && wants("code_work") ? { code_work } : {}),
+        ...rest,
+        ...(activity ? { activity } : {}),
+        ...(parsed && wants("plan_tasks") ? { plan_tasks: planTaskList(parsed, MCP_TASK_LABEL_MAX) } : {}),
+        ...(parsed ? { plan_progress: parsed.progress } : {}),
       });
     },
   );
@@ -2866,8 +2911,9 @@ export function registerMinddyTools(
         "All-or-nothing: an invalid index rejects the whole batch. Pass " +
         "`expected_rev` (the `updated_at` of the minddy_get_issue whose plan_tasks " +
         "you are using) to be refused when the plan changed since, instead of " +
-        "flipping whichever task now sits at that index. Returns the " +
-        "refreshed plan_tasks and plan_progress.",
+        "flipping whichever task now sits at that index. Returns the tasks you " +
+        "flipped (plan_tasks, with the start of their text: check it is the task " +
+        "you meant), plan_progress and the new `updated_at`.",
       inputSchema: z.object({
         project_id: ISSUE_PROJECT_ID,
         issue: ISSUE_REF,
@@ -2930,7 +2976,7 @@ export function registerMinddyTools(
 
       return ok({
         issue: ref.issue.identifier,
-        ...planTaskSummary(result.issue.plan as string | null),
+        ...planWriteSummary(current.plan, result.issue, new Set(args.tasks.map((t) => t.task_index))),
       });
     },
   );
@@ -2950,8 +2996,9 @@ export function registerMinddyTools(
         "and drops everything you don't resend; to reword something already " +
         "written, use minddy_edit_issue_text. Pass field 'description' to add " +
         "the block to the issue's DESCRIPTION instead (at its end, or under " +
-        "`section`), the same way. Returns the refreshed plan_tasks and " +
-        "plan_progress (for a plan).",
+        "`section`), the same way. For a plan, returns the plan_tasks that are new " +
+        "or whose task_index moved, plan_progress and the new `updated_at`; a task " +
+        "not listed keeps its index.",
       inputSchema: z.object({
         project_id: ISSUE_PROJECT_ID,
         issue: ISSUE_REF,
@@ -3023,7 +3070,7 @@ export function registerMinddyTools(
       return ok({
         issue: ref.issue.identifier,
         ...(field === "plan"
-          ? planTaskSummary(result.issue.plan as string | null)
+          ? planWriteSummary(current.plan, result.issue)
           : { field, length: next.length }),
       });
     },
@@ -3043,7 +3090,8 @@ export function registerMinddyTools(
         "rewrite silently overwrites whatever another client changed meanwhile, a " +
         "stale old_string fails loudly. To ADD to a plan use minddy_append_to_plan, " +
         "to flip a checkbox minddy_update_plan_task. Returns a unified diff of what " +
-        "changed (plus the refreshed plan_tasks when editing a plan). Several " +
+        "changed (for a plan, plus the plan_tasks that are new, reworded, flipped or " +
+        "moved to another task_index, plan_progress and the new `updated_at`). Several " +
         "passages to change? Put the first in old_string/new_string and the " +
         "others in `edits`: one call, one write.",
       inputSchema: z.object({
@@ -3107,7 +3155,7 @@ export function registerMinddyTools(
           : edit.diff,
         ...(truncated ? { diff_truncated: true } : {}),
         ...(field === "plan"
-          ? planTaskSummary(result.issue.plan as string | null)
+          ? planWriteSummary(current.plan, result.issue)
           : {}),
       });
     },

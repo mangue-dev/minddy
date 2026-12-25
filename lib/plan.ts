@@ -235,6 +235,52 @@ export function parsePlan(plan: string | null | undefined): ParsedPlan {
 export const planProgress = (plan: string | null | undefined): PlanProgress =>
   parsePlan(plan).progress;
 
+/** Default length of a task label in the task lists given to agents. */
+export const PLAN_TASK_TEXT_MAX = 120;
+
+/** The start of a task's text, enough to recognize it in the plan. */
+export const planTaskLabel = (text: string, max = PLAN_TASK_TEXT_MAX): string =>
+  text.length > max ? `${text.slice(0, max)}…` : text;
+
+export interface PlanTaskEntry {
+  task_index: number;
+  state: PlanTaskState;
+  text: string;
+  question?: true;
+}
+
+const planTaskEntry = (task: PlanTask, max?: number): PlanTaskEntry => ({
+  task_index: task.index,
+  state: task.state,
+  text: planTaskLabel(task.text, max),
+  ...(task.question ? { question: true } : {}),
+});
+
+/** The task list given to agents: it exists to give them an INDEX to address.
+ *  Labels are cut because the plan markdown beside it carries the full text. */
+export const planTaskList = (parsed: ParsedPlan, max?: number): PlanTaskEntry[] =>
+  parsed.tasks.map((task) => planTaskEntry(task, max));
+
+/** The tasks of `after` that a reader of `before` can no longer address or
+ *  describe correctly: new, reworded, flipped, or moved to another index. */
+export function changedPlanTasks(
+  before: ParsedPlan,
+  after: ParsedPlan,
+  max?: number,
+): PlanTaskEntry[] {
+  return after.tasks
+    .filter((task, index) => {
+      const previous = before.tasks[index];
+      return (
+        !previous ||
+        previous.text !== task.text ||
+        previous.state !== task.state ||
+        previous.question !== task.question
+      );
+    })
+    .map((task) => planTaskEntry(task, max));
+}
+
 /** Does the ticket have an actionable plan (at least one task)? This is the
  * question asked by the UI — “Generate plan” or “Check plan” — and
  * prompts, which ask to WRITE the plan or REREAD it point by point. */

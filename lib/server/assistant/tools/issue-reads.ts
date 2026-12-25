@@ -1,9 +1,9 @@
 import "server-only";
 import { getToolResultCharLimit } from "../tool-result-serialization";
-import { parsePlan, type ParsedPlan } from "@/lib/plan";
-import { getIssue, listIssues, searchIssues } from "@/lib/server/issue-reads";
+import { parsePlan, planTaskList, type ParsedPlan } from "@/lib/plan";
+import { getIssue, linkedIssueSummary, listIssues, searchIssues } from "@/lib/server/issue-reads";
 import { ISSUE_STATUSES } from "@/lib/issue-validation";
-import { toolError, readCtx, planTaskList } from "./helpers";
+import { toolError, readCtx } from "./helpers";
 import { defineNumoTool } from "../tool-registry";
 
 /**
@@ -40,34 +40,6 @@ export function planTaskIndex(parsed: ParsedPlan, room: number): {
   };
 }
 
-/** Fields of an issue that get_issue lists beside the one it reads (its
- *  sub-issues, its duplicate target): enough to name and triage it, without
- *  its text. */
-const LINKED_ISSUE_FIELDS = [
-  "id",
-  "identifier",
-  "number",
-  "title",
-  "status",
-  "priority",
-  "effort",
-  "assignee_id",
-  "due_date",
-  "objective_id",
-  "completed_at",
-] as const;
-
-export function linkedIssueSummary(
-  issue: Record<string, unknown>,
-): Record<string, unknown> {
-  const summary: Record<string, unknown> = {};
-  for (const field of LINKED_ISSUE_FIELDS) {
-    if (field in issue) summary[field] = issue[field];
-  }
-  const plan = parsePlan(typeof issue.plan === "string" ? issue.plan : null);
-  if (plan.tasks.length > 0) summary.plan_progress = plan.progress;
-  return summary;
-}
 export const ISSUE_READS_NUMO_TOOLS = [
   defineNumoTool({
     name: "list_issues",

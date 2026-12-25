@@ -137,6 +137,12 @@ export const MCP_FULL_USAGE_GUIDE =
       "code editor). Each costs a few tokens instead of the whole plan, and a " +
       "stale old_string fails loudly where a full rewrite would silently overwrite " +
       "someone else's edit. " +
+      "minddy_get_issue gives the plan in full once: `plan_tasks` only carries " +
+      "each task's task_index (its rank among the plan's checkboxes, from 0), state " +
+      "and first words. Those three tools return only the plan_tasks they changed " +
+      "or moved, `plan_progress` and the new `updated_at`, so do not read the issue " +
+      "again after a write; when you do need to, pass `include` (['comments'], " +
+      "['plan']…) to get only those parts. " +
       "Issues, objectives and comments can carry RESOURCES — a file, a link, or " +
       "a PAGE of the project's wiki: " +
       "minddy_get_issue and minddy_list_objectives list them (id + kind, then " +

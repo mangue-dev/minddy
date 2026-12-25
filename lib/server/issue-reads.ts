@@ -1,3 +1,4 @@
+import { parsePlan } from "@/lib/plan";
 import { objectiveStore } from "@/lib/server/objective-store";
 import { searchIssuesSemantically } from "@/lib/server/issue-semantic-search";
 import { orderIssuesForSearch } from "@/lib/issue-search-order";
@@ -697,6 +698,35 @@ export async function searchIssues(
     }
   }
   return { issues: matches };
+}
+
+/** Fields of an issue that get_issue lists beside the one it reads (its
+ *  sub-issues, its duplicate target): enough to name and triage it, without
+ *  its text. */
+const LINKED_ISSUE_FIELDS = [
+  "id",
+  "identifier",
+  "number",
+  "title",
+  "status",
+  "priority",
+  "effort",
+  "assignee_id",
+  "due_date",
+  "objective_id",
+  "completed_at",
+] as const;
+
+export function linkedIssueSummary(
+  issue: Record<string, unknown>,
+): Record<string, unknown> {
+  const summary: Record<string, unknown> = {};
+  for (const field of LINKED_ISSUE_FIELDS) {
+    if (field in issue) summary[field] = issue[field];
+  }
+  const plan = parsePlan(typeof issue.plan === "string" ? issue.plan : null);
+  if (plan.tasks.length > 0) summary.plan_progress = plan.progress;
+  return summary;
 }
 
 export interface IssueDetail {

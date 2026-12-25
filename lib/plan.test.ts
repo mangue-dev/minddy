@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appendToPlan, parsePlan, planProgress } from "./plan";
+import { appendToPlan, changedPlanTasks, parsePlan, planProgress, planTaskList } from "./plan";
 
 /** Reading shortcut: "text" → question? for each task. */
 const questionFlags = (plan: string) =>
@@ -260,5 +260,30 @@ describe("appendToPlan outside a plan", () => {
     expect(appendToPlan(description, "- [ ] Task")).toBe(
       "Context.\n\n- [ ] Task\n\n## Questions\n\nWhy now?",
     );
+  });
+});
+
+describe("task lists given to agents", () => {
+  const changed = (before: string, after: string) =>
+    changedPlanTasks(parsePlan(before), parsePlan(after)).map((task) => [task.task_index, task.text]);
+
+  it("cuts a long label, keeps a short one, and flags a question", () => {
+    const plan = `- [x] ${"a".repeat(30)}\n- [ ] short\n\n## Questions\n\n- [ ] why?`;
+    expect(planTaskList(parsePlan(plan), 10)).toEqual([
+      { task_index: 0, state: "completed", text: `${"a".repeat(10)}…` },
+      { task_index: 1, state: "pending", text: "short" },
+      { task_index: 2, state: "pending", text: "why?", question: true },
+    ]);
+  });
+
+  it("lists only what is new, reworded or flipped when the indexes hold", () => {
+    expect(changed("- [ ] a\n- [ ] b", "- [ ] a\n- [ ] b\n- [ ] c")).toEqual([[2, "c"]]);
+    expect(changed("- [ ] a\n- [ ] b", "- [x] a\n- [ ] b2")).toEqual([[0, "a"], [1, "b2"]]);
+    expect(changed("- [ ] a", "Intro.\n\n- [ ] a")).toEqual([]);
+  });
+
+  it("lists every task an insertion or a removal moved to another index", () => {
+    expect(changed("- [ ] a\n- [ ] b", "- [ ] a\n- [ ] new\n- [ ] b")).toEqual([[1, "new"], [2, "b"]]);
+    expect(changed("- [ ] a\n- [ ] b\n- [ ] c", "- [ ] b\n- [ ] c")).toEqual([[0, "b"], [1, "c"]]);
   });
 });
