@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { mountOrb, type OrbState } from "@yogesharc/thinking-orbs/vanilla";
 import { onAmbientFrame } from "@/lib/ambient-motion";
+import { morphingOrb, ORB_MORPH_MS, type OrbDot } from "@/lib/orb-morph";
 import { cn } from "@/lib/utils";
 
 /** What an agent is doing, as its orb shows it. */
@@ -14,6 +15,20 @@ export type AgentOrbState = Extract<
 const SIZE = 20;
 
 /**
+ * The frame of the orb that just left. The next action is often another line,
+ * so its orb is another component, mounted in the same commit: it takes the
+ * frame and carries on from it. Later than that, it is a new orb.
+ */
+let left: { frame: readonly OrbDot[]; at: number } | null = null;
+const HANDOFF_MS = 50;
+
+function takeLeftFrame(): readonly OrbDot[] | null {
+  const frame = left && performance.now() - left.at <= HANDOFF_MS ? left.frame : null;
+  left = null;
+  return frame;
+}
+
+/**
  * The animated mark of the action running now, in place of its icon
  * (https://www.thinkingorbs.com). It draws in the text color, holds still
  * under reduced motion and off screen, and is hidden from screen readers: the
@@ -21,7 +36,8 @@ const SIZE = 20;
  *
  * It is drawn before the paint, which the package's own React component does
  * not do: an orb that moves from one line to the next would blink. Orbs of the
- * same state share one clock, so the next one carries on the same movement.
+ * same state share one clock, so the next one carries on the same movement,
+ * and the dots glide from one state to another (`lib/orb-morph.ts`).
  * The package redraws at the display's rate; here it draws one frame on each
  * step of the app's slow clock (`lib/ambient-motion.ts`) and rests in between.
  *
@@ -33,11 +49,17 @@ export function AgentOrb({ state, className }: { state: AgentOrbState; className
   const ref = useRef<SVGSVGElement>(null);
   useLayoutEffect(() => {
     if (!ref.current) return;
-    const orb = mountOrb(ref.current, { state, size: SIZE });
-    orb.pause();
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return orb.destroy;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const from = still ? null : takeLeftFrame();
+    const { render, shown } = morphingOrb(from);
+    const orb = mountOrb(ref.current, { state, size: SIZE, render });
+    if (still) return orb.destroy;
+    // The short change of state plays at the display's rate, then the slow clock takes over.
+    const settledAt = from ? performance.now() + ORB_MORPH_MS : 0;
+    if (!from) orb.pause();
     let frame = 0;
-    const stop = onAmbientFrame(() => {
+    const stop = onAmbientFrame((now) => {
+      if (now < settledAt) return;
       cancelAnimationFrame(frame);
       // `play` asks for the next frame. This one, asked just after, runs in
       // the same frame once the orb has drawn, and stops it there.
@@ -47,6 +69,7 @@ export function AgentOrb({ state, className }: { state: AgentOrbState; className
     return () => {
       stop();
       cancelAnimationFrame(frame);
+      left = { frame: shown(), at: performance.now() };
       orb.destroy();
     };
   }, [state]);

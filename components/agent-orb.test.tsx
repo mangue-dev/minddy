@@ -1,13 +1,24 @@
 // @vitest-environment jsdom
 
+import type { OrbRender } from "@yogesharc/thinking-orbs/vanilla";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AMBIENT_FRAME_MS } from "@/lib/ambient-motion";
+import { ORB_MORPH_MS } from "@/lib/orb-morph";
 import { AgentOrb } from "./agent-orb";
 
 const orb = vi.hoisted(() => ({ pause: vi.fn(), play: vi.fn(), destroy: vi.fn() }));
-vi.mock("@yogesharc/thinking-orbs/vanilla", () => ({ mountOrb: () => orb }));
+// One dot, further right in each state, drawn once at mount as the package does.
+vi.mock("@yogesharc/thinking-orbs/vanilla", () => ({
+  mountOrb: (svg: SVGSVGElement, { state, render }: { state: string; render: OrbRender }) => {
+    const make = (tag: string) => svg.appendChild(document.createElementNS("http://www.w3.org/2000/svg", tag));
+    const drawer = render.mount({ make, pts: [[0, 0, 0]], size: 20, radius: 1 });
+    drawer.dot(0, state === "working" ? 4 : 16, 10, 1, 1, 0, 0);
+    drawer.frame?.();
+    return { ...orb, destroy: () => { orb.destroy(); svg.replaceChildren(); } };
+  },
+}));
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -42,4 +53,25 @@ it("holds still under reduced motion", () => {
   expect(vi.getTimerCount()).toBe(0);
   expect(orb.play).not.toHaveBeenCalled();
   unmount();
+});
+
+it("carries on from the orb of the line it replaces, and only from that one", () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const show = (key: string, state: "working" | "searching" | null) =>
+    act(() => root.render(state && <AgentOrb key={key} state={state} />));
+  const x = () => host.querySelector("circle")?.getAttribute("cx");
+  show("first", "working");
+  expect(x()).toBe("4.00");
+  show("second", "searching");
+  expect(x()).toBe("4.00");
+  // The change of state plays at the display's rate: the slow clock waits for its end.
+  vi.advanceTimersByTime(ORB_MORPH_MS - AMBIENT_FRAME_MS);
+  expect(orb.play).not.toHaveBeenCalled();
+  show("none", null);
+  vi.advanceTimersByTime(1_000);
+  show("later", "searching");
+  expect(x()).toBe("16.00");
+  act(() => root.unmount());
 });
