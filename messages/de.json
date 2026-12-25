@@ -3902,6 +3902,7 @@
     "sendSteer": "Jetzt senden",
     "sendInterrupt": "Agent stoppen und senden",
     "queuedLabel": "Wartet",
+    "nextReplies": "Vorgeschlagene Antworten",
     "todosLabel": "Aufgaben des Agenten",
     "todoState": "{state, select, completed {Erledigt:} in_progress {In Arbeit:} cancelled {Abgebrochen:} other {Offen:}}",
     "contextUsage": "Kontext zu {percent} % gefüllt: {used} von {window} Token",

@@ -15,6 +15,7 @@ import type { CodeCliUsage } from "@/lib/code-agent/usage";
 import {
   CODE_IMAGES_MAX, codeFilesText, fileNameOf, imageMimeOfPath, imageReferences, localImagePath, namedImagePaths, type CodeCliFile, type CodeFoundImage,
 } from "@/lib/code-agent/images";
+import { CodeRepliesFilter, takeCodeReplies } from "@/lib/code-agent/next-replies";
 import { codeContextText } from "@/lib/code-agent/page-context";
 import { mcpUnavailable, type CodeMcpServer } from "@/lib/code-agent/mcp-server";
 import { changedSince, type GitFileStat } from "@/lib/code-agent/git-changes";
@@ -157,6 +158,8 @@ interface LiveSession {
    * named: the text may cite them, since the CLI has them anyway.
    */
   knownImages: Set<string>;
+  /** The messages being written, by message id: the replies that close one never show (next-replies.ts). */
+  writing: Map<string, CodeRepliesFilter>;
   /** Its CLI has minddy's tools. */
   minddy: boolean;
   /** Events wait their turn behind one whose previews are being made, so the order holds. */
@@ -262,7 +265,7 @@ export class CodeSessionManager {
     const session: LiveSession = {
       cli: input.cli, cwd, input, trusted, stale: false, replaced: false, nativeSessionId: input.resumeId, run: null, capabilities, nextSeq: input.nextSeq, buffer: [], running: true,
       requests: new Map(), pickedMode: null, turnId: null, closing: false, branch: null, inRepository, turnHead: null, reportedFiles: false, files: new Map(),
-      filesDir: null, reads: new Map(), knownImages: new Set(), minddy: false, queue: Promise.resolve(), waiting: 0,
+      filesDir: null, reads: new Map(), knownImages: new Set(), writing: new Map(), minddy: false, queue: Promise.resolve(), waiting: 0,
       before: null, turnBefore: null, settled: Promise.resolve(), reports: Promise.resolve(), reportedPaths: new Set(), shared: false,
     };
     const [mcp, mcpAlone, head, files, filesDir] = await Promise.all([
@@ -499,6 +502,9 @@ export class CodeSessionManager {
   private emit(sessionId: string, session: LiveSession, event: CodeAdapterEvent): void {
     const current = this.sessions.get(sessionId);
     if (session.replaced || (current && current !== session)) return;
+    const readable = withoutReplies(session, event);
+    if (!readable) return;
+    event = readable;
     if (event.type === "session") event = { ...event, worktree: !session.inRepository };
     if (event.type === "question") session.requests.set(event.requestId, true);
     else if (event.type === "approval") session.requests.set(event.requestId, event.truncated !== true);
@@ -775,6 +781,35 @@ export class CodeSessionManager {
 function workedOn(before: CodeGitHead | null, after: CodeGitHead): boolean {
   return before !== null &&
     (after.branch !== before.branch || after.commit !== before.commit || (after.pushed && !before.pushed));
+}
+
+/**
+ * An event without the block of replies the agent closes a message with; a
+ * top-level text keeps them as its `suggestions`. Null for a piece of live
+ * text with nothing to show.
+ */
+function withoutReplies(session: LiveSession, event: CodeAdapterEvent): CodeAdapterEvent | null {
+  switch (event.type) {
+    case "text_delta": {
+      const filter = session.writing.get(event.messageId) ?? new CodeRepliesFilter();
+      session.writing.set(event.messageId, filter);
+      const delta = filter.push(event.delta);
+      return delta ? { ...event, delta } : null;
+    }
+    case "text": {
+      session.writing.delete(event.messageId);
+      const { text, replies } = takeCodeReplies(event.text);
+      return { ...event, text, ...(replies.length && !event.parent ? { suggestions: replies } : {}) };
+    }
+    case "subagent_finished":
+      return event.summary ? { ...event, summary: takeCodeReplies(event.summary).text } : event;
+    case "turn_finished":
+      // A message cut short has no final text to forget it.
+      if (!event.parent) session.writing.clear();
+      return event;
+    default:
+      return event;
+  }
 }
 
 /** An event without the images an adapter found, which never leave the desktop. */

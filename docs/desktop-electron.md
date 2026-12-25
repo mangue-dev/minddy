@@ -407,6 +407,21 @@ the turn, only the files the CLI reported are kept. A turn git could not read
 keeps the files its CLI reported, without a diff. In the conversation, each
 file of the changed-files card opens its own diff in a popover.
 
+The agent can offer up to three replies at the end of a turn
+([next-replies.ts](../lib/code-agent/next-replies.ts)). The same system text
+asks it to close its last message with them in a `<minddy-replies>` block, so
+every CLI can, without a tool call or a second model. The session manager
+takes the block out of the text before it is shown, saved or sent to another
+device, live text included, and keeps the replies as `suggestions` on the
+`text` event: an instance that predates the field drops it and still stores
+the text. A sub-agent's replies are dropped. The chat offers, over the composer,
+those of the last message of a turn that ended well, to whoever can write in
+the conversation, until the next message or turn. Each button shows the whole
+message it sends: the agent may have read hostile content, so nothing it wrote
+goes out under another label, and a reply that is too long or holds invisible
+characters is left out. The CLI's own history, read in a terminal, keeps the
+block.
+
 The agent's task list is saved as `todos` events
 ([todos.ts](../lib/code-agent/todos.ts)) and pinned over the composer while
 it has work left or a turn runs. Each CLI keeps it its own way, and minddy

@@ -431,6 +431,25 @@ describe("code session manager", () => {
     expect(manager.attach(SESSION, -1)?.events.map((event) => event.seq)).toEqual([1, 2]);
   });
 
+  it("takes the replies that close a message out of its text, live or finished (MIN-1302)", async () => {
+    const { start, delivered, options } = setup();
+    await start();
+    expect(options().instructions).toContain("<minddy-replies>");
+    const block = "\n<minddy-replies>\n- Open a pull request\n</minddy-replies>";
+    options().emit({ type: "text_delta", messageId: "m1", delta: "Done.\n<mind" });
+    options().emit({ type: "text_delta", messageId: "m1", delta: "dy-replies>\n- Open" });
+    options().emit({ type: "text", messageId: "m1", text: `Done.${block}` });
+    options().emit({ type: "text", messageId: "c1", text: `Read.${block}`, parent: "sub" });
+    options().emit({ type: "subagent_finished", subagentId: "sub", status: "done", summary: `Read.${block}` });
+    const events = delivered.flatMap((message) => message.events);
+    expect(events.map(({ at: _at, ...event }) => event)).toEqual([
+      { type: "text_delta", messageId: "m1", delta: "Done.\n", seq: 0 },
+      { type: "text", messageId: "m1", text: "Done.", suggestions: ["Open a pull request"], seq: 1 },
+      { type: "text", messageId: "c1", text: "Read.", parent: "sub", seq: 2 },
+      { type: "subagent_finished", subagentId: "sub", status: "done", summary: "Read.", seq: 3 },
+    ]);
+  });
+
   it("reports a branch switch and, when the CLI said nothing, the files a turn changed", async () => {
     const git = {
       head: vi.fn(async () => at("main")),

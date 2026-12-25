@@ -1,4 +1,5 @@
 import type { CodeWorkspaceRequest } from "./desktop";
+import { CODE_REPLIES_INSTRUCTIONS } from "./next-replies";
 
 /**
  * What minddy tells a session's CLI about where it runs (MIN-1205): a short
@@ -86,5 +87,6 @@ export function codeAgentContext({ workspace, worktree, git, branch, minddy, own
   if (minddy) lines.push("A message may name minddy records, such as \"minddy issue <id>\": minddy's MCP tools take those ids.");
   if (!ownSettings) lines.push("The folder's instructions for agents (CLAUDE.md, AGENTS.md) may be missing from this conversation. Before you work, read the ones at the top of your working folder that you were not given, and those of a folder you are about to work in.");
   if (git) lines.push("When you open a pull request, open it from the branch this folder is on: minddy finds it by its head branch and shows it in the conversation.");
+  lines.push(CODE_REPLIES_INSTRUCTIONS);
   return lines.join("\n\n");
 }

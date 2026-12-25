@@ -336,6 +336,38 @@ describe("CodeChat", () => {
     expect(host.querySelector("[role=img][aria-label^=Context]")).toBeNull();
   });
 
+  describe("the replies the agent offers (MIN-1302)", () => {
+    const finished = events(
+      { type: "user_message", text: "Fix the failing test" },
+      { type: "turn_started", turnId: "t1", model: null, effort: null },
+      { type: "text", messageId: "m1", text: "The test passes.", suggestions: ["Open a pull request", "Explain the fix"] },
+      { type: "turn_finished", turnId: "t1", reason: "done" },
+    );
+    const offered = () => [...host.querySelectorAll('[aria-label="Suggested replies"] button')].map((reply) => reply.textContent);
+
+    it("sends one as it reads, and offers them again when it could not leave", async () => {
+      h.controller = controller(finished);
+      await render();
+      expect(offered()).toEqual(["Open a pull request", "Explain the fix"]);
+      let settle: (sent: boolean) => void = () => {};
+      h.send.mockImplementationOnce(() => new Promise<boolean>((resolve) => { settle = resolve; }));
+      await act(async () => button("Open a pull request").click());
+      expect(h.send).toHaveBeenCalledExactlyOnceWith("Open a pull request", [], expect.anything());
+      expect(offered()).toEqual([]);
+      await act(async () => settle(false));
+      expect(offered()).toEqual(["Open a pull request", "Explain the fix"]);
+    });
+
+    it("offers none while the agent works, nor to someone who cannot write", async () => {
+      h.controller = controller(finished, { busy: true });
+      await render();
+      expect(offered()).toEqual([]);
+      h.controller = controller(finished, { readOnly: "other_member" });
+      await render();
+      expect(offered()).toEqual([]);
+    });
+  });
+
   it("says which model ran each exchange once the conversation changed it", async () => {
     const exchange = (text: string, turnId: string, model: string, effort: string): Body[] => [
       { type: "user_message", text },

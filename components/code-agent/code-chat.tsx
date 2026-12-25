@@ -33,6 +33,7 @@ import { MentionLinksProvider } from "@/components/mention-links";
 import {
   queueCodeMessage, queuedCodeMessages, subscribeCodeQueue, unqueueCodeMessage, type QueuedCodeMessage,
 } from "@/lib/code-agent/message-queue";
+import { codeNextReplies } from "@/lib/code-agent/next-replies";
 import { codePendingMessage, type CodePendingMessage } from "@/lib/code-agent/pending-message";
 import { codeMessageFiles } from "@/lib/code-agent/send-files";
 import { codeOpenCallIds, codeTurnsByUserMessage } from "@/lib/code-agent/session-state";
@@ -62,6 +63,7 @@ import { useComposerCommands } from "./use-composer-commands";
 import { CodeTodoList, showsCodeTodos } from "./code-todo-list";
 import { CodeErrorMessage, isCodeError } from "./code-messages";
 import { CodeModelPicker } from "./code-model-picker";
+import { CodeNextReplies } from "./code-next-replies";
 import { CodeStartProblem } from "./code-start-problem";
 import { CodeThreadProvider, type CodeThread } from "./code-thread-context";
 import { useCodeToolPresenter } from "./code-tool-presenter";
@@ -254,6 +256,7 @@ export function CodeChat({
   }, [events, sessionId, shownPending]);
   const summaries = useMemo(() => codeTurnSummaries(events), [events]);
   const todos = useMemo(() => currentCodeTodos(events), [events]);
+  const nextReplies = useMemo(() => codeNextReplies(events), [events]);
   const worktree = useMemo(() => codeWorksInWorktree(events), [events]);
   const commands = useComposerCommands(capabilities);
   const sessionModel = session?.model ?? null;
@@ -316,7 +319,7 @@ export function CodeChat({
   // Build's message is the first one sent from this composer; what follows is the person's own.
   const draftTurnKind = useRef(initialTurnKind);
   const send = useCallback((text: string, attachments: readonly AttachmentInput[] = [],
-    options: { afterTurn?: boolean } = {}) => {
+    options: { afterTurn?: boolean; offered?: boolean } = {}) => {
     if (!text.trim()) return;
     // The card names what the latest message asks, held for the turn's end or not.
     controller.markTurn(draftTurnKind.current ?? "work");
@@ -343,6 +346,8 @@ export function CodeChat({
     void controller.send(text, attachments, options).then((sent) => {
       if (sent) return;
       setPending(null);
+      // A reply the agent offered shows again by itself; the draft stays as it was.
+      if (options.offered) return;
       chatInputRef.current?.fill(text);
     });
   }, [controller, echoed, sessionId, working, busy, capabilities]);
@@ -610,6 +615,9 @@ export function CodeChat({
                       </li>
                     ))}
                   </ul>
+                ) : null}
+                {nextReplies.length > 0 && !working && queued.length === 0 ? (
+                  <CodeNextReplies replies={nextReplies} onPick={(text) => send(text, [], { offered: true })} />
                 ) : null}
                 <ChatInput
                   ref={chatInputRef}

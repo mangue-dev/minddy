@@ -3902,6 +3902,7 @@
     "sendSteer": "Enviar agora",
     "sendInterrupt": "Parar o agente e enviar",
     "queuedLabel": "Na fila",
+    "nextReplies": "Respostas sugeridas",
     "todosLabel": "Tarefas do agente",
     "todoState": "{state, select, completed {Concluída:} in_progress {Em andamento:} cancelled {Cancelada:} other {A fazer:}}",
     "contextUsage": "Contexto {percent}% cheio: {used} de {window} tokens",
