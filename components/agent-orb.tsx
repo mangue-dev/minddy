@@ -15,17 +15,19 @@ export type AgentOrbState = Extract<
 const SIZE = 20;
 
 /**
- * The frame of the orb that just left. The next action is often another line,
- * so its orb is another component, mounted in the same commit: it takes the
- * frame and carries on from it. Later than that, it is a new orb.
+ * The frames of the orbs that just left. The next action is often another
+ * line, so its orb is another component, mounted in the same commit: it takes
+ * the frame and carries on from it. Several may change at once (the heading of
+ * an open group and its line), in the same order each time. Later than that,
+ * it is a new orb.
  */
-let left: { frame: readonly OrbDot[]; at: number } | null = null;
+let left: { frame: readonly OrbDot[]; at: number }[] = [];
 const HANDOFF_MS = 50;
 
 function takeLeftFrame(): readonly OrbDot[] | null {
-  const frame = left && performance.now() - left.at <= HANDOFF_MS ? left.frame : null;
-  left = null;
-  return frame;
+  const now = performance.now();
+  left = left.filter(({ at }) => now - at <= HANDOFF_MS);
+  return left.shift()?.frame ?? null;
 }
 
 /**
@@ -69,7 +71,8 @@ export function AgentOrb({ state, className }: { state: AgentOrbState; className
     return () => {
       stop();
       cancelAnimationFrame(frame);
-      left = { frame: shown(), at: performance.now() };
+      const now = performance.now();
+      left = [...left.filter(({ at }) => now - at <= HANDOFF_MS), { frame: shown(), at: now }];
       orb.destroy();
     };
   }, [state]);

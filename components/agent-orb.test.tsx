@@ -75,3 +75,19 @@ it("carries on from the orb of the line it replaces, and only from that one", ()
   expect(x()).toBe("16.00");
   act(() => root.unmount());
 });
+
+it("hands each frame to its own successor when several orbs change at once", () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const show = (key: string, first: "working" | "searching", second: "working" | "searching") =>
+    act(() => root.render([<AgentOrb key={`${key}1`} state={first} />, <AgentOrb key={`${key}2`} state={second} />]));
+  const drawn = () => [...host.querySelectorAll("circle")].map((circle) => circle.getAttribute("cx"));
+  // Past the frames the tests before left: each one restarts the simulated clock.
+  vi.advanceTimersByTime(60_000);
+  show("a", "working", "searching");
+  expect(drawn()).toEqual(["4.00", "16.00"]);
+  show("b", "searching", "working");
+  expect(drawn()).toEqual(["4.00", "16.00"]);
+  act(() => root.unmount());
+});
