@@ -350,6 +350,30 @@ describe("code session manager", () => {
     ]);
   });
 
+  it("stops only a background command that runs, and closes those the CLI takes with it (MIN-1334)", async () => {
+    const { start, manager, run, options, delivered } = setup();
+    const stopCommand = vi.fn(async () => true);
+    const stop = (toolId: string) => manager.stopCommand({ sessionId: SESSION, toolId });
+    expect(await stop("dev")).toBe(false);
+    await start();
+    options().emit({ type: "background_command", toolId: "dev", state: "running" });
+    // An adapter whose CLI cannot stop one.
+    expect(await stop("dev")).toBe(false);
+    Object.assign(run, { stopCommand });
+    expect(await stop("unknown")).toBe(false);
+    expect(await stop("dev")).toBe(true);
+    expect(stopCommand).toHaveBeenCalledExactlyOnceWith("dev");
+    stopCommand.mockRejectedValueOnce(new Error("no answer"));
+    expect(await stop("dev")).toBe(false);
+
+    options().emit({ type: "background_command", toolId: "test", state: "running" });
+    options().emit({ type: "background_command", toolId: "test", state: "done" });
+    options().ended();
+    expect(delivered.at(-1)).toMatchObject({ ended: true });
+    expect(delivered.flatMap(({ events }) => events).slice(-1)).toMatchObject([
+      { type: "background_command", toolId: "dev", state: "interrupted" }]);
+  });
+
   describe("changing the permission mode of a running CLI (MIN-1317)", () => {
     const pick = (manager: CodeSessionManager, mode: string) => manager.setPermissionMode({ sessionId: SESSION, mode });
 

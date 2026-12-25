@@ -956,6 +956,13 @@ describe("driving a session from another device (MIN-1200)", () => {
     expect((await send(OWNER, id, { ...change, mode: "" })).status).toBe(400);
     expect((await send(OWNER, id, change)).status).toBe(201);
     expect((await claim(OWNER, DEVICE)).body.commands).toEqual([expect.objectContaining({ ...change, sessionId: id })]);
+
+    // And a stop of one background command (MIN-1334).
+    const stop = { kind: "stop_command", toolId: "toolu_1" };
+    expect((await send(READER, id, stop)).status).toBe(403);
+    expect((await send(OWNER, id, { ...stop, toolId: "" })).status).toBe(400);
+    expect((await send(OWNER, id, stop)).status).toBe(201);
+    expect((await claim(OWNER, DEVICE)).body.commands).toEqual([expect.objectContaining({ ...stop, sessionId: id })]);
     state.db.tables.code_session_commands = [];
 
     await as(OWNER, () => leaveRoute.POST(request(`/api/code-devices/${DEVICE}/leave`, "POST"), context(DEVICE)));

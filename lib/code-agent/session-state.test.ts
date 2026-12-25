@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { CodeEvent } from "./events";
 import {
-  codeActivity, codeEventBatches, codeOpenCallIds, codeSessionPatch, codeSessionStatusOf, codeTurnsByUserMessage,
-  lastCodeSeq, mergeCodeEvents,
+  codeActivity, codeBackgroundCommands, codeEventBatches, codeOpenCallIds, codeSessionPatch,
+  codeSessionStatusOf, codeTurnsByUserMessage, hasBackgroundCommand, lastCodeSeq, mergeCodeEvents,
 } from "./session-state";
 import { codeTurnSummaries } from "./to-assistant-messages";
 
@@ -158,6 +158,28 @@ describe("codeOpenCallIds", () => {
       { type: "tool_started", toolId: "child", name: "Grep", tool: { kind: "search", query: "todo" }, parent: "sub" } as Body,
     );
     expect([...codeOpenCallIds(events)].sort()).toEqual(["child", "subagent:sub"]);
+  });
+});
+
+describe("codeBackgroundCommands (MIN-1334)", () => {
+  const dev: Body = { type: "tool_started", toolId: "dev", name: "Bash", tool: { kind: "command", command: "npm run dev" } };
+  const state = (value: "running" | "done"): Body => ({ type: "background_command", toolId: "dev", state: value });
+  const turn: Body[] = [{ type: "turn_started", turnId: "t1" }, dev, state("running")];
+  const states = (events: CodeEvent[], alive = true) => [...codeBackgroundCommands(events, alive).values()].map((command) => command.state);
+
+  it("outlive the turn, a stopped one included, and end with the CLI", () => {
+    for (const reason of ["done", "interrupted"] as const) {
+      const events = session(...turn, { type: "turn_finished", turnId: "t1", reason });
+      expect(codeBackgroundCommands(events, true).get("dev")).toEqual({ command: "npm run dev", state: "running" });
+      // The agent is done all the same: no call is open, no turn runs.
+      expect(codeOpenCallIds(events)).toEqual(new Set());
+      expect(codeSessionStatusOf(codeActivity(events))).toBe("idle");
+      expect(hasBackgroundCommand(events)).toBe(true);
+      expect(states(events, false)).toEqual(["interrupted"]);
+      expect(states([...events, ...session({ type: "resumed", external: false }).map((event) => ({ ...event, seq: 99 }))]))
+        .toEqual(["interrupted"]);
+    }
+    expect(hasBackgroundCommand(session(...turn, state("done")))).toBe(false);
   });
 });
 

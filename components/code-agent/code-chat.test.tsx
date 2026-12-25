@@ -12,7 +12,7 @@ import type { CodeEvent } from "@/lib/code-agent/events";
 import { queuedCodeMessages, takeQueuedCodeMessage } from "@/lib/code-agent/message-queue";
 import { codeStartMessage, rememberCodeStart, type CodePendingMessage } from "@/lib/code-agent/pending-message";
 import type { CodeSession, CodeTurnKind } from "@/lib/code-agent/sessions";
-import { codeActivity } from "@/lib/code-agent/session-state";
+import { codeActivity, codeBackgroundCommands } from "@/lib/code-agent/session-state";
 import { STEADY_ACTION_MS } from "@/lib/use-steady-actions";
 import type { CodeSessionController } from "@/lib/use-code-session";
 import { CodeChat } from "./code-chat";
@@ -23,7 +23,7 @@ const h = vi.hoisted(() => ({
   respond: vi.fn(async () => true),
   send: vi.fn(async () => true),
   markTurn: vi.fn(),
-  interrupt: vi.fn(async () => {}),
+  stopCommand: vi.fn(async (_toolId: string) => true), interrupt: vi.fn(async () => {}),
   changePermissionMode: vi.fn(async (_mode: string) => {}),
   changeModel: vi.fn(async (_model: string | null, _effort: string | null) => {}),
   changeFast: vi.fn(async (_fast: boolean) => {}),
@@ -120,6 +120,7 @@ function controller(list: CodeEvent[], over: Partial<CodeSessionController> = {}
     busy: false, agentLive: false, remote: false, checking: false, capabilities: CAPABILITIES, startProblem: null, clearStartProblem: vi.fn(),
     send: h.send, markTurn: h.markTurn, interrupt: h.interrupt, respond: h.respond, changeModel: h.changeModel, changeFast: h.changeFast,
     changePermissionMode: h.changePermissionMode, livePermissionMode: true,
+    backgroundCommands: codeBackgroundCommands(list, over.agentLive ?? false), stopCommand: h.stopCommand,
     ...over,
   };
 }
@@ -569,6 +570,70 @@ describe("CodeChat", () => {
       await render();
       expect(text()).toContain("Sub-agent stopped");
       expect(text()).not.toContain("Sub-agent running");
+    });
+  });
+
+  describe("a command left in the background (MIN-1334)", () => {
+    const launch: Body[] = [
+      { type: "user_message", text: "Start the app" },
+      { type: "turn_started", turnId: "t1" },
+      { type: "tool_started", toolId: "r0", name: "Read", tool: { kind: "read", path: "package.json" } },
+      { type: "tool_finished", toolId: "r0", ok: true },
+      { type: "tool_started", toolId: "dev", name: "Bash", tool: { kind: "command", command: "npm run dev" } },
+      { type: "tool_finished", toolId: "dev", ok: true, output: "Command running in background" },
+      { type: "background_command", toolId: "dev", state: "running" },
+    ];
+    const answered: Body[] = [
+      { type: "text", messageId: "m1", text: "The app runs." },
+      { type: "turn_finished", turnId: "t1", reason: "done" },
+    ];
+    const stopButton = () => [...host.querySelectorAll("button")].find((node) => node.textContent === "Stop");
+
+    it("has its own row while the agent goes on, and unfolds what the CLI reports", async () => {
+      h.controller = controller(events(...launch), { busy: true, agentLive: true });
+      await render();
+      expect(text()).toContain("Command running in the backgroundnpm run dev");
+      // The agent does not wait for it.
+      expect(text()).toContain("Thinking…");
+
+      h.controller = controller(events(...launch,
+        { type: "background_command", toolId: "dev", state: "error", output: "Port in use" }), { busy: true, agentLive: true });
+      await render();
+      expect(text()).not.toContain("Port in use");
+      await act(async () => button("Background command failed").click());
+      expect(text()).toContain("Port in use");
+      expect(stopButton()?.closest("[data-composer]")).toBeTruthy();
+    });
+
+    it("stands between the work and the answer while it runs, where it can be stopped, and folds once it ended", async () => {
+      h.controller = controller(events(...launch, ...answered), { agentLive: true });
+      await render();
+      expect(text()).toMatch(/Worked for.*Command running in the backgroundnpm run dev.*The app runs\./);
+      h.stopCommand.mockResolvedValue(true);
+      await act(async () => stopButton()!.click());
+      expect(h.stopCommand).toHaveBeenCalledExactlyOnceWith("dev");
+      expect(stopButton()!.disabled).toBe(true);
+
+      h.controller = controller(events(...launch, ...answered, { type: "background_command", toolId: "dev", state: "interrupted" }),
+        { agentLive: true });
+      await render();
+      expect(text()).not.toContain("npm run dev");
+      await act(async () => button("Worked for").click());
+      expect(text()).toContain("Background command stoppednpm run dev");
+    });
+
+    it("offers no button to who cannot stop it, and another try after a failure", async () => {
+      const list = events(...launch, ...answered);
+      h.controller = controller(list, { agentLive: true, stopCommand: null });
+      await render();
+      expect(text()).toContain("npm run dev");
+      expect(stopButton()).toBeUndefined();
+
+      h.controller = controller(list, { agentLive: true });
+      await render();
+      h.stopCommand.mockResolvedValue(false);
+      await act(async () => stopButton()!.click());
+      expect(stopButton()!.disabled).toBe(false);
     });
   });
 

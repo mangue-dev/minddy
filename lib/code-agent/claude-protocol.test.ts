@@ -359,3 +359,59 @@ describe("fast mode", () => {
     expect(cli.requests()).toEqual([{ subtype: "get_usage" }]);
   });
 });
+
+/** As Claude Code 2.1.354 reports a shell command: a task, whether the agent waits for it or not. */
+describe("a command left in the background (MIN-1334)", () => {
+  const call = (id: string, command: string) => ({ type: "assistant", message: { id: `msg_${id}`,
+    content: [{ type: "tool_use", id, name: "Bash", input: { command } }] } });
+  const started = (task: string, tool: string, is_backgrounded: boolean) => ({ type: "system", subtype: "task_started",
+    task_id: task, tool_use_id: tool, task_type: "local_bash", is_backgrounded });
+  const changed = (...tasks: string[]) => ({ type: "system", subtype: "background_tasks_changed",
+    tasks: tasks.map((task_id) => ({ task_id, task_type: "local_bash" })) });
+  const ended = (task: string, tool: string, status: string) => ({ type: "system", subtype: "task_notification",
+    task_id: task, tool_use_id: tool, status, output_file: "/private/tmp/claude/tasks/b1.output" });
+  const states = (events: CodeEventInput[]) => events.flatMap((event) => event.type === "background_command" ? [[event.toolId, event.state]] : []);
+
+  it("says how it ends, and stops the task behind the call", async () => {
+    const cli = fakeCli();
+    cli.receive(call("dev", "npm run dev"));
+    cli.receive(changed("b1"));
+    cli.receive(started("b1", "dev", true));
+    cli.receive(changed("b1"));
+    expect(states(cli.events)).toEqual([["dev", "running"]]);
+    expect(await cli.protocol.stopCommand("other")).toBe(false);
+    expect(await cli.protocol.stopCommand("dev")).toBe(true);
+    expect(cli.requests().at(-1)).toEqual({ subtype: "stop_task", task_id: "b1" });
+
+    cli.receive({ type: "system", subtype: "task_updated", task_id: "b1", patch: { status: "killed" } });
+    cli.receive(ended("b1", "dev", "stopped"));
+    cli.receive(changed());
+    expect(states(cli.events)).toEqual([["dev", "running"], ["dev", "interrupted"]]);
+    expect(await cli.protocol.stopCommand("dev")).toBe(false);
+    expect(JSON.stringify(cli.events)).not.toContain("/private/tmp");
+  });
+
+  it("leaves out one the agent waits for, until it moves to the background", () => {
+    const cli = fakeCli();
+    cli.receive(call("short", "npm test"));
+    cli.receive(started("b1", "short", false));
+    cli.receive(ended("b1", "short", "completed"));
+    cli.receive(call("long", "npm run build"));
+    cli.receive(started("b2", "long", false));
+    expect(states(cli.events)).toEqual([]);
+    cli.receive(changed("b2"));
+    cli.receive(ended("b2", "long", "failed"));
+    expect(states(cli.events)).toEqual([["long", "running"], ["long", "error"]]);
+  });
+
+  it("survives a stopped turn, and closes one whose end was lost", async () => {
+    const cli = fakeCli();
+    cli.receive(call("dev", "npm run dev"));
+    cli.receive(started("b1", "dev", true));
+    await cli.protocol.interrupt();
+    cli.receive({ type: "result", subtype: "error_during_execution", is_error: true });
+    expect(states(cli.events)).toEqual([["dev", "running"]]);
+    cli.receive(changed());
+    expect(states(cli.events)).toEqual([["dev", "running"], ["dev", "done"]]);
+  });
+});

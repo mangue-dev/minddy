@@ -441,3 +441,58 @@ describe("codex protocol client", () => {
     expect(sent("account/rateLimits/read")).toHaveLength(1);
   });
 });
+
+/** Codex does not announce that a command moved to the background: its item stays open while the model goes on, or only checks on it. */
+describe("a command left in the background (MIN-1334)", () => {
+  const item = (method: string, fields: Json, threadId = "th-1") => ({ method: `item/${method}`, params: { threadId, item: fields } });
+  const command = (id: string, fields: Json = {}) => ({ type: "commandExecution", id, command: `/bin/zsh -lc '${id}'`,
+    cwd: "/repo", processId: `p-${id}`, status: "inProgress", commandActions: [], ...fields });
+  const completed = { method: "turn/completed", params: { threadId: "th-1", turn: { id: "turn-1", status: "completed" } } };
+  const background = (events: CodeEventInput[]) => events.filter((event) => event.type === "background_command");
+
+  it("shows once the agent goes on, then ends with its output", async () => {
+    const { events, push } = await opened();
+    push(item("started", command("quick")));
+    push(item("completed", command("quick", { status: "completed", exitCode: 0, aggregatedOutput: "ok" })));
+    push(item("started", command("build")));
+    // Called at the same time, then looked at again: the agent waits for both.
+    push(item("started", command("lint")));
+    push(item("completed", command("lint", { status: "completed", exitCode: 0, aggregatedOutput: "clean" })));
+    push(item("started", { type: "reasoning", id: "rs" }));
+    push(item("started", { type: "agentMessage", id: "m" }));
+    expect(background(events)).toEqual([]);
+    push(item("started", command("pwd")));
+    push(item("completed", command("pwd", { status: "completed", exitCode: 0, aggregatedOutput: "/repo" })));
+    expect(background(events)).toHaveLength(1);
+    push(completed);
+    expect(background(events)).toEqual([{ type: "background_command", toolId: "build", state: "running" }]);
+    push(item("completed", command("build", { status: "completed", exitCode: 0, aggregatedOutput: "built" })));
+    expect(background(events).at(-1)).toEqual({ type: "background_command", toolId: "build", state: "done", output: "built" });
+    expect(events.filter((event) => event.type === "tool_finished").map((event) => event.toolId)).toEqual(["quick", "lint", "pwd"]);
+  });
+
+  it("stops the one asked for: Codex reports a failure, the conversation a stop", async () => {
+    const { client, events, push, sent } = await opened({ "thread/backgroundTerminals/terminate": { terminated: true } });
+    push(item("started", command("dev")));
+    push(item("started", command("crash")));
+    expect(await client.stopCommand("dev")).toBe(false);
+    push(completed);
+    expect(await client.stopCommand("dev")).toBe(true);
+    expect(sent("thread/backgroundTerminals/terminate").map((message) => message.params))
+      .toEqual([{ threadId: "th-1", processId: "p-dev" }]);
+    for (const id of ["dev", "crash"]) push(item("completed", command(id, { status: "failed", exitCode: 1 })));
+    expect(background(events).slice(-2)).toEqual([
+      { type: "background_command", toolId: "dev", state: "interrupted" },
+      { type: "background_command", toolId: "crash", state: "error" },
+    ]);
+  });
+
+  it("keeps a sub-agent's in its own thread", async () => {
+    const { events, push } = await opened();
+    push(item("started", command("watch"), "th-child"));
+    push(completed);
+    expect(background(events)).toEqual([]);
+    push({ method: "turn/completed", params: { threadId: "th-child", turn: { id: "turn-c", status: "completed" } } });
+    expect(background(events)).toEqual([{ type: "background_command", toolId: "watch", state: "running", parent: "th-child" }]);
+  });
+});

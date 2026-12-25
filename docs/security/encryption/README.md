@@ -3270,6 +3270,14 @@ like the others. No table, column, function, trigger or policy changes, so the
 inventory records stay as they were. The previous release never sends or claims
 that kind.
 
+## Stopping a background command of a code agent
+
+Migration `20270109200263` lets `code_session_commands` hold one more `kind`,
+`stop_command`. Its payload, the id of the call that started the command, is
+sealed like the others. No table, column, function, trigger or policy changes,
+so the inventory records stay as they were. The previous release never sends or
+claims that kind.
+
 ## Code agent conversations without a project
 
 Migration `20270109200258` lets `code_sessions.project_id` be null and adds one

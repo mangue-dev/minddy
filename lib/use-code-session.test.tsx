@@ -387,6 +387,28 @@ describe("useCodeSession", () => {
         answer: { kind: "approval", decision: "allow" } });
     });
 
+    it("stops a background command of an idle session, while that computer is heard from (MIN-1334)", async () => {
+      const left = [...saved, { seq: 3, at: at(3), type: "background_command", toolId: "dev", state: "running" }];
+      h.fetch.mockResolvedValue({ session: { ...SESSION, status: "idle", heartbeatAt: new Date().toISOString() }, events: left });
+      const [device] = await h.devices() as Array<Record<string, unknown>>;
+      await open();
+      expect(current.busy).toBe(false);
+      expect(current.backgroundCommands.get("dev")?.state).toBe("running");
+      // An app that predates it says nothing of it.
+      expect(current.stopCommand).toBeNull();
+
+      h.devices.mockResolvedValue([{ ...device, capabilities: { claude: { models: [], stopCommand: true } } }]);
+      await act(async () => client.invalidateQueries());
+      await vi.waitFor(() => expect(current.stopCommand).not.toBeNull());
+      h.wait.mockResolvedValueOnce({ id: "c1", status: "failed", reason: "not_running" });
+      await act(async () => {
+        expect(await current.stopCommand!("dev")).toBe(false);
+        expect(await current.stopCommand!("dev")).toBe(true);
+      });
+      expect(h.command).toHaveBeenCalledWith("s1", { kind: "stop_command", toolId: "dev" });
+      expect(current.startProblem).toBeNull();
+    });
+
     it("changes the permission mode of its running turn, once that computer says it holds (MIN-1317)", async () => {
       const modes = (livePermissionMode: boolean) => ({ models: [], permissionModes: [{ id: "default", kind: "ask" }], livePermissionMode });
       const now = new Date().toISOString();

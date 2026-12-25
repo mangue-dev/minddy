@@ -92,6 +92,12 @@ export interface CodeAgentRun {
   setPermissionMode?(mode: string): Promise<boolean>;
   /** Stops the running turn, keeping the session. */
   interrupt(): Promise<void>;
+  /**
+   * Stops one command the agent left in the background, by the id of the call
+   * that started it; its end comes as a `background_command` event. False when
+   * it no longer runs. Left out by an adapter whose CLI has no such commands.
+   */
+  stopCommand?(toolId: string): Promise<boolean>;
   /** Hands the person's answer to a question or an approval back to the CLI, as is. */
   respond(requestId: string, answer: CodeAnswer): Promise<void>;
   /**

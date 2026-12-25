@@ -136,6 +136,8 @@ export class ClaudeStreamParser {
   private readonly subagentModels = new Set<string>();
   private readonly finished = new Set<string>();
   private readonly taskTools = new Map<string, string>();
+  /** The shell commands still running, by task id; `background` once the agent went on without waiting for them. */
+  private readonly commands = new Map<string, { toolId: string; background: boolean }>();
   /** The compaction under way, until its boundary (or the turn's end) closes it. */
   private compaction: { id: string; done: boolean } | null = null;
   private compactions = 0;
@@ -307,6 +309,12 @@ export class ClaudeStreamParser {
         const toolId = str(msg.tool_use_id);
         const taskId = str(msg.task_id);
         const tool = toolId ? this.tools.get(toolId) : undefined;
+        if (toolId && taskId && tool && msg.task_type === "local_bash") {
+          // A long command the agent waits for is a task too, until it moves to the background.
+          this.commands.set(taskId, { toolId, background: false });
+          if (msg.is_backgrounded === true) this.commandBackgrounded(taskId, out);
+          break;
+        }
         if (!toolId || !(tool && AGENT_TOOLS.has(tool.name)) && msg.task_type !== "local_agent") break;
         if (taskId) this.taskTools.set(taskId, toolId);
         this.subagentStarted(toolId, { ...tool?.input, description: msg.description, subagent_type: msg.subagent_type,
@@ -318,9 +326,21 @@ export class ClaudeStreamParser {
         const status = subagentStatus(record(msg.patch)?.status);
         // `task_notification` follows a completion with its summary; a failure may have none.
         if (toolId && status && status !== "done") this.subagentFinished(toolId, status, undefined, out);
+        if (status) this.commandEnded(str(msg.task_id), status, out);
+        break;
+      }
+      case "background_tasks_changed": {
+        // The whole list: it says that a command moved to the background, and catches an end nothing else reported.
+        if (!Array.isArray(msg.tasks)) break;
+        const listed = new Set(msg.tasks.map((task) => str(record(task)?.task_id)));
+        for (const [taskId, command] of this.commands) {
+          if (listed.has(taskId)) this.commandBackgrounded(taskId, out);
+          else if (command.background) this.commandEnded(taskId, "done", out);
+        }
         break;
       }
       case "task_notification": {
+        this.commandEnded(str(msg.task_id), subagentStatus(msg.status), out);
         const toolId = str(msg.tool_use_id) ?? this.taskTools.get(str(msg.task_id) ?? "");
         const status = subagentStatus(msg.status);
         if (toolId && status && this.subagents.has(toolId)) {
@@ -376,6 +396,31 @@ export class ClaudeStreamParser {
     if (!this.compaction) return;
     out.push({ type: "compaction", compactionId: this.compaction.id, state: this.compaction.done ? "finished" : "failed" });
     this.compaction = null;
+  }
+
+  /** The task running the background command a call started, to stop it; null when it no longer runs. */
+  commandTask(toolId: string): string | null {
+    for (const [taskId, command] of this.commands) if (command.toolId === toolId && command.background) return taskId;
+    return null;
+  }
+
+  private commandBackgrounded(taskId: string, out: CodeEventInput[]): void {
+    const command = this.commands.get(taskId);
+    if (!command || command.background) return;
+    command.background = true;
+    this.commandState(command.toolId, "running", out);
+  }
+
+  private commandEnded(taskId: string | undefined, status: "done" | "error" | "interrupted" | null, out: CodeEventInput[]): void {
+    const command = taskId ? this.commands.get(taskId) : undefined;
+    if (!taskId || !command || !status) return;
+    this.commands.delete(taskId);
+    if (command.background) this.commandState(command.toolId, status, out);
+  }
+
+  private commandState(toolId: string, state: "running" | "done" | "error" | "interrupted", out: CodeEventInput[]): void {
+    const parent = this.tools.get(toolId)?.parent;
+    out.push({ type: "background_command", toolId, state, ...(parent ? { parent } : {}) });
   }
 
   /** `input`: what the `Agent` call was given. */
@@ -775,7 +820,7 @@ export function claudeCapabilities(initialize: unknown): CodeAgentCapabilities {
     livePermissionMode: true,
     defaultPermissionMode: str(record(initialize)?.current_permission_mode) ?? null,
     defaultModel: models.some((model) => model.id === "default") ? "default" : null,
-    interrupt: true, resume: true, questions: true, approvals: true, subagents: true, workflows: false, steer: true,
+    interrupt: true, stopCommand: true, resume: true, questions: true, approvals: true, subagents: true, workflows: false, steer: true,
     commands: claudeCommands(record(initialize)?.commands),
   };
 }

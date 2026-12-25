@@ -113,6 +113,7 @@ export const codexAdapter: CodeAgentAdapter = {
     return {
       send: (text, turn, files) => client.send(text, turn, files),
       interrupt: () => client.interrupt(),
+      stopCommand: (toolId) => client.stopCommand(toolId),
       respond: async (requestId, answer) => client.respond(requestId, answer),
       close: stop,
     };

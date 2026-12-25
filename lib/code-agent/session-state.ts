@@ -209,7 +209,8 @@ export function codeOpenCallIds(events: readonly CodeEvent[]): Set<string> {
   for (const event of list) {
     if (event.type === "resumed" || (event.type === "turn_finished" && !event.parent && event.reason !== "done")) cutAt = event.seq;
     if (event.type === "subagent_started") startedAt.set(event.subagentId, event.seq);
-    if (event.type === "tool_finished") finishedTools.add(event.toolId);
+    // A command left in the background no longer holds the agent: it has a state of its own.
+    if (event.type === "tool_finished" || event.type === "background_command") finishedTools.add(event.toolId);
     else if (event.type === "subagent_finished") finishedSubagents.add(event.subagentId);
     // Started again after it finished: at work again (MIN-1320).
     else if (event.type === "subagent_started") finishedSubagents.delete(event.subagentId);
@@ -242,6 +243,48 @@ export function codeOpenCallIds(events: readonly CodeEvent[]): Set<string> {
     if (last.state === "started" && last.seq > currentTurnStart) open.add(`compaction:${compactionId}`);
   }
   return open;
+}
+
+/** A command the agent left in the background, as its row shows it (MIN-1334). */
+export interface CodeBackgroundCommand {
+  command: string;
+  state: CodeEventOf<"background_command">["state"];
+  /** What it printed, once it ended, when the CLI reports it. */
+  output?: string;
+  truncated?: boolean;
+}
+
+/**
+ * The commands left in the background, by the call that started each. A
+ * turn that is stopped does not end them: only their own end does, or that of
+ * the CLI (`alive` is false, or it started again since).
+ */
+export function codeBackgroundCommands(events: readonly CodeEvent[], alive: boolean): Map<string, CodeBackgroundCommand> {
+  const commands = new Map<string, CodeBackgroundCommand>();
+  if (!events.some((event) => event.type === "background_command")) return commands;
+  const started = new Map<string, string>();
+  const stopAll = () => {
+    for (const command of commands.values()) if (command.state === "running") command.state = "interrupted";
+  };
+  for (const event of ordered(events)) {
+    if (event.type === "tool_started") {
+      const { tool } = event;
+      started.set(event.toolId, tool.kind === "command" ? tool.command
+        : tool.kind === "read" ? tool.path : tool.kind === "search" ? tool.query : event.name);
+    } else if (event.type === "background_command") {
+      commands.set(event.toolId, {
+        command: started.get(event.toolId) ?? "", state: event.state,
+        ...(event.output ? { output: event.output } : {}), ...(event.truncated ? { truncated: true } : {}),
+      });
+    } else if (event.type === "resumed") stopAll();
+  }
+  if (!alive) stopAll();
+  return commands;
+}
+
+/** Whether a command left in the background still runs, assuming the CLI does. */
+export function hasBackgroundCommand(events: readonly CodeEvent[]): boolean {
+  return [...codeBackgroundCommands(events, true).values()].some((command) => command.state === "running");
 }
 
 const fits = (value: string | null | undefined, max: number): value is string =>

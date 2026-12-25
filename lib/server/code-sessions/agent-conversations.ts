@@ -188,6 +188,12 @@ function toEntry(event: CodeEvent): AgentConversationEntry | null {
         ...(output ? { output: output.text } : {}),
         ...(output?.truncated || event.truncated ? { truncated: true as const } : {}) };
     }
+    case "background_command": {
+      // The CLI that reports a background command's output at its end gave the call no other result.
+      const output = event.output ? cut(event.output, TOOL_CHARS) : null;
+      return output ? { ...at, type: "tool_result", tool_id: event.toolId, ok: event.state === "done", output: output.text,
+        ...(output.truncated || event.truncated ? { truncated: true as const } : {}) } : null;
+    }
     case "subagent_started":
       return { ...at, type: "subagent_started", description: event.description };
     case "subagent_finished": {

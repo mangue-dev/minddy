@@ -14,7 +14,7 @@ import { isCodeSessionFresh } from "./code-agent/running-agents";
 import { codeSessionRecorders, type CodeSessionRecorder } from "./code-agent/session-recorder";
 import type { CodeSession, CodeSessionDetail, CodeTurnKind } from "./code-agent/sessions";
 import {
-  codeActivity, lastCodeSeq, mergeCodeEvents, type CodeActivity,
+  codeActivity, codeBackgroundCommands, hasBackgroundCommand, lastCodeSeq, mergeCodeEvents, type CodeActivity, type CodeBackgroundCommand,
 } from "./code-agent/session-state";
 import { workingSessionsPoll } from "./code-agent/code-activity";
 import { useCodeBridge, useCodeCapabilities } from "./code-agent/use-code-desktop";
@@ -139,6 +139,10 @@ export interface CodeSessionController {
    * it refuses is put back.
    */
   changePermissionMode(mode: string): Promise<void>;
+  /** The commands the agent left in the background, by the call that started each. */
+  backgroundCommands: ReadonlyMap<string, CodeBackgroundCommand>;
+  /** Stops one of them; false when it could not. Null when this viewer, or the CLI, cannot. */
+  stopCommand: ((toolId: string) => Promise<boolean>) | null;
   /** A permission mode picked now reaches the running turn, not only the next one. */
   livePermissionMode: boolean;
 }
@@ -193,7 +197,12 @@ export function useCodeSession(sessionId: string): CodeSessionController {
   const query = useQuery({
     ...codeSessionQuery(client, sessionId),
     // A long action saves no event: without its heartbeat, a follower saw the agent as stopped.
-    refetchInterval: ({ state }) => workingSessionsPoll(state.data && [state.data.session]),
+    // So does a command left in the background, which runs on while the session is idle.
+    refetchInterval: ({ state }) => {
+      if (!state.data) return false;
+      const { session, events } = state.data;
+      return workingSessionsPoll([session]) || (hasBackgroundCommand(events) ? workingSessionsPoll([{ status: "running" }]) : false);
+    },
   });
   const saved = query.data ?? null;
 
@@ -276,6 +285,12 @@ export function useCodeSession(sessionId: string): CodeSessionController {
   const followerLive = Boolean(session && (session.status === "running" || session.status === "waiting_input") &&
     isCodeSessionFresh(session, now));
   const agentLive = live ? runAlive : followerLive;
+  // They outlive the turn: a follower knows them from the heartbeat, whatever the session's status.
+  const commandsLive = live ? runAlive : session !== null && isCodeSessionFresh(session, now);
+  const backgroundCommands = useMemo(() => codeBackgroundCommands(events, commandsLive), [events, commandsLive]);
+  const canStopCommand = holderDevice
+    ? session !== null && holderDevice.capabilities[session.cli]?.stopCommand === true
+    : live && capabilities?.stopCommand === true && bridge?.stopCommand !== undefined;
   // From another device the turn shows from the send until the CLI answers:
   // the command on its way, then the echoed message whose turn is not saved yet.
   const followerBusy = (activity.turnActive && followerLive) || (remote && sending) ||
@@ -295,7 +310,8 @@ export function useCodeSession(sessionId: string): CodeSessionController {
       if (outcome.status !== "failed") return true;
       const reason = outcome.reason ?? "failed";
       // A refused permission mode is no failed start: the CLI says why in the conversation.
-      if (input.kind !== "permission_mode" || reason !== "failed") setStartProblem({ reason });
+      // Nor is a command that could not be stopped: its row says so.
+      if (input.kind !== "stop_command" && (input.kind !== "permission_mode" || reason !== "failed")) setStartProblem({ reason });
     } catch (error) {
       setStartProblem(error instanceof CodeDeviceOfflineError
         ? { reason: error.reason } : { reason: "failed", message: errorText(error) });
@@ -351,6 +367,11 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     if (!recorder || !bridge) return;
     await bridge.interrupt(sessionId);
   }, [recorder, bridge, sessionId, remote, command]);
+
+  const stopCommand = useCallback(async (toolId: string) => {
+    if (remote) return command({ kind: "stop_command", toolId });
+    return (await bridge?.stopCommand?.({ sessionId, toolId }).catch(() => false)) ?? false;
+  }, [bridge, sessionId, remote, command]);
 
   const respond = useCallback(async (requestId: string, answer: CodeAnswer) => {
     if (remote) return command({ kind: "respond", requestId, answer });
@@ -473,5 +494,7 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     changeFast,
     changePermissionMode,
     livePermissionMode,
+    backgroundCommands,
+    stopCommand: canStopCommand ? stopCommand : null,
   };
 }

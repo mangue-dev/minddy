@@ -408,7 +408,7 @@ export async function claimCodeCommands(userId: string, deviceId: string): Promi
       commands.push({ kind: "update", id: row.id, sessionId: null, createdAt: row.created_at });
       continue;
     }
-    if (row.session_id && ended.has(row.session_id) && row.kind !== "interrupt") {
+    if (row.session_id && ended.has(row.session_id) && row.kind !== "interrupt" && row.kind !== "stop_command") {
       notShared.push(row.id);
       continue;
     }

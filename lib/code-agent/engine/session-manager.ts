@@ -5,7 +5,7 @@ import {
   CODE_AGENT_CLI_LABELS, codeFastFor, codePermissionModeOf, isDeclaredCodeModel, type CodeAgentCapabilities, type CodeAgentCli,
 } from "@/lib/code-agent/capabilities";
 import type {
-  CodeAttachResult, CodeEventMessage, CodePermissionModeInput, CodePermissionModeOutcome, CodeRespondInput, CodeSendAttachment, CodeSendInput, CodeStartFailure,
+  CodeAttachResult, CodeEventMessage, CodePermissionModeInput, CodePermissionModeOutcome, CodeRespondInput, CodeSendAttachment, CodeSendInput, CodeStartFailure, CodeStopCommandInput,
   CodeStartInput, CodeStartResult,
 } from "@/lib/code-agent/desktop";
 import { codeAgentContext } from "@/lib/code-agent/agent-context";
@@ -164,6 +164,8 @@ interface LiveSession {
   carriedSince: Date | null;
   /** The sub-agents at work, which may outlive the turn that started them. */
   subagents: Set<string>;
+  /** The commands left in the background and still running, by the call that started each. */
+  commands: Set<string>;
   /** What the turn's tools named, to recognize the worktrees the agent made. */
   traces: CodeWorktreeTraces;
   /** Where the repository folder was when the running turn started. */
@@ -317,7 +319,7 @@ export class CodeSessionManager {
     const session: LiveSession = {
       cli: input.cli, cwd, input, trusted, stale: false, replaced: false, nativeSessionId: input.resumeId, run: null, capabilities, nextSeq: input.nextSeq, buffer: [], running: true,
       requests: new Map(), pickedMode: null, turnId: null, closing: false, branch: null, inRepository, ownFolder,
-      worked: new Set(), turnSince: null, carriedSince: null, subagents: new Set(), traces: new CodeWorktreeTraces(), turnHead: null, reportedFiles: false, files: new Map(),
+      worked: new Set(), turnSince: null, carriedSince: null, subagents: new Set(), commands: new Set(), traces: new CodeWorktreeTraces(), turnHead: null, reportedFiles: false, files: new Map(),
       filesDir: null, reads: new Map(), knownImages: new Set(), writing: new Map(), opening: copies, notesSent: 0, turnOptions: null, minddy: false, queue: Promise.resolve(), waiting: 0,
       before: null, turnBefore: null, settled: Promise.resolve(), reports: Promise.resolve(), reportedPaths: new Set(), shared: false,
     };
@@ -563,6 +565,13 @@ export class CodeSessionManager {
     return true;
   }
 
+  /** Stops one command the agent left in the background (MIN-1334). False when it no longer runs. */
+  async stopCommand({ sessionId, toolId }: CodeStopCommandInput): Promise<boolean> {
+    const session = this.sessions.get(sessionId);
+    if (!session?.running || !session.run?.stopCommand || !session.commands.has(toolId)) return false;
+    return session.run.stopCommand(toolId).catch(() => false);
+  }
+
   async respond(input: CodeRespondInput): Promise<boolean> {
     const session = this.sessions.get(input.sessionId);
     if (!session?.running || !session.run) return false;
@@ -780,6 +789,10 @@ export class CodeSessionManager {
     }
     if (event.type === "subagent_started") session.subagents.add(event.subagentId);
     if (event.type === "subagent_finished") session.subagents.delete(event.subagentId);
+    if (event.type === "background_command") {
+      if (event.state === "running") session.commands.add(event.toolId);
+      else session.commands.delete(event.toolId);
+    }
     if (event.type === "tool_started") {
       if (event.tool.kind === "command") session.traces.add(event.tool.command, event.tool.cwd);
       else if (event.tool.kind === "edit") session.traces.add(event.tool.path);
@@ -931,6 +944,10 @@ export class CodeSessionManager {
         ...(session.closing ? { reason: "interrupted" }
           : { reason: "error", error: `${CODE_AGENT_CLI_LABELS[session.cli]} stopped before the turn finished.` }),
       });
+    }
+    // The CLI took its background commands with it.
+    for (const toolId of session.commands) {
+      this.stamp(sessionId, session, { type: "background_command", toolId, state: "interrupted" });
     }
     session.running = false;
     this.deps.deliver({ sessionId, events: [], ended: true });
