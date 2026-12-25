@@ -19,7 +19,7 @@ import { settingsError, toolError } from "./tools/helpers";
 import type { ToolContext, ToolExecution } from "./tools/context";
 
 export type { ToolContext, ToolExecution } from "./tools/context";
-export { linkedIssueSummary, planTaskIndex } from "./tools/issue-reads";
+export { planTaskIndex } from "./tools/issue-reads";
 
 /**
  * Whether a call whose job stopped before its result was recorded may run

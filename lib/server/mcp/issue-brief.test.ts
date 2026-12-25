@@ -3,9 +3,10 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { registerMinddyTools } from "./tools";
 import type { ToolExtra, ToolResult } from "./tool-helpers";
 
-const { getIssue, listPullRequestsForIssues } = vi.hoisted(() => ({
+const { getIssue, listPullRequestsForIssues, readIssueEvents } = vi.hoisted(() => ({
   getIssue: vi.fn(),
   listPullRequestsForIssues: vi.fn(),
+  readIssueEvents: vi.fn(),
 }));
 vi.mock("@/lib/server/issue-reads", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/server/issue-reads")>()),
@@ -16,10 +17,15 @@ vi.mock("@/lib/server/agent/pull-requests", async (importOriginal) => ({
   listPullRequestsForIssues,
 }));
 vi.mock("@/lib/server/posthog", () => ({ captureServerEventAfter: () => {}, captureServerEvent: vi.fn() }));
-vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({}) }));
-vi.mock("@/lib/server/issue-event-store", () => ({
-  readIssueEvents: vi.fn(async () => ({ data: [], error: null })),
+vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({
+  from: () => ({ select: () => ({ in: async () => ({ data: [] }) }) }),
+}) }));
+vi.mock("@/lib/server/issue-event-store", () => ({ readIssueEvents }));
+vi.mock("@/lib/server/auth-users", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/server/auth-users")>()),
+  fetchAuthUsersById: vi.fn(async () => new Map()),
 }));
+vi.mock("@/lib/server/api-key-actors", () => ({ resolveApiKeyActors: vi.fn(async () => new Map()) }));
 vi.mock("./tool-helpers", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./tool-helpers")>();
   const { withIssueScopeMocks } = await import("@/test/mcp-issue-scope-mocks");
@@ -65,6 +71,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   getIssue.mockResolvedValue({ issue, comments: [], sub_issues: [], relations: [] });
   listPullRequestsForIssues.mockResolvedValue(new Map());
+  readIssueEvents.mockResolvedValue({ data: [], error: null });
 });
 
 describe("minddy_get_issue brief", () => {
@@ -96,5 +103,56 @@ describe("minddy_get_issue brief", () => {
     const result = await read({ brief: "verify" });
     expect(result.brief).toContain("Linked pull request information could not be loaded");
     expect(result.issue).toMatchObject({ number: 42 });
+  });
+});
+
+describe("minddy_get_issue size", () => {
+  const task = `Rework ${"the reader ".repeat(15)}and its callers`;
+  const detailed = { ...issue, description: "Why", plan: `Goal.\n\n- [x] ${task}\n- [ ] b` };
+
+  beforeEach(() => {
+    getIssue.mockResolvedValue({
+      issue: detailed, comments: [{ id: "c1", body: "Hi" }], sub_issues: [], relations: [], code_work: { commit_count: 1 },
+    });
+    readIssueEvents.mockResolvedValue({
+      data: [{ type: "plan_task_completed", field: "plan", from_value: "pending", to_value: task.slice(0, 200) }], error: null,
+    });
+  });
+
+  it("carries a task's full text once, in the plan", async () => {
+    const result = await read();
+    expect(JSON.stringify(result).split(task)).toHaveLength(2);
+    expect(result.issue).toMatchObject({ plan: detailed.plan, description: "Why" });
+    const [first] = result.plan_tasks as { task_index: number; text: string }[];
+    expect(first.task_index).toBe(0);
+    expect(task.startsWith(first.text.replace("…", ""))).toBe(true);
+    expect((result.activity as { to_value: string }[])[0].to_value).toBe(first.text);
+    expect(result).not.toHaveProperty("omitted");
+  });
+
+  it("returns only the parts asked for, and names the others", async () => {
+    const result = await read({ include: ["comments"] });
+    expect(result).toMatchObject({
+      issue: { number: 42, status: "todo" }, comments: [{ id: "c1" }], plan_progress: { done: 1, total: 2 },
+    });
+    expect(result.omitted).toEqual(
+      ["description", "plan", "plan_tasks", "activity", "sub_issues", "relations", "feedback", "code_work"]);
+    for (const key of ["plan_tasks", "activity", "sub_issues", "relations", "code_work"]) {
+      expect(result).not.toHaveProperty(key);
+    }
+    expect(result.issue).not.toHaveProperty("plan");
+    expect(result.issue).not.toHaveProperty("description");
+    expect(readIssueEvents).not.toHaveBeenCalled();
+  });
+
+  it("summarizes sub-issues and the duplicate target, without their texts", async () => {
+    const linked = { ...detailed, id: "issue-2", identifier: "MIN-43" };
+    getIssue.mockResolvedValue({ issue, comments: [], sub_issues: [linked], relations: [], duplicate_of: linked });
+    const summary = {
+      id: "issue-2", identifier: "MIN-43", number: 42, title: issue.title, status: "todo", plan_progress: { done: 1, total: 2 },
+    };
+    const result = await read();
+    expect(result.sub_issues).toEqual([summary]);
+    expect(result.duplicate_of).toEqual(summary);
   });
 });

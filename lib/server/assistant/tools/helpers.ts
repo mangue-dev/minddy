@@ -6,7 +6,6 @@ import type { TextPassageEdit } from "@/lib/server/text-edit";
 import { appendToPageForAgent, editPageTextForAgent, listPagesForAgent, addPageCommentForAgent, resolvePageThreadForAgent, readPageForAgent, searchPagesForAgent, updatePageForAgent, updateDatabaseForAgent, type PageToolResult } from "@/lib/server/page-tools";
 import { listDatabaseViewsForAgent, updateDatabaseViewsForAgent } from "@/lib/server/database-view-tools";
 import { READ_ONLY_PROJECT_MESSAGE, ROLE_ERROR_TEXTS } from "@/lib/server/agent/error-texts";
-import type { ParsedPlan } from "@/lib/plan";
 import type { ReadContext } from "@/lib/server/issue-reads";
 import { hiddenProjectIdSet } from "@/lib/server/hidden-projects";
 import type { ToolContext, ToolExecution } from "./context";
@@ -125,23 +124,6 @@ export function readCtx(
 // RIGHT NOW and give back that same markdown with something added, one marker
 // flipped, or one passage rewritten. Nothing the model didn't touch can be lost
 // on the way — which a full `update_issues { plan }` rewrite cannot promise.
-
-/** Task labels are elided here: the list exists to give the model an INDEX to
- *  address, and the plan markdown right beside it already carries the full text
- *  — spending the get_issue result budget on it twice would truncate the reply
- *  mid-array (see getToolResultCharLimit). */
-export const PLAN_TASK_TEXT_MAX = 120;
-
-export const planTaskList = (parsed: ParsedPlan) =>
-  parsed.tasks.map((t) => ({
-    task_index: t.index,
-    state: t.state,
-    text:
-      t.text.length > PLAN_TASK_TEXT_MAX
-        ? `${t.text.slice(0, PLAN_TASK_TEXT_MAX)}…`
-        : t.text,
-    ...(t.question ? { question: true } : {}),
-  }));
 
 /** Projects the user hid from their own lists (MIN-692). Numo leaves them out
     of its default reads (MIN-1016); a failed read is an error, never "none". */

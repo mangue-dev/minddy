@@ -1331,7 +1331,7 @@
   {
     "name": "minddy_get_issue",
     "title": "Get issue",
-    "description": "Fetch one issue in full: every field (title, description, status, priority, effort, assignee, objective, due date, parent), its implementation plan (raw markdown plus parsed plan_tasks with stable task_index for minddy_update_plan_task, and plan_progress), comments with author names, resource metadata — files, links… Read-only; does not change Minddy data. Returns JSON text; failures use { error: { code, message } }.",
+    "description": "Fetch one issue in full: every field (title, description, status, priority, effort, assignee, objective, due date, parent), its implementation plan (raw markdown, plan_progress, and plan_tasks: each task's task_index for minddy_update_plan_task, state and first words), comments with author names, resource metadata —… Read-only; does not change Minddy data. Returns JSON text; failures use { error: { code, message } }.",
     "inputSchema": {
       "type": "object",
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1356,6 +1356,25 @@
             "comments",
             "custom"
           ]
+        },
+        "include": {
+          "description": "Return only these parts besides the issue's fields, to read an issue again at a lower cost. `omitted` lists the others. Omit to read everything.",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "description",
+              "plan",
+              "plan_tasks",
+              "comments",
+              "activity",
+              "sub_issues",
+              "relations",
+              "feedback",
+              "code_work"
+            ]
+          }
         }
       },
       "required": [
