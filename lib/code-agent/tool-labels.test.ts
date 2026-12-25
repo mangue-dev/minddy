@@ -29,6 +29,17 @@ describe("codeToolCallLabel", () => {
     expect(codeToolCallLabel(tool("TodoWrite", { kind: "other" }), t)).toBe("Used TodoWrite");
   });
 
+  it("says what an everyday command does, and quotes one that failed", () => {
+    const run = (command: string, extra: Partial<ToolCallItem> = {}) =>
+      codeToolCallLabel(tool("Bash", { kind: "command", command }, extra), t);
+    expect(run("rg -n foo lib | head")).toBe("Searched for foo");
+    expect(run("sed -n 1,20p a.ts", { status: "running" })).toBe("Reading a.ts…");
+    expect(run("ls lib")).toBe("Listed lib");
+    expect(run("git diff")).toBe("Read the changes");
+    expect(run("git diff", { success: false })).toBe("git diff failed");
+    expect(run("grep foo a.ts", { success: false, result: { output: "" } })).toBe("No results for foo");
+  });
+
   it("shows a command's first line only", () => {
     expect(codeToolCallLabel(tool("Bash", { kind: "command", command: "cd app\nnpm test" }), t)).toBe("Ran cd app …");
   });
@@ -69,7 +80,8 @@ describe("codeToolCallFamily", () => {
     expect(codeToolCallFamily(tool("Read", { kind: "read", path: "a" }))).toBe("lookup");
     expect(codeToolCallFamily(tool("Edit", { kind: "edit", path: "a" }))).toBe("update");
     expect(codeToolCallFamily(tool("Grep", { kind: "search", query: "x" }))).toBe("search");
-    expect(codeToolCallFamily(tool("Bash", { kind: "command", command: "ls" }))).toBe("other");
+    expect(codeToolCallFamily(tool("Bash", { kind: "command", command: "ls" }))).toBe("lookup");
+    expect(codeToolCallFamily(tool("Bash", { kind: "command", command: "npm test" }))).toBe("other");
     expect(codeToolCallFamily(call("ask_user", {}))).toBeNull();
   });
 });

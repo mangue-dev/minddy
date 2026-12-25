@@ -28,6 +28,8 @@ export interface NewIssueBuildEntry {
   label: string;
   /** The machine it runs on, when several are online. */
   deviceId: string | null;
+  /** The one the shortcut launches: the machine last chosen for the project. */
+  preferred: boolean;
 }
 
 export interface NewIssueBuild {
@@ -61,13 +63,14 @@ export function useNewIssueBuild({ project, enabled }: {
   const { updateIssue } = useIssueMutations("global");
   const offered = enabled && assistant !== null && project !== null
     && capabilitiesForProject(project, user?.id).canWrite;
-  const { available, machines, localId } = useCodeAgentMachines({ enabled: offered, projectId: project?.id ?? null });
+  const { available, machines, localId, chosenId } = useCodeAgentMachines({ enabled: offered, projectId: project?.id ?? null });
 
   const entries: NewIssueBuildEntry[] = !offered || !available ? []
     : machines.length <= 1 ? [{
       id: "agent",
       label: t("createAndLaunchAgent"),
       deviceId: machines[0]?.id ?? null,
+      preferred: true,
     }] : machines.map((machine) => ({
       id: `agent-${machine.id}`,
       label: t("createAndLaunchAgentOn", {
@@ -76,6 +79,7 @@ export function useNewIssueBuild({ project, enabled }: {
           : machineName(machine),
       }),
       deviceId: machine.id,
+      preferred: machine.id === chosenId,
     }));
 
   const kinds = useMemo<NewIssueBuild["kinds"]>(() => [

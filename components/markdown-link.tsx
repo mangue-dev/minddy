@@ -6,6 +6,7 @@ import {
   useState,
   type ComponentPropsWithoutRef,
   type CSSProperties,
+  type ReactElement,
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
@@ -13,15 +14,17 @@ import type { ExtraProps } from "react-markdown";
 import { cn } from "@/lib/utils";
 import { isPlainNavigationClick } from "@/components/editor-node-link";
 import { LinkPreviewHover } from "@/components/link-preview-card";
+import { MentionHover } from "@/components/mention-hover";
 import { pageLinkTarget } from "@/lib/page-link";
 import { useOptionalPagePanelActions } from "@/lib/page-panel-context";
 import { pullRequestLinkRef } from "@/lib/pull-request-link";
-import { usePullRequestLink } from "@/lib/use-pull-request-link";
+import { usePullRequestLink, type PullRequestLinkTarget as LinkedPullRequest } from "@/lib/use-pull-request-link";
 import {
   emailLinkAddress,
   isVercelAgentReviewUrl,
   MARKDOWN_LINK_CLASS,
   markdownLinkIconUrl,
+  PULL_REQUEST_LINK_STATE_ATTRIBUTE,
 } from "@/lib/markdown-link";
 
 type MarkdownLinkProps = ComponentPropsWithoutRef<"a"> & ExtraProps;
@@ -76,25 +79,38 @@ function VercelAgentReviewLink({
 /** Opens the link in the app; `false` leaves it to the browser. */
 type OpenInApp = () => boolean;
 
-function useOpenPullRequestLink(href: string | undefined): OpenInApp | null {
-  const router = useRouter();
-  const target = usePullRequestLink(href);
-  if (!target) return null;
-  return () => {
-    router.push(target);
-    return true;
-  };
-}
-
-/** Renders `children` with the way to open a forge link in the app, once known. */
+/** Renders `children` with the pull request of a forge link and the way to open it, once known. */
 function PullRequestLinkTarget({
   href,
   children,
 }: {
   href: string | undefined;
-  children: (open: OpenInApp | null) => ReactNode;
+  children: (open: OpenInApp | null, pullRequest: LinkedPullRequest | null) => ReactNode;
 }) {
-  return children(useOpenPullRequestLink(href));
+  const router = useRouter();
+  const pullRequest = usePullRequestLink(href);
+  if (!pullRequest) return children(null, null);
+  return children(() => {
+    router.push(pullRequest.href);
+    return true;
+  }, pullRequest);
+}
+
+/** What a hovered link shows: the pull request's own card, as its mention
+    does, or the preview of an external site. */
+function LinkHover({
+  href,
+  pullRequest,
+  children,
+}: {
+  href: string | undefined;
+  pullRequest: LinkedPullRequest | null;
+  /** The link itself: one element that takes a ref. */
+  children: ReactElement;
+}) {
+  return pullRequest
+    ? <MentionHover type="pull_request" id={pullRequest.id}>{children}</MentionHover>
+    : <LinkPreviewHover href={href}>{children}</LinkPreviewHover>;
 }
 
 function MarkdownAnchor({
@@ -103,21 +119,25 @@ function MarkdownAnchor({
   style,
   onClick,
   openInApp,
+  pullRequest = null,
   ...props
-}: Omit<MarkdownLinkProps, "node"> & { openInApp: OpenInApp | null }) {
+}: Omit<MarkdownLinkProps, "node"> & {
+  openInApp: OpenInApp | null;
+  pullRequest?: LinkedPullRequest | null;
+}) {
   const iconUrl = markdownLinkIconUrl(href);
   const iconStyle = iconUrl
     ? ({ "--markdown-link-icon": `url(${JSON.stringify(iconUrl)})` } as CSSProperties)
     : undefined;
 
-  // An external site shows its preview while the link is hovered.
   return (
-    <LinkPreviewHover href={href}>
+    <LinkHover href={href} pullRequest={pullRequest}>
       <a
         href={href}
         className={cn(MARKDOWN_LINK_CLASS, className)}
         // An email address carries the mail icon (app/globals.css).
         data-link-kind={emailLinkAddress(href) ? "email" : undefined}
+        {...{ [PULL_REQUEST_LINK_STATE_ATTRIBUTE]: pullRequest?.state }}
         style={{ ...style, ...iconStyle }}
         onClick={(event) => {
           onClick?.(event);
@@ -126,7 +146,7 @@ function MarkdownAnchor({
         }}
         {...props}
       />
-    </LinkPreviewHover>
+    </LinkHover>
   );
 }
 
@@ -134,7 +154,7 @@ function MarkdownAnchor({
  * The common visual treatment for links rendered from Markdown. On a plain
  * click, a link to a page of the app (a comment, a Numo answer) opens it in
  * the page panel (MIN-777), and a link to a pull request minddy holds opens
- * its review; a modified click keeps the browser's behavior.
+ * its review and shows its state; a modified click keeps the browser's behavior.
  */
 export function MarkdownLink({ node: _node, ...props }: MarkdownLinkProps) {
   const pagePanel = useOptionalPagePanelActions();
@@ -143,7 +163,7 @@ export function MarkdownLink({ node: _node, ...props }: MarkdownLinkProps) {
   if (pullRequestLinkRef(props.href)) {
     return (
       <PullRequestLinkTarget href={props.href}>
-        {(open) => <MarkdownAnchor {...props} openInApp={open} />}
+        {(open, pullRequest) => <MarkdownAnchor {...props} openInApp={open} pullRequest={pullRequest} />}
       </PullRequestLinkTarget>
     );
   }
@@ -182,8 +202,8 @@ export function PlainMarkdownLink({
     );
   }
 
-  const link = (open: OpenInApp | null) => (
-    <LinkPreviewHover href={href}>
+  const link = (open: OpenInApp | null, pullRequest: LinkedPullRequest | null) => (
+    <LinkHover href={href} pullRequest={pullRequest}>
       <a
         href={href}
         className={cn("text-primary underline underline-offset-2", className)}
@@ -196,11 +216,11 @@ export function PlainMarkdownLink({
       >
         {children}
       </a>
-    </LinkPreviewHover>
+    </LinkHover>
   );
   return pagePanel && pullRequestLinkRef(href)
     ? <PullRequestLinkTarget href={href}>{link}</PullRequestLinkTarget>
-    : link(null);
+    : link(null, null);
 }
 
 export const MARKDOWN_LINK_COMPONENTS = { a: MarkdownLink };

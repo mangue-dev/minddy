@@ -1437,13 +1437,17 @@ export function SidebarBackRow({ label, onBack, ariaLabel, badge, trailing }: {
 
 /* ─── Levels (MIN-546) ─────────────────────────────────────────────── */
 
+/** Code review and Agents: full pages of the rail, whose list has no level above it. */
+const isRailCollectionPage = (pathname: string) => /^\/(?:pull-requests|agents)(?:\/|$)/.test(pathname);
+
 /**
  * What the back row of a level 2/3 sidebar is NAMED after, and which route
  * would carry the panel one level up — the href a context menu (open in a
  * new tab, copy) still speaks. The row itself only lifts the sidebar's
  * panel; it never navigates.
  *
- * Global pages name the home level; a project page names the project's
+ * Code review and Agents have none: they are pages of the rail, next to Home
+ * rather than under it. Other global pages name the home level; a project page names the project's
  * Tickets page. Pure static route mapping: the level switches from the
  * server's HTML, no mounted-count involved.
  */
@@ -1472,8 +1476,6 @@ function secondaryNavBackTarget(
   }
   if (pathname.startsWith("/library")) return { label: t("library"), href: "/home" };
   if (pathname.startsWith("/trash")) return { label: t("trash"), href: "/home" };
-  if (pathname.startsWith("/pull-requests")) return { label: t("pullRequests"), href: "/home" };
-  if (/^\/agents(?:\/|$)/.test(pathname)) return { label: t("agentsPage"), href: "/home" };
   if (pathname.startsWith("/settings")) return { label: t("accountSettings"), href: "/home" };
   if (pathname.startsWith("/admin")) return { label: t("adminDashboard"), href: "/home" };
   return null;
@@ -1541,8 +1543,9 @@ export const AppSidebar = memo(function AppSidebar({
   const displayedObjective = useDisplayedSearchParam("objective");
   const objectiveBoard = objectiveIdFromBoardLocation(pathname, displayedObjective) !== null;
   const back = secondaryNavBackTarget(pathname, t, objectiveBoard);
+  const railPage = isRailCollectionPage(pathname);
   const panel = sidebarPanelForRoute(
-    back !== null,
+    back !== null || railPage,
     currentProject !== null,
     backLevel,
   );
@@ -1571,7 +1574,7 @@ export const AppSidebar = memo(function AppSidebar({
   // forward like any lateral move. Opening another item of the same page
   // keeps the back target, so the list does not move under the pointer.
   const level2Ref = useRef<HTMLDivElement>(null);
-  const level2Key = back ? `${back.href}|${back.label}` : null;
+  const level2Key = back ? `${back.href}|${back.label}` : railPage ? pathname : null;
   useSlideIn(level2Ref, level2Key, showSecondary);
 
   const level1 = (
@@ -1608,7 +1611,7 @@ export const AppSidebar = memo(function AppSidebar({
    */
   const level2 = (
     <div ref={level2Ref} className="flex min-h-0 flex-1 flex-col">
-      <div className="relative h-[calc((var(--app-content-header-height)-2.25rem)/2+2.25rem+0.5rem)] shrink-0">
+      {!railPage && <div className="relative h-[calc((var(--app-content-header-height)-2.25rem)/2+2.25rem+0.5rem)] shrink-0">
         <SidebarPanelSwap panelKey={back ? "back" : null} className="absolute inset-x-0 top-0" direction={1}>
           {back && (
             <SidebarBackRow label={back.label} onBack={goBack} badge={backBadgeFor?.(back.href)}
@@ -1620,10 +1623,12 @@ export const AppSidebar = memo(function AppSidebar({
               ) : undefined} />
           )}
         </SidebarPanelSwap>
-      </div>
+      </div>}
       {/* Same horizontal gutter as the level-1 rows: whatever the level or
           the page, the options start and end at the same width. */}
-      <div ref={slotRef} className={cn("flex min-h-0 flex-1 flex-col", GUTTER)} />
+      <div ref={slotRef} className={cn("flex min-h-0 flex-1 flex-col", GUTTER,
+        // Without a back row, the list starts where the first row of the other panels does.
+        railPage && "pt-[calc((var(--app-content-header-height)-2.25rem)/2)]")} />
     </div>
   );
 
@@ -1671,7 +1676,8 @@ export const AppSidebar = memo(function AppSidebar({
           <div
             aria-hidden
             className={cn(
-              "pointer-events-none absolute inset-x-0 top-[calc((var(--app-content-header-height)-2.25rem)/2+2.25rem+0.5rem)] h-4 bg-gradient-to-b from-sidebar to-transparent transition-opacity duration-150",
+              "pointer-events-none absolute inset-x-0 h-4 bg-gradient-to-b from-sidebar to-transparent transition-opacity duration-150",
+              railPage ? "top-0" : "top-[calc((var(--app-content-header-height)-2.25rem)/2+2.25rem+0.5rem)]",
               scrollEdges.start ? "opacity-100" : "opacity-0",
             )}
           />

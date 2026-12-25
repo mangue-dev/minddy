@@ -1,6 +1,7 @@
 import type { useTranslations } from "next-intl";
 
 import type { ToolCallFamily, ToolCallItem } from "@/lib/tool-call-view";
+import { commandIntent, type CommandIntent } from "./command-intent";
 import { codeToolSchema, type CodeTool } from "./events";
 import {
   CODE_APPROVAL_TOOL, CODE_SUBAGENT_TOOL, CODE_WORKFLOW_TOOL, isCodeCompactionCall,
@@ -10,7 +11,8 @@ import {
  * The line each CLI tool gets in the code chat (MIN-1132). A call's
  * arguments are the event's `tool` description (`lib/code-agent/events.ts`),
  * so a label never depends on the CLI's own tool names: `Bash`,
- * `exec_command` and OpenCode's `bash` all read "Ran npm test". The thread's
+ * `exec_command` and OpenCode's `bash` all read "Ran npm test", and a command
+ * that only searches, reads or edits says so (`./command-intent.ts`). The thread's
  * Numo table keeps `ask_user`, which the code agent's questions reuse.
  */
 
@@ -53,9 +55,50 @@ function phaseOf(item: ToolCallItem): Phase {
   return item.success === false ? "failed" : "done";
 }
 
+/** The tool a command stands for: `rg foo` is a search, like the CLI's own search tool. */
+function toolOfIntent(intent: CommandIntent): CodeTool | null {
+  switch (intent.kind) {
+    case "search": return { kind: "search", query: commandLine(intent.query) };
+    case "read": case "edit": return { kind: intent.kind, path: commandLine(intent.path) };
+    default: return null;
+  }
+}
+
+/** The line of a command with a purpose of its own that no CLI tool has. */
+function intentLabel(intent: CommandIntent, running: boolean, t: CodeTranslate): string | null {
+  switch (intent.kind) {
+    case "list":
+      if (!intent.path) return t(running ? "toolListHereRunning" : "toolListHereDone");
+      return running ? t("toolListRunning", { path: intent.path }) : t("toolListDone", { path: intent.path });
+    case "folder":
+      return running ? t("toolFolderRunning", { path: intent.path }) : t("toolFolderDone", { path: intent.path });
+    case "wait":
+      return running ? t("toolWaitRunning", { seconds: intent.seconds }) : t("toolWaitDone", { seconds: intent.seconds });
+    case "git":
+      if (intent.subject === "status") return t(running ? "toolGitStatusRunning" : "toolGitStatusDone");
+      if (intent.subject === "changes") return t(running ? "toolGitChangesRunning" : "toolGitChangesDone");
+      return t(running ? "toolGitHistoryRunning" : "toolGitHistoryDone");
+    default:
+      return null;
+  }
+}
+
+/** The kind of work a call did, for its icon and its count: a command that searches is a search. */
+export function codeToolWork(item: Pick<ToolCallItem, "arguments">): CodeTool["kind"] | CommandIntent["kind"] | null {
+  const tool = codeToolOf(item);
+  if (tool?.kind !== "command") return tool?.kind ?? null;
+  return commandIntent(tool.command)?.kind ?? "command";
+}
+
 function toolLabel(tool: CodeTool, name: string, phase: Phase, t: CodeTranslate): string {
   switch (tool.kind) {
     case "command": {
+      const intent = commandIntent(tool.command);
+      const known = intent && toolOfIntent(intent);
+      if (known) return toolLabel(known, name, phase, t);
+      // A failure quotes the command: what went wrong is in how it was written.
+      const label = intent && phase !== "failed" ? intentLabel(intent, phase === "running", t) : null;
+      if (label) return label;
       const command = commandLine(tool.command) || name;
       if (phase === "running") return t("toolCommandRunning", { command });
       return phase === "failed" ? t("toolCommandFailed", { command }) : t("toolCommandDone", { command });
@@ -118,6 +161,11 @@ export function codeToolCallLabel(item: ToolCallItem, t: CodeTranslate, subagent
     return phase === "failed" ? t("toolWorkflowFailed", { name }) : t("toolWorkflowDone", { name });
   }
   const tool = codeToolOf(item);
+  // `grep` fails when nothing matches: that is an answer, not an error.
+  if (tool?.kind === "command" && phaseOf(item) === "failed" && !text(result?.output)) {
+    const intent = commandIntent(tool.command);
+    if (intent?.kind === "search") return t("toolSearchNone", { query: commandLine(intent.query) });
+  }
   return toolLabel(tool ?? { kind: "other" }, item.name, phaseOf(item), t);
 }
 
@@ -145,10 +193,12 @@ export function codeCompactionFacts(item: ToolCallItem): CodeCompactionFacts | n
 /** How a group heading counts a code agent call ("2 lookups, 1 update"). */
 export function codeToolCallFamily(item: ToolCallItem): ToolCallFamily | null {
   if (item.name === "ask_user") return null;
-  switch (codeToolOf(item)?.kind) {
+  switch (codeToolWork(item)) {
     case "edit":
       return "update";
     case "read":
+    case "list":
+    case "git":
       return "lookup";
     case "search":
     case "web":

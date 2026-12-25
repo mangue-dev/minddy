@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { transitions } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 
 /**
  * This device's clock, every second while `running`. It is right from the
@@ -36,6 +37,7 @@ export function WorkAccordion({
   startedAt,
   endedAt,
   active,
+  empty = false,
   revealKey,
   children,
 }: {
@@ -44,6 +46,8 @@ export function WorkAccordion({
   /** ISO — end of the turn; `null` while it is working. */
   endedAt: string | null;
   active: boolean;
+  /** No work to unfold: the time shows alone. */
+  empty?: boolean;
   /** Keep newly received one-time credentials visible when the turn finishes. */
   revealKey?: string;
   children: ReactNode;
@@ -91,13 +95,13 @@ export function WorkAccordion({
       {/* Body size, greyed like the action lines (MIN-918), and like them it
           darkens on hover. Only its text and chevron are the toggle, so the
           row does not darken when the pointer is elsewhere on it. */}
-      {active ? (
-        <div className="flex w-full items-center pb-2.5 text-sm text-muted-foreground">
-          <span className="text-shimmer">{label}</span>
+      {active || empty ? (
+        <div className="flex w-full min-w-0 items-center pb-2.5 text-sm text-muted-foreground">
+          <span className={cn("min-w-0 truncate", active && "text-shimmer")}>{label}</span>
         </div>
       ) : (
-        <CollapsibleTrigger className="group flex w-fit items-center gap-1.5 pb-2.5 text-sm text-muted-foreground outline-hidden transition-colors hover:text-foreground">
-          <span>{label}</span>
+        <CollapsibleTrigger className="group flex w-fit max-w-full min-w-0 items-center gap-1.5 pb-2.5 text-sm text-muted-foreground outline-hidden transition-colors hover:text-foreground">
+          <span className="min-w-0 truncate">{label}</span>
           <HugeiconsIcon icon={ArrowDown01Icon} className="size-3.5 shrink-0 transition-transform group-data-[state=open]:rotate-180" />
         </CollapsibleTrigger>
       )}
@@ -115,8 +119,8 @@ export function WorkAccordion({
 /**
  * One turn: its work, then its answer. The work shows for as long as the turn
  * runs, even when all there is so far is the answer being written, so nothing
- * above that text comes and goes. A turn that ends with no work to unfold lets
- * its header leave gradually.
+ * above that text comes and goes. A turn that ends on a one-line reply without
+ * any work lets its header leave gradually.
  *
  * The space between the two is the one the accordion puts between its own
  * lines: text that turns out to introduce more work joins it without moving.

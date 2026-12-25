@@ -8,7 +8,7 @@ import { IsoIcon, type SceneIcon, type SceneTone } from "@/components/illustrati
  * description when the option requires one.
  *
  * It is the drawing that makes the choice, the label confirms — hence the illustration
- * PLACED on the card instead only framed: no background, no net, the background of the
+ * PLACED on the card instead only framed: no frame of its own, the gray fill of the
  * card runs from one end to the other and the dots fade into it.
  *
  * The alignment of the text follows what is to be read. A single label is centered
@@ -51,8 +51,8 @@ export function WizardChoiceCard({
         // <button> handwritten, so the global rule of globals.css — which
         // aims for `[data-slot="button"]` — doesn't hit it. 0.99 and not 0.97:
         // the depth is adjusted to the size, and this is large.
-        "group flex flex-col overflow-hidden rounded-2xl border bg-card outline-none transition-all focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.99] motion-reduce:active:scale-100",
-        selected ? "border-primary" : "border-border hover:border-primary/40",
+        "group flex flex-col overflow-hidden rounded-2xl border bg-control outline-none transition-all focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.99] motion-reduce:active:scale-100",
+        selected ? "border-primary" : "border-transparent hover:bg-control-hover",
       )}
     >
       {/* A single column, two explicit gaps: as much air above the

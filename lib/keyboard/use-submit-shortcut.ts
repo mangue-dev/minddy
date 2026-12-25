@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 import type { KeyboardEvent } from "react";
 import { planSubmitShortcut } from "@/lib/keyboard/submit-shortcut";
 
@@ -45,8 +45,18 @@ export function useSubmitShortcut({
    * submission in the eyes of the browser, and would be mistaken for the CTA.
    */
   selector = 'button[type="submit"]',
-}: { selector?: string } = {}) {
+  /**
+   * ⌘/Ctrl + Shift + Enter: the form's other way to submit, under the same
+   * conditions as its button. Absent, the combination does nothing.
+   */
+  onAlternate,
+}: { selector?: string; onAlternate?: () => void } = {}) {
   const ref = useRef<HTMLFormElement>(null);
+  // Read when it runs: leaving the editor renders the form with its text first.
+  const alternate = useRef(onAlternate);
+  useLayoutEffect(() => {
+    alternate.current = onAlternate;
+  });
 
   const onKeyDownCapture = useCallback((e: KeyboardEvent) => {
     const form = ref.current;
@@ -56,7 +66,14 @@ export function useSubmitShortcut({
     if (surface && !surface.contains(form)) return;
     const button = form.querySelector<HTMLButtonElement>(selector);
     const active = document.activeElement as HTMLElement | null;
-    const plan = planSubmitShortcut(e, {
+    const alternates = e.shiftKey && !!alternate.current;
+    const keys = alternates ? { key: e.key, metaKey: e.metaKey, ctrlKey: e.ctrlKey, keyCode: e.keyCode,
+      nativeEvent: e.nativeEvent, defaultPrevented: e.defaultPrevented } : e;
+    const run = () => {
+      if (alternates) alternate.current?.();
+      else button?.click();
+    };
+    const plan = planSubmitShortcut(keys, {
       hasEnabledSubmit: !!button && !button.disabled,
       activeIsEditor:
         !!active && active.isContentEditable && form.contains(active),
@@ -65,14 +82,14 @@ export function useSubmitShortcut({
     e.preventDefault();
     e.stopPropagation();
     if (plan === "click") {
-      button.click();
+      run();
       return;
     }
     // Exiting the editor raises your markdown; the click waits for the turn
     // next, when React rendered the form with this text.
     active?.blur();
     window.setTimeout(() => {
-      if (!button.disabled) button.click();
+      if (!button.disabled) run();
     }, 0);
   }, [selector]);
 

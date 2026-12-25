@@ -1,5 +1,6 @@
 "use client";
 
+import { GROUP_SURFACE } from "@/components/ui/card";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Upload06Icon, UserAdd01Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useState } from "react";
@@ -71,7 +72,7 @@ export function OnboardingJoinDialog({
           <DialogDescription>{t("joinDesc")}</DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/40 p-3">
+        <div {...GROUP_SURFACE} className="flex flex-col gap-3 rounded-2xl bg-control p-3">
           <div className="flex flex-col gap-1">
             <p className="text-xs font-medium text-muted-foreground">
               {t("joinEmailLabel")}

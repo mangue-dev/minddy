@@ -1,5 +1,6 @@
 "use client";
 
+import { GROUP_SURFACE } from "@/components/ui/card";
 import { useAiRoleAvailable } from "@/lib/use-ai-availability";
 import { projectPath } from "@/lib/app-urls";
 import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
@@ -41,7 +42,6 @@ import {
   type ProjectWizardStep,
 } from "@/lib/project-draft";
 import { putSeedHandoff } from "@/lib/project-seed-handoff";
-import { announceProjectCreated } from "@/lib/project-created";
 import { MAX_IMPORT_CSV_BYTES } from "@/lib/import/types";
 import { getRepoProvider } from "@/lib/repo-providers";
 import { GitConnectWizard } from "@/components/git/git-connect-wizard";
@@ -629,7 +629,6 @@ export function CreateProjectWizard({
     closeWizard();
 
     const importFile = seed?.kind === "import" ? csvFile : null;
-    announceProjectCreated({ projectId: created.id, seeded: importFile !== null });
     // A CSV import continues on the new project's board.
     if (importFile) {
       putSeedHandoff({ kind: "import", file: importFile });
@@ -739,7 +738,7 @@ export function CreateProjectWizard({
         <div className="flex flex-col gap-3">
           {repo && RepoIcon ? (
             <>
-              <div className="flex items-center gap-3 rounded-2xl border border-border p-4">
+              <div {...GROUP_SURFACE} className="flex items-center gap-3 rounded-2xl bg-control p-4">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <RepoIcon className="size-5" strokeWidth={1.5} />
                 </span>
@@ -789,7 +788,7 @@ export function CreateProjectWizard({
           />
           {csvFile ? (
             // Second time: the file is here, and imported once the project exists.
-            <div className="flex items-center gap-3 rounded-2xl border border-border p-3">
+            <div {...GROUP_SURFACE} className="flex items-center gap-3 rounded-2xl bg-control p-3">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                 <HugeiconsIcon icon={FileUploadIcon} className="size-5" strokeWidth={1.5} />
               </span>
@@ -835,7 +834,7 @@ export function CreateProjectWizard({
       submitLabel: t("wizardFinish"),
       content: (
         <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-3 rounded-2xl border border-border p-4">
+          <div {...GROUP_SURFACE} className="flex items-center gap-3 rounded-2xl bg-control p-4">
             {/* Square rounded to the ratio of the project cards (≈ 0.28 — 11px @ 40px),
  bordered to remain readable when the imported favicon is round or
  transparent. */}
@@ -853,7 +852,7 @@ export function CreateProjectWizard({
             </div>
           </div>
           {aiAvailable ? (
-          <label className="flex items-start justify-between gap-4 rounded-2xl border border-border p-4">
+          <label {...GROUP_SURFACE} className="flex items-start justify-between gap-4 rounded-2xl bg-control p-4">
             <span className="flex min-w-0 flex-col gap-0.5 text-left">
               <span className="text-sm font-medium">
                 {t("wizardSmartAssignLabel")}

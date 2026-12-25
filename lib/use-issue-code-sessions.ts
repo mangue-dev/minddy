@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { resolveRef } from "./app-urls";
 import { useOptionalAssistantPanelActions } from "./assistant-panel-context";
+import { workingSessionsPoll } from "./code-agent/code-activity";
 import type { CodePendingMessage } from "./code-agent/pending-message";
 import { useCodeBridge } from "./code-agent/use-code-desktop";
 import { useCodeMachines } from "./code-agent/use-code-machines";
@@ -40,6 +41,7 @@ export function useIssueCodeSessions({ issueId, open, canWrite, requested = null
     queryKey: issueCodeSessionsQueryKey(issueId ?? ""),
     queryFn: () => fetchIssueCodeSessions(issueId!),
     enabled: open && issueId !== null,
+    refetchInterval: (query) => workingSessionsPoll(query.state.data),
   });
 
   const sessions = query.data;

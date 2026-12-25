@@ -29,6 +29,15 @@ export interface CodeActivitySignals {
 /** A computer that goes silent says nothing: a working session is read again this often. */
 const WHILE_WORKING_POLL_MS = 60_000;
 
+/**
+ * How often a list of conversations is read again: while one works, since the
+ * heartbeat that keeps it shown as working is not broadcast. Read once, a turn
+ * longer than `CODE_AGENT_FRESH_MS` ended up among the inactive ones.
+ */
+export function workingSessionsPoll(sessions: readonly Pick<CodeSessionActivity, "status">[] | undefined): number | false {
+  return sessions?.some(({ status }) => status === "running" || status === "waiting_input") ? WHILE_WORKING_POLL_MS : false;
+}
+
 /** The conversations a chat shows now, with how many chats show each. */
 let onScreen: ReadonlyMap<string, number> = new Map();
 const NONE_ON_SCREEN: ReadonlyMap<string, number> = new Map();
@@ -63,8 +72,7 @@ function useCodeActivity(): readonly CodeSessionActivity[] | undefined {
     queryKey: CODE_ACTIVITY_KEY,
     queryFn: fetchCodeActivity,
     enabled: userId !== null,
-    refetchInterval: (query) => (query.state.data?.some((session) => session.status !== "idle" && session.status !== "error")
-      ? WHILE_WORKING_POLL_MS : false),
+    refetchInterval: (query) => workingSessionsPoll(query.state.data),
   }).data;
 }
 

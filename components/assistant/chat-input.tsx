@@ -1932,35 +1932,53 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
           )}
           </div>
           {/* The grid fills what the context row leaves: the text row takes
-              the height the surface is animating through (its content
-              scrolls), so the text keeps its gutter to the top edge as the
-              controls keep theirs to the bottom one. */}
+              the height the surface is animating through, so the text keeps
+              its gutter to the top edge as the controls keep theirs to the
+              bottom one. */}
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <div
             ref={composerGridRef}
             className={cn(
-              "grid min-h-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto] items-end",
+              "grid min-h-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto]",
               expandedLayout
-                ? "grid-rows-[minmax(0,1fr)_auto] [grid-template-areas:'text_text_text'_'lead_._trail']"
-                : "grid-rows-[minmax(0,1fr)] [grid-template-areas:'lead_text_trail'] items-center",
+                ? "grid-rows-[minmax(0,1fr)_auto] [grid-template-areas:'text_text_text'_'lead_._trail'] items-center"
+                : "grid-rows-[minmax(0,1fr)] [grid-template-areas:'lead_text_trail'] items-end",
+            )}
+          >
+          {/* This box follows the animated height and clips what it does not
+              show yet; the scroller inside takes its final height at once.
+              A scroller that shrank with the animation overflowed at every
+              new line: the browser scrolled the caret into view, then back,
+              and the lines jumped. `overflow-clip`, unlike `hidden`, cannot
+              be scrolled by the caret either. */}
+          <div
+            className={cn(
+              "flex min-h-0 min-w-0 flex-col overflow-clip [grid-area:text]",
+              // Compact: the line is centred in the settled row (twice the
+              // radius, see above) rather than placed by its padding alone,
+              // since the 40px touch buttons make that row taller than the
+              // text box. Centring it in the animated height instead threw
+              // the line down, then back up, whenever the composer folded.
+              expandedLayout
+                ? "self-stretch"
+                : "h-[calc(var(--composer-radius)*2)] justify-center-safe self-start",
             )}
           >
           <div
             ref={textScrollRef}
             {...textScrollProps}
             className={cn(
-              "relative max-h-[180px] min-h-0 self-stretch overflow-y-auto [grid-area:text]",
+              // No scrollbar: ours takes width, so reaching the cap wrapped
+              // every line again. The edge fades show there is more text.
+              "no-scrollbar relative max-h-[180px] shrink-0 overflow-y-auto",
               // Compact: one pixel lower than the box's centre, since the font's
               // ascent is taller than its descent and the text otherwise rides
-              // above the "+" beside it. The line is centred in the row rather
-              // than placed by its padding alone: on a touch screen the
-              // buttons beside it grow to 40px and the row gets taller than
-              // the text box, which then sat near the top. There the text is
-              // 16px (iOS zooms into smaller fields), whose taller line
-              // already sits low: the padding goes back to even.
+              // above the "+" beside it. Under a finger the text is 16px (iOS
+              // zooms into smaller fields), whose taller line already sits
+              // low: the padding goes back to even.
               expandedLayout
                 ? "px-4 pb-1 pt-3"
-                : "flex flex-col justify-center-safe px-1 pt-[15px] pb-[13px] pointer-coarse:py-[14px]",
+                : "px-1 pt-[15px] pb-[13px] pointer-coarse:py-[14px]",
             )}
           >
             <div
@@ -2002,12 +2020,15 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
               )}
             />
           </div>
+          </div>
 
             <div
               ref={leadControlsRef}
               className={cn(
                 "flex min-w-0 items-center gap-1.5 [grid-area:lead]",
-                expandedLayout ? "pb-2.5 pl-2.5 pt-1" : "py-2.5 pl-2.5",
+                // Compact: both groups fill the settled row, so their buttons
+                // of different sizes stay centred on the same line.
+                expandedLayout ? "pb-2.5 pl-2.5 pt-1" : "min-h-[calc(var(--composer-radius)*2)] py-2.5 pl-2.5",
               )}
             >
               {canAdd && (
@@ -2207,7 +2228,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
               ref={trailControlsRef}
               className={cn(
                 "flex shrink-0 items-center gap-1.5 [grid-area:trail]",
-                expandedLayout ? "pb-2.5 pr-2.5 pt-1" : "py-2.5 pr-2.5",
+                expandedLayout ? "pb-2.5 pr-2.5 pt-1" : "min-h-[calc(var(--composer-radius)*2)] py-2.5 pr-2.5",
               )}
             >
               {/* Dictation stays during a response: the next message can be

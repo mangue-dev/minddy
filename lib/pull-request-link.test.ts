@@ -24,10 +24,10 @@ describe("pullRequestLinkRef", () => {
 });
 
 it("resolves the links of one render in a single request", async () => {
-  const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => Response.json({ prIds: ["one", null] }));
+  const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => Response.json({ prIds: ["one", null], states: ["open", null] }));
   vi.stubGlobal("fetch", fetchMock);
   const links = ["https://github.com/acme/web/pull/1", "https://github.com/acme/web/pull/2"];
-  expect(await Promise.all(links.map(resolvePullRequestLink))).toEqual(["one", null]);
+  expect(await Promise.all(links.map(resolvePullRequestLink))).toEqual([{ id: "one", state: "open" }, null]);
   expect(fetchMock).toHaveBeenCalledTimes(1);
   expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ urls: links });
 });

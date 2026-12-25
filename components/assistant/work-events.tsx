@@ -83,7 +83,7 @@ function ActionGroup({
       </div>
       <CollapsibleContent>
         <GroupedActionsProvider value={true}>
-          <div className="ml-6 flex flex-col gap-1 pt-1">{children}</div>
+          <div className="ml-2 flex flex-col gap-1 border-l border-border py-1 pl-4">{children}</div>
         </GroupedActionsProvider>
       </CollapsibleContent>
     </Collapsible>

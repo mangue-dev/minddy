@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { isMentionLinkType, mentionTargetKey, type MentionLinkType, type MentionMeta } from "@/lib/mention-link";
 import { isObjectiveStatus, type ObjectiveStatus } from "@/lib/objective-validation";
 import { isPullRequestState, type PullRequestState } from "@/lib/pull-request-contract";
@@ -226,6 +226,31 @@ export function useResolvedMentionLabel(
   }, [key, type, id, project, stale]);
   if (!key) return null;
   return entry ? entry.label : undefined;
+}
+
+const NO_LABELS: ReadonlyMap<string, string> = new Map();
+
+/**
+ * The names of several targets at once, by id, for text that quotes them
+ * rather than showing pills: the lines of an agent's calls. A target still
+ * loading, or not the reader's to see, is left out.
+ */
+export function useResolvedMentionLabels(
+  targets: readonly { type: MentionLinkType; id: string }[],
+): ReadonlyMap<string, string> {
+  // A string, so that an answer about another mention changes nothing here.
+  const read = () => JSON.stringify(targets.flatMap(({ type, id }) => {
+    const label = cache.get(keyOf(type, id))?.label;
+    return label ? [[id, label]] : [];
+  }));
+  const labels = useSyncExternalStore(subscribe, read, () => "[]");
+  useEffect(() => {
+    for (const { type, id } of targets) {
+      const key = keyOf(type, id);
+      if (!cache.has(key)) request(key, type, id);
+    }
+  }, [targets]);
+  return useMemo(() => (labels === "[]" ? NO_LABELS : new Map(JSON.parse(labels) as [string, string][])), [labels]);
 }
 
 /**

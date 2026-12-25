@@ -13,6 +13,7 @@ import { FeatureTutorial } from "@/components/tutorials/feature-tutorial";
 import { useTranslations } from "next-intl";
 import {
   DropdownMenuItem,
+  DropdownMenuShortcut,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -50,6 +51,8 @@ import {
   useFileDrop,
 } from "@/components/resources";
 import { landedResources, useAttachmentUploads } from "@/lib/use-attachment-uploads";
+import { KbdShortcut } from "@/components/ui/kbd";
+import { useModKey } from "@/lib/keyboard/use-mod-shortcut";
 import { SendShortcutTooltip } from "@/components/send-shortcut";
 import { AgentBeamOverlay } from "@/components/agent-beam";
 import { CreationProjectSelect } from "@/components/creation-project-select";
@@ -75,7 +78,7 @@ import {
   SHORTCUT_KEYS,
   type ShortcutField,
 } from "@/components/issue-field-shortcuts";
-import { useNewIssueBuild } from "@/components/agent/use-new-issue-build";
+import { useNewIssueBuild, type NewIssueBuildKind } from "@/components/agent/use-new-issue-build";
 import { keepOverlayOpenForPopper } from "@/lib/overlay-dismiss";
 import { useAuth } from "@/lib/auth-context";
 import { useDrafts } from "@/lib/use-drafts";
@@ -327,9 +330,6 @@ export function CreateIssueDialog({
   const contentRef = useRef<HTMLDivElement>(null);
   const createMoreId = useId();
   const titleId = useId();
-  // ⌘/Ctrl + Enter creates the ticket, from wherever you are in the form — y
-  // understood from the description, which the title field does not cover.
-  const submitShortcut = useSubmitShortcut();
   const uploads = useAttachmentUploads(() => `projects/${activeProjectId}`);
   const drop = useFileDrop(uploads.addFiles);
   const drafts = useDrafts("issue", activeProjectId, open);
@@ -888,6 +888,16 @@ export function CreateIssueDialog({
   const createLabel = nextIdentifier
     ? t("createIdentifier", { identifier: nextIdentifier })
     : t("createTicket");
+  // ⌘/Ctrl + Enter creates the issue from anywhere in the form, the description
+  // included, and ⌘/Ctrl + Shift + Enter also has the agent implement it.
+  const preferredBuild = agentBuild.entries.find((entry) => entry.preferred);
+  const createAndLaunch = (kind: NewIssueBuildKind, deviceId: string | null) =>
+    void submit(false, { launchAgent: (issue) => agentBuild.launch(issue, kind, deviceId) });
+  const submitShortcut = useSubmitShortcut({
+    onAlternate: preferredBuild && (() => createAndLaunch("implement", preferredBuild.deviceId)),
+  });
+  const mod = useModKey();
+  const launchKeys = <DropdownMenuShortcut><KbdShortcut shortcut={[mod, "⇧", "↵"]} /></DropdownMenuShortcut>;
   const createDisabled = submitting || numoBusy || !canSubmitText || uploads.uploading;
   // A draft keeps finished uploads only, so it waits for those in flight.
   const saveDraftDisabled = submitting || numoBusy || uploads.uploading || !draftHasContent();
@@ -1282,6 +1292,7 @@ export function CreateIssueDialog({
                           <DropdownMenuSub key={entry.id}>
                             <DropdownMenuSubTrigger disabled={createDisabled}>
                               {entry.label}
+                              {entry.preferred && launchKeys}
                             </DropdownMenuSubTrigger>
                             <DropdownMenuSubContent>
                               {agentBuild.kinds.map(({ kind, label, icon }) => (
@@ -1289,12 +1300,11 @@ export function CreateIssueDialog({
                                   key={kind}
                                   // Closes the form even with "Create more" on:
                                   // the agent's conversation opens instead.
-                                  onSelect={() => void submit(false, {
-                                    launchAgent: (issue) => agentBuild.launch(issue, kind, entry.deviceId),
-                                  })}
+                                  onSelect={() => createAndLaunch(kind, entry.deviceId)}
                                 >
                                   {icon}
                                   {label}
+                                  {entry.preferred && kind === "implement" && launchKeys}
                                 </DropdownMenuItem>
                               ))}
                             </DropdownMenuSubContent>

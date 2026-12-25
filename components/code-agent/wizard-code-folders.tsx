@@ -1,5 +1,6 @@
 "use client";
 
+import { GROUP_SURFACE } from "@/components/ui/card";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -66,7 +67,7 @@ export function WizardCodeFolderPicker({ projectName, folders, onChange }: {
         <p className="text-sm font-medium">{t("wizardFoldersLabel")}</p>
         <p className="text-xs text-muted-foreground">{t("wizardFoldersHint")}</p>
       </div>
-      <ul className="flex flex-col divide-y divide-border rounded-2xl border border-border">
+      <ul {...GROUP_SURFACE} className="flex flex-col divide-y divide-border rounded-2xl bg-control">
         {rows.map((row) => {
           const chosen = folders[row.key];
           return (

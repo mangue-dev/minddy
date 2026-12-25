@@ -1,5 +1,6 @@
 "use client";
 
+import { GROUP_SURFACE } from "@/components/ui/card";
 import { useAiRoleAvailable } from "@/lib/use-ai-availability";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Upload01Icon } from "@hugeicons/core-free-icons";
@@ -232,7 +233,7 @@ export function DatabaseImportDialog({
           />
           <button
             type="button"
-            className="flex min-h-44 w-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border p-6 hover:bg-muted/50"
+            className="flex min-h-44 w-full flex-col items-center justify-center gap-3 rounded-2xl bg-control p-6 transition-colors hover:bg-control-hover"
             disabled={busy}
             onClick={() => fileInput.current?.click()}
             onDragOver={(event) => event.preventDefault()}
@@ -290,7 +291,8 @@ export function DatabaseImportDialog({
               {columns.map((column, index) => (
                 <div
                   key={index}
-                  className="grid grid-cols-[minmax(0,1fr)_minmax(8rem,1fr)] items-start gap-3 rounded-lg border border-border p-3"
+                  {...GROUP_SURFACE}
+                  className="grid grid-cols-[minmax(0,1fr)_minmax(8rem,1fr)] items-start gap-3 rounded-2xl bg-control p-3"
                 >
                   <div className="min-w-0 space-y-1">
                     <Input
@@ -400,7 +402,7 @@ export function DatabaseImportDialog({
       submitDisabled: !source || !!preview?.error,
       content: (
         <div className="space-y-4">
-          <div className="rounded-xl border border-border p-4">
+          <div className="rounded-2xl bg-control p-4">
             <p className="font-medium">{source?.title}</p>
             <p className="mt-1 text-sm text-muted-foreground">
               {t("importSummary", {
@@ -409,7 +411,7 @@ export function DatabaseImportDialog({
               })}
             </p>
           </div>
-          <ul className="divide-y divide-border rounded-xl border border-border px-4">
+          <ul className="divide-y divide-border rounded-2xl bg-control px-4">
             {preview?.pages.slice(1, 6).map((page) => (
               <li key={page.id} className="py-3 text-sm">
                 {page.title || t("newEntry")}

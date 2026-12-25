@@ -49,6 +49,17 @@ describe("buildAssistantBlocks", () => {
     expect(blocks.map((b) => b.kind)).toEqual(["message", "message"]);
   });
 
+  it("keeps the turn of a direct answer of several lines, whose time still shows (MIN-1326)", () => {
+    const [turn] = turns(buildAssistantBlocks([
+      msg("u1", "user", "compare them"),
+      msg("a1", "assistant", "The first is faster.\n\nThe second is simpler."),
+      msg("u2", "user", "thanks"),
+      msg("a2", "assistant", "Any time."),
+    ]));
+    expect(turn).toMatchObject({ work: [], active: false });
+    expect(turn.summary?.id).toBe("a1");
+  });
+
   it("keeps the last direct answer in its turn for a host that draws live turns", () => {
     const history = [
       msg("u1", "user", "hi"), msg("a1", "assistant", "Hello!"),

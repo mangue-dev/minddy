@@ -1,5 +1,6 @@
 "use client";
 
+import { GROUP_SURFACE } from "@/components/ui/card";
 import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
 import { useTranslations } from "next-intl";
 import { BoxesIcon as Boxes, PlugIcon as Plug } from "@hugeicons/core-free-icons";
@@ -127,7 +128,7 @@ export function useWebhookSteps({
           )}
           {/* What the receiver must check, at the place where he is given
  the address: the signature is the only thing it cannot deduce from the payload. */}
-          <p className="mt-2 rounded-xl border border-border bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
+          <p className="mt-2 rounded-xl bg-control p-3 text-xs leading-relaxed text-muted-foreground">
             {t("webhookSignatureHint")}
           </p>
         </div>
@@ -146,7 +147,8 @@ export function useWebhookSteps({
           {ALL_EVENTS.map((event) => (
             <label
               key={event}
-              className="flex items-center justify-between gap-4 rounded-2xl border border-border p-4"
+              {...GROUP_SURFACE}
+              className="flex items-center justify-between gap-4 rounded-2xl bg-control p-4"
             >
               <span className="flex min-w-0 flex-col gap-0.5 text-left">
                 <span className="text-sm font-medium">

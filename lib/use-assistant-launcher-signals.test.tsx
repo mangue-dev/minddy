@@ -86,6 +86,12 @@ it("beams on the Agents page for Numo only", async () => {
   expect(signals.busy).toBe(true);
 });
 
+it("leaves an ending to the Agents page, where the conversation is read", async () => {
+  h.pathname = "/agents";
+  await code({ unreadSessionId: "s1" });
+  expect(signals.unread).toBe(false);
+});
+
 it("opens Numo's unread conversation first", async () => {
   h.chatUnread = "conv-1";
   await code({ unreadSessionId: "s1" });

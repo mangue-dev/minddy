@@ -290,7 +290,7 @@ export function CreateRoutineWizard({
         eligible.length === 0 ? (
           // No eligible project: say it, and refer to what is missing —
           // an empty list would leave one wondering why.
-          <p className="rounded-xl border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
+          <p className="rounded-xl bg-control p-4 text-sm text-muted-foreground">
             {t("noEligibleProject")}
           </p>
         ) : (
@@ -316,10 +316,10 @@ export function CreateRoutineWizard({
                   setStepIndex((i) => i + 1);
                 }}
                 className={cn(
-                  "flex items-center gap-3 rounded-xl border px-4 py-3 text-left outline-none transition-colors",
+                  "flex items-center gap-3 rounded-xl border px-4 py-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
                   projectId === p.id
-                    ? "border-primary/50 bg-muted/40"
-                    : "border-border hover:border-primary/40 hover:bg-muted/30",
+                    ? "border-primary bg-control"
+                    : "border-transparent bg-control hover:bg-control-hover",
                 )}
               >
                 <ProjectOrb
@@ -398,7 +398,7 @@ export function CreateRoutineWizard({
               {t(preview.error as "error_unknownTimezone")}
             </p>
           ) : (
-            <p className="rounded-xl border border-border bg-muted/30 p-3 text-sm">
+            <p className="rounded-xl bg-control p-3 text-sm">
               <span className="font-medium">{preview.sentence}</span>
               <span className="text-muted-foreground">
                 {" — "}

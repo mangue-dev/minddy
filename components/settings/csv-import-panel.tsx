@@ -1,5 +1,6 @@
 "use client";
 
+import { GROUP_SURFACE } from "@/components/ui/card";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Alert01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { useTranslations } from "next-intl";
@@ -67,7 +68,7 @@ export function CsvImportPanel({
       {!prepared && <CsvDropzone onFile={(file) => void handleFile(file)} />}
 
       {prepared && mapping && preview && (
-        <div className="flex flex-col gap-3 rounded-lg border border-border p-4">
+        <div {...GROUP_SURFACE} className="flex flex-col gap-3 rounded-2xl bg-control p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <TruncatedText text={prepared.fileName} className="truncate text-sm font-medium" />

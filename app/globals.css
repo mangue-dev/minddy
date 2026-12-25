@@ -406,6 +406,39 @@ a.markdown-link[data-link-kind="email"]::before {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230085FF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='4' width='20' height='16' rx='3'/%3E%3Cpath d='m3 7 9 6 9-6'/%3E%3C/svg%3E");
 }
 
+/* A pull request minddy holds shows its state, in the icons and colors of
+   components/pull-requests/pr-state-styles.ts. The attribute is on the link,
+   or on its text inside an editor, whose link element is ProseMirror's. The
+   icon is a mask, so its color follows the theme. */
+a.markdown-link:is([data-pull-request-state], :has(> [data-pull-request-state]))::before {
+  background-image: none;
+  background-color: var(--pull-request-state-color);
+  border-radius: 0;
+  mask: var(--pull-request-state-icon) left center / 0.95em 0.95em no-repeat;
+}
+a.markdown-link:is([data-pull-request-state="open"], :has(> [data-pull-request-state="open"])) {
+  --pull-request-state-color: var(--color-green-700);
+  --pull-request-state-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8v8M18 16v-4c0-2.83 0-4.24-.88-5.12C16.24 6 14.83 6 12 6h-1M13.5 3.5 11 6l2.5 2.5'/%3E%3Ccircle cx='6' cy='18' r='2'/%3E%3Ccircle cx='6' cy='6' r='2'/%3E%3Ccircle cx='18' cy='18' r='2'/%3E%3C/svg%3E");
+}
+a.markdown-link:is([data-pull-request-state="merged"], :has(> [data-pull-request-state="merged"])) {
+  --pull-request-state-color: var(--color-violet-700);
+  --pull-request-state-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='7' cy='18' r='2'/%3E%3Ccircle cx='7' cy='6' r='2'/%3E%3Ccircle cx='17' cy='12' r='2'/%3E%3Cpath d='M7.02 8.28v7.13M14.41 12h-4.39c-1.1 0-3.16-.88-3-3.22'/%3E%3C/svg%3E");
+}
+a.markdown-link:is([data-pull-request-state="closed"], :has(> [data-pull-request-state="closed"])) {
+  --pull-request-state-color: var(--destructive);
+  --pull-request-state-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8v8M18 11v5M20 4l-4 4M20 8l-4-4'/%3E%3Ccircle cx='6' cy='18' r='2'/%3E%3Ccircle cx='6' cy='6' r='2'/%3E%3Ccircle cx='18' cy='18' r='2'/%3E%3C/svg%3E");
+}
+a.markdown-link:is([data-pull-request-state="draft"], :has(> [data-pull-request-state="draft"])) {
+  --pull-request-state-color: var(--muted-foreground);
+  --pull-request-state-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8v8M18 11h.01M18 6h.01'/%3E%3Ccircle cx='6' cy='18' r='2'/%3E%3Ccircle cx='6' cy='6' r='2'/%3E%3Ccircle cx='18' cy='18' r='2'/%3E%3C/svg%3E");
+}
+.dark a.markdown-link:is([data-pull-request-state="open"], :has(> [data-pull-request-state="open"])) {
+  --pull-request-state-color: var(--color-green-400);
+}
+.dark a.markdown-link:is([data-pull-request-state="merged"], :has(> [data-pull-request-state="merged"])) {
+  --pull-request-state-color: var(--color-violet-400);
+}
+
 /* Public guide citations render the matching article icon inside the link. */
 a.markdown-link[data-documentation-citation]::before {
   display: none;
@@ -1284,18 +1317,6 @@ html[data-input-modality="keyboard"] :is(.sidebar-nav-panel, [role="tablist"]) :
   }
 }
 
-/* Agent edging (AgentBeam) permanently mounted (`keepMounted`, e.g. dial it
-   Numo): when at rest, its wrapper must be completely inert. BorderBeam poses a
-   `overflow: hidden` — useful for the border, but it would then crop the halo of
-   focus (ring-2) of the wrapped surface. It is only restored when switched on and
-   during fade-out ([data-active] / [data-fading]).
-   Excluding @layer and by specificity (0,3,0) to beat the non-layered `<style>`
-   that BorderBeam injects — a Tailwind utility is in @layer and
-   perdrait. */
-[data-beam]:not([data-active]):not([data-fading]) {
-  overflow: visible;
-}
-
 /* Chat ⇄ Code switch of the assistant (MIN-1132): one movement, run as a
    view transition by lib/assistant-mode-transition.ts where the browser has
    them. The composer goes from where one mode holds it to where the other
@@ -1650,6 +1671,19 @@ div:has(> [data-streamdown="table"]) {
   border: 0;
   border-radius: 0;
   background: transparent;
+}
+
+/* The box around a table scrolls sideways only, and shows its whole height:
+   Streamdown caps it at 300px. Left on `auto`, it had a vertical scroll of its
+   own, and the desktop app's `overscroll-behavior: none` (the `overflow-y-auto`
+   utility) then kept the wheel from ever reaching the conversation. In the base
+   layer, whose `!important` wins over the utilities'. */
+@layer base {
+  div.overflow-y-auto:has(> [data-streamdown="table"]) {
+    max-height: none !important;
+    overflow-y: hidden !important;
+    overscroll-behavior-y: auto !important;
+  }
 }
 
 /* ─── Read-only data tables (MIN-947) ────────────────────────────────────

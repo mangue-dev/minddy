@@ -46,7 +46,8 @@ const CHOOSE_FOLDER = "__choose_folder__";
  * without that folder, or without a project at all (MIN-1308). Under the folder, a switch asks for
  * a worktree of it instead of the folder itself (MIN-1233). ⌘⇧P opens it while it shows,
  * as the creation dialogs open their project. Once the conversation started
- * (no `onProjectChange` nor `onMachineChange`), it only names both. An icon
+ * (no `onProjectChange` nor `onMachineChange`) or while it starts (`disabled`),
+ * the popover still opens, to read the same settings. An icon
  * after the name marks a conversation that works in a worktree, or without
  * the project's folder; one in that folder shows nothing.
  *
@@ -147,16 +148,9 @@ export function CodePlacePicker({
   );
   const place = t("placeAria", { project: project?.name ?? t("noProject"), machine: machineText });
   const ariaLabel = mark ? `${place}, ${mark.label}` : place;
+  // What a started conversation runs in is fixed: the same popover, with nothing to change.
+  const showsWorktree = interactive ? Boolean(onWorktreeChange) : !withoutFolder;
   const triggerClass = inline ? cn(CODE_INLINE_PICKER_CLASS, "px-2.5 py-1 leading-5 font-medium") : CODE_COMPOSER_PILL_CLASS;
-
-  if (!interactive) {
-    return (
-      <span className={cn(triggerClass, "inline-flex items-center hover:bg-transparent")} aria-label={ariaLabel}
-        role="img">
-        {pill}
-      </span>
-    );
-  }
 
   return (
     <>
@@ -183,15 +177,15 @@ export function CodePlacePicker({
                 machines={machines}
                 chosenId={chosenId}
                 localId={localId}
-                onChange={onMachineChange}
-                onAddMachine={onAddMachine ? () => {
+                onChange={interactive ? onMachineChange : undefined}
+                onAddMachine={interactive && onAddMachine ? () => {
                   setOpen(false);
                   onAddMachine();
                 } : undefined}
               />
             </CodePickerRow>
             <CodePickerRow label={t("placeProject")}>
-              <CodeProjectSelect project={project} projects={projects} onChange={onProjectChange} />
+              <CodeProjectSelect project={project} projects={projects} onChange={interactive ? onProjectChange : undefined} />
             </CodePickerRow>
           </div>
           {chosen && project ? (
@@ -202,6 +196,7 @@ export function CodePlacePicker({
                 local={local}
                 projectId={project.id}
                 withoutFolder={withoutFolder}
+                readOnly={!interactive}
                 onWithoutFolderChange={onWithoutFolderChange}
                 choosing={here.choosing}
                 onBrowse={() => {
@@ -210,10 +205,10 @@ export function CodePlacePicker({
                   else setBrowsing(true);
                 }}
               />
-              {onWorktreeChange ? (
+              {showsWorktree ? (
                 <CodePickerRow label={t("placeWorktree")} htmlFor={worktreeId}
                   hint={<HelpHint label={t("placeWorktreeInfoLabel")}>{t("placeWorktreeInfo")}</HelpHint>}>
-                  <Switch id={worktreeId} checked={worktree} onCheckedChange={onWorktreeChange} className="mr-1" />
+                  <Switch id={worktreeId} checked={worktree} disabled={!interactive} onCheckedChange={onWorktreeChange} className="mr-1" />
                 </CodePickerRow>
               ) : null}
             </div>
@@ -343,12 +338,13 @@ function CodeProjectSelect({ project, projects, onChange }: {
  * computer's desktop app links it on that computer. On a runner a teammate
  * shared (MIN-1215), the folder is theirs to choose.
  */
-function PlaceFolderRow({ device, machineName, local, projectId, withoutFolder, onWithoutFolderChange, choosing, onBrowse }: {
+function PlaceFolderRow({ device, machineName, local, projectId, withoutFolder, readOnly, onWithoutFolderChange, choosing, onBrowse }: {
   device: CodeDevice;
   machineName: string;
   local: boolean;
   projectId: string;
   withoutFolder: boolean;
+  readOnly: boolean;
   onWithoutFolderChange?: (withoutFolder: boolean) => void;
   choosing: boolean;
   onBrowse: () => void;
@@ -386,7 +382,7 @@ function PlaceFolderRow({ device, machineName, local, projectId, withoutFolder, 
       <Select
         // Always controlled: an empty value shows that a folder is still to choose.
         value={withoutFolder ? NO_FOLDER : available ? PROJECT_FOLDER : ""}
-        disabled={choosing || (!canChoose && !onWithoutFolderChange)}
+        disabled={readOnly || choosing || (!canChoose && !onWithoutFolderChange)}
         onValueChange={(next) => {
           if (next === CHOOSE_FOLDER) onBrowse();
           else if (next) onWithoutFolderChange?.(next === NO_FOLDER);

@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { MetaList } from "@/components/ui/meta-list";
 import { matchAskUserAnswers } from "@/lib/ask-user";
 import { assistantMessageReasoning } from "@/lib/assistant-reasoning";
-import { answersAskUser, buildAssistantBlocks, copyableMessageIds } from "@/lib/assistant-turns";
+import { answerKeepsWorkHeader, answersAskUser, buildAssistantBlocks, copyableMessageIds } from "@/lib/assistant-turns";
 import type { AssistantMessage } from "@/lib/assistant-types";
 import type { AttachmentInput, Project } from "@/lib/types";
 import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
@@ -69,6 +69,8 @@ import { CodeNextReplies } from "./code-next-replies";
 import { CodeStartProblem } from "./code-start-problem";
 import { CodeThreadProvider, type CodeThread } from "./code-thread-context";
 import { useCodeToolPresenter } from "./code-tool-presenter";
+import { minddyNames, unnamedMinddyTargets, withResolvedNames } from "./minddy-call-label";
+import { useResolvedMentionLabels } from "@/lib/mention-resolution";
 
 /**
  * When each message of a conversation was sent from this page, by its rank
@@ -128,7 +130,7 @@ function allMessages(messages: readonly AssistantMessage[]): AssistantMessage[] 
  * reads as finished rather than running forever.
  */
 function codeThreadOf(messages: readonly AssistantMessage[], events: readonly CodeEvent[],
-  open: ReadonlySet<string>): CodeThread {
+  open: ReadonlySet<string>): Omit<CodeThread, "minddyNames"> {
   const every = allMessages(messages);
   const results = buildToolCallResultsFromMessages(every) as Map<string, ToolCallResult>;
   const subagents = new Map<string, CodeSubagentView>();
@@ -284,7 +286,14 @@ export function CodeChat({
   const recordedThread = useMemo(() => codeThreadOf(messages, events, openCalls), [messages, events, openCalls]);
   // An action that ends at once stays on screen long enough to be read.
   const results = useSteadyResults(recordedThread.results, useLingeringCalls([...openCalls], working));
-  const thread = useMemo(() => ({ ...recordedThread, results }), [recordedThread, results]);
+  const issueId = session?.issueId ?? null;
+  const issueRef = session?.issueRef ?? null;
+  const spokenNames = useMemo(() => minddyNames(events, issueId && issueRef ? { id: issueId, ref: issueRef } : null),
+    [events, issueId, issueRef]);
+  const unnamed = useMemo(() => unnamedMinddyTargets(events, spokenNames), [events, spokenNames]);
+  const resolvedNames = useResolvedMentionLabels(unnamed);
+  const names = useMemo(() => withResolvedNames(spokenNames, unnamed, resolvedNames), [spokenNames, unnamed, resolvedNames]);
+  const thread = useMemo(() => ({ ...recordedThread, results, minddyNames: names }), [recordedThread, results, names]);
   const presenter = useCodeToolPresenter(thread);
 
   const canAnswer = readOnly === null && agentLive;
@@ -528,8 +537,8 @@ export function CodeChat({
     return (
       <TurnLayout
         key={block.key}
-        work={work.length > 0 || block.active ? (
-          <WorkAccordion startedAt={block.startedAt} endedAt={block.endedAt} active={block.active}>
+        work={work.length > 0 || block.active || answerKeepsWorkHeader(block.summary) ? (
+          <WorkAccordion startedAt={block.startedAt} endedAt={block.endedAt} active={block.active} empty={work.length === 0}>
             <WorkEvents events={work} />
           </WorkAccordion>
         ) : null}

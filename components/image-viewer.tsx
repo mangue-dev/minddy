@@ -264,6 +264,10 @@ export function PreviewViewer({ label, open, onOpenChange, children, action, clo
  * by its panel, and without the crossfade it no longer moved. So the copy
  * first drops its layout id, then flies to where the thumbnail sits on screen
  * while the reader closes around it. Without a `layoutId` nothing flies.
+ *
+ * In a reader that moves through several images, `layoutId` is that of the
+ * image on screen: only the first one flies in, the next ones replace it in
+ * place, and the last one shown flies back to its own thumbnail.
  */
 export function useHeroFlight(layoutId: string | undefined, open: boolean, onOpenChange: (open: boolean) => void) {
   const reducedMotion = useReducedMotion();
@@ -275,6 +279,14 @@ export function useHeroFlight(layoutId: string | undefined, open: boolean, onOpe
   const scaleY = useMotionValue(1);
   const [returning, setReturning] = useState(false);
   const launched = useRef(false);
+  const [wasOpen, setWasOpen] = useState(open);
+  const [entryId, setEntryId] = useState(layoutId);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setEntryId(layoutId);
+  } else if (open && entryId && entryId !== layoutId) {
+    setEntryId(undefined);
+  }
   const requestOpenChange = (next: boolean) => {
     if (next || !hero || returning) {
       onOpenChange(next);
@@ -318,7 +330,7 @@ export function useHeroFlight(layoutId: string | undefined, open: boolean, onOpe
     figure: {
       returning,
       ref: flight,
-      layoutId: hero && !returning ? layoutId : undefined,
+      layoutId: hero && !returning && entryId === layoutId ? layoutId : undefined,
       style: { x, y, scaleX, scaleY },
       transition: hero ? IMAGE_HERO_TRANSITION : { duration: 0 },
     },
@@ -341,6 +353,20 @@ export function HeroImage({ figure, src, alt, zoomOut = false }: {
     <img key={src} src={src} alt={alt} draggable={false}
       className="block max-h-[calc(100dvh-9rem)] max-w-[calc(100vw-1rem)] select-none object-contain sm:max-w-[calc(100vw-4rem)]" />
   </motion.div>;
+}
+
+/**
+ * The image a shared reader shows, by its key. The key outlives the closing,
+ * so the reader stays mounted while its image flies back.
+ */
+export function useSharedReader<Key>() {
+  const [state, setState] = useState<{ key: Key; open: boolean } | null>(null);
+  return {
+    key: state ? state.key : null,
+    open: state?.open ?? false,
+    show: useCallback((key: Key) => setState({ key, open: true }), []),
+    onOpenChange: useCallback((open: boolean) => setState((current) => current && { ...current, open }), []),
+  };
 }
 
 /** An image reader; with a `layoutId`, the image flies from and back to its thumbnail. */

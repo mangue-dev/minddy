@@ -89,20 +89,28 @@ it("offers a worktree as a switch, off at first, which its label works too (MIN-
 
 it("marks a conversation in a worktree after the computer, and nothing in the project's folder", async () => {
   await render(true);
-  const place = () => host.querySelector('[role="img"]')?.getAttribute("aria-label");
+  const place = () => host.querySelector('button[role="combobox"]')?.getAttribute("aria-label");
   expect(place()).not.toContain(messages.CodeMachines.inWorktree);
-  expect(host.querySelectorAll('[role="img"] svg')).toHaveLength(1);
+  expect(host.querySelectorAll('button[role="combobox"] svg')).toHaveLength(2);
   await render(false);
   await act(async () => host.querySelector<HTMLButtonElement>('button[role="combobox"]')?.click());
   await act(async () => document.querySelector<HTMLButtonElement>('button[role="switch"]')?.click());
   await render(true);
   expect(place()).toContain(messages.CodeMachines.inWorktree);
-  expect(host.querySelectorAll('[role="img"] svg')).toHaveLength(2);
+  expect(host.querySelectorAll('button[role="combobox"] svg')).toHaveLength(3);
 });
 
-it("offers nothing to choose once the conversation starts", async () => {
+it("still says where a started conversation works, with nothing to change", async () => {
   await render(true);
-  expect(host.querySelector("button")).toBeNull();
+  await act(async () => host.querySelector<HTMLButtonElement>('button[role="combobox"]')?.click());
+  const popover = document.querySelector('[data-slot="popover-content"]');
+  expect(popover?.textContent).toContain("Laptop");
+  expect(popover?.textContent).toContain("website");
+  const toggle = popover?.querySelector<HTMLButtonElement>('button[role="switch"]');
+  expect(toggle?.disabled).toBe(true);
+  expect([...popover?.querySelectorAll<HTMLButtonElement>("button") ?? []]
+    .filter((button) => !button.disabled).map((button) => button.getAttribute("aria-label")))
+    .toEqual([messages.CodeMachines.placeWorktreeInfoLabel]);
 });
 
 it.each([
@@ -207,7 +215,7 @@ describe("a conversation without a project or its folder (MIN-1308)", () => {
 
   it("marks a started conversation without a folder, and names one without a project", async () => {
     await show({ withoutFolder: true });
-    const place = () => host.querySelector('[role="img"]')?.getAttribute("aria-label");
+    const place = () => host.querySelector('button[role="combobox"]')?.getAttribute("aria-label");
     expect(place()).toContain(labels.worksWithoutFolder);
     await show({ project: null, withoutFolder: true });
     expect(place()).toBe(`${labels.noProject} on Laptop (this computer)`);

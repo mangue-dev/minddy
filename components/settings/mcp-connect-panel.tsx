@@ -92,8 +92,8 @@ export function McpConnectPanel({
   };
 
   const itemClass = cards
-    ? "flex aspect-square flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-background p-3 text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-primary/8 focus-visible:border-ring focus-visible:outline-none"
-    : "flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-primary/8 focus-visible:border-ring focus-visible:outline-none";
+    ? "flex aspect-square flex-col items-center justify-center gap-3 rounded-2xl bg-control p-3 text-sm font-medium text-foreground outline-none transition-colors hover:bg-control-hover focus-visible:ring-2 focus-visible:ring-ring"
+    : "flex items-center gap-2 rounded-lg bg-control px-3 py-2.5 text-sm font-medium text-foreground outline-none transition-colors hover:bg-control-hover focus-visible:ring-2 focus-visible:ring-ring";
   const logoClass = cards ? "size-9" : "size-4";
 
   return (
@@ -278,7 +278,7 @@ function McpAgentInstall({ agent }: { agent: McpAgent }) {
           {/* `w-full min-w-0`: without them, `whitespace-pre` imposes on the
               block its min-content width, that of the whole command on one
               line, and the dialog grows instead of letting it scroll. */}
-          <code className="max-h-48 w-full min-w-0 overflow-auto whitespace-pre rounded-lg border border-border bg-muted/40 px-3 py-2.5 font-mono text-xs">
+          <code className="max-h-48 w-full min-w-0 overflow-auto whitespace-pre rounded-lg bg-control px-3 py-2.5 font-mono text-xs">
             {setup}
           </code>
           <Button type="button" variant="outline" className="self-start" onClick={() => void act()}>

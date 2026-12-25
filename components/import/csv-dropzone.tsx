@@ -81,11 +81,11 @@ export function CsvDropzone({
           if (file) onFile(file);
         }}
         className={cn(
-          "flex flex-col items-center gap-2 rounded-lg border border-dashed text-center outline-none transition-colors",
+          "flex flex-col items-center gap-2 rounded-2xl border border-dashed bg-control text-center outline-none transition-colors",
           size === "lg" ? "px-6 py-12" : "px-6 py-10",
           dragOver
             ? "border-ring bg-accent/40"
-            : "border-border hover:border-ring/60 focus-visible:border-ring"
+            : "border-border-shaded hover:bg-control-hover focus-visible:border-ring"
         )}
       >
         <HugeiconsIcon icon={FileUploadIcon} className={cn("text-muted-foreground", size === "lg" ? "size-6" : "size-5")} aria-hidden />

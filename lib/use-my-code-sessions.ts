@@ -4,7 +4,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAuthOptional } from "./auth-context";
-import { useSeenCodeSessions } from "./code-agent/code-activity";
+import { useSeenCodeSessions, workingSessionsPoll } from "./code-agent/code-activity";
 import { createCodeComposerMemory } from "./code-agent/composer-memory";
 import type { CodeDraft } from "./code-agent/code-draft";
 import { type CodePendingMessage, seedCodeSession } from "./code-agent/pending-message";
@@ -12,6 +12,7 @@ import { workingCodeSession } from "./code-agent/quick-start";
 import type { CodeSession, CodeTurnKind } from "./code-agent/sessions";
 import { codeProjects } from "./code-agent/use-code-projects";
 import { fetchIssueCodeSessions, fetchMyCodeSessions } from "./code-sessions-api";
+import { applyProjectOrder, resolveProjectOrder } from "./project-order";
 import { useProjects } from "./projects-context";
 import { useOfferedProjects } from "./use-offered-projects";
 import { MY_CODE_SESSIONS_KEY, issueCodeSessionsQueryKey } from "./query-keys";
@@ -48,7 +49,8 @@ export type MyCodeView =
  * offers to add one. The list itself lives in the header's conversations popover.
  */
 export function useMyCodeSessions({ open, initialSessionId = null }: { open: boolean; initialSessionId?: string | null }) {
-  const userId = useAuthOptional()?.user?.id ?? null;
+  const user = useAuthOptional()?.user ?? null;
+  const userId = user?.id ?? null;
   const client = useQueryClient();
   const { projects: allProjects, loading: projectsLoading } = useProjects();
   const [chosen, setView] = useState<MyCodeView | null>(
@@ -64,9 +66,14 @@ export function useMyCodeSessions({ open, initialSessionId = null }: { open: boo
     queryKey: MY_CODE_SESSIONS_KEY,
     queryFn: fetchMyCodeSessions,
     enabled: open && userId !== null,
+    refetchInterval: (query) => workingSessionsPoll(query.state.data),
   });
   const sessions = useSeenCodeSessions(query.data);
-  const writableProjects = useMemo(() => codeProjects(allProjects, userId), [allProjects, userId]);
+  const writableProjects = useMemo(
+    // In the order of the sidebar, as the person arranged it.
+    () => applyProjectOrder(codeProjects(allProjects, userId), resolveProjectOrder(user?.user_metadata)),
+    [allProjects, userId, user?.user_metadata],
+  );
   // A project the person hid is not offered, unless nothing else is left to code in.
   const offered = useOfferedProjects(writableProjects);
   const projects = offered.length > 0 ? offered : writableProjects;

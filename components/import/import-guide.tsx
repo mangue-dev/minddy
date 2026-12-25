@@ -82,7 +82,7 @@ export function ImportGuideBlock({
         <div className="flex min-w-0 flex-col items-start gap-2">
           {/* `w-full min-w-0`: `whitespace-pre` would otherwise impose on the block the
  width of the entire command and expand its container. */}
-          <code className="max-h-40 w-full min-w-0 overflow-auto whitespace-pre rounded-md border border-border bg-background px-3 py-2 font-mono text-xs">
+          <code className="max-h-40 w-full min-w-0 overflow-auto whitespace-pre rounded-md bg-control px-3 py-2 font-mono text-xs">
             {guide.command}
           </code>
           <Button type="button" size="sm" onClick={() => void copyCommand()}>

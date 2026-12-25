@@ -1,5 +1,12 @@
 export const MARKDOWN_LINK_CLASS = "markdown-link";
 
+/**
+ * The state of the pull request a link opens, when minddy holds it: its icon
+ * then takes the place of the forge's (app/globals.css). Set on the link
+ * itself, or on its text inside an editor, whose link element is ProseMirror's.
+ */
+export const PULL_REQUEST_LINK_STATE_ATTRIBUTE = "data-pull-request-state";
+
 /** Vercel bot action whose remote image is not guaranteed to remain available. */
 export function isVercelAgentReviewUrl(href: string | undefined): boolean {
   if (!href) return false;

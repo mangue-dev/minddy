@@ -1,5 +1,6 @@
 "use client";
 
+import { GROUP_SURFACE } from "@/components/ui/card";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Alert01Icon, FileAttachmentIcon } from "@hugeicons/core-free-icons";
 import { useCallback, useState, type ReactNode } from "react";
@@ -207,7 +208,7 @@ export function ImportWizardDialog({
             )}
 
             {preview.warnings.length > 0 && (
-              <ul className="flex flex-col gap-1 rounded-lg border border-border p-3">
+              <ul className="flex flex-col gap-1 rounded-2xl bg-control p-3">
                 {preview.warnings.map((w, i) => (
                   <li
                     key={i}
@@ -294,8 +295,9 @@ function FileLine({
   const t = useTranslations("Settings");
   return (
     <div
+      {...GROUP_SURFACE}
       className={cn(
-        "flex items-center gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2",
+        "flex items-center gap-3 rounded-2xl bg-control px-3 py-2",
         className
       )}
     >

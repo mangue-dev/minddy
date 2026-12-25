@@ -81,7 +81,7 @@ function OpenLinkItem({
 }) {
   const router = useRouter();
   const pullRequest = usePullRequestLink(href);
-  return <MenuItem onClick={() => pullRequest ? router.push(pullRequest) : onOpen()}>{children}</MenuItem>;
+  return <MenuItem onClick={() => pullRequest ? router.push(pullRequest.href) : onOpen()}>{children}</MenuItem>;
 }
 
 /** App-native dialog for changing or removing the selected TipTap link. */

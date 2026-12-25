@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Toaster } from "sonner";
 import { isTextCut } from "@/components/ui/truncated-text";
 import { useFirstRunOpen } from "@/lib/first-run-open";
+import { listenForToastWheelSwipe } from "@/lib/toast-wheel-swipe";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 
 /** One toast surface for both breakpoints, anchored outside the scrolling main. */
@@ -25,6 +26,9 @@ export const ContentToaster = memo(function ContentToaster() {
     // document. There it hangs from the document too, above the sheets.
     setPane(mobile || firstRunOpen ? document.body : anchor.current?.closest("main")?.parentElement ?? null);
   }, [mobile, firstRunOpen]);
+
+  // A phone's toast hangs from the top and leaves upwards, under the finger.
+  useEffect(() => (pane && !mobile ? listenForToastWheelSwipe(pane) : undefined), [pane, mobile]);
 
   useLayoutEffect(() => {
     // Retire snapshots left by the removed error-history feature without opening them.

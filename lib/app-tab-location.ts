@@ -88,6 +88,12 @@ export function appTabItem(href: string): { page: string; destination: string } 
   return { page: url.pathname, destination: starts ? url.pathname : normalized };
 }
 
+/** Whether an address is one of these pages, with no item named. */
+export function isAppTabItemPage(href: string): boolean {
+  const normalized = normalizeAppTabLocation(href);
+  return normalized !== null && normalized in ITEM_PARAMS;
+}
+
 /**
  * `destination` with the one-shot instructions of the address that led to it
  * (`?issue=`, `?session=`, `?new=`): a tab never stores them, and the page they

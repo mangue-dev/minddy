@@ -138,8 +138,35 @@ describe("application tab sessions", () => {
     expect(session.getSnapshot().tabs.find((tab) => tab.id === home.id)?.href).toBe("/home");
     expect(session.getLocalState(`${pr.id}:review`)).toBe("selected-file");
     expect(transport.create).not.toHaveBeenCalled();
+    // Already on the page: it opens bare in this tab.
     expect(session.reuseDestination("/pull-requests")).toBe(false);
     expect(session.reuseDestination("/agents?session=a")).toBe(false);
+    session.dispose();
+  });
+  it("comes back to the open tab of Code review or Agents rather than starting a second one", async () => {
+    const home = createHomeTab("owner");
+    const [pr, agents] = ["/pull-requests?pr=a", "/agents?session=b"]
+      .map((href, index) => ({ ...createHomeTab("owner", undefined, index + 1), href }));
+    const { session, transport, navigate } = setup([home, pr, agents]);
+    await session.initialize("/home");
+    expect(session.reuseDestination("/agents")).toBe(true);
+    await vi.waitFor(() => expect(session.getSnapshot().activeId).toBe(agents.id));
+    expect(navigate).toHaveBeenLastCalledWith("/agents?session=b");
+    expect(session.reuseDestination("/pull-requests")).toBe(true);
+    await vi.waitFor(() => expect(session.getSnapshot().activeId).toBe(pr.id));
+    expect(session.getSnapshot().tabs.find((tab) => tab.id === home.id)?.href).toBe("/home");
+    expect(transport.create).not.toHaveBeenCalled();
+    session.dispose();
+  });
+  it("loads a notification's conversation in the open Agents tab", async () => {
+    const home = createHomeTab("owner");
+    const agents = { ...createHomeTab("owner", undefined, 1), href: "/agents?session=a" };
+    const { session, transport, navigate } = setup([home, agents]);
+    await session.initialize("/agents?session=b", { id: home.id, href: "/home" });
+    expect(session.getSnapshot().activeId).toBe(agents.id);
+    expect(session.getActiveHref()).toBe("/agents?session=b");
+    expect(navigate).not.toHaveBeenCalled();
+    expect(transport.create).not.toHaveBeenCalled();
     session.dispose();
   });
   it("opens a pull request or a conversation in the first tab of its page", async () => {
@@ -441,18 +468,17 @@ describe("application tab sessions", () => {
     session.dispose();
   });
   it("keeps a URL that brings its own selection from being swallowed by restoration", async () => {
-    // The address is the freshest intent, but a URL no row displays claims its
-    // OWN row instead of grinding the first one under the load URL: the admin
-    // row keeps /admin, the remembered PR row keeps its own selection.
+    // The address is the freshest intent. Code review has one tab, which takes
+    // the selection the URL brings; the first row is never ground under it.
     const admin = { ...createHomeTab("owner"), href: "/admin" };
     const pr = { ...createHomeTab("owner", undefined, 1), href: "/pull-requests?pr=x" };
     const { session } = setup([admin, pr]);
     await session.initialize("/pull-requests?pr=y", { id: pr.id, href: "/pull-requests?pr=x" });
     const snapshot = session.getSnapshot();
-    expect(snapshot.tabs).toHaveLength(3);
+    expect(snapshot.tabs).toHaveLength(2);
+    expect(snapshot.activeId).toBe(pr.id);
     expect(snapshot.tabs.find((row) => row.id === admin.id)?.href).toBe("/admin");
-    expect(snapshot.tabs.find((row) => row.id === pr.id)?.href).toBe("/pull-requests?pr=x");
-    expect(snapshot.tabs.find((row) => row.id === snapshot.activeId)?.href).toBe("/pull-requests?pr=y");
+    expect(snapshot.tabs.find((row) => row.id === pr.id)?.href).toBe("/pull-requests?pr=y");
     session.dispose();
   });
   it("restores a reload whose URL carries an anchor the memory lacks", async () => {

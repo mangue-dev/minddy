@@ -75,6 +75,8 @@ export interface CodeActivity {
   failed: boolean;
   /** The last message sent has no turn yet: the CLI took it and is about to answer. */
   awaitingTurn: boolean;
+  /** No turn runs, but a sub-agent or a workflow the last one left in the background still does. */
+  backgroundWork: boolean;
 }
 
 /**
@@ -87,6 +89,7 @@ export function codeActivity(events: readonly CodeEvent[]): CodeActivity {
   let awaitingTurn = false;
   const questions = new Map<string, CodeOpenQuestion>();
   const approvals = new Map<string, CodeOpenApproval>();
+  const background = new Set<string>();
 
   for (const event of ordered(events)) {
     switch (event.type) {
@@ -108,6 +111,22 @@ export function codeActivity(events: readonly CodeEvent[]): CodeActivity {
         failed = event.reason === "error";
         questions.clear();
         approvals.clear();
+        // A turn stopped or cut short takes its background work with it.
+        if (event.reason !== "done") background.clear();
+        break;
+      case "resumed":
+        // The CLI started again: what the last one ran in the background died with it.
+        background.clear();
+        break;
+      case "subagent_started":
+        background.add(`subagent:${event.subagentId}`);
+        break;
+      case "subagent_finished":
+        background.delete(`subagent:${event.subagentId}`);
+        break;
+      case "workflow":
+        if (event.status === "running") background.add(`workflow:${event.workflowId}`);
+        else background.delete(`workflow:${event.workflowId}`);
         break;
       case "error":
         // The conversation goes on: in a new session, or without minddy's tools or the repository's settings.
@@ -140,13 +159,14 @@ export function codeActivity(events: readonly CodeEvent[]): CodeActivity {
     openApprovals: [...approvals.values()],
     failed,
     awaitingTurn,
+    backgroundWork: !turnActive && background.size > 0,
   };
 }
 
 /** The status a session stores, from its activity. */
 export function codeSessionStatusOf(activity: CodeActivity): CodeSessionStatus {
   if (activity.openQuestion || activity.openApprovals.length > 0) return "waiting_input";
-  if (activity.turnActive) return "running";
+  if (activity.turnActive || activity.backgroundWork) return "running";
   return activity.failed ? "error" : "idle";
 }
 
