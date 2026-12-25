@@ -493,6 +493,19 @@ describe("CodeChat", () => {
       expect(text()).toContain("Sub-agent finishedMap the API");
     });
 
+    it("carries the logo of the model it ran on once it ended", async () => {
+      const logoOf = async (cli: "claude" | "opencode", model: string) => {
+        const body = launch.map((event) => event.type === "subagent_started" ? { ...event, model } : event);
+        h.controller = controller(events(...body, finished), { session: { ...SESSION, cli }, busy: true, agentLive: true });
+        await render();
+        return button("Sub-agent finished").querySelector("svg")!.outerHTML;
+      };
+      const claude = await logoOf("claude", "haiku");
+      const openai = await logoOf("opencode", "openai/gpt-6");
+      expect(claude).toContain("<title>Claude</title>");
+      expect(openai).toContain("<title>OpenAI</title>");
+    });
+
     it("reads as stopped once the CLI no longer runs or the turn was interrupted", async () => {
       h.controller = controller(events(...launch, ...answered), { agentLive: false });
       await render();

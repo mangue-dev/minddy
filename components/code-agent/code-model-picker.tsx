@@ -7,7 +7,6 @@ import {
   ArrowDown01Icon, BubbleChatIcon, CheckIcon, FlashIcon, Shield01Icon, SquareUnlock02Icon,
 } from "@hugeicons/core-free-icons";
 import { McpAgentLogo } from "@/components/mcp-agent-logo";
-import { ProviderLogo } from "@/components/model-logo";
 import { Button } from "@/components/ui/button";
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from "@/components/ui/responsive-popover";
@@ -23,6 +22,7 @@ import type { MessageKey } from "@/lib/i18n-keys";
 import { codeDefaultEffort, codeEffortFor, codeModelFullName, codeModelOf, codePickableModels, groupCodeModels, needsCodeModel } from "@/lib/code-agent/model-options";
 import { codeEffortLabel } from "@/lib/reasoning-labels";
 import { cn } from "@/lib/utils";
+import { CodeModelLogo } from "./code-model-logo";
 
 /** A pill under the composer: the project on the left, the agent on the right. */
 export const CODE_COMPOSER_PILL_CLASS =
@@ -299,13 +299,6 @@ export function CodePickerRow({ label, htmlFor, hint, children }: {
   );
 }
 
-/** A model's logo: its provider's (OpenCode), else the CLI's. */
-function CodeModelLogo({ cli, model }: { cli: CodeAgentCli; model: CodeAgentModel | null }) {
-  return model?.provider
-    ? <ProviderLogo provider={model.provider.id} />
-    : <McpAgentLogo agent={cli === "claude" ? "claude-desktop" : cli} size={14} />;
-}
-
 /**
  * The model select: a pill like the popover's other selects, whose list is
  * searchable and grouped under each model's provider.
@@ -335,7 +328,7 @@ function CodeModelSearch({ cli, capabilities, current, text, disabled, onSelect 
         setQuery("");
       }}
     >
-      <CodeModelLogo cli={cli} model={candidate} />
+      <CodeModelLogo cli={cli} provider={candidate.provider?.id} />
       <span className="flex-1 truncate">{candidate.label}</span>
       <HugeiconsIcon icon={CheckIcon} className={cn("size-4 shrink-0", current?.id === candidate.id ? "opacity-100" : "opacity-0")} />
     </CommandItem>
@@ -356,7 +349,7 @@ function CodeModelSearch({ cli, capabilities, current, text, disabled, onSelect 
           className={PICKER_SELECT_CLASS}
         >
           <span data-slot="select-value">
-            <CodeModelLogo cli={cli} model={current} />
+            <CodeModelLogo cli={cli} provider={current?.provider?.id} />
             <span className="truncate">{text}</span>
           </span>
         </SelectButton>

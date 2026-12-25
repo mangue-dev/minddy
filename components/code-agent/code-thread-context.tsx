@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
+import type { CodeAgentCli } from "@/lib/code-agent/capabilities";
 import type { CodeImage } from "@/lib/code-agent/events";
 import type { CodeSubagentView } from "@/lib/code-agent/to-assistant-messages";
 import type { ToolCallResult } from "@/lib/tool-call-view";
@@ -12,6 +13,8 @@ import type { MinddyNames } from "./minddy-call-label";
  * lines read the same context.
  */
 export interface CodeThread {
+  /** The CLI that runs the conversation, and its sub-agents. */
+  cli: CodeAgentCli;
   results: ReadonlyMap<string, ToolCallResult>;
   /** The sub-agent each call started, by call id. */
   subagents: ReadonlyMap<string, CodeSubagentView>;

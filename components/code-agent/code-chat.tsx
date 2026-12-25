@@ -127,7 +127,7 @@ function allMessages(messages: readonly AssistantMessage[]): AssistantMessage[] 
  * reads as finished rather than running forever.
  */
 function codeThreadOf(messages: readonly AssistantMessage[], events: readonly CodeEvent[],
-  open: ReadonlySet<string>): Omit<CodeThread, "minddyNames" | "openSubagent"> {
+  open: ReadonlySet<string>): Omit<CodeThread, "cli" | "minddyNames" | "openSubagent"> {
   const every = allMessages(messages);
   const results = buildToolCallResultsFromMessages(every) as Map<string, ToolCallResult>;
   const subagents = new Map<string, CodeSubagentView>();
@@ -277,8 +277,9 @@ export function CodeChat({
   const names = useMemo(() => withResolvedNames(spokenNames, unnamed, resolvedNames), [spokenNames, unnamed, resolvedNames]);
   const subagentPanel = useSubagentPanel();
   const openSubagent = subagentPanel.open;
-  const thread = useMemo(() => ({ ...recordedThread, results, minddyNames: names, openSubagent }),
-    [recordedThread, results, names, openSubagent]);
+  const cli = session?.cli ?? "claude";
+  const thread = useMemo(() => ({ ...recordedThread, cli, results, minddyNames: names, openSubagent }),
+    [recordedThread, cli, results, names, openSubagent]);
   const presenter = useCodeToolPresenter(thread);
 
   const canAnswer = readOnly === null && agentLive;
