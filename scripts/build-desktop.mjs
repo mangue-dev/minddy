@@ -84,9 +84,11 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * MIN-1308: a session can run in a folder the shell keeps for it, without the
  * project's, and its CLI is told so (about 4 KB unminified). Raised again for
  * MIN-1307: the shell reads in git which branches each turn committed to, in
- * the worktrees its agent made too (about 9 KB unminified).
+ * the worktrees its agent made too (about 9 KB unminified). Raised again for
+ * MIN-1283: the shell has OpenCode's server password removed before the agent's
+ * commands run, with a plugin for OpenCode 1 (about 2 KB unminified).
  */
-const MAX_BUNDLE_BYTES = 624_500;
+const MAX_BUNDLE_BYTES = 626_500;
 
 await mkdir(OUT_DIR, { recursive: true });
 

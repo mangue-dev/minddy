@@ -477,10 +477,11 @@ export class OpenCodeV2Client {
 /**
  * `OPENCODE_CONFIG_CONTENT` for the server minddy starts: the person's own,
  * with OpenCode 2's task list turned on (`experimental.todo`, off by
- * default; OpenCode 1 ignores it). A setting of theirs wins, and content
- * that is not plain JSON stays as it is.
+ * default; OpenCode 1 ignores it) and, for OpenCode 1, minddy's `plugin` after
+ * theirs. A setting of theirs wins, and content that is not plain JSON stays
+ * as it is.
  */
-export function opencodeConfigContent(own: string | undefined): string | undefined {
+export function opencodeConfigContent(own: string | undefined, plugin?: string): string | undefined {
   let config: Record<string, unknown> = {};
   if (own?.trim()) {
     try {
@@ -491,11 +492,12 @@ export function opencodeConfigContent(own: string | undefined): string | undefin
       return own;
     }
   }
-  const experimental = config.experimental;
-  if (experimental !== undefined && (!experimental || typeof experimental !== "object" || Array.isArray(experimental))) {
-    return own;
+  const added: Record<string, unknown> = {};
+  const plugins = config.plugin ?? [];
+  if (plugin && Array.isArray(plugins)) added.plugin = [...plugins, plugin];
+  const experimental = config.experimental ?? {};
+  if (typeof experimental === "object" && !Array.isArray(experimental) && !("todo" in experimental)) {
+    added.experimental = { ...experimental, todo: true };
   }
-  const current = (experimental ?? {}) as Record<string, unknown>;
-  if ("todo" in current) return own;
-  return JSON.stringify({ ...config, experimental: { ...current, todo: true } });
+  return Object.keys(added).length ? JSON.stringify({ ...config, ...added }) : own;
 }

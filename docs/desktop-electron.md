@@ -646,7 +646,20 @@ connection, the session still runs and the conversation says that minddy's
 tools are missing.
 
 OpenCode runs as one `opencode serve` process on 127.0.0.1, shared by every
-OpenCode session of the app. OpenCode 2 replaced that server's API: its old
+OpenCode session of the app.
+
+That server takes a random password from its environment, which the agent's
+commands would inherit. minddy reads `opencode --version` first and has the
+password removed before a command runs (MIN-1283): OpenCode 2 does it itself
+with `serve --stdio`, and OpenCode 1 loads a one-line plugin that minddy writes
+to a private temporary folder and declares in `OPENCODE_CONFIG_CONTENT`. With a
+plugin to load, OpenCode 1 waits for its own npm package on the first call that
+names a folder, hence its longer request timeout. The plugin stays out when the
+person set `OPENCODE_PURE` or an `OPENCODE_CONFIG_CONTENT` that is not plain
+JSON. This only ends the inheritance: a command runs as the same user and can
+still read another process's starting environment where the system allows it.
+
+OpenCode 2 replaced that server's API: its old
 routes now return the web interface, and the "v2 API" lives under `/api/`. When
 the server starts, the main process asks `GET /api/info`, which only OpenCode 2
 answers with its version, and picks a client for the server's lifetime:

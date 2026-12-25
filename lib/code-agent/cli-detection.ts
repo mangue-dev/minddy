@@ -66,9 +66,9 @@ export const CODE_AGENT_LOGIN_COMMANDS: Readonly<Record<CodeAgentCli, string>> =
 // eslint-disable-next-line no-control-regex -- Strips the ESC colour sequences CLIs print.
 const ANSI = /\u001b\[[0-9;]*[A-Za-z]/g;
 
-/** The first version number a `--version` output carries (`2.1.300 (Claude Code)`, `codex-cli 0.178.0`). */
+/** The first version number a `--version` output carries (`2.1.300 (Claude Code)`, `codex-cli 0.178.0`, `opencode v2.6.1`). */
 export function parseCliVersion(output: string): string | null {
-  return /\b(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)\b/.exec(output.replace(ANSI, ""))?.[1] ?? null;
+  return /\bv?(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)\b/.exec(output.replace(ANSI, ""))?.[1] ?? null;
 }
 
 /**
