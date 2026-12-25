@@ -81,7 +81,7 @@ const MESSAGE_KINDS = [
 
 /** What the agent did in between. Its reasoning is never returned. */
 const WORK_KINDS = [
-  "tool_started", "tool_finished", "subagent_started", "subagent_finished", "file_changed", "file_diff",
+  "tool_started", "tool_finished", "background_command", "subagent_started", "subagent_finished", "file_changed", "file_diff",
 ] as const satisfies readonly CodeEventType[];
 
 function summary(session: CodeSession, now: number): AgentConversationSummary {

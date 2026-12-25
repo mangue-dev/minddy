@@ -1917,6 +1917,18 @@ describe("agent conversations as a model reads them", () => {
     expect(JSON.stringify(work)).not.toMatch(/secret thoughts|inner step|@@ patch/);
   });
 
+  it("returns what a background command printed, once it ended (MIN-1334)", async () => {
+    const id = await start({ origin: "issue", issueId: ISSUE });
+    await store(id, [
+      event(0, { type: "tool_started", toolId: "c1", name: "shell", tool: { kind: "command", command: "npm run dev" } }),
+      event(1, { type: "background_command", toolId: "c1", state: "running" }),
+      event(2, { type: "background_command", toolId: "c1", state: "interrupted", output: "ready on port 4100" }),
+    ]);
+    const work = (await readAgentConversation(READER, { conversationId: id, includeWork: true }))!;
+    expect(work.entries.map((entry) => entry.type)).toEqual(["tool_call", "tool_result"]);
+    expect(work.entries[1]).toMatchObject({ tool_id: "c1", ok: false, output: "ready on port 4100" });
+  });
+
   it("pages back from the end in bounded pages that miss and repeat nothing", async () => {
     const id = await start();
     // 150 messages: more than one read of the store, and several pages.
