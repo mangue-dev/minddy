@@ -86,7 +86,6 @@ it("lists the side chats of the conversation, and opens the one picked", async (
 it("starts one with its first message, on the main conversation's computer and settings", async () => {
   h.start.mockResolvedValueOnce({ ok: true, session: SIDE });
   await render(null);
-  expect(document.body.textContent).toContain("Codex knows this conversation up to now.");
   await click("Send");
   expect(h.start).toHaveBeenCalledWith("d1", expect.objectContaining({ sideChatOf: "main", cli: "codex", model: "luna", effort: "high",
     fastMode: true, permissionMode: "auto", message: "Why?" }));

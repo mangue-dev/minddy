@@ -3972,7 +3972,6 @@
     "sideChats": "Conversations parallèles",
     "deleteSideChats": "{count, plural, one {Sa conversation parallèle est supprimée aussi.} other {Ses # conversations parallèles sont supprimées aussi.}}",
     "newSideChat": "Démarrer une conversation parallèle",
-    "sideChatIntro": "{cli} connaît cette conversation jusqu’à maintenant. Ce que vous écrivez dans la conversation parallèle n’y est pas ajouté.",
     "sideChatUnsupported": "Mettez à jour minddy sur l’ordinateur de cette conversation pour ouvrir une conversation parallèle.",
     "noteToMain": "Envoyé à la conversation principale",
     "noteToSideChat": "Envoyé à la conversation parallèle",

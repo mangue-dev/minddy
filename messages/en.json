@@ -3972,7 +3972,6 @@
     "sideChats": "Side chats",
     "deleteSideChats": "{count, plural, one {Its side chat is deleted too.} other {Its # side chats are deleted too.}}",
     "newSideChat": "Start a side chat",
-    "sideChatIntro": "{cli} knows this conversation up to now. What you write in the side chat stays out of it.",
     "sideChatUnsupported": "Update minddy on this conversation's computer to open a side chat.",
     "noteToMain": "Sent to the main conversation",
     "noteToSideChat": "Sent to the side chat",
