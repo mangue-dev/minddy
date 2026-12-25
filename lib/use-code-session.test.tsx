@@ -96,7 +96,11 @@ beforeEach(() => {
   h.userId = "owner";
   h.listener = null;
   h.fetch.mockResolvedValue({ session: SESSION, events: saved });
-  h.update.mockImplementation(async (_id: string, patch: Partial<CodeSession>) => ({ ...SESSION, ...patch }));
+  // Like the server, each change dates the session after the copy read before it.
+  let changes = 0;
+  h.update.mockImplementation(async (_id: string, patch: Partial<CodeSession>) => ({
+    ...SESSION, ...patch, updatedAt: at(++changes),
+  }));
   h.desktop = null;
   h.devices.mockResolvedValue([]);
   h.command.mockImplementation(async () => ({ id: "c1", status: "pending", reason: null }));
@@ -218,6 +222,29 @@ describe("useCodeSession", () => {
       expect(current.session?.permissionMode).toBe("acceptEdits");
       expect(h.update).not.toHaveBeenCalledWith("s1", { permissionMode: "bypassPermissions" });
       expect(window.localStorage.getItem("minddy.code-agent.permission")).toBeNull();
+    });
+
+    it("survives a saved copy read before it, and follows one that is as recent or newer (MIN-1322)", async () => {
+      await mount();
+      const reads = async (session: Partial<CodeSession>, events: CodeEvent[] = []) => {
+        h.fetch.mockResolvedValue({ session: { ...SESSION, ...session }, events });
+        await act(async () => client.invalidateQueries({ queryKey: ["code-session", "s1"] }));
+        // The query cache notifies its observers on the next task.
+        await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+      };
+      const reported = current.session!.updatedAt;
+      expect(Date.parse(reported)).toBeGreaterThan(Date.parse(SESSION.updatedAt));
+
+      await reads({}, [{ seq: 6, at: at(6), type: "text", messageId: "m", text: "Working" }]);
+      expect(current.session?.permissionMode).toBe("acceptEdits");
+      expect(current.events.map((event) => event.seq)).toContain(6);
+
+      // A pin leaves the date as it was; the database writes it in its own format.
+      await reads({ permissionMode: "acceptEdits", pinnedAt: at(7), updatedAt: reported.replace("Z", "+00:00") });
+      expect(current.session?.pinnedAt).toBe(at(7));
+
+      await reads({ permissionMode: "default", updatedAt: at(30) });
+      expect(current.session?.permissionMode).toBe("default");
     });
 
     it("waits for the next turn on a CLI or an app that takes none mid-turn", async () => {

@@ -149,9 +149,15 @@ export class CodeSessionRecorder {
     this.set({ running: true });
   }
 
-  /** What the server holds, when read again. */
+  /**
+   * What the server holds, when read again. A copy read before the last change
+   * known here only brings its events (MIN-1322). One of the same date is taken:
+   * a pin or a reading leaves `updatedAt` as it was.
+   */
   absorb(detail: CodeSessionDetail): void {
-    this.set({ session: detail.session, events: mergeCodeEvents(this.current.events, detail.events) });
+    const { session, events } = this.current;
+    const older = Date.parse(detail.session.updatedAt) < Date.parse(session.updatedAt);
+    this.set({ session: older ? session : detail.session, events: mergeCodeEvents(events, detail.events) });
   }
 
   /** Saves changes to the session, one request after the other. */
