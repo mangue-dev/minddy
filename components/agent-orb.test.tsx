@@ -4,10 +4,18 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AMBIENT_FRAME_MS } from "@/lib/ambient-motion";
+import { ORB_MORPH_MS } from "@/lib/orb-morph";
 import { AgentOrb } from "./agent-orb";
 
 const orb = vi.hoisted(() => ({ pause: vi.fn(), play: vi.fn(), destroy: vi.fn() }));
-vi.mock("@yogesharc/thinking-orbs/vanilla", () => ({ mountOrb: () => orb }));
+// Draws a mark of the pose it was given, or of its own state.
+vi.mock("@/lib/orb-morph", () => ({
+  ORB_MORPH_MS: 400,
+  mountMorphingOrb: (svg: SVGSVGElement, { state, from }: { state: string; from: string | null }) => {
+    svg.dataset.drawn = from ?? state;
+    return { ...orb, pose: () => state };
+  },
+}));
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -42,4 +50,41 @@ it("holds still under reduced motion", () => {
   expect(vi.getTimerCount()).toBe(0);
   expect(orb.play).not.toHaveBeenCalled();
   unmount();
+});
+
+it("carries on from the orb of the line it replaces, and only from that one", () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const show = (key: string, state: "working" | "searching" | null) =>
+    act(() => root.render(state && <AgentOrb key={key} state={state} />));
+  const drawn = () => host.querySelector("svg")?.dataset.drawn;
+  show("first", "working");
+  expect(drawn()).toBe("working");
+  show("second", "searching");
+  expect(drawn()).toBe("working");
+  // The change of state plays at the display's rate: the slow clock waits for its end.
+  vi.advanceTimersByTime(ORB_MORPH_MS - AMBIENT_FRAME_MS);
+  expect(orb.play).not.toHaveBeenCalled();
+  show("none", null);
+  vi.advanceTimersByTime(1_000);
+  show("later", "searching");
+  expect(drawn()).toBe("searching");
+  act(() => root.unmount());
+});
+
+it("hands each orb to its own successor when several orbs change at once", () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const show = (key: string, first: "working" | "searching", second: "working" | "searching") =>
+    act(() => root.render([<AgentOrb key={`${key}1`} state={first} />, <AgentOrb key={`${key}2`} state={second} />]));
+  const drawn = () => [...host.querySelectorAll("svg")].map((svg) => svg.dataset.drawn);
+  // Past the orbs the tests before left: each one restarts the simulated clock.
+  vi.advanceTimersByTime(60_000);
+  show("a", "working", "searching");
+  expect(drawn()).toEqual(["working", "searching"]);
+  show("b", "searching", "working");
+  expect(drawn()).toEqual(["working", "searching"]);
+  act(() => root.unmount());
 });
