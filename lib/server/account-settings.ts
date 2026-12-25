@@ -10,6 +10,9 @@ import {
   isNumoDefaultStatus,
 } from "@/lib/numo-default-status";
 import {
+  CODE_AUTO_FIX_META_KEY, CODE_AUTO_MERGE_META_KEY, resolveCodeAutoFix, resolveCodeAutoMerge,
+} from "@/lib/code-agent/pull-request-preferences";
+import {
   PROMPT_COPY_AUTO_START_META_KEY,
   resolvePromptCopyAutoStart,
 } from "@/lib/prompt-copy-auto-start";
@@ -138,6 +141,8 @@ export interface AccountSettings {
   auto_assign_created: boolean;
   auto_assign_on_start: boolean;
   prompt_copy_auto_start: boolean;
+  code_auto_fix: boolean;
+  code_auto_merge: boolean;
   /** Keyboard gesture that sends a composer (mod-enter | enter). */
   send_shortcut: SendMode;
   /** Voice dictation cleanup pass (MIN-773); off = raw transcription. */
@@ -215,6 +220,8 @@ function toSettings(
     auto_assign_created: meta.auto_assign_created === true,
     auto_assign_on_start: resolveAutoAssignOnStart(meta),
     prompt_copy_auto_start: resolvePromptCopyAutoStart(meta),
+    code_auto_fix: resolveCodeAutoFix(meta),
+    code_auto_merge: resolveCodeAutoMerge(meta),
     send_shortcut: resolveSendMode(meta),
     dictation_cleanup: resolveDictationCleanup(meta),
     dictation_vocabulary: resolveDictationVocabulary(meta),
@@ -323,6 +330,8 @@ export const CHANGEABLE_ACCOUNT_SETTINGS: readonly string[] = [
   "auto_assign_created",
   "auto_assign_on_start",
   "prompt_copy_auto_start",
+  CODE_AUTO_FIX_META_KEY,
+  CODE_AUTO_MERGE_META_KEY,
   SMART_FILL_META_KEY,
   SMART_FILL_CREATED_META_KEY,
   SMART_FILL_TRIAGE_META_KEY,
@@ -460,7 +469,9 @@ export async function updateAccountSettings({
     }
     next[NUMO_BACKGROUND_META_KEY] = input[NUMO_BACKGROUND_META_KEY];
   }
-  const copyError = copySwitches(input, next, [PROMPT_COPY_AUTO_START_META_KEY]);
+  const copyError = copySwitches(input, next, [
+    PROMPT_COPY_AUTO_START_META_KEY, CODE_AUTO_FIX_META_KEY, CODE_AUTO_MERGE_META_KEY,
+  ]);
   if (copyError) return { ok: false, error: copyError };
   if (DICTATION_VOCABULARY_META_KEY in input) {
     const raw = input[DICTATION_VOCABULARY_META_KEY];

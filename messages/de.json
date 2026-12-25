@@ -3523,6 +3523,8 @@
     "codeAgentAddProvider": "Anbieter hinzufügen",
     "codeAgentProviderOpened": "Füge den Anbieter im Terminal hinzu. Seine Modelle erscheinen danach in der Modellauswahl.",
     "codeTab": "Code",
+    "codePullRequestsTitle": "Pull Requests",
+    "codePullRequestsHelp": "Gilt für Pull Requests, die ab jetzt während deiner Unterhaltungen geöffnet werden. Einen einzelnen Pull Request änderst du in seinem Menü oben in der Unterhaltung.",
     "worktreesTitle": "Worktrees",
     "worktreesHelp": "Unterhaltungen, die mit aktiviertem Worktree gestartet wurden, arbeiten in einem eigenen Ordner des Repositorys, einem pro Ticket. minddy entfernt ihn selbst, sobald sein Pull Request gemergt oder geschlossen ist, sein Ticket geschlossen ist oder er 30 Tage nicht benutzt wurde. Ordner mit nicht committeten Änderungen bleiben, und der Branch bleibt immer erhalten.",
     "worktreesClean": "Jetzt aufräumen",

@@ -894,6 +894,10 @@ export async function syncRepoPullRequests(opts: {
   if (written.length > 0) {
     const { followPullRequests } = await import("@/lib/server/code-sessions/repository");
     await followPullRequests(opts, written);
+    afterOrNow(async () => {
+      const { enablePendingAutoMerge } = await import("@/lib/server/code-sessions/pull-request-defaults");
+      await enablePendingAutoMerge(written);
+    });
   }
 
   // Live catch-up (MIN-595): the sweep just repaired rows a lost webhook (or a

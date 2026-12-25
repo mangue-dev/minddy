@@ -5072,6 +5072,7 @@
       "routing_identity": [
         "auto_fix_command_id",
         "auto_fix_head_sha",
+        "auto_merge_head_sha",
         "pull_request_id",
         "session_id"
       ],

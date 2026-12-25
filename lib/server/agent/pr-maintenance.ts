@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { unavailableMergePolicy } from "@/lib/pr-readiness";
 import { PR_BODY_COMMENT_ID } from "@/lib/pr-review-reactions";
 import type { PrMaintenanceAction } from "@/lib/pull-request-contract";
+import { enableMergeFlow, forgetPendingAutoMerge } from "./merge-flow";
 import { MAX_COMMENT_BODY_LENGTH, prOperationErrorResponse, requireActor } from "./pr-access";
 import type { PrActionBody } from "./pr-actions";
 import { recordPrCommentEditQuiet } from "./pr-comment-edits";
@@ -53,29 +54,19 @@ export async function prMaintenanceActionResponse(
       return NextResponse.json({ ok: true });
     }
     if (action === "enable_auto_merge") {
+      await forgetPendingAutoMerge(scope.pr.id);
       const pr = await scope.forge.getPullRequest(scope.call);
-      const policy = pr.base
-        ? await scope.forge.getRepositoryMergePolicy({ ...scope.call, base: pr.base })
-        : unavailableMergePolicy(scope.target.provider, "unknown");
-      if (!policy.available || (!policy.mergeQueueRequired && !policy.autoMergeAllowed)) {
+      if (!(await enableMergeFlow(scope, call, pr))) {
         return NextResponse.json(
           { error: "Merge flow is unavailable", code: "mergeFlowUnavailable" },
           { status: 409 },
         );
       }
-      await withPrOperation(lockTarget(scope), "merge-flow", () =>
-        scope.forge.enablePullRequestMergeFlow({
-          ...call,
-          nodeId: pr.nodeId,
-          headSha: pr.headSha,
-          method: policy.preferredMethod ?? undefined,
-          queue: policy.mergeQueueRequired === true,
-        }),
-      );
       broadcastPrChanged(scope.pr.id, ["pr"]);
       return NextResponse.json({ ok: true });
     }
     if (action === "disable_auto_merge") {
+      await forgetPendingAutoMerge(scope.pr.id);
       const pr = await scope.forge.getPullRequest(scope.call);
       if (!pr.mergeFlowActive) {
         // Nothing registered at the forge: a no-op, not an error — the

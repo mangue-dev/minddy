@@ -67,7 +67,11 @@ CLIs and credentials on it, its permission mode and who it is shared with. Give
 a shared runner an account that holds nothing else ([Personal cloud
 runner](../content/documentation/en/code-runner.md)). Auto-fix runs a turn on
 code any collaborator pushed to the pull request's branch, in the
-conversation's permission mode, so it is off until its owner turns it on.
+conversation's permission mode, so its owner decides:
+an account preference, on by default, turns it on for the pull requests opened
+during their conversations, and each pull request can be changed. It never runs
+on a fork's branch. The preference for auto-merge is off by default and covers only pull requests the
+owner's own forge account opened, at the commit they were linked with: a teammate cannot borrow their right to merge.
 
 Neither deployment mode may rely on route obscurity,
 client-side checks, or migration secrecy.

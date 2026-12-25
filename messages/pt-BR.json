@@ -3523,6 +3523,8 @@
     "codeAgentAddProvider": "Adicionar um provedor",
     "codeAgentProviderOpened": "Adicione o provedor no terminal. Os modelos dele aparecem depois na escolha do modelo.",
     "codeTab": "Código",
+    "codePullRequestsTitle": "Pull requests",
+    "codePullRequestsHelp": "Vale para os pull requests abertos a partir de agora durante as suas conversas. Para mudar só um, use o menu dele no topo da conversa.",
     "worktreesTitle": "Worktrees",
     "worktreesHelp": "As conversas iniciadas com Worktree ativado trabalham numa pasta própria do repositório, uma por ticket. O minddy remove a pasta sozinho quando a pull request dela é mesclada ou fechada, quando o ticket é fechado ou após 30 dias sem uso. Ele mantém qualquer pasta com alterações sem commit, e a branch sempre fica.",
     "worktreesClean": "Limpar agora",

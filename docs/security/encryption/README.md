@@ -3314,3 +3314,8 @@ count). It copies the settings in force from the columns of the same meaning on
 `code_sessions`, which only the previous release still reads and writes. No
 function, trigger, policy or grant changes: a write to this table is announced
 by one to `code_sessions`, whose broadcast carries none of these columns.
+
+Migration `20270109200262` adds `auto_merge_head_sha`, a clear routing identity:
+the commit for which the owner's account preference asks for auto-merge, while
+the pull request is not ready for it yet. No function, trigger, policy or grant changes, and the previous
+release neither reads nor writes it.
