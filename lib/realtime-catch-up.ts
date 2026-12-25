@@ -184,6 +184,33 @@ export function refreshMissedQueries(
 }
 
 /**
+ * Refreshes the queries a broadcast changed. `invalidateQueries` alone lost a
+ * change that arrived during a query's first read: React Query joins that
+ * read, which may have been answered before the change, and then holds it as
+ * fresh. Such a query is read once more when its first read ends.
+ *
+ * A code agent conversation always waits for the read in flight (MIN-1316):
+ * it changes every few seconds while the agent works, and restarting the read
+ * each time kept a slow one from ever ending.
+ */
+export function refreshChangedQueries(client: QueryClient, queryKey: QueryKey,
+  refetchType: "active" | "none"): Promise<void> {
+  const since = Date.now();
+  const waits = (query: Query) => query.state.fetchStatus === "fetching" &&
+    (query.state.data === undefined || query.queryKey[0] === "code-session");
+  const waiting = client.getQueryCache().findAll({ queryKey, predicate: waits });
+  const now = client.invalidateQueries({
+    queryKey, refetchType, ...(waiting.length ? { predicate: (query: Query) => !waiting.includes(query) } : {}),
+  });
+  const later = waiting.map((query) => afterRequest(client, query).then(() => {
+    // Removed, or read again since: nothing left to refresh.
+    if (client.getQueryCache().get(query.queryHash) !== query || readSince(query, since)) return;
+    return client.invalidateQueries({ queryKey: query.queryKey, exact: true, refetchType });
+  }));
+  return Promise.all([now, ...later]).then(() => undefined);
+}
+
+/**
  * The topics with a data change during the window, each with the tables that
  * changed (`""` for a change of unknown table), or null when unknown.
  */

@@ -10,7 +10,7 @@ import type { AssistantMessage } from "@/lib/assistant-types";
 import type { CodeAgentCapabilities } from "@/lib/code-agent/capabilities";
 import type { CodeEvent } from "@/lib/code-agent/events";
 import { queuedCodeMessages, takeQueuedCodeMessage } from "@/lib/code-agent/message-queue";
-import type { CodePendingMessage } from "@/lib/code-agent/pending-message";
+import { codeStartMessage, rememberCodeStart, type CodePendingMessage } from "@/lib/code-agent/pending-message";
 import type { CodeSession, CodeTurnKind } from "@/lib/code-agent/sessions";
 import { codeActivity } from "@/lib/code-agent/session-state";
 import { STEADY_ACTION_MS } from "@/lib/use-steady-actions";
@@ -725,6 +725,18 @@ describe("CodeChat", () => {
     for (const label of ["Model", "Reasoning"]) {
       expect(document.body.querySelector<HTMLButtonElement>(`[role='combobox'][aria-label='${label}']`)?.disabled).toBe(true);
     }
+  });
+
+  it("opened from a list while its CLI starts, shows the first message and the agent thinking (MIN-1316)", async () => {
+    rememberCodeStart("s1", { text: "Fix the login", at: "2026-12-17T10:00:00.000Z" });
+    h.controller = controller([]);
+    await render();
+    expect(text()).toContain("Fix the login");
+    expect(text()).toContain("Thinking");
+    h.controller = controller(events({ type: "user_message", text: "Fix the login" }), { busy: true });
+    await render();
+    expect(text().split("Fix the login")).toHaveLength(2);
+    expect(codeStartMessage("s1")).toBeNull();
   });
 
   it("shows a message as soon as it is sent, with the agent thinking, until the CLI echoes it", async () => {

@@ -9,6 +9,7 @@ import {
   CHANGED_TOPICS_MARGIN_MS,
   createInitialCatchUp,
   changedTopicTables,
+  refreshChangedQueries,
   refreshMissedQueries,
   trackFetchStarts,
 } from "./realtime-catch-up";
@@ -391,5 +392,58 @@ describe("createInitialCatchUp", () => {
     answer(new Map([[USER, ["notifications"]]]));
     await vi.advanceTimersByTimeAsync(0);
     expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("refreshChangedQueries (MIN-1316)", () => {
+  /** A query whose reads answer when told to, and count. */
+  function reading(key: readonly unknown[]) {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    trackFetchStarts(client);
+    const answers: ((value: string) => void)[] = [];
+    const observer = new QueryObserver(client, {
+      queryKey: key, queryFn: () => new Promise<string>((resolve) => { answers.push(resolve); }),
+    });
+    return { client, answers, stop: observer.subscribe(() => {}), data: () => observer.getCurrentResult().data };
+  }
+
+  it("reads once more after a first read that several changes arrived during", async () => {
+    vi.useFakeTimers({ now: 1_000 });
+    const { client, answers, stop, data } = reading(["notifications"]);
+    try {
+      vi.setSystemTime(1_100);
+      const first = refreshChangedQueries(client, ["notifications"], "active");
+      vi.setSystemTime(1_300);
+      const second = refreshChangedQueries(client, ["notifications"], "active");
+      vi.setSystemTime(1_400);
+      answers[0]("before the changes");
+      await vi.waitFor(() => expect(answers).toHaveLength(2));
+      answers[1]("after the changes");
+      await Promise.all([first, second]);
+      expect(data()).toBe("after the changes");
+      expect(answers).toHaveLength(2);
+    } finally { stop(); client.clear(); vi.useRealTimers(); }
+  });
+
+  it("never restarts the read of a code conversation, however often it changes", async () => {
+    vi.useFakeTimers({ now: 1_000 });
+    const { client, answers, stop, data } = reading(["code-session", "s1"]);
+    try {
+      answers[0]("start");
+      await vi.waitFor(() => expect(data()).toBe("start"));
+      const changes: Promise<void>[] = [];
+      for (const now of [2_000, 2_300, 2_600]) {
+        vi.setSystemTime(now);
+        changes.push(refreshChangedQueries(client, ["code-session", "s1"], "active"));
+      }
+      expect(answers).toHaveLength(2);
+      answers[1]("while it works");
+      await vi.waitFor(() => expect(answers).toHaveLength(3));
+      expect(data()).toBe("while it works");
+      answers[2]("latest");
+      await Promise.all(changes);
+      expect(data()).toBe("latest");
+      expect(answers).toHaveLength(3);
+    } finally { stop(); client.clear(); vi.useRealTimers(); }
   });
 });

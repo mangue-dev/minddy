@@ -35,3 +35,37 @@ export function codePendingMessage(text: string, at = new Date(),
 export function seedCodeSession(client: QueryClient, session: CodeSession): void {
   client.setQueryData<CodeSessionDetail>(codeSessionQueryKey(session.id), (held) => held ?? { session, events: [] });
 }
+
+/**
+ * The first message of each conversation being started from this page, until
+ * the CLI echoes it (MIN-1316). The lists show a conversation as soon as it
+ * is created, seconds before its CLI runs: opened from there, it shows its
+ * message and the agent thinking, like the composer that sent it.
+ */
+const starts = new Map<string, CodePendingMessage>();
+const watchers = new Set<() => void>();
+
+function setStart(sessionId: string, message: CodePendingMessage | null): void {
+  if (message) starts.set(sessionId, message);
+  else if (!starts.delete(sessionId)) return;
+  for (const watcher of watchers) watcher();
+}
+
+export function rememberCodeStart(sessionId: string, message: CodePendingMessage): void {
+  setStart(sessionId, message);
+}
+
+/** Its CLI echoed the message, or never got it. */
+export function forgetCodeStart(sessionId: string): void {
+  setStart(sessionId, null);
+}
+
+/** The same object until it changes, for `useSyncExternalStore`. */
+export function codeStartMessage(sessionId: string): CodePendingMessage | null {
+  return starts.get(sessionId) ?? null;
+}
+
+export function subscribeCodeStarts(watcher: () => void): () => void {
+  watchers.add(watcher);
+  return () => void watchers.delete(watcher);
+}

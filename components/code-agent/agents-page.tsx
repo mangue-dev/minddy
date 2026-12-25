@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { BubbleChatAddIcon, ListFilterIcon } from "@hugeicons/core-free-icons";
 import { AgentsSessionList } from "@/components/code-agent/agents-session-list";
@@ -26,14 +26,13 @@ import {
   CODE_SESSION_ARRANGEMENT_META_KEY, CODE_SESSION_ARRANGEMENTS, resolveCodeSessionArrangement,
   type CodeSessionArrangement,
 } from "@/lib/code-agent/session-groups";
-import type { CodeSessionDetail } from "@/lib/code-agent/sessions";
-import { codeSessionQueryKey, fetchCodeSessionSince } from "@/lib/code-sessions-api";
 import { usePublishCurrentView } from "@/lib/current-view-context";
 import { useTypeaheadTarget } from "@/lib/keyboard/typeahead";
 import { useMobileCollectionState } from "@/lib/mobile-collection-state";
 import { expandParam } from "@/lib/ref-registry";
 import { useSecondarySidebar } from "@/lib/secondary-sidebar-context";
 import { SIDEBAR_HEADER_ACTION_CLASS } from "@/lib/sidebar-control-styles";
+import { codeSessionQuery } from "@/lib/use-code-session";
 import { useMyCodeSessions } from "@/lib/use-my-code-sessions";
 
 /** `/agents?session=new`: the start screen, asked for from another page's menu. */
@@ -128,9 +127,9 @@ function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
   // A link's short code names its conversation once anything read carries its id.
   const openId = view.kind === "chat" ? expandParam(view.sessionId) : null;
   const known = openId !== null && isUuid(openId);
-  const detail = useQuery<CodeSessionDetail>({
-    queryKey: codeSessionQueryKey(openId ?? ""),
-    queryFn: () => fetchCodeSessionSince(openId!, -1),
+  const client = useQueryClient();
+  const detail = useQuery({
+    ...codeSessionQuery(client, openId ?? ""),
     // The chat reads the conversation; the header only follows what it holds.
     enabled: false,
   });

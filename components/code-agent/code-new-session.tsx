@@ -287,6 +287,7 @@ export function CodeNewSession({
       permissionMode,
       turnKind: initialTurnKind ?? "work",
       message: sent.text,
+      sentAt: sent.at,
       attachments: files,
       context: attached,
     };
