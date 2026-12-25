@@ -3947,6 +3947,7 @@
     "autoMergeReady": "Ready to merge now.",
     "autoMergeUnavailable": "Not available for this pull request.",
     "pullRequestOptions": "Pull request options",
+    "otherPullRequests": "{count, plural, one {# other pull request} other {# other pull requests}}",
     "readOnlyOtherMember": "Only {name} can write in this conversation.",
     "noMachineHint": "None of your computers is online, so your conversations are read-only here.",
     "noComputerToLaunch": "None of your computers can run the agent right now. Open the desktop app or start a runner.",

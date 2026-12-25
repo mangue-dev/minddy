@@ -8,6 +8,8 @@ import messages from "@/messages/en.json";
 import type { CodeSession } from "@/lib/code-agent/sessions";
 import { CodeSessionHeader } from "./code-session-header";
 
+vi.mock("@/components/app-link", () => ({ default: (props: React.ComponentProps<"a">) => <a {...props} /> }));
+vi.mock("@/components/code-agent/code-pull-request-button", () => ({ CodePullRequestButton: () => <a data-lead>#7</a> }));
 vi.mock("@/components/navigation-context-actions", () => ({ useNavigationContextActions: () => [] }));
 
 let host: HTMLDivElement;
@@ -24,8 +26,8 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function render(id: string | null, title: string | null = null) {
-  const session = id ? { id, title, cli: "claude", pullRequestId: null } as unknown as CodeSession : null;
+async function render(id: string | null, title: string | null = null, overrides: Partial<CodeSession> = {}) {
+  const session = id ? { id, title, cli: "claude", pullRequestId: null, pullRequests: [], ...overrides } as unknown as CodeSession : null;
   await act(async () => root.render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <TooltipProvider><CodeSessionHeader session={session} actions={[]} /></TooltipProvider>
@@ -58,4 +60,21 @@ it("writes a renamed title, and shows another conversation's at once", async () 
   await render("b", "Add a dark theme");
   expect(host.querySelector("h1")!.textContent).toBe("Add a dark theme");
   expect(written()).toBeNull();
+});
+
+it("lists the other pull requests beside the one it leads with (MIN-1307)", async () => {
+  const lead = { id: "pr-7", ref: "#7", state: "open", branch: "fix-login" } as const;
+  await render("a", "Fix the login page", { pullRequestId: lead.id, pullRequests: [lead] });
+  expect(host.querySelector("[data-lead]")).not.toBeNull();
+  expect(host.querySelector("[aria-label$='other pull request']")).toBeNull();
+
+  await render("a", "Fix the login page", { pullRequestId: lead.id, pullRequests: [
+    lead, { id: "pr-9", ref: "#9", state: "draft", branch: "fix-logout" }, { id: "pr-5", ref: "#5", state: "merged", branch: null },
+  ] });
+  const others = host.querySelector<HTMLButtonElement>("[aria-label='2 other pull requests']")!;
+  expect(others.textContent).toBe("+2");
+  await act(async () => { others.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+  const items = [...document.querySelectorAll<HTMLAnchorElement>("a[role=menuitem]")];
+  expect(items.map((item) => item.textContent)).toEqual(["#9fix-logoutDraft", "#5Merged"]);
+  expect(items[0].getAttribute("href")).toContain("pr-9");
 });

@@ -23,6 +23,7 @@ import { compactAge } from "@/lib/compact-age";
 import { useLiveNow, useTimeAgo } from "@/lib/use-live-now";
 import { cn } from "@/lib/utils";
 import { CodeUnreadDot } from "./code-activity-signal";
+import { CodeOtherPullRequestsCount } from "./code-other-pull-requests";
 import { CodePullRequestRef } from "./code-pull-request-ref";
 
 /**
@@ -35,7 +36,8 @@ import { CodePullRequestRef } from "./code-pull-request-ref";
  *
  * With its `href`, it is a row of the Agents page's sidebar (MIN-1234): its
  * title runs over two lines, its state is said in a word under the group that
- * explains it, and it names its pull request or its issue by reference alone.
+ * explains it, and it names its pull request, with how many more it has, or
+ * its issue by reference alone.
  */
 export function CodeSessionRow({ session, project, active = false, href, onOpen }: {
   session: CodeSession;
@@ -59,6 +61,7 @@ export function CodeSessionRow({ session, project, active = false, href, onOpen 
   const cli = CODE_AGENT_CLI_LABELS[session.cli];
   // A question says so in words: the dot marks an ending nobody saw.
   const unread = session.unread && status !== "running" && status !== "waiting_input";
+  const otherPullRequests = session.pullRequests.filter(({ id }) => id !== session.pullRequestId).length;
   const model = codeModelFullName(ownCapabilities ?? deviceCapabilities, session.model);
   return (
     <div
@@ -127,8 +130,12 @@ export function CodeSessionRow({ session, project, active = false, href, onOpen 
           <McpAgentLogo agent={session.cli} size={12} />
           <MetaList
             className="min-w-0"
-            items={[cli, href ? session.pullRequestRef ?? session.issueRef
-              : session.pullRequestId ? <CodePullRequestRef reference={session.pullRequestRef} /> : null]}
+            items={[cli, session.pullRequestId && (!href || session.pullRequestRef) ? (
+              <>
+                {href ? session.pullRequestRef : <CodePullRequestRef reference={session.pullRequestRef} />}
+                <CodeOtherPullRequestsCount count={otherPullRequests} />
+              </>
+            ) : href ? session.issueRef : null]}
           />
         </span>
         <MetaList

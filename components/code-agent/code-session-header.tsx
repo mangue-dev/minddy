@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import { AppContentHeader, APP_CONTENT_HEADER_LEADING_INSET } from "@/components/app-content-header";
+import { CodeOtherPullRequestsButton } from "@/components/code-agent/code-other-pull-requests";
 import { CodePullRequestButton } from "@/components/code-agent/code-pull-request-button";
 import type { ContextMenuAction } from "@/components/issue-context-menu";
 import { useNavigationContextActions } from "@/components/navigation-context-actions";
@@ -35,7 +36,7 @@ function useTitleArrival(sessionId: string | null, title: string | null): boolea
 
 /**
  * The bar above the Agents page's pane (MIN-1234): the open conversation's
- * title, its pull request, and the actions its row offers on a right click.
+ * title, its pull requests, and the actions its row offers on a right click.
  * It is always there, empty on the start screen and while a conversation
  * loads, so nothing under it moves when the title comes; the title then
  * writes itself from left to right.
@@ -59,6 +60,7 @@ export function CodeSessionHeader({ session, actions }: {
       {session.pullRequestId ? (
         <CodePullRequestButton session={{ ...session, pullRequestId: session.pullRequestId }} />
       ) : null}
+      <CodeOtherPullRequestsButton pullRequests={session.pullRequests.filter(({ id }) => id !== session.pullRequestId)} />
       <DropdownMenu>
         <AppTooltip label={t("conversationActions")}>
           <DropdownMenuTrigger asChild>

@@ -3947,6 +3947,7 @@
     "autoMergeReady": "Pronto para mesclar.",
     "autoMergeUnavailable": "Indisponível para este pull request.",
     "pullRequestOptions": "Opções do pull request",
+    "otherPullRequests": "{count, plural, =0 {# outros pull requests} one {# outro pull request} other {# outros pull requests}}",
     "readOnlyOtherMember": "Só {name} pode escrever nesta conversa.",
     "noMachineHint": "Nenhum dos seus computadores está online, então aqui suas conversas são só para leitura.",
     "noComputerToLaunch": "Nenhum dos seus computadores pode executar o agente agora. Abra o app para desktop ou inicie um runner.",

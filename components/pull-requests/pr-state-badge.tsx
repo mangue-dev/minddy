@@ -22,7 +22,7 @@ import type { PullRequestListItem } from "@/lib/agent-api";
 
 type PrState = PullRequestListItem["pr_state"];
 
-const STATE_LABELS = {
+export const PR_STATE_LABELS = {
   open: "stateOpen",
   merged: "stateMerged",
   closed: "stateClosed",
@@ -54,7 +54,7 @@ export function PrStateBadge({
       icon={icon ? <AppIcon icon={Icon} /> : undefined}
       className={cn(PR_STATE_STYLES[state], className)}
     >
-      {t(STATE_LABELS[state])}
+      {t(PR_STATE_LABELS[state])}
     </Badge>
   );
 }
@@ -72,11 +72,11 @@ export function PrStateControl({ state, canChange, disabled, onChange, inMenu = 
     <DropdownMenuItem key={next} disabled={next === state || disabled}
       onSelect={() => onChange(next)} data-testid={`pr-state-${next}`}>
       <AppIcon icon={PR_STATE_ICONS[next]} className={cn(PR_STATE_STYLES[next], "bg-transparent dark:bg-transparent")} />
-      {t(STATE_LABELS[next])}
+      {t(PR_STATE_LABELS[next])}
     </DropdownMenuItem>
   ));
   if (inMenu) {
-    const label = <><AppIcon icon={PR_STATE_ICONS[state]} className={cn(PR_STATE_STYLES[state], "bg-transparent dark:bg-transparent")} />{t(STATE_LABELS[state])}</>;
+    const label = <><AppIcon icon={PR_STATE_ICONS[state]} className={cn(PR_STATE_STYLES[state], "bg-transparent dark:bg-transparent")} />{t(PR_STATE_LABELS[state])}</>;
     if (state === "merged" || !canChange) return <DropdownMenuItem disabled className="app-desktop:hidden">{label}</DropdownMenuItem>;
     return <DropdownMenuSub>
       <DropdownMenuSubTrigger className="app-desktop:hidden" disabled={disabled} data-testid="pr-state-menu">{label}</DropdownMenuSubTrigger>
@@ -95,7 +95,7 @@ export function PrStateControl({ state, canChange, disabled, onChange, inMenu = 
           className={cn(PR_STATE_STYLES[state], STATE_CONTROL_STYLES[state], "h-8 gap-1.5")}
         >
           <AppIcon icon={PR_STATE_ICONS[state]} />
-          {t(STATE_LABELS[state])}
+          {t(PR_STATE_LABELS[state])}
           <AppIcon icon={ArrowDown01Icon} className="size-3.5" />
         </Button>
       </DropdownMenuTrigger>

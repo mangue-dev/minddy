@@ -62,7 +62,7 @@ vi.mock("./code-agent/use-code-desktop", async (original) => ({
 
 const at = (seq: number) => new Date(Date.UTC(2026, 11, 17, 10, 0, seq)).toISOString();
 const SESSION: CodeSession = {
-  id: "s1", projectId: "p1", withoutFolder: false, issueId: null, issueRef: null, pullRequestId: null, pullRequestRef: null, pullRequestState: null, autoFix: "off", pinnedAt: null, unread: false, origin: "free", cli: "claude", cliVersion: null,
+  id: "s1", projectId: "p1", withoutFolder: false, issueId: null, issueRef: null, pullRequestId: null, pullRequestRef: null, pullRequestState: null, pullRequests: [], autoFix: "off", pinnedAt: null, unread: false, origin: "free", cli: "claude", cliVersion: null,
   nativeSessionId: "native-1", deviceId: "device-1", deviceUserId: "owner-1", title: null, branch: null, model: "opus", effort: "high",
   fastMode: false, permissionMode: null, turnKind: null, status: "idle", heartbeatAt: null, createdAt: at(0), updatedAt: at(0),
   owner: { id: "owner", name: "Camille", avatarSeed: null },

@@ -3947,6 +3947,7 @@
     "autoMergeReady": "Prête à être fusionnée.",
     "autoMergeUnavailable": "Indisponible pour cette pull request.",
     "pullRequestOptions": "Options de la pull request",
+    "otherPullRequests": "{count, plural, one {# autre pull request} other {# autres pull requests}}",
     "readOnlyOtherMember": "{name} est la seule personne à pouvoir écrire dans cette conversation.",
     "noMachineHint": "Aucun de vos ordinateurs n’est en ligne : vos conversations sont en lecture seule ici.",
     "noComputerToLaunch": "Aucun de vos ordinateurs ne peut lancer l’agent pour l’instant. Ouvrez l’app de bureau ou démarrez un runner.",

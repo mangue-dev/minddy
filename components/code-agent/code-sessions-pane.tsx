@@ -143,12 +143,13 @@ function NewFreeSession({ state, projectId, pageContext, intro, initialMessage, 
   );
 }
 
-/** The conversations a text matches, on what their rows show: title, project, CLI, issue and pull request. */
+/** The conversations a text matches, on what their rows show: title, project, CLI and issue, and on any of their pull requests. */
 export function filterCodeSessions(sessions: readonly CodeSession[], projects: readonly Project[], query: string): CodeSession[] {
   return sessions.filter((session) => {
     const cli = CODE_AGENT_CLI_LABELS[session.cli];
     const project = projects.find((candidate) => candidate.id === session.projectId);
-    return matchesFilter(query, [session.title ?? cli, project?.name, cli, session.issueRef, session.pullRequestRef]);
+    return matchesFilter(query, [session.title ?? cli, project?.name, cli, session.issueRef,
+      ...session.pullRequests.map((pullRequest) => pullRequest.ref)]);
   });
 }
 

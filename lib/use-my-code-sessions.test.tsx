@@ -107,9 +107,10 @@ describe("a conversation Build prepares (MIN-1206)", () => {
     id: "pr1", projectId: "p1", reference: "#12", number: 12, url: "https://forge.example/pull/12", branch: "feature/x",
     fromFork: false, issue: null, ...change,
   });
-  const working = (change: { id?: string; pullRequestId?: string }) => ({
-    id: "busy", pullRequestId: "pr1", status: "running", updatedAt: new Date().toISOString(), heartbeatAt: null,
-    owner: { id: "me" }, ...change,
+  // On the pull request without leading with it (MIN-1307).
+  const working = ({ id = "busy", on = ["pr3", "pr1"] }: { id?: string; on?: string[] }) => ({
+    id, pullRequestId: on[0], pullRequests: on.map((pullRequest) => ({ id: pullRequest })),
+    status: "running", updatedAt: new Date().toISOString(), heartbeatAt: null, owner: { id: "me" },
   });
   const run = (draft: Parameters<MyCodeSessionsState["openDraft"]>[0]) => act(() => current.openDraft(draft));
 
@@ -133,11 +134,11 @@ describe("a conversation Build prepares (MIN-1206)", () => {
 
   it("shows this account's agent already at work on it, the message in its composer", async () => {
     h.bridge = {};
-    h.list.mockResolvedValue([working({ id: "elsewhere", pullRequestId: "pr2" }), working({})]);
+    h.list.mockResolvedValue([working({ id: "elsewhere", on: ["pr2"] }), working({})]);
     await mount();
     await run(pullRequestCodeDraft(target(), "Fix the checks."));
     expect(current.view).toMatchObject({ kind: "chat", sessionId: "busy", draft: { message: "Fix the checks." } });
-    h.list.mockResolvedValue([working({ id: "elsewhere", pullRequestId: "pr2" })]);
+    h.list.mockResolvedValue([working({ id: "elsewhere", on: ["pr2"] })]);
     await run(pullRequestCodeDraft(target(), ""));
     expect(current.view).toMatchObject({ kind: "new", draft: { draft: { pullRequestId: "pr1" } } });
   });

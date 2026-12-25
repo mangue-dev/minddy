@@ -257,18 +257,20 @@ export async function findPullRequestsWithProjects(
   })));
 }
 
-/** Pull requests by id as their forge writes them, `#12` or `!12`. Only clear columns are read. */
+/** Pull requests by id as their forge writes them, `#12` or `!12`, with their state and head branch. */
 export async function readPullRequestReferences(
   ids: readonly string[],
   service: SupabaseClient = getServiceClient(),
-): Promise<Map<string, { reference: string; state: PullRequestState }>> {
+): Promise<Map<string, { reference: string; state: PullRequestState; branch: string | null }>> {
   const unique = [...new Set(ids)];
   if (unique.length === 0) return new Map();
-  const { data, error } = await service.from("pull_requests").select("id, provider, number, state").in("id", unique);
+  const { data, error } = await service.from("pull_requests").select("id, provider, number, state, head_branch").in("id", unique);
   if (error) throw new Error("Unable to read pull request references");
-  const rows = (data ?? []) as Array<{ id: string; provider: string; number: number; state: PullRequestState }>;
-  return new Map(rows.map((row) =>
-    [row.id, { reference: prIdentifier(rowProvider(row), row.number), state: row.state }]));
+  const rows = (data ?? []) as Array<Pick<PullRequestRow, "id" | "provider" | "number" | "state" | "head_branch">>;
+  return new Map(await Promise.all(rows.map(async (row) => [row.id, {
+    reference: prIdentifier(rowProvider(row), row.number), state: row.state,
+    branch: (await decodePullRequestContentRow(row)).head_branch ?? null,
+  }] as const)));
 }
 
 /**
@@ -339,10 +341,10 @@ export async function findPullRequestsByHeadSha(opts: {
 const LIVE_STATES: readonly PullRequestState[] = ["draft", "open"];
 
 /** A live pull request's head branch, null when it names no branch of its own (a fork's `main` on `main`). */
-export function liveHeadBranch(
+function liveHeadBranch(
   row: Pick<PullRequestRow, "state" | "head_branch" | "base_branch">,
 ): string | null {
-  return LIVE_STATES.includes(row.state) && row.head_branch !== row.base_branch ? row.head_branch : null;
+  return isLivePullRequest(row) && row.head_branch !== row.base_branch ? row.head_branch : null;
 }
 
 /** The live pull request whose head is this branch, the most recently updated one. */
@@ -363,6 +365,30 @@ export async function findPullRequestByHeadBranch(
     if (liveHeadBranch(await decodePullRequestContentRow(row)) === branch) return row.id;
   }
   return null;
+}
+
+/** A pull request as a conversation is matched with it: never by one whose head is its own base. */
+export type PullRequestHead = Pick<PullRequestRow, "id" | "state" | "head_branch" | "base_branch" | "opened_at" | "merged_at">;
+
+/** Pull requests read to match a conversation's branches, at most. */
+const HEAD_MATCH_LIMIT = 500;
+
+/**
+ * The pull requests of a repository that are live, or were opened or merged
+ * since `since`, most recently updated first: those whose head may be a branch
+ * worked on since then (MIN-1307).
+ */
+export async function pullRequestHeadsSince(repo: RepoRef, since: string): Promise<PullRequestHead[]> {
+  const service = getServiceClient();
+  const { data, error } = await service.from("pull_requests")
+    .select("id, state, head_branch, base_branch, opened_at, merged_at, updated_at")
+    .eq("provider", repo.provider)
+    .eq("repo_full_name", await repositoryStorageName(repo.provider, repo.repoFullName, false, service))
+    // One touched before then can be neither, unless it is still live.
+    .or(`state.in.(${LIVE_STATES.join(",")}),updated_at.gte.${since}`)
+    .order("updated_at", { ascending: false }).limit(HEAD_MATCH_LIMIT);
+  if (error) throw new Error("Unable to read pull requests");
+  return Promise.all(((data ?? []) as unknown as PullRequestHead[]).map((row) => decodePullRequestContentRow(row)));
 }
 
 /** Those of these pull requests that are still open or in draft. */

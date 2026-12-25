@@ -54,6 +54,17 @@ export interface CodeSessionOwner {
   avatarSeed: string | null;
 }
 
+/** One of a conversation's pull requests (MIN-1307). */
+export interface CodeSessionPullRequest {
+  id: string;
+  /** As its forge writes it, `#12` or `!12`. */
+  ref: string;
+  /** Where it stands, as last synced from its forge. */
+  state: PullRequestState;
+  /** Its head branch. */
+  branch: string | null;
+}
+
 export interface CodeSession {
   id: string;
   /** Null for a conversation without a project (MIN-1308): its owner's alone, on a machine of theirs. */
@@ -63,12 +74,18 @@ export interface CodeSession {
   issueId: string | null;
   /** Its issue's identifier, `MIN-42`. */
   issueRef: string | null;
+  /** The pull request it leads with: the first of those still open. */
   pullRequestId: string | null;
-  /** Its pull request as the forge writes it, `#12` or `!12`. */
+  /** That pull request as the forge writes it, `#12` or `!12`. */
   pullRequestRef: string | null;
   /** Where that pull request stands, as last synced from its forge. */
   pullRequestState: PullRequestState | null;
-  /** Whether the agent fixes that pull request's CI by itself. */
+  /**
+   * Every pull request of its work, that one first, then those still open,
+   * then the merged and closed ones (MIN-1307).
+   */
+  pullRequests: CodeSessionPullRequest[];
+  /** Whether the agent fixes the CI of the pull request it leads with by itself. */
   autoFix: CodeAutoFix;
   origin: CodeSessionOrigin;
   cli: CodeAgentCli;

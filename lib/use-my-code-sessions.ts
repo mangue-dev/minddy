@@ -116,7 +116,7 @@ export function useMyCodeSessions({ open, initialSessionId = null }: { open: boo
     // An issue's conversations count together, those on its pull requests included.
     const shared = await (draft.issueId
       ? fetchIssueCodeSessions(draft.issueId)
-      : fetchMyCodeSessions().then((mine) => mine.filter((session) => session.pullRequestId === draft.pullRequestId))
+      : fetchMyCodeSessions().then((mine) => mine.filter((session) => session.pullRequests.some(({ id }) => id === draft.pullRequestId)))
     ).catch(() => []);
     const working = workingCodeSession(shared, userId);
     if (!working) {

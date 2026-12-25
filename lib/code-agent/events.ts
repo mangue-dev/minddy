@@ -7,6 +7,7 @@ import { CODE_REPLIES_MAX, CODE_REPLY_MAX_CHARS } from "./next-replies";
 import { parseCodePageContext } from "./page-context";
 import { CODE_TODO_STATUSES, CODE_TODO_TEXT_MAX, CODE_TODOS_MAX } from "./todos";
 import { CODE_DIFF_PATCH_MAX_CHARS } from "./turn-diff";
+import { CODE_WORKED_BRANCHES_MAX } from "./worked-branches";
 
 /**
  * The internal event format of the code agent (MIN-1132): what every CLI
@@ -225,8 +226,13 @@ const codeEventBodySchema = z.discriminatedUnion("type", [
     reason: z.enum(["done", "interrupted", "error"]), usage, context, error: z.string().max(20_000).optional() }),
   /** The title a CLI gave the conversation itself (OpenCode), which replaces minddy's. */
   z.object({ type: z.literal("title"), title: z.string().trim().min(1).max(200) }),
-  /** The worktree's current branch, read again at the end of a turn. */
-  z.object({ type: z.literal("branch"), branch: z.string().min(1).max(500) }),
+  /**
+   * The conversation's branch, read again at the end of a turn. `worked`: the
+   * branches that turn wrote to and none before it reported, that one or
+   * others (MIN-1307); the server looks for the pull request of each.
+   */
+  z.object({ type: z.literal("branch"), branch: z.string().min(1).max(500),
+    worked: z.array(z.string().min(1).max(500)).max(CODE_WORKED_BRANCHES_MAX).optional() }),
   z.object({ type: z.literal("error"), message: z.string().max(20_000), code: optionalLabel }),
 ]);
 

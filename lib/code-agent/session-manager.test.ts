@@ -704,6 +704,102 @@ describe("code session manager", () => {
       expect((await turn(at("min-7"), at("min-7", "c1", true))).all).toEqual(["min-7"]);
     });
 
+    describe("several branches in one conversation (MIN-1307)", () => {
+      const events = (delivered: CodeEventMessage[]) => delivered.flatMap((message) => message.events)
+        .flatMap((event) => (event.type === "branch" ? [{ branch: event.branch, worked: event.worked }] : []));
+      function working() {
+        const worked = vi.fn(async (_cwd: string, _since: Date, _owns: (worktree: string) => boolean): Promise<string[]> => []);
+        const now = vi.fn(() => new Date("2026-12-17T10:00:00.000Z"));
+        return { worked, now, ...setup({ now, git: { head: vi.fn(async () => at("main")), uncommitted: vi.fn(async (): Promise<GitFileStat[]> => []), worked } }) };
+      }
+      const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+      it("reports the branches a turn wrote to, each once, though the folder is back where it was", async () => {
+        const { start, delivered, options, worked } = working();
+        await start();
+        for (const branches of [["fix-logout", "fix-login"], ["fix-login"], ["fix-login", "docs"], []]) {
+          worked.mockResolvedValueOnce(branches);
+          options().emit({ type: "turn_started", turnId: "t" });
+          options().emit({ type: "turn_finished", turnId: "t", reason: "done" });
+          await settled();
+        }
+        expect(events(delivered)).toEqual([
+          { branch: "fix-logout", worked: ["fix-logout", "fix-login"] },
+          { branch: "fix-login", worked: undefined },
+          { branch: "fix-login", worked: ["docs"] },
+        ]);
+      });
+
+      it("reads the worktrees its agent made, never one another conversation runs in", async () => {
+        const { start, manager, options, worked } = working();
+        await start();
+        const { emit } = options();
+        emit({ type: "turn_started", turnId: "t1" });
+        emit({ type: "tool_started", toolId: "c1", name: "Bash", tool: { kind: "command", command: "git worktree add ../fix" } });
+        emit({ type: "turn_finished", turnId: "t1", reason: "done" });
+        await settled();
+        const owns = worked.mock.calls[0][2];
+        expect([owns("/fix"), owns("/other"), owns("/repo")]).toEqual([true, false, true]);
+        expect(manager.inUse("/fix")).toBe(false);
+      });
+
+      it("counts what a sub-agent did after the turn that started it", async () => {
+        const { start, options, worked, now } = working();
+        await start();
+        const { emit } = options();
+        const turn = async (at: string, during: () => void = () => {}) => {
+          now.mockReturnValue(new Date(at));
+          emit({ type: "turn_started", turnId: at });
+          during();
+          emit({ type: "turn_finished", turnId: at, reason: "done" });
+          await settled();
+        };
+        await turn("2026-12-17T10:00:00.000Z", () => emit({ type: "subagent_started", subagentId: "a", description: "Fix" }));
+        emit({ type: "subagent_finished", subagentId: "a", status: "done" });
+        await turn("2026-12-17T10:05:00.000Z");
+        await turn("2026-12-17T10:10:00.000Z");
+        expect(worked.mock.calls.map(([, since]) => since.toISOString())).toEqual([
+          "2026-12-17T10:00:00.000Z", "2026-12-17T10:00:00.000Z", "2026-12-17T10:10:00.000Z",
+        ]);
+      });
+
+      it("attributes nothing while another conversation works in the same folder", async () => {
+        const { start, manager, options, worked } = working();
+        await start();
+        const { emit } = options();
+        await manager.start({ sessionId: OTHER_SESSION, projectId: PROJECT, cli: "claude", model: null, effort: null,
+          resumeId: null, nextSeq: 0, workspace: null });
+        options().emit({ type: "turn_started", turnId: "other" });
+        emit({ type: "turn_started", turnId: "t1" });
+        emit({ type: "turn_finished", turnId: "t1", reason: "done" });
+        await settled();
+        expect(worked).not.toHaveBeenCalled();
+      });
+
+      it("forgets what its sub-agents did once another conversation had a turn in the folder", async () => {
+        const { start, manager, options, worked, now } = working();
+        await start();
+        const { emit } = options();
+        const turn = async (send: typeof emit, at: string, during: () => void = () => {}) => {
+          now.mockReturnValue(new Date(at));
+          send({ type: "turn_started", turnId: at });
+          during();
+          send({ type: "turn_finished", turnId: at, reason: "done" });
+          await settled();
+        };
+        await turn(emit, "2026-12-17T10:00:00.000Z", () => emit({ type: "subagent_started", subagentId: "a", description: "Fix" }));
+        await manager.start({ sessionId: OTHER_SESSION, projectId: PROJECT, cli: "claude", model: null, effort: null,
+          resumeId: null, nextSeq: 0, workspace: null });
+        // Nor is what the sub-agent commits meanwhile the other conversation's.
+        await turn(options().emit, "2026-12-17T10:05:00.000Z");
+        emit({ type: "subagent_finished", subagentId: "a", status: "done" });
+        await turn(emit, "2026-12-17T10:10:00.000Z");
+        expect(worked.mock.calls.map(([, since]) => since.toISOString())).toEqual([
+          "2026-12-17T10:00:00.000Z", "2026-12-17T10:10:00.000Z",
+        ]);
+      });
+    });
+
     it("records at once the branch the conversation is for", async () => {
       expect(await turn(at("min-42"), at("min-42", "c2"))).toEqual({ atStart: ["min-42"], all: ["min-42"] });
     });

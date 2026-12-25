@@ -99,7 +99,7 @@ const events = (...bodies: Body[]): CodeEvent[] =>
   bodies.map((body, seq) => ({ ...body, seq, at: new Date(Date.UTC(2026, 11, 17, 10, 0, seq)).toISOString() }) as CodeEvent);
 
 const SESSION: CodeSession = {
-  id: "s1", projectId: "p1", withoutFolder: false, issueId: null, issueRef: null, pullRequestId: null, pullRequestRef: null, pullRequestState: null, autoFix: "off", pinnedAt: null, unread: false, origin: "free", cli: "claude", cliVersion: "2.1.300",
+  id: "s1", projectId: "p1", withoutFolder: false, issueId: null, issueRef: null, pullRequestId: null, pullRequestRef: null, pullRequestState: null, pullRequests: [], autoFix: "off", pinnedAt: null, unread: false, origin: "free", cli: "claude", cliVersion: "2.1.300",
   nativeSessionId: "n1", deviceId: "d1", deviceUserId: "owner", title: "Fix tests", branch: "min-42-tests", model: "opus", effort: "high",
   fastMode: false, permissionMode: "default", turnKind: null, status: "idle", heartbeatAt: null, createdAt: "2026-12-17T10:00:00.000Z",
   updatedAt: "2026-12-17T10:00:00.000Z", owner: { id: "owner", name: "Camille", avatarSeed: null },
