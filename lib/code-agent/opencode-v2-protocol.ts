@@ -430,6 +430,16 @@ export class OpenCodeV2Client {
     }
   }
 
+  /** Ends the command a call left in the background. False when it no longer runs. */
+  async stopCommand(toolId: string): Promise<boolean> {
+    const shell = this.translator.backgroundShell(toolId);
+    return shell !== null && ok(await this.endShell(shell));
+  }
+
+  private endShell(id: string): Promise<OpenCodeResponse> {
+    return this.call("DELETE", opencodeV2Path(`/api/shell/${encodeURIComponent(id)}`, this.options.cwd));
+  }
+
   async respond(requestId: string, answer: CodeAnswer): Promise<void> {
     // OpenCode only knows a request in the session that made it, a sub-agent's included.
     const sessionId = encodeURIComponent(this.translator.askerOf(requestId) ?? this.requireSession());
@@ -447,9 +457,13 @@ export class OpenCodeV2Client {
     if (!ok(response)) this.options.emit({ type: "error", message: failure(response, "OpenCode did not take the answer") });
   }
 
-  /** Stops a running turn before the session is left. */
+  /**
+   * Stops a running turn and the background commands before the session is
+   * left: the server, shared with other conversations, would keep them running.
+   */
   async close(): Promise<void> {
     if (this.sessionId && this.translator.turnActive) await this.interrupt().catch(() => {});
+    await Promise.all(this.translator.backgroundShells().map((shell) => this.endShell(shell).catch(() => null)));
   }
 
   /** One line of the `/api/event` stream (Server-Sent Events). */

@@ -316,8 +316,11 @@ export const opencodeAdapter: CodeAgentAdapter = {
 
     return {
       send: (text, options, files) => client.send(text, options, files),
-      // OpenCode 1 declares no mode.
-      ...(client instanceof OpenCodeV2Client ? { setPermissionMode: (mode: string) => client.setPermissionMode(mode) } : {}),
+      // OpenCode 1 declares no mode, and leaves no command in the background.
+      ...(client instanceof OpenCodeV2Client ? {
+        setPermissionMode: (mode: string) => client.setPermissionMode(mode),
+        stopCommand: (toolId: string) => client.stopCommand(toolId),
+      } : {}),
       interrupt: () => client.interrupt(),
       respond: (requestId, answer) => client.respond(requestId, answer),
       async close(abrupt) {

@@ -508,6 +508,27 @@ message, saved as a `turn_started` whose `parent` is the sub-agent, and gives
 no reasoning level; Codex gives no prompt; OpenCode gives all three. No CLI
 lets minddy write to a sub-agent, so that panel's composer is unavailable.
 
+A command the agent leaves running while it goes on is a `background_command`
+event on the call that started it (MIN-1334): `running`, then `done`, `error`
+or `interrupted`. The chat gives it a row of its own, which moves between the
+work and the answer when it outlives the turn. It does not keep the session at
+work: the status is idle, and the recorder goes on sending the heartbeat so that
+other devices know the command still runs. Interrupting a turn does not close
+it; its own end, or that of the CLI, does.
+
+| CLI | In the background when | Stopped with |
+| --- | --- | --- |
+| Claude Code | `task_started` (`local_bash`) says `is_backgrounded`, or `background_tasks_changed` lists it | `stop_task` |
+| Codex | its item is still open when the model, a step later, calls another tool, or when the turn is done; Codex does not announce it | `thread/backgroundTerminals/terminate` |
+| OpenCode 2 | the tool succeeds with `status: "running"` and a `shellID` | `DELETE /api/shell/{id}` |
+
+Codex alone reports what the command printed when it ends. Interrupting a Codex
+turn also ends its background commands (`thread/backgroundTerminals/clean`).
+OpenCode's server serves several conversations, so closing one stops its shells.
+OpenCode 1 has no background commands. The **Stop** button goes through the
+`minddy:code:stop-command` channel, or the `stop_command` command from another
+device, and shows only when the CLI's capabilities declare `stopCommand`.
+
 A model that offers a fast mode gets a **Fast mode** switch under its
 reasoning level. Claude Code declares it per model (`supportsFastMode` in
 `initialize`, while `fast_mode_disabled_reason` says the account may opt in):

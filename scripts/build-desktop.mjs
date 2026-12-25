@@ -92,9 +92,11 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * again for MIN-1279: a side chat starts from a copy of its main conversation's
  * session, and the shell carries the notes between the two (about 10 KB
  * unminified). Raised again for MIN-1327: the adapters report how full the
- * context is while a turn runs (about 3 KB unminified).
+ * context is while a turn runs (about 3 KB unminified). Raised again for
+ * MIN-1334: each adapter tells which commands its CLI left in the background
+ * and stops one on request (about 9 KB unminified for the four).
  */
-const MAX_BUNDLE_BYTES = 643_500;
+const MAX_BUNDLE_BYTES = 653_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 

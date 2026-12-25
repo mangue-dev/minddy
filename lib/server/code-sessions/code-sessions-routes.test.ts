@@ -956,6 +956,13 @@ describe("driving a session from another device (MIN-1200)", () => {
     expect((await send(OWNER, id, { ...change, mode: "" })).status).toBe(400);
     expect((await send(OWNER, id, change)).status).toBe(201);
     expect((await claim(OWNER, DEVICE)).body.commands).toEqual([expect.objectContaining({ ...change, sessionId: id })]);
+
+    // And a stop of one background command (MIN-1334).
+    const stop = { kind: "stop_command", toolId: "toolu_1" };
+    expect((await send(READER, id, stop)).status).toBe(403);
+    expect((await send(OWNER, id, { ...stop, toolId: "" })).status).toBe(400);
+    expect((await send(OWNER, id, stop)).status).toBe(201);
+    expect((await claim(OWNER, DEVICE)).body.commands).toEqual([expect.objectContaining({ ...stop, sessionId: id })]);
     state.db.tables.code_session_commands = [];
 
     await as(OWNER, () => leaveRoute.POST(request(`/api/code-devices/${DEVICE}/leave`, "POST"), context(DEVICE)));
@@ -1908,6 +1915,18 @@ describe("agent conversations as a model reads them", () => {
       "user_message", "tool_call", "tool_result", "file_changed", "question", "question_answered", "agent_message", "turn_ended"]);
     expect(work.entries[2]).toMatchObject({ ok: false, truncated: true, output: "x".repeat(1_500) });
     expect(JSON.stringify(work)).not.toMatch(/secret thoughts|inner step|@@ patch/);
+  });
+
+  it("returns what a background command printed, once it ended (MIN-1334)", async () => {
+    const id = await start({ origin: "issue", issueId: ISSUE });
+    await store(id, [
+      event(0, { type: "tool_started", toolId: "c1", name: "shell", tool: { kind: "command", command: "npm run dev" } }),
+      event(1, { type: "background_command", toolId: "c1", state: "running" }),
+      event(2, { type: "background_command", toolId: "c1", state: "interrupted", output: "ready on port 4100" }),
+    ]);
+    const work = (await readAgentConversation(READER, { conversationId: id, includeWork: true }))!;
+    expect(work.entries.map((entry) => entry.type)).toEqual(["tool_call", "tool_result"]);
+    expect(work.entries[1]).toMatchObject({ tool_id: "c1", ok: false, output: "ready on port 4100" });
   });
 
   it("pages back from the end in bounded pages that miss and repeat nothing", async () => {

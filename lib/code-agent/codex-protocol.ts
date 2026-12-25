@@ -337,8 +337,18 @@ export class CodexClient {
   async interrupt(): Promise<void> {
     const { threadId, activeTurnId } = this.translator;
     if (!threadId) return;
+    this.translator.stoppingCommands();
     if (activeTurnId) await this.request("turn/interrupt", { threadId, turnId: activeTurnId }).catch(() => {});
     await this.request("thread/backgroundTerminals/clean", { threadId }).catch(() => {});
+  }
+
+  /** Ends the command a call left in the background. False when it no longer runs. */
+  async stopCommand(toolId: string): Promise<boolean> {
+    const command = this.translator.backgroundCommand(toolId);
+    if (!command) return false;
+    this.translator.stoppingCommands(toolId);
+    const { terminated } = await this.request("thread/backgroundTerminals/terminate", { ...command });
+    return terminated !== false;
   }
 
   /** Hands the person's answer back to the CLI request it belongs to. */

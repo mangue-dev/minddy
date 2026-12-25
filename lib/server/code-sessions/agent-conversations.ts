@@ -81,7 +81,7 @@ const MESSAGE_KINDS = [
 
 /** What the agent did in between. Its reasoning is never returned. */
 const WORK_KINDS = [
-  "tool_started", "tool_finished", "subagent_started", "subagent_finished", "file_changed", "file_diff",
+  "tool_started", "tool_finished", "background_command", "subagent_started", "subagent_finished", "file_changed", "file_diff",
 ] as const satisfies readonly CodeEventType[];
 
 function summary(session: CodeSession, now: number): AgentConversationSummary {
@@ -187,6 +187,12 @@ function toEntry(event: CodeEvent): AgentConversationEntry | null {
       return { ...at, type: "tool_result", tool_id: event.toolId, ok: event.ok,
         ...(output ? { output: output.text } : {}),
         ...(output?.truncated || event.truncated ? { truncated: true as const } : {}) };
+    }
+    case "background_command": {
+      // The CLI that reports a background command's output at its end gave the call no other result.
+      const output = event.output ? cut(event.output, TOOL_CHARS) : null;
+      return output ? { ...at, type: "tool_result", tool_id: event.toolId, ok: event.state === "done", output: output.text,
+        ...(output.truncated || event.truncated ? { truncated: true as const } : {}) } : null;
     }
     case "subagent_started":
       return { ...at, type: "subagent_started", description: event.description };

@@ -9,16 +9,21 @@ const delta = (seq: number, text: string): CodeEvent => ({ type: "text_delta", s
 let held: CodeEvent[];
 let recorder: CodeSessionRecorder;
 const changes = vi.fn();
+const update = vi.fn();
 
 beforeEach(() => {
   vi.useFakeTimers();
   changes.mockClear();
+  update.mockClear();
   held = [];
   const session = { id: "s1", status: "running", heartbeatAt: null } as unknown as CodeSession;
   recorder = new CodeSessionRecorder({
     bridge: { attach: async () => ({ running: true, events: held }) as never, onEvent: () => () => {} },
     append: async () => 0,
-    update: async () => session,
+    update: async (_id, change) => {
+      update(change);
+      return session;
+    },
   }, { session, events: [] });
   recorder.started();
   recorder.watch(changes);
@@ -55,4 +60,19 @@ it("keeps the text waiting when the CLI ends, is attached again or starts anew",
   receive(delta(3, "d"));
   recorder.receive({ sessionId: "s1", events: [], ended: true });
   expect(seqs()).toEqual([0, 1, 2, 3]);
+});
+
+it("keeps the heartbeat while a background command outlives the turn, the session idle (MIN-1334)", async () => {
+  const beats = async () => {
+    update.mockClear();
+    await vi.advanceTimersByTimeAsync(3 * 60_000);
+    return update.mock.calls.filter(([change]) => change.heartbeat).length;
+  };
+  receive({ type: "turn_started", seq: 0, at: AT, turnId: "t1" },
+    { type: "background_command", seq: 1, at: AT, toolId: "dev", state: "running" },
+    { type: "turn_finished", seq: 2, at: AT, turnId: "t1", reason: "done" });
+  expect(recorder.status).toBe("idle");
+  expect(await beats()).toBeGreaterThan(0);
+  receive({ type: "background_command", seq: 3, at: AT, toolId: "dev", state: "done" });
+  expect(await beats()).toBe(0);
 });

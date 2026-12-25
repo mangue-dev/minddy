@@ -178,6 +178,12 @@ export interface CodeRespondInput {
   answer: CodeAnswer;
 }
 
+/** Stops one command the agent left in the background (MIN-1334), named by the call that started it. */
+export interface CodeStopCommandInput {
+  sessionId: string;
+  toolId: string;
+}
+
 export interface CodePermissionModeInput {
   sessionId: string;
   /** A mode the CLI declared in `permissionModes`. */
@@ -439,6 +445,13 @@ export function parseCodePermissionModeInput(value: unknown): CodePermissionMode
   const sessionId = parseCodeUuid(input?.sessionId);
   const mode = label(input?.mode, 50);
   return sessionId && mode ? { sessionId, mode } : null;
+}
+
+export function parseCodeStopCommandInput(value: unknown): CodeStopCommandInput | null {
+  const input = record(value);
+  const sessionId = parseCodeUuid(input?.sessionId);
+  const toolId = label(input?.toolId, 200);
+  return sessionId && toolId ? { sessionId, toolId } : null;
 }
 
 export function parseCodeAttachInput(value: unknown): { sessionId: string; afterSeq: number } | null {

@@ -142,6 +142,7 @@ function setup() {
       interrupt: vi.fn(async () => true),
       respond: vi.fn(async () => true),
       setPermissionMode: vi.fn(async () => "applied" as const),
+      stopCommand: vi.fn(async () => true),
       ownSession: vi.fn((_sessionId: string) => true),
       live: vi.fn(() => ["aaaaaaaa-0000-4000-8000-000000000001"]),
       attach: vi.fn(() => null),
@@ -620,9 +621,10 @@ describe("the code agent", () => {
     expect(await call("minddy:code:respond", page, { sessionId: SESSION, requestId: "r1", answer })).toBe(false);
     expect(await call("minddy:code:interrupt", page, SESSION)).toBe(false);
     expect(await call("minddy:code:permission-mode", page, { sessionId: SESSION, mode: "bypassPermissions" })).toBe("refused");
+    expect(await call("minddy:code:stop-command", page, { sessionId: SESSION, toolId: "dev" })).toBe(false);
     expect(await call("minddy:code:attach", page, { sessionId: SESSION, afterSeq: 0 })).toBeNull();
     await call("minddy:code:close", page, SESSION);
-    for (const name of ["start", "send", "respond", "interrupt", "setPermissionMode", "attach", "close"] as const) {
+    for (const name of ["start", "send", "respond", "interrupt", "setPermissionMode", "stopCommand", "attach", "close"] as const) {
       expect(deps.code[name]).not.toHaveBeenCalled();
     }
   });
@@ -686,6 +688,10 @@ describe("the code agent", () => {
     expect(await call("minddy:code:permission-mode", page, { sessionId: SESSION, mode: "default" })).toBe("applied");
     expect(await call("minddy:code:permission-mode", page, { sessionId: SESSION, mode: 3 })).toBe("refused");
     expect(deps.code.setPermissionMode).toHaveBeenCalledExactlyOnceWith({ sessionId: SESSION, mode: "default" });
+
+    expect(await call("minddy:code:stop-command", page, { sessionId: SESSION, toolId: "dev" })).toBe(true);
+    expect(await call("minddy:code:stop-command", page, { sessionId: SESSION })).toBe(false);
+    expect(deps.code.stopCommand).toHaveBeenCalledExactlyOnceWith({ sessionId: SESSION, toolId: "dev" });
 
     expect(await call("minddy:code:attach", page, { sessionId: SESSION, afterSeq: 12 })).toBeNull();
     expect(deps.code.attach).toHaveBeenCalledWith(SESSION, 12);

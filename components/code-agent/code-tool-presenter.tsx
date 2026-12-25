@@ -1,8 +1,7 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { toast } from "sonner";
 import {
   BotIcon, Clock01Icon, ComputerTerminal01Icon, FileEditIcon, FileSearchIcon, Folder01Icon, GitBranchIcon, GlobeIcon, Plug01Icon, Search01Icon,
   SecurityCheckIcon, WorkflowSquare01Icon, Wrench01Icon,
@@ -16,14 +15,10 @@ import {
   CODE_APPROVAL_TOOL, CODE_SUBAGENT_TOOL, CODE_WORKFLOW_TOOL, isCodeCompactionCall,
 } from "@/lib/code-agent/to-assistant-messages";
 import { toolCallIcon } from "@/components/assistant/tool-call-display";
-import { AppTooltip } from "@/components/ui/app-tooltip";
-import { Button } from "@/components/ui/button";
-import { CopyStateIcon } from "@/components/ui/copy-state-icon";
-import { IconButton } from "@/components/ui/icon-button";
 import { MetaList } from "@/components/ui/meta-list";
-import { useCopyFeedback } from "@/lib/use-copy-feedback";
-import { cn } from "@/lib/utils";
 import type { ToolCallItem } from "@/lib/tool-call-view";
+import { CodeBackgroundCommand } from "./code-background-command";
+import { CommandDetails } from "./code-command-details";
 import { CodeImageStrip } from "./code-image-strip";
 import { CodeSubagent } from "./code-subagent";
 import type { CodeThread } from "./code-thread-context";
@@ -43,86 +38,6 @@ const KIND_ICONS: Record<string, AppIcon> = {
   wait: Clock01Icon,
   git: GitBranchIcon,
 };
-
-/** Text a terminal shows, folded past a height. It never scrolls by itself: the wheel stays the conversation's. */
-function TerminalText({ children }: { children: string }) {
-  const tc = useTranslations("Common");
-  const ref = useRef<HTMLPreElement>(null);
-  const [cut, setCut] = useState(false);
-  const [open, setOpen] = useState(false);
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (!element || open || typeof ResizeObserver === "undefined") return;
-    const measure = () => setCut(element.scrollHeight > element.clientHeight + 1);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [children, open]);
-  return (
-    <>
-      <pre ref={ref} className={cn(
-        "mt-1 font-mono whitespace-pre-wrap text-foreground [overflow-wrap:anywhere]",
-        !open && "max-h-60 overflow-clip",
-        !open && cut && "[mask-image:linear-gradient(to_bottom,#000_calc(100%-3rem),transparent)]",
-      )}>
-        {children}
-      </pre>
-      {cut && !open ? (
-        <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)}
-          className="mt-1 -ml-2 h-7 px-2 text-xs text-muted-foreground hover:text-foreground">
-          {tc("showMore")}
-        </Button>
-      ) : null}
-    </>
-  );
-}
-
-/** The name of a part of a command's details, and the button that copies the part. */
-function CommandPartHeader({ title, copyLabel, text }: { title: string; copyLabel: string; text: string }) {
-  const tc = useTranslations("Common");
-  const { copied, copy } = useCopyFeedback();
-  const onCopy = async () => {
-    if (await copy(text)) toast(tc("copied"));
-    else toast.error(tc("copyFailed"));
-  };
-  return (
-    <div className="flex h-6 items-center justify-between">
-      <h4 className="font-medium text-muted-foreground">{title}</h4>
-      {text ? (
-        <AppTooltip label={copyLabel}>
-          <IconButton type="button" variant="ghost" size="sm" onClick={onCopy} aria-label={copyLabel}
-            className="-mr-1.5 size-6 shrink-0 rounded-md p-1 text-muted-foreground hover:text-foreground">
-            <CopyStateIcon copied={copied} className="size-3.5" />
-          </IconButton>
-        </AppTooltip>
-      ) : null}
-    </div>
-  );
-}
-
-/** The whole command, then what it printed, each under its name. */
-function CommandDetails({ command, result }: { command: string; result: unknown }) {
-  const t = useTranslations("CodeAgent");
-  const record = typeof result === "object" && result !== null ? (result as Record<string, unknown>) : null;
-  const output = typeof record?.output === "string" ? record.output.replace(/\s+$/, "") : "";
-  return (
-    <div className="content-selectable overflow-hidden rounded-xl bg-control text-xs leading-relaxed">
-      <section className="px-4 py-3">
-        <CommandPartHeader title={t("commandLabel")} copyLabel={t("commandCopy")} text={command} />
-        <TerminalText>{command}</TerminalText>
-      </section>
-      <section className="border-t border-border px-4 py-3">
-        <CommandPartHeader title={t("commandOutputLabel")} copyLabel={t("commandOutputCopy")} text={output} />
-        {output ? <TerminalText>{output}</TerminalText>
-          : <p className="mt-1 text-muted-foreground">{t("commandNoOutput")}</p>}
-        {record?.truncated === true ? (
-          <p className="mt-2 text-muted-foreground">{t("commandOutputCut")}</p>
-        ) : null}
-      </section>
-    </div>
-  );
-}
 
 /** How a compaction started and how much context it left, when the CLI said so (MIN-1205). */
 function CompactionDetails({ facts }: { facts: CodeCompactionFacts }) {
@@ -149,8 +64,8 @@ function compactionDetailsOf(item: ToolCallItem): CodeCompactionFacts | null {
  * calls get their label, icon and orb, a call to minddy reads as Numo's own
  * and names its record, a command unfolds with its output, a call that
  * read images shows them at the end of its line, a compaction unfolds how it
- * started and the context's size, and a call that started a sub-agent draws
- * the row that opens it.
+ * started and the context's size, and a call that started a sub-agent or a
+ * background command draws its row.
  */
 export function useCodeToolPresenter(thread: CodeThread): ToolCallPresenter {
   const t = useTranslations("CodeAgent");
@@ -209,6 +124,8 @@ export function useCodeToolPresenter(thread: CodeThread): ToolCallPresenter {
         more={reads.reduce((sum, read) => sum + read.more, 0)} />;
     },
     render: (item) => {
+      const command = thread.commands.get(item.id);
+      if (command) return <CodeBackgroundCommand callId={item.id} view={command} />;
       const view = thread.subagents.get(item.id);
       return view ? <CodeSubagent item={item} view={view} /> : null;
     },

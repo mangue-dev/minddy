@@ -52,6 +52,7 @@ import {
   parseCodeRespondInput,
   parseCodeSendInput,
   parseCodeStartInput,
+  parseCodeStopCommandInput,
   parseCodeUuid,
   parseCodeWorktreeRemoveInput,
   type CodeAgentCapabilities,
@@ -68,6 +69,7 @@ import {
   type CodeRespondInput,
   type CodeSendInput,
   type CodeStartInput,
+  type CodeStopCommandInput,
   type CodeStartResult,
   type CodeWorktreeRemoval,
   type CodeWorktreeRemoveInput,
@@ -154,6 +156,8 @@ interface InvokeChannels {
   "minddy:code:respond": { args: [input: CodeRespondInput]; result: boolean };
   /** Changes the permission mode of a session's CLI, its running turn included where the CLI takes it. */
   "minddy:code:permission-mode": { args: [input: CodePermissionModeInput]; result: CodePermissionModeOutcome };
+  /** Stops one command the agent left in the background. */
+  "minddy:code:stop-command": { args: [input: CodeStopCommandInput]; result: boolean };
   /** The sessions whose CLI runs, for a page that has just loaded. */
   "minddy:code:live": { args: []; result: string[] };
   "minddy:code:attach": { args: [input: { sessionId: string; afterSeq: number }]; result: CodeAttachResult | null };
@@ -354,6 +358,7 @@ export const DESKTOP_IPC: Contract = {
   "minddy:code:interrupt": invoke("code", false, one(parseCodeUuid)),
   "minddy:code:respond": invoke("code", false, one(parseCodeRespondInput)),
   "minddy:code:permission-mode": invoke("code", "refused", one(parseCodePermissionModeInput)),
+  "minddy:code:stop-command": invoke("code", false, one(parseCodeStopCommandInput)),
   "minddy:code:live": invoke("code", [], noArgs),
   "minddy:code:attach": invoke("code", null, one(parseCodeAttachInput)),
   "minddy:code:close": invoke("code", undefined, one(parseCodeUuid)),

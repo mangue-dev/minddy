@@ -21,11 +21,12 @@ import type { CodeSessionDetail } from "./sessions";
  * - a stop stops the running turn;
  * - an answer goes to the CLI that asked, which must still run;
  * - a permission mode (MIN-1317) goes to the CLI that runs, for its running
- *   turn; the device that picked it saves it on the session once it holds.
+ *   turn; the device that picked it saves it on the session once it holds;
+ * - a stop of one background command (MIN-1334) ends that command alone.
  */
 
 export interface CodeCommandDeps {
-  bridge: Pick<DesktopCodeBridge, "start" | "send" | "withoutFolder" | "sideChat" | "interrupt" | "respond" | "setPermissionMode" | "capabilities">;
+  bridge: Pick<DesktopCodeBridge, "start" | "send" | "withoutFolder" | "sideChat" | "interrupt" | "respond" | "setPermissionMode" | "stopCommand" | "capabilities">;
   recorders: Pick<CodeSessionRecorders, "hold">;
   /** The session as the server holds it now. */
   read(sessionId: string): Promise<CodeSessionDetail>;
@@ -38,6 +39,11 @@ export async function runCodeCommand(command: CodeCommand, deps: CodeCommandDeps
     // Nothing running to stop is not a failure: the turn ended meanwhile.
     await deps.bridge.interrupt(command.sessionId);
     return { status: "done" };
+  }
+
+  if (command.kind === "stop_command") {
+    const stopped = await deps.bridge.stopCommand?.({ sessionId: command.sessionId, toolId: command.toolId }).catch(() => false);
+    return stopped ? { status: "done" } : { status: "failed", reason: "not_running" };
   }
 
   const { recorder, release } = deps.recorders.hold(await deps.read(command.sessionId));

@@ -106,6 +106,8 @@ export class OpenCodeV2Translator {
   /** Sub-agent tool calls not yet linked to their session, in order, by session. */
   private readonly unlinkedTasks = new Map<string, string[]>();
   private readonly children = new Map<string, Child>();
+  /** The background commands still running, by the id of their shell. */
+  private readonly shells = new Map<string, { toolId: string; sessionId: string }>();
   private readonly forms = new Map<string, OpenCodeV2FormField[]>();
   /** The session that asked each permission or question: a sub-agent's own, for its requests. */
   private readonly askers = new Map<string, string>();
@@ -252,6 +254,13 @@ export class OpenCodeV2Translator {
       case "session.tool.success":
       case "session.tool.failed":
         this.onToolEnded(data, event.type === "session.tool.success");
+        break;
+      case "shell.exited":
+        this.shellEnded(data.id, data.status === "killed" ? "interrupted" : data.status === "exited" && !data.exit ? "done" : "error");
+        break;
+      case "shell.deleted":
+        // Its exit comes first, unless it was removed while it ran.
+        this.shellEnded(data.id, "interrupted");
         break;
       case "session.step.ended":
       case "session.step.failed":
@@ -562,6 +571,30 @@ export class OpenCodeV2Translator {
       ...(foundImages.length ? { foundImages } : {}),
     });
     if (ok && EDIT_TOOLS.has(call.name)) this.fileChanges(call, metadata);
+    // A command in the background is answered at once, while its shell runs on.
+    const shell = asString(metadata.shellID);
+    if (ok && shell && metadata.status === "running") {
+      this.shells.set(shell, { toolId: id, sessionId: call.sessionId });
+      this.emit(call.sessionId, { type: "background_command", toolId: id, state: "running" });
+    }
+  }
+
+  /** The shell running the background command a call started, to stop it; null when it no longer runs. */
+  backgroundShell(toolId: string): string | null {
+    for (const [shell, command] of this.shells) if (command.toolId === toolId) return shell;
+    return null;
+  }
+
+  /** The shells of every background command still running. */
+  backgroundShells(): string[] {
+    return [...this.shells.keys()];
+  }
+
+  private shellEnded(id: unknown, state: "done" | "error" | "interrupted"): void {
+    const command = typeof id === "string" ? this.shells.get(id) : undefined;
+    if (typeof id !== "string" || !command) return;
+    this.shells.delete(id);
+    this.emit(command.sessionId, { type: "background_command", toolId: command.toolId, state });
   }
 
   /** The images a result carries: `read` on an image file returns it as a `file` part with a data URL. */
@@ -885,6 +918,7 @@ export function opencodeV2Capabilities(providersBody: unknown, modelsBody: unkno
     // A new session has no rules of its own.
     defaultPermissionMode: "auto",
     interrupt: true,
+    stopCommand: true,
     resume: true,
     questions: true,
     approvals: true,

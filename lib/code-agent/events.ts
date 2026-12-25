@@ -189,6 +189,15 @@ const codeEventBodySchema = z.discriminatedUnion("type", [
     prompt: longText.optional(), model: optionalLabel, effort: optionalLabel }),
   z.object({ type: z.literal("subagent_finished"), subagentId: id,
     status: z.enum(["done", "error", "interrupted"]), summary: longText.optional() }),
+  /**
+   * A command the agent left running while it went on (MIN-1334): `running`
+   * once it is in the background, then how it ended. `toolId` is the call that
+   * started it. `output`: what it printed, when the CLI reports it at the end;
+   * that call then has no `tool_finished`.
+   */
+  z.object({ type: z.literal("background_command"), toolId: id,
+    state: z.enum(["running", "done", "error", "interrupted"]),
+    output: z.string().max(CODE_TOOL_OUTPUT_MAX_CHARS).optional(), truncated: z.boolean().optional() }),
   /** Claude Code workflows, when the stream lets the adapter recognize one. */
   z.object({ type: z.literal("workflow"), workflowId: id, name: shortText,
     status: z.enum(["running", "done", "error"]) }),

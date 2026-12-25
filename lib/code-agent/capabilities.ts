@@ -91,6 +91,11 @@ export interface CodeAgentCapabilities {
   defaultModel: string | null;
   /** A running turn can be stopped without ending the session. */
   interrupt: boolean;
+  /**
+   * A command left in the background can be stopped on its own (MIN-1334).
+   * Absent (an older desktop app) or false: the chat offers no button for it.
+   */
+  stopCommand?: boolean;
   /** A saved conversation can be continued from the CLI's own session. */
   resume: boolean;
   /** The CLI asks questions through a tool the chat answers. */

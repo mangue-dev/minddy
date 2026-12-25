@@ -256,6 +256,14 @@ export class ClaudeProtocol {
     await this.request({ subtype: "interrupt" });
   }
 
+  /** Stops the command a call left in the background; the CLI reports its end and tells the agent. False when it no longer runs. */
+  async stopCommand(toolId: string): Promise<boolean> {
+    const task = this.options.parser.commandTask(toolId);
+    if (!task) return false;
+    await this.request({ subtype: "stop_task", task_id: task });
+    return true;
+  }
+
   /** The person's answer to a `can_use_tool` request. Unknown or settled requests are ignored. */
   respond(requestId: string, answer: CodeAnswer): void {
     const request = this.permissions.get(requestId);

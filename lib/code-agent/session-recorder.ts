@@ -4,7 +4,7 @@ import { CodeEventPersister } from "./event-persister";
 import type { CodeEvent } from "./events";
 import { CodeLiveTextPublisher, type CodeLiveItem, type CodeLivePublishResult } from "./live-text";
 import type { CodeSession, CodeSessionDetail, CodeSessionStatus, UpdateCodeSessionInput } from "./sessions";
-import { codeActivity, codeSessionPatch, codeSessionStatusOf, interruptedCodeTurn, lastCodeSeq, mergeCodeEvents } from "./session-state";
+import { codeActivity, codeSessionPatch, codeSessionStatusOf, hasBackgroundCommand, interruptedCodeTurn, lastCodeSeq, mergeCodeEvents } from "./session-state";
 
 /**
  * Records the sessions this computer runs (MIN-1132). A recorder takes one
@@ -31,7 +31,7 @@ export const CODE_TEXT_BATCH_MS = 100;
 
 // A turn's start too, so that another device shows the message and the work at once.
 const SAVES_AT_ONCE = new Set<CodeEvent["type"]>([
-  "user_message", "turn_started", "turn_finished", "question", "approval", "session",
+  "user_message", "turn_started", "turn_finished", "question", "approval", "session", "background_command",
 ]);
 
 export interface CodeRecorderDeps {
@@ -248,10 +248,11 @@ export class CodeSessionRecorder {
       if (working) change.heartbeat = true;
     }
     if (Object.keys(change).length > 0) void this.patch(change);
-    this.beat(working);
+    // A command left in the background runs on after the agent is done: the other devices know it does from the heartbeat.
+    this.beat(working || (this.current.running && hasBackgroundCommand(this.current.events)));
   }
 
-  /** The heartbeat tells boards the agent still works. */
+  /** The heartbeat tells the other devices that the agent, or a command it left in the background, still works. */
   private beat(working: boolean): void {
     if (working === (this.heartbeat !== null)) return;
     if (this.heartbeat) clearInterval(this.heartbeat);

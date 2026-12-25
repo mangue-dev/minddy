@@ -36,6 +36,7 @@ import type {
   CodeRepoChoice,
   CodeRepoState,
   CodePermissionModeInput,
+  CodeStopCommandInput,
   CodePermissionModeOutcome,
   CodeRespondInput,
   CodeSendInput,
@@ -79,6 +80,8 @@ export interface DesktopCodeBridge {
   respond(input: CodeRespondInput): Promise<boolean>;
   /** Changes the permission mode of a running CLI (MIN-1317). Absent in shells that predate it. */
   setPermissionMode?(input: CodePermissionModeInput): Promise<CodePermissionModeOutcome>;
+  /** Stops one command the agent left in the background (MIN-1334); false when it no longer runs. Absent in shells that predate it. */
+  stopCommand?(input: CodeStopCommandInput): Promise<boolean>;
   /** The sessions whose CLI runs in this app. */
   live(): Promise<string[]>;
   attach(sessionId: string, afterSeq: number): Promise<CodeAttachResult | null>;

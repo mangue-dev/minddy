@@ -491,3 +491,35 @@ describe("opencodeConfigContent (MIN-1205)", () => {
       .toEqual({ experimental: { todo: false }, plugin: ["theirs", "file:///p.mjs"] });
   });
 });
+
+describe("a command left in the background (MIN-1334)", () => {
+  const run = (h: ReturnType<typeof setup>, id: string, shellID: string) => {
+    h.stream("session.tool.input.started", { id, name: "shell", assistantMessageID: "m" });
+    h.stream("session.tool.called", { id, assistantMessageID: "m", input: { command: id, background: true } });
+    h.stream("session.tool.success", { id, assistantMessageID: "m", content: [], metadata: { status: "running", shellID } });
+  };
+  const states = (events: CodeEventInput[]) => events.flatMap((event) => event.type === "background_command" ? [[event.toolId, event.state]] : []);
+
+  it("stops the shell behind the call, and says how each one ends", async () => {
+    const h = setup({ "DELETE /api/shell/sh_1": { status: 204, body: null } });
+    await h.client.start(null);
+    for (const [id, shell] of [["dev", "sh_1"], ["test", "sh_2"], ["lint", "sh_3"]]) run(h, id, shell);
+    expect(await h.client.stopCommand("dev")).toBe(true);
+    expect(h.sent.at(-1)).toEqual({ method: "DELETE", path: `/api/shell/sh_1?${LOCATION}` });
+    h.stream("shell.exited", { id: "sh_1", status: "killed" });
+    h.stream("shell.deleted", { id: "sh_1" });
+    h.stream("shell.exited", { id: "sh_2", status: "exited", exit: 0 });
+    h.stream("shell.exited", { id: "sh_3", status: "exited", exit: 2 });
+    h.stream("shell.exited", { id: "sh_of_another_conversation", status: "exited", exit: 0 });
+    expect(states(h.events).slice(3)).toEqual([["dev", "interrupted"], ["test", "done"], ["lint", "error"]]);
+    expect(await h.client.stopCommand("dev")).toBe(false);
+  });
+
+  it("ends them with the conversation, since the server outlives it", async () => {
+    const h = setup({ "DELETE /api/shell/sh_1": { status: 204, body: null } });
+    await h.client.start(null);
+    run(h, "dev", "sh_1");
+    await h.client.close();
+    expect(routeOf(h.sent.at(-1)!)).toBe("DELETE /api/shell/sh_1");
+  });
+});

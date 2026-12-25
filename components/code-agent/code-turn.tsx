@@ -10,6 +10,7 @@ import type { AssistantMessage, AssistantToolCall } from "@/lib/assistant-types"
 import { CODE_APPROVAL_TOOL, codeNotesOf } from "@/lib/code-agent/to-assistant-messages";
 import { toolCallItemsOf } from "@/lib/tool-call-view";
 import { thinkingPlace, type WorkEvent } from "@/lib/work-event-groups";
+import { CodeBackgroundCommand } from "./code-background-command";
 import { CodeSubagent } from "./code-subagent";
 import { useCodeThread } from "./code-thread-context";
 
@@ -18,9 +19,10 @@ const NONE: ReadonlySet<string> = new Set();
 /**
  * One turn of a code agent, or of one of its sub-agents: its work under
  * "Worked for", then its answer. A sub-agent it launched stands on its own
- * row at that point of the work, outside the folded actions (MIN-1324). One
- * still working once the turn ended moves between the work and the answer: the
- * conversation waits for it, and it would be folded away with the rest.
+ * row at that point of the work, outside the folded actions (MIN-1324), and so
+ * does a command it left in the background (MIN-1334). One still running once
+ * the turn ended moves between the work and the answer, or it would be folded
+ * away with the rest.
  */
 export function CodeTurn({ block, renderMessage, hiddenMessageIds = NONE, openQuestionMessageId = null, waitsForPerson = false }: {
   block: AssistantTurn;
@@ -32,7 +34,7 @@ export function CodeTurn({ block, renderMessage, hiddenMessageIds = NONE, openQu
   /** A question or an approval is open: the agent is not thinking. */
   waitsForPerson?: boolean;
 }) {
-  const { results, subagents } = useCodeThread();
+  const { results, subagents, commands } = useCodeThread();
   const work: WorkEvent<ReactNode>[] = [];
   const awaited: ReactNode[] = [];
 
@@ -78,13 +80,22 @@ export function CodeTurn({ block, renderMessage, hiddenMessageIds = NONE, openQu
     let actions: AssistantToolCall[] = [];
     for (const call of message.tool_calls ?? []) {
       if (call.function.name === "ask_user" && message.id === openQuestionMessageId) continue;
+      const command = commands.get(call.id);
       const view = subagents.get(call.id);
-      if (!view) {
+      if (!command && !view) {
         actions.push(call);
         continue;
       }
       addActions(message, actions);
       actions = [];
+      if (command) {
+        const row = <CodeBackgroundCommand key={call.id} callId={call.id} view={command} />;
+        if (command.state === "running" && !block.active) awaited.push(row);
+        // Never `active`: the agent does not wait for it.
+        else work.push({ key: call.id, kind: "block", content: row });
+        continue;
+      }
+      if (!view) continue;
       const [item] = toolCallItemsOf([call], results);
       const active = item.status === "running";
       const row = <CodeSubagent key={call.id} item={item} view={view} />;

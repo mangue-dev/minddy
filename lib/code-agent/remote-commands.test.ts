@@ -42,7 +42,7 @@ function fakeRecorder(state: { session: CodeSession; events: CodeEvent[]; runnin
 
 let recorder: ReturnType<typeof fakeRecorder>;
 let release: ReturnType<typeof vi.fn>;
-let bridge: Record<"start" | "send" | "interrupt" | "respond" | "setPermissionMode" | "capabilities", ReturnType<typeof vi.fn>>;
+let bridge: Record<"start" | "send" | "interrupt" | "respond" | "setPermissionMode" | "stopCommand" | "capabilities", ReturnType<typeof vi.fn>>;
 let deps: CodeCommandDeps;
 
 function setUp(events: CodeEvent[], running: boolean, steer = false) {
@@ -54,6 +54,7 @@ function setUp(events: CodeEvent[], running: boolean, steer = false) {
     interrupt: vi.fn(async () => true),
     respond: vi.fn(async () => true),
     setPermissionMode: vi.fn(async () => "applied"),
+    stopCommand: vi.fn(async () => true),
     capabilities: vi.fn(async () => ({ steer })),
   };
   deps = {
@@ -184,6 +185,16 @@ describe("runCodeCommand", () => {
     expect(await runCodeCommand(change, deps)).toEqual({ status: "done" });
     expect(bridge.setPermissionMode).not.toHaveBeenCalled();
     expect(bridge.start).not.toHaveBeenCalled();
+  });
+
+  it("stops one background command, the turn left alone (MIN-1334)", async () => {
+    setUp(working, true);
+    const stop = command({ kind: "stop_command", toolId: "dev" });
+    expect(await runCodeCommand(stop, deps)).toEqual({ status: "done" });
+    expect(bridge.stopCommand).toHaveBeenCalledWith({ sessionId: "s1", toolId: "dev" });
+    expect(bridge.interrupt).not.toHaveBeenCalled();
+    bridge.stopCommand.mockResolvedValue(false);
+    expect(await runCodeCommand(stop, deps)).toEqual({ status: "failed", reason: "not_running" });
   });
 
   it("stops the turn without holding the session", async () => {

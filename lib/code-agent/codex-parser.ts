@@ -140,6 +140,17 @@ interface ChildThread {
   lastText?: string;
 }
 
+interface RunningCommand {
+  threadId: string;
+  processId: string | null;
+  /** The model took another step since: to check on the command, or to go on. */
+  passed: boolean;
+  /** The agent went on without waiting for it. */
+  background: boolean;
+  /** minddy asked Codex to end it: Codex reports that as a failure. */
+  stopping: boolean;
+}
+
 export class CodexTranslator {
   /** The thread this connection drives, the CLI's own session id. */
   threadId: string | null = null;
@@ -156,6 +167,8 @@ export class CodexTranslator {
   private lastFinishedTurnId: string | null = null;
   private readonly started = new Set<string>();
   private readonly children = new Map<string, ChildThread>();
+  /** The commands still running, by item id. */
+  private readonly commands = new Map<string, RunningCommand>();
   /** Files of each patch, for its approval's summary. */
   private readonly patches = new Map<string, Json[]>();
 
@@ -211,7 +224,42 @@ export class CodexTranslator {
   notification(method: string, params: unknown): CodeEventInput[] {
     const p = obj(params);
     const parent = this.parentOf(p.threadId);
-    return this.context.stamp(this.withParent(this.translate(method, p, parent), parent));
+    const left = this.commandsLeft(method, p);
+    return this.context.stamp(this.withParent([...left, ...this.translate(method, p, parent)], parent));
+  }
+
+  /** The background command a call started, to stop it; null when it no longer runs. */
+  backgroundCommand(toolId: string): { threadId: string; processId: string } | null {
+    const command = this.commands.get(toolId);
+    return command?.background && command.processId ? { threadId: command.threadId, processId: command.processId } : null;
+  }
+
+  /** minddy is about to end a command, or with no id all those of the thread: their end is no failure. */
+  stoppingCommands(toolId?: string): void {
+    for (const [id, command] of this.commands) {
+      if (toolId ? id === toolId : command.threadId === this.threadId) command.stopping = true;
+    }
+  }
+
+  /**
+   * Codex does not say that a command moved to the background. It hands any
+   * long one back to the model, which may only think, talk and look at it
+   * again until it ends: that one is still waited for. It is in the background
+   * once the model, a step later, calls another tool, or its turn is done.
+   */
+  private commandsLeft(method: string, p: Json): CodeEventInput[] {
+    const { type } = obj(p.item);
+    const step = method === "item/started" && (type === "reasoning" || type === "agentMessage");
+    const done = method === "turn/completed" && obj(p.turn).status === "completed";
+    if (method !== "item/started" && !done) return [];
+    const threadId = str(p.threadId) ?? this.threadId;
+    return [...this.commands].flatMap(([toolId, command]): CodeEventInput[] => {
+      if (command.background || command.threadId !== threadId) return [];
+      if (step) command.passed = true;
+      if (!done && (step || !command.passed || type === "contextCompaction")) return [];
+      command.background = true;
+      return [{ type: "background_command", toolId, state: "running" }];
+    });
   }
 
   /** A permission the CLI asks before running a command, applying a patch or widening its sandbox. */
@@ -371,7 +419,7 @@ export class CodexTranslator {
         return messageId && delta ? [{ type: "text_delta", messageId, delta: delta.slice(0, TEXT_MAX) }] : [];
       }
       case "item/started":
-        return this.itemStarted(obj(p.item));
+        return this.itemStarted(obj(p.item), str(p.threadId) ?? this.threadId);
       case "item/completed":
         return this.itemCompleted(obj(p.item), parent);
       case "error": {
@@ -386,9 +434,12 @@ export class CodexTranslator {
     }
   }
 
-  private itemStarted(item: Json): CodeEventInput[] {
+  private itemStarted(item: Json, threadId: string | null): CodeEventInput[] {
     const id = str(item.id);
     if (!id) return [];
+    if (item.type === "commandExecution" && threadId) {
+      this.commands.set(id, { threadId, processId: str(item.processId) ?? null, passed: false, background: false, stopping: false });
+    }
     if (item.type === "fileChange") this.patches.set(id, list(item.changes));
     // The context is being summarized (MIN-1205); the item says neither why nor how much.
     if (item.type === "contextCompaction") return [{ type: "compaction", compactionId: id, state: "started" }];
@@ -421,6 +472,13 @@ export class CodexTranslator {
         return this.subAgent(item);
       case "contextCompaction":
         return [{ type: "compaction", compactionId: id, state: "finished" }];
+    }
+    const command = this.commands.get(id);
+    this.commands.delete(id);
+    if (command?.background) {
+      const { ok, output, truncated } = this.toolFinished(id, item);
+      return [{ type: "background_command", toolId: id, state: ok ? "done" : command.stopping ? "interrupted" : "error",
+        ...(output ? { output } : {}), ...(truncated ? { truncated } : {}) }];
     }
     const started = this.toolStarted(item);
     if (!started.length && !this.started.has(id)) return [];
@@ -503,7 +561,7 @@ export class CodexTranslator {
     }
   }
 
-  private toolFinished(toolId: string, item: Json): CodeEventInput {
+  private toolFinished(toolId: string, item: Json): Extract<CodeEventInput, { type: "tool_finished" }> {
     const completed = item.status === undefined || item.status === "completed";
     let ok = completed;
     let output = "";
@@ -675,6 +733,7 @@ export function codexCapabilities(models: readonly unknown[], skills: readonly C
       ...CODEX_REPORTED_POLICIES,
     ],
     interrupt: true,
+    stopCommand: true,
     resume: true,
     // `request_user_input` only runs in plan mode, which minddy does not start.
     questions: false,
