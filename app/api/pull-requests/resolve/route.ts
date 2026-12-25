@@ -7,7 +7,8 @@ import { findPullRequestByNumber, listVisibleRepos, repoSyncKey } from "@/lib/se
 const MAX_URL_LENGTH = 2048;
 
 /**
- * The pull requests minddy holds for a set of forge links, in the order given:
+ * The pull requests minddy holds for a set of forge links, with the state of
+ * each, in the order given:
  * `null` when the link is something else, or when the pull request is unknown
  * or outside the repositories the viewer's projects link. Reads the database
  * only; a body keeps repository names out of request logs.
@@ -24,19 +25,22 @@ export async function POST(request: NextRequest) {
   }
 
   const refs = urls.map(pullRequestLinkRef);
-  if (refs.every((ref) => ref === null)) return NextResponse.json({ prIds: refs });
+  if (refs.every((ref) => ref === null)) return NextResponse.json({ prIds: refs, states: refs });
   const visible = new Map(
     (await listVisibleRepos(auth.supabase)).map((repo) =>
       [repoSyncKey(repo.provider, repo.repoFullName).toLowerCase(), repo] as const),
   );
-  const prIds = await Promise.all(refs.map(async (ref) => {
+  const found = await Promise.all(refs.map(async (ref) => {
     const repo = ref && visible.get(repoSyncKey(ref.provider, ref.repoFullName).toLowerCase());
     if (!ref || !repo) return null;
     // The stored spelling of the name: a link may use another case.
     const pr = await findPullRequestByNumber({
       provider: repo.provider, repoFullName: repo.repoFullName, number: ref.number,
     });
-    return pr?.id ?? null;
+    return pr;
   }));
-  return NextResponse.json({ prIds });
+  return NextResponse.json({
+    prIds: found.map((pr) => pr?.id ?? null),
+    states: found.map((pr) => pr?.state ?? null),
+  });
 }

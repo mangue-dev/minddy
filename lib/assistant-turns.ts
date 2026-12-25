@@ -99,6 +99,15 @@ export function copyableMessageIds(blocks: AssistantBlock[]): Set<string> {
   return ids;
 }
 
+/**
+ * Whether an answer reached without any work still shows how long it took
+ * (MIN-1326): only a reply of a single line goes without its header, so the
+ * header of a running turn does not leave for an answer worth reading.
+ */
+export function answerKeepsWorkHeader(answer: AssistantMessage | null): boolean {
+  return answer?.content?.trim().includes("\n") ?? false;
+}
+
 export function buildAssistantBlocks(
   messages: AssistantMessage[],
   options: {
@@ -138,13 +147,14 @@ export function buildAssistantBlocks(
       last && closesTurn(last, isActive) && !(isActive && pendingWork) ? last : null;
     const folded = summary ? work.slice(0, -1) : work;
 
-    // Nothing to fold (an answer without work, or an empty turn): plain
+    // Nothing to fold (a one-line answer without work, or an empty turn): plain
     // messages, since an empty accordion would say nothing. A running turn
     // keeps its block, which holds the timer of the work in progress.
     if (
       !isActive &&
       folded.length === 0 &&
       !assistantMessageReasoning(summary) &&
+      !(opener && answerKeepsWorkHeader(summary)) &&
       !(isLast && keepLastTurn && summary && opener)
     ) {
       for (const m of work) blocks.push({ kind: "message", message: m });

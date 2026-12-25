@@ -2,7 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { McpAgentLogo } from "@/components/mcp-agent-logo";
-import { AppTooltip } from "@/components/ui/app-tooltip";
+import { useMentionHoverAvailable } from "@/components/mention-hover";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { MetaList } from "@/components/ui/meta-list";
 import { UserAvatar } from "@/components/user-avatar";
 import { useAuthOptional } from "@/lib/auth-context";
@@ -22,15 +23,18 @@ const TURN_LABELS = {
   work: "turnWork",
 } as const satisfies Record<CodeTurnKind, MessageKey<"CodeAgent">>;
 
+const logoOf = (agent: RunningCodeAgent) => (agent.cli === "claude" ? "claude-desktop" : agent.cli);
+
 /**
  * The code agent at work on an issue, on its board card (MIN-1216): who
  * started it when that is someone else, its CLI's logo, and what its turn was
  * asked to do, shimmering while it works. An agent that waits for an answer
  * keeps its label, still. With several agents, the pill shows a working one
- * first; the tooltip names them all, with the CLI, model and reasoning of each.
+ * first; its card lays them all out.
  */
 export function RunningAgentPill({ agents }: { agents: readonly RunningCodeAgent[] }) {
   const t = useTranslations("CodeAgent");
+  const hoverable = useMentionHoverAvailable();
   const viewerId = useAuthOptional()?.user?.id ?? null;
   const shown = agents.find((agent) => agent.status === "running") ?? agents[0];
   if (!shown) return null;
@@ -41,64 +45,99 @@ export function RunningAgentPill({ agents }: { agents: readonly RunningCodeAgent
   // My own agent needs no portrait: its logo says enough.
   const startedByOther = shown.owner.id !== viewerId;
 
-  return (
-    <AppTooltip
-      label={
-        <span className="flex flex-col gap-1.5">
-          {agents.map((agent) => (
-            <span key={agent.sessionId} className="flex flex-col">
-              <span>{sentence(agent)}</span>
-              <RunningAgentSettings agent={agent} />
-            </span>
-          ))}
-        </span>
-      }
+  // 24px high, the line's height: 3px around the 18px circles keeps them
+  // concentric with the pill's ends.
+  const pill = (
+    <span
+      role="img"
+      aria-label={agents.map(sentence).join(", ")}
+      className="flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-control pr-2.5 pl-[3px]"
     >
-      {/* 24px high, the line's height: 3px around the 18px circles keeps them
-          concentric with the pill's ends. */}
-      <span
-        role="img"
-        aria-label={agents.map(sentence).join(", ")}
-        className="flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-control pr-2.5 pl-[3px]"
-      >
-        <span className="flex items-center">
-          {startedByOther && (
-            <UserAvatar seed={shown.owner.avatarSeed} alt="" className="size-[18px]" />
-          )}
-          {/* Over the portrait's edge, cut out of it by a ring in the pill's color. */}
-          <span
-            className={cn(
-              "flex size-[18px] shrink-0 items-center justify-center rounded-full bg-background text-foreground",
-              startedByOther && "-ml-1 ring-2 ring-control",
-            )}
-          >
-            <McpAgentLogo agent={shown.cli === "claude" ? "claude-desktop" : shown.cli} size={12} />
-          </span>
-        </span>
-        {/* The shimmer moves the gradient only: the text never shifts. */}
+      <span className="flex items-center">
+        {startedByOther && (
+          <UserAvatar seed={shown.owner.avatarSeed} alt="" className="size-[18px]" />
+        )}
+        {/* Over the portrait's edge, cut out of it by a ring in the pill's color. */}
         <span
           className={cn(
-            "whitespace-nowrap text-[0.6875rem] leading-none font-medium",
-            working ? "text-shimmer" : "text-muted-foreground",
+            "flex size-[18px] shrink-0 items-center justify-center rounded-full bg-background text-foreground",
+            startedByOther && "-ml-1 ring-2 ring-control",
           )}
         >
-          {t(TURN_LABELS[shown.turnKind ?? "work"])}
+          <McpAgentLogo agent={logoOf(shown)} size={12} />
         </span>
       </span>
-    </AppTooltip>
+      {/* The shimmer moves the gradient only: the text never shifts. */}
+      <span
+        className={cn(
+          "whitespace-nowrap text-[0.6875rem] leading-none font-medium",
+          working ? "text-shimmer" : "text-muted-foreground",
+        )}
+      >
+        {t(TURN_LABELS[shown.turnKind ?? "work"])}
+      </span>
+    </span>
+  );
+  if (!hoverable) return pill;
+  return (
+    <HoverCard>
+      <HoverCardTrigger asChild>{pill}</HoverCardTrigger>
+      <HoverCardContent
+        className="w-72 cursor-default p-0"
+        // The card is portaled, but React bubbles its events to the pill's
+        // ancestors: the board card must neither open nor start a drag.
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <ul className="flex max-h-80 flex-col divide-y divide-border overflow-y-auto">
+          {agents.map((agent) => (
+            <li key={agent.sessionId} className="p-3">
+              <RunningAgentDetails agent={agent} />
+            </li>
+          ))}
+        </ul>
+      </HoverCardContent>
+    </HoverCard>
   );
 }
 
-/** The CLI, model and reasoning of an agent. Mounted with the tooltip: a board reads no machine before. */
+/** One agent of the card, laid out as an MCP agent's (components/agent-hover-card.tsx). */
+function RunningAgentDetails({ agent }: { agent: RunningCodeAgent }) {
+  const t = useTranslations("CodeAgent");
+  const working = agent.status === "running";
+  return (
+    <div className="flex flex-col gap-2.5">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-control text-foreground">
+          <McpAgentLogo agent={logoOf(agent)} size={18} />
+        </span>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold">{CODE_AGENT_CLI_LABELS[agent.cli]}</p>
+          <RunningAgentSettings agent={agent} />
+        </div>
+      </div>
+      <div className="flex min-w-0 items-center justify-between gap-3 text-xs">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <UserAvatar seed={agent.owner.avatarSeed} alt="" className="size-5 shrink-0" />
+          <span className="min-w-0 truncate">{agent.owner.name}</span>
+        </span>
+        <span className={cn("shrink-0 font-medium", working ? "text-shimmer" : "text-muted-foreground")}>
+          {t(working ? TURN_LABELS[agent.turnKind ?? "work"] : "statusWaiting")}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** The model and reasoning of an agent. Mounted with the card: a board reads no machine before. */
 function RunningAgentSettings({ agent }: { agent: RunningCodeAgent }) {
   const tAgent = useTranslations("Agent");
   const ownCapabilities = useCodeCapabilities(agent.cli, null);
   const deviceCapabilities = useCodeMachineCapabilities(agent.deviceId, agent.cli, ownCapabilities === null);
   return (
     <MetaList
-      className="text-muted-foreground"
+      className="text-xs text-muted-foreground"
       items={[
-        CODE_AGENT_CLI_LABELS[agent.cli],
         codeModelFullName(ownCapabilities ?? deviceCapabilities, agent.model),
         agent.effort ? codeEffortLabel(agent.effort, tAgent) : null,
       ]}

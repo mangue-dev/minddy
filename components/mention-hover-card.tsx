@@ -120,7 +120,8 @@ export function MentionHoverCard({
   );
 }
 
-function MentionPreviewBody({
+/** What a mention's card holds: a skeleton while it is read, then its preview. */
+export function MentionPreviewBody({
   type,
   id,
   project,

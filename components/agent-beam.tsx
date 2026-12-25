@@ -1,104 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BorderBeam, type BorderBeamSize } from "border-beam";
 import { useTheme } from "@/components/theme-provider";
 
-/** Settings common to both forms of the border (envelope and layer). */
+/** The border's settings. */
 const BEAM_TUNING = { duration: 4, colorVariant: "colorful" } as const;
 
 /**
- * “Current agent” animated border (MIN-46) — the single source of agent settings
- * `BorderBeam` shared by the issue cards, the assistant's launcher and its
- * Chat and Code tabs. No composer wears it. `active=false` → makes the
- * children as is (no wrapper). `className` carries the RADIUS of the beam (to be aligned
- * on that of the wrapped element, e.g. `rounded-xl` / `rounded-2xl`).
+ * Animated border of a surface an agent is working on (MIN-46), painted over
+ * its container: `absolute inset-0`, no children, `pointer-events: none`. The
+ * assistant's launcher and tabs shimmer instead, and no composer wears it.
+ * Render it as the LAST child of a positioned container, so it passes above
+ * the content; both components/ui surfaces (modal, side panel) are `fixed`.
  *
- * The theme is resolved by the APP (the ThemeProvider's useTheme), not by the
- * `theme="auto"` of border-beam: its “auto” hook reads `matchMedia` in
- * its state initialization — server “dark”, first client render =
- * SYSTEM preference → the generated <style> differs and React regenerates the whole tree
- * (hydration mismatch). `resolvedTheme` is SSR-safe (same value for SSR and
- * first customer rendering, corrected post-mount) and follows the REAL theme of the app —
- * not the OS, which Minddy ignores by default (dark app).
- */
-export function AgentBeam({
-  active,
-  className,
-  size = "pulse-inner",
-  keepMounted = false,
-  children,
-}: {
-  active: boolean;
-  className?: string;
-  /**
-   * Source preset. `pulse-inner` (default) is contained breathing
-   * supermarkets — issue card. On a small tablet
-   * round (the FAB) it floods the disk instead of emphasizing the edge: `sm`,
-   * the size preset button, makes the border run along the contour.
-   */
-  size?: BorderBeamSize;
-  /**
-   * Keeps the wrapper mounted even inactive (the border then turns on/off via
-   * `active`, with its fade in). Essential as soon as children hold
-   * DOM state: without it, each toggle of the border remounts the tree, which
-   * loses focus and replays entry animations.
-   */
-  keepMounted?: boolean;
-  children: ReactNode;
-}) {
-  const { resolvedTheme } = useTheme();
-  if (keepMounted && size === "pulse-inner") {
-    return (
-      <PersistentAgentBeam active={active} className={className}>
-        {children}
-      </PersistentAgentBeam>
-    );
-  }
-  if (!active && !keepMounted) return <>{children}</>;
-  return (
-    <BorderBeam
-      {...BEAM_TUNING}
-      active={active}
-      size={size}
-      theme={resolvedTheme}
-      className={className}
-    >
-      {children}
-    </BorderBeam>
-  );
-}
-
-/**
- * Hundreds of idle cards need a stable wrapper, not hundreds of generated
- * stylesheets and native observers. Keep the content mounted independently of
- * the decoration; the existing beam still owns its full active animation.
- */
-function PersistentAgentBeam({
-  active,
-  className,
-  children,
-}: {
-  active: boolean;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className={className} style={{ position: "relative", overflow: "hidden", isolation: "isolate" }}>
-      {children}
-      <AgentBeamOverlay active={active} />
-    </div>
-  );
-}
-
-/**
- * Same border, placed as OVERPRINT in a container instead of wrapping it:
- * `absolute inset-0`, without children, `pointer-events: none`. This is the only form
- * possible on a PORTALIZED surface in `position: fixed` — the modal, the
- * side panel: the portal teleports the item out of the `AgentBeam`, which
- * then collapses to 0x0 in the page flow and no longer paints anything. To return
- * as the LAST child of the container (so it passes above the content), which
- * must be set — `fixed` for both components/ui surfaces.
+ * The theme comes from the app (the ThemeProvider's useTheme), not from
+ * border-beam's `theme="auto"`, which reads `matchMedia` while its state
+ * initializes and so causes a hydration mismatch.
  *
  * The positioning goes through `style` and not through classes: the
  * style that `border-beam` generates (`[data-beam] { position: relative }`) is OFF

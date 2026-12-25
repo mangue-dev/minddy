@@ -20,12 +20,12 @@ beforeEach(() => {
   vi.clearAllMocks();
   h.user.mockResolvedValue({ ok: true, user: { id: "user" }, supabase: {} });
   h.visible.mockResolvedValue([{ provider: "github", repoFullName: "Acme/web" }]);
-  h.find.mockResolvedValue({ id: "pr" });
+  h.find.mockResolvedValue({ id: "pr", state: "merged" });
 });
 
 it("never looks up a pull request outside the viewer's repositories", async () => {
   const response = await post(["https://github.com/acme/web/pull/3", "https://github.com/other/secret/pull/3"]);
-  expect(await response.json()).toEqual({ prIds: ["pr", null] });
+  expect(await response.json()).toEqual({ prIds: ["pr", null], states: ["merged", null] });
   expect(h.find).toHaveBeenCalledTimes(1);
   expect(h.find).toHaveBeenCalledWith({ provider: "github", repoFullName: "Acme/web", number: 3 });
 });

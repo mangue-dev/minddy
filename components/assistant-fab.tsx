@@ -6,7 +6,6 @@ import { AGENTS_ICON as AgentsIcon } from "@/components/feature-icons";
 import { cn } from "@/lib/utils";
 import { Kbd, KbdSequence } from "@/components/ui/kbd";
 import { LauncherUnreadDot, NumoLauncherIcon } from "@/components/assistant/numo-launcher-icon";
-import { AgentBeam } from "@/components/agent-beam";
 import { ScratchpadTrigger } from "@/components/scratchpad/scratchpad-trigger";
 import { DraftsTray } from "@/components/drafts-tray";
 import { useAiAvailability } from "@/lib/use-ai-availability";
@@ -26,7 +25,7 @@ import {
  * draft exists, MIN-753) and the task notebook.
  *
  * Closing the panel during a turn no longer stops Numo (the conversation lives in
- * AssistantChatProvider): the Numo button then carries the shared animated border of the app
+ * AssistantChatProvider): the Numo button's icon and name then shimmer together
  * while it works. A completed, unread response adds a static blue dot to the
  * icon until the conversation is displayed again — orange when that response
  * is a question Numo is waiting on. The code agent's conversations of this
@@ -44,18 +43,18 @@ export function AssistantFab() {
   // Code mode says how to add one.
   const codeOffered = useCodeOffered();
   const codeOnly = !ai.loading && !numoAvailable && (codeBridge !== null || codeOffered);
-  // The beam is a "Numo is working, look over here" signal for a shell the
+  // The shimmer is a "Numo is working, look over here" signal for a shell the
   // user is NOT looking at. Panel open, or a page showing the conversation
-  // (Home) → the activity is already on screen; the border would only
+  // (Home) → the activity is already on screen; the shimmer would only
   // re-signal what the user is watching. Booleans only (MIN-323): the chat
   // state changes with each token.
-  const { busy: beamActive, unread, question, activate } = useAssistantLauncherSignals();
+  const { busy, unread, question, activate } = useAssistantLauncherSignals();
   const chordArmed = useChordPrefix() === CHORD_PREFIX;
   const t = useTranslations("Assistant");
   const tk = useTranslations("Keyboard");
   const tCode = useTranslations("CodeAgent");
   const name = codeOnly ? tCode("tab") : t("title");
-  const label = unread ? `${name} — ${t(question ? "unreadQuestion" : "unreadConversation")}` : name;
+  const label = busy ? `${name}: ${tCode("statusWorking")}` : unread ? `${name} — ${t(question ? "unreadQuestion" : "unreadConversation")}` : name;
 
   return (
     <AnimatePresence>
@@ -81,41 +80,31 @@ export function AssistantFab() {
             "pb-[env(safe-area-inset-bottom)]",
           )}
         >
-          {/* Flex wrappers, down to the beam's own: an inline-flex button in a
+          {/* A flex wrapper: an inline-flex button in a
               block box sits on that box's text line, which put Numo higher
               than the drafts and notebook pills beside it (and its tooltip
               with it). */}
           <div className="relative flex">
-            {/* `keepMounted`: the button must not be raised when the border
- turns on or off — otherwise its entry animation would replay
- each toggle. */}
-            <AgentBeam
-              active={beamActive}
-              size="sm"
-              keepMounted
-              className="flex rounded-full"
-            >
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <motion.button
-                    type="button"
-                    onClick={activate}
-                    aria-label={label}
-                    whileTap={{ scale: 0.97, transition: transitions.snappy }}
-                    className={cn(
-                      // Chrome-style pill on the band surface: Numo's face and the
-                      // product name, like Linear's bottom-right agent button.
-                      "relative inline-flex items-center gap-2 rounded-full",
-                      "h-7 px-2.5",
-                      "text-sidebar-foreground/70 hover:text-sidebar-foreground",
-                      "hover:bg-sidebar-accent/70",
-                      "outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    )}
-                  >
-                    {/* `animated={false}` (MIN-323): the face animated
- SVG attributes loop, including masking in mobile layout
- (`app-mobile:hidden` mask without unmounting). The activity signal
- already passes through the `AgentBeam` above. */}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <motion.button
+                  type="button"
+                  onClick={activate}
+                  aria-label={label}
+                  whileTap={{ scale: 0.97, transition: transitions.snappy }}
+                  className={cn(
+                    // Chrome-style pill on the band surface: Numo's face and the
+                    // product name, like Linear's bottom-right agent button.
+                    "relative inline-flex items-center gap-2 rounded-full",
+                    "h-7 px-2.5",
+                    "text-sidebar-foreground/70 hover:text-sidebar-foreground",
+                    "hover:bg-sidebar-accent/70",
+                    "outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  )}
+                >
+                  {/* One sweep over the face and the name, which read as one
+                      word; the face itself stays still (MIN-323). */}
+                  <span className={cn("inline-flex items-center gap-2", busy && "text-sidebar-foreground icon-shimmer")}>
                     {codeOnly ? (
                       <span className="relative inline-flex size-4 shrink-0">
                         <AgentsIcon className="size-full" />
@@ -123,26 +112,24 @@ export function AssistantFab() {
                       </span>
                     ) : <NumoLauncherIcon unread={unread} question={question} className="size-4" />}
                     <span className="text-[0.8125rem] font-medium leading-none">{codeOnly ? tCode("tab") : "Numo"}</span>
-                  </motion.button>
-                </TooltipTrigger>
-                <TooltipContent
-                  side="top"
-                  sideOffset={10}
-                  className="flex items-center gap-2 max-w-none"
-                >
-                  <span>{label}</span>
-                  <KbdSequence
-                    keys={[["G"], ["A"]]}
-                    size="sm"
-                    separator={tk("then")}
-                  />
-                </TooltipContent>
-              </Tooltip>
-            </AgentBeam>
-            {/* G-chord armed: surface the completion key (G then A). Placed OUTSIDE
- border (whose wrapper is `overflow: hidden` when powered on) and
- wedged on this relative wrapper, which is exactly the size of the
- button — otherwise the pad would be trimmed while it works. */}
+                  </span>
+                </motion.button>
+              </TooltipTrigger>
+              <TooltipContent
+                side="top"
+                sideOffset={10}
+                className="flex items-center gap-2 max-w-none"
+              >
+                <span>{label}</span>
+                <KbdSequence
+                  keys={[["G"], ["A"]]}
+                  size="sm"
+                  separator={tk("then")}
+                />
+              </TooltipContent>
+            </Tooltip>
+            {/* G-chord armed: surface the completion key (G then A), on this
+                relative wrapper, which is exactly the size of the button. */}
             <AnimatePresence>
               {chordArmed && (
                 <motion.span

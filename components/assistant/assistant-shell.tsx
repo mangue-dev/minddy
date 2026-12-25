@@ -36,8 +36,7 @@ import {
   useAssistantUnreadAwaitsAnswer,
   useAssistantUnreadResponseConversationId,
 } from "@/lib/assistant-chat-context";
-import { useCodeActivitySignals } from "@/lib/code-agent/code-activity";
-import { AgentBeam } from "@/components/agent-beam";
+import { useCodeActivitySignals, type CodeActivitySignals } from "@/lib/code-agent/code-activity";
 import { LauncherUnreadDot } from "@/components/assistant/numo-launcher-icon";
 import { useOptionalAssistantPanelActions } from "@/lib/assistant-panel-context";
 import {
@@ -62,6 +61,7 @@ import { liveSecretRevealKey } from "@/components/assistant/secret-callout";
 import { toolCallItemsOf } from "@/lib/tool-call-view";
 import { parseAskUserQuestions, type AskUserQuestion } from "@/lib/ask-user";
 import {
+  answerKeepsWorkHeader,
   answersAskUser,
   buildAssistantBlocks,
   copyableMessageIds,
@@ -1254,11 +1254,12 @@ export const AssistantShell = forwardRef<
                     return (
                       <TurnLayout
                         key={block.key}
-                        work={hasWork || block.active ? (
+                        work={hasWork || block.active || answerKeepsWorkHeader(block.summary) ? (
                           <WorkAccordion
                             startedAt={block.startedAt}
                             endedAt={block.endedAt}
                             active={block.active}
+                            empty={!hasWork}
                             revealKey={workEventsRevealKey(events)}
                           >
                             <WorkEvents events={events} />
@@ -1440,6 +1441,8 @@ function isTextEntry(target: EventTarget | null): boolean {
   return target.isContentEditable || target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement;
 }
 
+const QUIET_CODE_SIGNALS: CodeActivitySignals = { busy: false, unreadSessionId: null, awaitsAnswer: false };
+
 /**
  * The assistant's Chat and Code tabs (MIN-1132), in its header and in Home's.
  * The mode not shown signals its own conversations there.
@@ -1453,7 +1456,9 @@ export function AssistantModeTabs({ codeActive, onCodeActiveChange, className }:
   const chatBusy = useAssistantBusy();
   const chatUnreadId = useAssistantUnreadResponseConversationId();
   const chatAwaitsAnswer = useAssistantUnreadAwaitsAnswer();
-  const codeSignals = useCodeActivitySignals();
+  // The Agents page shows its own conversations' state beside the assistant.
+  const signals = useCodeActivitySignals();
+  const codeSignals = usePathname() === "/agents" ? QUIET_CODE_SIGNALS : signals;
   const tabsRef = useRef<HTMLDivElement>(null);
   return (
     <Tabs
@@ -1464,7 +1469,7 @@ export function AssistantModeTabs({ codeActive, onCodeActiveChange, className }:
       className={className}
     >
       <TabsList variant="line" aria-label={tCode("modeLabel")}>
-        {/* The other mode's conversations signal there: the beam while one
+        {/* The other mode's conversations signal there: a shimmer while one
             works, a dot once one ended unseen. */}
         <ModeTab value="chat" label={tCode("modeChat")} watched={!codeActive}
           busy={chatBusy} unread={!!chatUnreadId} question={chatAwaitsAnswer} />
@@ -1477,7 +1482,7 @@ export function AssistantModeTabs({ codeActive, onCodeActiveChange, className }:
 
 /**
  * A Chat or Code tab of the assistant's header (MIN-1132). On the tab not
- * shown, the beam says one of its conversations works, then a dot that one
+ * shown, a shimmering label says one of its conversations works, then a dot that one
  * ended unseen, orange when it waits on the person.
  */
 function ModeTab({ value, label, watched, busy, unread, question }: {
@@ -1490,21 +1495,21 @@ function ModeTab({ value, label, watched, busy, unread, question }: {
   question: boolean;
 }) {
   const t = useTranslations("Assistant");
-  const beam = busy && !watched;
-  const dot = unread && !beam && !watched;
-  // The beam runs around the label, inside the tab: a box around the tab
-  // itself would take its width and the measure of the active tab's line.
+  const tCode = useTranslations("CodeAgent");
+  const working = busy && !watched;
+  const dot = unread && !working && !watched;
   return (
     <TabsTrigger value={value} className="px-2">
-      <AgentBeam active={beam} size="sm" keepMounted className="flex items-center gap-1.5 rounded-md px-2 py-1">
-        {label}
+      <span className="flex items-center gap-1.5 px-2 py-1">
+        <span className={cn(working && "text-shimmer")}>{label}</span>
+        {working ? <span className="sr-only">{tCode("statusWorking")}</span> : null}
         {dot ? (
           <>
             <LauncherUnreadDot question={question} className="static size-1.5 ring-0" />
             <span className="sr-only">{t(question ? "unreadQuestion" : "unreadConversation")}</span>
           </>
         ) : null}
-      </AgentBeam>
+      </span>
     </TabsTrigger>
   );
 }

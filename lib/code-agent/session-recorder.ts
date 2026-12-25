@@ -135,6 +135,9 @@ export class CodeSessionRecorder {
   }
 
   receive(message: CodeEventMessage): void {
+    // Its events say the CLI runs, before `attach` or a start answers: without
+    // it, a working session was saved as idle until its next event.
+    if (!message.ended) this.set({ running: true });
     if (message.events.length > 0) this.add(message.events);
     if (!message.ended) return;
     this.live?.clear();

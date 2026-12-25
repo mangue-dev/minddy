@@ -1,10 +1,11 @@
 "use client";
 
-import { createContext, useContext, useMemo, useState, type ComponentPropsWithoutRef, type ReactNode } from "react";
+import { createContext, useContext, useId, useMemo, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Image01Icon } from "@hugeicons/core-free-icons";
 import { AppIcon } from "@/components/icon";
-import { ImageViewer } from "@/components/image-viewer";
+import { LayoutGroup } from "framer-motion";
+import { ImageViewer, useSharedReader } from "@/components/image-viewer";
 import { MarkdownImage } from "@/components/markdown-image";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 import { SafeMarkdownImg } from "@/components/safe-markdown-image";
@@ -20,6 +21,10 @@ import { previewNavigation } from "@/lib/preview-collection";
 interface CitedImages {
   refs: readonly CitedImageRef[];
   open(index: number): void;
+  /** The image the reader shows, while it is open. */
+  openIndex: number | null;
+  /** What ties each image to the reader, for its flight there and back. */
+  layoutId(index: number): string;
 }
 
 const CitedImagesContext = createContext<CitedImages | null>(null);
@@ -29,15 +34,20 @@ const CitedImagesContext = createContext<CitedImages | null>(null);
  * Previous and Next move through the answer's other previews in their order.
  */
 export function CitedImagesProvider({ refs, children }: { refs: readonly CitedImageRef[]; children: ReactNode }) {
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
-  const value = useMemo(() => ({ refs, open: setOpenIndex }), [refs]);
-  const opened = openIndex === null ? null : refs[openIndex]?.image ?? null;
+  const id = useId();
+  const { key: shownIndex, open, show, onOpenChange } = useSharedReader<number>();
+  const openIndex = open ? shownIndex : null;
+  const value = useMemo(() => ({
+    refs, open: show, openIndex, layoutId: (index: number) => `cited-image-${id}-${index}`,
+  }), [refs, show, openIndex, id]);
+  const opened = shownIndex === null ? null : refs[shownIndex]?.image ?? null;
   const previewed = refs.flatMap((ref, index) => (ref.image ? [index] : []));
-  const navigation = openIndex === null
+  const navigation = shownIndex === null
     ? undefined
-    : previewNavigation(previewed, (index) => index === openIndex, setOpenIndex);
-  const label = openIndex === null ? "" : refs[openIndex]?.alt || opened?.name || "";
+    : previewNavigation(previewed, (index) => index === shownIndex, show);
+  const label = shownIndex === null ? "" : refs[shownIndex]?.alt || opened?.name || "";
   return (
+    <LayoutGroup id={id}>
     <CitedImagesContext.Provider value={value}>
       {children}
       {opened ? (
@@ -45,12 +55,14 @@ export function CitedImagesProvider({ refs, children }: { refs: readonly CitedIm
           src={opened.preview}
           alt={label}
           label={label}
-          open
+          open={open}
+          layoutId={shownIndex === null ? undefined : value.layoutId(shownIndex)}
           navigation={navigation}
-          onOpenChange={(open) => { if (!open) setOpenIndex(null); }}
+          onOpenChange={onOpenChange}
         />
       ) : null}
     </CitedImagesContext.Provider>
+    </LayoutGroup>
   );
 }
 
@@ -61,10 +73,16 @@ export function CitedMarkdownImg(props: ComponentPropsWithoutRef<"img"> & { node
   const ref = index === undefined ? undefined : cited?.refs[index];
   if (index === undefined) return <SafeMarkdownImg {...props} />;
   if (!ref || !cited) return null;
-  return <CitedImage reference={ref} onPreview={() => cited.open(index)} />;
+  return <CitedImage reference={ref} onPreview={() => cited.open(index)}
+    layoutId={cited.layoutId(index)} open={cited.openIndex === index} />;
 }
 
-function CitedImage({ reference, onPreview }: { reference: CitedImageRef; onPreview: () => void }) {
+function CitedImage({ reference, onPreview, layoutId, open }: {
+  reference: CitedImageRef;
+  onPreview: () => void;
+  layoutId: string;
+  open: boolean;
+}) {
   const t = useTranslations("Assistant");
   const { image, name, alt } = reference;
   if (!image) {
@@ -86,6 +104,8 @@ function CitedImage({ reference, onPreview }: { reference: CitedImageRef; onPrev
     <MarkdownImage
       previewable
       onPreview={onPreview}
+      heroLayoutId={layoutId}
+      previewOpen={open}
       src={image.preview}
       alt={alt || image.name}
       width={image.width}

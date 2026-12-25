@@ -10,9 +10,10 @@ import { useSubmitShortcut } from "@/lib/keyboard/use-submit-shortcut";
 let root: Root;
 let host: HTMLElement;
 const submitted = vi.fn();
+const alternate = vi.fn();
 
 function Harness() {
-  const shortcut = useSubmitShortcut();
+  const shortcut = useSubmitShortcut({ onAlternate: alternate });
   return createElement(
     "div",
     { "data-slot": "dialog-content", onKeyDownCapture: shortcut.onKeyDownCapture },
@@ -39,6 +40,7 @@ function Harness() {
 beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   submitted.mockReset();
+  alternate.mockReset();
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
   await act(async () => root.render(createElement(Harness)));
@@ -49,16 +51,22 @@ afterEach(async () => {
   document.body.innerHTML = "";
 });
 
-const pressSubmit = (target: Element) =>
+const pressSubmit = (target: Element, shiftKey = false) =>
   act(async () => {
     target.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", metaKey: true, bubbles: true, cancelable: true }),
+      new KeyboardEvent("keydown", { key: "Enter", metaKey: true, shiftKey, bubbles: true, cancelable: true }),
     );
   });
 
 it("submits with the focus outside the form, elsewhere in the dialog", async () => {
   await pressSubmit(host.querySelector("#outside-form")!);
   expect(submitted).toHaveBeenCalledTimes(1);
+});
+
+it("runs the form's other way to submit with Shift", async () => {
+  await pressSubmit(host.querySelector("#outside-form")!, true);
+  expect(alternate).toHaveBeenCalledTimes(1);
+  expect(submitted).not.toHaveBeenCalled();
 });
 
 it("leaves the keys of a dialog opened on top to that dialog", async () => {

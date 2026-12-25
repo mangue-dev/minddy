@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentProps } from "react";
+import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/core";
 import { canShowLinkPreview, LinkPreviewBody } from "@/components/link-preview-card";
@@ -9,6 +10,12 @@ import { useMentionHoverAvailable } from "@/components/mention-hover";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { isPreviewableLink } from "@/lib/link-card";
 import { MARKDOWN_LINK_CLASS } from "@/lib/markdown-link";
+import { pullRequestLinkRef } from "@/lib/pull-request-link";
+import { usePullRequestLink } from "@/lib/use-pull-request-link";
+
+/** Kept out of the public surfaces this editor also serves (components/mention-hover.tsx). */
+const MentionPreviewBody = lazy(() =>
+  import("@/components/mention-hover-card").then((card) => ({ default: card.MentionPreviewBody })));
 
 /** The hover card's own delays (components/ui/hover-card.tsx). */
 const OPEN_DELAY_MS = 450;
@@ -30,7 +37,8 @@ function hoveredLine(link: Element, y: number): Target["rect"] {
 
 /**
  * The preview card of a link inside an editor, under the hovered link: the
- * same card as a link rendered from Markdown (`LinkPreviewHover`). ProseMirror
+ * same card as a link rendered from Markdown (components/markdown-link.tsx),
+ * a pull request's own when minddy holds it. ProseMirror
  * owns the link's element, so nothing can wrap it; the card hangs from an
  * invisible box laid over it instead. It gives way to the link's menu, which
  * opens in the same place on a click.
@@ -109,6 +117,7 @@ export function EditorLinkPreview({ editor }: { editor: Editor | null }) {
   }, [editor, available]);
 
   if (!target) return null;
+  const Card = pullRequestLinkRef(target.href) ? PullRequestLinkCard : LinkCard;
   return (
     <HoverCard
       open={open}
@@ -123,15 +132,52 @@ export function EditorLinkPreview({ editor }: { editor: Editor | null }) {
         </HoverCardTrigger>,
         document.body,
       )}
-      <HoverCardContent
-        side="bottom"
+      <Card
+        href={target.href}
+        onClose={() => setOpen(false)}
         // The pointer moved from the link into the card, which then closes on
         // leaving by itself.
         onPointerEnter={() => clearTimeout(timer.current)}
-        className="pointer-events-auto cursor-default overflow-hidden p-0"
-      >
-        <LinkPreviewBody key={target.href} href={target.href} />
-      </HoverCardContent>
+      />
     </HoverCard>
+  );
+}
+
+type CardProps = Pick<ComponentProps<typeof HoverCardContent>, "onPointerEnter"> & {
+  href: string;
+  onClose: () => void;
+};
+
+function LinkCard({ href, onPointerEnter }: CardProps) {
+  return (
+    <HoverCardContent
+      side="bottom"
+      onPointerEnter={onPointerEnter}
+      className="pointer-events-auto cursor-default overflow-hidden p-0"
+    >
+      <LinkPreviewBody key={href} href={href} />
+    </HoverCardContent>
+  );
+}
+
+/** A pull request minddy holds shows its own card, which opens its review. */
+function PullRequestLinkCard(props: CardProps) {
+  const router = useRouter();
+  const pullRequest = usePullRequestLink(props.href);
+  if (!pullRequest) return <LinkCard {...props} />;
+  return (
+    <HoverCardContent
+      side="bottom"
+      onPointerEnter={props.onPointerEnter}
+      className="pointer-events-auto w-72 cursor-default"
+      onClick={() => {
+        props.onClose();
+        router.push(pullRequest.href);
+      }}
+    >
+      <Suspense>
+        <MentionPreviewBody type="pull_request" id={pullRequest.id} project={null} open />
+      </Suspense>
+    </HoverCardContent>
   );
 }

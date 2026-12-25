@@ -74,6 +74,8 @@ export interface Invalidation {
 // lib/query-keys.ts; the ones only this table names stay below.
 const ALL_PULL_REQUESTS_KEY: QueryKey = ["pull-requests", "all"];
 const OPEN_PULL_REQUEST_COUNT_KEY: QueryKey = ["pull-requests", "open-count"];
+// The state icon of forge links in text — lib/use-pull-request-link.ts.
+const PULL_REQUEST_LINKS_KEY: QueryKey = ["pull-requests", "link"];
 // The board cards' pull request chips — components/issue-pr-context.tsx.
 const ISSUE_PRS_KEY: QueryKey = ["issue-pull-requests"];
 
@@ -643,6 +645,7 @@ export function keysForProjectEvent(
         active(ISSUE_PRS_KEY),
         active(ALL_PULL_REQUESTS_KEY),
         active(OPEN_PULL_REQUEST_COUNT_KEY),
+        active(PULL_REQUEST_LINKS_KEY),
         active(["app-tab-metadata"]),
         // A code conversation names its pull request with its state (MIN-1234).
         active(["code-sessions"]),
@@ -699,6 +702,7 @@ export const USER_SCOPE_KEYS: QueryKey[] = [
   ISSUE_PRS_KEY,
   ALL_PULL_REQUESTS_KEY,
   OPEN_PULL_REQUEST_COUNT_KEY,
+  PULL_REQUEST_LINKS_KEY,
 ];
 
 export const projectScopeKeys = (projectId: string): QueryKey[] => [
@@ -771,4 +775,5 @@ export const projectScopeKeys = (projectId: string): QueryKey[] => [
   TRIAGE_COUNTS_KEY,
   ALL_PULL_REQUESTS_KEY,
   OPEN_PULL_REQUEST_COUNT_KEY,
+  PULL_REQUEST_LINKS_KEY,
 ];

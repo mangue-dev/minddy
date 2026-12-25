@@ -2,10 +2,18 @@
 // holds for it. Links written in comments, descriptions, documents and Numo
 // answers then open the review in the app.
 
+import type { PullRequestState } from "./pull-request-contract";
+
 export interface PullRequestLinkRef {
   provider: "github" | "gitlab";
   repoFullName: string;
   number: number;
+}
+
+/** The pull request minddy holds for a link, with its state when it was read. */
+export interface LinkedPullRequest {
+  id: string;
+  state: PullRequestState;
 }
 
 export const MAX_PULL_REQUEST_LINKS = 50;
@@ -41,7 +49,7 @@ export function pullRequestLinkRef(href: string | null | undefined): PullRequest
   }
 }
 
-type Waiting = { href: string; resolve: (prId: string | null) => void; reject: (error: unknown) => void };
+type Waiting = { href: string; resolve: (pullRequest: LinkedPullRequest | null) => void; reject: (error: unknown) => void };
 let waiting: Waiting[] = [];
 
 async function send(batch: Waiting[]): Promise<void> {
@@ -52,15 +60,22 @@ async function send(batch: Waiting[]): Promise<void> {
       body: JSON.stringify({ urls: batch.map((entry) => entry.href) }),
     });
     if (!response.ok) throw new Error("Pull request links could not be resolved");
-    const { prIds } = (await response.json()) as { prIds: (string | null)[] };
-    batch.forEach((entry, index) => entry.resolve(prIds[index] ?? null));
+    const { prIds, states } = (await response.json()) as {
+      prIds: (string | null)[];
+      states: (PullRequestState | null)[];
+    };
+    batch.forEach((entry, index) => {
+      const id = prIds[index];
+      const state = states[index];
+      entry.resolve(id && state ? { id, state } : null);
+    });
   } catch (error) {
     batch.forEach((entry) => entry.reject(error));
   }
 }
 
-/** The id of minddy's pull request for this link. A thread's links share one request. */
-export function resolvePullRequestLink(href: string): Promise<string | null> {
+/** Minddy's pull request for this link. A thread's links share one request. */
+export function resolvePullRequestLink(href: string): Promise<LinkedPullRequest | null> {
   return new Promise((resolve, reject) => {
     waiting.push({ href, resolve, reject });
     if (waiting.length > 1) return;

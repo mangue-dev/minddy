@@ -19,7 +19,7 @@ import { CodePullRequestOptions, READINESS_POLL_MS } from "./code-pull-request-o
 /**
  * A conversation's only pull request in its header: a link to it, and its
  * options (`CodePullRequestOptions`) for the conversation's owner while it is
- * open. Its readiness then follows its number, as on an issue card; a draft's
+ * open. Its readiness follows its state icon; a draft's
  * is asked of the forge only once the menu opens. Several show in
  * `CodePullRequestsButton` instead.
  */
@@ -38,11 +38,12 @@ export function CodePullRequestButton({ session, pullRequest }: {
     <AppLink href={pullRequestHref(prId)}>
       <AppIcon icon={PR_STATE_ICONS[state]} aria-hidden
         className={cn("size-4", PR_STATE_STYLES[state], "bg-transparent dark:bg-transparent")} />
-      <span><span className="sr-only">{t("pullRequest")} </span>{ref}</span>
-      {state === "open" && !merge.loading ? (
-        <PrReadinessIcon readiness={merge.readinessByPrId[prId] ?? null}
+      {/* Beside the state and at its size; its place is kept while the forge answers. */}
+      {state !== "open" ? null : merge.loading ? <span aria-hidden className="size-4 shrink-0" /> : (
+        <PrReadinessIcon readiness={merge.readinessByPrId[prId] ?? null} className="[&>svg]:size-4"
           unavailable={merge.error || merge.unavailablePrIds.has(prId)} autoMerge={merge.mergeFlowByPrId[prId]?.active === true} />
-      ) : null}
+      )}
+      <span><span className="sr-only">{t("pullRequest")} </span>{ref}</span>
     </AppLink>
   );
   if (isTerminalPrState(state) || session.owner.id !== userId) {

@@ -786,6 +786,28 @@ export function toolCallLabel(item: ToolCallItem, t: TranslateFn, resolver?: Too
   return metaLabel(meta, safeParseArgs(item.arguments), resultObj, success, item.status, t);
 }
 
+/** The result field a label reads to count what it found. */
+const COUNTED_RESULT: Record<string, string> = { get_objective: "objective", search_pages: "pages" };
+
+/**
+ * The line of a minddy tool called by another agent, over MCP, once its call
+ * is described with Numo's tool name. Null when the table has no wording for
+ * it, or when its label would count a result this one does not carry.
+ */
+export function minddyToolLabel(item: ToolCallItem, t: TranslateFn): string | null {
+  const meta = TOOL_META[item.name];
+  if (!meta) return null;
+  if (item.status === "complete") {
+    if (item.success === false && !("getLabel" in meta) && !meta.failure) return null;
+    if (item.success !== false && labelReadsResult(meta)) {
+      const field = "getLabel" in meta ? COUNTED_RESULT[item.name]
+        : meta.count && ("list" in meta.count ? meta.count.list : meta.count.number);
+      if (!field || resultRecord(item.result)?.[field] == null) return null;
+    }
+  }
+  return toolCallLabel(item, t);
+}
+
 function labelReadsResult(meta: ToolMeta): boolean {
   return "getLabel" in meta ? meta.needsResult === true : meta.count !== undefined;
 }
@@ -1238,7 +1260,7 @@ export function ToolCallList({
           {presenter?.groupTrailing?.(rowItems)}
         </div>
         {expanded && (
-          <div className="ml-6 flex flex-col">
+          <div className="ml-2 flex flex-col border-l border-border py-1 pl-4">
             {rowItems.map((item) => (
               <ToolCallRow key={item.id} item={item} t={t} />
             ))}

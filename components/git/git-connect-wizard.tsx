@@ -473,8 +473,8 @@ function ProjectRows({
                 aria-checked={selected}
                 onClick={() => onSelect(project.id)}
                 className={cn(
-                  "group flex w-full shrink-0 items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
-                  selected ? "border-primary" : "border-border hover:border-primary/40",
+                  "group flex w-full shrink-0 items-center gap-3 rounded-2xl border bg-control px-4 py-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+                  selected ? "border-primary" : "border-transparent hover:bg-control-hover",
                 )}
               >
                 <ProjectOrb seed={projectOrbSeed(project)} iconUrl={project.icon_url} className="size-8 shrink-0" />
@@ -513,7 +513,7 @@ function OptionList({
   onSelect: (value: string) => void;
 }) {
   return (
-    <Command label={label} className="h-auto border border-border bg-card">
+    <Command label={label} className="h-auto bg-control">
       <CommandInput placeholder={searchPlaceholder} />
       <CommandList className="max-h-64 p-1">
         <CommandEmpty>{emptyText}</CommandEmpty>

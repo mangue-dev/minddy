@@ -73,13 +73,14 @@ function sizedColumns(node: HastNode | undefined): { columns: ReactNode; fixed: 
 /* GFM tables can be arbitrarily wide: keep them in their own scroll box so a
    wide one never stretches (nor side-scrolls) the text around it. `min-w-max`
    lets the table keep its natural width inside that box instead of being
-   squeezed into towering rows; long cells stay readable by wrapping at 20rem.
+   squeezed into towering rows, and `overflow-y-hidden` leaves the vertical
+   wheel to the page around it; long cells stay readable by wrapping at 20rem.
    `.markdown-table` (app/globals.css) gives them the look they had in the
    editor. */
 function MarkdownTable({ node, children, ...props }: ComponentPropsWithoutRef<"table"> & ExtraProps) {
   const sized = sizedColumns(node as HastNode | undefined);
   return (
-    <div className="my-3 max-w-full overflow-x-auto overscroll-x-contain">
+    <div className="my-3 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain">
       <table className={cn("markdown-table", sized?.fixed ? "is-sized" : "min-w-max")} {...props}>
         {sized?.columns}
         {children}

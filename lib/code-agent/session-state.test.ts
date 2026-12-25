@@ -93,6 +93,26 @@ describe("codeActivity", () => {
   });
 });
 
+describe("background work", () => {
+  const left: Body[] = [
+    { type: "turn_started", turnId: "t1" },
+    { type: "subagent_started", subagentId: "s1", description: "Explore" },
+  ];
+  const status = (...bodies: Body[]) => codeSessionStatusOf(codeActivity(session(...left, ...bodies)));
+
+  it("keeps a session running while a sub-agent its turn left behind works", () => {
+    const done: Body = { type: "turn_finished", turnId: "t1", reason: "done" };
+    expect(status(done)).toBe("running");
+    expect(codeActivity(session(...left, done)).turnActive).toBe(false);
+    expect(status(done, { type: "subagent_finished", subagentId: "s1", status: "done" })).toBe("idle");
+    expect(status(done, { type: "resumed", external: false })).toBe("idle");
+  });
+
+  it("ends it with a turn that was stopped", () => {
+    expect(status({ type: "turn_finished", turnId: "t1", reason: "interrupted" })).toBe("idle");
+  });
+});
+
 describe("codeOpenCallIds", () => {
   it("keeps working only the calls of the running turn and of sub-agents still at work", () => {
     const events = session(

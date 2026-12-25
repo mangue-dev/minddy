@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ONBOARDING_DISMISSED_META_KEY, ONBOARDING_STARTED_META_KEY,
   ONBOARDING_STEPS_META_KEY, ONBOARDING_VERSION_META_KEY,
-  ONBOARDING_STEPS, opensFirstIssue, readAcknowledgedSteps, resolveOnboardingState, tourDestination, withAcknowledgedStep,
+  ONBOARDING_STEPS, readAcknowledgedSteps, resolveOnboardingState, tourDestination, withAcknowledgedStep,
 } from "@/lib/onboarding";
 
 const FRESH = { meta: null, projectCount: 0, issueCount: 0 };
@@ -233,27 +233,5 @@ describe("tourDestination (MIN-1105)", () => {
     expect(tourDestination([owned, newer, joined], null, "me")).toMatch(/^\/projects\/new-/);
     expect(tourDestination([joined], null, "me")).toMatch(/^\/projects\/joi-/);
     expect(tourDestination([], null, "me")).toBe("/home");
-  });
-});
-
-describe("opensFirstIssue (MIN-1188)", () => {
-  const steps = (meta: Record<string, unknown>, projectCount: number) =>
-    resolveOnboardingState({ meta: { onboarding_started: true, onboarding_version: 3, ...meta }, projectCount, issueCount: 0 }).steps;
-
-  it("opens the dialog while the issue step is still to do", () => {
-    expect(opensFirstIssue(steps({}, 0), false)).toBe(true);
-    expect(opensFirstIssue(steps({}, 1), false)).toBe(true);
-  });
-
-  it("not for a project that starts from an import", () => {
-    expect(opensFirstIssue(steps({}, 1), true)).toBe(false);
-  });
-
-  it("not once the issue step is done or skipped, nor for a reader everywhere", () => {
-    expect(opensFirstIssue(steps({ onboarding_steps: ["project", "tickets"] }, 1), false)).toBe(false);
-    const reader = resolveOnboardingState({
-      meta: { onboarding_started: true }, projectCount: 1, issueCount: 0, canContribute: false,
-    }).steps;
-    expect(opensFirstIssue(reader, false)).toBe(false);
   });
 });

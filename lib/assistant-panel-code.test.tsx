@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { pullRequestCodeDraft } from "@/lib/code-agent/code-draft";
-import { act, type ReactNode } from "react";
+import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -23,7 +23,6 @@ vi.mock("@/lib/assistant-chat-context", () => ({
   useAssistantBusy: () => false, useAssistantUnreadAwaitsAnswer: () => false,
   useAssistantUnreadResponseConversationId: () => null,
 }));
-vi.mock("@/components/agent-beam", () => ({ AgentBeam: ({ children }: { children: ReactNode }) => children }));
 vi.mock("@/components/drafts-tray", () => ({ DraftsTray: () => null }));
 vi.mock("@/components/scratchpad/scratchpad-trigger", () => ({ ScratchpadTrigger: () => null }));
 vi.mock("@/lib/keyboard/keyboard-context", () => ({ CHORD_PREFIX: "g", useChordPrefix: () => null }));

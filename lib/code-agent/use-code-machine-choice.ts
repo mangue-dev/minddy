@@ -148,6 +148,8 @@ export interface CodeAgentMachines {
   /** Those machines, this computer first. */
   machines: CodeDevice[];
   localId: string | null;
+  /** The one last chosen for the project, else the first of them. */
+  chosenId: string | null;
 }
 
 /**
@@ -164,10 +166,13 @@ export function useCodeAgentMachines({ enabled = true, projectId }: {
   const bridge = useCodeBridge();
   const localId = useCodeDeviceId();
   const { devices, available } = useCodeMachines({ enabled, projectId });
+  const stored = useSyncExternalStore(subscribe, readChoices, () => NO_CHOICES)[projectId ?? NO_PROJECT] ?? null;
   return useMemo(() => {
     const now = Date.now();
     const remote = devices.filter((device) => device.id !== localId && isCodeMachineAvailable(device, now));
     const local = bridge && localId ? devices.find((device) => device.id === localId) ?? thisComputer(localId) : null;
-    return { available: bridge !== null || available, machines: local ? [local, ...remote] : remote, localId };
-  }, [bridge, localId, devices, available]);
+    const machines = local ? [local, ...remote] : remote;
+    const chosen = machines.find((device) => device.id === stored) ?? machines[0];
+    return { available: bridge !== null || available, machines, localId, chosenId: chosen?.id ?? null };
+  }, [bridge, localId, devices, available, stored]);
 }

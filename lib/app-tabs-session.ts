@@ -1,6 +1,6 @@
 import { createUuid } from "@/lib/create-uuid";
 import { createHomeTab, moveAppTabBefore, reconcileAppTabs, selectTabAfterClose, sortAppTabs, type AppTab, type AppTabPatch } from "./app-tabs";
-import { appTabDestinationKey, appTabItem, normalizeAppTabLocation, sameAppTabDestination, withOneShotParams } from "./app-tab-location";
+import { appTabDestinationKey, appTabItem, isAppTabItemPage, normalizeAppTabLocation, sameAppTabDestination, withOneShotParams } from "./app-tab-location";
 import { AppTabRequestError } from "./app-tabs-api";
 
 /** Whether `url` reopens the remembered destination's page while carrying no
@@ -31,6 +31,9 @@ function reopensRemembered(url: string, remembered: string): boolean {
 function destinationKey(href: string): string {
   return appTabDestinationKey(href) ?? href;
 }
+
+/** The page an href opens, without what is selected on it. */
+const pageOf = (href: string) => href.split(/[?#]/)[0];
 
 export interface AppTabsTransport {
   create: (ensure: boolean, id: string) => Promise<AppTab>;
@@ -242,7 +245,12 @@ export class AppTabsSession {
       const richer = explicit && !keepCurrentRoute && !normalized.includes("?") && !normalized.includes("#")
         ? this.snapshot.tabs.filter((tab) => reopensRemembered(normalized, tab.href)) : [];
       const recovered = !remembered && !exact && richer.length === 1 ? richer[0] : null;
-      const matched = exact ?? recovered;
+      // A link to a conversation or a pull request (a notification) lands in
+      // the tab that shows its page, as when it is opened from the app.
+      const item = explicit && !keepCurrentRoute && !remembered && !exact ? appTabItem(normalized) : null;
+      const ofPage = item ? this.snapshot.tabs.filter((tab) => pageOf(tab.href) === item.page) : [];
+      const hosting = ofPage.find((tab) => tab.id === restored?.id) ?? ofPage[0] ?? null;
+      const matched = exact ?? recovered ?? hosting;
       if (explicit && !remembered && !matched && (keepCurrentRoute || normalized !== "/home")) {
         // No row displays the load address: give it its own row. The document
         // is already there, so nothing navigates — the row joins the account
@@ -267,7 +275,7 @@ export class AppTabsSession {
           ? recovered.href
           : reloaded
           ? loadWins ? normalized : restoredHref ?? normalized
-          : normalized
+          : hosting && item ? item.destination : normalized
         : restoredTab && restoredTab.id === chosen.id
           ? restoredHref ?? chosen.href
           : chosen.href;
@@ -416,7 +424,7 @@ export class AppTabsSession {
     const matches = (tab: AppTab) => sameAppTabDestination(href, tab.href);
     const active = this.active();
     const tab = (active && matches(active) ? active : null) ?? this.snapshot.tabs.find(matches);
-    if (!tab) return this.openInItemTab(href);
+    if (!tab) return this.openInItemTab(href) || this.returnToPageTab(href);
     void this.activate(tab.id);
     return true;
   };
@@ -428,7 +436,7 @@ export class AppTabsSession {
   private openInItemTab(href: string): boolean {
     const item = appTabItem(href);
     if (!item) return false;
-    const ofPage = this.snapshot.tabs.filter((tab) => tab.href.split(/[?#]/)[0] === item.page);
+    const ofPage = this.snapshot.tabs.filter((tab) => pageOf(tab.href) === item.page);
     const key = appTabDestinationKey(item.destination);
     const showing = ofPage.filter((tab) => appTabDestinationKey(tab.href) === key);
     const candidates = showing.length ? showing : ofPage;
@@ -443,6 +451,18 @@ export class AppTabsSession {
       void this.flushLocation();
       this.select({ ...tab, href: item.destination }, href);
     }, true);
+    return true;
+  }
+  /**
+   * Code review or Agents, opened from another tab: the tab that already shows
+   * the page comes back on what it had open, rather than a second one starting
+   * here. From that tab itself, the page opens bare.
+   */
+  private returnToPageTab(href: string): boolean {
+    if (!isAppTabItemPage(href)) return false;
+    const ofPage = this.snapshot.tabs.filter((tab) => pageOf(tab.href) === pageOf(href));
+    if (!ofPage.length || ofPage.some((tab) => tab.id === this.snapshot.activeId)) return false;
+    void this.activate(ofPage[0].id);
     return true;
   }
   /** Prepared same-tab navigation still saves editors and lets route observation persist the location. */

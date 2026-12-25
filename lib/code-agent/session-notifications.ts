@@ -1,4 +1,4 @@
-import { codeSessionHref } from "@/lib/app-urls";
+import { agentSessionHref } from "@/lib/app-urls";
 import type { DesktopLocalNotificationPayload } from "@/lib/desktop/local-notification";
 import { CODE_AGENT_CLI_LABELS } from "./capabilities";
 import type { CodeEvent } from "./events";
@@ -40,13 +40,6 @@ function clip(text: string, max: number): string {
   return line.length > max ? `${line.slice(0, max - 1)}…` : line;
 }
 
-/** Opens the conversation where it is listed: in its issue, or in the assistant. */
-export function codeSessionTarget(session: Pick<CodeSession, "id" | "origin" | "issueId" | "projectId">): string {
-  return session.origin === "issue" && session.issueId && session.projectId
-    ? codeSessionHref(session.id, { project: session.projectId, issue: { id: session.issueId } })
-    : codeSessionHref(session.id);
-}
-
 function noticeOf(session: CodeSession, event: NoticeEvent, text: CodeNoticeText): DesktopLocalNotificationPayload {
   const cli = CODE_AGENT_CLI_LABELS[session.cli];
   const body = event.type === "question" ? event.questions[0].question
@@ -56,7 +49,8 @@ function noticeOf(session: CodeSession, event: NoticeEvent, text: CodeNoticeText
     id: `code:${session.id}:${event.seq}`,
     title: clip(session.title ?? "", TITLE_MAX) || cli,
     body: clip(body, BODY_MAX),
-    target: codeSessionTarget(session),
+    // The Agents page lists every conversation, those of an issue included.
+    target: agentSessionHref(session.id),
   };
 }
 

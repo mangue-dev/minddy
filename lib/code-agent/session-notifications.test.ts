@@ -53,10 +53,10 @@ describe("code session notifications", () => {
     expect(show.mock.calls.map(([payload]) => payload.body)).toEqual(["Which parser?", "Allow Bash?"]);
   });
 
-  it("opens an issue's conversation in its issue", () => {
+  it("opens an issue's conversation on the Agents page, like any other", () => {
     const issueId = "5c0d7e12-0000-4000-8000-000000000001";
     notifier.receive({ ...session, origin: "issue", issueId }, [finished(1)]);
-    expect(show.mock.calls[0][0].target).toMatch(/^\/projects\/3f2a9c81\?issue=5c0d7e12&session=8b1e04aa$/);
+    expect(show.mock.calls[0][0].target).toBe("/agents?session=8b1e04aa");
   });
 
   it("stays silent for what the person sees, did, or already missed", () => {

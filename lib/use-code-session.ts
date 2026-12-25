@@ -16,6 +16,7 @@ import type { CodeSession, CodeSessionDetail, CodeTurnKind } from "./code-agent/
 import {
   codeActivity, lastCodeSeq, mergeCodeEvents, type CodeActivity,
 } from "./code-agent/session-state";
+import { workingSessionsPoll } from "./code-agent/code-activity";
 import { useCodeBridge, useCodeCapabilities } from "./code-agent/use-code-desktop";
 import { useCodeLiveText } from "./code-agent/use-code-live-text";
 import { useCodeMachineCapabilities, useCodeMachines } from "./code-agent/use-code-machines";
@@ -186,7 +187,11 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     };
   }, [bridge]);
 
-  const query = useQuery(codeSessionQuery(client, sessionId));
+  const query = useQuery({
+    ...codeSessionQuery(client, sessionId),
+    // A long action saves no event: without its heartbeat, a follower saw the agent as stopped.
+    refetchInterval: ({ state }) => workingSessionsPoll(state.data && [state.data.session]),
+  });
   const saved = query.data ?? null;
 
   // A recorder this page already runs (only this computer's sessions have

@@ -4,6 +4,7 @@ import { createContext, useContext } from "react";
 import type { CodeImage } from "@/lib/code-agent/events";
 import type { CodeSubagentView } from "@/lib/code-agent/to-assistant-messages";
 import type { ToolCallResult } from "@/lib/tool-call-view";
+import type { MinddyNames } from "./minddy-call-label";
 
 /**
  * What every line of a code agent thread reads (MIN-1132): each call's
@@ -22,6 +23,8 @@ export interface CodeThread {
    * on every event, and previews weigh tens of kilobytes each.
    */
   images: ReadonlyMap<string, { images: readonly CodeImage[]; more: number }>;
+  /** The names of the minddy records the calls met, by id. */
+  minddyNames: MinddyNames;
 }
 
 const CodeThreadContext = createContext<CodeThread | null>(null);

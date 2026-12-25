@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useId } from "react";
+import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { useTranslations } from "next-intl";
-import { ImageViewer } from "@/components/image-viewer";
+import { ImageViewer, heroThumbnailMotion, useSharedReader } from "@/components/image-viewer";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 import type { CodeImage } from "@/lib/code-agent/events";
 import { previewNavigation } from "@/lib/preview-collection";
@@ -21,35 +22,41 @@ function thumbnailRatio(image: CodeImage): number {
 
 /**
  * The images a tool call read, as thumbnails at the right end of its
- * line, aligned from one line to the next (MIN-1203). Each opens the reader, which moves through the call's images;
+ * line, aligned from one line to the next (MIN-1203). Each flies into the reader, which moves through the call's images;
  * past the first few, a counter says how many more there are.
  */
 export function CodeImageStrip({ images, more = 0 }: { images: readonly CodeImage[]; more?: number }) {
   const t = useTranslations("CodeAgent");
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const id = useId();
+  const reducedMotion = useReducedMotion();
+  const { key: shownIndex, open, show, onOpenChange } = useSharedReader<number>();
   if (images.length === 0 && more === 0) return null;
   const shown = images.slice(0, VISIBLE);
   const hidden = images.length - shown.length;
   const extra = hidden + more;
-  const opened = openIndex === null ? null : images[openIndex] ?? null;
+  // An image under the counter has no thumbnail to fly from.
+  const layoutIdOf = (index: number) => (reducedMotion || index >= VISIBLE ? undefined : `code-image-${id}-${index}`);
+  const opened = shownIndex === null ? null : images[shownIndex] ?? null;
   const indexes = images.map((_, index) => index);
-  const navigation = openIndex === null
+  const navigation = shownIndex === null
     ? undefined
-    : previewNavigation(indexes, (index) => index === openIndex, setOpenIndex);
+    : previewNavigation(indexes, (index) => index === shownIndex, show);
 
   return (
+    <LayoutGroup id={id}>
     <span className="ml-auto flex shrink-0 items-center gap-1">
       {shown.map((image, index) => (
         <AppTooltip key={`${index}:${image.name}`} label={image.name}>
           <button
             type="button"
-            onClick={() => setOpenIndex(index)}
+            onClick={() => show(index)}
             aria-label={t("imageOpen", { name: image.name })}
             style={{ aspectRatio: thumbnailRatio(image) }}
             className="h-6 shrink-0 cursor-zoom-in overflow-hidden rounded-[5px] border border-border bg-surface-sunken outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element -- an inline preview the desktop made; the optimizer adds nothing. */}
-            <img src={image.preview} alt="" className="size-full object-cover" />
+            <motion.img src={image.preview} alt="" className="size-full object-cover"
+              layoutId={layoutIdOf(index)} layoutDependency={open && shownIndex === index}
+              {...heroThumbnailMotion(open && shownIndex === index, reducedMotion, layoutIdOf(index))} />
           </button>
         </AppTooltip>
       ))}
@@ -57,7 +64,7 @@ export function CodeImageStrip({ images, more = 0 }: { images: readonly CodeImag
         hidden > 0 ? (
           <button
             type="button"
-            onClick={() => setOpenIndex(VISIBLE)}
+            onClick={() => show(VISIBLE)}
             aria-label={t("imagesMore", { count: extra })}
             className="rounded-[5px] px-1 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
@@ -76,11 +83,13 @@ export function CodeImageStrip({ images, more = 0 }: { images: readonly CodeImag
           src={opened.preview}
           alt={opened.name}
           label={opened.name}
-          open
+          open={open}
+          layoutId={shownIndex === null ? undefined : layoutIdOf(shownIndex)}
           navigation={navigation}
-          onOpenChange={(open) => { if (!open) setOpenIndex(null); }}
+          onOpenChange={onOpenChange}
         />
       ) : null}
     </span>
+    </LayoutGroup>
   );
 }

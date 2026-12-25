@@ -57,6 +57,24 @@ afterEach(async () => {
 });
 
 describe("useMyCodeSessions", () => {
+  it("reads the list again while a conversation works, whose heartbeat is not broadcast", async () => {
+    vi.useFakeTimers();
+    try {
+      h.list.mockResolvedValue([{ id: "s1", status: "running" }]);
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      await act(async () => root.render(<QueryClientProvider client={client}><Probe /></QueryClientProvider>));
+      await act(() => vi.advanceTimersByTimeAsync(10));
+      expect(h.list).toHaveBeenCalledTimes(1);
+      h.list.mockResolvedValue([{ id: "s1", status: "idle" }]);
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(h.list).toHaveBeenCalledTimes(2);
+      await act(() => vi.advanceTimersByTimeAsync(180_000));
+      expect(h.list).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("opens on the composer with no computer online, for a project to write to (MIN-1214)", async () => {
     await mount();
     expect(current).toMatchObject({ visible: true, listed: true, canStart: true, view: { kind: "new" } });
