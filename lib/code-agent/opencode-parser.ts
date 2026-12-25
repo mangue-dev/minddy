@@ -1,6 +1,7 @@
 import { approvalSummary } from "./approval-summary";
 import type { CodeAgentCapabilities, CodeAgentModel } from "./capabilities";
 import { codeCommand, codeCommandList, type CodeAgentCommand } from "./commands";
+import { ContextReadings } from "./context-reading";
 import type { CodeEventInput, CodeTool } from "./events";
 import { asImageDataUrl, imageNameOf, type CodeFoundImage } from "./images";
 import { codeTodoList } from "./todos";
@@ -96,8 +97,6 @@ interface Turn {
   busy: boolean;
   aborting: boolean;
   usage: { inputTokens: number; outputTokens: number; costUsd: number } | null;
-  /** What the turn's last step read and wrote: the context it left. */
-  contextUsed?: number;
   /** Reasons already given for a long wait. */
   retries: Set<string>;
 }
@@ -120,6 +119,9 @@ export class OpenCodeTranslator {
   private readonly children = new Map<string, Child>();
   private readonly questions = new Map<string, OpenCodeAskedQuestion[]>();
   private turn: Turn | null = null;
+  private readonly context = new ContextReadings();
+  /** The model of the conversation's last step (`provider/model`): a turn on OpenCode's default does not name it. */
+  private stepModel: string | null = null;
   /** Assistant messages that write a compaction's summary: kept out of the thread. */
   private readonly summaries = new Set<string>();
   /** The compaction under way in each session, by its part id (MIN-1205). */
@@ -159,6 +161,7 @@ export class OpenCodeTranslator {
   }
 
   startTurn(turnId: string, model: string | null, effort: string | null): CodeEventInput[] {
+    this.context.clear();
     this.turn = { id: turnId, busy: false, aborting: false, usage: null, retries: new Set() };
     return [{ type: "turn_started", turnId, model, effort }];
   }
@@ -208,7 +211,12 @@ export class OpenCodeTranslator {
         if (typeof info.id === "string" && (info.summary === true || info.mode === "compaction")) {
           this.summaries.add(info.id);
         }
-        if (info.sessionID === this.root) this.addRoot(asRecord(info.path).cwd);
+        if (info.sessionID === this.root) {
+          this.addRoot(asRecord(info.path).cwd);
+          // Its `id` is the message's own: only its model fields are read.
+          const { model } = openCodeModelOf({ providerID: info.providerID, modelID: info.modelID });
+          if (info.role === "assistant" && model) this.stepModel = model;
+        }
         break;
       }
       case "message.part.updated":
@@ -236,7 +244,7 @@ export class OpenCodeTranslator {
   private flush(): CodeEventInput[] {
     const events = this.out;
     this.out = [];
-    return events;
+    return this.context.stamp(events);
   }
 
   private inFamily(sessionId: unknown): sessionId is string {
@@ -577,7 +585,7 @@ export class OpenCodeTranslator {
     usage.inputTokens += (count(tokens.input) ?? 0) + (count(cache.read) ?? 0) + (count(cache.write) ?? 0);
     usage.outputTokens += (count(tokens.output) ?? 0) + (count(tokens.reasoning) ?? 0);
     usage.costUsd += typeof part.cost === "number" && part.cost > 0 ? part.cost : 0;
-    this.turn!.contextUsed = stepContext(tokens);
+    this.context.set({ usedTokens: stepContext(tokens), ...(this.stepModel ? { model: this.stepModel.slice(0, 200) } : {}) });
   }
 
   private finish(reason: "done" | "interrupted" | "error", error?: string): void {
@@ -602,7 +610,7 @@ export class OpenCodeTranslator {
       turnId: turn.id,
       reason,
       ...(turn.usage ? { usage: turn.usage } : {}),
-      ...(turn.contextUsed !== undefined ? { context: { usedTokens: turn.contextUsed } } : {}),
+      ...(this.context.latest ? { context: this.context.latest } : {}),
       ...(error ? { error } : {}),
     });
   }

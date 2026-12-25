@@ -57,6 +57,8 @@ function replay(name: string, cwd = `/workspace/claude-${name}`): CodeEventInput
 const ofType = <T extends CodeEventInput["type"]>(events: CodeEventInput[], type: T) =>
   events.filter((event): event is Extract<CodeEventInput, { type: T }> => event.type === type);
 
+const readings = (events: CodeEventInput[]) => events.flatMap((event) => event.contextUsage ?? []);
+
 function numbered(events: CodeEventInput[]): CodeEvent[] {
   return events.map((event, seq) => ({ ...event, seq, at: "2026-12-17T10:00:00.000Z" }) as CodeEvent);
 }
@@ -83,7 +85,7 @@ describe("ClaudeStreamParser", () => {
     const [delta] = ofType(events, "text_delta");
     const [text] = ofType(events, "text");
     expect(delta.delta).toBe("pong");
-    expect(text).toEqual({ type: "text", messageId: delta.messageId, text: "pong" });
+    expect(text).toMatchObject({ type: "text", messageId: delta.messageId, text: "pong" });
     const [finished] = ofType(events, "turn_finished");
     expect(finished).toMatchObject({ turnId: "turn-1", reason: "done", usage: { outputTokens: 4 } });
     expect(finished.usage?.costUsd).toBeCloseTo(0.009011);
@@ -242,7 +244,55 @@ describe("ClaudeStreamParser", () => {
 
   it("says how full the context was at the turn's end, with the window of its model (MIN-1205)", () => {
     const [finished] = ofType(replay("todos"), "turn_finished");
-    expect(finished.context).toEqual({ usedTokens: 72_083, windowTokens: 1_000_000 });
+    expect(finished.context).toEqual({ usedTokens: 72_166, windowTokens: 1_000_000 });
+  });
+
+  describe("the context while a turn runs (MIN-1327)", () => {
+    const usage = (input: number, output: number) => ({ input_tokens: input, cache_read_input_tokens: 40_000, output_tokens: output });
+    const call = (id: string, input: number) => ({ type: "assistant", message: { id, usage: usage(input, 1),
+      content: [{ type: "tool_use", id: `tool-${id}`, name: "Bash", input: { command: "ls" } }] } });
+    const done = { type: "result", subtype: "success", modelUsage: { "claude-opus-5-6": { contextWindow: 1_000_000 } } };
+    const start = () => {
+      const parser = new ClaudeStreamParser({ cwd: "/repo", turnId: () => "turn-1" });
+      parser.push({ type: "system", subtype: "init", session_id: "s", model: "claude-opus-5-6" });
+      return parser;
+    };
+
+    it("moves after each model call, in the window Claude Code works in rather than the model's own", () => {
+      const parser = start();
+      parser.setContextUsage({ maxTokens: 400_000, totalTokens: 12 });
+      expect(readings(parser.push(call("a", 1_000)))).toEqual([{ usedTokens: 41_001, windowTokens: 400_000 }]);
+      expect(readings(parser.push(call("b", 9_000)))).toEqual([{ usedTokens: 49_001, windowTokens: 400_000 }]);
+      expect(parser.push(done)).toMatchObject([{ type: "turn_finished", context: { usedTokens: 49_001, windowTokens: 400_000 } }]);
+    });
+
+    it("counts the whole output of a call once it is written", () => {
+      const parser = start();
+      parser.push(call("a", 1_000));
+      parser.push({ type: "stream_event", event: { type: "message_delta", usage: usage(1_000, 500) } });
+      const result = { type: "user", message: { content: [{ type: "tool_result", tool_use_id: "tool-a", content: "ok" }] } };
+      expect(readings(parser.push(result))).toEqual([{ usedTokens: 41_500 }]);
+    });
+
+    it("leaves the reading as it was after an error message, which counts no token", () => {
+      const parser = start();
+      parser.push(call("a", 1_000));
+      parser.push({ type: "assistant", error: "rate_limit", message: { id: "e", usage: { input_tokens: 0, output_tokens: 0 },
+        content: [{ type: "text", text: "Limit reached" }] } });
+      expect(parser.push(done)).toMatchObject([{ context: { usedTokens: 41_001 } }]);
+    });
+
+    it("does not count a sub-agent's calls", () => {
+      const parser = start();
+      expect(readings(parser.push({ ...call("a", 1_000), parent_tool_use_id: "agent-1" }))).toEqual([]);
+    });
+
+    it("forgets the window when the model changes", () => {
+      const parser = start();
+      parser.setContextUsage({ maxTokens: 400_000 });
+      parser.setTurnSettings({ model: "claude-haiku-5-5", effort: null });
+      expect(readings(parser.push(call("a", 1_000)))).toEqual([{ usedTokens: 41_001 }]);
+    });
   });
 
   it("takes TodoWrite's whole list", () => {

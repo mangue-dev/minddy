@@ -420,6 +420,15 @@ describe("CodeChat", () => {
     expect(meter.textContent).toBe("");
     expect(meter.querySelector<HTMLElement>("[style]")!.style.width).toBe("42%");
 
+    h.controller = controller(events(
+      { type: "turn_started", turnId: "t1", model: null, effort: null },
+      { type: "turn_finished", turnId: "t1", reason: "done", context: { usedTokens: 84_000 } },
+    ));
+    await render();
+    const tokens = host.querySelector("[role=img][aria-label^=Context]")!;
+    expect(tokens.getAttribute("aria-label")).toBe("Context: 84K tokens used");
+    expect(tokens.textContent).toBe("84K");
+
     h.controller = controller(events({ type: "user_message", text: "Go" }));
     await render();
     expect(host.querySelector("[role=img][aria-label^=Context]")).toBeNull();

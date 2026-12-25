@@ -60,6 +60,8 @@ function stamped(events: CodeEventInput[]): CodeEvent[] {
 const ofType = <T extends CodeEventInput["type"]>(events: CodeEventInput[], type: T) =>
   events.filter((event): event is Extract<CodeEventInput, { type: T }> => event.type === type);
 
+const readings = (events: CodeEventInput[]) => events.flatMap((event) => event.contextUsage ?? []);
+
 describe("codex translator", () => {
   it("runs a review in one turn, with its findings as the agent's text (MIN-1205)", () => {
     const events = replay("review").events;
@@ -100,13 +102,21 @@ describe("codex translator", () => {
     expect(currentCodeTodos(stamped(events))?.map((todo) => todo.status)).toEqual(["completed", "completed", "completed"]);
   });
 
+  it("says how full the context is while the turn runs, with its window (MIN-1327)", () => {
+    const { events } = replay("tools-edit");
+    const live = readings(events);
+    expect(live.length).toBeGreaterThan(0);
+    expect(live[0].windowTokens).toBe(258_400);
+    expect(live[0].usedTokens).toBeLessThan(ofType(events, "turn_finished").at(-1)!.context!.usedTokens);
+  });
+
   it("shows a context compaction inside the turn that ran it (MIN-1205)", () => {
     const { events } = replay("compaction");
     const id = "01a28622-a0e8-74f0-9db8-90e7ab1f22e4";
     const types = events.map((event) => event.type);
     const at = types.indexOf("compaction");
     expect(types.slice(at - 1, at + 3)).toEqual(["turn_started", "compaction", "compaction", "turn_finished"]);
-    expect(ofType(events, "compaction")).toEqual([
+    expect(ofType(events, "compaction")).toMatchObject([
       { type: "compaction", compactionId: id, state: "started" },
       { type: "compaction", compactionId: id, state: "finished" },
     ]);

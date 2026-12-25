@@ -187,6 +187,22 @@ describe("ClaudeProtocol", () => {
     expect(JSON.stringify(cli.events)).not.toContain(SECRET);
   });
 
+  it("asks how large the context is when a turn starts, and goes without an older CLI's answer (MIN-1327)", async () => {
+    const run = async (cli: ReturnType<typeof fakeCli>) => {
+      cli.receive({ type: "system", subtype: "init", session_id: "native-1", model: "claude-opus-5-6" });
+      await new Promise((resolve) => setTimeout(resolve));
+      cli.receive({ type: "assistant", message: { id: "m", usage: { input_tokens: 40_000, output_tokens: 1 },
+        content: [{ type: "text", text: "Hi" }] } });
+      cli.receive({ type: "result", subtype: "success", modelUsage: { "claude-opus-5-6": { contextWindow: 1_000_000 } } });
+      expect(cli.requests()).toEqual([{ subtype: "get_context_usage" }]);
+      return cli.events.at(-1);
+    };
+    expect(await run(fakeCli({ get_context_usage: { maxTokens: 400_000 } })))
+      .toMatchObject({ context: { usedTokens: 40_001, windowTokens: 400_000 } });
+    expect(await run(fakeCli({}, { get_context_usage: "Unsupported control request subtype" })))
+      .toMatchObject({ context: { usedTokens: 40_001, windowTokens: 1_000_000 } });
+  });
+
   it("switches the permission mode before a turn when it differs from the CLI's", async () => {
     const answers: Record<string, Json> = { initialize: INITIALIZE, get_settings: settings("claude-opus-5-5", "high"),
       set_permission_mode: { mode: "acceptEdits" } };
@@ -203,7 +219,7 @@ describe("ClaudeProtocol", () => {
 
     // Now the CLI's own mode: nothing to switch.
     await cli.protocol.send("three", { model: null, effort: null, permissionMode: "acceptEdits" });
-    expect(cli.requests()).toHaveLength(3);
+    expect(cli.requests().filter((request) => request.subtype === "set_permission_mode")).toHaveLength(1);
   });
 
   it("shows a refused permission mode in the CLI's words and sends nothing in another one (MIN-1275)", async () => {

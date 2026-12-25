@@ -3914,6 +3914,7 @@
     "todosLabel": "Tâches de l'agent",
     "todoState": "{state, select, completed {Terminée :} in_progress {En cours :} cancelled {Annulée :} other {À faire :}}",
     "contextUsage": "Contexte rempli à {percent} % : {used} jetons sur {window}",
+    "contextUsageTokens": "Contexte : {used} jetons utilisés",
     "commandCompact": "Résumer la conversation pour libérer du contexte",
     "commandInit": "Écrire le fichier d'instructions des agents de ce dépôt",
     "commandReview": "Relire les modifications en cours",

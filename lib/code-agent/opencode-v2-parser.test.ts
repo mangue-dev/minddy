@@ -50,10 +50,18 @@ function stamped(events: CodeEventInput[]): CodeEvent[] {
 const ofType = <T extends CodeEventInput["type"]>(events: CodeEventInput[], type: T) =>
   events.filter((event): event is Extract<CodeEventInput, { type: T }> => event.type === type);
 
+const readings = (events: CodeEventInput[]) => events.flatMap((event) => event.contextUsage ?? []);
+
 describe("OpenCodeV2Translator on recorded sessions", () => {
   it("says how full the context was after the turn's last step (MIN-1205)", () => {
     const [finished] = ofType(replay("todos").events, "turn_finished");
-    expect(finished.context).toEqual({ usedTokens: 16_473 });
+    expect(finished.context).toEqual({ usedTokens: 16_473, model: "anthropic/claude-haiku-5-5" });
+  });
+
+  it("says it while the turn runs too, after each step (MIN-1327)", () => {
+    const [first] = readings(replay("todos").events);
+    expect(first).toMatchObject({ model: "anthropic/claude-haiku-5-5" });
+    expect(first.usedTokens).toBeLessThan(16_473);
   });
 
   it("keeps the task list from the todowrite tool, without a tool line for it (MIN-1205)", () => {
@@ -95,7 +103,7 @@ describe("OpenCodeV2Translator on recorded sessions", () => {
   });
 
   it("reports the conversation's title when OpenCode renames it (MIN-1197)", () => {
-    expect(ofType(replay("tools-write").events, "title")).toEqual([{ type: "title", title: "Create note.txt via bash" }]);
+    expect(ofType(replay("tools-write").events, "title")).toMatchObject([{ type: "title", title: "Create note.txt via bash" }]);
     expect(ofType(replay("approval-allow").events, "title")).toEqual([]);
   });
 
@@ -111,7 +119,7 @@ describe("OpenCodeV2Translator on recorded sessions", () => {
       [true, "README.md\n"],
       [true, "Created file successfully: note.txt"],
     ]);
-    expect(ofType(events, "file_changed")).toEqual([{ type: "file_changed", path: "note.txt", change: "modified" }]);
+    expect(ofType(events, "file_changed")).toMatchObject([{ type: "file_changed", path: "note.txt", change: "modified" }]);
     expect(ofType(events, "reasoning")).toHaveLength(1);
     const [text] = ofType(events, "text");
     expect(text.text).toContain("note.txt");
@@ -185,7 +193,7 @@ describe("OpenCodeV2Translator on recorded sessions", () => {
     const child = started.subagentId;
     expect(ofType(events, "tool_started").filter((event) => event.parent === child).map((event) => event.tool))
       .toEqual([{ kind: "command", command: "ls" }]);
-    expect(ofType(events, "subagent_finished")).toEqual([{ type: "subagent_finished", subagentId: child, status: "done",
+    expect(ofType(events, "subagent_finished")).toMatchObject([{ type: "subagent_finished", subagentId: child, status: "done",
       summary: expect.stringContaining("note.txt") }]);
     // The root's answer after the sub-agent's result belongs to the same turn.
     const finished = events.findIndex((event) => event.type === "turn_finished");

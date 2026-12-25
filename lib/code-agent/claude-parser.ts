@@ -1,6 +1,7 @@
 import { approvalSummary } from "./approval-summary";
 import type { CodeAgentCapabilities, CodeAgentModel, CodeAgentPermissionMode } from "./capabilities";
 import { CODE_KEPT_BUILTINS, codeCommand, codeCommandList, type CodeAgentCommand } from "./commands";
+import { ContextReadings } from "./context-reading";
 import type { CodeEventInput, CodeTool } from "./events";
 import { imageDataUrl, imageNameOf, type CodeFoundImage } from "./images";
 import { CODE_TODO_TEXT_MAX, codeTodoList, codeTodoStatus } from "./todos";
@@ -138,9 +139,11 @@ export class ClaudeStreamParser {
   /** The compaction under way, until its boundary (or the turn's end) closes it. */
   private compaction: { id: string; done: boolean } | null = null;
   private compactions = 0;
-  /** The model `system/init` named, and what the turn's last top-level model call read and wrote. */
+  /** The model `system/init` named. */
   private initModel: string | null = null;
-  private contextUsed: number | null = null;
+  private readonly context = new ContextReadings();
+  /** The window Claude Code works in, from `get_context_usage`; kept from a turn to the next on the same model. */
+  private contextWindow: number | null = null;
 
   constructor(options: ClaudeParserOptions) {
     this.roots = [options.cwd];
@@ -150,7 +153,26 @@ export class ClaudeStreamParser {
 
   /** The model and effort the CLI applied, from `get_settings`; used by the next `turn_started`. */
   setTurnSettings(settings: ClaudeTurnSettings): void {
+    if (settings.model !== this.settings.model) this.contextWindow = null;
     this.settings = settings;
+  }
+
+  /**
+   * The answer to `get_context_usage`. Its window is the one Claude Code
+   * compacts within, which can be smaller than the model's own: a model of
+   * 1M tokens may run in 400K (MIN-1327).
+   */
+  setContextUsage(answer: Json): void {
+    const window = answer.maxTokens;
+    if (typeof window !== "number" || window <= 0) return;
+    this.contextWindow = Math.round(window);
+    if (this.context.latest) this.contextRead(this.context.latest.usedTokens);
+  }
+
+  private contextRead(usedTokens: number | null): void {
+    // An error Claude Code writes itself counts no token: the context is as it was.
+    if (!usedTokens) return;
+    this.context.set({ usedTokens, ...(this.contextWindow ? { windowTokens: this.contextWindow } : {}) });
   }
 
   setCliVersion(version: string | null): void {
@@ -210,7 +232,7 @@ export class ClaudeStreamParser {
         this.result(msg, out);
         break;
     }
-    return out;
+    return this.context.stamp(out);
   }
 
   /** Events for a `can_use_tool` request: a question for `AskUserQuestion`, else an approval. */
@@ -255,7 +277,7 @@ export class ClaudeStreamParser {
     if (this.turn) return;
     this.turn = this.nextTurnId();
     this.interrupting = false;
-    this.contextUsed = null;
+    this.context.clear();
     out.push({
       type: "turn_started", turnId: this.turn, model: this.settings.model ?? model ?? null,
       effort: this.settings.effort, permissionMode: this.permissionMode,
@@ -339,6 +361,8 @@ export class ClaudeStreamParser {
     // A boundary with no status before it still marks a compaction.
     const id = this.compaction?.id ?? `compaction-${++this.compactions}`;
     this.compaction = null;
+    // The last call's reading is the context before it was summarized.
+    this.context.clear();
     out.push({
       type: "compaction", compactionId: id, state: "finished",
       ...(trigger ? { trigger } : {}),
@@ -390,6 +414,8 @@ export class ClaudeStreamParser {
       if (!parent) this.startTurn(out);
       return;
     }
+    // The call's final count: its messages were written before their output was counted.
+    if (event.type === "message_delta" && !parent) this.contextRead(contextTokens(record(event.usage)));
     const messageId = str(msg.api_message_id) ?? this.streamMessage.get(scope);
     if (!messageId) return;
     if (event.type === "content_block_start" && record(event.content_block)?.type === "text") {
@@ -425,8 +451,7 @@ export class ClaudeStreamParser {
     if (!parent) this.startTurn(out);
     const messageId = str(message.id) ?? str(msg.uuid) ?? "message";
     const content = Array.isArray(message.content) ? message.content : [];
-    const used = parent ? null : contextTokens(record(message.usage));
-    if (used !== null) this.contextUsed = used;
+    if (!parent) this.contextRead(contextTokens(record(message.usage)));
     const withParent = <E extends CodeEventInput>(event: E): E => (parent ? { ...event, parent } : event);
 
     // A synthetic message reports an API failure (expired sign-in, quota): show it as an error.
@@ -628,9 +653,9 @@ export class ClaudeStreamParser {
       outputTokens: num(usage.output_tokens),
       ...(typeof cost === "number" && cost >= 0 ? { costUsd: cost } : {}),
     } : undefined;
-    const window = contextWindowOf(record(msg.modelUsage), [this.initModel, this.settings.model]);
-    const context = this.contextUsed === null ? undefined
-      : { usedTokens: this.contextUsed, ...(window ? { windowTokens: window } : {}) };
+    // `modelUsage` gives the model's own window: only for a Claude Code that does not say the one it works in.
+    const window = this.contextWindow ?? contextWindowOf(record(msg.modelUsage), [this.initModel, this.settings.model]);
+    const context = this.context.latest ? { ...this.context.latest, ...(window ? { windowTokens: window } : {}) } : undefined;
     const extra = { ...(summary ? { usage: summary } : {}), ...(context ? { context } : {}) };
     const interrupted = this.interrupting || str(msg.terminal_reason)?.startsWith("aborted") === true;
     if (interrupted) {

@@ -58,6 +58,8 @@ function stamped(events: CodeEventInput[]): CodeEvent[] {
 const ofType = <T extends CodeEventInput["type"]>(events: CodeEventInput[], type: T) =>
   events.filter((event): event is Extract<CodeEventInput, { type: T }> => event.type === type);
 
+const readings = (events: CodeEventInput[]) => events.flatMap((event) => event.contextUsage ?? []);
+
 describe("OpenCodeTranslator on recorded sessions", () => {
   it("reports the title OpenCode gives the conversation once, never its placeholder (MIN-1197)", () => {
     expect(ofType(replay("approval").events, "title")).toEqual([
@@ -79,7 +81,11 @@ describe("OpenCodeTranslator on recorded sessions", () => {
 
   it("says how full the context was after the turn's last step (MIN-1205)", () => {
     const [finished] = ofType(replay("todos").events, "turn_finished");
-    expect(finished.context).toEqual({ usedTokens: 62_722 });
+    expect(finished.context).toEqual({ usedTokens: 62_722, model: "opencode/deepseek-v4.1-flash-free" });
+  });
+
+  it("says it while the turn runs too, after each step (MIN-1327)", () => {
+    expect(readings(replay("todos").events)[0]).toEqual({ usedTokens: 61_852, model: "opencode/deepseek-v4.1-flash-free" });
   });
 
   it("keeps the task list from todo.updated, without a tool line for todowrite (MIN-1205)", () => {

@@ -26,6 +26,7 @@ const capabilitiesSchema = z.object({
     resolvedId: text(300).optional(),
     efforts: z.array(text(50)).max(20),
     defaultEffort: text(50).nullish(),
+    contextWindow: z.number().int().positive().optional(),
     provider: z.object({ id: text(200), label: text(200) }).optional(),
     fast: z.boolean().optional(),
   })).max(2_000),

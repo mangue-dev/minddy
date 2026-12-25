@@ -124,12 +124,13 @@ const usage = z.object({
 }).optional();
 
 /**
- * How full the agent's context was at the turn's last model call (MIN-1205):
- * what that call read and wrote, and the model's window when the CLI says it.
+ * How full the agent's context was after a model call (MIN-1205): what that
+ * call read and wrote, and the window and the model when the CLI says them.
  */
 const context = z.object({
   usedTokens: z.number().int().nonnegative(),
   windowTokens: z.number().int().positive().optional(),
+  model: z.string().max(200).optional(),
 }).optional();
 
 /** Every event, without the envelope fields `seq`, `at` and `parent`. */
@@ -257,6 +258,8 @@ const envelope = {
   at: z.iso.datetime({ offset: true }),
   /** The sub-agent that produced the event, if any (`subagentId`). */
   parent: id.optional(),
+  /** The agent's context as its last model call left it, on the first event after that call (MIN-1327). */
+  contextUsage: context,
 };
 
 export const codeEventSchema = z.intersection(z.object(envelope), codeEventBodySchema);
