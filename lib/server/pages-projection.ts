@@ -53,12 +53,17 @@ let installing: Promise<void> | null = null;
  * exception to the first page which carries a leaflet. The rest is named, because
  * that copying `window` in full would land `close`, `name`, `length` and
  * `top` on `globalThis`, where they mean nothing.
+ *
+ * `customElements` goes with `HTMLElement`: `@pierre/diffs` checks for the class
+ * when it loads, then calls the registry. Without it, any page that imports the
+ * library after the first projection fails its server render (MIN-1305).
  */
 const LOWERCASE_GLOBALS = [
   "document",
   "getComputedStyle",
   "requestAnimationFrame",
   "cancelAnimationFrame",
+  "customElements",
 ] as const;
 
 async function installDom(): Promise<void> {
