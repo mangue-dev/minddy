@@ -101,6 +101,17 @@ export function canShareCodeMachine(device: Pick<CodeDevice, "kind" | "version">
     && compareVersions(device.version, CODE_SHARING_RUNNER_VERSION) >= 0;
 }
 
+/**
+ * The oldest machine, desktop app or runner, that gives a conversation a
+ * folder of its own (MIN-1308). An older one would work in the project's
+ * folder, or refuse a conversation without a project.
+ */
+export const CODE_WITHOUT_FOLDER_VERSION = "0.60.2";
+
+export function canRunCodeWithoutFolder(device: Pick<CodeDevice, "version">): boolean {
+  return device.version !== null && compareVersions(device.version, CODE_WITHOUT_FOLDER_VERSION) >= 0;
+}
+
 /** Someone else's machine, shared with some of the caller's projects. */
 export function isSharedCodeMachine(device: Pick<CodeDevice, "owner">): boolean {
   return device.owner !== null;

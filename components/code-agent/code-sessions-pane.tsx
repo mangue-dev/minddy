@@ -84,6 +84,7 @@ function CodeSessionsView({ state, projectId, pageContext, intro }: {
         focusOnOpen={!draft.message.trim()}
         initialAttachments={draft.attachments}
         pageContext={draft.context}
+        initialWithoutFolder={draft.withoutFolder}
         memoryKey={`new:${draft.key}`}
         onStarted={state.started}
       />
@@ -106,7 +107,7 @@ function CodeSessionsView({ state, projectId, pageContext, intro }: {
   return null;
 }
 
-/** A conversation on a project's code alone. */
+/** A conversation on a project's code alone, or on no project (MIN-1308). */
 function NewFreeSession({ state, projectId, pageContext, intro, initialMessage, autoSend }: {
   state: MyCodeSessionsState;
   projectId: string | null;
@@ -118,17 +119,17 @@ function NewFreeSession({ state, projectId, pageContext, intro, initialMessage, 
   autoSend?: boolean;
 }) {
   const { projects: offered, writableProjects, sessions, started, newProjectId, setNewProjectId } = state;
-  // The project picked here, else the one on screen, else the latest conversation's.
-  const project = [newProjectId, projectId]
-    .flatMap((id) => writableProjects.find((candidate) => candidate.id === id) ?? [])[0]
-    ?? offered.find((candidate) => candidate.id === sessions?.[0]?.projectId) ?? offered[0];
-  if (!project) return null;
+  // The project picked here, none included, else the one on screen, else the latest conversation's.
+  const project = (newProjectId === null ? null : [newProjectId, projectId]
+    .flatMap((id) => writableProjects.find((candidate) => candidate.id === id) ?? [])[0])
+    ?? (newProjectId === null || sessions?.[0]?.projectId === null ? null
+      : offered.find((candidate) => candidate.id === sessions?.[0]?.projectId) ?? offered[0] ?? null);
   // A hidden project already in use stays in its own picker.
-  const projects = offered.includes(project) ? offered : [project, ...offered];
+  const projects = !project || offered.includes(project) ? offered : [project, ...offered];
   return (
     <CodeNewSession
       className="min-h-0 flex-1"
-      projectId={project.id}
+      projectId={project?.id ?? null}
       projects={projects}
       onProjectChange={setNewProjectId}
       origin="free"

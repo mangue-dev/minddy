@@ -9,7 +9,9 @@ import { getEncryptedStore } from "@/lib/server/encryption/registry";
  * branch and the CLI's own session id, every persisted event, and the
  * commands another device of its owner sends it (MIN-1200). It is
  * project content, sealed under the project key like comments, so every
- * member reads it and nobody outside the project does.
+ * member reads it and nobody outside the project does. A conversation
+ * without a project (MIN-1308) is its owner's alone: it is sealed under
+ * their user key.
  *
  * Each value is bound to its table, column and row: a ciphertext copied to
  * another row or column does not decrypt. The tables are new, so there is no
@@ -23,6 +25,11 @@ export type CodeSessionContentField = (typeof CODE_SESSION_CONTENT_FIELDS)[numbe
 type CodeSessionTable = "code_sessions" | "code_session_events" | "code_session_commands";
 type CodeMachineTable = "code_devices" | "code_runner_pairings" | "code_machine_requests";
 type Scope = { kind: "project" | "user"; id: string };
+
+/** Whose key seals a session's content: its project's, or its owner's when it has no project (MIN-1308). */
+export function codeSessionScope(row: { project_id: string | null; user_id: string }): Scope {
+  return row.project_id ? { kind: "project", id: row.project_id } : { kind: "user", id: row.user_id };
+}
 
 const PREFIX = "mdyw1";
 const ENCODED = /^mdyw1:([1-9][0-9]*):([A-Za-z0-9_-]+)$/;
@@ -42,15 +49,15 @@ export function shouldSealCodeSessionContent(): boolean {
   return isContentEncryptionEnabled() || !!process.env.MINDDY_DATA_ROOT_KEY;
 }
 
-async function seal(table: CodeSessionTable | CodeMachineTable, column: string, rowId: string, projectId: Scope | string,
+async function seal(table: CodeSessionTable | CodeMachineTable, column: string, rowId: string, scope: Scope | string,
   value: string): Promise<string> {
   if (!value || isEncryptedCodeSessionContent(value)) throw new Error("Invalid code session content");
   const store = getEncryptedStore();
-  const cipher = await store.encrypt(value, binding(table, column, rowId, projectId));
+  const cipher = await store.encrypt(value, binding(table, column, rowId, scope));
   return `${PREFIX}:${store.versionOf(cipher)}:${Buffer.from(cipher).toString("base64url")}`;
 }
 
-async function open(table: CodeSessionTable | CodeMachineTable, column: string, rowId: string, projectId: Scope | string,
+async function open(table: CodeSessionTable | CodeMachineTable, column: string, rowId: string, scope: Scope | string,
   value: string | null, actorId: string | null): Promise<string | null> {
   if (!isEncryptedCodeSessionContent(value)) return value;
   const match = ENCODED.exec(value);
@@ -59,7 +66,7 @@ async function open(table: CodeSessionTable | CodeMachineTable, column: string, 
   if (Buffer.from(serialized).toString("base64url") !== match[2]) {
     throw new Error("Invalid code session content encoding");
   }
-  const context = binding(table, column, rowId, projectId);
+  const context = binding(table, column, rowId, scope);
   const store = getEncryptedStore();
   const cipher = store.fromDatabase<string>(serialized);
   if (store.versionOf(cipher) !== Number(match[1])) {
@@ -76,27 +83,27 @@ async function open(table: CodeSessionTable | CodeMachineTable, column: string, 
  * `values` are not touched, so a partial update stays partial.
  */
 export async function encodeCodeSessionFields<T extends Partial<Record<CodeSessionContentField, string | null>>>(
-  sessionId: string, projectId: string, values: T, sealed = shouldSealCodeSessionContent(),
+  sessionId: string, scope: Scope, values: T, sealed = shouldSealCodeSessionContent(),
 ): Promise<T> {
   if (!sealed) return values;
   const result: Record<string, unknown> = { ...values };
   for (const column of CODE_SESSION_CONTENT_FIELDS) {
     const value = values[column];
     if (typeof value === "string" && value) {
-      result[column] = await seal("code_sessions", column, sessionId, projectId, value);
+      result[column] = await seal("code_sessions", column, sessionId, scope, value);
     }
   }
   return result as T;
 }
 
 /** A stored session row with its content fields read back in clear. */
-export async function decodeCodeSessionRow<T extends { id: string; project_id: string }>(
+export async function decodeCodeSessionRow<T extends { id: string; project_id: string | null; user_id: string }>(
   row: T, actorId: string | null,
 ): Promise<T> {
   const result: Record<string, unknown> = { ...row };
   for (const column of CODE_SESSION_CONTENT_FIELDS) {
     if (Object.hasOwn(row, column)) {
-      result[column] = await open("code_sessions", column, row.id, row.project_id,
+      result[column] = await open("code_sessions", column, row.id, codeSessionScope(row),
         (row as Record<string, unknown>)[column] as string | null, actorId);
     }
   }
@@ -104,28 +111,28 @@ export async function decodeCodeSessionRow<T extends { id: string; project_id: s
 }
 
 /** The stored form of an event payload: JSON, sealed when the instance has a key provider. */
-export async function encodeCodeEventPayload(eventId: string, projectId: string, payload: unknown,
+export async function encodeCodeEventPayload(eventId: string, scope: Scope, payload: unknown,
   sealed = shouldSealCodeSessionContent()): Promise<string> {
   const json = JSON.stringify(payload);
-  return sealed ? seal("code_session_events", "payload", eventId, projectId, json) : json;
+  return sealed ? seal("code_session_events", "payload", eventId, scope, json) : json;
 }
 
-export async function decodeCodeEventPayload(eventId: string, projectId: string, stored: string,
+export async function decodeCodeEventPayload(eventId: string, scope: Scope, stored: string,
   actorId: string | null): Promise<unknown> {
-  const json = await open("code_session_events", "payload", eventId, projectId, stored, actorId);
+  const json = await open("code_session_events", "payload", eventId, scope, stored, actorId);
   return JSON.parse(json ?? "null");
 }
 
 /** The stored form of a command's payload (a message, an answer): JSON, sealed like the events. */
-export async function encodeCodeCommandPayload(commandId: string, projectId: string, payload: unknown,
+export async function encodeCodeCommandPayload(commandId: string, scope: Scope, payload: unknown,
   sealed = shouldSealCodeSessionContent()): Promise<string> {
   const json = JSON.stringify(payload);
-  return sealed ? seal("code_session_commands", "payload", commandId, projectId, json) : json;
+  return sealed ? seal("code_session_commands", "payload", commandId, scope, json) : json;
 }
 
-export async function decodeCodeCommandPayload(commandId: string, projectId: string, stored: string,
+export async function decodeCodeCommandPayload(commandId: string, scope: Scope, stored: string,
   actorId: string | null): Promise<unknown> {
-  const json = await open("code_session_commands", "payload", commandId, projectId, stored, actorId);
+  const json = await open("code_session_commands", "payload", commandId, scope, stored, actorId);
   return JSON.parse(json ?? "null");
 }
 

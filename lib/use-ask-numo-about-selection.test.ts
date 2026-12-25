@@ -13,7 +13,7 @@ import {
 import { useAskNumoAboutSelection } from "./use-ask-numo-about-selection";
 
 const runtime = vi.hoisted(() => ({ managed: true }));
-vi.mock("@/lib/code-agent/use-code-projects", () => ({ useHasCodeProjects: () => false }));
+vi.mock("@/lib/code-agent/use-code-projects", () => ({ useCodeOffered: () => false }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/projects/p1/pages/page-1" }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/runtime-config-provider", () => ({

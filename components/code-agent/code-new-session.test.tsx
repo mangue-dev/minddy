@@ -19,6 +19,7 @@ const h = vi.hoisted(() => ({
   bridge: {} as object | null,
   worktree: null as boolean | null,
   git: true,
+  repo: true,
   capabilities: null as Record<string, unknown> | null,
 }));
 
@@ -29,7 +30,9 @@ vi.mock("@/lib/code-agent/start-session", () => ({
 vi.mock("@/lib/code-agent/use-code-machine-choice", () => ({ useCodeMachineChoice: () => h.machine }));
 vi.mock("@/lib/code-agent/use-code-desktop", () => ({
   useCodeClis: () => ({ bridge: h.bridge, statuses: [{ cli: "claude", installed: true, version: "2.1.300", signedIn: true }] }),
-  useCodeRepo: () => ({ repo: { folderName: "website", git: h.git }, loaded: true, choose: vi.fn(), link: null, forget: vi.fn() }),
+  useCodeRepo: (projectId: string | null) => ({
+    repo: h.repo && projectId ? { folderName: "website", git: h.git } : null, loaded: true, choose: vi.fn(), link: null, forget: vi.fn(),
+  }),
   useCodeBridge: () => null,
   canBrowseFoldersHere: () => false,
   useCodePreferences: () => ({ cli: "claude", models: {}, permission: null, worktree: h.worktree }),
@@ -49,9 +52,9 @@ vi.mock("./code-model-picker", () => ({
 }));
 vi.mock("./code-place-picker", () => ({
   CodePlacePicker: ({ inline, project, onMachineChange }: {
-    inline?: "machine" | "project"; project: { name: string }; onMachineChange?: (id: string) => void;
+    inline?: "machine" | "project"; project: { name: string } | null; onMachineChange?: (id: string) => void;
   }) => inline ? (
-    <button type="button" onClick={() => onMachineChange?.("mini")}>[{inline === "machine" ? "machine" : project.name}]</button>
+    <button type="button" onClick={() => onMachineChange?.("mini")}>[{inline === "machine" ? "machine" : project?.name ?? "without a project"}]</button>
   ) : null,
 }));
 vi.mock("./add-machine-wizard", () => ({ AddMachineWizard: () => <div data-testid="add-machine" /> }));
@@ -153,6 +156,7 @@ beforeEach(() => {
   h.bridge = {};
   h.worktree = null;
   h.git = true;
+  h.repo = true;
   h.capabilities = null;
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   memory = createCodeComposerMemory();
@@ -469,5 +473,93 @@ describe("the context a new code conversation starts with (MIN-1290)", () => {
     await type("Fix this");
     await send();
     expect(h.start.mock.lastCall?.[0].context).toEqual({});
+  });
+});
+
+describe("a new code conversation without a folder (MIN-1308)", () => {
+  const button = (text: string) => [...host.querySelectorAll("button")].find((candidate) => candidate.textContent === text);
+  const onIssue = { origin: "issue" as const, issueId: "i1", branch: "web-12", memoryKey: "new:issue:i1" };
+
+  beforeEach(() => {
+    h.bridge = { withoutFolder: true };
+    h.start.mockReturnValue(new Promise(() => {}));
+  });
+
+  it("starts without a project, in no worktree, and says so in the start screen's sentence", async () => {
+    h.worktree = true;
+    await render(true, undefined, { projectId: null, intro: true });
+    expect(host.querySelector("h1 + p")?.textContent).toBe("It runs on [machine], [without a project]");
+    await type("Plan a trip");
+    await send();
+    expect(h.start).toHaveBeenCalledWith(expect.objectContaining({
+      projectId: null, withoutFolder: true, worktree: false, context: {},
+    }));
+  });
+
+  it("starts a project's own conversation without a folder when this computer has none, and in it once there is one", async () => {
+    h.repo = false;
+    await render(true);
+    expect(host.textContent).not.toContain(messages.CodeAgent.repoMissingTitle);
+    await type("What does this project do?");
+    await send();
+    expect(h.start).toHaveBeenLastCalledWith(expect.objectContaining({ projectId: "p1", withoutFolder: true }));
+
+    h.repo = true;
+    memory = createCodeComposerMemory();
+    await render(false);
+    await render(true);
+    await type("Fix the login page");
+    await send();
+    expect(h.start).toHaveBeenLastCalledWith(expect.objectContaining({ projectId: "p1", withoutFolder: false }));
+  });
+
+  it("asks before it works on an issue without the project's folder, then sends the message that waited", async () => {
+    h.repo = false;
+    await render(true, "Implement WEB-12", { ...onIssue, autoSend: true });
+    expect(host.textContent).toContain(messages.CodeAgent.repoMissingTitle);
+    expect(button(messages.Settings.codeRepoChoose)).toBeDefined();
+    expect(h.start).not.toHaveBeenCalled();
+    await act(async () => button(messages.CodeAgent.continueWithoutFolder)?.click());
+    expect(h.start).toHaveBeenCalledWith(expect.objectContaining({
+      origin: "issue", issueId: "i1", withoutFolder: true, message: "Implement WEB-12",
+    }));
+  });
+
+  it("keeps that choice through a switch to Chat, for this project alone", async () => {
+    h.repo = false;
+    await render(true, undefined, onIssue);
+    await act(async () => button(messages.CodeAgent.continueWithoutFolder)?.click());
+    await render(false);
+    await render(true, undefined, onIssue);
+    expect(host.textContent).not.toContain(messages.CodeAgent.repoMissingTitle);
+    await render(false);
+    await render(true, undefined, { ...onIssue, projectId: "p2" });
+    expect(host.textContent).toContain(messages.CodeAgent.repoMissingTitle);
+  });
+
+  it("offers it nowhere an older app would use the folder all the same, and starts nothing without a project there", async () => {
+    h.bridge = {};
+    h.repo = false;
+    await render(true);
+    expect(host.textContent).toContain(messages.CodeAgent.repoMissingTitle);
+    expect(button(messages.CodeAgent.continueWithoutFolder)).toBeUndefined();
+    await render(true, undefined, { projectId: null });
+    expect(host.textContent).toContain(messages.CodeAgent.withoutFolderUnsupported);
+    expect(button("Send")?.disabled).toBe(true);
+  });
+
+  it("goes by another computer's version", async () => {
+    const on = (version: string) => ({ ...HERE, machines: [], chosenId: "mini", local: false, localId: null,
+      device: { ...MAC_MINI, version, repoProjects: [] } });
+    h.machine = on("0.60.1");
+    await render(true, undefined, onIssue);
+    expect(button(messages.CodeAgent.continueWithoutFolder)).toBeUndefined();
+    h.machine = on("0.60.2");
+    await render(true, undefined, onIssue);
+    h.startOn.mockReturnValue(new Promise(() => {}));
+    await act(async () => button(messages.CodeAgent.continueWithoutFolder)?.click());
+    await type("Implement WEB-12");
+    await send();
+    expect(h.startOn).toHaveBeenCalledWith("mini", expect.objectContaining({ withoutFolder: true }));
   });
 });

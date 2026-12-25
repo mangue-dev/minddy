@@ -2,15 +2,17 @@
 import { act, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "@/messages/en.json";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { CodeDevice } from "@/lib/code-agent/remote";
 import type { Project } from "@/lib/types";
 import { CodePlacePicker } from "./code-place-picker";
 
+const FOLDER = { folderName: "website", path: "/Users/lea/dev/website" };
+const h = vi.hoisted(() => ({ repo: null as { folderName: string; path: string } | null }));
 vi.mock("@/lib/code-agent/use-code-desktop", () => ({
-  useCodeRepo: () => ({ repo: { folderName: "website", path: "/Users/lea/dev/website" }, loaded: true }),
+  useCodeRepo: () => ({ repo: h.repo, loaded: true }),
 }));
 vi.mock("./code-folder-browser", () => ({
   CodeFolderBrowser: () => null,
@@ -57,6 +59,7 @@ const render = (started: boolean, inline?: "machine" | "project") => act(async (
 
 beforeEach(() => {
   vi.clearAllMocks();
+  h.repo = FOLDER;
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
@@ -127,7 +130,8 @@ it("says whether the computer is online in the list, not on the select itself", 
 it("shows the folder's full path on hover (MIN-1234)", async () => {
   await render(false);
   await act(async () => host.querySelector<HTMLButtonElement>('button[role="combobox"]')?.click());
-  const folder = [...document.querySelectorAll<HTMLElement>("span[tabindex]")].find((item) => item.textContent === "website");
+  const folder = document.querySelector(`button[aria-label="${messages.CodeMachines.placeFolder}"]`);
+  expect(folder?.textContent).toBe("website");
   vi.useFakeTimers();
   await act(async () => {
     folder?.dispatchEvent(new MouseEvent("pointermove", { bubbles: true }));
@@ -135,4 +139,80 @@ it("shows the folder's full path on hover (MIN-1234)", async () => {
   });
   vi.useRealTimers();
   expect(document.querySelector('[role="tooltip"]')?.textContent).toBe("/Users/lea/dev/website");
+});
+
+describe("a conversation without a project or its folder (MIN-1308)", () => {
+  const labels = messages.CodeMachines;
+  const show = (props: Partial<Parameters<typeof CodePlacePicker>[0]>) => act(async () => root.render(
+    <NextIntlClientProvider locale="en" timeZone="UTC" messages={messages}>
+      <TooltipProvider>
+        <CodePlacePicker project={PROJECT} machines={[LAPTOP]} chosenId="here" localId="here" local {...props} />
+      </TooltipProvider>
+    </NextIntlClientProvider>,
+  ));
+  const openPicker = () => act(async () => host.querySelector<HTMLButtonElement>('button[role="combobox"]')?.click());
+  const row = (label: string) => document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+  const openRow = (label: string) => act(async () => {
+    row(label)?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    row(label)?.click();
+  });
+  const option = (text: string) => [...document.querySelectorAll<HTMLElement>('[role="option"], [cmdk-item]')]
+    .find((item) => item.textContent === text);
+
+  beforeEach(() => {
+    Element.prototype.scrollIntoView ??= () => {};
+    Element.prototype.hasPointerCapture ??= () => false;
+  });
+
+  it("offers no project in the list, even to someone with a single one", async () => {
+    const onProjectChange = vi.fn();
+    await show({ projects: [PROJECT], onProjectChange });
+    await openPicker();
+    await openRow(labels.placeProject);
+    await act(async () => option(labels.noProject)?.click());
+    expect(onProjectChange).toHaveBeenCalledWith(null);
+  });
+
+  it("names the absence of a project and shows no folder to choose", async () => {
+    await show({ project: null, projects: [PROJECT], onProjectChange: () => {}, withoutFolder: true });
+    const trigger = host.querySelector<HTMLButtonElement>('button[role="combobox"]');
+    expect(trigger?.getAttribute("aria-label")).toContain(labels.noProject);
+    await openPicker();
+    expect(row(labels.placeProject)?.textContent).toBe(labels.noProject);
+    expect(row(labels.placeFolder)).toBeNull();
+  });
+
+  it("works without the project's folder, or in it again", async () => {
+    const onWithoutFolderChange = vi.fn();
+    await show({ onMachineChange: () => {}, onWithoutFolderChange });
+    await openPicker();
+    await openRow(labels.placeFolder);
+    await act(async () => option(labels.noFolder)?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+    expect(onWithoutFolderChange).toHaveBeenLastCalledWith(true);
+
+    await show({ onMachineChange: () => {}, onWithoutFolderChange, withoutFolder: true });
+    expect(row(labels.placeFolder)?.textContent).toBe(labels.noFolder);
+    expect(host.querySelector('button[role="combobox"]')?.getAttribute("aria-label")).toContain(labels.worksWithoutFolder);
+  });
+
+  it("says that the folder is still to choose, and offers none to a computer too old to do without", async () => {
+    h.repo = null;
+    await show({ onMachineChange: () => {} });
+    await openPicker();
+    expect(row(labels.placeFolder)?.textContent).toBe(labels.folderMissing);
+    await openRow(labels.placeFolder);
+    expect(option(labels.noFolder)).toBeUndefined();
+    expect(option(messages.Settings.codeRepoChoose)).toBeDefined();
+  });
+
+  it("marks a started conversation without a folder, and names one without a project", async () => {
+    await show({ withoutFolder: true });
+    const place = () => host.querySelector('[role="img"]')?.getAttribute("aria-label");
+    expect(place()).toContain(labels.worksWithoutFolder);
+    await show({ project: null, withoutFolder: true });
+    expect(place()).toBe(`${labels.noProject} on Laptop (this computer)`);
+    // Its project is unknown here: nothing is claimed about it.
+    await show({ project: undefined });
+    expect(host.querySelector('[role="img"]')).toBeNull();
+  });
 });

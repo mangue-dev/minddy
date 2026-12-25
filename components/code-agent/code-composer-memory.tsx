@@ -40,6 +40,26 @@ export function useKeptCodeDraft(key: string | null, initialValue?: string): {
   };
 }
 
+/**
+ * Whether the new conversation of the composer `key` was asked to start
+ * without its project's folder (MIN-1308), and what asks for it. The choice
+ * holds for that project alone, and until the conversation starts.
+ */
+export function useWithoutFolderChoice(key: string | null, projectId: string | null, initially = false):
+[boolean, (withoutFolder: boolean) => void] {
+  const memory = useCodeComposerMemory();
+  const [chosenFor, setChosenFor] = useState(
+    () => (key === null ? undefined : memory?.withoutFolder.get(key)) ?? (initially ? projectId : null));
+  const choose = useCallback((withoutFolder: boolean) => {
+    if (key !== null) {
+      if (withoutFolder && projectId !== null) memory?.withoutFolder.set(key, projectId);
+      else memory?.withoutFolder.delete(key);
+    }
+    setChosenFor(withoutFolder ? projectId : null);
+  }, [memory, key, projectId]);
+  return [chosenFor !== null && chosenFor === projectId, choose];
+}
+
 const NONE_IGNORED: ReadonlySet<string> = new Set();
 
 /** The context pills turned off in the composer `key`, and what turns one off or on again. */

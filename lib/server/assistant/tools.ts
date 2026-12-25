@@ -23,6 +23,7 @@ type ProjectOrPersonalToolName = {
 const PERSONAL_PROJECT_ID_DESCRIPTION: Record<ProjectOrPersonalToolName, string> = {
   create_watch: "The project the reminder belongs to (use list_projects to resolve one the user names), or null for a personal reminder that belongs to no project, such as a habit of the user's own (\"every day at 9:00, check the web for a concert by X\"). Only a date reminder can be personal: one on an issue or an objective names its project.",
   notify_me: "The project the note is about (use list_projects to resolve one the user names), or null for a personal note about no project, which takes no link. In a personal reminder's turn, pass null.",
+  read_agent_conversation: "The project the conversation belongs to, or null for one of the user's own that belongs to no project.",
 };
 
 // Repeated on every project tool (MIN-1001): the resolution rule lives once,

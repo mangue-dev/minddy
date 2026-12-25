@@ -216,10 +216,11 @@ export async function fetchRunnerPairingApi(deviceId: string): Promise<{ status:
 
 /**
  * Thrown when the computer that runs the session is offline, or no longer
- * shared with the session's project (MIN-1215).
+ * shared with the session's project (MIN-1215), or its minddy is too old to
+ * run the session without a folder (MIN-1308).
  */
 export class CodeDeviceOfflineError extends Error {
-  constructor(readonly reason: "device_offline" | "not_shared" = "device_offline") {
+  constructor(readonly reason: "device_offline" | "not_shared" | "unsupported" = "device_offline") {
     super(reason);
   }
 }
@@ -229,7 +230,7 @@ export async function sendCodeCommandApi(sessionId: string, command: CodeCommand
   const response = await send(`${sessionPath(sessionId)}/commands`, "POST", command);
   if (response.status === 409) {
     const reason = (await response.json().catch(() => null) as { error?: string } | null)?.error;
-    throw new CodeDeviceOfflineError(reason === "not_shared" ? "not_shared" : "device_offline");
+    throw new CodeDeviceOfflineError(reason === "not_shared" || reason === "unsupported" ? reason : "device_offline");
   }
   return (await parseJson<{ command: CodeCommandState }>(response)).command;
 }

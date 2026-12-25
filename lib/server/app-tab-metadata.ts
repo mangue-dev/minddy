@@ -45,7 +45,8 @@ export async function readAppTabMetadata(client: SupabaseClient, hrefs: string[]
     read<AppTabMetadata["routines"][number]>("agent_routines",
       "id,project_id,title,encrypted_content,encryption_version", refs("routineId")),
     read<Record<string, unknown>>("issues", "id,project_id,number,title,description,plan,remote_url,automation_override,encrypted_content,encryption_version", refs("familyId")),
-    read<{ id: string; project_id: string; title: string | null; archived_at: string | null }>("code_sessions", "id,project_id,title,archived_at", refs("sessionId")),
+    read<{ id: string; user_id: string; project_id: string | null; title: string | null; archived_at: string | null }>(
+      "code_sessions", "id,user_id,project_id,title,archived_at", refs("sessionId")),
   ]);
   // A valid id from a different project must not relabel a malformed URL.
   const inRoute = (projectId: unknown, id: unknown, key: "pageId" | "objectiveId" | "familyId") =>

@@ -58,7 +58,9 @@ export interface CodeSessionManagerDeps {
    * The folder a session works in, or why there is none: null when the
    * project has no repository here.
    */
-  workspace(input: CodeStartInput): Promise<string | null | { reason: CodeStartFailure; message?: string }>;
+  workspace(input: CodeStartInput & { projectId: string }): Promise<string | null | { reason: CodeStartFailure; message?: string }>;
+  /** The folder of its own a session without a project's folder works in, the same one each time (MIN-1308). */
+  ownFolder(input: CodeStartInput): Promise<string>;
   /** Whether the CLI's executable is on this computer. */
   installed(cli: CodeAgentCli): Promise<boolean>;
   /** minddy's MCP server for a session, or null when it is out of reach. */
@@ -143,6 +145,8 @@ interface LiveSession {
    * only once a turn worked on it (`readGitState`).
    */
   inRepository: boolean;
+  /** The session works in a folder minddy made for it, apart from any project's (MIN-1308). */
+  ownFolder: boolean;
   /** Where the repository folder was when the running turn started. */
   turnHead: Promise<CodeGitHead | null> | null;
   /** The CLI reported a file change during the current turn. */
@@ -242,11 +246,20 @@ export class CodeSessionManager {
     const adapter = this.deps.adapters[input.cli];
     if (!adapter) return { ok: false, reason: "unsupported" };
     if (!(await this.deps.installed(input.cli))) return { ok: false, reason: "cli_missing" };
-    const workspace = await this.deps.workspace(input);
+    const { projectId } = input;
+    const ownFolder = input.withoutFolder === true;
+    let workspace: Awaited<ReturnType<CodeSessionManagerDeps["workspace"]>>;
+    try {
+      workspace = ownFolder ? await this.deps.ownFolder(input)
+        : projectId ? await this.deps.workspace({ ...input, projectId }) : null;
+    } catch (error) {
+      return { ok: false, reason: "failed", message: messageOf(error) };
+    }
     if (!workspace) return { ok: false, reason: "no_repo" };
     if (typeof workspace !== "string") return { ok: false, ...workspace };
     const cwd = workspace;
-    const repository = this.deps.repository(input.projectId);
+    const repository = ownFolder || !projectId ? null : this.deps.repository(projectId);
+    const git = this.gitIn(cwd, ownFolder);
     // Before anything runs in the folder: reading what the CLI offers there loads the same settings.
     const trust = await this.deps.trust?.ensure(repository ?? cwd, cwd) ?? "refused";
     const trusted = trust === "trusted";
@@ -264,15 +277,15 @@ export class CodeSessionManager {
     const inRepository = repository !== null && canonical(cwd) === canonical(repository);
     const session: LiveSession = {
       cli: input.cli, cwd, input, trusted, stale: false, replaced: false, nativeSessionId: input.resumeId, run: null, capabilities, nextSeq: input.nextSeq, buffer: [], running: true,
-      requests: new Map(), pickedMode: null, turnId: null, closing: false, branch: null, inRepository, turnHead: null, reportedFiles: false, files: new Map(),
+      requests: new Map(), pickedMode: null, turnId: null, closing: false, branch: null, inRepository, ownFolder, turnHead: null, reportedFiles: false, files: new Map(),
       filesDir: null, reads: new Map(), knownImages: new Set(), writing: new Map(), minddy: false, queue: Promise.resolve(), waiting: 0,
       before: null, turnBefore: null, settled: Promise.resolve(), reports: Promise.resolve(), reportedPaths: new Set(), shared: false,
     };
     const [mcp, mcpAlone, head, files, filesDir] = await Promise.all([
       this.deps.mcp(input),
       this.deps.mcpAlone?.(input) ?? false,
-      this.deps.git?.head(cwd).catch(() => null) ?? null,
-      this.deps.git?.uncommitted(cwd).catch(() => []) ?? [],
+      git?.head(cwd).catch(() => null) ?? null,
+      git?.uncommitted(cwd).catch(() => []) ?? [],
       this.deps.files?.prepare(input.sessionId).catch(() => null) ?? null,
     ]);
     const branch = head?.branch ?? null;
@@ -304,7 +317,8 @@ export class CodeSessionManager {
           return hold;
         } } : {}),
         instructions: codeAgentContext({
-          workspace: input.workspace, worktree: !inRepository, git: this.deps.git?.isRepository?.(cwd) ?? true, branch, minddy: mcp !== null, ownSettings: trusted,
+          workspace: input.workspace, worktree: !inRepository, project: projectId !== null, ownFolder: ownFolder ? cwd : null,
+          git: ownFolder ? git !== undefined : this.deps.git?.isRepository?.(cwd) ?? true, branch, minddy: mcp !== null, ownSettings: trusted,
         }),
         emit: (event) => this.emit(input.sessionId, session, event),
         ended: () => this.ended(input.sessionId, session),
@@ -343,6 +357,16 @@ export class CodeSessionManager {
     const checked = this.checked(sessionId, session, session.run).finally(() => this.renewing.delete(sessionId));
     this.renewing.set(sessionId, checked);
     return checked;
+  }
+
+  /**
+   * Git as it applies to a session's folder. A folder minddy made is not in
+   * git until the agent makes it so, whatever repository holds the app's data
+   * (a home folder under git): that one is never read.
+   */
+  private gitIn(cwd: string, ownFolder: boolean): CodeSessionManagerDeps["git"] {
+    const { git } = this.deps;
+    return ownFolder && !git?.isRepository?.(cwd) ? undefined : git;
   }
 
   /** Whether the repository's settings may still load. */
@@ -505,7 +529,7 @@ export class CodeSessionManager {
     const readable = withoutReplies(session, event);
     if (!readable) return;
     event = readable;
-    if (event.type === "session") event = { ...event, worktree: !session.inRepository };
+    if (event.type === "session") event = { ...event, worktree: !session.inRepository && !session.ownFolder };
     if (event.type === "question") session.requests.set(event.requestId, true);
     else if (event.type === "approval") session.requests.set(event.requestId, event.truncated !== true);
     else if (event.type === "question_answered" || event.type === "approval_resolved") session.requests.delete(event.requestId);
@@ -654,7 +678,7 @@ export class CodeSessionManager {
     if (event.type === "turn_started" && !event.parent) {
       session.reportedFiles = false;
       session.turnId = event.turnId;
-      if (session.inRepository) session.turnHead = this.deps.git?.head(session.cwd).catch(() => null) ?? null;
+      if (session.inRepository) session.turnHead = this.gitIn(session.cwd, session.ownFolder)?.head(session.cwd).catch(() => null) ?? null;
       this.beginTurnDiff(session, event.turnId);
     }
     if (event.type === "turn_finished" && !event.parent) {
@@ -671,7 +695,7 @@ export class CodeSessionManager {
    * turn's own record. A message that joins a running turn takes none.
    */
   private async snapshotBeforeTurn(sessionId: string, session: LiveSession): Promise<void> {
-    const snapshot = this.deps.git?.snapshot;
+    const snapshot = this.gitIn(session.cwd, session.ownFolder)?.snapshot;
     if (!snapshot || session.turnId !== null || session.before) return;
     await session.settled;
     if (this.sessions.get(sessionId) !== session || session.turnId !== null || session.before) return;
@@ -682,7 +706,7 @@ export class CodeSessionManager {
 
   /** A top-level turn starts: it takes the folder recorded for its message, or records it now. */
   private beginTurnDiff(session: LiveSession, turnId: string): void {
-    const snapshot = this.deps.git?.snapshot;
+    const snapshot = this.gitIn(session.cwd, session.ownFolder)?.snapshot;
     session.reportedPaths = new Set();
     session.shared = false;
     const folder = canonical(session.cwd);
@@ -701,7 +725,7 @@ export class CodeSessionManager {
    * that changed between the two records, with its patch (`file_diff`).
    */
   private async finishTurnDiff(sessionId: string, session: LiveSession, turnId: string): Promise<void> {
-    const git = this.deps.git;
+    const git = this.gitIn(session.cwd, session.ownFolder);
     const start = session.turnBefore;
     session.turnBefore = null;
     if (!git?.snapshot || !git.diff || start?.turnId !== turnId) return;
@@ -730,7 +754,7 @@ export class CodeSessionManager {
    * pushed it.
    */
   private async readGitState(sessionId: string, session: LiveSession): Promise<void> {
-    const git = this.deps.git;
+    const git = this.gitIn(session.cwd, session.ownFolder);
     if (!git) return;
     const reported = session.reportedFiles;
     const turnHead = session.turnHead;

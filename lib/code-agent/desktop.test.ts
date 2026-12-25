@@ -28,6 +28,16 @@ describe("code agent IPC inputs", () => {
       model: "x".repeat(201) })).toBeNull();
   });
 
+  it("takes a start without a project only when it asks for no folder either (MIN-1308)", () => {
+    const start = (input: Record<string, unknown>) => parseCodeStartInput({ sessionId: SESSION, cli: "claude", nextSeq: 0, ...input });
+    expect(start({ projectId: null, withoutFolder: true })).toMatchObject({ projectId: null, withoutFolder: true });
+    expect(start({ projectId: PROJECT, withoutFolder: true })).toMatchObject({ projectId: PROJECT, withoutFolder: true });
+    expect(start({ projectId: PROJECT, withoutFolder: "yes" })).not.toHaveProperty("withoutFolder");
+    expect(start({ projectId: null })).toBeNull();
+    expect(start({ projectId: "../etc", withoutFolder: true })).toBeNull();
+    expect(start({ withoutFolder: true })).toBeNull();
+  });
+
   it("takes a workspace request by issue, branch and kind, never a path", () => {
     const start = (workspace: unknown) =>
       parseCodeStartInput({ sessionId: SESSION, projectId: PROJECT, cli: "claude", nextSeq: 0, workspace })?.workspace;

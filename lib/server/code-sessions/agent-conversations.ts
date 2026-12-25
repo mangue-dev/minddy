@@ -38,7 +38,8 @@ const OPTION_CHARS = 200;
 
 export interface AgentConversationSummary {
   id: string;
-  project_id: string;
+  /** Null for a conversation without a project, its owner's alone (MIN-1308). */
+  project_id: string | null;
   title: string | null;
   agent: string;
   model: string | null;
@@ -211,18 +212,19 @@ export interface AgentConversationPage {
 /**
  * One page of a conversation a model may read for the caller: its last
  * entries, or those before the `before` cursor. Null when there is no such
- * conversation for them, when it is outside `projectId`, or with `sharedOnly`
- * when it is personal, even theirs.
+ * conversation for them, when it is outside `projectId` (null for those
+ * without a project, MIN-1308), or with `sharedOnly` when it is personal, even
+ * theirs.
  */
 export async function readAgentConversation(actorId: string, query: {
   conversationId: string;
-  projectId?: string;
+  projectId?: string | null;
   sharedOnly?: boolean;
   before?: number | null;
   includeWork?: boolean;
 }): Promise<AgentConversationPage | null> {
   const access = await authorizeCodeSession(actorId, query.conversationId, "read");
-  if (!access.ok || (query.projectId && access.row.project_id !== query.projectId)) return null;
+  if (!access.ok || (query.projectId !== undefined && access.row.project_id !== query.projectId)) return null;
   const { row } = access;
   if (query.sharedOnly && (await ownOrSharedCodeSessions(actorId, [row], true)).length === 0) return null;
 

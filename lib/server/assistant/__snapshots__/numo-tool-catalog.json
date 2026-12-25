@@ -6830,8 +6830,11 @@
         "type": "object",
         "properties": {
           "project_id": {
-            "type": "string",
-            "description": "The project's id. Resolve a project the user names with list_projects (see Action targets)."
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The project the conversation belongs to, or null for one of the user's own that belongs to no project."
           },
           "conversation_id": {
             "type": "string",

@@ -29,7 +29,7 @@ import { accessibleProjectIds, getProjectAccess } from "@/lib/server/project-acc
 import { getServiceClient } from "@/lib/supabase-service";
 import { codeMachineOwnerFor } from "./sharing";
 import {
-  decodeCodeEventPayload, decodeCodeSessionRow, encodeCodeEventPayload, encodeCodeSessionFields,
+  codeSessionScope, decodeCodeEventPayload, decodeCodeSessionRow, encodeCodeEventPayload, encodeCodeSessionFields,
   shouldSealCodeSessionContent,
 } from "./code-session-content";
 
@@ -38,13 +38,13 @@ import {
  * checks live here and in the routes. A session on an issue is
  * read by every member of its project, any other by its owner alone
  * (`ownOrSharedCodeSessions`); only its owner, still able to write in the
- * project, changes it.
+ * project, changes it. One without a project (MIN-1308) is its owner's alone.
  */
 
 export const SESSION_COLUMNS =
   "id, user_id, project_id, issue_id, pull_request_id, origin, cli, cli_version, native_session_id, " +
   "device_id, device_user_id, title, branch, model, effort, fast_mode, permission_mode, turn_kind, status, heartbeat_at, created_at, " +
-  "updated_at, archived_at, auto_fix_pull_request_id, auto_fix_attempts, auto_fix_head_sha, auto_fix_command_id, pinned_at, unread_since";
+  "updated_at, archived_at, auto_fix_pull_request_id, auto_fix_attempts, auto_fix_head_sha, auto_fix_command_id, pinned_at, unread_since, without_folder";
 
 /** Sessions one list returns at most, newest first. */
 export const CODE_SESSION_LIST_LIMIT = 100;
@@ -52,7 +52,8 @@ export const CODE_SESSION_LIST_LIMIT = 100;
 export interface CodeSessionRow {
   id: string;
   user_id: string;
-  project_id: string;
+  /** Null for a conversation without a project (MIN-1308): personal, on a machine of its owner's. */
+  project_id: string | null;
   issue_id: string | null;
   pull_request_id: string | null;
   origin: CodeSessionOrigin;
@@ -84,6 +85,8 @@ export interface CodeSessionRow {
   pinned_at: string | null;
   /** When its agent last handed it back and its owner has not opened it since; theirs alone too. */
   unread_since: string | null;
+  /** It works in a folder of its own on the machine rather than in its project's (MIN-1308). */
+  without_folder: boolean;
 }
 
 export type CodeSessionAccess =
@@ -143,6 +146,8 @@ async function toViews(rows: readonly CodeSessionRow[], actorId: string): Promis
     return {
       id: row.id,
       projectId: row.project_id,
+      // A row read before the column existed works in its project's folder.
+      withoutFolder: row.without_folder === true,
       issueId: row.issue_id,
       issueRef: row.issue_id ? issueRefs.get(row.issue_id) ?? null : null,
       pullRequestId: row.pull_request_id,
@@ -188,6 +193,7 @@ export async function codeSessionView(row: CodeSessionRow, actorId: string): Pro
  * project. `machine` is what the machine that runs
  * it needs to record it (MIN-1215): its owner's runner records a teammate's
  * session on a shared runner, while that owner can still read the project.
+ * A session without a project (MIN-1308) exists for its owner alone.
  * An archived session reads as missing, and so does another member's personal one.
  */
 export async function authorizeCodeSession(actorId: string, ref: string,
@@ -206,6 +212,8 @@ export async function authorizeCodeSession(actorId: string, ref: string,
   if (!data || data.length !== 1) return { ok: false, status: 404 };
   const row = data[0] as unknown as CodeSessionRow;
 
+  // It runs on its owner's machine too, so its owner alone needs it, whatever for.
+  if (!row.project_id) return row.user_id === actorId ? { ok: true, row } : { ok: false, status: 404 };
   const access = await getProjectAccess(actorId, row.project_id);
   if (!access) return { ok: false, status: 404 };
   const runsHere = need === "machine" && (row.device_user_id ?? row.user_id) === actorId;
@@ -226,38 +234,43 @@ export type CreateCodeSessionResult =
 /**
  * Creates a session for `actorId`, who must be able to write in the project.
  * Its issue must belong to the project, and its pull request to a repository
- * the project links.
+ * the project links. Without a project it names neither (the schema refuses
+ * them), and runs on a machine of the caller's own.
  */
 export async function createCodeSession(actorId: string,
   input: CreateCodeSessionInput): Promise<CreateCodeSessionResult> {
-  const access = await getProjectAccess(actorId, input.projectId);
-  if (!access) return { ok: false, status: 404, reason: "project" };
-  if (!access.canWrite) return { ok: false, status: 403, reason: "read_only" };
+  const { projectId } = input;
+  if (projectId) {
+    const access = await getProjectAccess(actorId, projectId);
+    if (!access) return { ok: false, status: 404, reason: "project" };
+    if (!access.canWrite) return { ok: false, status: 403, reason: "read_only" };
+  }
 
   const client = service();
-  const deviceUserId = await codeMachineOwnerFor(actorId, input.projectId, input.deviceId);
+  const deviceUserId = projectId ? await codeMachineOwnerFor(actorId, projectId, input.deviceId) : actorId;
   if (input.issueId) {
     // Only routing columns are read: no issue content is decoded here.
     const { data: issue } = await issueStore(client, actorId).select("id, project_id")
       .eq("id", input.issueId).is("deleted_at", null).maybeSingle();
-    if ((issue as { project_id?: string } | null)?.project_id !== input.projectId) {
+    if ((issue as { project_id?: string } | null)?.project_id !== projectId) {
       return { ok: false, status: 404, reason: "issue" };
     }
   }
   if (input.pullRequestId) {
     const [found] = await findPullRequestsWithProjects([input.pullRequestId], client);
-    if (!found?.projectIds.includes(input.projectId)) return { ok: false, status: 404, reason: "pull_request" };
+    if (!projectId || !found?.projectIds.includes(projectId)) return { ok: false, status: 404, reason: "pull_request" };
   }
 
   const id = randomUUID();
-  const content = await encodeCodeSessionFields(id, input.projectId, {
+  const content = await encodeCodeSessionFields(id, codeSessionScope({ project_id: projectId, user_id: actorId }), {
     title: input.title ?? null,
     branch: input.branch ?? null,
   });
   const { data, error } = await client.from("code_sessions").insert({
     id,
     user_id: actorId,
-    project_id: input.projectId,
+    project_id: projectId,
+    without_folder: input.withoutFolder ?? false,
     issue_id: input.issueId ?? null,
     pull_request_id: input.pullRequestId ?? null,
     origin: input.origin,
@@ -324,8 +337,13 @@ export async function ownOrSharedCodeSessions<T extends CodeSessionSharing>(acto
     }
   }
   return rows.filter((row) => own(row) || row.issue_id !== null
-    || (row.pull_request_id !== null && linked.get(row.pull_request_id)?.has(row.project_id) === true));
+    || (row.pull_request_id !== null && row.project_id !== null
+      && linked.get(row.pull_request_id)?.has(row.project_id) === true));
 }
+
+/** The projects these sessions belong to; one without a project names none. */
+const projectsOf = (rows: readonly Pick<CodeSessionRow, "project_id">[]) =>
+  [...new Set(rows.flatMap((row) => row.project_id ?? []))];
 
 const PROJECT_SESSION_PAGE = 100;
 
@@ -351,7 +369,7 @@ async function projectCodeSessionRows(actorId: string, scope: ProjectCodeSession
  * the caller's own sessions across projects (the assistant's history); or the
  * sessions stored as working on one of the caller's computers, teammates'
  * ones on a shared runner included (MIN-1215). Only sessions whose project
- * the caller can still read are returned.
+ * the caller can still read are returned, and their own without a project.
  */
 export async function listCodeSessions(actorId: string,
   scope: ListCodeSessionsQuery | ProjectCodeSessionsQuery): Promise<CodeSession[]> {
@@ -380,8 +398,8 @@ export async function listCodeSessions(actorId: string,
   if (error) throw new Error("Unable to list code sessions");
   const rows = ((data ?? []) as unknown as CodeSessionRow[])
     .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
-  const readable = await accessibleProjectIds(actorId, [...new Set(rows.map((row) => row.project_id))]);
-  const shown = rows.filter((row) => readable.has(row.project_id));
+  const readable = await accessibleProjectIds(actorId, projectsOf(rows));
+  const shown = rows.filter((row) => row.project_id ? readable.has(row.project_id) : row.user_id === actorId);
   return toViews("issueId" in scope ? await ownOrSharedCodeSessions(actorId, shown) : shown, actorId);
 }
 
@@ -461,14 +479,15 @@ export async function listCodeActivity(actorId: string): Promise<CodeSessionActi
   if (unreadRead.error || workingRead.error) throw new Error("Unable to list the code activity");
   const rows = [...(unreadRead.data ?? []), ...(workingRead.data ?? [])] as unknown as Array<Pick<CodeSessionRow,
     "id" | "project_id" | "status" | "heartbeat_at" | "updated_at" | "unread_since">>;
-  const readable = await accessibleProjectIds(actorId, [...new Set(rows.map((row) => row.project_id))]);
+  const readable = await accessibleProjectIds(actorId, projectsOf(rows));
   // A conversation of a project in the trash does not open, so nothing could clear its signal.
   const { data: trashed, error: trashError } = readable.size === 0 ? { data: [], error: null }
     : await client.from("projects").select("id").in("id", [...readable]).not("deleted_at", "is", null);
   if (trashError) throw new Error("Unable to list the code activity");
   for (const project of trashed ?? []) readable.delete(project.id as string);
   const now = Date.now();
-  return rows.filter((row) => readable.has(row.project_id)).flatMap((row) => {
+  // The rows are the caller's own: one without a project always opens.
+  return rows.filter((row) => !row.project_id || readable.has(row.project_id)).flatMap((row) => {
     const status = shownCodeStatus({ status: row.status, heartbeatAt: row.heartbeat_at, updatedAt: row.updated_at }, now);
     const unread = !!row.unread_since;
     return unread || status === "running" || status === "waiting_input" ? [{ id: row.id, status, unread }] : [];
@@ -575,7 +594,7 @@ const CODE_EVENT_READ_MAX_BYTES = 3_000_000;
  * one starts. A payload that no longer validates is skipped, so a page may
  * hold fewer events than it read and still not be the last.
  */
-export async function readCodeEvents(row: Pick<CodeSessionRow, "id" | "project_id">, actorId: string,
+export async function readCodeEvents(row: Pick<CodeSessionRow, "id" | "project_id" | "user_id">, actorId: string,
   afterSeq = -1): Promise<{ events: CodeEvent[]; nextAfterSeq: number | null }> {
   const { data, error } = await service().from("code_session_events")
     .select("id, seq, kind, payload")
@@ -590,7 +609,7 @@ export async function readCodeEvents(row: Pick<CodeSessionRow, "id" | "project_i
     if (index > 0 && size > CODE_EVENT_READ_MAX_BYTES) {
       return { events, nextAfterSeq: stored[index - 1].seq as number };
     }
-    const payload = await decodeCodeEventPayload(item.id as string, row.project_id,
+    const payload = await decodeCodeEventPayload(item.id as string, codeSessionScope(row),
       item.payload as string, actorId);
     const parsed = codeEventSchema.safeParse({ ...(payload as object), seq: item.seq, type: item.kind });
     if (parsed.success) events.push(parsed.data);
@@ -612,7 +631,7 @@ const CODE_EVENT_BACKWARD_MAX_ROWS = 1_000;
  * session. Bounded in rows and bytes like `readCodeEvents`, so a read may end
  * with more to come although `take` accepted everything.
  */
-export async function readCodeEventsBackward(row: Pick<CodeSessionRow, "id" | "project_id">, actorId: string,
+export async function readCodeEventsBackward(row: Pick<CodeSessionRow, "id" | "project_id" | "user_id">, actorId: string,
   options: { beforeSeq: number | null; kinds: readonly CodeEventType[]; take: (event: CodeEvent) => boolean },
 ): Promise<number | null> {
   let before = options.beforeSeq;
@@ -626,7 +645,7 @@ export async function readCodeEventsBackward(row: Pick<CodeSessionRow, "id" | "p
     const stored = data ?? [];
     for (const item of stored) {
       size += Buffer.byteLength(item.payload as string);
-      const payload = await decodeCodeEventPayload(item.id as string, row.project_id,
+      const payload = await decodeCodeEventPayload(item.id as string, codeSessionScope(row),
         item.payload as string, actorId);
       const parsed = codeEventSchema.safeParse({ ...(payload as object), seq: item.seq, type: item.kind });
       if (parsed.success && !options.take(parsed.data)) return before;
@@ -643,7 +662,7 @@ export async function readCodeEventsBackward(row: Pick<CodeSessionRow, "id" | "p
  * as it is, so a batch sent twice after a lost response changes nothing.
  * Returns how many events were new.
  */
-export async function appendCodeEvents(row: Pick<CodeSessionRow, "id" | "project_id">,
+export async function appendCodeEvents(row: Pick<CodeSessionRow, "id" | "project_id" | "user_id">,
   events: readonly CodeEvent[]): Promise<number> {
   if (events.length === 0) return 0;
   const sealed = shouldSealCodeSessionContent();
@@ -654,7 +673,7 @@ export async function appendCodeEvents(row: Pick<CodeSessionRow, "id" | "project
       session_id: row.id,
       seq,
       kind: type,
-      payload: await encodeCodeEventPayload(id, row.project_id, payload, sealed),
+      payload: await encodeCodeEventPayload(id, codeSessionScope(row), payload, sealed),
     };
   }));
   const client = service();
@@ -675,11 +694,15 @@ export async function appendCodeEvents(row: Pick<CodeSessionRow, "id" | "project
 /**
  * The pull request a session moves to when its worktree is on `branch`. A
  * session keeps a pull request that is still open: the one it started on, or
- * the one its agent opened first. Best effort: the branch is saved either way.
+ * the one its agent opened first. One that works without the project's folder
+ * (MIN-1308) finds none: a repository its agent made or cloned there may be
+ * any other, and a branch of the same name would share a personal
+ * conversation with the project. Best effort: the branch is saved either way.
  */
-async function pullRequestOnBranch(row: Pick<CodeSessionRow, "project_id" | "pull_request_id">,
+async function pullRequestOnBranch(row: Pick<CodeSessionRow, "project_id" | "pull_request_id" | "without_folder">,
   branch: string): Promise<string | null> {
   try {
+    if (!row.project_id || row.without_folder) return null;
     const held = row.pull_request_id;
     if (held && (await livePullRequestIds([held])).has(held)) return null;
     const repo = await repoForProject(row.project_id);
@@ -709,11 +732,11 @@ export async function followPullRequests(repo: RepoRef,
     if (projectIds.length === 0) return;
     const client = service();
     const { data, error } = await client.from("code_sessions")
-      .select("id, project_id, pull_request_id, branch")
-      .is("archived_at", null).in("project_id", projectIds).not("branch", "is", null)
+      .select("id, user_id, project_id, pull_request_id, branch")
+      .is("archived_at", null).in("project_id", projectIds).eq("without_folder", false).not("branch", "is", null)
       .order("updated_at", { ascending: false }).limit(CODE_SESSION_LIST_LIMIT);
     if (error) throw new Error("Unable to read the repository's code sessions");
-    const rows = (data ?? []) as unknown as Array<Pick<CodeSessionRow, "id" | "project_id" | "pull_request_id" | "branch">>;
+    const rows = (data ?? []) as unknown as Array<Pick<CodeSessionRow, "id" | "user_id" | "project_id" | "pull_request_id" | "branch">>;
     const live = await livePullRequestIds(rows.flatMap((row) => row.pull_request_id ?? []));
     for (const row of rows) {
       const held = row.pull_request_id;
@@ -737,7 +760,7 @@ export async function followPullRequests(repo: RepoRef,
  * is no activity, and concerns the owner only.
  */
 export async function updateCodeSession(
-  row: Pick<CodeSessionRow, "id" | "project_id" | "heartbeat_at" | "pull_request_id">,
+  row: Pick<CodeSessionRow, "id" | "user_id" | "project_id" | "heartbeat_at" | "pull_request_id" | "without_folder">,
   patch: UpdateCodeSessionInput): Promise<CodeSessionRow> {
   const now = new Date().toISOString();
   const silent = !row.heartbeat_at || Date.parse(now) - Date.parse(row.heartbeat_at) >= CODE_AGENT_FRESH_MS;
@@ -753,7 +776,7 @@ export async function updateCodeSession(
   if (patch.title !== undefined) content.title = patch.title;
   if (patch.branch !== undefined) content.branch = patch.branch;
   if (patch.nativeSessionId !== undefined) content.native_session_id = patch.nativeSessionId;
-  Object.assign(changes, await encodeCodeSessionFields(row.id, row.project_id, content));
+  Object.assign(changes, await encodeCodeSessionFields(row.id, codeSessionScope(row), content));
   const pullRequestId = patch.branch ? await pullRequestOnBranch(row, patch.branch) : null;
   if (pullRequestId) changes.pull_request_id = pullRequestId;
   if (Object.keys(changes).length > 0 || (patch.heartbeat && silent)) changes.updated_at = now;

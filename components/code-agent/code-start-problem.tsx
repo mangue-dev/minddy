@@ -17,12 +17,15 @@ export const CODE_AGENTS_SETTINGS_HREF =
 
 /**
  * A project without its folder on this computer (MIN-1132): the
- * app's empty state, with the one action that lets the agent start. Shown
+ * app's empty state, with the actions that let the agent start: choosing the
+ * folder, or doing without one (MIN-1308). Shown
  * above a new conversation's composer, and above an issue's conversations.
  */
-export function CodeRepoMissing({ projectId, onFixed, className }: {
+export function CodeRepoMissing({ projectId, onFixed, onWithoutFolder, className }: {
   projectId: string;
   onFixed?: () => void;
+  /** Starts without the folder; absent when this computer's app cannot. */
+  onWithoutFolder?: () => void;
   className?: string;
 }) {
   const t = useTranslations("CodeAgent");
@@ -33,6 +36,9 @@ export function CodeRepoMissing({ projectId, onFixed, className }: {
       <Button type="button" size="sm" disabled={chooser.choosing} onClick={chooser.choose}>
         {tSettings("codeRepoChoose")}
       </Button>
+      {onWithoutFolder ? (
+        <Button type="button" variant="outline" size="sm" onClick={onWithoutFolder}>{t("continueWithoutFolder")}</Button>
+      ) : null}
       {chooser.browser}
     </EmptyScene>
   );
@@ -45,7 +51,8 @@ export function CodeRepoMissing({ projectId, onFixed, className }: {
  * conversation shows `CodeRepoMissing` instead). A CLI or git error is shown
  * in its own words. From another device (`remote`, MIN-1200), the fix is on
  * the computer that runs the session: the text says so, and only a runner's
- * folder can be chosen from here (MIN-1212), by browsing its folders.
+ * folder can be chosen from here (MIN-1212), by browsing its folders. A new
+ * conversation can also do without the folder (`onWithoutFolder`, MIN-1308).
  */
 export function CodeStartProblem({
   reason,
@@ -55,17 +62,21 @@ export function CodeStartProblem({
   remote = false,
   runner = null,
   onFixed,
+  onWithoutFolder,
 }: {
-  reason: CodeCommandFailure | "signed_out";
+  reason: CodeCommandFailure | "signed_out" | "folder_required";
   message?: string;
   cli: CodeAgentCli;
-  projectId: string;
+  /** Null for a conversation without a project (MIN-1308). */
+  projectId: string | null;
   /** Driven from another device: what failed is on the computer that runs the session. */
   remote?: boolean;
   /** The runner that runs the session elsewhere, whose folders can be browsed from here. */
   runner?: { deviceId: string; machineName: string } | null;
   /** The folder was chosen: the next message can start the CLI. */
   onFixed?: () => void;
+  /** Starts without the project's folder; absent when the computer cannot. */
+  onWithoutFolder?: () => void;
 }) {
   const t = useTranslations("CodeAgent");
   const tSettings = useTranslations("Settings");
@@ -80,6 +91,7 @@ export function CodeStartProblem({
     device_offline: t("remoteDeviceOffline"),
     not_running: t("remoteNotRunning", { cli: name }),
     unsupported: t("cliUnsupported", { cli: name }),
+    folder_required: t("withoutFolderUnsupported"),
     invalid_model: t("modelUnavailable", { cli: name }),
     failed: t("startFailed", { cli: name }),
     worktree_failed: t("worktreeFailed"),
@@ -107,14 +119,21 @@ export function CodeStartProblem({
     <div role="alert" className="flex flex-col gap-2 rounded-lg border border-border-shaded bg-surface-warning px-3 py-2 text-sm">
       <div className="flex items-center justify-between gap-3">
         <span>{text}</span>
-        {action}
+        {action || (reason === "no_repo" && onWithoutFolder) ? (
+          <span className="flex shrink-0 flex-wrap justify-end gap-2">
+            {action}
+            {reason === "no_repo" && onWithoutFolder ? (
+              <Button type="button" variant="outline" size="sm" onClick={onWithoutFolder}>{t("continueWithoutFolder")}</Button>
+            ) : null}
+          </span>
+        ) : null}
       </div>
       {message && (reason === "failed" || reason === "worktree_failed" || reason === "clone_failed") ? (
         <pre className="content-selectable max-h-40 overflow-auto font-mono text-xs whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">
           {message}
         </pre>
       ) : null}
-      {browsing && runner ? (
+      {browsing && runner && projectId !== null ? (
         <CodeFolderBrowser
           open
           onOpenChange={setBrowsing}

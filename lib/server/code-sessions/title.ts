@@ -26,7 +26,7 @@ export function writesOwnCodeTitle(cli: CodeAgentCli): boolean {
  * Never throws: a failure leaves that first line too.
  */
 export async function titleCodeSession(input: {
-  row: Pick<CodeSessionRow, "id" | "project_id" | "heartbeat_at" | "pull_request_id">;
+  row: Pick<CodeSessionRow, "id" | "user_id" | "project_id" | "heartbeat_at" | "pull_request_id" | "without_folder">;
   userId: string;
   message: string;
   locale: string;

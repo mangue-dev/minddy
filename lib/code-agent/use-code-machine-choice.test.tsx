@@ -8,6 +8,7 @@ import { useCodeMachineChoice, type CodeMachineChoice } from "./use-code-machine
 
 const h = vi.hoisted(() => ({
   bridge: null as object | null, localId: null as string | null, devices: [] as CodeDevice[],
+  projectId: "p1" as string | null,
 }));
 vi.mock("./use-code-desktop", () => ({ useCodeBridge: () => h.bridge, useCodeDeviceId: () => h.localId }));
 vi.mock("./use-code-machines", () => ({
@@ -28,7 +29,7 @@ function machine(id: string, change: Partial<CodeDevice> = {}): CodeDevice {
 let root: Root;
 let current: CodeMachineChoice;
 function Probe() {
-  current = useCodeMachineChoice("p1");
+  current = useCodeMachineChoice(h.projectId);
   return null;
 }
 const mount = () => act(async () => root.render(<Probe />));
@@ -36,7 +37,7 @@ const mount = () => act(async () => root.render(<Probe />));
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   window.localStorage.clear();
-  Object.assign(h, { bridge: null, localId: null, devices: [] });
+  Object.assign(h, { bridge: null, localId: null, devices: [], projectId: "p1" });
   root = createRoot(document.createElement("div"));
 });
 afterEach(async () => {
@@ -82,6 +83,19 @@ describe("the computer a new code conversation starts on (MIN-1212, MIN-1214)", 
     h.devices = [machine("mini", { offlineAt: new Date().toISOString() })];
     await mount();
     expect(current).toMatchObject({ chosenId: "here", local: true });
+  });
+
+  it("prefers a computer recent enough for a conversation without a project, chosen apart from the projects' (MIN-1308)", async () => {
+    h.devices = [machine("old", { version: "0.60.1" }), machine("recent", { version: "0.60.2" })];
+    h.projectId = null;
+    await mount();
+    expect(current.chosenId).toBe("recent");
+    await act(async () => current.choose("old"));
+    expect(current.chosenId).toBe("old");
+    h.projectId = "p1";
+    h.devices = [machine("recent", { version: "0.60.2" }), machine("old", { version: "0.60.1" })];
+    await mount();
+    expect(current.chosenId).toBe("recent");
   });
 
   it("chooses none while no computer can run the agent", async () => {

@@ -898,8 +898,8 @@ export function buildPageContextBlock(ctx: AssistantPageContext): string {
   }
   if (ctx.codeSessionId) {
     lines.push(
-      `- Open agent conversation: "${ctx.codeSessionTitle?.trim() || "(untitled)"}" (conversation id: ${ctx.codeSessionId})${ctx.projectId ? ` in project (id: ${ctx.projectId})` : ""}, held between a member and their code agent (Claude Code, Codex or OpenCode).`,
-      `When the user says "cette conversation", "this conversation", "l'agent", "what did it do", "résume" or gives an instruction with no explicit target, they mean the conversation above, not the one they are having with you. Read it with read_agent_conversation { conversation_id: "${ctx.codeSessionId}" } before answering about it. You can report on it and act on minddy from it (create or update issues, write a page), but you cannot write to the agent: say so when the user asks for that.`,
+      `- Open agent conversation: "${ctx.codeSessionTitle?.trim() || "(untitled)"}" (conversation id: ${ctx.codeSessionId})${ctx.projectId ? ` in project (id: ${ctx.projectId})` : ", which belongs to no project"}, held between a member and their code agent (Claude Code, Codex or OpenCode).`,
+      `When the user says "cette conversation", "this conversation", "l'agent", "what did it do", "résume" or gives an instruction with no explicit target, they mean the conversation above, not the one they are having with you. Read it with read_agent_conversation { ${ctx.projectId ? "" : "project_id: null, "}conversation_id: "${ctx.codeSessionId}" } before answering about it. You can report on it and act on minddy from it (create or update issues, write a page), but you cannot write to the agent: say so when the user asks for that.`,
     );
   }
   if (ctx.viewId) {

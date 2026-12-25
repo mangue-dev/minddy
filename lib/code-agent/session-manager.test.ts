@@ -42,6 +42,7 @@ function setup(overrides: Partial<CodeSessionManagerDeps> = {}) {
     adapters: { claude: adapter },
     repository: () => "/repo",
     workspace: async () => "/repo",
+    ownFolder: async (input) => `/data/code-conversations/${input.sessionId}`,
     installed: async () => true,
     mcp: async () => MCP,
     trust: { trusted: async () => true, ensure: async () => "trusted" },
@@ -57,6 +58,59 @@ function setup(overrides: Partial<CodeSessionManagerDeps> = {}) {
 }
 
 describe("code session manager", () => {
+  describe("a conversation without the project's folder (MIN-1308)", () => {
+    const OWN = `/data/code-conversations/${SESSION}`;
+    const git = (isRepository: (cwd: string) => boolean) => ({
+      isRepository, head: vi.fn(async () => at("main")), uncommitted: vi.fn(async () => []), snapshot: vi.fn(async () => "tree"),
+      diff: vi.fn(async () => []),
+    });
+    const turn = async (harness: ReturnType<typeof setup>) => {
+      await harness.manager.send({ sessionId: SESSION, text: "Go", model: null, effort: null, permissionMode: null });
+      harness.options().emit({ type: "turn_started", turnId: "t1" });
+      harness.options().emit({ type: "turn_finished", turnId: "t1", reason: "done" });
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    };
+
+    it("works in a folder of its own, with a project or not, and never asks for the project's", async () => {
+      for (const projectId of [null, PROJECT]) {
+        const workspace = vi.fn(async () => "/repo");
+        const repository = vi.fn(() => "/repo");
+        const harness = setup({ workspace, repository });
+        expect(await harness.start({ projectId, withoutFolder: true,
+          workspace: { kind: "free", issueId: null, branch: null, worktree: true } })).toMatchObject({ ok: true });
+        expect(harness.options().cwd).toBe(OWN);
+        expect(workspace).not.toHaveBeenCalled();
+        expect(repository).not.toHaveBeenCalled();
+        expect(harness.options().instructions).toContain(OWN);
+        // The place under the composer shows no worktree.
+        harness.options().emit({ type: "session", nativeSessionId: "native-1" } as never);
+        const recorded = harness.delivered.flatMap((message) => ("events" in message ? message.events : []));
+        expect(recorded.find((event) => event.type === "session")).toMatchObject({ worktree: false });
+      }
+    });
+
+    it("reads no repository above that folder, and the one the agent makes in it", async () => {
+      const outside = git(() => false);
+      const harness = setup({ git: outside });
+      await harness.start({ projectId: null, withoutFolder: true });
+      await turn(harness);
+      for (const read of [outside.head, outside.uncommitted, outside.snapshot]) expect(read).not.toHaveBeenCalled();
+
+      const inside = git((cwd) => cwd === OWN);
+      const made = setup({ git: inside });
+      await made.start({ projectId: null, withoutFolder: true });
+      await turn(made);
+      expect(inside.snapshot).toHaveBeenCalledWith(OWN);
+    });
+
+    it("says why when its folder cannot be made, and starts none without a project that asks for a folder", async () => {
+      const failing = setup({ ownFolder: async () => { throw new Error("ENOSPC: no space left on device"); } });
+      expect(await failing.start({ projectId: null, withoutFolder: true }))
+        .toEqual({ ok: false, reason: "failed", message: "ENOSPC: no space left on device" });
+      expect(await setup().start({ projectId: null })).toEqual({ ok: false, reason: "no_repo" });
+    });
+  });
+
   it("refuses to start without an adapter, the CLI or the project's repository", async () => {
     expect(await setup().start({ cli: "codex" })).toEqual({ ok: false, reason: "unsupported" });
     expect(await setup({ installed: async () => false }).start()).toEqual({ ok: false, reason: "cli_missing" });

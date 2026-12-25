@@ -20,7 +20,7 @@ import {
 } from "@/lib/code-agent/cli-preference";
 import { codeDefaultEffort, codeModelOf, needsCodeModel, restoreCodeChoice } from "@/lib/code-agent/model-options";
 import type { CodeCliStatus } from "@/lib/code-agent/desktop";
-import { canRunCodeProject, type CodeCommandFailure, type CodeDevice } from "@/lib/code-agent/remote";
+import { canRunCodeProject, canRunCodeWithoutFolder, type CodeCommandFailure, type CodeDevice } from "@/lib/code-agent/remote";
 import type { CodeStartingMemory } from "@/lib/code-agent/composer-memory";
 import { newCodeContext } from "@/lib/code-agent/page-context";
 import { codePendingMessage, seedCodeSession, type CodePendingMessage } from "@/lib/code-agent/pending-message";
@@ -35,7 +35,9 @@ import { cn } from "@/lib/utils";
 import { CODE_COLUMN } from "./code-column";
 import { CodeComposerBar, CodePendingThread, useCodeAttachProps } from "./code-composer";
 import { useComposerFocusOnOpen, useShellComposerSlot } from "@/components/assistant/shell-composer-slot";
-import { useCodeComposerMemory, useIgnoredCodeContext, useKeptCodeDraft } from "./code-composer-memory";
+import {
+  useCodeComposerMemory, useIgnoredCodeContext, useKeptCodeDraft, useWithoutFolderChoice,
+} from "./code-composer-memory";
 import { AddMachineWizard } from "./add-machine-wizard";
 import { useCodeMachineName } from "./code-machine";
 import { CodeNoMachine } from "./code-no-machine";
@@ -76,7 +78,10 @@ function declaredStatuses(device: CodeDevice): CodeCliStatus[] {
  * time. Once the CLI took the
  * message, `onStarted` hands the session to the chat. A CLI missing or signed
  * out, or a project without its folder here, says so and offers
- * the fix. What minddy tells the agent about what the person has open shows
+ * the fix. A conversation can do without a folder (MIN-1308): one without a
+ * project always does, one of a project's own does when the computer has no
+ * folder for it, and one on an issue or a pull request only when asked to,
+ * since it is about that code. What minddy tells the agent about what the person has open shows
  * as pills in the composer, as in Numo's (MIN-1290): each can be turned off,
  * and those left go with the first message. With no computer of the account able to run it, the composer
  * gives way to what is missing and a way to add one (MIN-1214).
@@ -95,6 +100,7 @@ export function CodeNewSession({
   autoSend = false,
   initialAttachments,
   pageContext = null,
+  initialWithoutFolder = false,
   memoryKey = null,
   onSend,
   onStarted,
@@ -103,10 +109,11 @@ export function CodeNewSession({
   children,
   className,
 }: {
-  projectId: string;
+  /** Null for a conversation without a project (MIN-1308). */
+  projectId: string | null;
   /** The projects to choose among, before the conversation starts. */
   projects?: readonly Project[];
-  onProjectChange?: (projectId: string) => void;
+  onProjectChange?: (projectId: string | null) => void;
   origin: CodeSessionOrigin;
   issueId?: string | null;
   pullRequestId?: string | null;
@@ -123,11 +130,13 @@ export function CodeNewSession({
   initialAttachments?: ResourceInput[];
   /** What the person has in front of them: the page's context, or the record the conversation is about. */
   pageContext?: AssistantPageContext | null;
+  /** Opens without the project's folder, as chosen where its message was written (MIN-1308). */
+  initialWithoutFolder?: boolean;
   /**
    * Takes the message instead of starting it here: the issue's Code tab
    * hands it to the assistant, where the conversation goes on.
    */
-  onSend?: (text: string, resources: ResourceInput[], context: AssistantPageContext) => void;
+  onSend?: (text: string, resources: ResourceInput[], context: AssistantPageContext, withoutFolder: boolean) => void;
   /**
    * Where the surface keeps this composer's draft and start in flight while
    * it is hidden (`code-composer-memory.tsx`); null keeps nothing.
@@ -162,6 +171,11 @@ export function CodeNewSession({
   const { repo, loaded: localRepoLoaded } = useCodeRepo(projectId);
   const repoLoaded = local ? localRepoLoaded : true;
   const repoReady = local ? repo !== null : remoteDevice !== null && canRunCodeProject(remoteDevice, projectId);
+  const canLeaveFolder = local ? bridge?.withoutFolder === true
+    : remoteDevice !== null && canRunCodeWithoutFolder(remoteDevice);
+  const [folderLeft, leaveFolder] = useWithoutFolderChoice(memoryKey, projectId, initialWithoutFolder);
+  const withoutFolder = projectId === null || folderLeft
+    || (origin === "free" && canLeaveFolder && repoLoaded && !repoReady);
   const preferences = useCodePreferences();
   const [problem, setProblem] = useState<CodeStartProblemState | null>(null);
   // A failed start says nothing about the project picked after it.
@@ -202,7 +216,7 @@ export function CodeNewSession({
   // Typed anywhere in the assistant, a burst goes to this composer.
   useShellComposerSlot(inputRef);
   useComposerFocusOnOpen(inputRef, focusOnOpen);
-  const project = allProjects.find((candidate) => candidate.id === projectId) ?? null;
+  const project = projectId === null ? null : allProjects.find((candidate) => candidate.id === projectId);
 
   const context = useMemo(() => newCodeContext(pageContext, projectId), [pageContext, projectId]);
   const [ignoredContext, toggleContext] = useIgnoredCodeContext(memoryKey);
@@ -218,7 +232,7 @@ export function CodeNewSession({
   // a conversation being started keeps the ones it was sent with.
   const cli = pending?.cli ?? (statuses ? defaultCodeCli(statuses, preferences.cli) : null);
   const selected = installed.find((status) => status.cli === cli) ?? null;
-  const ownCapabilities = useCodeCapabilities(local ? cli : null, projectId);
+  const ownCapabilities = useCodeCapabilities(local ? cli : null, withoutFolder ? null : projectId);
   const capabilities = local ? ownCapabilities : cli ? remoteDevice?.capabilities[cli] ?? null : null;
   const commands = useComposerCommands(capabilities);
   // The model last used with this CLI here, while the CLI still offers it.
@@ -229,22 +243,29 @@ export function CodeNewSession({
   const permissionMode = pending ? pending.permissionMode
     : preferences.permission ? codePermissionModeForKind(capabilities, preferences.permission)?.id ?? null : null;
   // A folder without git has no worktree (MIN-1291); another computer does not say, and works in the folder then.
-  const worktreePossible = !local || repo?.git !== false;
+  const worktreePossible = !withoutFolder && (!local || repo?.git !== false);
   const worktree = preferences.worktree === true && worktreePossible;
   // The same "@" as Numo's composer: the CLI reads each mention's id (cli-message.ts).
   const mentions = useNumoMentionables(projectId);
 
   const blocked = !cli ? null
-    : selected?.signedIn === false ? "signed_out" : repoLoaded && !repoReady ? "no_repo"
+    : selected?.signedIn === false ? "signed_out"
+    : withoutFolder && !canLeaveFolder ? "folder_required"
+    : !withoutFolder && repoLoaded && !repoReady ? "no_repo"
     // A fork's branch is not in this repository: only its folder can take the conversation.
     : fromFork && worktree ? "fork"
     : needsCodeModel(capabilities, choice.model) ? "no_model" : null;
-  const shownProblem: { reason: CodeCommandFailure | "signed_out"; message?: string } | null =
+  const shownProblem: { reason: CodeCommandFailure | "signed_out" | "folder_required"; message?: string } | null =
     // A model to choose is said by the picker itself.
     blocked && blocked !== "no_model" ? { reason: blocked } : problem;
   const starting = pending !== null;
   // Without its folder here, the project says so in the app's empty state, above what the view lists.
-  const repoMissing = local && !starting && shownProblem?.reason === "no_repo";
+  const missingProjectId = local && !starting && shownProblem?.reason === "no_repo" ? projectId : null;
+  const repoMissing = missingProjectId !== null;
+  const doWithoutFolder = canLeaveFolder ? () => {
+    leaveFolder(true);
+    setProblem(null);
+  } : undefined;
 
   const start = async (text: string, resources: ResourceInput[] = []) => {
     if (!cli || !text.trim() || starting) return;
@@ -258,7 +279,7 @@ export function CodeNewSession({
     setPending({ ...sent, cli, choice: chosen, permissionMode });
     setProblem(null);
     const request = {
-      projectId, origin, issueId, pullRequestId, branch, fromFork, worktree, cli,
+      projectId, origin, issueId, pullRequestId, branch, fromFork, worktree, withoutFolder, cli,
       cliVersion: selected?.version ?? null,
       model: chosen.model,
       effort: chosen.effort,
@@ -276,6 +297,7 @@ export function CodeNewSession({
       setPending(null);
       // The next conversation starts from the page's context again, and a quoted passage goes once.
       if (memoryKey !== null) memory?.ignoredContext.delete(memoryKey);
+      leaveFolder(false);
       if (attached.selection) clearSelection?.();
       seedCodeSession(client, result.session);
       onStarted(result.session, sent);
@@ -294,7 +316,7 @@ export function CodeNewSession({
   };
 
   // Sent on its own (`autoSend`), once this composer could send it: the CLI
-  // known, signed in, the project's folder there. A blocked start keeps the
+  // known, signed in, the project's folder there or done without. A blocked start keeps the
   // message written in, as without it.
   const autoReady = autoSend && !!initialMessage?.trim() && !!cli && statuses !== null && blocked === null
     && repoLoaded && (machine.chosenId !== null || bridge !== null) && !starting;
@@ -385,10 +407,15 @@ export function CodeNewSession({
         writeCodeWorktreePreference(next);
         setProblem(null);
       } : undefined,
+      withoutFolder,
+      onWithoutFolderChange: canLeaveFolder && projectId !== null ? (next) => {
+        leaveFolder(next);
+        setProblem(null);
+      } : undefined,
       disabled: starting,
     };
     // Without the project's folder here, its empty state takes the place of the sentence.
-    if (intro && project && !repoMissing) {
+    if (intro && project !== undefined && !repoMissing) {
       startIntro = (
         <CodeStartIntro agent={agentPicker} place={placePicker} />
       );
@@ -406,6 +433,7 @@ export function CodeNewSession({
               ? { deviceId: remoteDevice.id, machineName: machineName(remoteDevice) }
               : null}
             onFixed={() => setProblem(null)}
+            onWithoutFolder={doWithoutFolder}
           />
         ) : null}
         <ChatInput
@@ -413,7 +441,7 @@ export function CodeNewSession({
           className="px-0 py-0 pb-0"
           placeholder={t("composerPlaceholder", { cli: CODE_AGENT_CLI_LABELS[cli] })}
           {...kept}
-          onSend={(text, resources) => (onSend ? onSend(text, resources, sentContext()) : void start(text, resources))}
+          onSend={(text, resources) => (onSend ? onSend(text, resources, sentContext(), withoutFolder) : void start(text, resources))}
           {...attachProps}
           contextSlot={(attachments: ChatInputContextAttachments) => (
             <AssistantContextBar
@@ -438,6 +466,7 @@ export function CodeNewSession({
           disabled={starting}
           sendDisabled={blocked !== null}
           sendDisabledTooltip={blocked === "no_repo" ? (local ? t("repoMissing") : t("remoteRepoMissing"))
+            : blocked === "folder_required" ? t("withoutFolderUnsupported")
             : blocked === "fork" ? t("worktreeFork")
             : blocked === "no_model" ? tAgent("modelChoose")
             : t("cliSignedOut", { cli: CODE_AGENT_CLI_LABELS[cli] })}
@@ -459,10 +488,11 @@ export function CodeNewSession({
       <div className={cn("flex h-full min-h-0 flex-col", className)}>
         {pending ? <CodePendingThread pending={pending} /> : (
           <div className="min-h-0 flex-1 overflow-y-auto">
-            {repoMissing ? (
+            {missingProjectId !== null ? (
               <CodeRepoMissing
-                projectId={projectId}
+                projectId={missingProjectId}
                 onFixed={() => setProblem(null)}
+                onWithoutFolder={doWithoutFolder}
                 className={children ? undefined : "h-full justify-center"}
               />
             ) : null}

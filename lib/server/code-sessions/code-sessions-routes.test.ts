@@ -19,7 +19,7 @@ function createDatabase() {
     code_machine_requests: [], code_device_shares: [],
   };
   const defaults: Record<string, () => Row> = {
-    code_sessions: () => ({ status: "idle", heartbeat_at: null, archived_at: null, native_session_id: null,
+    code_sessions: () => ({ without_folder: false, status: "idle", heartbeat_at: null, archived_at: null, native_session_id: null,
       auto_fix_pull_request_id: null, auto_fix_attempts: 0, auto_fix_head_sha: null, auto_fix_command_id: null, pinned_at: null, unread_since: null,
       created_at: new Date().toISOString(), updated_at: new Date().toISOString() }),
     code_session_events: () => ({ created_at: new Date().toISOString() }),
@@ -178,6 +178,8 @@ vi.mock("@/lib/server/code-sessions/runner-auth", async (original) => {
     getCodeActor: async () => runner() ?? { ok: true as const, actor: { kind: "person" as const, userId: state.actor } },
   };
 });
+// The limiter counts a whole minute, which this file's tests share.
+vi.mock("@/lib/server/session-rate-limit", () => ({ rateLimitRefusal: () => null }));
 vi.mock("@/lib/server/issue-store", () => ({ issueStore: (client: { from: (table: string) => unknown }) => client.from("issues") }));
 vi.mock("@/lib/server/project-access", () => ({
   getProjectAccess: async (userId: string, projectId: string) => {
@@ -494,6 +496,14 @@ describe("code session routes", () => {
       expect(await session(onMain)).toMatchObject({ pullRequestId: null });
       expect(await session(elsewhere)).toMatchObject({ pullRequestId: null });
       expect(await onBranch(onMain, "old")).toMatchObject({ pullRequestId: null });
+    });
+
+    it("never goes to a conversation without the project's folder, whose repository may be any other (MIN-1308)", async () => {
+      const id = (await createSession(OWNER, { origin: "free", withoutFolder: true })).body.session.id;
+      const row = store(PULL_REQUEST, 1, "fix-login");
+      expect(await onBranch(id, "fix-login")).toMatchObject({ branch: "fix-login", pullRequestId: null });
+      await followPullRequests(REPO, [row]);
+      expect(await session(id)).toMatchObject({ pullRequestId: null });
     });
 
     it("stays the conversation's until it is merged, then gives way to the next one", async () => {
@@ -965,6 +975,107 @@ describe("choosing a runner's folder from another device (MIN-1212)", () => {
     state.db.tables.code_machine_requests[0].created_at = new Date(Date.now() - 5 * 60_000).toISOString();
     expect((await take(OWNER, RUNNER)).body.requests).toEqual([]);
     expect((await read(OWNER, id)).body.request).toEqual({ id, status: "failed", reason: "device_offline" });
+  });
+});
+
+describe("a conversation without a project or its folder (MIN-1308)", () => {
+  const RUNNER = "eeeeeeee-0000-4000-8000-000000000006";
+  const NO_PROJECT = { projectId: null, withoutFolder: true, origin: "free" };
+  const message = { kind: "send", text: "Plan my week", model: null, effort: null, permissionMode: null };
+  const heartbeat = (version: string, device = DEVICE) => as(OWNER, () => deviceRoute.PUT(
+    request(`/api/code-devices/${device}`, "PUT", { clis: ["claude"], version }), context(device)));
+  const send = (actor: string, id: string, body: unknown = message) => as<{ error?: string }>(actor, () =>
+    commandsRoute.POST(request(`/api/code-sessions/${id}/commands`, "POST", body), context(id)));
+  const store = (actor: string, id: string) => as(actor, () => eventsRoute.POST(request(`/api/code-sessions/${id}/events`, "POST",
+    { events: [event(0, { type: "user_message", text: "Plan my week" })] }), context(id)));
+
+  it("belongs to its owner alone, sealed, in their lists and in no project's", async () => {
+    const created = await createSession(OWNER, { ...NO_PROJECT, title: "Plan my week" });
+    expect(created).toMatchObject({ status: 201, body: { session: { projectId: null, withoutFolder: true, title: "Plan my week" } } });
+    const { id } = created.body.session;
+    expect(state.db.tables.code_sessions[0]).toMatchObject({ project_id: null, without_folder: true });
+    expect((await store(OWNER, id)).status).toBe(200);
+    expect(JSON.stringify([state.db.tables.code_sessions, state.db.tables.code_session_events])).not.toContain("Plan my week");
+
+    const read = (actor: string) => as<SessionBody & { events: Array<{ text?: string }> }>(actor, () =>
+      sessionRoute.GET(request(`/api/code-sessions/${id}`), context(id)));
+    expect((await read(OWNER)).body.events).toEqual([expect.objectContaining({ text: "Plan my week" })]);
+    const list = (actor: string) => as<{ sessions: Array<{ id: string }> }>(actor, () =>
+      listRoute.GET(request("/api/code-sessions?mine=1")));
+    expect((await list(OWNER)).body.sessions.map((session) => session.id)).toEqual([id]);
+    for (const actor of [MEMBER, READER, STRANGER]) {
+      expect((await read(actor)).status).toBe(404);
+      expect((await store(actor, id)).status).toBe(404);
+      expect((await send(actor, id)).status).toBe(404);
+      expect((await as(actor, () => sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", { title: "Mine" }), context(id)))).status).toBe(404);
+      expect((await as(actor, () => sessionRoute.DELETE(request(`/api/code-sessions/${id}`, "DELETE"), context(id)))).status).toBe(404);
+      expect((await list(actor)).body.sessions).toEqual([]);
+    }
+  });
+
+  it("is refused with an issue, a pull request or a project's folder, whoever asks", async () => {
+    for (const input of [
+      { projectId: null, origin: "free" }, { ...NO_PROJECT, origin: "issue", issueId: ISSUE },
+      { ...NO_PROJECT, origin: "pull_request", pullRequestId: PULL_REQUEST }, { ...NO_PROJECT, issueId: ISSUE },
+    ]) expect((await createSession(OWNER, input)).status).toBe(400);
+    expect(state.db.tables.code_sessions).toEqual([]);
+    // Someone who may only read their projects, or has none, still starts their own.
+    expect((await createSession(READER, NO_PROJECT)).status).toBe(201);
+    expect((await createSession(STRANGER, NO_PROJECT)).status).toBe(201);
+    expect((await createSession(READER, { origin: "free", withoutFolder: true })).status).toBe(403);
+  });
+
+  it("is never sent to a computer that would run it in the project's folder", async () => {
+    const without = (await createSession(OWNER, { origin: "free", withoutFolder: true })).body.session.id;
+    const inFolder = (await createSession(OWNER, { origin: "free" })).body.session.id;
+    await heartbeat("0.60.1");
+    expect(await send(OWNER, without)).toMatchObject({ status: 409, body: { error: "unsupported" } });
+    expect((await send(OWNER, inFolder)).status).toBe(201);
+    // Stopping it works whatever the version.
+    expect((await send(OWNER, without, { kind: "interrupt" })).status).toBe(201);
+    await heartbeat("0.60.2");
+    expect((await send(OWNER, without)).status).toBe(201);
+  });
+
+  it("reaches the computer it runs on, with its message", async () => {
+    const { id } = (await createSession(OWNER, NO_PROJECT)).body.session;
+    await heartbeat("0.60.2");
+    expect((await send(OWNER, id)).status).toBe(201);
+    expect(JSON.stringify(state.db.tables.code_session_commands)).not.toContain("Plan my week");
+    const claimed = await as<{ commands: unknown[] }>(OWNER, () =>
+      inboxRoute.POST(request(`/api/code-devices/${DEVICE}/commands`, "POST"), context(DEVICE)));
+    expect(claimed.body.commands).toEqual([expect.objectContaining({ ...message, sessionId: id })]);
+  });
+
+  it("gets its owner's token on a runner of their own, and none once that runner was ever shared", async () => {
+    await heartbeat("0.60.2", RUNNER);
+    state.db.tables.code_runner_credentials.push({ id: "credential", user_id: OWNER, device_id: RUNNER, shared_at: null, revoked_at: null });
+    const { id } = (await createSession(OWNER, { ...NO_PROJECT, deviceId: RUNNER })).body.session;
+    const theirs = (await createSession(MEMBER, { ...NO_PROJECT, deviceId: RUNNER })).body.session.id;
+    const token = (sessionId: string) => {
+      state.runner = RUNNER;
+      return as<{ error?: string }>(OWNER, () => mcpTokenRoute.POST(
+        request("/api/code-sessions/mcp-token", "POST", { cli: "claude", deviceId: RUNNER, sessionId })));
+    };
+    expect((await token(id)).status).toBe(200);
+    expect(state.issued).toEqual([{ userId: OWNER, project: null }]);
+    // Another member naming this runner for theirs reaches nothing on it.
+    expect((await token(theirs)).status).toBe(404);
+    state.db.tables.code_runner_credentials[0].shared_at = "2026-12-20T10:00:00.000Z";
+    expect(await token(id)).toMatchObject({ status: 409, body: { error: "project_required" } });
+    expect(state.issued).toHaveLength(1);
+  });
+
+  it("is listed for a model only with its owner's whole access", async () => {
+    const { id } = (await createSession(OWNER, NO_PROJECT)).body.session;
+    await store(OWNER, id);
+    state.actor = OWNER;
+    await expect(readAgentConversation(OWNER, { conversationId: id, projectId: PROJECT })).resolves.toBeNull();
+    for (const actor of [MEMBER, STRANGER]) await expect(readAgentConversation(actor, { conversationId: id })).resolves.toBeNull();
+    await expect(readAgentConversation(OWNER, { conversationId: id })).resolves.not.toBeNull();
+    await expect(readAgentConversation(OWNER, { conversationId: id, projectId: null })).resolves.not.toBeNull();
+    const inProject = (await createSession(OWNER, { origin: "free" })).body.session.id;
+    await expect(readAgentConversation(OWNER, { conversationId: inProject, projectId: null })).resolves.toBeNull();
   });
 });
 

@@ -3,7 +3,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, ArrowDown01Icon, GitBranchIcon } from "@hugeicons/core-free-icons";
+import {
+  Add01Icon, ArrowDown01Icon, CircleDashedIcon, Folder01Icon, FolderOffIcon, FolderSearchIcon,
+  GitBranchIcon,
+} from "@hugeicons/core-free-icons";
 import { ProjectOrb } from "@/components/project-orb";
 import { SearchSelect } from "@/components/search-select";
 import { AppTooltip } from "@/components/ui/app-tooltip";
@@ -13,7 +16,8 @@ import {
   Select, SelectButton, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { isCodeMachineAvailable, type CodeDevice } from "@/lib/code-agent/remote";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { canRunCodeProject, isCodeMachineAvailable, type CodeDevice } from "@/lib/code-agent/remote";
 import { useCodeRepo } from "@/lib/code-agent/use-code-desktop";
 import { isProjectSwitchShortcut } from "@/lib/keyboard/project-switch-shortcut";
 import { projectOrbSeed } from "@/lib/project-orb-colors";
@@ -22,12 +26,15 @@ import { isVisibleOverlay } from "@/lib/visible-overlays";
 import { HelpHint } from "@/components/settings/help-hint";
 import { cn } from "@/lib/utils";
 import { CodeFolderBrowser, useHereRepoFolderChooser } from "./code-folder-browser";
-import { CodeFolderName } from "./code-folder-name";
 import { CodeMachineGlyph, CodeMachineStatusDot, useCodeMachineName } from "./code-machine";
 import { CODE_COMPOSER_PILL_CLASS, CODE_INLINE_PICKER_CLASS, CODE_INLINE_PICKER_LABEL_CLASS, CodePickerRow, PICKER_SELECT_CLASS } from "./code-model-picker";
 
 /** The computer list's last entry, which adds a computer rather than choosing one. */
 const ADD_MACHINE = "__add_machine__";
+/** The folder list's entries: the project's folder, none (MIN-1308), and the way to choose another. */
+const PROJECT_FOLDER = "folder";
+const NO_FOLDER = "none";
+const CHOOSE_FOLDER = "__choose_folder__";
 
 /**
  * Where a code conversation runs (MIN-1212), under its composer: the
@@ -35,12 +42,13 @@ const ADD_MACHINE = "__add_machine__";
  * the agent's pill does, to choose the computer, the project, and the
  * project's folder on that computer: through the folder dialog
  * on this computer, by browsing its folders on a runner, and on another
- * computer with the desktop app, there only. Under the folder, a switch asks for
+ * computer with the desktop app, there only. A conversation can also work
+ * without that folder, or without a project at all (MIN-1308). Under the folder, a switch asks for
  * a worktree of it instead of the folder itself (MIN-1233). ⌘⇧P opens it while it shows,
  * as the creation dialogs open their project. Once the conversation started
  * (no `onProjectChange` nor `onMachineChange`), it only names both. An icon
- * after the name marks a conversation that works in a worktree; one in the
- * project's folder shows nothing.
+ * after the name marks a conversation that works in a worktree, or without
+ * the project's folder; one in that folder shows nothing.
  *
  * `inline`, it is the computer or the project written in the start screen's
  * sentence (MIN-1234), which opens the same popover.
@@ -57,13 +65,16 @@ export function CodePlacePicker({
   onAddMachine,
   worktree = false,
   onWorktreeChange,
+  withoutFolder = false,
+  onWithoutFolderChange,
   disabled = false,
   inline,
 }: {
+  /** Null for a conversation without a project (MIN-1308); undefined when its project is not known here. */
   project: Project | null | undefined;
   /** The projects a new conversation can start in. */
   projects?: readonly Project[];
-  onProjectChange?: (projectId: string) => void;
+  onProjectChange?: (projectId: string | null) => void;
   machines: readonly CodeDevice[];
   chosenId: string | null;
   /** This computer's installation, named as such. */
@@ -76,6 +87,10 @@ export function CodePlacePicker({
   worktree?: boolean;
   /** Absent, no worktree is offered: the conversation started, or the folder is not in git (MIN-1291). */
   onWorktreeChange?: (worktree: boolean) => void;
+  /** The conversation works without the project's folder (MIN-1308). */
+  withoutFolder?: boolean;
+  /** Absent, the folder cannot be left out: the conversation started, or the computer's minddy is too old. */
+  onWithoutFolderChange?: (withoutFolder: boolean) => void;
   disabled?: boolean;
   /** Within the start screen's sentence: what the trigger names. */
   inline?: "machine" | "project";
@@ -90,7 +105,7 @@ export function CodePlacePicker({
   const label = (device: CodeDevice) => (device.id === localId ? t("thisComputer", { name: name(device) }) : name(device));
   const interactive = Boolean(onProjectChange || onMachineChange) && !disabled;
   // This computer's folder browser lives outside the popover, which closes as it opens.
-  const here = useHereRepoFolderChooser(project?.id ?? "");
+  const here = useHereRepoFolderChooser(project?.id ?? null, () => onWithoutFolderChange?.(false));
 
   useEffect(() => {
     // The composer's own picker answers the shortcut.
@@ -108,26 +123,30 @@ export function CodePlacePicker({
     return () => document.removeEventListener("keydown", onKey, true);
   }, [interactive, inline]);
 
-  if (!project) return null;
+  if (project === undefined) return null;
   const machineText = chosen ? label(chosen) : t("noMachine");
   const inWorktree = Boolean(chosen) && worktree && !inline;
+  const noFolder = Boolean(chosen) && project !== null && withoutFolder && !inline;
+  const mark = inWorktree ? { icon: GitBranchIcon, label: t("inWorktree") }
+    : noFolder ? { icon: FolderOffIcon, label: t("worksWithoutFolder") } : null;
+  const projectText = project?.name ?? (inline ? t("withoutProjectInline") : t("noProject"));
   const pill = (
     <>
       {inline === "machine" ? null
-        : <ProjectOrb seed={projectOrbSeed(project)} iconUrl={project.icon_url} className="size-4 shrink-0" />}
+        : <PlaceProjectGlyph project={project} />}
       {chosen && inline !== "project" ? <CodeMachineGlyph device={chosen} className={inline ? "size-4" : "size-3.5"} /> : null}
-      <span className={cn("min-w-0 truncate", inline && CODE_INLINE_PICKER_LABEL_CLASS)}>{inline === "project" ? project.name : machineText}</span>
-      {inWorktree ? (
-        <AppTooltip label={t("inWorktree")}>
+      <span className={cn("min-w-0 truncate", inline && CODE_INLINE_PICKER_LABEL_CLASS)}>{inline === "project" ? projectText : machineText}</span>
+      {mark ? (
+        <AppTooltip label={mark.label}>
           <span className="flex shrink-0">
-            <HugeiconsIcon icon={GitBranchIcon} aria-hidden className="size-3.5 text-muted-foreground" />
+            <HugeiconsIcon icon={mark.icon} aria-hidden className="size-3.5 text-muted-foreground" />
           </span>
         </AppTooltip>
       ) : null}
     </>
   );
-  const place = t("placeAria", { project: project.name, machine: machineText });
-  const ariaLabel = inWorktree ? `${place}, ${t("inWorktree")}` : place;
+  const place = t("placeAria", { project: project?.name ?? t("noProject"), machine: machineText });
+  const ariaLabel = mark ? `${place}, ${mark.label}` : place;
   const triggerClass = inline ? cn(CODE_INLINE_PICKER_CLASS, "px-2.5 py-1 leading-5 font-medium") : CODE_COMPOSER_PILL_CLASS;
 
   if (!interactive) {
@@ -175,13 +194,15 @@ export function CodePlacePicker({
               <CodeProjectSelect project={project} projects={projects} onChange={onProjectChange} />
             </CodePickerRow>
           </div>
-          {chosen ? (
+          {chosen && project ? (
             <div className="mt-3 flex flex-col gap-1 border-t border-border pt-3">
               <PlaceFolderRow
                 device={chosen}
                 machineName={label(chosen)}
                 local={local}
                 projectId={project.id}
+                withoutFolder={withoutFolder}
+                onWithoutFolderChange={onWithoutFolderChange}
                 choosing={here.choosing}
                 onBrowse={() => {
                   setOpen(false);
@@ -200,13 +221,14 @@ export function CodePlacePicker({
         </ResponsivePopoverContent>
       </ResponsivePopover>
       {here.browser}
-      {browsing && chosen && !local ? (
+      {browsing && chosen && project && !local ? (
         <CodeFolderBrowser
           open
           onOpenChange={setBrowsing}
           deviceId={chosen.id}
           machineName={label(chosen)}
           projectId={project.id}
+          onLinked={() => onWithoutFolderChange?.(false)}
         />
       ) : null}
     </>
@@ -269,34 +291,42 @@ function CodeMachineSelect({ machines, chosenId, localId, onChange, onAddMachine
   );
 }
 
-/** The project a conversation starts in: a pill like the other selects, its list searchable. */
+/** The project's icon, or the one that stands for none (MIN-1308). */
+function PlaceProjectGlyph({ project }: { project: Project | null }) {
+  return project
+    ? <ProjectOrb seed={projectOrbSeed(project)} iconUrl={project.icon_url} className="size-4 shrink-0" />
+    : <HugeiconsIcon icon={CircleDashedIcon} aria-hidden className="size-4 shrink-0 text-muted-foreground" />;
+}
+
+/**
+ * The project a conversation starts in, or none (MIN-1308): a pill like the
+ * other selects, its list searchable.
+ */
 function CodeProjectSelect({ project, projects, onChange }: {
-  project: Project;
+  project: Project | null;
   projects?: readonly Project[];
-  onChange?: (projectId: string) => void;
+  onChange?: (projectId: string | null) => void;
 }) {
   const t = useTranslations("CodeMachines");
   const tCreation = useTranslations("Creation");
-  const orb = (shown: Project) =>
-    <ProjectOrb seed={projectOrbSeed(shown)} iconUrl={shown.icon_url} className="size-4 shrink-0" />;
+  const fixed = !onChange || !projects || projects.length === 0;
   const button = (
-    <SelectButton size="sm" aria-label={t("placeProject")} disabled={!onChange || !projects || projects.length < 2}
+    <SelectButton size="sm" aria-label={t("placeProject")} disabled={fixed}
       className={PICKER_SELECT_CLASS}>
       <span data-slot="select-value">
-        {orb(project)}
-        <span className="truncate">{project.name}</span>
+        <PlaceProjectGlyph project={project} />
+        <span className="truncate">{project?.name ?? t("noProject")}</span>
       </span>
     </SelectButton>
   );
-  if (!onChange || !projects || projects.length < 2) return button;
+  if (fixed) return button;
   return (
     <SearchSelect
-      value={project.id}
-      onChange={(next) => {
-        if (next) onChange(next);
-      }}
+      value={project?.id ?? null}
+      onChange={onChange}
+      noneOption={{ label: t("noProject"), icon: <PlaceProjectGlyph project={null} /> }}
       options={projects.map((option) => ({
-        value: option.id, label: option.name, keywords: [option.key], icon: orb(option),
+        value: option.id, label: option.name, keywords: [option.key], icon: <PlaceProjectGlyph project={option} />,
       }))}
       searchPlaceholder={tCreation("searchProject")}
       emptyText={tCreation("noProject")}
@@ -307,16 +337,19 @@ function CodeProjectSelect({ project, projects, onChange }: {
 }
 
 /**
- * The project's folder on the chosen computer: its name, its full
- * path on hover, and how to choose it there. This computer and a runner open minddy's folder
- * browser; another computer's desktop app links it on that computer. On a
- * runner a teammate shared (MIN-1215), the folder is theirs to choose.
+ * Where the agent works on the chosen computer: the project's folder, with
+ * its full path on hover, no folder (MIN-1308), or another folder chosen
+ * there. This computer and a runner open minddy's folder browser; another
+ * computer's desktop app links it on that computer. On a runner a teammate
+ * shared (MIN-1215), the folder is theirs to choose.
  */
-function PlaceFolderRow({ device, machineName, local, projectId, choosing, onBrowse }: {
+function PlaceFolderRow({ device, machineName, local, projectId, withoutFolder, onWithoutFolderChange, choosing, onBrowse }: {
   device: CodeDevice;
   machineName: string;
   local: boolean;
   projectId: string;
+  withoutFolder: boolean;
+  onWithoutFolderChange?: (withoutFolder: boolean) => void;
   choosing: boolean;
   onBrowse: () => void;
 }) {
@@ -328,22 +361,56 @@ function PlaceFolderRow({ device, machineName, local, projectId, choosing, onBro
   const path = local ? repo?.path : device.repoPaths[projectId];
   // A machine that predates folder names says only that one is linked.
   const linked = local ? folder !== null : device.repoProjects.includes(projectId);
-  const text = device.owner && !local ? t("folderShared", { owner: device.owner.name })
-    : folder ?? (linked ? t("folderLinkedState")
-      : local || device.kind === "runner" ? t("folderNone") : t("folderThere", { machine: machineName }));
-  const canChoose = local || (device.kind === "runner" && !device.owner);
+  const shared = Boolean(device.owner) && !local;
+  // A computer that clones the repository has a folder as soon as it needs one.
+  const available = local ? linked : canRunCodeProject(device, projectId);
+  const name = shared && device.owner ? t("folderShared", { owner: device.owner.name })
+    : folder ?? (linked ? t("folderLinkedState") : t("folderCloned"));
+  const missing = local || device.kind === "runner" ? t("folderMissing") : t("folderThere", { machine: machineName });
+  const canChoose = local || (device.kind === "runner" && !shared);
+  const label = (icon: typeof Folder01Icon, text: string) => (
+    <>
+      <HugeiconsIcon icon={icon} aria-hidden className="size-4 shrink-0" />
+      <span className="min-w-0 truncate">{text}</span>
+    </>
+  );
+  const current = withoutFolder ? label(FolderOffIcon, t("noFolder")) : available ? label(Folder01Icon, name) : null;
 
+  const trigger = (
+    <SelectTrigger size="sm" aria-label={t("placeFolder")} className={PICKER_SELECT_CLASS}>
+      <SelectValue placeholder={missing}>{current}</SelectValue>
+    </SelectTrigger>
+  );
   return (
     <CodePickerRow label={t("placeFolder")}>
-      <span className="flex min-w-0 items-center gap-2">
-        <CodeFolderName name={text} path={path} className="text-muted-foreground" />
-        {canChoose ? (
-          <Button type="button" variant="outline" size="sm" className="h-7 shrink-0 rounded-full px-3"
-            disabled={choosing || (!local && !isCodeMachineAvailable(device))} onClick={onBrowse}>
-            {linked ? tSettings("codeRepoChange") : tSettings("codeRepoChoose")}
-          </Button>
-        ) : null}
-      </span>
+      <Select
+        // Always controlled: an empty value shows that a folder is still to choose.
+        value={withoutFolder ? NO_FOLDER : available ? PROJECT_FOLDER : ""}
+        disabled={choosing || (!canChoose && !onWithoutFolderChange)}
+        onValueChange={(next) => {
+          if (next === CHOOSE_FOLDER) onBrowse();
+          else if (next) onWithoutFolderChange?.(next === NO_FOLDER);
+        }}
+      >
+        {path && !withoutFolder ? (
+          <Tooltip>
+            <TooltipTrigger asChild>{trigger}</TooltipTrigger>
+            <TooltipContent className="max-w-sm font-mono wrap-anywhere">{path}</TooltipContent>
+          </Tooltip>
+        ) : trigger}
+        <SelectContent align="end">
+          {available ? <SelectItem value={PROJECT_FOLDER}>{label(Folder01Icon, name)}</SelectItem> : null}
+          {onWithoutFolderChange ? <SelectItem value={NO_FOLDER}>{label(FolderOffIcon, t("noFolder"))}</SelectItem> : null}
+          {canChoose ? (
+            <>
+              {available || onWithoutFolderChange ? <SelectSeparator /> : null}
+              <SelectItem value={CHOOSE_FOLDER} disabled={!local && !isCodeMachineAvailable(device)}>
+                {label(FolderSearchIcon, tSettings("codeRepoChoose"))}
+              </SelectItem>
+            </>
+          ) : null}
+        </SelectContent>
+      </Select>
     </CodePickerRow>
   );
 }

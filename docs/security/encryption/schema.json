@@ -12437,7 +12437,7 @@
       },
       "project_id": {
         "type": "uuid",
-        "nullable": false,
+        "nullable": true,
         "generated": false
       },
       "issue_id": {
@@ -12568,6 +12568,11 @@
       "unread_since": {
         "type": "timestamp with time zone",
         "nullable": true,
+        "generated": false
+      },
+      "without_folder": {
+        "type": "boolean",
+        "nullable": false,
         "generated": false
       }
     },

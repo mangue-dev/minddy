@@ -17,6 +17,10 @@ import { CODE_REPLIES_INSTRUCTIONS } from "./next-replies";
 export interface CodeAgentContextInput {
   /** What the session works on; null when it asked for nothing in particular. */
   workspace: CodeWorkspaceRequest | null;
+  /** The conversation belongs to a minddy project. */
+  project: boolean;
+  /** The folder minddy made for this conversation alone, which works outside any project's folder (MIN-1308). */
+  ownFolder: string | null;
   /** It runs in a worktree minddy made, rather than in the project's folder on this computer. */
   worktree: boolean;
   /** The working folder is in git; otherwise it has no branch, commit nor pull request to speak of (MIN-1291). */
@@ -58,6 +62,18 @@ function plainFolderContext(workspace: CodeWorkspaceRequest | null): string {
   ].join(" ");
 }
 
+/**
+ * No project's folder (MIN-1308): the folder is there because a CLI needs
+ * one, and the person neither chose it nor sees it.
+ */
+function ownFolderContext(folder: string, project: boolean, workspace: CodeWorkspaceRequest | null): string {
+  return [
+    `${project ? "The person started this conversation without the project's folder" : "This conversation belongs to no project"}: it may be a question, some research or a personal task, with no code to look at. Your working folder, ${folder}, was empty at first and is this conversation's alone. minddy made it, and the person does not have it open.`,
+    "When you write a file they will want, give its full path, or save it where they ask. When the request is about code or files you do not have, ask where they are.",
+    ...(workspace?.branch && isAboutPullRequest(workspace) ? pullRequestContext(workspace) : []),
+  ].join(" ");
+}
+
 /** The person's own folder: what is in it may not be this conversation's, its branch included. */
 function repositoryContext(workspace: CodeWorkspaceRequest | null, branch: string | null): string {
   const on = branch ? ` It is on the branch ${branch} now.` : "";
@@ -74,10 +90,11 @@ function repositoryContext(workspace: CodeWorkspaceRequest | null, branch: strin
   return lines.join(" ");
 }
 
-export function codeAgentContext({ workspace, worktree, git, branch, minddy, ownSettings }: CodeAgentContextInput): string {
+export function codeAgentContext({ workspace, project, ownFolder, worktree, git, branch, minddy, ownSettings }: CodeAgentContextInput): string {
   const lines = [
     "You are running inside minddy, an issue tracker. The person reads this conversation and answers you in minddy's app, sometimes from another device than this computer: write in your messages what they need to know rather than expecting them to look at this computer.",
-    worktree ? worktreeContext(workspace, branch) : git ? repositoryContext(workspace, branch) : plainFolderContext(workspace),
+    ownFolder !== null ? ownFolderContext(ownFolder, project, workspace)
+      : worktree ? worktreeContext(workspace, branch) : git ? repositoryContext(workspace, branch) : plainFolderContext(workspace),
   ];
   if (workspace?.issueId && !workspace.issueHidden) {
     lines.push(minddy
@@ -85,8 +102,9 @@ export function codeAgentContext({ workspace, worktree, git, branch, minddy, own
       : `This conversation is about minddy issue ${workspace.issueId}.`);
   }
   if (minddy) lines.push("A message may name minddy records, such as \"minddy issue <id>\": minddy's MCP tools take those ids.");
-  if (!ownSettings) lines.push("The folder's instructions for agents (CLAUDE.md, AGENTS.md) may be missing from this conversation. Before you work, read the ones at the top of your working folder that you were not given, and those of a folder you are about to work in.");
-  if (git) lines.push("When you open a pull request, open it from the branch this folder is on: minddy finds it by its head branch and shows it in the conversation.");
+  // Nobody wrote instructions in a folder that was empty.
+  if (!ownSettings && ownFolder === null) lines.push("The folder's instructions for agents (CLAUDE.md, AGENTS.md) may be missing from this conversation. Before you work, read the ones at the top of your working folder that you were not given, and those of a folder you are about to work in.");
+  if (git && ownFolder === null) lines.push("When you open a pull request, open it from the branch this folder is on: minddy finds it by its head branch and shows it in the conversation.");
   lines.push(CODE_REPLIES_INSTRUCTIONS);
   return lines.join("\n\n");
 }

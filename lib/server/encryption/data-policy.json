@@ -4978,8 +4978,16 @@
   },
   "code_sessions": {
     "scope": {
-      "kind": "project",
-      "column": "project_id"
+      "choices": [
+        {
+          "kind": "project",
+          "column": "project_id"
+        },
+        {
+          "kind": "user",
+          "column": "user_id"
+        }
+      ]
     },
     "encrypted": [
       "branch",
@@ -4997,7 +5005,8 @@
         "origin",
         "permission_mode",
         "status",
-        "turn_kind"
+        "turn_kind",
+        "without_folder"
       ],
       "routing_identity": [
         "auto_fix_command_id",

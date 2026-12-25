@@ -80,9 +80,11 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * person's permission, reports each download, deletes the local instance and
  * confirms it in the six languages (about 15 KB unminified). Raised again for
  * MIN-1302: the shell asks each CLI for replies to offer and takes them out of
- * its messages, live text included (about 4 KB unminified).
+ * its messages, live text included (about 4 KB unminified). Raised again for
+ * MIN-1308: a session can run in a folder the shell keeps for it, without the
+ * project's, and its CLI is told so (about 4 KB unminified).
  */
-const MAX_BUNDLE_BYTES = 614_000;
+const MAX_BUNDLE_BYTES = 616_500;
 
 await mkdir(OUT_DIR, { recursive: true });
 

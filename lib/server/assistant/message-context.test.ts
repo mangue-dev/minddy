@@ -69,6 +69,14 @@ describe("per-message context authorization", () => {
     expect(await validateMessageContext(client(new Set(["a", "b", "session-a"])),
       { ...context, projectId: "b" }, [])).toBeNull();
   });
+  it("reads an open agent conversation without a project outside projects (MIN-1308)", async () => {
+    const query = { select: () => query, eq: () => query, is: () => query,
+      maybeSingle: async () => ({ data: { id: "session-n", project_id: null } }) };
+    const result = await validateMessageContext({ from: () => query } as never, { codeSessionId: "session-n" }, []);
+    expect(result?.context?.projectId).toBeUndefined();
+    expect(buildPageContextBlock(result!.context!))
+      .toContain('read_agent_conversation { project_id: null, conversation_id: "session-n" }');
+  });
   it("retains each project's provenance in a cross-project issue selection", async () => {
     const result = await validateMessageContext(client(new Set(["a", "b", "issue-a", "issue-b"])), { issueIds: ["issue-a", "issue-b"] }, []);
     expect(result?.context?.issueProjectIds).toEqual(["a", "b"]);

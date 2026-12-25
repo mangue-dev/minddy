@@ -80,6 +80,19 @@ describe("runner loop (MIN-1212)", () => {
     await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(0));
   });
 
+  it("clones nothing for a conversation without a project or without its folder (MIN-1308)", async () => {
+    for (const session of [{ projectId: null, withoutFolder: true }, { projectId: PROJECT, withoutFolder: true }]) {
+      const { loop, api } = setup({ ids: [] });
+      api.session = vi.fn(async (id: string) => ({ session: { id, ...session }, events: [] })) as unknown as RunnerApi["session"];
+      const bridge = { attach: async () => null, start: vi.fn(async () => ({ ok: false, reason: "cli_missing" })), withoutFolder: true };
+      Object.assign((loop as unknown as { deps: { machine: RunnerMachine } }).deps.machine.bridge, bridge);
+      expect(await loop.run({ kind: "start", id: "c1", sessionId: "s1", createdAt: at } as CodeMachineCommand))
+        .toMatchObject({ status: "failed", reason: "cli_missing" });
+      expect(bridge.start).toHaveBeenCalledWith(expect.objectContaining(session));
+      expect(api.repository).not.toHaveBeenCalled();
+    }
+  });
+
   it("reports a project with no repository before starting anything", async () => {
     const { loop } = setup({ ids: [] });
     expect(await loop.run({ kind: "start", id: "c1", sessionId: "s1", createdAt: at } as CodeMachineCommand))

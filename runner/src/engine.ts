@@ -11,6 +11,7 @@ import { gitHead, isGitFolder, runGit, snapshotTree, treeDiff, uncommittedFiles 
 import { plainCodeImagePreview } from "@/lib/code-agent/engine/image-preview-plain";
 import { CodeMcpAccess, type CodeMcpRunnerSession } from "@/lib/code-agent/engine/mcp-session";
 import { opencodeAdapter } from "@/lib/code-agent/engine/opencode";
+import { codeOwnFolders } from "@/lib/code-agent/engine/own-folder";
 import {
   codeRepoPath, codeRepoProjects, codeRepoState, codeWorktreeStore, forgetCodeRepo, linkCodeRepo,
 } from "@/lib/code-agent/engine/repo-store";
@@ -33,7 +34,7 @@ export interface RunnerMachine {
 }
 
 /**
- * Whose session it is (MIN-1215), and in which project: the machine owner's
+ * Whose session it is (MIN-1215), and in which project if any: the machine owner's
  * own or a teammate's. Null when it cannot be read.
  */
 async function sessionStarter(api: RunnerApi, sessionId: string):
@@ -75,6 +76,10 @@ export function createRunnerMachine({ config, api }: { config: string; api: Runn
     return read;
   };
 
+  // The folders of the conversations without a project's folder (MIN-1308); those nothing was written in go away.
+  const folders = codeOwnFolders(() => path.join(config, "code-conversations"));
+  void folders.prune();
+
   const sessions = new CodeSessionManager({
     adapters: { claude: claudeAdapter, codex: codexAdapter, opencode: opencodeAdapter },
     repository: (projectId) => codeRepoPath(config, projectId),
@@ -82,6 +87,7 @@ export function createRunnerMachine({ config, api }: { config: string; api: Runn
       const workspace = await worktrees.ensure(input);
       return "cwd" in workspace ? workspace.cwd : workspace;
     },
+    ownFolder: (input) => folders.prepare(input.sessionId),
     installed: async (cli) => (await detectCodeClis()).some((status) => status.cli === cli && status.installed),
     // A repository's own settings load once the owner said so for the machine.
     trust: machineRepoTrust(() => config),
@@ -114,6 +120,7 @@ export function createRunnerMachine({ config, api }: { config: string; api: Runn
     repoProjects: async () => codeRepoProjects(config).filter((projectId) => codeRepoPath(config, projectId) !== null),
     chooseRepo: async () => ({ status: "cancelled" }),
     forgetRepo: async (projectId) => forgetCodeRepo(config, projectId),
+    withoutFolder: true,
     // What the instance sent is checked as the desktop app checks its page (MIN-1275).
     start: async (input) => {
       const parsed = parseCodeStartInput(input);

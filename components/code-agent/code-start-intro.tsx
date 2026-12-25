@@ -11,7 +11,8 @@ import { CodePlacePicker } from "./code-place-picker";
  * The start screen of the Agents page (MIN-1234): one sentence that says
  * which model will work, on which computer and in which project, each picked
  * where it is written, in the composer's own popovers: the model's, and for
- * the computer and the project alike, that of the place.
+ * the computer and the project alike, that of the place. Without a project
+ * (MIN-1308), the sentence says so in the project's place.
  */
 export function CodeStartIntro({ agent, place }: {
   agent: ComponentProps<typeof CodeModelPicker>;
@@ -30,7 +31,7 @@ export function CodeStartIntro({ agent, place }: {
       {/* No computer registered yet: the place under the composer says so. */}
       {place.chosenId ? (
         <p className="max-w-full text-sm leading-9 text-muted-foreground">
-          {t.rich(place.worktree ? "startPlaceWorktree" : "startPlace", pickers)}
+          {t.rich(place.project === null ? "startPlaceNoProject" : place.worktree ? "startPlaceWorktree" : "startPlace", pickers)}
         </p>
       ) : null}
     </div>
