@@ -33,6 +33,16 @@ export interface CodeAgentContextInput {
   ownSettings: boolean;
 }
 
+/**
+ * How the agent cites minddy records in the conversation (MIN-1325), which
+ * draws each typed mention as a live pill, as it does for Numo
+ * (docs/mentions.md). Everywhere else the agent writes in the repository or
+ * on the forge, the same text would stay a raw link.
+ */
+const MENTIONS_INSTRUCTIONS = `In your messages, always name a minddy record by a typed mention: [@MIN-42](mention:issue/<id>), [@#12](mention:pull_request/<id>), likewise page, objective, project, routine, resource, member (user_id), or [@Task notebook](mention:scratchpad/notebook). Its pill shows the title: don't repeat it.
+
+<id> is the id minddy's tools return (minddy_get_pull_request for a pull request), never a number. Never invent it: without one, write plain text or the pull request's link. No mention in code, files, commits, the forge, question options or suggested replies: write the identifier.`;
+
 const WORKTREE_FOR: Record<CodeWorkspaceRequest["kind"], string> = {
   issue: "an issue, shared by every conversation about it",
   pull_request: "a pull request, on its head branch",
@@ -101,7 +111,7 @@ export function codeAgentContext({ workspace, project, ownFolder, worktree, git,
       ? `This conversation is about minddy issue ${workspace.issueId}. Read its description, plan and comments with minddy's MCP tools (minddy_get_issue) when the request depends on them.`
       : `This conversation is about minddy issue ${workspace.issueId}.`);
   }
-  if (minddy) lines.push("A message may name minddy records, such as \"minddy issue <id>\": minddy's MCP tools take those ids.");
+  if (minddy) lines.push("A message may name minddy records, such as \"minddy issue <id>\": minddy's MCP tools take those ids.", MENTIONS_INSTRUCTIONS);
   // Nobody wrote instructions in a folder that was empty.
   if (!ownSettings && ownFolder === null) lines.push("The folder's instructions for agents (CLAUDE.md, AGENTS.md) may be missing from this conversation. Before you work, read the ones at the top of your working folder that you were not given, and those of a folder you are about to work in.");
   if (git && ownFolder === null) lines.push("When you open a pull request, open it from the branch you committed its work on: minddy finds it by its head branch and shows it in the conversation, which can have several.");

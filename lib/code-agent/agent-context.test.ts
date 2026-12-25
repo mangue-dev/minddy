@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { codeAgentContext } from "./agent-context";
+import { mentionLinks } from "@/lib/mention-link";
 import type { CodeWorkspaceRequest } from "./desktop";
 
 const ISSUE = "6363a0c6-4bc6-4965-8065-ccf587534012";
@@ -32,6 +33,19 @@ describe("codeAgentContext", () => {
       worktree: true, git: true, project: true, ownFolder: null, branch: "minddy-3f2a9c81", minddy: true, ownSettings: true });
     expect(free).toContain("made for this conversation");
     expect(free).not.toContain("minddy issue 6");
+  });
+
+  it("asks for typed mentions the conversation can draw, only where minddy's tools give the ids (MIN-1325)", () => {
+    const text = (minddy: boolean) => codeAgentContext({
+      workspace: null, worktree: false, git: true, project: true, ownFolder: null, branch: "main", minddy, ownSettings: true,
+    });
+    const asked = text(true);
+    // The examples are in the format the conversation parses, once an id takes the placeholder's place.
+    expect(mentionLinks(asked.replaceAll("<id>", ISSUE)).map(({ type, id }) => `${type}/${id}`))
+      .toEqual([`issue/${ISSUE}`, `pull_request/${ISSUE}`, "scratchpad/notebook"]);
+    expect(asked).toContain("minddy_get_pull_request");
+    expect(asked).toContain("No mention in code, files, commits, the forge");
+    expect(text(false)).not.toContain("mention:");
   });
 
   it("tells an agent in the repository folder that it is the person's, and the branch the work is meant for (MIN-1233)", () => {

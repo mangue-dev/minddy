@@ -1647,7 +1647,7 @@ export function registerMinddyTools(
       description:
         "Read a pull request linked to an issue, with its CI checks, diffs and review " +
         "comments: the one `pull_request` names, otherwise the live or most recently updated " +
-        "one. `other_pull_requests` lists the issue's others. Returns its number, url, " +
+        "one. `other_pull_requests` lists the issue's others. Returns its id (the one a mention takes), number, url, " +
         "state (open/merged/closed), whether it is still a draft, its CI checks " +
         "(aggregate state, how many pass, and the failing ones by name), " +
         "title, description, head/base branches, the " +
@@ -1733,6 +1733,8 @@ export function registerMinddyTools(
         const pr = read.pullRequest;
         return ok({
           pull_request: {
+            // What `mention:pull_request/<id>` takes (MIN-1325).
+            id: linked.id,
             number: pr.number,
             url: pr.url,
             state: pullRequestState(pr),
@@ -1766,7 +1768,7 @@ export function registerMinddyTools(
           ...(others.length > 0
             ? {
                 other_pull_requests: others.map((row) => ({
-                  number: row.number, url: row.url, state: row.state, title: row.title,
+                  id: row.id, number: row.number, url: row.url, state: row.state, title: row.title,
                 })),
               }
             : {}),
@@ -1849,6 +1851,7 @@ export function registerMinddyTools(
         linked: true,
         already: result.already,
         pull_request: {
+          id: found.pr.id,
           number: found.pr.number,
           url: found.pr.url,
           state: found.pr.state,
