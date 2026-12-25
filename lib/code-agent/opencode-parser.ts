@@ -82,6 +82,10 @@ interface Child {
   title?: string;
   agent?: string;
   description?: string;
+  /** What it was asked, the model it runs on (`provider/model`) and its variant. */
+  prompt?: string;
+  model?: string;
+  effort?: string;
   toolId?: string;
   started: boolean;
   finished: boolean;
@@ -265,6 +269,9 @@ export class OpenCodeTranslator {
       ...(child.toolId ? { toolId: child.toolId } : {}),
       description: short(child.description || child.title || child.agent || "Sub-agent"),
       agentType: child.agent ? short(child.agent) : null,
+      ...(child.prompt ? { prompt: child.prompt.slice(0, TEXT_MAX_CHARS) } : {}),
+      ...(child.model ? { model: child.model.slice(0, 200) } : {}),
+      ...(child.effort ? { effort: child.effort.slice(0, 200) } : {}),
     });
   }
 
@@ -280,10 +287,16 @@ export class OpenCodeTranslator {
     if (child) {
       child.title ??= asString(info.title);
       child.agent ??= asString(info.agent);
+      const known = child.effort;
+      Object.assign(child, openCodeModelOf(info.model));
+      // OpenCode names the variant once the sub-agent's session is under way.
+      if (child.started && child.effort && child.effort !== known) {
+        this.emit(id, { type: "turn_started", turnId: id, model: child.model ?? null, effort: child.effort });
+      }
       return;
     }
     this.children.set(id, { parent, title: asString(info.title), agent: asString(info.agent),
-      started: false, finished: false });
+      ...openCodeModelOf(info.model), started: false, finished: false });
   }
 
   /** OpenCode names the conversation after its first message: that name becomes the session's title. */
@@ -420,6 +433,8 @@ export class OpenCodeTranslator {
         this.children.set(childId, child);
         if (!child.started) child.toolId = id;
         child.description ??= asString(input.description);
+        child.prompt ??= asString(input.prompt);
+        if (!child.model) Object.assign(child, openCodeModelOf(metadata.model));
         child.agent = asString(input.subagent_type) ?? child.agent;
       }
     }
@@ -667,6 +682,18 @@ export function stepContext(tokens: Json): number {
 export function contextWindowOf(model: Json): { contextWindow?: number } {
   const window = asRecord(model.limit).context;
   return typeof window === "number" && window > 0 ? { contextWindow: Math.round(window) } : {};
+}
+
+/** A session's model as minddy names it, with its variant: "default" is the model's own, not a level. */
+export function openCodeModelOf(value: unknown): { model?: string; effort?: string } {
+  const model = asRecord(value);
+  const provider = asString(model.providerID);
+  const id = asString(model.id) ?? asString(model.modelID);
+  const variant = asString(model.variant);
+  return {
+    ...(provider && id ? { model: `${provider}/${id}` } : {}),
+    ...(variant && variant !== "default" ? { effort: variant } : {}),
+  };
 }
 
 /** The `providerID/modelID` minddy stores, split on the first slash (model ids may contain one). */

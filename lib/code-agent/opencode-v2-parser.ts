@@ -2,7 +2,7 @@ import { approvalSummary } from "./approval-summary";
 import type { CodeAgentCapabilities, CodeAgentModel, CodeAgentPermissionMode } from "./capabilities";
 import type { CodeEventInput, CodeTool } from "./events";
 import { asImageDataUrl, fileNameOf, imageNameOf, type CodeFoundImage } from "./images";
-import { asRecord, asString, contextWindowOf, openCodeTitle, opencodeCommands, stepContext } from "./opencode-parser";
+import { asRecord, asString, contextWindowOf, openCodeModelOf, openCodeTitle, opencodeCommands, stepContext } from "./opencode-parser";
 import { codeTodoList } from "./todos";
 
 /**
@@ -73,6 +73,10 @@ interface Child {
   title?: string;
   agent?: string;
   description?: string;
+  /** What it was asked, the model it runs on (`provider/model`) and its variant. */
+  prompt?: string;
+  model?: string;
+  effort?: string;
   toolId?: string;
   lastText?: string;
   started: boolean;
@@ -305,6 +309,9 @@ export class OpenCodeV2Translator {
       ...(child.toolId ? { toolId: child.toolId } : {}),
       description: short(child.description || child.title || child.agent || "Sub-agent"),
       agentType: child.agent ? short(child.agent) : null,
+      ...(child.prompt ? { prompt: child.prompt.slice(0, TEXT_MAX_CHARS) } : {}),
+      ...(child.model ? { model: child.model.slice(0, 200) } : {}),
+      ...(child.effort ? { effort: child.effort.slice(0, 200) } : {}),
     });
   }
 
@@ -318,7 +325,7 @@ export class OpenCodeV2Translator {
     if (!id || !parent || id === this.root || !this.inFamily(parent)) return;
     if (this.children.has(id)) return;
     this.children.set(id, { parent, title: asString(info.title), agent: asString(info.agent),
-      started: false, finished: false });
+      ...openCodeModelOf(info.model), started: false, finished: false });
   }
 
   /** OpenCode names the conversation after its first message: that name becomes the session's title. */
@@ -498,6 +505,9 @@ export class OpenCodeV2Translator {
       if (call.sessionId === this.root) this.out.push({ type: "todos", mode: "replace", todos: codeTodoList(call.input.todos, "content") });
       return;
     }
+    // More work for a finished sub-agent: what it is asked this time, before its session starts again.
+    const again = call.name === "subagent" ? this.children.get(asString(call.input.sessionID) ?? "") : undefined;
+    if (again?.finished) again.prompt = asString(call.input.prompt);
     call.started = true;
     const id = asString(data.id)!;
     this.emit(call.sessionId, { type: "tool_started", toolId: id, name: short(call.name), tool: this.describeTool(call.name, call.input) });
@@ -520,6 +530,7 @@ export class OpenCodeV2Translator {
     }
     child.toolId = id;
     child.description ??= asString(call.input.description);
+    child.prompt ??= asString(call.input.prompt);
     child.agent ??= asString(call.input.agent);
     this.ensureSubagent(childId);
   }

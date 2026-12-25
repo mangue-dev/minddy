@@ -150,7 +150,7 @@ function compactionDetailsOf(item: ToolCallItem): CodeCompactionFacts | null {
  * and names its record, a command unfolds with its output, a call that
  * read images shows them at the end of its line, a compaction unfolds how it
  * started and the context's size, and a call that started a sub-agent draws
- * the sub-agent with its own work.
+ * the row that opens it.
  */
 export function useCodeToolPresenter(thread: CodeThread): ToolCallPresenter {
   const t = useTranslations("CodeAgent");

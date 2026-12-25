@@ -180,7 +180,8 @@ describe("OpenCodeV2Translator on recorded sessions", () => {
     expect(ofType(events, "turn_finished")).toHaveLength(1);
     const call = ofType(events, "tool_started").find((event) => event.name === "subagent")!;
     const [started] = ofType(events, "subagent_started");
-    expect(started).toMatchObject({ toolId: call.toolId, description: "List directory files", agentType: "general" });
+    expect(started).toMatchObject({ toolId: call.toolId, description: "List directory files", agentType: "general",
+      prompt: expect.stringMatching(/^Use the shell tool to run `ls`/), model: "opencode/deepseek-v4.1-flash-free", effort: "low" });
     const child = started.subagentId;
     expect(ofType(events, "tool_started").filter((event) => event.parent === child).map((event) => event.tool))
       .toEqual([{ kind: "command", command: "ls" }]);
@@ -203,6 +204,9 @@ describe("OpenCodeV2Translator on recorded sessions", () => {
     });
     const starts = ofType(events, "subagent_started");
     const child = starts[0].subagentId;
+    // Each run says what it was asked.
+    expect(starts.map((start) => start.prompt)).toEqual([
+      expect.stringMatching(/^Use the shell tool to list/), expect.stringMatching(/^Using the shell tool, run `sleep 10/)]);
     // Each run of the sub-agent outlives the root's own: it is still the one to stop.
     expect(running).toEqual([
       ["root", [child]], ["child", [child]], ["root", [child]], ["child", [child]], ["root", []]]);

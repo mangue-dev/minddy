@@ -86,9 +86,11 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * MIN-1307: the shell reads in git which branches each turn committed to, in
  * the worktrees its agent made too (about 9 KB unminified). Raised again for
  * MIN-1283: the shell has OpenCode's server password removed before the agent's
- * commands run, with a plugin for OpenCode 1 (about 2 KB unminified).
+ * commands run, with a plugin for OpenCode 1 (about 2 KB unminified). Raised
+ * again for MIN-1324: each adapter reports the prompt, model and reasoning of
+ * the sub-agents its CLI starts (about 3 KB unminified for the four).
  */
-const MAX_BUNDLE_BYTES = 626_500;
+const MAX_BUNDLE_BYTES = 629_500;
 
 await mkdir(OUT_DIR, { recursive: true });
 

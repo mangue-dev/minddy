@@ -169,7 +169,8 @@ describe("OpenCodeTranslator on recorded sessions", () => {
     const task = ofType(events, "tool_started").find((event) => event.name === "task")!;
     const [started] = ofType(events, "subagent_started");
     expect(started).toEqual({ type: "subagent_started", subagentId: "ses_d7eb8176bffeTa8VZnAqociGys",
-      toolId: task.toolId, description: "Read and summarize README", agentType: "general" });
+      toolId: task.toolId, description: "Read and summarize README", agentType: "general",
+      prompt: expect.stringMatching(/^Read the file README\.md/), model: "opencode/deepseek-v4.1-flash-free" });
     const childEvents = events.filter((event) => event.parent === started.subagentId);
     expect(childEvents.map((event) => event.type)).toEqual(["tool_started", "tool_finished", "text_delta", "text"]);
     expect(events.indexOf(started)).toBeLessThan(events.indexOf(childEvents[0]));

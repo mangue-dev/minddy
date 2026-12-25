@@ -172,9 +172,14 @@ const codeEventBodySchema = z.discriminatedUnion("type", [
     output: z.string().max(CODE_TOOL_OUTPUT_MAX_CHARS).optional(), truncated: z.boolean().optional(),
     /** The images the call read or returned; `moreImages` counts those past the first ones. */
     images, moreImages }),
-  /** A sub-agent; the events it produces carry its id in `parent`. */
+  /**
+   * A sub-agent; the events it produces carry its id in `parent`. `prompt`,
+   * `model` and `effort` are there when the CLI reports them (MIN-1324); what
+   * it says of them later comes in a `turn_started` with that `parent`.
+   */
   z.object({ type: z.literal("subagent_started"), subagentId: id, toolId: id.optional(),
-    description: shortText, agentType: optionalLabel }),
+    description: shortText, agentType: optionalLabel,
+    prompt: longText.optional(), model: optionalLabel, effort: optionalLabel }),
   z.object({ type: z.literal("subagent_finished"), subagentId: id,
     status: z.enum(["done", "error", "interrupted"]), summary: longText.optional() }),
   /** Claude Code workflows, when the stream lets the adapter recognize one. */

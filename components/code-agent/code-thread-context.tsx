@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
+import type { CodeAgentCli } from "@/lib/code-agent/capabilities";
 import type { CodeImage } from "@/lib/code-agent/events";
 import type { CodeSubagentView } from "@/lib/code-agent/to-assistant-messages";
 import type { ToolCallResult } from "@/lib/tool-call-view";
@@ -8,15 +9,17 @@ import type { MinddyNames } from "./minddy-call-label";
 
 /**
  * What every line of a code agent thread reads (MIN-1132): each call's
- * outcome, the sub-agent a call started and when it ran. Sub-agents nest, so
- * their own lines read the same context.
+ * outcome and the sub-agent a call started. Sub-agents nest, so their own
+ * lines read the same context.
  */
 export interface CodeThread {
+  /** The CLI that runs the conversation, and its sub-agents. */
+  cli: CodeAgentCli;
   results: ReadonlyMap<string, ToolCallResult>;
   /** The sub-agent each call started, by call id. */
   subagents: ReadonlyMap<string, CodeSubagentView>;
-  /** When each sub-agent started and ended, by sub-agent id. */
-  subagentTimes: ReadonlyMap<string, { startedAt: string; endedAt: string | null }>;
+  /** Shows the conversation of the sub-agent a call started, by call id. */
+  openSubagent: (callId: string) => void;
   /**
    * The images each call read, by call id (MIN-1203). Kept beside the
    * results rather than in them: the results are JSON the thread parses again

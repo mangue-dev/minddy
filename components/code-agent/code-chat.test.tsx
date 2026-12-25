@@ -433,24 +433,91 @@ describe("CodeChat", () => {
     expect(settings.filter((line) => line === "Opus Deep")).toHaveLength(1);
   });
 
-  it("draws a sub-agent as a block that holds its own work", async () => {
-    h.controller = controller(events(
+  describe("a sub-agent (MIN-1324)", () => {
+    const launch: Body[] = [
       { type: "user_message", text: "Explore" },
       { type: "turn_started", turnId: "t1" },
+      { type: "tool_started", toolId: "r0", name: "Read", tool: { kind: "read", path: "a.ts" } },
+      { type: "tool_finished", toolId: "r0", ok: true },
       { type: "tool_started", toolId: "agent", name: "Agent", tool: { kind: "other" } },
-      { type: "subagent_started", subagentId: "sub", toolId: "agent", description: "Map the API", agentType: "Explore" },
+      { type: "subagent_started", subagentId: "sub", toolId: "agent", description: "Map the API", agentType: "Explore",
+        prompt: "List every route", model: "haiku", effort: "low" },
+      { type: "tool_finished", toolId: "agent", ok: true, output: "Launched" },
       { type: "tool_started", toolId: "r1", name: "Read", tool: { kind: "read", path: "app/api/route.ts" }, parent: "sub" } as Body,
       { type: "tool_finished", toolId: "r1", ok: true, parent: "sub" } as Body,
-      { type: "subagent_finished", subagentId: "sub", status: "done", summary: "Two routes." },
-      { type: "text", messageId: "m1", text: "Done." },
+    ];
+    const finished: Body = { type: "subagent_finished", subagentId: "sub", status: "done", summary: "Two routes." };
+    const answered: Body[] = [
+      { type: "text", messageId: "m1", text: "I'll wait for it." },
       { type: "turn_finished", turnId: "t1", reason: "done" },
-    ));
-    await render();
-    await act(async () => button("Worked for").click());
-    expect(text()).toContain("Map the API");
-    await act(async () => button("Map the API").click());
-    expect(text()).toContain("Read app/api/route.ts");
-    expect(text()).toContain("Two routes.");
+    ];
+    const panel = () => document.body.querySelector<HTMLElement>("[data-slot=side-panel-content]");
+
+    it("has its own row outside the folded actions, which opens its conversation", async () => {
+      vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+      h.controller = controller(events(...launch), { busy: true, agentLive: true });
+      await render();
+      // Among other actions, yet on screen with no fold to open.
+      expect(button("Sub-agent running").textContent).toContain("Map the API");
+      expect(text()).toContain("Read a.ts");
+      expect(text()).not.toContain("app/api/route.ts");
+      expect(panel()).toBeNull();
+
+      await act(async () => button("Sub-agent running").click());
+      expect(panel()!.textContent).toContain("Map the API");
+      expect(panel()!.querySelector("[data-message=user]")!.textContent).toBe("List every route");
+      // Its work reads as the main conversation's: what is done folds under what runs.
+      await act(async () => [...panel()!.querySelectorAll("button")].find((node) => node.textContent === "Thinking…")!.click());
+      expect(panel()!.textContent).toContain("Read app/api/route.ts");
+      expect(panel()!.textContent).toContain("Haiku");
+      expect(panel()!.textContent).toContain("Light");
+      const composer = panel()!.querySelector<HTMLTextAreaElement>("textarea")!;
+      expect(composer.disabled).toBe(true);
+      expect(composer.getAttribute("aria-label")).toBe("You can't write to a sub-agent.");
+    });
+
+    it("stands between the work and the answer while the conversation waits for it, and folds once finished", async () => {
+      h.controller = controller(events(...launch, ...answered), { agentLive: true });
+      await render();
+      expect(text()).toMatch(/Worked for.*Sub-agent runningMap the API.*I'll wait for it\./);
+      // Moved there, not repeated in the work.
+      await act(async () => button("Worked for").click());
+      expect(text().match(/Map the API/g)).toHaveLength(1);
+      await act(async () => button("Worked for").click());
+
+      h.controller = controller(events(...launch, ...answered, finished), { agentLive: true });
+      await render();
+      expect(text()).not.toContain("Sub-agent");
+      expect(text()).toContain("I'll wait for it.");
+      await act(async () => button("Worked for").click());
+      expect(text()).toContain("Sub-agent finishedMap the API");
+    });
+
+    it("carries the logo of the model it ran on once it ended", async () => {
+      const logoOf = async (cli: "claude" | "opencode", model: string) => {
+        const body = launch.map((event) => event.type === "subagent_started" ? { ...event, model } : event);
+        h.controller = controller(events(...body, finished), { session: { ...SESSION, cli }, busy: true, agentLive: true });
+        await render();
+        return button("Sub-agent finished").querySelector("svg")!.outerHTML;
+      };
+      const claude = await logoOf("claude", "haiku");
+      const openai = await logoOf("opencode", "openai/gpt-6");
+      expect(claude).toContain("<title>Claude</title>");
+      expect(openai).toContain("<title>OpenAI</title>");
+    });
+
+    it("reads as stopped once the CLI no longer runs or the turn was interrupted", async () => {
+      h.controller = controller(events(...launch, ...answered), { agentLive: false });
+      await render();
+      expect(text()).not.toContain("Sub-agent");
+      await act(async () => button("Worked for").click());
+      expect(text()).toContain("Sub-agent stopped");
+
+      h.controller = controller(events(...launch, { type: "turn_finished", turnId: "t1", reason: "interrupted" }), { agentLive: true });
+      await render();
+      expect(text()).toContain("Sub-agent stopped");
+      expect(text()).not.toContain("Sub-agent running");
+    });
   });
 
   it("shows a background sub-agent at work until it ends, and again when it gets more work (MIN-1320)", async () => {
@@ -471,8 +538,8 @@ describe("CodeChat", () => {
         await render();
         // Past the moment an action that ended stays on screen.
         await act(async () => vi.advanceTimersByTime(STEADY_ACTION_MS));
-        expect(text()).not.toContain("Stopped");
-        return [...host.querySelectorAll(".text-shimmer")].some((node) => node.textContent === "Map the API");
+        expect(text()).not.toContain("Sub-agent stopped");
+        return [...host.querySelectorAll(".text-shimmer")].some((node) => node.textContent === "Sub-agent running");
       };
       expect(await working()).toBe(true);
       list.push(done);

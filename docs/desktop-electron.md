@@ -472,6 +472,13 @@ OpenCode 1 sends the whole list on `todo.updated`; OpenCode 2 sends it in its
 `OPENCODE_CONFIG_CONTENT`, which OpenCode 1 ignores). These tools show no
 line in the thread, and a sub-agent's list is left out.
 
+A sub-agent's `subagent_started` event carries what the CLI reports of it:
+`prompt`, `model` and `effort`, all optional, which the chat shows in the
+sub-agent's side panel. Claude Code names the model it really runs on in its first
+message, saved as a `turn_started` whose `parent` is the sub-agent, and gives
+no reasoning level; Codex gives no prompt; OpenCode gives all three. No CLI
+lets minddy write to a sub-agent, so that panel's composer is unavailable.
+
 A model that offers a fast mode gets a **Fast mode** switch under its
 reasoning level. Claude Code declares it per model (`supportsFastMode` in
 `initialize`, while `fast_mode_disabled_reason` says the account may opt in):
