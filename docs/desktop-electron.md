@@ -400,8 +400,7 @@ they store a pull request (`followPullRequests`). A branch without a pull
 request is kept, sealed, in `code_sessions.worked_branches` and shown nowhere.
 
 `code_sessions.pull_request_id` is the one the conversation leads with: it
-carries the header's options and the automatic fixes, and it decides which
-issue's readers may open the conversation. A pull request held only in
+decides which issue's readers may open the conversation. A pull request held only in
 `code_session_pull_requests` shares nothing. The lead stays until it is merged
 or closed; another live one then takes its place.
 
@@ -1457,15 +1456,17 @@ project still read the saved messages only.
 
 ### 4.8 Fixing a pull request's CI (MIN-1252)
 
-A conversation's owner can have its agent fix the CI of the pull request it
-leads with. The server watches and the agent receives an ordinary message, so
-no CLI and no machine needs code of its own
+A conversation's owner can have its agent fix the CI of each of its pull
+requests. The server watches and the agent receives an ordinary message, so no
+CLI and no machine needs code of its own
 ([auto-fix.ts](../lib/server/code-sessions/auto-fix.ts)):
 
-- **State.** `PUT /api/code-sessions/<id>/auto-fix` (the owner, from a page)
-  writes `code_sessions.auto_fix_pull_request_id`. It counts only while it
-  equals `pull_request_id`, and a unique index allows one conversation per
-  pull request.
+- **State.** `PUT /api/code-sessions/<id>/auto-fix` (the owner, from a page,
+  with the pull request) writes `auto_fix` on the conversation's row in
+  `code_session_pull_requests`, which also holds that pull request's count. A
+  unique index allows one conversation per pull request. A change that shows
+  is followed by a write to `code_sessions`, whose broadcast has open pages
+  refetch.
 - **Triggers.** A completed GitHub check suite, a final commit status, a
   finished GitLab pipeline, the option being turned on, and the first
   heartbeat of a machine after a silence of 75 seconds. Each one reads the
@@ -1473,7 +1474,7 @@ no CLI and no machine needs code of its own
   webhook from the forge only has the last two.
 - **Decision.** Nothing happens while a check runs. A red CI counts when a
   check failed; `inconclusive` ones (canceled, stale, waiting for an action)
-  don't. The session row is claimed for that head commit with a conditional
+  don't. That row is claimed for that head commit with a conditional
   update, so concurrent events send one message. A claim is released when the
   machine is offline, and a command nobody took is sent again on its return.
 - **Limit.** Three fixes in a row, the count starting over on a green CI.

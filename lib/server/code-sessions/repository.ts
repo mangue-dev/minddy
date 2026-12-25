@@ -42,10 +42,10 @@ import {
  * project, changes it. One without a project (MIN-1308) is its owner's alone.
  */
 
-export const SESSION_COLUMNS =
+const SESSION_COLUMNS =
   "id, user_id, project_id, issue_id, pull_request_id, origin, cli, cli_version, native_session_id, " +
   "device_id, device_user_id, title, branch, model, effort, fast_mode, permission_mode, turn_kind, status, heartbeat_at, created_at, " +
-  "updated_at, archived_at, auto_fix_pull_request_id, auto_fix_attempts, auto_fix_head_sha, auto_fix_command_id, pinned_at, unread_since, without_folder";
+  "updated_at, archived_at, pinned_at, unread_since, without_folder";
 
 /** Sessions one list returns at most, newest first. */
 export const CODE_SESSION_LIST_LIMIT = 100;
@@ -76,12 +76,6 @@ export interface CodeSessionRow {
   created_at: string;
   updated_at: string;
   archived_at: string | null;
-  /** The pull request auto-fix is on for (MIN-1252); it counts only while it is also `pull_request_id`. */
-  auto_fix_pull_request_id: string | null;
-  /** Fixes asked for since its CI last passed; one more than the maximum once it stopped. */
-  auto_fix_attempts: number;
-  auto_fix_head_sha: string | null;
-  auto_fix_command_id: string | null;
   /** When its owner pinned it; theirs alone, no other member is told. */
   pinned_at: string | null;
   /** When its agent last handed it back and its owner has not opened it since; theirs alone too. */
@@ -130,43 +124,62 @@ async function readIssueReferences(ids: readonly string[], actorId: string): Pro
   }));
 }
 
-function autoFixOf(row: CodeSessionRow): CodeAutoFix {
-  if (!row.pull_request_id || row.auto_fix_pull_request_id !== row.pull_request_id) return "off";
-  return row.auto_fix_attempts > CODE_AUTO_FIX_MAX_ATTEMPTS ? "stopped" : "on";
+interface PullRequestLink {
+  session_id: string;
+  pull_request_id: string;
+  auto_fix: boolean;
+  auto_fix_attempts: number;
 }
 
-/** The pull requests found from each session's branches (MIN-1307), latest first; `pull_request_id` may not be among them. */
-async function linkedPullRequestIds(sessionIds: readonly string[]): Promise<Map<string, string[]>> {
-  const linked = new Map<string, string[]>();
+/**
+ * The pull requests found from each session's branches (MIN-1307), latest
+ * first, with their auto-fix; `pull_request_id` may not be among them.
+ */
+async function pullRequestLinks(sessionIds: readonly string[]): Promise<Map<string, PullRequestLink[]>> {
+  const linked = new Map<string, PullRequestLink[]>();
   if (sessionIds.length === 0) return linked;
   const { data, error } = await service().from("code_session_pull_requests")
-    .select("session_id, pull_request_id").in("session_id", [...new Set(sessionIds)])
+    .select("session_id, pull_request_id, auto_fix, auto_fix_attempts").in("session_id", [...new Set(sessionIds)])
     .order("created_at", { ascending: false });
   if (error) throw new Error("Unable to read the sessions' pull requests");
-  for (const link of (data ?? []) as Array<{ session_id: string; pull_request_id: string }>) {
+  for (const link of (data ?? []) as PullRequestLink[]) {
     const held = linked.get(link.session_id);
-    if (held) held.push(link.pull_request_id);
-    else linked.set(link.session_id, [link.pull_request_id]);
+    if (held) held.push(link);
+    else linked.set(link.session_id, [link]);
   }
   return linked;
 }
 
+/** The same, their ids alone. */
+async function linkedPullRequestIds(sessionIds: readonly string[]): Promise<Map<string, string[]>> {
+  return new Map([...await pullRequestLinks(sessionIds)]
+    .map(([sessionId, links]) => [sessionId, links.map((link) => link.pull_request_id)]));
+}
+
+function autoFixOf(link: PullRequestLink | undefined): CodeAutoFix {
+  if (!link?.auto_fix) return "off";
+  return link.auto_fix_attempts > CODE_AUTO_FIX_MAX_ATTEMPTS ? "stopped" : "on";
+}
+
 /** A session's pull requests as its header shows them: the one it leads with, the live ones, then the others. */
-function pullRequestsOf(row: CodeSessionRow, linked: readonly string[],
+function pullRequestsOf(row: CodeSessionRow, links: readonly PullRequestLink[],
   references: Awaited<ReturnType<typeof readPullRequestReferences>>): CodeSessionPullRequest[] {
-  const all = [...new Set([...(row.pull_request_id ? [row.pull_request_id] : []), ...linked])].flatMap((id) => {
+  const ids = new Set([...(row.pull_request_id ? [row.pull_request_id] : []), ...links.map((link) => link.pull_request_id)]);
+  const all = [...ids].flatMap((id) => {
     const found = references.get(id);
-    return found ? [{ id, ref: found.reference, state: found.state, branch: found.branch }] : [];
+    const autoFix = autoFixOf(links.find((link) => link.pull_request_id === id));
+    return found ? [{ id, ref: found.reference, state: found.state, branch: found.branch, autoFix }] : [];
   });
   const rank = (item: CodeSessionPullRequest) => (item.id === row.pull_request_id ? 0 : isLivePullRequest(item) ? 1 : 2);
   return all.sort((a, b) => rank(a) - rank(b));
 }
 
 async function toViews(rows: readonly CodeSessionRow[], actorId: string): Promise<CodeSession[]> {
-  const linked = await linkedPullRequestIds(rows.map((row) => row.id));
+  const links = await pullRequestLinks(rows.map((row) => row.id));
   const [owners, pullRequests, issueRefs] = await Promise.all([
     ownersOf(rows),
-    readPullRequestReferences([...rows.flatMap((row) => row.pull_request_id ?? []), ...[...linked.values()].flat()], service()),
+    readPullRequestReferences([...rows.flatMap((row) => row.pull_request_id ?? []),
+      ...[...links.values()].flat().map((link) => link.pull_request_id)], service()),
     readIssueReferences(rows.flatMap((row) => row.issue_id ?? []), actorId),
   ]);
   return Promise.all(rows.map(async (stored) => {
@@ -182,8 +195,7 @@ async function toViews(rows: readonly CodeSessionRow[], actorId: string): Promis
       pullRequestId: row.pull_request_id,
       pullRequestRef: row.pull_request_id ? pullRequests.get(row.pull_request_id)?.reference ?? null : null,
       pullRequestState: row.pull_request_id ? pullRequests.get(row.pull_request_id)?.state ?? null : null,
-      pullRequests: pullRequestsOf(row, linked.get(row.id) ?? [], pullRequests),
-      autoFix: autoFixOf(row),
+      pullRequests: pullRequestsOf(row, links.get(row.id) ?? [], pullRequests),
       origin: row.origin,
       cli: row.cli,
       cliVersion: row.cli_version,
@@ -941,6 +953,9 @@ export async function exportOwnCodeSessions(userId: string): Promise<Record<stri
 export async function archiveCodeSession(row: Pick<CodeSessionRow, "id">): Promise<void> {
   const now = new Date().toISOString();
   const { error } = await service().from("code_sessions")
-    .update({ archived_at: now, status: "idle", updated_at: now, auto_fix_pull_request_id: null }).eq("id", row.id);
+    .update({ archived_at: now, status: "idle", updated_at: now }).eq("id", row.id);
   if (error) throw new Error("Unable to delete the code session");
+  const { error: autoFixError } = await service().from("code_session_pull_requests").update({ auto_fix: false })
+    .eq("session_id", row.id).eq("auto_fix", true);
+  if (autoFixError) throw new Error("Unable to end the session's auto-fix");
 }

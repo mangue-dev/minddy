@@ -5,8 +5,8 @@ import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import { AppContentHeader, APP_CONTENT_HEADER_LEADING_INSET } from "@/components/app-content-header";
-import { CodeOtherPullRequestsButton } from "@/components/code-agent/code-other-pull-requests";
 import { CodePullRequestButton } from "@/components/code-agent/code-pull-request-button";
+import { CodePullRequestsButton } from "@/components/code-agent/code-pull-requests-button";
 import type { ContextMenuAction } from "@/components/issue-context-menu";
 import { useNavigationContextActions } from "@/components/navigation-context-actions";
 import { AppTooltip } from "@/components/ui/app-tooltip";
@@ -57,10 +57,8 @@ export function CodeSessionHeader({ session, actions }: {
         {/* As wide as its text, so the writing covers the title and not the bar. */}
         <TruncatedText key={title} text={title} className={cn("w-fit max-w-full truncate", arrives && "title-write")} />
       </h1>
-      {session.pullRequestId ? (
-        <CodePullRequestButton session={{ ...session, pullRequestId: session.pullRequestId }} />
-      ) : null}
-      <CodeOtherPullRequestsButton pullRequests={session.pullRequests.filter(({ id }) => id !== session.pullRequestId)} />
+      {session.pullRequests.length > 1 ? <CodePullRequestsButton session={session} />
+        : session.pullRequests[0] ? <CodePullRequestButton session={session} pullRequest={session.pullRequests[0]} /> : null}
       <DropdownMenu>
         <AppTooltip label={t("conversationActions")}>
           <DropdownMenuTrigger asChild>

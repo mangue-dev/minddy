@@ -44,7 +44,7 @@ export type CodeAutoFix = "off" | "on" | "stopped";
 /** Fixes asked for in a row, with the CI still red, before the agent stops trying. */
 export const CODE_AUTO_FIX_MAX_ATTEMPTS = 3;
 
-export const codeAutoFixSchema = z.object({ enabled: z.boolean() }).strict();
+export const codeAutoFixSchema = z.object({ pullRequestId: z.uuid(), enabled: z.boolean() }).strict();
 
 export interface CodeSessionOwner {
   id: string;
@@ -63,6 +63,8 @@ export interface CodeSessionPullRequest {
   state: PullRequestState;
   /** Its head branch. */
   branch: string | null;
+  /** Whether the conversation's agent fixes its CI by itself. */
+  autoFix: CodeAutoFix;
 }
 
 export interface CodeSession {
@@ -85,8 +87,6 @@ export interface CodeSession {
    * then the merged and closed ones (MIN-1307).
    */
   pullRequests: CodeSessionPullRequest[];
-  /** Whether the agent fixes the CI of the pull request it leads with by itself. */
-  autoFix: CodeAutoFix;
   origin: CodeSessionOrigin;
   cli: CodeAgentCli;
   cliVersion: string | null;

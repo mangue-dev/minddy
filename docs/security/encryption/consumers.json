@@ -3391,42 +3391,63 @@
     "file": "lib/server/code-sessions/auto-fix.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 67,
+    "line": 43,
+    "storage": false
+  },
+  {
+    "file": "lib/server/code-sessions/auto-fix.ts",
+    "operation": "from",
+    "resource": "code_session_pull_requests",
+    "line": 69,
+    "storage": false
+  },
+  {
+    "file": "lib/server/code-sessions/auto-fix.ts",
+    "operation": "from",
+    "resource": "code_session_pull_requests",
+    "line": 84,
+    "storage": false
+  },
+  {
+    "file": "lib/server/code-sessions/auto-fix.ts",
+    "operation": "from",
+    "resource": "code_session_pull_requests",
+    "line": 145,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/auto-fix.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 71,
+    "line": 216,
+    "storage": false
+  },
+  {
+    "file": "lib/server/code-sessions/auto-fix.ts",
+    "operation": "from",
+    "resource": "code_session_pull_requests",
+    "line": 231,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/auto-fix.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 116,
+    "line": 236,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/auto-fix.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 185,
+    "line": 258,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/auto-fix.ts",
     "operation": "from",
-    "resource": "code_sessions",
-    "line": 199,
-    "storage": false
-  },
-  {
-    "file": "lib/server/code-sessions/auto-fix.ts",
-    "operation": "from",
-    "resource": "code_sessions",
-    "line": 219,
+    "resource": "code_session_pull_requests",
+    "line": 264,
     "storage": false
   },
   {
@@ -3622,196 +3643,203 @@
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 123,
+    "line": 117,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_session_pull_requests",
-    "line": 142,
+    "line": 141,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 231,
+    "line": 243,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 299,
+    "line": 311,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "pull_request_issues",
-    "line": 352,
+    "line": 364,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 384,
+    "line": 396,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 411,
+    "line": 423,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "pull_request_issues",
-    "line": 413,
+    "line": 425,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 447,
+    "line": 459,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "pull_request_issues",
-    "line": 460,
+    "line": 472,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 500,
+    "line": 512,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 515,
+    "line": 527,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 547,
+    "line": 559,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "pull_request_issues",
-    "line": 572,
+    "line": 584,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "pull_requests",
-    "line": 591,
+    "line": 603,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_session_events",
-    "line": 628,
+    "line": 640,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_session_events",
-    "line": 669,
+    "line": 681,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_session_events",
-    "line": 710,
+    "line": 722,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 717,
+    "line": 729,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_session_pull_requests",
-    "line": 740,
+    "line": 752,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 759,
+    "line": 771,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 777,
+    "line": 789,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 788,
+    "line": 800,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 842,
+    "line": 854,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 901,
+    "line": 913,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 909,
+    "line": 921,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 919,
+    "line": 931,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/repository.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 943,
+    "line": 955,
+    "storage": false
+  },
+  {
+    "file": "lib/server/code-sessions/repository.ts",
+    "operation": "from",
+    "resource": "code_session_pull_requests",
+    "line": 958,
     "storage": false
   },
   {

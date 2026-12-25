@@ -3306,3 +3306,11 @@ that is, so a linked pull request never opens a personal conversation.
 
 No function, trigger or policy changes. The migration is additive: the previous
 release neither reads nor writes the column or the table.
+
+Migration `20270109200260` adds four clear columns to that table, for the
+auto-fix of each pull request: `auto_fix_head_sha` and `auto_fix_command_id`
+(routing identities), `auto_fix` (a flag) and `auto_fix_attempts` (a bounded
+count). It copies the settings in force from the columns of the same meaning on
+`code_sessions`, which only the previous release still reads and writes. No
+function, trigger, policy or grant changes: a write to this table is announced
+by one to `code_sessions`, whose broadcast carries none of these columns.
