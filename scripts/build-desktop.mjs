@@ -78,9 +78,11 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * adapters, worktrees, approvals and folders (about 15 KB unminified). Raised
  * again for MIN-1297: the shell installs Docker step by step, waits for the
  * person's permission, reports each download, deletes the local instance and
- * confirms it in the six languages (about 15 KB unminified).
+ * confirms it in the six languages (about 15 KB unminified). Raised again for
+ * MIN-1302: the shell asks each CLI for replies to offer and takes them out of
+ * its messages, live text included (about 4 KB unminified).
  */
-const MAX_BUNDLE_BYTES = 608_000;
+const MAX_BUNDLE_BYTES = 614_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 

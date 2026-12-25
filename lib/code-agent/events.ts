@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   CODE_ATTACHMENTS_MAX, CODE_IMAGE_PREVIEW_MAX_CHARS, CODE_IMAGES_MAX, type CodeFoundImage,
 } from "./images";
+import { CODE_REPLIES_MAX, CODE_REPLY_MAX_CHARS } from "./next-replies";
 import { parseCodePageContext } from "./page-context";
 import { CODE_TODO_STATUSES, CODE_TODO_TEXT_MAX, CODE_TODOS_MAX } from "./todos";
 import { CODE_DIFF_PATCH_MAX_CHARS } from "./turn-diff";
@@ -155,8 +156,14 @@ const codeEventBodySchema = z.discriminatedUnion("type", [
     effort: optionalLabel, permissionMode: optionalLabel }),
   /** Live text being written. Never persisted: the final `text` replaces it. */
   z.object({ type: z.literal("text_delta"), messageId: id, delta: longText }),
-  /** `images`: the images the text names that minddy could read, for the chat to show. */
-  z.object({ type: z.literal("text"), messageId: id, text: longText, images, moreImages }),
+  /**
+   * `images`: the images the text names that minddy could read, for the chat
+   * to show. `suggestions`: the replies the agent offers after it
+   * (next-replies.ts), a field rather than an event of its own so that an
+   * instance that predates it still stores the text.
+   */
+  z.object({ type: z.literal("text"), messageId: id, text: longText, images, moreImages,
+    suggestions: z.array(z.string().min(1).max(CODE_REPLY_MAX_CHARS)).max(CODE_REPLIES_MAX).optional() }),
   z.object({ type: z.literal("reasoning"), messageId: id, text: longText,
     durationMs: z.number().nonnegative().optional() }),
   z.object({ type: z.literal("tool_started"), toolId: id, name: z.string().min(1).max(200), tool: codeToolSchema }),
