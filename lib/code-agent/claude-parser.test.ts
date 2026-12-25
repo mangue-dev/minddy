@@ -71,7 +71,7 @@ describe("ClaudeStreamParser", () => {
     const toolIds = ofType(events, "tool_started").map((event) => event.toolId);
     expect(new Set(toolIds).size).toBe(toolIds.length);
     expect(ofType(events, "session")).toHaveLength(1);
-    expect(ofType(events, "turn_started").length).toBe(ofType(events, "turn_finished").length);
+    expect(ofType(events, "turn_started").filter((event) => !event.parent).length).toBe(ofType(events, "turn_finished").length);
   });
 
   it("streams the text of a simple turn under the id of its final text", () => {
@@ -164,7 +164,11 @@ describe("ClaudeStreamParser", () => {
     expect(agent).toBeDefined();
     const id = agent?.toolId as string;
     expect(ofType(events, "subagent_started")).toEqual([{ type: "subagent_started", subagentId: id, toolId: id,
-      description: "Summarize README.md and math.js", agentType: "general-purpose" }]);
+      description: "Summarize README.md and math.js", agentType: "general-purpose",
+      prompt: expect.stringMatching(/^In the working directory .*README\.md/) }]);
+    // The model it really runs on, from its first message.
+    expect(ofType(events, "turn_started").filter((event) => event.parent)).toEqual([
+      { type: "turn_started", turnId: id, model: "claude-haiku-5-5", parent: id }]);
     const reads = ofType(events, "tool_started").filter((event) => event.name === "Read");
     expect(reads.map((event) => [event.tool, event.parent])).toEqual([
       [{ kind: "read", path: "README.md" }, id],
@@ -175,7 +179,7 @@ describe("ClaudeStreamParser", () => {
     expect(finished).toMatchObject({ subagentId: id, status: "done" });
     expect(finished.summary).toMatch(/^- README\.md/);
 
-    const types = events.map((event) => event.type);
+    const types = events.filter((event) => !event.parent).map((event) => event.type);
     expect(types.filter((type) => type === "turn_started")).toHaveLength(2);
     // The sub-agent finishes between the first turn's end and the turn the CLI starts on its own.
     expect(types.indexOf("subagent_finished")).toBeGreaterThan(types.indexOf("turn_finished"));
@@ -184,7 +188,8 @@ describe("ClaudeStreamParser", () => {
     const messages = codeEventsToAssistantMessages(numbered(events), { conversationId: "c" });
     const call = messages.find((item) => item.tool_calls?.some((tool) => tool.id === id));
     const view = call && codeSubagentOf(call, id);
-    expect(view?.status).toBe("done");
+    expect(view).toMatchObject({ status: "done", model: "claude-haiku-5-5", effort: null });
+    expect(view?.messages[0]).toMatchObject({ role: "user", content: expect.stringContaining("Report exactly one line") });
     expect(view?.messages.flatMap((item) => item.tool_calls ?? []).map((tool) => tool.function.name))
       .toEqual(["Read", "Read"]);
   });

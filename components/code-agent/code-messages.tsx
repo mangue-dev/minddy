@@ -1,12 +1,7 @@
 "use client";
 
-import { Fragment } from "react";
-import { ReasoningBlock } from "@/components/agent/reasoning-block";
-import { ChatMessage } from "@/components/assistant/chat-message";
-import { GroupedActionsProvider } from "@/components/assistant/grouped-actions-context";
-import { assistantMessageReasoning } from "@/lib/assistant-reasoning";
+import { answersAskUser } from "@/lib/assistant-turns";
 import type { AssistantMessage } from "@/lib/assistant-types";
-import { useCodeThread } from "./code-thread-context";
 
 /** An error the CLI reported, in its own words. */
 export function CodeErrorMessage({ text }: { text: string }) {
@@ -25,34 +20,23 @@ export function isCodeError(message: AssistantMessage): boolean {
 }
 
 /**
- * A sub-agent's own thread (MIN-1132): its reasoning, its text and its tool
- * lines, in order and unfolded, since the sub-agent's block is the fold.
+ * The answers given to a thread's questions: an answer rides in the
+ * question's line, by the question's message id, not in a bubble of its own.
  */
-export function CodeMessageList({ messages }: { messages: readonly AssistantMessage[] }) {
-  const { results } = useCodeThread();
-  return (
-    <GroupedActionsProvider value={false}>
-      <div className="flex min-w-0 flex-col gap-2">
-        {messages.map((message) => {
-          if (message.role === "tool" || message.role === "system") return null;
-          const reasoning = assistantMessageReasoning(message);
-          return (
-            <Fragment key={message.id}>
-              {reasoning ? <ReasoningBlock active={false} durationMs={reasoning.durationMs} text={reasoning.text} /> : null}
-              {message.content?.trim() ? (
-                isCodeError(message) ? (
-                  <CodeErrorMessage text={message.content} />
-                ) : (
-                  <ChatMessage message={{ ...message, tool_calls: [] }} showCopyButton={false} />
-                )
-              ) : null}
-              {message.tool_calls?.length ? (
-                <ChatMessage message={{ ...message, content: null }} toolCallResults={results} showCopyButton={false} />
-              ) : null}
-            </Fragment>
-          );
-        })}
-      </div>
-    </GroupedActionsProvider>
-  );
+export function askUserRepliesOf(messages: readonly AssistantMessage[]): {
+  byMessageId: ReadonlyMap<string, string>;
+  hiddenBubbleIds: ReadonlySet<string>;
+} {
+  const byMessageId = new Map<string, string>();
+  const hiddenBubbleIds = new Set<string>();
+  let previous: AssistantMessage | null = null;
+  for (const message of messages) {
+    if (message.role === "tool" || message.role === "system") continue;
+    if (message.role === "user" && previous && answersAskUser(previous)) {
+      if (message.content) byMessageId.set(previous.id, message.content);
+      hiddenBubbleIds.add(message.id);
+    }
+    previous = message;
+  }
+  return { byMessageId, hiddenBubbleIds };
 }

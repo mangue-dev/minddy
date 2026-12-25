@@ -3,21 +3,17 @@
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
-import { ThinkingStep, ReasoningBlock } from "@/components/agent/reasoning-block";
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation";
 import { AskUserCard } from "@/components/assistant/ask-user-card";
 import { ChatInput, type ChatInputHandle } from "@/components/assistant/chat-input";
 import { ChatMessage } from "@/components/assistant/chat-message";
 import { ToolCallPresenterProvider } from "@/components/assistant/tool-call-presenter";
-import { TurnLayout, WorkAccordion } from "@/components/assistant/work-accordion";
-import { WorkEvents } from "@/components/assistant/work-events";
 import { TextLinesSkeleton } from "@/components/loading-skeletons";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 import { Button } from "@/components/ui/button";
 import { MetaList } from "@/components/ui/meta-list";
 import { matchAskUserAnswers } from "@/lib/ask-user";
-import { assistantMessageReasoning } from "@/lib/assistant-reasoning";
-import { answerKeepsWorkHeader, answersAskUser, buildAssistantBlocks, copyableMessageIds } from "@/lib/assistant-turns";
+import { buildAssistantBlocks, copyableMessageIds } from "@/lib/assistant-turns";
 import type { AssistantMessage } from "@/lib/assistant-types";
 import type { AttachmentInput, Project } from "@/lib/types";
 import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
@@ -38,10 +34,10 @@ import { codePendingMessage, type CodePendingMessage } from "@/lib/code-agent/pe
 import { codeMessageFiles } from "@/lib/code-agent/send-files";
 import { codeOpenCallIds, codeTurnsByUserMessage } from "@/lib/code-agent/session-state";
 import {
-  codeEventsToAssistantMessages, codeTurnSummaries, CODE_APPROVAL_TOOL, isSteeredCodeMessage,
+  codeEventsToAssistantMessages, codeTurnSummaries, isSteeredCodeMessage,
   type CodeFileChange, type CodeSubagentView, type CodeTurnSummary,
 } from "@/lib/code-agent/to-assistant-messages";
-import { buildToolCallResultsFromMessages, toolCallItemsOf, type ToolCallResult } from "@/lib/tool-call-view";
+import { buildToolCallResultsFromMessages, type ToolCallResult } from "@/lib/tool-call-view";
 import { codeEffortLabel } from "@/lib/reasoning-labels";
 import { useProjects } from "@/lib/projects-context";
 import { useCodeSession } from "@/lib/use-code-session";
@@ -50,7 +46,6 @@ import { useCodeMachines } from "@/lib/code-agent/use-code-machines";
 import { useCodeMachineName } from "./code-machine";
 import { CodePlacePicker } from "./code-place-picker";
 import { useLingeringCalls, useSteadyResults } from "@/lib/use-steady-actions";
-import { thinkingPlace, type WorkEvent } from "@/lib/work-event-groups";
 import { cn } from "@/lib/utils";
 import { AppIcon } from "@/components/icon";
 import { useComposerFocusOnOpen, useShellComposerSlot } from "@/components/assistant/shell-composer-slot";
@@ -63,12 +58,14 @@ import { CodeContextMeter } from "./code-context-meter";
 import { CodeCreatePullRequest } from "./code-create-pull-request";
 import { useComposerCommands } from "./use-composer-commands";
 import { CodeTodoList, showsCodeTodos } from "./code-todo-list";
-import { CodeErrorMessage, isCodeError } from "./code-messages";
+import { askUserRepliesOf, CodeErrorMessage, isCodeError } from "./code-messages";
 import { CodeModelPicker } from "./code-model-picker";
 import { CodeNextReplies } from "./code-next-replies";
 import { CodeStartProblem } from "./code-start-problem";
+import { CodeSubagentPanel, useSubagentPanel } from "./code-subagent-panel";
 import { CodeThreadProvider, type CodeThread } from "./code-thread-context";
 import { useCodeToolPresenter } from "./code-tool-presenter";
+import { CodeTurn } from "./code-turn";
 import { minddyNames, unnamedMinddyTargets, withResolvedNames } from "./minddy-call-label";
 import { useResolvedMentionLabels } from "@/lib/mention-resolution";
 
@@ -130,7 +127,7 @@ function allMessages(messages: readonly AssistantMessage[]): AssistantMessage[] 
  * reads as finished rather than running forever.
  */
 function codeThreadOf(messages: readonly AssistantMessage[], events: readonly CodeEvent[],
-  open: ReadonlySet<string>): Omit<CodeThread, "minddyNames"> {
+  open: ReadonlySet<string>): Omit<CodeThread, "minddyNames" | "openSubagent"> {
   const every = allMessages(messages);
   const results = buildToolCallResultsFromMessages(every) as Map<string, ToolCallResult>;
   const subagents = new Map<string, CodeSubagentView>();
@@ -147,28 +144,13 @@ function codeThreadOf(messages: readonly AssistantMessage[], events: readonly Co
       if (view.status === "running" && open.has(callId)) results.delete(callId);
     }
   }
-  const subagentTimes = new Map<string, { startedAt: string; endedAt: string | null }>();
   const images = new Map<string, { images: readonly CodeImage[]; more: number }>();
   for (const event of events) {
     if (event.type === "tool_finished" && (event.images?.length || event.moreImages)) {
       images.set(event.toolId, { images: event.images ?? [], more: event.moreImages ?? 0 });
     }
-    if (event.type === "subagent_started") {
-      const times = subagentTimes.get(event.subagentId);
-      if (!times) {
-        subagentTimes.set(event.subagentId, { startedAt: event.at, endedAt: null });
-      } else if (times.endedAt) {
-        // Given more work: the time it already worked counts, the wait in between does not.
-        const worked = Date.parse(times.endedAt) - Date.parse(times.startedAt);
-        times.startedAt = new Date(Date.parse(event.at) - worked).toISOString();
-        times.endedAt = null;
-      }
-    } else if (event.type === "subagent_finished") {
-      const times = subagentTimes.get(event.subagentId);
-      if (times) times.endedAt = event.at;
-    }
   }
-  return { results, subagents, subagentTimes, images };
+  return { results, subagents, images };
 }
 
 /**
@@ -199,7 +181,7 @@ function changedFiles(turns: readonly CodeTurnSummary[]): CodeFileChange[] {
  * A code agent conversation (MIN-1132): Numo's chat over the events of a CLI
  * session. Turns fold into "Worked for" with their reasoning, text and tool
  * lines, and with what the person wrote while the agent worked; a command
- * unfolds its output, a sub-agent its own work. The last exchange ends with
+ * unfolds its output, a sub-agent opens its own conversation. The last exchange ends with
  * the files it changed, and each one says which model and reasoning ran it
  * when they differ from the one before. A question or a permission
  * takes the composer's place. Under the composer, the project and the agent
@@ -293,7 +275,10 @@ export function CodeChat({
   const unnamed = useMemo(() => unnamedMinddyTargets(events, spokenNames), [events, spokenNames]);
   const resolvedNames = useResolvedMentionLabels(unnamed);
   const names = useMemo(() => withResolvedNames(spokenNames, unnamed, resolvedNames), [spokenNames, unnamed, resolvedNames]);
-  const thread = useMemo(() => ({ ...recordedThread, results, minddyNames: names }), [recordedThread, results, names]);
+  const subagentPanel = useSubagentPanel();
+  const openSubagent = subagentPanel.open;
+  const thread = useMemo(() => ({ ...recordedThread, results, minddyNames: names, openSubagent }),
+    [recordedThread, results, names, openSubagent]);
   const presenter = useCodeToolPresenter(thread);
 
   const canAnswer = readOnly === null && agentLive;
@@ -306,20 +291,7 @@ export function CodeChat({
   }, [messages, openQuestion]);
 
   // An answer to a question rides in the question's line, not in a bubble.
-  const askUserReplies = useMemo(() => {
-    const byMessageId = new Map<string, string>();
-    const hiddenBubbleIds = new Set<string>();
-    let previous: AssistantMessage | null = null;
-    for (const message of messages) {
-      if (message.role === "tool" || message.role === "system") continue;
-      if (message.role === "user" && previous && answersAskUser(previous)) {
-        if (message.content) byMessageId.set(previous.id, message.content);
-        hiddenBubbleIds.add(message.id);
-      }
-      previous = message;
-    }
-    return { byMessageId, hiddenBubbleIds };
-  }, [messages]);
+  const askUserReplies = useMemo(() => askUserRepliesOf(messages), [messages]);
 
   const blocks = useMemo(() => buildAssistantBlocks(messages, { active: working, joinsTurn: isSteeredCodeMessage, keepLastTurn: true }),
     [messages, working]);
@@ -487,68 +459,6 @@ export function CodeChat({
   const asksForPullRequest = readOnly === null && !session.withoutFolder
     && summaries.some((turn) => turn.fileChanges.length > 0)
     && !working && !waitsForPerson && queued.length === 0;
-  const renderTurn = (block: Extract<(typeof blocks)[number], { kind: "turn" }>) => {
-    const work: WorkEvent<ReactNode>[] = [];
-    const addReasoning = (key: string, message: AssistantMessage | null) => {
-      const reasoning = assistantMessageReasoning(message);
-      if (reasoning) {
-        work.push({
-          key,
-          kind: "action",
-          content: <ReasoningBlock key={key} active={false} durationMs={reasoning.durationMs} text={reasoning.text} />,
-        });
-      }
-    };
-    for (const message of block.work) {
-      if (askUserReplies.hiddenBubbleIds.has(message.id)) continue;
-      // Sent while the agent worked: a step of the same work.
-      if (message.role === "user") {
-        work.push({ key: message.id, kind: "text", content: renderMessage(message) });
-        continue;
-      }
-      addReasoning(`${message.id}-reasoning`, message);
-      if (message.content?.trim()) {
-        work.push({
-          key: `${message.id}-text`,
-          kind: "text",
-          content: renderMessage({ ...message, tool_calls: [] }),
-        });
-      }
-      const calls = (message.tool_calls ?? []).filter((call) =>
-        !(call.function.name === "ask_user" && message.id === openQuestionMessageId));
-      if (calls.length > 0) {
-        const toolCalls = toolCallItemsOf(calls, thread.results);
-        work.push({
-          key: `${message.id}-actions`,
-          kind: "action",
-          count: calls.length,
-          active: toolCalls.some((call) => call.status === "running" && call.name !== CODE_APPROVAL_TOOL),
-          toolCalls,
-          content: renderMessage({ ...message, content: null, tool_calls: calls }),
-        });
-      }
-    }
-    addReasoning(`${block.summary?.id ?? block.key}-reasoning`, block.summary);
-    // A question or an approval waits for the person: the agent is not thinking.
-    const thinking = thinkingPlace(work, { working: block.active && !waitsForPerson, answering: block.summary !== null });
-    if (thinking === "step") {
-      work.push({ key: "thinking", kind: "action", active: true, content: <ThinkingStep /> });
-    }
-    return (
-      <TurnLayout
-        key={block.key}
-        work={work.length > 0 || block.active || answerKeepsWorkHeader(block.summary) ? (
-          <WorkAccordion startedAt={block.startedAt} endedAt={block.endedAt} active={block.active} empty={work.length === 0}>
-            <WorkEvents events={work} />
-          </WorkAccordion>
-        ) : null}
-      >
-        {block.summary ? renderMessage(block.summary) : null}
-        {thinking === "line" ? <ThinkingStep /> : null}
-      </TurnLayout>
-    );
-  };
-
   const nodes: ReactNode[] = [exchangeHeader(-1)];
   let exchange = -1;
   for (const block of blocks) {
@@ -558,7 +468,16 @@ export function CodeChat({
     } else if (block.kind === "message") {
       nodes.push(renderMessage(block.message));
     } else {
-      nodes.push(renderTurn(block));
+      nodes.push(
+        <CodeTurn
+          key={block.key}
+          block={block}
+          renderMessage={renderMessage}
+          hiddenMessageIds={askUserReplies.hiddenBubbleIds}
+          openQuestionMessageId={openQuestionMessageId}
+          waitsForPerson={waitsForPerson}
+        />,
+      );
     }
   }
   nodes.push(lastExchangeFiles(exchange));
@@ -592,6 +511,7 @@ export function CodeChat({
               </ConversationContent>
               <ConversationScrollButton />
             </Conversation>
+            <CodeSubagentPanel panel={subagentPanel} capabilities={capabilities} waitsForPerson={waitsForPerson} />
           </ToolCallPresenterProvider>
         </CodeThreadProvider>
 

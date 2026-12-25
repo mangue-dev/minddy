@@ -168,7 +168,7 @@ describe("codex translator", () => {
     const { events } = replay("subagent");
     const child = "01a28145-615d-7531-bce5-a7500944459b";
     expect(ofType(events, "subagent_started")).toEqual([{ type: "subagent_started", subagentId: child,
-      description: "read_math", agentType: null }]);
+      description: "read_math", agentType: null, model: "gpt-6-luna", effort: "low" }]);
     const childEvents = events.filter((event) => event.parent === child && event.type !== "text_delta");
     expect(childEvents.map((event) => event.type)).toEqual(["tool_started", "tool_finished", "text"]);
     expect(ofType(events, "turn_started")).toHaveLength(1);

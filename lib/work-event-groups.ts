@@ -2,7 +2,8 @@ import type { ToolCallItem } from "./tool-call-view";
 
 export type WorkEvent<T> = {
   key: string;
-  kind: "text" | "action";
+  /** `block`: something that stands on its own among the work, such as a sub-agent. It joins no group. */
+  kind: "text" | "action" | "block";
   content: T;
   count?: number;
   active?: boolean;
@@ -23,14 +24,17 @@ export function workEventsRevealKey<T>(events: WorkEvent<T>[]): string | undefin
  * done and whose heading it takes. `line`: alone at the end of the turn, at its
  * start and under text. That line sits below the work whether the text turns
  * out to be the answer or more work, so it stays the same element. `null` while
- * an action runs, or when the agent is not working.
+ * an action or a block at the end runs, or when the agent is not working.
  */
 export function thinkingPlace<T>(
   events: readonly WorkEvent<T>[],
   { working, answering }: { working: boolean; answering: boolean },
 ): "step" | "line" | null {
   if (!working) return null;
-  if (answering || events.at(-1)?.kind !== "action") return "line";
+  if (answering) return "line";
+  const afterBlocks = events.findLastIndex((event) => event.kind !== "block") + 1;
+  if (events.slice(afterBlocks).some((event) => event.active)) return null;
+  if (events.at(-1)?.kind !== "action") return "line";
   return isLastStepRunning(events) ? null : "step";
 }
 

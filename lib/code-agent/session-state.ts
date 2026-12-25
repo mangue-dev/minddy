@@ -203,7 +203,12 @@ export function codeOpenCallIds(events: readonly CodeEvent[]): Set<string> {
   /** Each compaction's latest event, which says whether it is still under way. */
   const compactions = new Map<string, CodeEventOf<"compaction">>();
   let currentTurnStart = -1;
+  /** When the background work was last cut: a turn stopped or cut short, or the CLI started again. */
+  let cutAt = -1;
+  const startedAt = new Map<string, number>();
   for (const event of list) {
+    if (event.type === "resumed" || (event.type === "turn_finished" && !event.parent && event.reason !== "done")) cutAt = event.seq;
+    if (event.type === "subagent_started") startedAt.set(event.subagentId, event.seq);
     if (event.type === "tool_finished") finishedTools.add(event.toolId);
     else if (event.type === "subagent_finished") finishedSubagents.add(event.subagentId);
     // Started again after it finished: at work again (MIN-1320).
@@ -217,7 +222,8 @@ export function codeOpenCallIds(events: readonly CodeEvent[]): Set<string> {
   const open = new Set<string>();
   const openSubagents = new Set<string>();
   for (const event of list) {
-    if (event.type === "subagent_started" && !finishedSubagents.has(event.subagentId)) {
+    if (event.type === "subagent_started" && !finishedSubagents.has(event.subagentId)
+      && (startedAt.get(event.subagentId) ?? -1) > cutAt) {
       openSubagents.add(event.subagentId);
       open.add(event.toolId ?? `subagent:${event.subagentId}`);
     }

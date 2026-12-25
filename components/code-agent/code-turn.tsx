@@ -1,0 +1,113 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { ReasoningBlock, ThinkingStep } from "@/components/agent/reasoning-block";
+import { TurnLayout, WorkAccordion } from "@/components/assistant/work-accordion";
+import { WorkEvents } from "@/components/assistant/work-events";
+import { assistantMessageReasoning } from "@/lib/assistant-reasoning";
+import { answerKeepsWorkHeader, type AssistantTurn } from "@/lib/assistant-turns";
+import type { AssistantMessage, AssistantToolCall } from "@/lib/assistant-types";
+import { CODE_APPROVAL_TOOL } from "@/lib/code-agent/to-assistant-messages";
+import { toolCallItemsOf } from "@/lib/tool-call-view";
+import { thinkingPlace, type WorkEvent } from "@/lib/work-event-groups";
+import { CodeSubagent } from "./code-subagent";
+import { useCodeThread } from "./code-thread-context";
+
+const NONE: ReadonlySet<string> = new Set();
+
+/**
+ * One turn of a code agent, or of one of its sub-agents: its work under
+ * "Worked for", then its answer. A sub-agent it launched stands on its own
+ * row at that point of the work, outside the folded actions (MIN-1324). One
+ * still working once the turn ended moves between the work and the answer: the
+ * conversation waits for it, and it would be folded away with the rest.
+ */
+export function CodeTurn({ block, renderMessage, hiddenMessageIds = NONE, openQuestionMessageId = null, waitsForPerson = false }: {
+  block: AssistantTurn;
+  renderMessage: (message: AssistantMessage) => ReactNode;
+  /** Messages shown elsewhere, such as the answer to a question. */
+  hiddenMessageIds?: ReadonlySet<string>;
+  /** The message whose question is in the composer's place. */
+  openQuestionMessageId?: string | null;
+  /** A question or an approval is open: the agent is not thinking. */
+  waitsForPerson?: boolean;
+}) {
+  const { results, subagents } = useCodeThread();
+  const work: WorkEvent<ReactNode>[] = [];
+  const awaited: ReactNode[] = [];
+
+  const addReasoning = (key: string, message: AssistantMessage | null) => {
+    const reasoning = assistantMessageReasoning(message);
+    if (reasoning) {
+      work.push({
+        key,
+        kind: "action",
+        content: <ReasoningBlock key={key} active={false} durationMs={reasoning.durationMs} text={reasoning.text} />,
+      });
+    }
+  };
+  const addActions = (message: AssistantMessage, calls: AssistantToolCall[]) => {
+    if (calls.length === 0) return;
+    const toolCalls = toolCallItemsOf(calls, results);
+    work.push({
+      key: `${calls[0].id}-actions`,
+      kind: "action",
+      count: calls.length,
+      active: toolCalls.some((call) => call.status === "running" && call.name !== CODE_APPROVAL_TOOL),
+      toolCalls,
+      content: renderMessage({ ...message, content: null, tool_calls: calls }),
+    });
+  };
+
+  for (const message of block.work) {
+    if (hiddenMessageIds.has(message.id)) continue;
+    // Sent while the agent worked: a step of the same work.
+    if (message.role === "user") {
+      work.push({ key: message.id, kind: "text", content: renderMessage(message) });
+      continue;
+    }
+    addReasoning(`${message.id}-reasoning`, message);
+    if (message.content?.trim()) {
+      work.push({
+        key: `${message.id}-text`,
+        kind: "text",
+        content: renderMessage({ ...message, tool_calls: [] }),
+      });
+    }
+    let actions: AssistantToolCall[] = [];
+    for (const call of message.tool_calls ?? []) {
+      if (call.function.name === "ask_user" && message.id === openQuestionMessageId) continue;
+      const view = subagents.get(call.id);
+      if (!view) {
+        actions.push(call);
+        continue;
+      }
+      addActions(message, actions);
+      actions = [];
+      const [item] = toolCallItemsOf([call], results);
+      const active = item.status === "running";
+      const row = <CodeSubagent key={call.id} item={item} view={view} />;
+      if (active && !block.active) awaited.push(row);
+      else work.push({ key: call.id, kind: "block", active, content: row });
+    }
+    addActions(message, actions);
+  }
+  addReasoning(`${block.summary?.id ?? block.key}-reasoning`, block.summary);
+  const thinking = thinkingPlace(work, { working: block.active && !waitsForPerson, answering: block.summary !== null });
+  if (thinking === "step") {
+    work.push({ key: "thinking", kind: "action", active: true, content: <ThinkingStep /> });
+  }
+  return (
+    <TurnLayout
+      work={work.length > 0 || awaited.length > 0 || block.active || answerKeepsWorkHeader(block.summary) ? (
+        <WorkAccordion startedAt={block.startedAt} endedAt={block.endedAt} active={block.active} empty={work.length === 0}>
+          <WorkEvents events={work} />
+        </WorkAccordion>
+      ) : null}
+    >
+      {awaited}
+      {block.summary ? renderMessage(block.summary) : null}
+      {thinking === "line" ? <ThinkingStep /> : null}
+    </TurnLayout>
+  );
+}

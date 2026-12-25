@@ -22,7 +22,7 @@ export interface ToolCallPresenter extends ToolCallLabelResolver {
   trailing?(item: ToolCallItem): ReactNode | null;
   /** Drawn at the end of the line that sums up several calls, such as the images they read together. */
   groupTrailing?(items: ToolCallItem[]): ReactNode | null;
-  /** Draws the call in place of its line, such as a sub-agent and its own work. */
+  /** Draws the call in place of its line, such as the row that opens a sub-agent. */
   render?(item: ToolCallItem): ReactNode | null;
 }
 

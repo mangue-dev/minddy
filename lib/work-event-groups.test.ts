@@ -27,6 +27,18 @@ describe("work event groups", () => {
     expect(groupWorkEvents([first, { ...running, active: false }])[0]).toMatchObject({ key: "read", count: 2, active: false });
   });
 
+  it("keeps a block out of the actions around it (MIN-1324)", () => {
+    const block = (active: boolean): WorkEvent<string> => ({ key: "agent", kind: "block", active, content: "agent" });
+    expect(groupWorkEvents([action("a"), action("b"), block(false), action("c")])
+      .map((group) => group.events.map((event) => event.key))).toEqual([["a", "b"], ["agent"], ["c"]]);
+    const place = (...events: WorkEvent<string>[]) => thinkingPlace(events, { working: true, answering: false });
+    // At work, the block is what moves; done, the agent thinks again.
+    expect(place(action("a"), block(true))).toBeNull();
+    expect(place(block(true), block(false))).toBeNull();
+    expect(place(action("a"), block(false))).toBe("line");
+    expect(place(block(true), action("c"))).toBe("step");
+  });
+
   it("leaves consecutive text messages and isolated actions ungrouped", () => {
     expect(groupWorkEvents([text("one"), text("two"), action("only action")]).map((group) => group.count)).toEqual([0, 0, 1]);
     expect(groupWorkEvents([])).toEqual([]);

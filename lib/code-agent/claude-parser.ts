@@ -131,6 +131,8 @@ export class ClaudeStreamParser {
   private readonly blockCount = new Map<string, number>();
   private readonly streamMessage = new Map<string, string>();
   private readonly subagents = new Set<string>();
+  /** Sub-agents whose model was reported, from their first message. */
+  private readonly subagentModels = new Set<string>();
   private readonly finished = new Set<string>();
   private readonly taskTools = new Map<string, string>();
   /** The compaction under way, until its boundary (or the turn's end) closes it. */
@@ -285,7 +287,8 @@ export class ClaudeStreamParser {
         const tool = toolId ? this.tools.get(toolId) : undefined;
         if (!toolId || !(tool && AGENT_TOOLS.has(tool.name)) && msg.task_type !== "local_agent") break;
         if (taskId) this.taskTools.set(taskId, toolId);
-        this.subagentStarted(toolId, str(msg.description) ?? "", str(msg.subagent_type) ?? null, tool?.parent, out);
+        this.subagentStarted(toolId, { ...tool?.input, description: msg.description, subagent_type: msg.subagent_type,
+          prompt: msg.prompt ?? tool?.input.prompt }, tool?.parent, out);
         break;
       }
       case "task_updated": {
@@ -351,13 +354,18 @@ export class ClaudeStreamParser {
     this.compaction = null;
   }
 
-  private subagentStarted(toolId: string, description: string, agentType: string | null,
-    parent: string | undefined, out: CodeEventInput[]): void {
+  /** `input`: what the `Agent` call was given. */
+  private subagentStarted(toolId: string, input: Json, parent: string | undefined, out: CodeEventInput[]): void {
     if (this.subagents.has(toolId)) return;
     this.subagents.add(toolId);
+    const agentType = str(input.subagent_type);
+    const prompt = str(input.prompt);
+    // The alias the agent chose; the sub-agent's first message names the model it runs on.
+    const model = input.model === "inherit" ? undefined : str(input.model);
     out.push({
-      type: "subagent_started", subagentId: toolId, toolId, description: clip(description, 2_000),
-      agentType: agentType ? clip(agentType, 200) : null, ...(parent ? { parent } : {}),
+      type: "subagent_started", subagentId: toolId, toolId, description: clip(str(input.description) ?? "", 2_000),
+      agentType: agentType ? clip(agentType, 200) : null, ...(prompt ? { prompt: clip(prompt, TEXT_MAX) } : {}),
+      ...(model ? { model: clip(model, 200) } : {}), ...(parent ? { parent } : {}),
     });
   }
 
@@ -431,6 +439,12 @@ export class ClaudeStreamParser {
       return;
     }
 
+    const model = str(message.model);
+    if (parent && model && this.subagents.has(parent) && !this.subagentModels.has(parent)) {
+      this.subagentModels.add(parent);
+      out.push({ type: "turn_started", turnId: parent, model: clip(model, 200), parent });
+    }
+
     for (const raw of content) {
       const block = record(raw);
       if (!block) continue;
@@ -461,7 +475,7 @@ export class ClaudeStreamParser {
     out.push({ type: "tool_started", toolId: id, name: clip(name, 200), tool: this.toolOf(name, input),
       ...(parent ? { parent } : {}) });
     if (AGENT_TOOLS.has(name)) {
-      this.subagentStarted(id, str(input.description) ?? "", str(input.subagent_type) ?? null, parent, out);
+      this.subagentStarted(id, input, parent, out);
     }
   }
 

@@ -311,6 +311,25 @@ describe("codeEventsToAssistantMessages", () => {
       status: "done", summary: "Second" });
   });
 
+  it("opens a sub-agent's thread with what it was asked, run after run (MIN-1324)", () => {
+    const messages = convert(session(
+      { type: "tool_started", toolId: "agent-1", name: "Agent", tool: { kind: "other", input: { prompt: "Saved before" } } },
+      { type: "subagent_started", subagentId: "sa1", toolId: "agent-1", description: "Old" },
+      { type: "subagent_started", subagentId: "sa2", description: "New", prompt: "Read a.ts", model: "haiku", effort: "low" },
+      { type: "turn_started", turnId: "sa2", model: "claude-haiku-5-5", parent: "sa2" },
+      { type: "text", messageId: "m1", text: "Read.", parent: "sa2" },
+      { type: "subagent_finished", subagentId: "sa2", status: "done" },
+      { type: "subagent_started", subagentId: "sa2", description: "New", prompt: "Read b.ts" },
+    ));
+    const view = (callId: string) => messages.map((message) => codeSubagentOf(message, callId)).find(Boolean)!;
+    // A conversation saved without the prompt still has it in the call.
+    expect(view("agent-1").messages.map((message) => message.content)).toEqual(["Saved before"]);
+    expect(view("subagent:sa2")).toMatchObject({ model: "claude-haiku-5-5", effort: "low", status: "running" });
+    expect(view("subagent:sa2").messages.map((message) => [message.role, message.content, message.metadata.codeSteered])).toEqual([
+      ["user", "Read a.ts", undefined], ["assistant", "Read.", undefined], ["user", "Read b.ts", undefined]]);
+    expect(messages.some((message) => message.role === "user")).toBe(false);
+  });
+
   it("marks a failed sub-agent", () => {
     const messages = convert(session(
       { type: "subagent_started", subagentId: "sa1", description: "Task" },

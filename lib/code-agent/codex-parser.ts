@@ -435,8 +435,11 @@ export class CodexTranslator {
       if (child.started) return [];
       child.started = true;
       const path = str(item.agentPath) ?? "";
+      const model = str(item.model);
+      const effort = str(item.reasoningEffort);
+      // Codex keeps what it asked the sub-agent to itself: there is no prompt to report.
       return [{ type: "subagent_started", subagentId, description: (path.split("/").pop() || path).slice(0, 2_000),
-        agentType: null }];
+        agentType: null, ...(model ? { model: model.slice(0, 200) } : {}), ...(effort ? { effort: effort.slice(0, 200) } : {}) }];
     }
     if ((item.kind !== "completed" && item.kind !== "interrupted") || !child.started || child.finished) return [];
     child.finished = true;

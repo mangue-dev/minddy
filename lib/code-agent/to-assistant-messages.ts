@@ -41,9 +41,15 @@ export interface CodeSubagentView {
   id: string;
   description: string;
   agentType: string | null;
+  /** The model and thinking level it runs with, when the CLI says. */
+  model: string | null;
+  effort: string | null;
   status: CodeSubagentStatus;
   summary?: string;
-  /** The sub-agent's own events, converted the same way (nested sub-agents included). */
+  /**
+   * The sub-agent's own events, converted the same way (nested sub-agents
+   * included), after what it was asked as a user message when that is known.
+   */
   messages: AssistantMessage[];
 }
 
@@ -155,11 +161,18 @@ function openerKey(event: CodeEvent): string | null {
  * known `subagent_started` (or one that would form a cycle) stays at the top
  * level, so nothing is dropped. An event that closes something (a tool
  * result, an answer, a sub-agent's end) joins the thread of the event that
- * opened it, so the call and its result always meet.
+ * opened it, so the call and its result always meet. What a sub-agent was
+ * asked opens its own thread, as a message to it.
  */
 function splitThreads(events: readonly CodeEvent[]): Map<string, CodeEvent[]> {
   const starts = new Map<string, CodeEventOf<"subagent_started">>();
+  /** The prompt each call was given: conversations saved before MIN-1324 have it nowhere else. */
+  const callPrompts = new Map<string, string>();
   for (const event of events) {
+    if (event.type === "tool_started" && event.tool.kind === "other") {
+      const prompt = (event.tool.input as { prompt?: unknown } | null | undefined)?.prompt;
+      if (typeof prompt === "string") callPrompts.set(event.toolId, prompt);
+    }
     if (event.type === "subagent_started" && !starts.has(event.subagentId)) {
       starts.set(event.subagentId, event);
     }
@@ -185,6 +198,11 @@ function splitThreads(events: readonly CodeEvent[]): Map<string, CodeEvent[]> {
 
   const openers = new Map<string, string>();
   const threads = new Map<string, CodeEvent[]>();
+  const add = (thread: string, event: CodeEvent) => {
+    const list = threads.get(thread);
+    if (list) list.push(event);
+    else threads.set(thread, [event]);
+  };
   for (const event of events) {
     let thread: string;
     const key = openerKey(event);
@@ -201,9 +219,12 @@ function splitThreads(events: readonly CodeEvent[]): Map<string, CodeEvent[]> {
     if (event.type === "subagent_started" && event.toolId && !openers.has(`tool:${event.toolId}`)) {
       openers.set(`tool:${event.toolId}`, thread);
     }
-    const list = threads.get(thread);
-    if (list) list.push(event);
-    else threads.set(thread, [event]);
+    add(thread, event);
+    if (event.type === "subagent_started") {
+      const first = starts.get(event.subagentId) === event;
+      const prompt = event.prompt ?? (first && event.toolId ? callPrompts.get(event.toolId) : undefined);
+      if (prompt?.trim()) add(event.subagentId, { type: "user_message", text: prompt, seq: event.seq, at: event.at });
+    }
   }
   return threads;
 }
@@ -318,7 +339,8 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
       case "user_message": {
         const metadata: Record<string, unknown> = {};
         if (resumedExternally) metadata.codeResumedExternally = true;
-        if (turnOpen) metadata.codeSteered = true;
+        // More work for a sub-agent starts a new run of it.
+        if (turnOpen && thread === TOP) metadata.codeSteered = true;
         // Numo's shape: the files row above the bubble reads them from here.
         if (event.attachments?.length) metadata.attachments = event.attachments;
         resumedExternally = false;
@@ -443,10 +465,15 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
         subagents.add(event.subagentId);
         const callId = event.toolId ?? `subagent:${event.subagentId}`;
         const last = finished.get(event.subagentId);
+        // What its own turn says it runs on wins over what it was launched with.
+        const ran = conversion.threads.get(event.subagentId)?.findLast((own) => own.type === "turn_started");
+        const settings = ran?.type === "turn_started" ? ran : null;
         const view: CodeSubagentView = {
           id: event.subagentId,
           description: event.description,
           agentType: event.agentType ?? null,
+          model: settings?.model ?? event.model ?? null,
+          effort: settings?.effort ?? event.effort ?? null,
           status: last?.status ?? "running",
           ...(last?.summary !== undefined ? { summary: last.summary } : {}),
           messages: convertThread(conversion, event.subagentId),
