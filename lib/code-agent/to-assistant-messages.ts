@@ -221,7 +221,7 @@ interface Conversion {
   calls: Map<string, ToolCallRef>;
   /** Sub-agents already drawn, so a repeated `subagent_started` adds nothing. */
   subagents: Set<string>;
-  /** The last `subagent_finished` of each sub-agent, for its current status. */
+  /** The last `subagent_finished` of each sub-agent not started again since, for its current status. */
   finished: Map<string, CodeEventOf<"subagent_finished">>;
 }
 
@@ -575,6 +575,7 @@ export function codeEventsToAssistantMessages(
   const finished = new Map<string, CodeEventOf<"subagent_finished">>();
   for (const event of ordered) {
     if (event.type === "subagent_finished") finished.set(event.subagentId, event);
+    else if (event.type === "subagent_started") finished.delete(event.subagentId);
   }
   return convertThread({
     conversationId: options.conversationId,

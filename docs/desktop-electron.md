@@ -673,7 +673,8 @@ stream carries every folder's events. A server that has just started lists no
 model for a moment, so the model list is asked again until it fills. Two
 behaviors of OpenCode 2 shape the translation: a sub-agent runs in the
 background, so the turn stays open until the main session has answered with
-every sub-agent's result, and an MCP tool is called from a short script
+every sub-agent's result (a finished sub-agent the agent gives more work runs
+again in the same session, and holds the turn open again), and an MCP tool is called from a short script
 (`execute`), whose `tools.<server>.<tool>` call names the tool shown in the
 conversation. The recorded streams the tests replay are in
 `lib/code-agent/fixtures/opencode-v2/`.

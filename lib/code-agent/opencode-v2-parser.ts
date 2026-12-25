@@ -19,6 +19,8 @@ import { codeTodoList } from "./todos";
  * root session. A sub-agent runs in the background: the root's execution
  * ends while it works, and OpenCode starts it again with the sub-agent's
  * reply, so the turn stays open until the root ends with no sub-agent left.
+ * The agent can give a finished sub-agent more work (the `subagent` tool with
+ * its `sessionID`): the same session runs again, and is at work again.
  *
  * Only type imports from `./events`: the desktop shell bundles this file.
  */
@@ -329,7 +331,15 @@ export class OpenCodeV2Translator {
 
   private onExecutionStarted(sessionId: string | undefined): void {
     if (sessionId !== this.root) {
-      if (sessionId && this.children.has(sessionId)) this.ensureSubagent(sessionId);
+      const child = sessionId ? this.children.get(sessionId) : undefined;
+      if (!sessionId || !child) return;
+      if (child.finished) {
+        // Given more work: it holds the turn open and stops with it, like the first time (MIN-1320).
+        child.finished = false;
+        child.started = false;
+        child.lastText = undefined;
+      }
+      this.ensureSubagent(sessionId);
       return;
     }
     // The root wakes up on a sub-agent's result, inside the same turn.
@@ -500,7 +510,15 @@ export class OpenCodeV2Translator {
     if (!id || !call || call.name !== "subagent" || !childId || childId === this.root) return;
     const child = this.children.get(childId) ?? { parent: call.sessionId, started: false, finished: false };
     this.children.set(childId, child);
-    if (!child.started) child.toolId = id;
+    if (child.started) {
+      // More work for a sub-agent already shown: it stays linked to the call that first started it.
+      const pending = this.unlinkedTasks.get(call.sessionId);
+      if (pending?.includes(id)) pending.splice(pending.indexOf(id), 1);
+      // Its session starting says it works again, not this event, which could come late.
+      if (child.finished) child.description = asString(call.input.description) ?? child.description;
+      return;
+    }
+    child.toolId = id;
     child.description ??= asString(call.input.description);
     child.agent ??= asString(call.input.agent);
     this.ensureSubagent(childId);

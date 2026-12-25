@@ -453,6 +453,39 @@ describe("CodeChat", () => {
     expect(text()).toContain("Two routes.");
   });
 
+  it("shows a background sub-agent at work until it ends, and again when it gets more work (MIN-1320)", async () => {
+    vi.useFakeTimers();
+    try {
+      const start: Body = { type: "subagent_started", subagentId: "sub", toolId: "call", description: "Map the API", agentType: "general" };
+      const done: Body = { type: "subagent_finished", subagentId: "sub", status: "done", summary: "Two routes." };
+      // As OpenCode 2 reports it: the call is answered at once, the sub-agent works on.
+      const list: Body[] = [
+        { type: "user_message", text: "Explore" },
+        { type: "turn_started", turnId: "t1" },
+        { type: "tool_started", toolId: "call", name: "subagent", tool: { kind: "other" } },
+        start,
+        { type: "tool_finished", toolId: "call", ok: true, output: "Working in the background" },
+      ];
+      const working = async () => {
+        h.controller = controller(events(...list), { busy: true, agentLive: true });
+        await render();
+        // Past the moment an action that ended stays on screen.
+        await act(async () => vi.advanceTimersByTime(STEADY_ACTION_MS));
+        expect(text()).not.toContain("Stopped");
+        return [...host.querySelectorAll(".text-shimmer")].some((node) => node.textContent === "Map the API");
+      };
+      expect(await working()).toBe(true);
+      list.push(done);
+      expect(await working()).toBe(false);
+      list.push(start);
+      expect(await working()).toBe(true);
+      list.push(done);
+      expect(await working()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("puts an open permission in the composer's place and sends the answer as it is", async () => {
     const list = events(
       { type: "user_message", text: "Clean up" },
