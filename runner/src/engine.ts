@@ -1,7 +1,7 @@
 import path from "node:path";
 
 import {
-  parseCodePermissionModeInput, parseCodeRespondInput, parseCodeSendInput, parseCodeStartInput, type CodeEventMessage, type CodeStartInput,
+  codeFolderSessionId, parseCodePermissionModeInput, parseCodeRespondInput, parseCodeSendInput, parseCodeStartInput, type CodeEventMessage, type CodeStartInput,
 } from "@/lib/code-agent/desktop";
 import { claudeAdapter } from "@/lib/code-agent/engine/claude";
 import { codexAdapter } from "@/lib/code-agent/engine/codex";
@@ -87,7 +87,7 @@ export function createRunnerMachine({ config, api }: { config: string; api: Runn
       const workspace = await worktrees.ensure(input);
       return "cwd" in workspace ? workspace.cwd : workspace;
     },
-    ownFolder: (input) => folders.prepare(input.sessionId),
+    ownFolder: (input) => folders.prepare(codeFolderSessionId(input)),
     installed: async (cli) => (await detectCodeClis()).some((status) => status.cli === cli && status.installed),
     // A repository's own settings load once the owner said so for the machine.
     trust: machineRepoTrust(() => config),
@@ -121,6 +121,7 @@ export function createRunnerMachine({ config, api }: { config: string; api: Runn
     chooseRepo: async () => ({ status: "cancelled" }),
     forgetRepo: async (projectId) => forgetCodeRepo(config, projectId),
     withoutFolder: true,
+    sideChat: true,
     // What the instance sent is checked as the desktop app checks its page (MIN-1275).
     start: async (input) => {
       const parsed = parseCodeStartInput(input);

@@ -71,6 +71,8 @@ export interface DesktopCodeBridge {
   forgetRepo(projectId: string): Promise<void>;
   /** The shell gives a conversation a folder of its own (MIN-1308). Absent in shells that would ignore the choice. */
   withoutFolder?: true;
+  /** The shell starts a side chat from its main conversation (MIN-1279). Absent in shells that would start it knowing nothing. */
+  sideChat?: true;
   start(input: CodeStartInput): Promise<CodeStartResult>;
   send(input: CodeSendInput): Promise<boolean>;
   interrupt(sessionId: string): Promise<boolean>;

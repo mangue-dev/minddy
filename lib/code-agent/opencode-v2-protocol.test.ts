@@ -293,6 +293,15 @@ describe("OpenCodeV2Client", () => {
     expect(routeOf(gone.sent.at(-1)!)).toBe("POST /api/session");
   });
 
+  it("starts a side chat from a copy of a session, and refuses when it cannot be copied (MIN-1279)", async () => {
+    const copied = setup({ "POST /api/session/ses_main/fork": { status: 200, body: { data: { id: "ses_copy" } } } });
+    await expect(copied.client.start(null, null, "ses_main")).resolves.toBe("ses_copy");
+    expect(copied.sent.map(routeOf)).not.toContain("POST /api/session");
+
+    const gone = setup({ "POST /api/session/ses_main/fork": { status: 404, body: {} } });
+    await expect(gone.client.start(null, null, "ses_main")).rejects.toThrow("OpenCode could not copy the session");
+  });
+
   it("gives the session its model and variant when they change, then sends the message", async () => {
     const { client, events, sent } = setup();
     await client.start(null);

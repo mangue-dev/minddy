@@ -221,6 +221,16 @@ Use **Parar** para interromper um turno. Enquanto o agente trabalha, você ainda
 
 Quando a janela não está em primeiro plano, uma notificação do sistema avisa que o agente terminou, parou por causa de um erro ou está esperando por você. Clique nela para abrir a conversa na página Agentes.
 
+### Abrir uma conversa paralela {#code-side-chat}
+
+Uma conversa paralela é uma segunda conversa ao lado da que você está usando: faça uma pergunta sobre o trabalho ou teste uma ideia sem interromper o agente nem alongar a conversa dele. Ela funciona com Claude Code, Codex e OpenCode. Clique em ⋯ no alto da conversa e depois em **Conversa paralela**. Um painel abre por cima da conversa: ele lista as conversas paralelas dela, e sua primeira mensagem no campo de baixo inicia outra.
+
+O agente dela conhece a conversa principal até aquele momento e trabalha na mesma pasta, então pode ler e editar os mesmos arquivos. Ela continua a conversa principal: usa o mesmo modelo, o mesmo raciocínio e as mesmas permissões, e os acompanha quando você os muda lá. O que você escreve na conversa paralela não entra na principal.
+
+Os dois agentes podem enviar notas curtas um ao outro, por exemplo quando um arquivo que o outro usa mudou. Uma nota aparece nas duas conversas: como **Enviado para a conversa principal** em uma e **De uma conversa paralela** na outra. Um agente em atividade a lê durante o turno se a CLI dele aceitar mensagens nesse momento; caso contrário, ele a lê com a sua próxima mensagem. Uma nota nunca inicia um turno, e um agente envia no máximo três entre duas mensagens suas.
+
+As conversas paralelas aparecem só neste painel, não entre as suas conversas. Quando uma termina ou pergunta algo enquanto está fechada, a conversa principal dela é marcada como não lida e um ponto aparece em ⋯. Em uma conversa paralela aberta, a seta leva de volta à lista, e o menu ⋯ dela permite renomeá-la ou excluí-la. Uma conversa paralela não pode ter as próprias, e excluir a conversa principal exclui as que ela tem.
+
 ### Responder a perguntas e pedidos de permissão {#code-agent-approvals}
 
 Quando o agente faz uma pergunta ou precisa de permissão para usar uma ferramenta, um cartão substitui o campo de mensagem. Responda à pergunta ou escolha **Permitir** ou **Negar**. Um pedido que o agente deixou de esperar, depois de uma interrupção, aparece como expirado. Um pedido longo demais para ser mostrado por inteiro só pode ser negado.

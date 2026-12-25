@@ -221,6 +221,16 @@ Mit **Stopp** unterbrichst du einen Durchgang. Während der Agent arbeitet, kann
 
 Ist das Fenster nicht im Vordergrund, sagt dir eine Systembenachrichtigung, dass der Agent fertig ist, mit einem Fehler angehalten hat oder auf dich wartet. Klicke darauf, um die Unterhaltung auf der Seite „Agenten“ zu öffnen.
 
+### Eine Nebenunterhaltung öffnen {#code-side-chat}
+
+Eine Nebenunterhaltung ist eine zweite Unterhaltung neben der, in der du bist: Stelle eine Frage zur Arbeit oder probiere eine Idee aus, ohne den Agenten zu unterbrechen oder seine Unterhaltung zu verlängern. Sie funktioniert mit Claude Code, Codex und OpenCode. Klicke oben in der Unterhaltung auf ⋯ und dann auf **Nebenunterhaltung**. Über der Unterhaltung öffnet sich ein Bereich: Er listet ihre Nebenunterhaltungen auf, und deine erste Nachricht im Feld unten startet eine weitere.
+
+Ihr Agent kennt die Hauptunterhaltung bis zu diesem Moment und arbeitet im selben Ordner, kann also dieselben Dateien lesen und bearbeiten. Sie setzt die Hauptunterhaltung fort: Sie nutzt dasselbe Modell, dasselbe Reasoning und dieselben Berechtigungen und übernimmt sie, wenn du sie dort änderst. Was du in der Nebenunterhaltung schreibst, kommt nicht in die Hauptunterhaltung.
+
+Die beiden Agenten können einander kurze Notizen senden, etwa wenn sich eine Datei geändert hat, die der andere benutzt. Eine Notiz erscheint in beiden Unterhaltungen, in der einen als **An die Hauptunterhaltung gesendet**, in der anderen als **Aus einer Nebenunterhaltung**. Ein arbeitender Agent liest sie während seines Durchgangs, wenn seine CLI dann Nachrichten annimmt; sonst liest er sie mit deiner nächsten Nachricht. Eine Notiz startet nie einen Durchgang, und ein Agent sendet höchstens drei zwischen zwei deiner Nachrichten.
+
+Nebenunterhaltungen stehen nur in diesem Bereich, nicht unter deinen Unterhaltungen. Wenn eine fertig wird oder dich etwas fragt, während sie geschlossen ist, wird ihre Hauptunterhaltung als ungelesen markiert und auf ⋯ erscheint ein Punkt. In einer geöffneten Nebenunterhaltung führt der Pfeil zur Liste zurück, und über ihr eigenes Menü ⋯ kannst du sie umbenennen oder löschen. Eine Nebenunterhaltung kann keine eigenen haben, und wenn du die Hauptunterhaltung löschst, werden ihre Nebenunterhaltungen mitgelöscht.
+
 ### Fragen und Berechtigungsanfragen beantworten {#code-agent-approvals}
 
 Stellt der Agent eine Frage oder braucht er die Erlaubnis, ein Tool zu verwenden, ersetzt eine Karte das Eingabefeld. Beantworte die Frage oder wähle **Erlauben** oder **Ablehnen**. Eine Anfrage, auf die der Agent nach einer Unterbrechung nicht mehr wartet, wird als abgelaufen angezeigt. Eine Anfrage, die zu lang ist, um sie vollständig anzuzeigen, kannst du nur ablehnen.

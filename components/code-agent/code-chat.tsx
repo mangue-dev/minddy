@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation";
@@ -19,7 +19,7 @@ import type { AttachmentInput, Project } from "@/lib/types";
 import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
 import { codeModelLabel, lastTurnOnModel } from "@/lib/code-agent/model-options";
 import type { CodeEvent, CodeImage } from "@/lib/code-agent/events";
-import type { CodeTurnKind } from "@/lib/code-agent/sessions";
+import type { CodeSession, CodeTurnKind } from "@/lib/code-agent/sessions";
 import { codeCommandOf } from "@/lib/code-agent/commands";
 import { codeContextUsage } from "@/lib/code-agent/context-usage";
 import { currentCodeTodos } from "@/lib/code-agent/todos";
@@ -34,7 +34,7 @@ import { codePendingMessage, type CodePendingMessage } from "@/lib/code-agent/pe
 import { codeMessageFiles } from "@/lib/code-agent/send-files";
 import { codeOpenCallIds, codeTurnsByUserMessage } from "@/lib/code-agent/session-state";
 import {
-  codeEventsToAssistantMessages, codeTurnSummaries, isSteeredCodeMessage,
+  codeEventsToAssistantMessages, codeNotesOf, codeTurnSummaries, isSteeredCodeMessage, waitingCodeNotes,
   type CodeFileChange, type CodeSubagentView, type CodeTurnSummary,
 } from "@/lib/code-agent/to-assistant-messages";
 import { buildToolCallResultsFromMessages, type ToolCallResult } from "@/lib/tool-call-view";
@@ -62,6 +62,8 @@ import { askUserRepliesOf, CodeErrorMessage, isCodeError } from "./code-messages
 import { CodeModelPicker } from "./code-model-picker";
 import { CodeNextReplies } from "./code-next-replies";
 import { CodeStartProblem } from "./code-start-problem";
+import { CodeNote } from "./code-note";
+import { useMainSettings } from "./code-side-chat";
 import { CodeSubagentPanel, useSubagentPanel } from "./code-subagent-panel";
 import { CodeThreadProvider, type CodeThread } from "./code-thread-context";
 import { useCodeToolPresenter } from "./code-tool-presenter";
@@ -193,7 +195,7 @@ function changedFiles(turns: readonly CodeTurnSummary[]): CodeFileChange[] {
  * was started with.
  */
 export function CodeChat({
-  sessionId, pendingMessage = null, initialMessage, initialTurnKind = null, focusOnOpen = false, headerStart, className,
+  sessionId, pendingMessage = null, initialMessage, initialTurnKind = null, focusOnOpen = false, headerStart, main, onSideChat, className,
 }: {
   sessionId: string;
   pendingMessage?: CodePendingMessage | null;
@@ -205,6 +207,10 @@ export function CodeChat({
   focusOnOpen?: boolean;
   /** What leads back to where the conversation was opened from. */
   headerStart?: ReactNode;
+  /** The main conversation, for a side chat (MIN-1279): it runs with that one's settings and shows none. */
+  main?: CodeSession;
+  /** A link led to a side chat, which only shows in its main conversation's panel. */
+  onSideChat?: (mainId: string, sideChatId: string) => void;
   className?: string;
 }) {
   const t = useTranslations("CodeAgent");
@@ -254,6 +260,12 @@ export function CodeChat({
   }, [events, sessionId, shownPending]);
   const summaries = useMemo(() => codeTurnSummaries(events), [events]);
   const todos = useMemo(() => currentCodeTodos(events), [events]);
+  useMainSettings(main, controller);
+  const ledTo = main || !session?.sideChatOf || session.sideChatOf.deleted ? null : session.sideChatOf.sessionId;
+  useEffect(() => {
+    if (ledTo) onSideChat?.(ledTo, sessionId);
+  }, [ledTo, onSideChat, sessionId]);
+  const waitingNotes = useMemo(() => waitingCodeNotes(events), [events]);
   const nextReplies = useMemo(() => codeNextReplies(events), [events]);
   const worktree = useMemo(() => codeWorksInWorktree(events), [events]);
   const commands = useComposerCommands(capabilities);
@@ -403,7 +415,7 @@ export function CodeChat({
         : message.content;
       return <CodeErrorMessage key={message.id} text={text} />;
     }
-    return (
+    const shown = message.content?.trim() || message.tool_calls?.length || message.role === "user" ? (
       <ChatMessage
         key={message.id}
         message={message}
@@ -413,6 +425,19 @@ export function CodeChat({
         showCopyButton={copyIds.has(message.id)}
         pinCopyButton={message.id === latestCopyId}
       />
+    ) : null;
+    const { sent, received } = codeNotesOf(message);
+    if (sent.length === 0 && received.length === 0) return shown;
+    return (
+      <Fragment key={message.id}>
+        {received.map((note, index) => (
+          <CodeNote key={`received-${index}`} direction="received" peer={note.peer} text={note.text} />
+        ))}
+        {shown}
+        {sent.map((text, index) => (
+          <CodeNote key={`sent-${index}`} direction="sent" peer={session.sideChatOf ? "main" : "side_chat"} text={text} />
+        ))}
+      </Fragment>
     );
   };
 
@@ -534,7 +559,8 @@ export function CodeChat({
               {startProblem ? (
                 <CodeStartProblem
                   // What an older minddy lacks here is a folder of the conversation's own, not the CLI (MIN-1308).
-                  reason={startProblem.reason === "unsupported" && session.withoutFolder ? "folder_required" : startProblem.reason}
+                  reason={startProblem.reason !== "unsupported" ? startProblem.reason
+                    : session.sideChatOf ? "side_chat_unsupported" : session.withoutFolder ? "folder_required" : startProblem.reason}
                   message={startProblem.message}
                   cli={session.cli}
                   projectId={session.projectId}
@@ -582,6 +608,14 @@ export function CodeChat({
                     ))}
                   </ul>
                 ) : null}
+                {waitingNotes.length > 0 ? (
+                  <div className="flex flex-col gap-2">
+                    {waitingNotes.map((note, index) => (
+                      <CodeNote key={index} direction="received" peer={note.peer} text={note.text} />
+                    ))}
+                    <p className="text-xs text-muted-foreground">{t("notesWaiting", { count: waitingNotes.length })}</p>
+                  </div>
+                ) : null}
                 {nextReplies.length > 0 && !working && queued.length === 0 ? (
                   <CodeNextReplies replies={nextReplies} onPick={(text) => send(text, [], { offered: true })} />
                 ) : null}
@@ -608,7 +642,7 @@ export function CodeChat({
               </div>
             </>
           )}
-          <CodeComposerBar
+          {main ? null : <CodeComposerBar
             project={(
               <CodeSessionPlace
                 project={session.projectId === null ? null
@@ -639,7 +673,7 @@ export function CodeChat({
                 {context ? <CodeContextMeter usage={context} /> : null}
               </>
             )}
-          />
+          />}
         </div>
       </div>
     </MentionLinksProvider>

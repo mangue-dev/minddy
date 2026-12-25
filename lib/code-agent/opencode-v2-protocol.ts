@@ -161,8 +161,8 @@ export class OpenCodeV2Client {
     for (const event of events) this.options.emit(event);
   }
 
-  /** Opens the session: the saved one when it still exists, else a new one. Returns its id. */
-  async start(resumeId: string | null, mcp: CodeMcpServer | null = null): Promise<string> {
+  /** Opens the session: the saved one when it still exists, a copy of `forkId`, else a new one. Returns its id. */
+  async start(resumeId: string | null, mcp: CodeMcpServer | null = null, forkId: string | null = null): Promise<string> {
     const { cwd } = this.options;
     if (mcp) await this.connectMinddy(mcp);
     const servers = await this.call("GET", opencodeV2Path("/api/mcp", cwd)).catch(() => null);
@@ -184,6 +184,12 @@ export class OpenCodeV2Client {
       // The saved session is gone from OpenCode: say so, then continue in a new one.
       this.options.emit({ type: "error", code: "resume_failed",
         message: "The previous OpenCode session no longer exists. The conversation continues in a new session." });
+    }
+    if (!resumeId && forkId) {
+      const copied = await this.call("POST", `/api/session/${encodeURIComponent(forkId)}/fork`, {});
+      const data = asRecord(asRecord(copied.body).data);
+      if (!ok(copied) || !asString(data.id)) throw new Error(failure(copied, "OpenCode could not copy the session"));
+      info = data;
     }
     if (!info) {
       const created = await this.call("POST", "/api/session", { location: { directory: cwd } });

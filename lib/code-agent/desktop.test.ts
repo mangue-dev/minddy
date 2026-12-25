@@ -38,6 +38,18 @@ describe("code agent IPC inputs", () => {
     expect(start({ withoutFolder: true })).toBeNull();
   });
 
+  it("takes the main conversation of a side chat by ids that cannot become an option or a path (MIN-1279)", () => {
+    const main = "cccccccc-0000-4000-8000-000000000001";
+    const start = (sideChat: unknown) => parseCodeStartInput({ sessionId: SESSION, projectId: PROJECT, cli: "claude", nextSeq: 0, sideChat });
+    expect(start({ sessionId: main, nativeSessionId: "ses_1", cwd: "/etc" }))
+      .toMatchObject({ sideChat: { sessionId: main, nativeSessionId: "ses_1" } });
+    expect(start({ sessionId: main })).toMatchObject({ sideChat: { nativeSessionId: null } });
+    expect(start(null)).not.toHaveProperty("sideChat");
+    for (const nativeSessionId of ["--model", "../../etc", "a b", "", 3]) expect(start({ sessionId: main, nativeSessionId })).toBeNull();
+    expect(start({ sessionId: "main" })).toBeNull();
+    expect(start({ sessionId: SESSION })).toBeNull();
+  });
+
   it("takes a workspace request by issue, branch and kind, never a path", () => {
     const start = (workspace: unknown) =>
       parseCodeStartInput({ sessionId: SESSION, projectId: PROJECT, cli: "claude", nextSeq: 0, workspace })?.workspace;

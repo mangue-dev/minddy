@@ -2,12 +2,16 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import messages from "@/messages/en.json";
 import type { CodeSession } from "@/lib/code-agent/sessions";
 import { CodeSessionHeader } from "./code-session-header";
 
+const h = vi.hoisted(() => ({ activity: [] as object[] }));
+vi.mock("@/lib/auth-context", () => ({ useAuthOptional: () => ({ user: { id: "me" } }) }));
+vi.mock("@/lib/code-sessions-api", () => ({ fetchCodeActivity: async () => h.activity, markCodeSessionReadApi: vi.fn() }));
 vi.mock("@/components/app-link", () => ({ default: (props: React.ComponentProps<"a">) => <a {...props} /> }));
 vi.mock("@/components/code-agent/code-pull-request-button", () => ({ CodePullRequestButton: () => <a data-one /> }));
 vi.mock("@/components/code-agent/code-pull-requests-button", () => ({ CodePullRequestsButton: () => <a data-several /> }));
@@ -16,7 +20,10 @@ vi.mock("@/components/navigation-context-actions", () => ({ useNavigationContext
 const slot = vi.fn();
 let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
+let client: QueryClient;
 beforeEach(() => {
+  h.activity = [];
+  client = new QueryClient();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   host = document.createElement("div");
   document.body.append(host);
@@ -31,9 +38,11 @@ afterEach(async () => {
 async function render(id: string | null, title: string | null = null, overrides: Partial<CodeSession> = {}) {
   const session = id ? { id, title, cli: "claude", pullRequests: [], ...overrides } as unknown as CodeSession : null;
   await act(async () => root.render(
-    <NextIntlClientProvider locale="en" messages={messages}>
-      <TooltipProvider><CodeSessionHeader session={session} actions={[]} pullRequestSlotRef={slot} /></TooltipProvider>
-    </NextIntlClientProvider>,
+    <QueryClientProvider client={client}>
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <TooltipProvider><CodeSessionHeader session={session} actions={[]} pullRequestSlotRef={slot} /></TooltipProvider>
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
   ));
 }
 const header = () => host.querySelector(".app-content-header");
@@ -85,4 +94,14 @@ it("shows the only pull request itself, and several under one button (MIN-1307)"
   expect(shown()).toEqual([true, false]);
   await render("a", "Fix the login page", { pullRequests: [lead, { ...lead, id: "pr-9", ref: "#9" }] });
   expect(shown()).toEqual([false, true]);
+});
+
+it("marks the menu that leads to a side chat which ended or asks something unseen (MIN-1279)", async () => {
+  const dot = () => host.querySelector('button[aria-label="Conversation actions"] [class*="rounded-full"]');
+  h.activity = [{ id: "side", status: "idle", unread: true, sideChatOf: "a" }];
+  await render("a", "Fix the login page");
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  expect(dot()).not.toBeNull();
+  await render("b", "Add a dark theme");
+  expect(dot()).toBeNull();
 });

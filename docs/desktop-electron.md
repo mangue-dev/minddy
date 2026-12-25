@@ -460,6 +460,33 @@ goes out under another label, and a reply that is too long or holds invisible
 characters is left out. The CLI's own history, read in a terminal, keeps the
 block.
 
+A side chat (MIN-1279) is a conversation of its own, whose
+`code_sessions.side_chat_of` names its main conversation. The server copies the
+project, issue, pull request, CLI, computer and branch from the main row, whose
+owner alone may open one, and refuses a side chat of a side chat. The CLI starts
+from a copy of the main conversation's own session, even during a turn:
+`--resume --fork-session` for Claude Code, `thread/fork` for Codex and
+`POST /session/:id/fork` for OpenCode. A copy that fails refuses the start
+rather than open a chat that knows nothing. Later starts resume the side chat's
+own session. It works in the main conversation's folder or worktree and never
+makes one ([codeFolderSessionId](../lib/code-agent/desktop.ts)). No list shows
+it: the panel its main conversation's menu opens reads `?sideChatsOf=`, for its
+owner alone, and deleting the main conversation archives it too. It has no
+settings of its own to change: its chat applies the model, effort, fast mode and
+permissions of the main conversation. The bridge declares `code.sideChat`, and
+another machine needs the version `canRunCodeSideChat` reads.
+
+The two agents write to each other in `<minddy-note>` blocks
+([side-chat.ts](../lib/code-agent/side-chat.ts)), for the reason the replies
+use one: every CLI can. The session manager takes them out of the text, keeps
+them as `notes` on the sender's `text` event and saves a `note` event in the
+other conversation. A note joins a running turn when the CLI takes messages
+then, and otherwise waits for the person's next message: it never starts a turn.
+An agent sends three at most between two messages of the person, so that two
+agents cannot answer each other without end. The receiving agent is told that a
+note is information and allows nothing. Notes that wait are kept in memory, and
+are lost to the agent when the app quits; both conversations still show them.
+
 The agent's task list is saved as `todos` events
 ([todos.ts](../lib/code-agent/todos.ts)) and pinned over the composer while
 it has work left or a turn runs. Each CLI keeps it its own way, and minddy

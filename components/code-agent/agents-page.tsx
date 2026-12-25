@@ -115,7 +115,10 @@ function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
     followed.current = linked;
     if (!linked) return;
     if (linked !== NEW_SESSION) {
-      setView({ kind: "chat", sessionId: expandParam(linked) ?? linked });
+      const sessionId = expandParam(linked) ?? linked;
+      // The tab's address follows a link to a side chat to its main conversation, already shown with its panel.
+      setView((current) => (current?.kind === "chat" && current.sideChats && current.sessionId === sessionId
+        ? current : { kind: "chat", sessionId }));
       return;
     }
     setView({ kind: "new" });
@@ -156,7 +159,16 @@ function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
       dropLink();
       setView({ kind: "new" });
     },
+    onSideChats: browse ? undefined : (sessionId) => {
+      dropLink();
+      state.openSideChats(sessionId);
+    },
   });
+  // A link to a side chat opened it in its main conversation: the same link works again.
+  const sideChatsOpen = view.kind === "chat" && view.sideChats !== undefined;
+  useEffect(() => {
+    if (sideChatsOpen && tabActive) dropLink();
+  }, [sideChatsOpen, tabActive, dropLink]);
 
   // Numo sees the conversation being read (MIN-1253).
   useAssistantContext(!browse && open

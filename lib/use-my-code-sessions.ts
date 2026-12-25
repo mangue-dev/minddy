@@ -35,7 +35,9 @@ export type MyCodeView =
    * composer, `focus` that it was opened to write in it.
    */
   | { kind: "chat"; sessionId: string; pending?: CodePendingMessage; focus?: boolean;
-    draft?: { message: string; seed: number; turnKind: CodeTurnKind | null } };
+    draft?: { message: string; seed: number; turnKind: CodeTurnKind | null };
+    /** The panel of its side chats is open (MIN-1279), on one of them or on their list. */
+    sideChats?: { sessionId: string | null } };
 
 /**
  * The assistant's Code mode (MIN-1132) and the Agents page (MIN-1234): the
@@ -93,6 +95,16 @@ export function useMyCodeSessions({ open, initialSessionId = null }: { open: boo
     // Started on an issue, from its Code tab or Build: the tab lists it.
     if (session.issueId) void client.invalidateQueries({ queryKey: issueCodeSessionsQueryKey(session.issueId) });
   }, [client]);
+
+  const openSideChats = useCallback((mainId: string, sideChatId: string | null = null) => {
+    setView((current) => ({
+      ...(current?.kind === "chat" && current.sessionId === mainId ? current : { kind: "chat", sessionId: mainId }),
+      sideChats: { sessionId: sideChatId },
+    }));
+  }, []);
+  const closeSideChats = useCallback(() => {
+    setView((current) => (current?.kind === "chat" ? { ...current, sideChats: undefined } : current));
+  }, []);
 
   /**
    * Prepares a conversation on a record (MIN-1206): the composer opens with
@@ -159,6 +171,8 @@ export function useMyCodeSessions({ open, initialSessionId = null }: { open: boo
     composerMemory,
     started,
     openDraft,
+    openSideChats,
+    closeSideChats,
   };
 }
 

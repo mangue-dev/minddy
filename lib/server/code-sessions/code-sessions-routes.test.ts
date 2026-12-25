@@ -672,7 +672,7 @@ describe("code session routes", () => {
     const listed = await activity(OWNER);
     expect(listed).toHaveLength(2);
     expect(listed).toEqual(expect.arrayContaining([
-      { id: finished, status: "idle", unread: true }, { id: running, status: "running", unread: false },
+      { id: finished, status: "idle", unread: true, sideChatOf: null }, { id: running, status: "running", unread: false, sideChatOf: null },
     ]));
     expect(await activity(MEMBER)).toEqual([]);
 
@@ -1122,6 +1122,16 @@ describe("a conversation without a project or its folder (MIN-1308)", () => {
     expect((await send(OWNER, without, { kind: "interrupt" })).status).toBe(201);
     await heartbeat("0.60.2");
     expect((await send(OWNER, without)).status).toBe(201);
+  });
+
+  it("is refused, as a side chat, by a computer too old to start one (MIN-1279)", async () => {
+    const main = (await createSession(OWNER, { origin: "free" })).body.session.id;
+    state.db.tables.code_sessions.find((row) => row.id === main)!.native_session_id = "native-main";
+    const { id } = (await createSession(OWNER, { origin: "free", sideChatOf: main })).body.session;
+    await heartbeat("0.60.1");
+    expect(await send(OWNER, id)).toMatchObject({ status: 409, body: { error: "unsupported" } });
+    await heartbeat("0.60.2");
+    expect((await send(OWNER, id)).status).toBe(201);
   });
 
   it("reaches the computer it runs on, with its message", async () => {
@@ -1799,5 +1809,68 @@ describe("agent conversations as a model reads them", () => {
     expect(await readAgentConversation(OWNER, { conversationId: id, projectId: PROJECT })).not.toBeNull();
     state.db.tables.code_sessions[0].archived_at = new Date().toISOString();
     expect(await readAgentConversation(OWNER, { conversationId: id })).toBeNull();
+  });
+});
+
+describe("a side chat (MIN-1279)", () => {
+  const start = async (over: Record<string, unknown> = {}) => {
+    const { id } = (await createSession(OWNER, { origin: "issue", issueId: ISSUE, title: "Secret plan", branch: "min-42-login", ...over })).body.session;
+    await as(OWNER, () => sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", { nativeSessionId: "native-main" }), context(id)));
+    return id;
+  };
+  const open = (actor: string, sideChatOf: string, over: Record<string, unknown> = {}) =>
+    createSession(actor, { origin: "free", title: "Why this way?", sideChatOf, ...over });
+  const read = async (actor: string, id: string) =>
+    (await as<SessionBody>(actor, () => sessionRoute.GET(request(`/api/code-sessions/${id}`), context(id)))).body.session;
+
+  it("takes its place and its work from the main conversation, whatever the caller says", async () => {
+    const main = await start();
+    const { status, body } = await open(OWNER, main, { projectId: OTHER_PROJECT, cli: "codex", deviceId: MEMBER, branch: "other" });
+    expect(status).toBe(201);
+    expect(body.session).toMatchObject({ projectId: PROJECT, origin: "issue", issueId: ISSUE, cli: "claude", deviceId: DEVICE,
+      branch: "min-42-login", nativeSessionId: null,
+      sideChatOf: { sessionId: main, nativeSessionId: "native-main", deleted: false } });
+
+    // Its own CLI session is what resumes it from then on.
+    const { id } = body.session;
+    await as(OWNER, () => sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", { nativeSessionId: "native-side" }), context(id)));
+    expect((await read(OWNER, id)).sideChatOf).toMatchObject({ nativeSessionId: null });
+    expect((await read(READER, id)).sideChatOf).toEqual({ sessionId: main, nativeSessionId: null, deleted: false });
+  });
+
+  it("opens only from the caller's own conversation, once it started, and never from another side chat", async () => {
+    const main = await start();
+    expect((await open(MEMBER, main)).status).toBe(403);
+    expect((await open(STRANGER, main)).status).toBe(404);
+    const { id } = (await open(OWNER, main)).body.session;
+    await as(OWNER, () => sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", { nativeSessionId: "native-side" }), context(id)));
+    expect((await open(OWNER, id)).status).toBe(409);
+    const fresh = (await createSession(OWNER, { origin: "free" })).body.session.id;
+    expect((await open(OWNER, fresh)).status).toBe(409);
+  });
+
+  it("is listed for its owner under its main conversation alone, and never as an agent at work on the issue", async () => {
+    const main = await start();
+    const { id } = (await open(OWNER, main)).body.session;
+    await as(OWNER, () => sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", { status: "running", heartbeat: true }), context(id)));
+    const list = async (actor: string, query: string) => (await as<{ sessions: Array<{ id: string }> }>(actor, () =>
+      listRoute.GET(request(`/api/code-sessions?${query}`)))).body.sessions.map((session) => session.id);
+    expect(await list(OWNER, "mine=1")).toEqual([main]);
+    expect(await list(OWNER, `issueId=${ISSUE}`)).toEqual([main]);
+    expect(await list(OWNER, `sideChatsOf=${main}`)).toEqual([id]);
+    expect(await list(READER, `sideChatsOf=${main}`)).toEqual([]);
+    // Its computer still finds it, to go on recording it.
+    expect(await list(OWNER, `workingOn=${DEVICE}`)).toEqual([id]);
+    const running = await as<{ agents: unknown[] }>(OWNER, () => runningRoute.GET(request(`/api/code-sessions/running?projectId=${PROJECT}`)));
+    expect(running.body.agents).toEqual([]);
+    const activity = await as<{ sessions: unknown[] }>(OWNER, () => activityRoute.GET(request("/api/code-sessions/activity")));
+    expect(activity.body.sessions).toEqual([{ id, status: "running", unread: false, sideChatOf: main }]);
+  });
+
+  it("goes with its main conversation when that one is deleted", async () => {
+    const main = await start();
+    const { id } = (await open(OWNER, main)).body.session;
+    await as(OWNER, () => sessionRoute.DELETE(request(`/api/code-sessions/${main}`, "DELETE"), context(main)));
+    expect((await as(OWNER, () => sessionRoute.GET(request(`/api/code-sessions/${id}`), context(id)))).status).toBe(404);
   });
 });

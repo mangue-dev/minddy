@@ -87,12 +87,34 @@ export function useCodeActivitySignals(): CodeActivitySignals {
   };
 }
 
-/** The same conversations, the ones a chat shows read: their ending is seen before the server knows. */
+/**
+ * The same conversations, the ones a chat shows read: their ending is seen
+ * before the server knows. One whose side chat is unread counts as unread.
+ */
 export function useSeenCodeSessions(sessions: CodeSession[] | undefined): CodeSession[] | undefined {
+  const activity = useCodeActivity();
   const shown = useOnScreen();
-  return useMemo(() => sessions?.some((session) => session.unread && shown.has(session.id))
-    ? sessions.map((session) => (session.unread && shown.has(session.id) ? { ...session, unread: false } : session))
-    : sessions, [sessions, shown]);
+  return useMemo(() => {
+    const beside = new Set(activity?.flatMap((item) => (item.unread && item.sideChatOf && !shown.has(item.id) ? [item.sideChatOf] : [])));
+    const seen = (session: CodeSession) => (session.unread && !shown.has(session.id)) || beside.has(session.id);
+    return sessions?.some((session) => session.unread !== seen(session))
+      ? sessions.map((session) => (session.unread === seen(session) ? session : { ...session, unread: seen(session) }))
+      : sessions;
+  }, [sessions, activity, shown]);
+}
+
+/** The side chat of a conversation that ended or asks something unseen, for the menu that opens it. */
+export function useUnreadSideChat(mainId: string | null): CodeSessionActivity | null {
+  const activity = useCodeActivity();
+  const shown = useOnScreen();
+  return activity?.find((item) => item.unread && item.sideChatOf !== null && item.sideChatOf === mainId && !shown.has(item.id)) ?? null;
+}
+
+/** The conversations with a side chat at work, which cannot be deleted under it. */
+export function useSideChatsAtWork(): ReadonlySet<string> {
+  const activity = useCodeActivity();
+  return useMemo(() => new Set(activity?.flatMap(({ status, sideChatOf }) =>
+    (sideChatOf && (status === "running" || status === "waiting_input") ? [sideChatOf] : []))), [activity]);
 }
 
 /** Every list that holds the conversation says it is read, without waiting for the server. */

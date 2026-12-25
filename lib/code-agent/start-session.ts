@@ -8,6 +8,7 @@ import { writeCodeCliPreference, writeCodeModelPreference } from "./cli-preferen
 import type { CodeAgentCli } from "./capabilities";
 import type { CodeStartFailure } from "./desktop";
 import type { CodeCommandFailure } from "./remote";
+import { codeSideChatStart } from "./drive-session";
 import { codeSendAttachments } from "./send-files";
 import { CODE_TITLE_SOURCE_MAX_CHARS, type CodeSession, type CodeSessionOrigin, type CodeTurnKind } from "./sessions";
 import { codeWorkspaceRequest } from "./workspace-request";
@@ -47,6 +48,8 @@ export interface CodeSessionStart {
   fastMode?: boolean;
   /** A mode the CLI declared; null starts in the person's own CLI settings. */
   permissionMode?: string | null;
+  /** The conversation it is a side chat of (MIN-1279): the server gives it that one's project, work, CLI and machine. */
+  sideChatOf?: string;
   /** What the first message asks of the agent (MIN-1216). */
   turnKind?: CodeTurnKind | null;
   message: string;
@@ -81,6 +84,8 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
   };
   // An older app would work in the project's folder all the same (MIN-1308).
   if (withoutFolder && !bridge.withoutFolder) return fail("unsupported");
+  // Or start an agent that knows nothing of the main conversation (MIN-1279).
+  if (start.sideChatOf && !bridge.sideChat) return fail("unsupported");
   try {
     const deviceId = await bridge.deviceId();
     if (!deviceId) return fail("unsupported");
@@ -88,7 +93,7 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
       projectId, withoutFolder, origin, issueId, pullRequestId, cli, deviceId,
       cliVersion: start.cliVersion, title: titleOf(message),
       firstMessage: message ? message.slice(0, CODE_TITLE_SOURCE_MAX_CHARS) : null, model, effort, fastMode, permissionMode,
-      turnKind,
+      turnKind, ...(start.sideChatOf ? { sideChatOf: start.sideChatOf } : {}),
     });
     created = session.id;
     const result = await bridge.start({
@@ -96,6 +101,7 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
       workspace: codeWorkspaceRequest(session, {
         branch: start.branch, fromFork: start.fromFork, worktree: start.worktree, context: start.context,
       }),
+      ...codeSideChatStart(session),
     });
     if (!result.ok) return fail(result.reason, result.message);
     const attachments = await codeSendAttachments(start.attachments ?? []);
@@ -134,7 +140,7 @@ export async function startCodeSessionOn(deviceId: string,
       projectId, withoutFolder, origin, issueId, pullRequestId, cli, deviceId,
       cliVersion: start.cliVersion, title: titleOf(message),
       firstMessage: message ? message.slice(0, CODE_TITLE_SOURCE_MAX_CHARS) : null, model, effort, fastMode, permissionMode,
-      turnKind,
+      turnKind, ...(start.sideChatOf ? { sideChatOf: start.sideChatOf } : {}),
     });
     created = session.id;
     const files = start.attachments ?? [];

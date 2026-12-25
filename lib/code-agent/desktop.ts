@@ -95,6 +95,16 @@ export interface CodeWorkspaceRequest {
   pullRequestHidden?: boolean;
 }
 
+/**
+ * A side chat works in its main conversation's folder, and starts from a copy
+ * of that conversation's CLI session until it has one of its own.
+ */
+export interface CodeSideChatStart {
+  sessionId: string;
+  /** The main conversation's CLI session, as saved; the shell prefers the one it runs. */
+  nativeSessionId: string | null;
+}
+
 export interface CodeStartInput {
   sessionId: string;
   /** Null for a conversation without a project (MIN-1308), which is also `withoutFolder`. */
@@ -108,9 +118,16 @@ export interface CodeStartInput {
   fast?: boolean;
   /** The CLI's own session to continue, from the saved conversation. */
   resumeId: string | null;
+  /** The main conversation this one is a side chat of (MIN-1279). */
+  sideChat?: CodeSideChatStart;
   /** The `seq` the next event takes: one past the last persisted event. */
   nextSeq: number;
   workspace: CodeWorkspaceRequest | null;
+}
+
+/** The conversation whose folder a session works in: its own, or its main conversation's. */
+export function codeFolderSessionId(input: Pick<CodeStartInput, "sessionId" | "sideChat">): string {
+  return input.sideChat?.sessionId ?? input.sessionId;
 }
 
 export type CodeStartFailure =
@@ -307,6 +324,19 @@ function parseWorkspace(value: unknown): CodeWorkspaceRequest | null | undefined
   };
 }
 
+/** Letters, digits, dashes and underscores, never a dash first: it becomes an argument of the CLI. */
+const NATIVE_SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,199}$/;
+
+function parseSideChat(value: unknown): CodeSideChatStart | null | undefined {
+  if (value === null || value === undefined) return null;
+  const input = record(value);
+  const sessionId = parseCodeUuid(input?.sessionId);
+  const nativeSessionId = input?.nativeSessionId ?? null;
+  if (!sessionId || (nativeSessionId !== null &&
+    (typeof nativeSessionId !== "string" || !NATIVE_SESSION_ID.test(nativeSessionId)))) return undefined;
+  return { sessionId, nativeSessionId };
+}
+
 export function parseCodeStartInput(value: unknown): CodeStartInput | null {
   const input = record(value);
   if (!input) return null;
@@ -319,13 +349,14 @@ export function parseCodeStartInput(value: unknown): CodeStartInput | null {
   const resumeId = label(input.resumeId, 200);
   const nextSeq = input.nextSeq;
   const workspace = parseWorkspace(input.workspace);
+  const sideChat = parseSideChat(input.sideChat);
   if (!sessionId || (!projectId && !(withoutFolder && input.projectId === null)) || !cli || model === undefined || effort === undefined ||
-    resumeId === undefined || workspace === undefined ||
+    resumeId === undefined || workspace === undefined || sideChat === undefined || sideChat?.sessionId === sessionId ||
     typeof nextSeq !== "number" || !Number.isSafeInteger(nextSeq) || nextSeq < 0) {
     return null;
   }
   return { sessionId, projectId, ...(withoutFolder ? { withoutFolder } : {}), cli, model, effort, ...(input.fast === true ? { fast: true } : {}),
-    resumeId, nextSeq, workspace };
+    resumeId, nextSeq, workspace, ...(sideChat ? { sideChat } : {}) };
 }
 
 function parseSendAttachment(value: unknown): CodeSendAttachment | null {

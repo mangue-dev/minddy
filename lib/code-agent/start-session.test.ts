@@ -80,6 +80,23 @@ describe("startCodeSession", () => {
     expect(api.create).toHaveBeenLastCalledWith(expect.objectContaining({ projectId: null, withoutFolder: true, deviceId: "mini" }));
   });
 
+  it("opens a side chat from the main conversation's CLI session, and not in an app too old for it (MIN-1279)", async () => {
+    const request = { projectId: "p1", origin: "free" as const, cli: "claude" as const, cliVersion: null, model: null, effort: null,
+      message: "Why this approach?", sideChatOf: "main" };
+    const old = bridge();
+    expect(await startCodeSession(old as unknown as DesktopCodeBridge, request)).toMatchObject({ ok: false, reason: "unsupported" });
+    expect(api.create).not.toHaveBeenCalled();
+
+    api.create.mockResolvedValue({ ...SESSION, sideChatOf: { sessionId: "main", nativeSessionId: "native-main", deleted: false } });
+    const desktop = { ...bridge(), sideChat: true };
+    expect(await startCodeSession(desktop as unknown as DesktopCodeBridge, request)).toMatchObject({ ok: true });
+    expect(api.create).toHaveBeenLastCalledWith(expect.objectContaining({ sideChatOf: "main" }));
+    expect(desktop.start).toHaveBeenCalledWith(expect.objectContaining({ resumeId: null,
+      sideChat: { sessionId: "main", nativeSessionId: "native-main" } }));
+    await startCodeSessionOn("mini", request);
+    expect(api.create).toHaveBeenLastCalledWith(expect.objectContaining({ sideChatOf: "main", deviceId: "mini" }));
+  });
+
   it("hands the message's context over, here and elsewhere, and hides the issue left out of it (MIN-1290)", async () => {
     api.create.mockResolvedValue({ ...SESSION, origin: "issue", issueId: "i1" });
     const request = { projectId: "p1", origin: "issue" as const, issueId: "i1", cli: "claude" as const, cliVersion: null,

@@ -247,6 +247,20 @@ describe("codex protocol client", () => {
     expect(fresh.events[1]).toMatchObject({ nativeSessionId: "th-2" });
   });
 
+  it("starts a side chat from a copy of a thread, and refuses when it cannot be copied (MIN-1279)", async () => {
+    const h = harness({ "thread/fork": { thread: { id: "th-copy" } } });
+    await h.client.initialize();
+    await h.client.open({ resumeId: null, forkId: "th-1", model: null });
+    expect(h.sent("thread/fork")[0].params).toMatchObject({ threadId: "th-1", excludeTurns: true, deferGoalContinuation: true });
+    expect(h.sent("thread/start")).toHaveLength(0);
+    expect(h.events[0]).toMatchObject({ type: "session", nativeSessionId: "th-copy" });
+
+    const gone = harness({ "thread/fork": new Error("no rollout found") });
+    await gone.client.initialize();
+    await expect(gone.client.open({ resumeId: null, forkId: "gone", model: null })).rejects.toThrow("no rollout found");
+    expect(gone.sent("thread/start")).toHaveLength(0);
+  });
+
   it("gives minddy's MCP server to the thread it starts and to the one it resumes", async () => {
     const mcp = { url: "https://minddy.example/api/mcp", token: "mdyat_test" };
     const config = { mcp_servers: { minddy: { url: mcp.url, http_headers: { Authorization: "Bearer mdyat_test" }, enabled: true } },

@@ -504,6 +504,109 @@ describe("code session manager", () => {
     ]);
   });
 
+  describe("a side chat (MIN-1279)", () => {
+    const NOTE = "<minddy-note>\nThe schema changed\n</minddy-note>";
+
+    /** The main conversation and its side chat, both live; `steer`: a running turn takes messages. */
+    async function both(steer = true) {
+      const runs = new Map<string, { options: CodeAdapterStartOptions; send: ReturnType<typeof vi.fn> }>();
+      const delivered: CodeEventMessage[] = [];
+      const adapter: CodeAgentAdapter = {
+        cli: "claude",
+        capabilities: async () => ({ ...CAPABILITIES, steer }),
+        start: async (options) => {
+          const send = vi.fn(async (_text: string) => {});
+          runs.set(runs.size === 0 ? SESSION : OTHER_SESSION, { options, send });
+          return { send, interrupt: async () => {}, respond: async () => {}, close: async () => {} };
+        },
+      };
+      const { manager, start } = setup({ adapters: { claude: adapter }, deliver: (message) => { delivered.push(message); } });
+      await start();
+      runs.get(SESSION)!.options.emit({ type: "session", nativeSessionId: "native-live", cliVersion: null });
+      expect(await start({ sessionId: OTHER_SESSION, sideChat: { sessionId: SESSION, nativeSessionId: "native-saved" } }))
+        .toMatchObject({ ok: true });
+      const say = (sessionId: string, text: string) => manager.send({ sessionId, text, model: null, effort: null });
+      const told = (sessionId: string) => runs.get(sessionId)!.send.mock.calls.map(([text]) => text as string);
+      const events = (sessionId: string) => delivered.filter((batch) => batch.sessionId === sessionId).flatMap((batch) => batch.events);
+      return { manager, runs, say, told, events, emit: (sessionId: string, event: Parameters<CodeAdapterStartOptions["emit"]>[0]) =>
+        runs.get(sessionId)!.options.emit(event) };
+    }
+
+    it("starts from the session the main conversation runs, and tells each agent of the other once", async () => {
+      const { runs, say, told } = await both();
+      expect(runs.get(OTHER_SESSION)!.options).toMatchObject({ resumeId: null, forkId: "native-live", cwd: "/repo" });
+      expect(runs.get(OTHER_SESSION)!.options.instructions).toContain("side chat");
+      expect(runs.get(SESSION)!.options.instructions).not.toContain("minddy-note");
+      for (const text of ["Why?", "And then?"]) for (const id of [SESSION, OTHER_SESSION]) await say(id, text);
+      for (const id of [SESSION, OTHER_SESSION]) {
+        expect(told(id)[0]).toContain("minddy-note");
+        expect(told(id)[1]).toBe("And then?");
+      }
+    });
+
+    it("does not start without a session to copy, and resumes its own after that", async () => {
+      const harness = setup();
+      const sideChat = { sessionId: OTHER_SESSION, nativeSessionId: null };
+      expect(await harness.start({ sideChat })).toMatchObject({ ok: false, reason: "failed" });
+      expect(harness.adapter.start).not.toHaveBeenCalled();
+      expect(await harness.start({ sideChat, resumeId: "own" })).toMatchObject({ ok: true });
+      expect(harness.options()).toMatchObject({ resumeId: "own", forkId: null });
+    });
+
+    it("hands a note to the running turn of the other conversation, out of the text of its own", async () => {
+      const { say, told, events, emit } = await both();
+      await say(SESSION, "Build it");
+      emit(SESSION, { type: "turn_started", turnId: "t1", model: null, effort: null });
+      emit(OTHER_SESSION, { type: "text", messageId: "m1", text: `Told it.\n${NOTE}` });
+      expect(events(OTHER_SESSION).at(-1)).toMatchObject({ type: "text", text: "Told it.", notes: ["The schema changed"] });
+      expect(events(SESSION).at(-1)).toMatchObject({ type: "note", peer: "side_chat", sessionId: OTHER_SESSION, text: "The schema changed" });
+      expect(told(SESSION)).toHaveLength(2);
+      expect(told(SESSION)[1]).toContain("> The schema changed");
+    });
+
+    it("keeps a note for the person's next message when no turn runs, and never starts one", async () => {
+      const { say, told, events, emit } = await both();
+      emit(OTHER_SESSION, { type: "text", messageId: "m1", text: NOTE });
+      expect(events(SESSION).at(-1)).toMatchObject({ type: "note" });
+      expect(told(SESSION)).toEqual([]);
+      await say(SESSION, "/compact");
+      expect(told(SESSION)[0]).toBe("/compact");
+      await say(SESSION, "Go on");
+      expect(told(SESSION)[1]).toContain("> The schema changed");
+      await say(SESSION, "Again");
+      expect(told(SESSION)[2]).toBe("Again");
+    });
+
+    it("keeps it too while a turn takes no message", async () => {
+      const { say, told, emit } = await both(false);
+      await say(SESSION, "Build it");
+      emit(SESSION, { type: "turn_started", turnId: "t1", model: null, effort: null });
+      emit(OTHER_SESSION, { type: "text", messageId: "m1", text: NOTE });
+      expect(told(SESSION)).toHaveLength(1);
+    });
+
+    it("sends three notes at most between two messages of the person, so two agents never answer each other for ever", async () => {
+      const { say, events, emit } = await both();
+      const notes = () => events(SESSION).filter((event) => event.type === "note").length;
+      for (let index = 0; index < 5; index++) emit(OTHER_SESSION, { type: "text", messageId: `m${index}`, text: NOTE });
+      expect(notes()).toBe(3);
+      expect(events(OTHER_SESSION).at(-1)).toMatchObject({ type: "text", text: "The schema changed" });
+      await say(OTHER_SESSION, "Go on");
+      emit(OTHER_SESSION, { type: "text", messageId: "m9", text: NOTE });
+      expect(notes()).toBe(4);
+    });
+
+    it("sends nothing from a sub-agent, nor from a conversation without a side chat", async () => {
+      const { events, emit } = await both();
+      emit(OTHER_SESSION, { type: "text", messageId: "c1", text: NOTE, parent: "sub" });
+      expect(events(SESSION).some((event) => event.type === "note")).toBe(false);
+      const alone = setup();
+      await alone.start();
+      alone.options().emit({ type: "text", messageId: "m1", text: NOTE });
+      expect(alone.delivered.at(-1)!.events[0]).toMatchObject({ type: "text", text: "The schema changed" });
+    });
+  });
+
   it("reports a branch switch and, when the CLI said nothing, the files a turn changed", async () => {
     const git = {
       head: vi.fn(async () => at("main")),

@@ -18,6 +18,7 @@ import { CodeComposerMemoryProvider } from "./code-composer-memory";
 import { CodeErrorMessage } from "./code-messages";
 import { CodeNewSession } from "./code-new-session";
 import { CodeSessionRow } from "./code-session-row";
+import { CodeSideChatPanel } from "./code-side-chat-panel";
 
 /**
  * The assistant in Code mode (MIN-1132): the conversation being read, or the
@@ -50,8 +51,10 @@ function CodeSessionsView({ state, projectId, pageContext, intro }: {
   const { view, canStart } = state;
 
   if (view.kind === "chat") {
-    if (!isUuid(view.sessionId)) return <LinkedCodeChat key={view.sessionId} code={view.sessionId} />;
-    return (
+    if (!isUuid(view.sessionId)) return <LinkedCodeChat key={view.sessionId} code={view.sessionId} onSideChat={state.openSideChats} />;
+    return (<>
+      <CodeSideChatPanel mainId={view.sessionId} shown={view.sideChats ?? null} onShow={state.openSideChats}
+        onClose={state.closeSideChats} />
       <CodeChat
         // Build's message for a conversation already shown is written in a fresh composer.
         key={view.draft ? `${view.sessionId}:${view.draft.seed}` : view.sessionId}
@@ -60,9 +63,10 @@ function CodeSessionsView({ state, projectId, pageContext, intro }: {
         initialMessage={view.draft?.message}
         initialTurnKind={view.draft?.turnKind ?? null}
         focusOnOpen={view.focus}
+        onSideChat={state.openSideChats}
         className="min-h-0 flex-1"
       />
-    );
+    </>);
   }
   const prepared = view.draft;
   if (prepared && prepared.draft.origin !== "free") {
@@ -205,7 +209,7 @@ export function CodeSessionList({ state, onOpen, query = "", onVisibleCountChang
 }
 
 /** The conversation a link names by its short code: the chat needs its id. */
-function LinkedCodeChat({ code }: { code: string }) {
+function LinkedCodeChat({ code, onSideChat }: { code: string; onSideChat: MyCodeSessionsState["openSideChats"] }) {
   const t = useTranslations("CodeAgent");
   const client = useQueryClient();
   const query = useQuery({
@@ -218,7 +222,7 @@ function LinkedCodeChat({ code }: { code: string }) {
     },
     staleTime: Infinity,
   });
-  if (query.data) return <CodeChat sessionId={query.data} className="min-h-0 flex-1" />;
+  if (query.data) return <CodeChat sessionId={query.data} onSideChat={onSideChat} className="min-h-0 flex-1" />;
   return (
     <div className="p-4">
       {query.isError ? <CodeErrorMessage text={t("loadFailed")} /> : <TextLinesSkeleton lines={5} />}

@@ -221,6 +221,16 @@ Usa **Detener** para interrumpir un turno. Mientras el agente trabaja, puedes se
 
 Cuando la ventana no está en primer plano, una notificación del sistema te avisa de que el agente ha terminado, se ha detenido por un error o te está esperando. Haz clic en ella para abrir la conversación en la página Agentes.
 
+### Abrir una conversación paralela {#code-side-chat}
+
+Una conversación paralela es una segunda conversación junto a la que tienes abierta: haz una pregunta sobre el trabajo o prueba una idea sin interrumpir al agente ni alargar su conversación. Funciona con Claude Code, Codex y OpenCode. Haz clic en ⋯ en la parte superior de la conversación y luego en **Conversación paralela**. Se abre un panel encima de la conversación: muestra sus conversaciones paralelas, y tu primer mensaje en el campo de abajo inicia otra.
+
+Su agente conoce la conversación principal hasta ese momento y trabaja en la misma carpeta, así que puede leer y editar los mismos archivos. Es una continuación de la principal: usa el mismo modelo, el mismo razonamiento y los mismos permisos, y los sigue cuando los cambias allí. Lo que escribes en la conversación paralela no se añade a la principal.
+
+Los dos agentes pueden enviarse notas breves, por ejemplo cuando ha cambiado un archivo que usa el otro. Una nota aparece en las dos conversaciones: como **Enviado a la conversación principal** en una y **De una conversación paralela** en la otra. Un agente que está trabajando la lee durante su turno si su CLI acepta mensajes en ese momento; si no, la lee con tu próximo mensaje. Una nota nunca inicia un turno, y un agente envía tres como máximo entre dos de tus mensajes.
+
+Las conversaciones paralelas solo aparecen en este panel, no entre tus conversaciones. Cuando una termina o te pregunta algo mientras está cerrada, su conversación principal se marca como no leída y aparece un punto en ⋯. En una conversación paralela abierta, la flecha lleva de vuelta a la lista, y su propio menú ⋯ permite cambiarle el nombre o eliminarla. Una conversación paralela no puede tener las suyas, y al eliminar la conversación principal se eliminan las que tiene.
+
 ### Responder a preguntas y solicitudes de permiso {#code-agent-approvals}
 
 Cuando el agente hace una pregunta o necesita permiso para usar una herramienta, una tarjeta sustituye al campo de mensaje. Responde a la pregunta o elige **Permitir** o **Denegar**. Una solicitud que el agente dejó de esperar tras una interrupción aparece como caducada. Una solicitud demasiado larga para mostrarse completa solo se puede denegar.

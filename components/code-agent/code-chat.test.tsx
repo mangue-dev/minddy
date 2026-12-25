@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, forwardRef, type ReactNode } from "react";
+import { act, forwardRef, type ComponentProps, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -101,7 +101,7 @@ const events = (...bodies: Body[]): CodeEvent[] =>
   bodies.map((body, seq) => ({ ...body, seq, at: new Date(Date.UTC(2026, 11, 17, 10, 0, seq)).toISOString() }) as CodeEvent);
 
 const SESSION: CodeSession = {
-  id: "s1", projectId: "p1", withoutFolder: false, issueId: null, issueRef: null, pullRequestId: null, pullRequestRef: null, pullRequestState: null, pullRequests: [], pinnedAt: null, unread: false, origin: "free", cli: "claude", cliVersion: "2.1.300",
+  id: "s1", projectId: "p1", withoutFolder: false, sideChatOf: null, issueId: null, issueRef: null, pullRequestId: null, pullRequestRef: null, pullRequestState: null, pullRequests: [], pinnedAt: null, unread: false, origin: "free", cli: "claude", cliVersion: "2.1.300",
   nativeSessionId: "n1", deviceId: "d1", deviceUserId: "owner", title: "Fix tests", branch: "min-42-tests", model: "opus", effort: "high",
   fastMode: false, permissionMode: "default", turnKind: null, status: "idle", heartbeatAt: null, createdAt: "2026-12-17T10:00:00.000Z",
   updatedAt: "2026-12-17T10:00:00.000Z", owner: { id: "owner", name: "Camille", avatarSeed: null },
@@ -127,13 +127,14 @@ function controller(list: CodeEvent[], over: Partial<CodeSessionController> = {}
 let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 
-async function render(pendingMessage?: CodePendingMessage, initialTurnKind?: CodeTurnKind, slot: HTMLElement | null = null) {
+async function render(pendingMessage?: CodePendingMessage, initialTurnKind?: CodeTurnKind, slot: HTMLElement | null = null,
+  props: Partial<ComponentProps<typeof CodeChat>> = {}) {
   await act(async () => root.render(
     <QueryClientProvider client={new QueryClient()}>
       <NextIntlClientProvider locale="en" timeZone="UTC" messages={messages} now={new Date("2026-12-17T10:01:00Z")}>
         <TooltipProvider>
           <CodePullRequestSlotContext.Provider value={slot}>
-            <CodeChat sessionId="s1" pendingMessage={pendingMessage} initialTurnKind={initialTurnKind} />
+            <CodeChat sessionId="s1" pendingMessage={pendingMessage} initialTurnKind={initialTurnKind} {...props} />
           </CodePullRequestSlotContext.Provider>
         </TooltipProvider>
       </NextIntlClientProvider>
@@ -169,6 +170,48 @@ describe("CodeChat", () => {
     { type: "turn_finished", turnId: "t1", reason: "done" },
     { type: "file_changed", path: "lib/a.ts", change: "modified", additions: 3, deletions: 1 },
   );
+
+  describe("side chats (MIN-1279)", () => {
+    const SIDE: CodeSession = { ...SESSION, id: "s1", title: "Why this way?", nativeSessionId: "n2", model: "haiku",
+      sideChatOf: { sessionId: "s0", nativeSessionId: null, deleted: false } };
+
+    it("runs with its main conversation's settings, and shows none of its own", async () => {
+      h.controller = controller(changedFiles, { session: SIDE });
+      const main = { ...SESSION, id: "s0", permissionMode: "auto" };
+      await render(undefined, undefined, null, { main });
+      expect(h.changeModel).toHaveBeenCalledExactlyOnceWith("opus", "high");
+      expect(h.changePermissionMode).toHaveBeenCalledExactlyOnceWith("auto");
+      expect(h.changeFast).not.toHaveBeenCalled();
+      expect(host.querySelector("textarea")).not.toBeNull();
+      expect(text()).not.toContain("Haiku");
+      expect(text()).not.toContain("Website");
+      await render(undefined, undefined, null, { main });
+      expect(h.changeModel).toHaveBeenCalledOnce();
+    });
+
+    it("hands over to its main conversation when a link opened it alone", async () => {
+      const onSideChat = vi.fn();
+      h.controller = controller(changedFiles, { session: SIDE });
+      await render(undefined, undefined, null, { onSideChat });
+      expect(onSideChat).toHaveBeenCalledExactlyOnceWith("s0", "s1");
+    });
+
+    it("shows the notes the agent sent and read, and those that wait for the next message", async () => {
+      const received = (note: string): Body => ({ type: "note", peer: "side_chat", sessionId: "s2", text: note });
+      h.controller = controller(events(
+        { type: "user_message", text: "Build it" },
+        { type: "turn_started", turnId: "t1", model: null, effort: null },
+        received("The schema changed"),
+        { type: "text", messageId: "m1", text: "Noted.", notes: ["Thanks"] },
+        received("Rebase first"),
+      ), { busy: true, agentLive: true });
+      await render();
+      expect([...host.querySelectorAll("[data-code-note]")].map((element) => element.textContent)).toEqual([
+        "From a side chatThe schema changed", "Sent to the side chatThanks", "From a side chatRebase first",
+      ]);
+      expect(text()).toContain("The agent will read this note with your next message.");
+    });
+  });
 
   it("shows the images a call read at the end of its line, with a counter past the first ones (MIN-1203)", async () => {
     const image = (name: string) => ({ name, preview: "data:image/png;base64,AAAA" });

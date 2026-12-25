@@ -74,6 +74,7 @@ follows the same register as the UI.
 | cycle | cycle | Zyklus | ciclo | ciclo | ciclo |
 | view | vue | Ansicht | vista | vista | visualização |
 | board (feedback) | tableau | Board | tablero | bacheca | quadro |
+| side chat (code agent) | conversation parallèle | Nebenunterhaltung | conversación paralela | conversazione parallela | conversa paralela |
 | inbox | Inbox | Posteingang | bandeja de entrada | Posta in arrivo | caixa de entrada |
 | trash | corbeille | Papierkorb | papelera | Cestino | lixeira |
 | assignee | assigné | Zuständig | responsable | assegnatario | responsável |

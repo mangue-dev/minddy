@@ -94,6 +94,15 @@ describe("OpenCodeClient", () => {
     expect(gone.sent.at(-1)).toMatchObject({ method: "POST", path: `/session?${DIR}` });
   });
 
+  it("starts a side chat from a copy of a session, and refuses when it cannot be copied (MIN-1279)", async () => {
+    const copied = setup({ "POST /session/ses_main/fork": { status: 200, body: { id: "ses_copy" } } });
+    await expect(copied.client.start(null, null, "ses_main")).resolves.toBe("ses_copy");
+    expect(copied.sent.some((request) => request.method === "POST" && request.path.split("?")[0] === "/session")).toBe(false);
+
+    const gone = setup({ "POST /session/ses_main/fork": { status: 404, body: { data: { message: "gone" } } } });
+    await expect(gone.client.start(null, null, "ses_main")).rejects.toThrow("OpenCode could not copy the session: gone");
+  });
+
   it("fails to start when OpenCode cannot create a session", async () => {
     const { client } = setup({ "POST /session": { status: 500, body: { data: { message: "boom" } } } });
     await expect(client.start(null)).rejects.toThrow("OpenCode could not create a session: boom");

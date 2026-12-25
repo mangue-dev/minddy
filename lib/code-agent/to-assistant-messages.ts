@@ -1,6 +1,8 @@
 import { composeAskUserReply } from "@/lib/ask-user";
 import type { AssistantMessage, AssistantToolCall } from "@/lib/assistant-types";
+import { codeCommandOf } from "./commands";
 import type { CodeEvent, CodeEventOf, CodeImage } from "./events";
+import type { CodeNotePeer } from "./side-chat";
 
 /**
  * Turns a code agent session's events into the messages Numo's chat renders
@@ -69,11 +71,79 @@ export interface CodeMessageMetadata {
   attachments?: CodeEventOf<"user_message">["attachments"];
   /** On a text: previews of the local images it cites (MIN-1203). */
   citedImages?: CodeImage[];
+  /** On a text: what it told the agent of the conversation beside this one (MIN-1279). */
+  codeNotesSent?: string[];
+  /**
+   * What the agent of the conversation beside this one told this agent: on a
+   * message of its own when it joined the running turn, else on the user
+   * message that carried it.
+   */
+  codeNotes?: CodeReceivedNote[];
   /** On an assistant message: its content is an error the CLI reported. */
   codeError?: true;
   /** On an error: minddy's code for it, when it has words of its own. */
   codeErrorCode?: string;
   subagents?: Record<string, CodeSubagentView>;
+}
+
+export interface CodeReceivedNote {
+  peer: CodeNotePeer;
+  text: string;
+}
+
+/** The notes a message brought, or sent, for the chat to draw with it. */
+export function codeNotesOf(message: AssistantMessage): { sent: readonly string[]; received: readonly CodeReceivedNote[] } {
+  const { codeNotesSent, codeNotes } = (message.metadata ?? {}) as CodeMessageMetadata;
+  return { sent: codeNotesSent ?? [], received: codeNotes ?? [] };
+}
+
+/**
+ * The notes an agent received and has not read, by the same rule as the
+ * thread: one is read when the agent goes on with the turn it arrived in, or
+ * with the person's next message, a command aside (session-manager.ts).
+ */
+class NoteTray {
+  private turnOpen = false;
+  notes: CodeReceivedNote[] = [];
+
+  /** The notes this event shows as read; none for most. */
+  next(event: CodeEvent): CodeReceivedNote[] {
+    if (event.parent) return [];
+    switch (event.type) {
+      case "note":
+        this.notes.push({ peer: event.peer, text: event.text });
+        return [];
+      case "turn_started":
+        this.turnOpen = true;
+        return [];
+      case "turn_finished":
+      case "resumed":
+        this.turnOpen = false;
+        return [];
+      case "user_message":
+        return codeCommandOf(event.text) ? [] : this.take();
+      case "text_delta":
+      case "text":
+      case "reasoning":
+      case "tool_started":
+        return this.turnOpen ? this.take() : [];
+      default:
+        return [];
+    }
+  }
+
+  private take(): CodeReceivedNote[] {
+    const taken = this.notes;
+    this.notes = [];
+    return taken;
+  }
+}
+
+/** The notes that wait for the person's next message, which the chat shows over its composer. */
+export function waitingCodeNotes(events: readonly CodeEvent[]): readonly CodeReceivedNote[] {
+  const tray = new NoteTray();
+  for (const event of orderedEvents(events)) tray.next(event);
+  return tray.notes;
 }
 
 /** Whether a user message joined a turn already running, rather than starting one. */
@@ -333,8 +403,16 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
    * expired rather than as cards that can still be answered.
    */
   const open = new Map<string, string[] | null>();
+  const tray = new NoteTray();
 
   for (const event of events) {
+    const notes = thread === TOP ? tray.next(event) : [];
+    if (notes.length > 0 && event.type !== "user_message") {
+      // Not the agent's words: a turn that fails right after still shows its error.
+      const spoke: boolean = outputSinceTurnStart;
+      push(event, `notes:${event.seq}`, { role: "assistant", metadata: { codeNotes: notes } });
+      outputSinceTurnStart = spoke;
+    }
     switch (event.type) {
       case "user_message": {
         const metadata: Record<string, unknown> = {};
@@ -343,6 +421,7 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
         if (turnOpen && thread === TOP) metadata.codeSteered = true;
         // Numo's shape: the files row above the bubble reads them from here.
         if (event.attachments?.length) metadata.attachments = event.attachments;
+        if (notes.length > 0) metadata.codeNotes = notes;
         resumedExternally = false;
         const message = push(event, `user:${event.seq}`, {
           role: "user", content: event.text, metadata, ...(event.context ? { context: event.context } : {}),
@@ -373,20 +452,21 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
       }
       case "text": {
         const draft = drafts.get(event.messageId);
+        const sent = event.notes?.length ? { codeNotesSent: event.notes } : {};
         if (draft) {
           // The final text takes the draft's place and id, so the message
           // being written turns into the final one without a jump.
           draft.content = event.text;
           draft.created_at = event.at;
-          draft.metadata = { ...draft.metadata, citedImages: event.images ?? [] };
+          draft.metadata = { ...draft.metadata, citedImages: event.images ?? [], ...sent };
           drafts.delete(event.messageId);
-        } else if (event.text.trim()) {
+        } else if (event.text.trim() || event.notes?.length) {
           // The images the text cites, previewed by the desktop; a local one
           // without a preview still reads as its file name, never its path.
           push(event, `text:${event.messageId}`, {
             role: "assistant",
             content: event.text,
-            metadata: { citedImages: event.images ?? [] },
+            metadata: { citedImages: event.images ?? [], ...sent },
           });
         }
         break;
@@ -581,6 +661,8 @@ function convertThread(conversion: Conversion, thread: string): AssistantMessage
       case "title":
       case "file_changed":
       case "file_diff":
+      // Drawn once the agent reads it (`NoteTray`).
+      case "note":
       // Pinned over the composer (code-todo-list.tsx), not in the thread.
       case "todos":
         break;
