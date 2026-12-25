@@ -39,9 +39,9 @@ export interface CodeAgentContextInput {
  * (docs/mentions.md). Everywhere else the agent writes in the repository or
  * on the forge, the same text would stay a raw link.
  */
-const MENTIONS_INSTRUCTIONS = `In your messages, cite each minddy record you name as a typed mention, [@Label](mention:<type>/<id>): minddy shows it as a pill with the record's current name (an issue's identifier and title), which opens it in one click, so don't repeat that name after it. Use one every time you name an issue ([@MIN-42](mention:issue/<id>)), a pull request ([@#12](mention:pull_request/<id>)), a page, an objective, a project, a routine, a member (their user_id) or a resource, in lists and tables too, instead of its bare identifier, title or URL. The task notebook is [@Task notebook](mention:scratchpad/notebook).
+const MENTIONS_INSTRUCTIONS = `In your messages, always name a minddy record by a typed mention: [@MIN-42](mention:issue/<id>), [@#12](mention:pull_request/<id>), likewise page, objective, project, routine, resource, member (user_id), or [@Task notebook](mention:scratchpad/notebook). Its pill shows the title: don't repeat it.
 
-The id is minddy's own, as its MCP tools return it, never a number or an identifier such as MIN-42. For a pull request, it is the id minddy_get_pull_request returns, not the forge's. Look up an id you do not have when one call gives it, and never invent one: a record you did not resolve stays plain text, and a pull request a link to the forge. Write mentions as ordinary text, outside code formatting. Never put one in a file of the repository, a commit, a branch name, a pull request or comment on the forge, a question's options or the replies you suggest: write the plain identifier or link there.`;
+<id> is the id minddy's tools return (minddy_get_pull_request for a pull request), never a number. Never invent it: without one, write plain text or the pull request's link. No mention in code, files, commits, the forge, question options or suggested replies: write the identifier.`;
 
 const WORKTREE_FOR: Record<CodeWorkspaceRequest["kind"], string> = {
   issue: "an issue, shared by every conversation about it",

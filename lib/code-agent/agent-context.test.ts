@@ -44,7 +44,7 @@ describe("codeAgentContext", () => {
     expect(mentionLinks(asked.replaceAll("<id>", ISSUE)).map(({ type, id }) => `${type}/${id}`))
       .toEqual([`issue/${ISSUE}`, `pull_request/${ISSUE}`, "scratchpad/notebook"]);
     expect(asked).toContain("minddy_get_pull_request");
-    expect(asked).toContain("Never put one in a file of the repository, a commit");
+    expect(asked).toContain("No mention in code, files, commits, the forge");
     expect(text(false)).not.toContain("mention:");
   });
 
