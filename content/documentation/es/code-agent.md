@@ -189,7 +189,7 @@ En ambos casos, el agente decide qué hacer con git; minddy no crea commits ni h
 
 Una conversación puede prescindir de la carpeta del proyecto, para una pregunta, una investigación o una tarea personal. En **Carpeta**, elige **Ninguna carpeta**: el agente trabaja en una carpeta vacía que minddy guarda para esta conversación en el ordenador, sin repositorio ni worktree. La conversación sigue perteneciendo a su proyecto. Una conversación nueva empieza así por sí sola cuando el ordenador elegido no tiene carpeta para el proyecto. Una incidencia o una pull request trata del código del proyecto, así que minddy pregunta antes: elige la carpeta o haz clic en **Continuar sin carpeta**.
 
-En **Proyecto**, **Ningún proyecto** inicia una conversación que es solo tuya: se ejecuta en uno de tus propios ordenadores, sin carpeta, y nadie más puede abrirla. El agente sigue accediendo a tus proyectos mediante las herramientas MCP de minddy, salvo en un ordenador que hayas compartido. Una conversación conserva el proyecto con el que empezó, o ninguno.
+En **Proyecto**, **Ningún proyecto** inicia una conversación que es solo tuya: se ejecuta en uno de tus propios ordenadores, sin carpeta, y nadie más puede abrirla. Numo puede leerla cuando está abierta en la página **Agentes**. El agente sigue accediendo a tus proyectos mediante las herramientas MCP de minddy, salvo en un ordenador que hayas compartido. Una conversación conserva el proyecto con el que empezó, o ninguno.
 
 Los archivos que el agente escribe sin carpeta se quedan en ese ordenador, incluso después de eliminar la conversación. Pide su ruta al agente, o pídele que los guarde donde quieras.
 

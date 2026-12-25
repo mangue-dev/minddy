@@ -498,6 +498,14 @@ describe("code session routes", () => {
       expect(await onBranch(onMain, "old")).toMatchObject({ pullRequestId: null });
     });
 
+    it("never goes to a conversation without the project's folder, whose repository may be any other (MIN-1308)", async () => {
+      const id = (await createSession(OWNER, { origin: "free", withoutFolder: true })).body.session.id;
+      const row = store(PULL_REQUEST, 1, "fix-login");
+      expect(await onBranch(id, "fix-login")).toMatchObject({ branch: "fix-login", pullRequestId: null });
+      await followPullRequests(REPO, [row]);
+      expect(await session(id)).toMatchObject({ pullRequestId: null });
+    });
+
     it("stays the conversation's until it is merged, then gives way to the next one", async () => {
       const id = await start();
       const first = store(PULL_REQUEST, 1, "fix-login");
@@ -1065,6 +1073,9 @@ describe("a conversation without a project or its folder (MIN-1308)", () => {
     await expect(readAgentConversation(OWNER, { conversationId: id, projectId: PROJECT })).resolves.toBeNull();
     for (const actor of [MEMBER, STRANGER]) await expect(readAgentConversation(actor, { conversationId: id })).resolves.toBeNull();
     await expect(readAgentConversation(OWNER, { conversationId: id })).resolves.not.toBeNull();
+    await expect(readAgentConversation(OWNER, { conversationId: id, projectId: null })).resolves.not.toBeNull();
+    const inProject = (await createSession(OWNER, { origin: "free" })).body.session.id;
+    await expect(readAgentConversation(OWNER, { conversationId: inProject, projectId: null })).resolves.toBeNull();
   });
 });
 

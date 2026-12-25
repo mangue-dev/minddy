@@ -694,12 +694,15 @@ export async function appendCodeEvents(row: Pick<CodeSessionRow, "id" | "project
 /**
  * The pull request a session moves to when its worktree is on `branch`. A
  * session keeps a pull request that is still open: the one it started on, or
- * the one its agent opened first. Best effort: the branch is saved either way.
+ * the one its agent opened first. One that works without the project's folder
+ * (MIN-1308) finds none: a repository its agent made or cloned there may be
+ * any other, and a branch of the same name would share a personal
+ * conversation with the project. Best effort: the branch is saved either way.
  */
-async function pullRequestOnBranch(row: Pick<CodeSessionRow, "project_id" | "pull_request_id">,
+async function pullRequestOnBranch(row: Pick<CodeSessionRow, "project_id" | "pull_request_id" | "without_folder">,
   branch: string): Promise<string | null> {
   try {
-    if (!row.project_id) return null;
+    if (!row.project_id || row.without_folder) return null;
     const held = row.pull_request_id;
     if (held && (await livePullRequestIds([held])).has(held)) return null;
     const repo = await repoForProject(row.project_id);
@@ -730,7 +733,7 @@ export async function followPullRequests(repo: RepoRef,
     const client = service();
     const { data, error } = await client.from("code_sessions")
       .select("id, user_id, project_id, pull_request_id, branch")
-      .is("archived_at", null).in("project_id", projectIds).not("branch", "is", null)
+      .is("archived_at", null).in("project_id", projectIds).eq("without_folder", false).not("branch", "is", null)
       .order("updated_at", { ascending: false }).limit(CODE_SESSION_LIST_LIMIT);
     if (error) throw new Error("Unable to read the repository's code sessions");
     const rows = (data ?? []) as unknown as Array<Pick<CodeSessionRow, "id" | "user_id" | "project_id" | "pull_request_id" | "branch">>;
@@ -757,7 +760,7 @@ export async function followPullRequests(repo: RepoRef,
  * is no activity, and concerns the owner only.
  */
 export async function updateCodeSession(
-  row: Pick<CodeSessionRow, "id" | "user_id" | "project_id" | "heartbeat_at" | "pull_request_id">,
+  row: Pick<CodeSessionRow, "id" | "user_id" | "project_id" | "heartbeat_at" | "pull_request_id" | "without_folder">,
   patch: UpdateCodeSessionInput): Promise<CodeSessionRow> {
   const now = new Date().toISOString();
   const silent = !row.heartbeat_at || Date.parse(now) - Date.parse(row.heartbeat_at) >= CODE_AGENT_FRESH_MS;

@@ -189,7 +189,7 @@ Nos dois casos, o agente decide o que fazer com o git; o minddy não faz commit 
 
 Uma conversa pode dispensar a pasta do projeto, para uma pergunta, uma pesquisa ou uma tarefa pessoal. Em **Pasta**, escolha **Nenhuma pasta**: o agente trabalha em uma pasta vazia que o minddy guarda para essa conversa no computador, sem repositório nem worktree. A conversa continua pertencendo ao projeto dela. Uma nova conversa começa assim por conta própria quando o computador escolhido não tem pasta para o projeto. Um ticket ou um pull request trata do código do projeto, então o minddy pergunta antes: escolha a pasta ou clique em **Continuar sem pasta**.
 
-Em **Projeto**, **Nenhum projeto** inicia uma conversa que é só sua: ela roda em um dos seus próprios computadores, sem pasta, e ninguém mais pode abri-la. O agente continua acessando os seus projetos pelas ferramentas MCP do minddy, exceto em um computador que você compartilhou. Uma conversa mantém o projeto com que começou, ou nenhum.
+Em **Projeto**, **Nenhum projeto** inicia uma conversa que é só sua: ela roda em um dos seus próprios computadores, sem pasta, e ninguém mais pode abri-la. O Numo pode lê-la quando ela está aberta na página **Agentes**. O agente continua acessando os seus projetos pelas ferramentas MCP do minddy, exceto em um computador que você compartilhou. Uma conversa mantém o projeto com que começou, ou nenhum.
 
 Os arquivos que o agente escreve sem pasta ficam nesse computador, mesmo depois que você exclui a conversa. Peça ao agente o caminho deles, ou peça que ele os salve onde você quiser.
 

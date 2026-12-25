@@ -189,7 +189,7 @@ In beiden Fällen entscheidet der Agent, was er mit Git macht; minddy committet 
 
 Eine Unterhaltung kommt auch ohne den Projektordner aus, etwa für eine Frage, eine Recherche oder eine persönliche Aufgabe. Wähle unter **Ordner** die Option **Kein Ordner**: Der Agent arbeitet in einem leeren Ordner, den minddy für diese Unterhaltung auf dem Computer behält, ohne Repository und ohne Worktree. Die Unterhaltung gehört weiterhin zu ihrem Projekt. Eine neue Unterhaltung startet von selbst so, wenn der gewählte Computer keinen Ordner für das Projekt hat. Bei einem Ticket oder einem Pull Request geht es um den Code des Projekts, deshalb fragt minddy zuerst: Wähle den Ordner oder klicke auf **Ohne Ordner fortfahren**.
 
-Unter **Projekt** startet **Kein Projekt** eine Unterhaltung, die nur dir gehört: Sie läuft auf einem deiner eigenen Computer, ohne Ordner, und niemand sonst kann sie öffnen. Der Agent erreicht deine Projekte weiterhin über die MCP-Tools von minddy, außer auf einem Computer, den du geteilt hast. Eine Unterhaltung behält das Projekt, mit dem sie begonnen hat, oder keines.
+Unter **Projekt** startet **Kein Projekt** eine Unterhaltung, die nur dir gehört: Sie läuft auf einem deiner eigenen Computer, ohne Ordner, und niemand sonst kann sie öffnen. Numo kann sie lesen, wenn sie auf der Seite **Agenten** geöffnet ist. Der Agent erreicht deine Projekte weiterhin über die MCP-Tools von minddy, außer auf einem Computer, den du geteilt hast. Eine Unterhaltung behält das Projekt, mit dem sie begonnen hat, oder keines.
 
 Die Dateien, die der Agent ohne Ordner schreibt, bleiben auf diesem Computer, auch nachdem du die Unterhaltung gelöscht hast. Frage den Agenten nach ihrem Pfad oder bitte ihn, sie dort zu speichern, wo du sie haben willst.
 

@@ -189,7 +189,7 @@ In both cases, the agent decides what to do with git; minddy does not commit or 
 
 A conversation can do without the project's folder, for a question, some research or a personal task. Under **Folder**, choose **No folder**: the agent works in an empty folder that minddy keeps for this conversation on the computer, with no repository and no worktree. The conversation still belongs to its project. A new conversation starts this way by itself when the chosen computer has no folder for the project. An issue or a pull request is about the project's code, so minddy asks first: choose the folder, or click **Continue without a folder**.
 
-Under **Project**, **No project** starts a conversation that belongs to you alone: it runs on one of your own computers, without a folder, and nobody else can open it. The agent still reaches your projects through minddy's MCP tools, except on a computer you have shared. A conversation keeps the project it started with, or none.
+Under **Project**, **No project** starts a conversation that belongs to you alone: it runs on one of your own computers, without a folder, and nobody else can open it. Numo can read it while it is open on the **Agents** page. The agent still reaches your projects through minddy's MCP tools, except on a computer you have shared. A conversation keeps the project it started with, or none.
 
 The files the agent writes without a folder stay on that computer, even after you delete the conversation. Ask the agent for their path, or ask it to save them where you want them.
 

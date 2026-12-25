@@ -88,7 +88,9 @@ export const AGENT_CONVERSATIONS_NUMO_TOOLS = [
       });
       return page
         ? { result: page, success: true }
-        : toolError("No agent conversation with this id in this project. list_agent_conversations lists them.");
+        : toolError(projectId
+          ? "No agent conversation with this id in this project. list_agent_conversations lists them."
+          : "The user has no agent conversation with this id outside projects. Pass its project_id if it has one.");
     },
   }),
 ];

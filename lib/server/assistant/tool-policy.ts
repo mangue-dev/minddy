@@ -327,7 +327,8 @@ export const NUMO_TOOL_POLICY = {
   // At most 50 rows of short fields; a page of a transcript is cut at 24,000
   // characters by its reader, which leaves room for the conversation's details.
   list_agent_conversations: { scope: "project", projectFromIssue: true, capability: "read", replay: "retry", resultLimit: 40_000, membersOnly: true },
-  read_agent_conversation: { scope: "project", capability: "read", replay: "retry", resultLimit: 40_000, membersOnly: true },
+  // A conversation without a project (MIN-1308) is read with a null project_id.
+  read_agent_conversation: { scope: "project_or_personal", capability: "read", replay: "retry", resultLimit: 40_000, membersOnly: true },
 
   // ── Internal comments ───────────────────────────────────────────────
   add_comment: { scope: "project", projectFromIssue: true, capability: "comment", touches: ISSUE_ID },

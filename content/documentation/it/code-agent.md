@@ -189,7 +189,7 @@ In entrambi i casi è l’agente a decidere che cosa fare con git; minddy non es
 
 Una conversazione può fare a meno della cartella del progetto, per una domanda, una ricerca o un’attività personale. In **Cartella**, scegli **Nessuna cartella**: l’agente lavora in una cartella vuota che minddy conserva per questa conversazione sul computer, senza repository né worktree. La conversazione appartiene comunque al suo progetto. Una nuova conversazione parte così da sola quando il computer scelto non ha una cartella per il progetto. Un ticket o una pull request riguarda il codice del progetto, quindi minddy chiede prima: scegli la cartella, oppure fai clic su **Continua senza cartella**.
 
-In **Progetto**, **Nessun progetto** avvia una conversazione che è solo tua: viene eseguita su uno dei tuoi computer, senza cartella, e nessun altro può aprirla. L’agente raggiunge comunque i tuoi progetti tramite gli strumenti MCP di minddy, tranne su un computer che hai condiviso. Una conversazione mantiene il progetto con cui è iniziata, o nessuno.
+In **Progetto**, **Nessun progetto** avvia una conversazione che è solo tua: viene eseguita su uno dei tuoi computer, senza cartella, e nessun altro può aprirla. Numo può leggerla quando è aperta nella pagina **Agenti**. L’agente raggiunge comunque i tuoi progetti tramite gli strumenti MCP di minddy, tranne su un computer che hai condiviso. Una conversazione mantiene il progetto con cui è iniziata, o nessuno.
 
 I file che l’agente scrive senza cartella restano su quel computer, anche dopo che elimini la conversazione. Chiedi all’agente il loro percorso, oppure chiedigli di salvarli dove preferisci.
 

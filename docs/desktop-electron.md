@@ -188,7 +188,9 @@ runner's, which only the account that runs minddy can open
 ([own-folder.ts](../lib/code-agent/engine/own-folder.ts)). It keeps that folder
 for good, because a CLI finds its session again by the folder it started in; a
 folder that stayed empty for a week is pruned at startup, and one that holds a
-file is never touched. No worktree is made and no repository cloned. The page
+file is never touched. No worktree is made and no repository cloned. A pull
+request never attaches to it by branch name, since a repository the agent makes
+there may be any other. The page
 offers it on this computer when the bridge declares `code.withoutFolder`, and
 elsewhere when the machine's version is recent enough
 (`canRunCodeWithoutFolder` in [remote.ts](../lib/code-agent/remote.ts)); the API

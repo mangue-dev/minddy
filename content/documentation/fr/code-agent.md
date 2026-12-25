@@ -189,7 +189,7 @@ Dans les deux cas, c’est l’agent qui décide quoi faire avec git ; minddy ne
 
 Une conversation peut se passer du dossier du projet, pour une question, une recherche ou une tâche personnelle. Sous **Dossier**, choisissez **Aucun dossier** : l’agent travaille dans un dossier vide que minddy garde pour cette conversation sur l’ordinateur, sans dépôt ni worktree. La conversation appartient toujours à son projet. Une nouvelle conversation démarre ainsi d’elle-même quand l’ordinateur choisi n’a pas de dossier pour le projet. Un ticket ou une pull request porte sur le code du projet, donc minddy vous demande d’abord : choisissez le dossier, ou cliquez sur **Continuer sans dossier**.
 
-Sous **Projet**, **Aucun projet** démarre une conversation qui n’appartient qu’à vous : elle s’exécute sur l’un de vos propres ordinateurs, sans dossier, et personne d’autre ne peut l’ouvrir. L’agent accède toujours à vos projets par les outils MCP de minddy, sauf sur un ordinateur que vous avez partagé. Une conversation garde le projet avec lequel elle a commencé, ou aucun.
+Sous **Projet**, **Aucun projet** démarre une conversation qui n’appartient qu’à vous : elle s’exécute sur l’un de vos propres ordinateurs, sans dossier, et personne d’autre ne peut l’ouvrir. Numo peut la lire quand elle est ouverte sur la page **Agents**. L’agent accède toujours à vos projets par les outils MCP de minddy, sauf sur un ordinateur que vous avez partagé. Une conversation garde le projet avec lequel elle a commencé, ou aucun.
 
 Les fichiers que l’agent écrit sans dossier restent sur cet ordinateur, même après la suppression de la conversation. Demandez leur chemin à l’agent, ou demandez-lui de les enregistrer où vous le souhaitez.
 
