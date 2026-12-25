@@ -3288,3 +3288,29 @@ only, and keeps its rule for the others. No function, trigger or grant changes:
 `broadcast_code_session` already sends a conversation without an issue to its
 owner's topic. The previous release always writes a project, so its rows stay
 readable by both releases.
+
+## Several pull requests per code agent conversation
+
+Migration `20270109200259` adds one sealed column to `code_sessions`,
+`worked_branches`: the branches the conversation's agent committed to, as a JSON
+list its machine reports at the end of a turn. It is sealed under the same key
+as the title and the branch, and only `lib/server/code-sessions/repository.ts`
+reads it.
+
+The new table `code_session_pull_requests` links a conversation to the pull
+requests found from those branches. It holds two identifiers and a date, all
+clear, and goes with either record. Row level security is on without a policy
+and only the service role is granted it: the API returns the links to whoever
+may read the conversation. `code_sessions.pull_request_id` still decides who
+that is, so a linked pull request never opens a personal conversation.
+
+No function, trigger or policy changes. The migration is additive: the previous
+release neither reads nor writes the column or the table.
+
+Migration `20270109200260` adds four clear columns to that table, for the
+auto-fix of each pull request: `auto_fix_head_sha` and `auto_fix_command_id`
+(routing identities), `auto_fix` (a flag) and `auto_fix_attempts` (a bounded
+count). It copies the settings in force from the columns of the same meaning on
+`code_sessions`, which only the previous release still reads and writes. No
+function, trigger, policy or grant changes: a write to this table is announced
+by one to `code_sessions`, whose broadcast carries none of these columns.

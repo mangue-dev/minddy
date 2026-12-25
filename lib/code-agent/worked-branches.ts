@@ -1,0 +1,131 @@
+/**
+ * The branches a turn wrote to (MIN-1307), so a conversation finds the pull
+ * request of each one and not only of the branch its folder ends on.
+ *
+ * No CLI tells: Claude Code says nothing of branches, Codex the one a thread
+ * starts on, and OpenCode the one the folder is on now. git does: the reflog
+ * of HEAD, one per worktree, says where each commit was made. The shell runs
+ * the commands and these functions read them. Bundled into the desktop shell
+ * and the runner: no dependency.
+ */
+
+/** Branches one turn reports at most, and one conversation keeps. */
+export const CODE_WORKED_BRANCHES_MAX = 50;
+
+export interface HeadReflogEntry {
+  /** When it was written, in seconds. */
+  at: number;
+  message: string;
+}
+
+/** Reads `git reflog show --date=unix --format=%gd%x09%gs`, newest first. */
+export function parseReflog(output: string): HeadReflogEntry[] {
+  return output.split(/\r?\n/).flatMap((line) => {
+    const match = /@\{(\d+)\}\t(.*)$/.exec(line);
+    return match ? [{ at: Number(match[1]), message: match[2] }] : [];
+  });
+}
+
+const CHECKOUT = /^checkout: moving from (\S+) to (\S+)$/;
+const RENAME = /^Branch: renamed refs\/heads\/(\S+) to refs\/heads\/(\S+)$/;
+/** `rebase (finish): returning to refs/heads/x`, or `pull --rebase (finish): …`. */
+const REBASE_END = /^(?:rebase|pull\b.*) \((finish|abort)\): returning to refs\/heads\/(\S+)$/;
+const REBASE_START = /^(?:rebase|pull\b.*) \(start\): /;
+const REBASE_STEP = /^(?:rebase|pull\b.*) \([a-z -]+\): /;
+/** What makes a commit. Bringing a branch up to date (`Fast-forward`) makes none. */
+const COMMIT = /^(?:commit(?: \([a-z-]+\))?|cherry-pick|revert|am): |^(?:merge|pull)\b.*: Merge made by /;
+const COMMIT_ID = /^[0-9a-f]{40,64}$/;
+
+/**
+ * The branches a folder's HEAD committed on, latest first, and those it was
+ * merely on. `entries` are the reflog's of the turn, newest first, and
+ * `branch` the one HEAD is on after them, null when detached. A branch renamed
+ * since goes by its new name.
+ */
+export function branchesOfReflog(entries: readonly HeadReflogEntry[], branch: string | null):
+  { worked: string[]; visited: string[] } {
+  const worked = new Set<string>();
+  const visited = new Set<string>();
+  const renamed = new Map<string, string>();
+  const named = (name: string) => (COMMIT_ID.test(name) || name === "HEAD" ? null : renamed.get(name) ?? name);
+  let current = branch;
+  // The branch a rebase moves, while HEAD is detached.
+  let rebased: string | null = null;
+  const visit = () => { if (current) visited.add(current); };
+  visit();
+  for (const { message } of entries) {
+    const checkout = CHECKOUT.exec(message);
+    const rename = RENAME.exec(message);
+    const end = REBASE_END.exec(message);
+    if (checkout) {
+      current = named(checkout[1]);
+      visit();
+    } else if (rename) {
+      renamed.set(rename[1], renamed.get(rename[2]) ?? rename[2]);
+      if (current === rename[1]) current = named(rename[1]);
+    } else if (end) {
+      current = null;
+      rebased = end[1] === "finish" ? named(end[2]) : null;
+      if (end[1] === "abort") current = named(end[2]);
+      if (rebased) visited.add(rebased);
+    } else if (REBASE_START.test(message)) {
+      if (rebased) current = rebased;
+      rebased = null;
+    } else if (REBASE_STEP.test(message)) {
+      if (rebased) worked.add(rebased);
+    } else if (COMMIT.test(message)) {
+      const target = rebased ?? current;
+      if (target) worked.add(target);
+    }
+  }
+  // One started before the turn, which only finished it.
+  if (rebased) worked.add(rebased);
+  return { worked: [...worked], visited: [...visited].filter((name) => !worked.has(name)) };
+}
+
+/** Characters of a turn's commands and edited paths kept to recognize the worktrees it worked in. */
+const TRACES_MAX_CHARS = 1_000_000;
+
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** A worktree minddy made, which belongs to the conversations it was made for. */
+const MINDDY_WORKTREE = /\/\.minddy\/worktrees\/[^/]+$/;
+
+/**
+ * What a turn's tools named, to recognize the other worktrees its agent
+ * worked in: another conversation's, or the person's, are not its own.
+ */
+export class CodeWorktreeTraces {
+  private readonly texts: string[] = [];
+  private size = 0;
+
+  /** `made`: the worktrees the agent made, its own for the whole conversation. */
+  constructor(private readonly made: Set<string> = new Set()) {}
+
+  /** The traces of the next turn. */
+  next(): CodeWorktreeTraces {
+    return new CodeWorktreeTraces(this.made);
+  }
+
+  add(...texts: ReadonlyArray<string | undefined>): void {
+    for (const text of texts) {
+      if (!text || this.size + text.length > TRACES_MAX_CHARS) continue;
+      this.texts.push(text.replaceAll("\\", "/"));
+      this.size += text.length;
+    }
+  }
+
+  /** Whether the agent made this worktree, or named its folder during the turn. */
+  holds(folder: string): boolean {
+    if (this.made.has(folder)) return true;
+    const path = folder.replaceAll("\\", "/");
+    const name = escaped(path.slice(path.lastIndexOf("/") + 1));
+    const adds = new RegExp(`\\bworktree\\s+add\\b[^\\n]*[\\s/"'=]${name}(?:$|[\\s/"';&|)])`, "m");
+    if (this.texts.some((text) => adds.test(text))) {
+      this.made.add(folder);
+      return true;
+    }
+    const whole = new RegExp(`${escaped(path)}(?:$|[^\\w.-])`, "m");
+    return !MINDDY_WORKTREE.test(path) && this.texts.some((text) => whole.test(text));
+  }
+}

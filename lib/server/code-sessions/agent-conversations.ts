@@ -50,7 +50,10 @@ export interface AgentConversationSummary {
   branch: string | null;
   owner: { user_id: string; name: string };
   issue: { id: string; identifier: string | null } | null;
+  /** The pull request it leads with, the first still open. */
   pull_request: { id: string; reference: string | null; state: CodeSession["pullRequestState"] } | null;
+  /** Every pull request of its work, that one first (MIN-1307). */
+  pull_requests: Array<{ id: string; reference: string; state: CodeSession["pullRequestState"]; branch: string | null }>;
   created_at: string;
   updated_at: string;
 }
@@ -97,6 +100,7 @@ function summary(session: CodeSession, now: number): AgentConversationSummary {
     pull_request: session.pullRequestId
       ? { id: session.pullRequestId, reference: session.pullRequestRef, state: session.pullRequestState }
       : null,
+    pull_requests: session.pullRequests.map(({ id, ref, state, branch }) => ({ id, reference: ref, state, branch })),
     created_at: session.createdAt,
     updated_at: session.updatedAt,
   };

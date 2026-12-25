@@ -224,6 +224,19 @@ the conversation is for, or once a turn switched to it, committed on it or
 pushed it (`workedOn` in
 [session-manager.ts](../lib/code-agent/engine/session-manager.ts)).
 
+That branch says where the folder ends up, not where the agent has been. No CLI
+reports the branches it changed, so git does (MIN-1307): each worktree keeps a
+reflog of its `HEAD`, which tells on which branch each commit was made
+([worked-branches.ts](../lib/code-agent/worked-branches.ts)). At the end of a
+turn, `workedBranches` in
+[git-state.ts](../lib/code-agent/engine/git-state.ts) reads the entries written
+since the turn started, in the conversation's folder and in the worktrees its
+agent made or named in a command. The default branch and fast-forward updates
+count for nothing. While another conversation runs a turn in the same folder,
+nothing is attributed, since the reflog does not say who committed. The result
+travels as `worked`, an optional field of the `branch` event: an older server
+drops it, and an older app or runner never sends it.
+
 Nobody removes a worktree by hand. A minute or two after the app starts, then
 every six hours, the session keeper lists the worktrees under
 `.minddy/worktrees/` of every linked repository (`minddy:code:worktrees:list`,
@@ -378,13 +391,18 @@ starts in that CLI's mode of the same kind, full access included. Until one is
 picked, a conversation starts in the person's own CLI settings.
 
 Pull requests are the agent's to open, when the person asks it to: minddy
-neither pushes nor calls the forge, and offers no button for it. The
-conversation follows the open pull request whose head is its branch. Both
-sides look for it, because either can be stored first: the session when it
-saves a new branch (`findPullRequestByHeadBranch`), and the webhook and the
-repository sweep when they store a pull request (`followPullRequests`). A
-conversation keeps the pull request it follows until that one is merged or
-closed.
+neither pushes nor calls the forge, and offers no button for it. A conversation
+holds every pull request whose head is a branch its agent wrote to, in
+`code_session_pull_requests`. Both sides look for them, because either can be
+stored first: the session when it saves its branches (`recordWorkedBranches`,
+`findPullRequestByHeadBranch`), and the webhook and the repository sweep when
+they store a pull request (`followPullRequests`). A branch without a pull
+request is kept, sealed, in `code_sessions.worked_branches` and shown nowhere.
+
+`code_sessions.pull_request_id` is the one the conversation leads with: it
+decides which issue's readers may open the conversation. A pull request held only in
+`code_session_pull_requests` shares nothing. The lead stays until it is merged
+or closed; another live one then takes its place.
 
 Each session's CLI is told where it runs, in a short text added to its own
 system prompt and never shown in the conversation
@@ -393,8 +411,8 @@ minddy, whose person may read it from another device; whether its folder is a
 worktree or the person's own repository folder, whose uncommitted changes it
 leaves alone, and the branch it starts on, or that it is a folder minddy made
 for a conversation without code to look at; the issue it is about and minddy's MCP tools to read it,
-when that server is connected; and that minddy finds the pull request opened
-from its branch. Claude Code takes it with `--append-system-prompt`, Codex as
+when that server is connected; and that minddy finds the pull requests opened
+from the branches it committed to. Claude Code takes it with `--append-system-prompt`, Codex as
 the thread's `developerInstructions`, OpenCode 1 as each message's `system`,
 and OpenCode 2 as the session's `minddy` instruction entry.
 
@@ -1438,15 +1456,17 @@ project still read the saved messages only.
 
 ### 4.8 Fixing a pull request's CI (MIN-1252)
 
-A conversation's owner can have its agent fix the CI of its pull request. The
-server watches and the agent receives an ordinary message, so no CLI and no
-machine needs code of its own
+A conversation's owner can have its agent fix the CI of each of its pull
+requests. The server watches and the agent receives an ordinary message, so no
+CLI and no machine needs code of its own
 ([auto-fix.ts](../lib/server/code-sessions/auto-fix.ts)):
 
-- **State.** `PUT /api/code-sessions/<id>/auto-fix` (the owner, from a page)
-  writes `code_sessions.auto_fix_pull_request_id`. It counts only while it
-  equals `pull_request_id`, and a unique index allows one conversation per
-  pull request.
+- **State.** `PUT /api/code-sessions/<id>/auto-fix` (the owner, from a page,
+  with the pull request) writes `auto_fix` on the conversation's row in
+  `code_session_pull_requests`, which also holds that pull request's count. A
+  unique index allows one conversation per pull request. A change that shows
+  is followed by a write to `code_sessions`, whose broadcast has open pages
+  refetch.
 - **Triggers.** A completed GitHub check suite, a final commit status, a
   finished GitLab pipeline, the option being turned on, and the first
   heartbeat of a machine after a silence of 75 seconds. Each one reads the
@@ -1454,7 +1474,7 @@ machine needs code of its own
   webhook from the forge only has the last two.
 - **Decision.** Nothing happens while a check runs. A red CI counts when a
   check failed; `inconclusive` ones (canceled, stale, waiting for an action)
-  don't. The session row is claimed for that head commit with a conditional
+  don't. That row is claimed for that head commit with a conditional
   update, so concurrent events send one message. A claim is released when the
   machine is offline, and a command nobody took is sent again on its return.
 - **Limit.** Three fixes in a row, the count starting over on a green CI.

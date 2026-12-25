@@ -351,6 +351,8 @@ function codeSessionListsMoved({ operation, record, old_record: before }: Broadc
   if (record.title_changed === true) return true;
   if (CODE_SESSION_LIST_COLUMNS.some((column) => (record[column] ?? null) !== (before[column] ?? null))) return true;
   const time = (value: unknown) => Date.parse(String(value ?? "")) || 0;
+  // Sent for what the record does not carry: another pull request of its work (MIN-1307), its auto-fix.
+  if (["updated_at", "heartbeat_at"].every((column) => column in record && record[column] === before[column])) return true;
   return record.heartbeat_at !== before.heartbeat_at &&
     time(record.heartbeat_at) - time(before.heartbeat_at) >= CODE_AGENT_FRESH_MS;
 }

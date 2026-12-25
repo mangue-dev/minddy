@@ -4992,7 +4992,8 @@
     "encrypted": [
       "branch",
       "native_session_id",
-      "title"
+      "title",
+      "worked_branches"
     ],
     "clear": {
       "operational_configuration": [
@@ -5048,6 +5049,29 @@
       ],
       "routing_identity": [
         "id",
+        "session_id"
+      ],
+      "timestamp": [
+        "created_at"
+      ]
+    }
+  },
+  "code_session_pull_requests": {
+    "scope": {
+      "ancestors": [
+        "code_sessions:session_id"
+      ]
+    },
+    "encrypted": [],
+    "clear": {
+      "operational_configuration": [
+        "auto_fix",
+        "auto_fix_attempts"
+      ],
+      "routing_identity": [
+        "auto_fix_command_id",
+        "auto_fix_head_sha",
+        "pull_request_id",
         "session_id"
       ],
       "timestamp": [

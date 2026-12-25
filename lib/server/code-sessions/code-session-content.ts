@@ -6,7 +6,7 @@ import { getEncryptedStore } from "@/lib/server/encryption/registry";
 
 /**
  * Codec of what a code agent session says in clear (MIN-1132): its title,
- * branch and the CLI's own session id, every persisted event, and the
+ * its branches and the CLI's own session id, every persisted event, and the
  * commands another device of its owner sends it (MIN-1200). It is
  * project content, sealed under the project key like comments, so every
  * member reads it and nobody outside the project does. A conversation
@@ -19,7 +19,7 @@ import { getEncryptedStore } from "@/lib/server/encryption/registry";
  * key provider, and read as it is when it was written without one.
  */
 
-export const CODE_SESSION_CONTENT_FIELDS = ["title", "branch", "native_session_id"] as const;
+export const CODE_SESSION_CONTENT_FIELDS = ["title", "branch", "native_session_id", "worked_branches"] as const;
 export type CodeSessionContentField = (typeof CODE_SESSION_CONTENT_FIELDS)[number];
 
 type CodeSessionTable = "code_sessions" | "code_session_events" | "code_session_commands";
@@ -108,6 +108,12 @@ export async function decodeCodeSessionRow<T extends { id: string; project_id: s
     }
   }
   return result as T;
+}
+
+/** The branches a decoded session row says its agent wrote to (MIN-1307), latest last. */
+export function codeWorkedBranches(row: { worked_branches?: string | null }): string[] {
+  const parsed: unknown = JSON.parse(row.worked_branches ?? "[]");
+  return Array.isArray(parsed) ? parsed.filter((name): name is string => typeof name === "string") : [];
 }
 
 /** The stored form of an event payload: JSON, sealed when the instance has a key provider. */

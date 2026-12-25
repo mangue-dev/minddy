@@ -13,14 +13,15 @@ import {
 import {
   CODE_AUTO_FIX_MAX_ATTEMPTS, CODE_EVENT_READ_LIMIT,
   type CodeAutoFix, type CodeSession, type CodeSessionActivity, type CodeSessionOrigin, type CodeSessionStatus, type CodeTurnKind, type CreateCodeSessionInput,
-  type ListCodeSessionsQuery, type UpdateCodeSessionInput,
+  type CodeSessionPullRequest, type ListCodeSessionsQuery, type UpdateCodeSessionInput,
 } from "@/lib/code-agent/sessions";
+import { CODE_WORKED_BRANCHES_MAX } from "@/lib/code-agent/worked-branches";
 import type { CodeWorktreeWork, CodeWorktreeWorkQuery } from "@/lib/code-agent/worktree-cleanup";
 import { displayName } from "@/lib/display-name";
 import { isClosedStatus, issueIdentifier, type IssueStatus } from "@/lib/issue-constants";
 import {
-  findPullRequestByHeadBranch, findPullRequestsWithProjects, liveHeadBranch, livePullRequestIds, projectsForRepo,
-  readPullRequestReferences, repoForProject, type PullRequestRow, type RepoRef,
+  findPullRequestByHeadBranch, findPullRequestsWithProjects, isLivePullRequest, livePullRequestIds, projectsForRepo,
+  pullRequestHeadsSince, readPullRequestReferences, repoForProject, type PullRequestHead, type RepoRef,
 } from "@/lib/server/agent/pull-requests";
 import { fetchAuthUsersById, toNamed } from "@/lib/server/auth-users";
 import { fetchAvatarSeeds } from "@/lib/server/avatar-seeds";
@@ -29,7 +30,7 @@ import { accessibleProjectIds, getProjectAccess } from "@/lib/server/project-acc
 import { getServiceClient } from "@/lib/supabase-service";
 import { codeMachineOwnerFor } from "./sharing";
 import {
-  codeSessionScope, decodeCodeEventPayload, decodeCodeSessionRow, encodeCodeEventPayload, encodeCodeSessionFields,
+  codeSessionScope, codeWorkedBranches, decodeCodeEventPayload, decodeCodeSessionRow, encodeCodeEventPayload, encodeCodeSessionFields,
   shouldSealCodeSessionContent,
 } from "./code-session-content";
 
@@ -41,10 +42,10 @@ import {
  * project, changes it. One without a project (MIN-1308) is its owner's alone.
  */
 
-export const SESSION_COLUMNS =
+const SESSION_COLUMNS =
   "id, user_id, project_id, issue_id, pull_request_id, origin, cli, cli_version, native_session_id, " +
   "device_id, device_user_id, title, branch, model, effort, fast_mode, permission_mode, turn_kind, status, heartbeat_at, created_at, " +
-  "updated_at, archived_at, auto_fix_pull_request_id, auto_fix_attempts, auto_fix_head_sha, auto_fix_command_id, pinned_at, unread_since, without_folder";
+  "updated_at, archived_at, pinned_at, unread_since, without_folder";
 
 /** Sessions one list returns at most, newest first. */
 export const CODE_SESSION_LIST_LIMIT = 100;
@@ -75,12 +76,6 @@ export interface CodeSessionRow {
   created_at: string;
   updated_at: string;
   archived_at: string | null;
-  /** The pull request auto-fix is on for (MIN-1252); it counts only while it is also `pull_request_id`. */
-  auto_fix_pull_request_id: string | null;
-  /** Fixes asked for since its CI last passed; one more than the maximum once it stopped. */
-  auto_fix_attempts: number;
-  auto_fix_head_sha: string | null;
-  auto_fix_command_id: string | null;
   /** When its owner pinned it; theirs alone, no other member is told. */
   pinned_at: string | null;
   /** When its agent last handed it back and its owner has not opened it since; theirs alone too. */
@@ -129,15 +124,62 @@ async function readIssueReferences(ids: readonly string[], actorId: string): Pro
   }));
 }
 
-function autoFixOf(row: CodeSessionRow): CodeAutoFix {
-  if (!row.pull_request_id || row.auto_fix_pull_request_id !== row.pull_request_id) return "off";
-  return row.auto_fix_attempts > CODE_AUTO_FIX_MAX_ATTEMPTS ? "stopped" : "on";
+interface PullRequestLink {
+  session_id: string;
+  pull_request_id: string;
+  auto_fix: boolean;
+  auto_fix_attempts: number;
+}
+
+/**
+ * The pull requests found from each session's branches (MIN-1307), latest
+ * first, with their auto-fix; `pull_request_id` may not be among them.
+ */
+async function pullRequestLinks(sessionIds: readonly string[]): Promise<Map<string, PullRequestLink[]>> {
+  const linked = new Map<string, PullRequestLink[]>();
+  if (sessionIds.length === 0) return linked;
+  const { data, error } = await service().from("code_session_pull_requests")
+    .select("session_id, pull_request_id, auto_fix, auto_fix_attempts").in("session_id", [...new Set(sessionIds)])
+    .order("created_at", { ascending: false });
+  if (error) throw new Error("Unable to read the sessions' pull requests");
+  for (const link of (data ?? []) as PullRequestLink[]) {
+    const held = linked.get(link.session_id);
+    if (held) held.push(link);
+    else linked.set(link.session_id, [link]);
+  }
+  return linked;
+}
+
+/** The same, their ids alone. */
+async function linkedPullRequestIds(sessionIds: readonly string[]): Promise<Map<string, string[]>> {
+  return new Map([...await pullRequestLinks(sessionIds)]
+    .map(([sessionId, links]) => [sessionId, links.map((link) => link.pull_request_id)]));
+}
+
+function autoFixOf(link: PullRequestLink | undefined): CodeAutoFix {
+  if (!link?.auto_fix) return "off";
+  return link.auto_fix_attempts > CODE_AUTO_FIX_MAX_ATTEMPTS ? "stopped" : "on";
+}
+
+/** A session's pull requests as its header shows them: the one it leads with, the live ones, then the others. */
+function pullRequestsOf(row: CodeSessionRow, links: readonly PullRequestLink[],
+  references: Awaited<ReturnType<typeof readPullRequestReferences>>): CodeSessionPullRequest[] {
+  const ids = new Set([...(row.pull_request_id ? [row.pull_request_id] : []), ...links.map((link) => link.pull_request_id)]);
+  const all = [...ids].flatMap((id) => {
+    const found = references.get(id);
+    const autoFix = autoFixOf(links.find((link) => link.pull_request_id === id));
+    return found ? [{ id, ref: found.reference, state: found.state, branch: found.branch, autoFix }] : [];
+  });
+  const rank = (item: CodeSessionPullRequest) => (item.id === row.pull_request_id ? 0 : isLivePullRequest(item) ? 1 : 2);
+  return all.sort((a, b) => rank(a) - rank(b));
 }
 
 async function toViews(rows: readonly CodeSessionRow[], actorId: string): Promise<CodeSession[]> {
+  const links = await pullRequestLinks(rows.map((row) => row.id));
   const [owners, pullRequests, issueRefs] = await Promise.all([
     ownersOf(rows),
-    readPullRequestReferences(rows.flatMap((row) => row.pull_request_id ?? []), service()),
+    readPullRequestReferences([...rows.flatMap((row) => row.pull_request_id ?? []),
+      ...[...links.values()].flat().map((link) => link.pull_request_id)], service()),
     readIssueReferences(rows.flatMap((row) => row.issue_id ?? []), actorId),
   ]);
   return Promise.all(rows.map(async (stored) => {
@@ -153,7 +195,7 @@ async function toViews(rows: readonly CodeSessionRow[], actorId: string): Promis
       pullRequestId: row.pull_request_id,
       pullRequestRef: row.pull_request_id ? pullRequests.get(row.pull_request_id)?.reference ?? null : null,
       pullRequestState: row.pull_request_id ? pullRequests.get(row.pull_request_id)?.state ?? null : null,
-      autoFix: autoFixOf(row),
+      pullRequests: pullRequestsOf(row, links.get(row.id) ?? [], pullRequests),
       origin: row.origin,
       cli: row.cli,
       cliVersion: row.cli_version,
@@ -494,13 +536,11 @@ export async function listCodeActivity(actorId: string): Promise<CodeSessionActi
   });
 }
 
-const LIVE_PULL_REQUEST_STATES = new Set(["draft", "open"]);
-
 /**
  * Where the work of each worktree of the caller's computer stands, from the
  * sessions that started in it on that computer (a teammate's on a shared
  * runner included, MIN-1215) and the issue it was made for: its
- * pull requests (the sessions' own, and those linked to its issues) and its
+ * pull requests (all those of the sessions, and those linked to its issues) and its
  * issues. An issue or session of a project the caller cannot read counts for
  * nothing. Nothing sealed is read.
  */
@@ -514,7 +554,7 @@ export async function codeWorktreeWork(actorId: string,
   const client = service();
 
   const sessionIds = [...new Set(asked.flatMap((worktree) => worktree.sessionIds))];
-  const sessions = new Map<string, Pick<CodeSessionRow, "project_id" | "issue_id" | "pull_request_id">>();
+  const sessions = new Map<string, Pick<CodeSessionRow, "id" | "project_id" | "issue_id" | "pull_request_id">>();
   if (sessionIds.length > 0) {
     const { data, error } = await client.from("code_sessions")
       .select("id, project_id, issue_id, pull_request_id").in("id", sessionIds).eq("device_user_id", actorId);
@@ -523,6 +563,7 @@ export async function codeWorktreeWork(actorId: string,
       sessions.set(row.id, row);
     }
   }
+  const sessionPullRequests = await linkedPullRequestIds([...sessions.keys()]);
   const ownSessions = (worktree: CodeWorktreeWorkQuery) => worktree.sessionIds
     .flatMap((id) => sessions.get(id) ?? []).filter((row) => row.project_id === worktree.projectId);
   const issuesOf = (worktree: CodeWorktreeWorkQuery) => [...new Set([
@@ -552,7 +593,7 @@ export async function codeWorktreeWork(actorId: string,
   const projectIssues = (worktree: CodeWorktreeWorkQuery) =>
     issuesOf(worktree).filter((id) => issues.get(id)?.projectId === worktree.projectId);
   const pullRequestsOf = (worktree: CodeWorktreeWorkQuery) => [...new Set([
-    ...ownSessions(worktree).flatMap((row) => row.pull_request_id ?? []),
+    ...ownSessions(worktree).flatMap((row) => [...(row.pull_request_id ? [row.pull_request_id] : []), ...(sessionPullRequests.get(row.id) ?? [])]),
     ...projectIssues(worktree).flatMap((id) => issuePullRequests.get(id) ?? []),
   ])];
 
@@ -562,8 +603,8 @@ export async function codeWorktreeWork(actorId: string,
     const { data, error } = await client.from("pull_requests")
       .select("id, state, merged_at, updated_at").in("id", pullRequestIds);
     if (error) throw new Error("Unable to read the worktrees' pull requests");
-    for (const row of (data ?? []) as Array<{ id: string; state: string; merged_at: string | null; updated_at: string }>) {
-      pullRequests.set(row.id, { live: LIVE_PULL_REQUEST_STATES.has(row.state), endedAt: row.merged_at ?? row.updated_at });
+    for (const row of (data ?? []) as Array<{ id: string; state: PullRequestHead["state"]; merged_at: string | null; updated_at: string }>) {
+      pullRequests.set(row.id, { live: isLivePullRequest(row), endedAt: row.merged_at ?? row.updated_at });
     }
   }
 
@@ -660,9 +701,10 @@ export async function readCodeEventsBackward(row: Pick<CodeSessionRow, "id" | "p
 /**
  * Appends a batch of events. An event whose `seq` is already stored is left
  * as it is, so a batch sent twice after a lost response changes nothing.
+ * The branches a turn wrote to are kept with the session (MIN-1307).
  * Returns how many events were new.
  */
-export async function appendCodeEvents(row: Pick<CodeSessionRow, "id" | "project_id" | "user_id">,
+export async function appendCodeEvents(row: Pick<CodeSessionRow, "id" | "project_id" | "user_id" | "without_folder">,
   events: readonly CodeEvent[]): Promise<number> {
   if (events.length === 0) return 0;
   const sealed = shouldSealCodeSessionContent();
@@ -688,25 +730,108 @@ export async function appendCodeEvents(row: Pick<CodeSessionRow, "id" | "project
       .update({ updated_at: new Date().toISOString() }).eq("id", row.id);
     if (touchError) throw new Error("Unable to update the code session");
   }
+  // For a batch sent again too: the first one may have stopped before this.
+  await recordWorkedBranches(row, events.flatMap((event) => (event.type === "branch" ? event.worked ?? [] : [])));
   return added;
 }
 
 /**
- * The pull request a session moves to when its worktree is on `branch`. A
- * session keeps a pull request that is still open: the one it started on, or
- * the one its agent opened first. One that works without the project's folder
- * (MIN-1308) finds none: a repository its agent made or cloned there may be
- * any other, and a branch of the same name would share a personal
- * conversation with the project. Best effort: the branch is saved either way.
+ * The branch by which a pull request belongs to a conversation that worked on
+ * it: null for one that ended before the conversation, and for one that names
+ * no branch of its own (a fork's `main` on `main`).
  */
-async function pullRequestOnBranch(row: Pick<CodeSessionRow, "project_id" | "pull_request_id" | "without_folder">,
+function headWorkedSince(pullRequest: PullRequestHead, since: string): string | null {
+  if (pullRequest.head_branch === pullRequest.base_branch) return null;
+  const during = (at: string | null) => at !== null && Date.parse(at) >= Date.parse(since);
+  return isLivePullRequest(pullRequest) || during(pullRequest.opened_at) || during(pullRequest.merged_at)
+    ? pullRequest.head_branch : null;
+}
+
+async function linkPullRequests(sessionId: string, pullRequestIds: readonly string[]): Promise<void> {
+  if (pullRequestIds.length === 0) return;
+  const { error } = await service().from("code_session_pull_requests")
+    .upsert([...new Set(pullRequestIds)].map((id) => ({ session_id: sessionId, pull_request_id: id })),
+      { onConflict: "session_id,pull_request_id", ignoreDuplicates: true });
+  if (error) throw new Error("Unable to attach the pull requests");
+}
+
+/**
+ * Adds to a session the pull requests found for it, latest first. The one it
+ * leads with stays until it is merged or closed; a live one then takes its
+ * place, found now or before (`linked`). `live`: those of all these that are.
+ */
+async function attachPullRequests(row: Pick<CodeSessionRow, "id" | "pull_request_id">, found: readonly string[],
+  linked: readonly string[], live: ReadonlySet<string>): Promise<void> {
+  const held = row.pull_request_id;
+  const lead = held && live.has(held) ? held : [...found, ...linked].find((id) => live.has(id)) ?? held ?? found[0] ?? null;
+  const added = found.some((id) => id !== held && !linked.includes(id));
+  if (lead === null || (!added && lead === held)) return;
+  await linkPullRequests(row.id, [...(held ? [held] : []), ...found]);
+  // Written even when it stays the same: the open pages hear of the others by it.
+  const update = service().from("code_sessions").update({ pull_request_id: lead }).eq("id", row.id).is("archived_at", null);
+  const { error } = await (held ? update.eq("pull_request_id", held) : update.is("pull_request_id", null));
+  if (error) throw new Error("Unable to attach the pull requests");
+}
+
+/**
+ * Keeps the branches a session's agent wrote to, and attaches the pull
+ * requests they already have; one opened later is found by
+ * `followPullRequests`. A session that works without the project's folder
+ * (MIN-1308) keeps none: a repository its agent made or cloned there may be
+ * any other, and a branch of the same name would share a personal
+ * conversation with the project. The search is best effort: the branches are
+ * saved either way.
+ */
+async function recordWorkedBranches(row: Pick<CodeSessionRow, "id" | "project_id" | "without_folder">,
+  branches: readonly string[]): Promise<void> {
+  if (branches.length === 0 || !row.project_id || row.without_folder) return;
+  const client = service();
+  const { data, error } = await client.from("code_sessions")
+    .select("id, user_id, project_id, pull_request_id, created_at, worked_branches").eq("id", row.id).single();
+  if (error || !data) throw new Error("Unable to read the session's branches");
+  const stored = data as unknown as Pick<CodeSessionRow, "id" | "user_id" | "project_id" | "pull_request_id" | "created_at">
+    & { worked_branches: string | null };
+  const known = codeWorkedBranches(await decodeCodeSessionRow(stored, null));
+  const added = [...new Set(branches)].filter((branch) => !known.includes(branch));
+  if (added.length > 0) {
+    const sealed = await encodeCodeSessionFields(row.id, codeSessionScope(stored), {
+      worked_branches: JSON.stringify([...known, ...added.toReversed()].slice(-CODE_WORKED_BRANCHES_MAX)),
+    });
+    const { error: updateError } = await client.from("code_sessions").update(sealed).eq("id", row.id);
+    if (updateError) throw new Error("Unable to save the session's branches");
+  }
+  try {
+    const repo = await repoForProject(row.project_id);
+    if (!repo) return;
+    const worked = new Set(branches);
+    const heads = await pullRequestHeadsSince(repo, stored.created_at);
+    const found = heads.filter((head) => worked.has(headWorkedSince(head, stored.created_at) ?? "")).map((head) => head.id);
+    if (found.length === 0) return;
+    const linked = (await linkedPullRequestIds([row.id])).get(row.id) ?? [];
+    const live = await livePullRequestIds([...(stored.pull_request_id ? [stored.pull_request_id] : []), ...found, ...linked]);
+    await attachPullRequests(stored, found, linked, live);
+  } catch {
+    console.error("[code-sessions] pull_request_lookup_failed");
+  }
+}
+
+/**
+ * The pull request a session moves to when its worktree is on `branch`,
+ * whether or not its agent wrote there: a session keeps leading with one that
+ * is still open, the one it started on or the one its agent opened first. One
+ * without the project's folder finds none (`recordWorkedBranches`). Best
+ * effort: the branch is saved either way.
+ */
+async function pullRequestOnBranch(row: Pick<CodeSessionRow, "id" | "project_id" | "pull_request_id" | "without_folder">,
   branch: string): Promise<string | null> {
   try {
     if (!row.project_id || row.without_folder) return null;
     const held = row.pull_request_id;
     if (held && (await livePullRequestIds([held])).has(held)) return null;
     const repo = await repoForProject(row.project_id);
-    return repo ? await findPullRequestByHeadBranch(repo, branch) : null;
+    const found = repo ? await findPullRequestByHeadBranch(repo, branch) : null;
+    if (found) await linkPullRequests(row.id, [...(held ? [held] : []), found]);
+    return found;
   } catch {
     console.error("[code-sessions] pull_request_lookup_failed");
     return null;
@@ -714,38 +839,40 @@ async function pullRequestOnBranch(row: Pick<CodeSessionRow, "project_id" | "pul
 }
 
 /**
- * Pull requests of a repository just written, newest first: each one goes to the sessions
- * whose worktree is on its head branch, under the same rule as
- * `pullRequestOnBranch`. An agent's pull request reaches minddy after or
- * before the branch it switched to is saved, so both sides look. Best effort.
+ * Pull requests of a repository just written, newest first: each one goes to
+ * the sessions whose agent wrote to its head branch (MIN-1307), and to those
+ * whose folder is on it under the same rule as `pullRequestOnBranch`. An
+ * agent's pull request reaches minddy after or before the branches it wrote to
+ * are saved, so both sides look. One that ended gives its place to another of
+ * the session's that is still open. Best effort.
  */
-export async function followPullRequests(repo: RepoRef,
-  pullRequests: readonly Pick<PullRequestRow, "id" | "state" | "head_branch" | "base_branch">[]): Promise<void> {
-  const byBranch = new Map<string, string>();
-  for (const pullRequest of pullRequests) {
-    const branch = liveHeadBranch(pullRequest);
-    if (branch && !byBranch.has(branch)) byBranch.set(branch, pullRequest.id);
-  }
-  if (byBranch.size === 0) return;
+export async function followPullRequests(repo: RepoRef, pullRequests: readonly PullRequestHead[]): Promise<void> {
+  if (pullRequests.length === 0) return;
   try {
     const projectIds = (await projectsForRepo(repo.provider, repo.repoFullName)).map((project) => project.id);
     if (projectIds.length === 0) return;
-    const client = service();
-    const { data, error } = await client.from("code_sessions")
-      .select("id, user_id, project_id, pull_request_id, branch")
-      .is("archived_at", null).in("project_id", projectIds).eq("without_folder", false).not("branch", "is", null)
+    const { data, error } = await service().from("code_sessions")
+      .select("id, user_id, project_id, pull_request_id, branch, worked_branches, created_at")
+      .is("archived_at", null).in("project_id", projectIds).eq("without_folder", false)
+      .or("branch.not.is.null,worked_branches.not.is.null")
       .order("updated_at", { ascending: false }).limit(CODE_SESSION_LIST_LIMIT);
     if (error) throw new Error("Unable to read the repository's code sessions");
-    const rows = (data ?? []) as unknown as Array<Pick<CodeSessionRow, "id" | "user_id" | "project_id" | "pull_request_id" | "branch">>;
-    const live = await livePullRequestIds(rows.flatMap((row) => row.pull_request_id ?? []));
+    const rows = (data ?? []) as unknown as Array<Pick<CodeSessionRow,
+      "id" | "user_id" | "project_id" | "pull_request_id" | "branch" | "created_at"> & { worked_branches: string | null }>;
+    const linked = await linkedPullRequestIds(rows.map((row) => row.id));
+    const live = await livePullRequestIds([
+      ...pullRequests.map((pullRequest) => pullRequest.id),
+      ...rows.flatMap((row) => row.pull_request_id ?? []), ...[...linked.values()].flat(),
+    ]);
     for (const row of rows) {
+      const { branch, ...decoded } = await decodeCodeSessionRow(row, null);
+      const worked = new Set(codeWorkedBranches(decoded));
       const held = row.pull_request_id;
-      if (held && live.has(held)) continue;
-      const pullRequestId = byBranch.get((await decodeCodeSessionRow(row, null)).branch ?? "");
-      if (!pullRequestId) continue;
-      const update = client.from("code_sessions").update({ pull_request_id: pullRequestId }).eq("id", row.id);
-      const { error: updateError } = await (held ? update.eq("pull_request_id", held) : update.is("pull_request_id", null));
-      if (updateError) throw new Error("Unable to attach the pull request");
+      const onBranch = held && live.has(held) ? undefined : pullRequests.find((pullRequest) =>
+        isLivePullRequest(pullRequest) && pullRequest.head_branch !== pullRequest.base_branch && pullRequest.head_branch === branch);
+      const found = pullRequests.filter((pullRequest) => pullRequest === onBranch
+        || worked.has(headWorkedSince(pullRequest, row.created_at) ?? "")).map((pullRequest) => pullRequest.id);
+      await attachPullRequests(row, found, linked.get(row.id) ?? [], live);
     }
   } catch {
     console.error("[code-sessions] pull_request_follow_failed");
@@ -805,6 +932,7 @@ export async function exportOwnCodeSessions(userId: string): Promise<Record<stri
     .eq("user_id", userId).order("created_at");
   if (error) throw new Error(`code_sessions: ${error.message}`);
   const rows = (data ?? []) as unknown as CodeSessionRow[];
+  const linked = await linkedPullRequestIds(rows.map((row) => row.id));
   return Promise.all(rows.map(async (stored) => {
     const { user_id: _owner, device_id: _device, device_user_id: _machineOwner, ...row } = await decodeCodeSessionRow(stored, userId);
     const events: CodeEvent[] = [];
@@ -814,7 +942,7 @@ export async function exportOwnCodeSessions(userId: string): Promise<Record<stri
       events.push(...page.events);
       after = page.nextAfterSeq;
     }
-    return { ...row, events };
+    return { ...row, pull_request_ids: linked.get(stored.id) ?? [], events };
   }));
 }
 
@@ -825,6 +953,9 @@ export async function exportOwnCodeSessions(userId: string): Promise<Record<stri
 export async function archiveCodeSession(row: Pick<CodeSessionRow, "id">): Promise<void> {
   const now = new Date().toISOString();
   const { error } = await service().from("code_sessions")
-    .update({ archived_at: now, status: "idle", updated_at: now, auto_fix_pull_request_id: null }).eq("id", row.id);
+    .update({ archived_at: now, status: "idle", updated_at: now }).eq("id", row.id);
   if (error) throw new Error("Unable to delete the code session");
+  const { error: autoFixError } = await service().from("code_session_pull_requests").update({ auto_fix: false })
+    .eq("session_id", row.id).eq("auto_fix", true);
+  if (autoFixError) throw new Error("Unable to end the session's auto-fix");
 }

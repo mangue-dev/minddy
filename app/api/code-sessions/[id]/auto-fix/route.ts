@@ -8,10 +8,10 @@ import { checkCodeAutoFix, setCodeAutoFix } from "@/lib/server/code-sessions/aut
 import { authorizeCodeSession, codeSessionView } from "@/lib/server/code-sessions/repository";
 
 /**
- * Turns on or off the automatic fix of a failing CI for a session's pull
- * request (MIN-1252). Only its owner does, from a page: the agent then works
- * on their computer without being asked. 409 `no_pull_request` when the
- * session has no open one, `fork` when its branch is in a fork. A CI that is
+ * Turns on or off the automatic fix of a failing CI for one of a session's pull
+ * requests (MIN-1252). Only its owner does, from a page: the agent then works
+ * on their computer without being asked. 409 `no_pull_request` when it
+ * is not an open one of the session, `fork` when its branch is in a fork. A CI that is
  * already red is fixed right away.
  */
 
@@ -31,16 +31,15 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   if (!access.ok) {
     return NextResponse.json({ error: access.status === 404 ? "not_found" : "forbidden" }, { status: access.status });
   }
-  const result = await setCodeAutoFix(access.row, parsed.data.enabled);
+  const { pullRequestId, enabled } = parsed.data;
+  const result = await setCodeAutoFix(access.row, pullRequestId, enabled);
   if (!result.ok) return NextResponse.json({ error: result.reason }, { status: result.status });
-  const { row } = result;
 
-  const pullRequestId = row.auto_fix_pull_request_id;
-  if (pullRequestId) {
+  if (enabled) {
     afterOrNow(async () => {
       const pullRequest = await findPullRequest(pullRequestId);
       if (pullRequest) await checkCodeAutoFix([pullRequest]);
     });
   }
-  return NextResponse.json({ session: await codeSessionView(row, auth.user.id) });
+  return NextResponse.json({ session: await codeSessionView(access.row, auth.user.id) });
 }

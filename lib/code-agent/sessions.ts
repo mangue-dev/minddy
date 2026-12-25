@@ -44,7 +44,7 @@ export type CodeAutoFix = "off" | "on" | "stopped";
 /** Fixes asked for in a row, with the CI still red, before the agent stops trying. */
 export const CODE_AUTO_FIX_MAX_ATTEMPTS = 3;
 
-export const codeAutoFixSchema = z.object({ enabled: z.boolean() }).strict();
+export const codeAutoFixSchema = z.object({ pullRequestId: z.uuid(), enabled: z.boolean() }).strict();
 
 export interface CodeSessionOwner {
   id: string;
@@ -52,6 +52,19 @@ export interface CodeSessionOwner {
   name: string;
   /** Render source of the owner's avatar (`UserAvatar`). */
   avatarSeed: string | null;
+}
+
+/** One of a conversation's pull requests (MIN-1307). */
+export interface CodeSessionPullRequest {
+  id: string;
+  /** As its forge writes it, `#12` or `!12`. */
+  ref: string;
+  /** Where it stands, as last synced from its forge. */
+  state: PullRequestState;
+  /** Its head branch. */
+  branch: string | null;
+  /** Whether the conversation's agent fixes its CI by itself. */
+  autoFix: CodeAutoFix;
 }
 
 export interface CodeSession {
@@ -63,13 +76,17 @@ export interface CodeSession {
   issueId: string | null;
   /** Its issue's identifier, `MIN-42`. */
   issueRef: string | null;
+  /** The pull request it leads with: the first of those still open. */
   pullRequestId: string | null;
-  /** Its pull request as the forge writes it, `#12` or `!12`. */
+  /** That pull request as the forge writes it, `#12` or `!12`. */
   pullRequestRef: string | null;
   /** Where that pull request stands, as last synced from its forge. */
   pullRequestState: PullRequestState | null;
-  /** Whether the agent fixes that pull request's CI by itself. */
-  autoFix: CodeAutoFix;
+  /**
+   * Every pull request of its work, that one first, then those still open,
+   * then the merged and closed ones (MIN-1307).
+   */
+  pullRequests: CodeSessionPullRequest[];
   origin: CodeSessionOrigin;
   cli: CodeAgentCli;
   cliVersion: string | null;

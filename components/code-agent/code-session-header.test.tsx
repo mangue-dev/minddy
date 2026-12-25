@@ -8,6 +8,9 @@ import messages from "@/messages/en.json";
 import type { CodeSession } from "@/lib/code-agent/sessions";
 import { CodeSessionHeader } from "./code-session-header";
 
+vi.mock("@/components/app-link", () => ({ default: (props: React.ComponentProps<"a">) => <a {...props} /> }));
+vi.mock("@/components/code-agent/code-pull-request-button", () => ({ CodePullRequestButton: () => <a data-one /> }));
+vi.mock("@/components/code-agent/code-pull-requests-button", () => ({ CodePullRequestsButton: () => <a data-several /> }));
 vi.mock("@/components/navigation-context-actions", () => ({ useNavigationContextActions: () => [] }));
 
 let host: HTMLDivElement;
@@ -24,8 +27,8 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function render(id: string | null, title: string | null = null) {
-  const session = id ? { id, title, cli: "claude", pullRequestId: null } as unknown as CodeSession : null;
+async function render(id: string | null, title: string | null = null, overrides: Partial<CodeSession> = {}) {
+  const session = id ? { id, title, cli: "claude", pullRequests: [], ...overrides } as unknown as CodeSession : null;
   await act(async () => root.render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <TooltipProvider><CodeSessionHeader session={session} actions={[]} /></TooltipProvider>
@@ -58,4 +61,15 @@ it("writes a renamed title, and shows another conversation's at once", async () 
   await render("b", "Add a dark theme");
   expect(host.querySelector("h1")!.textContent).toBe("Add a dark theme");
   expect(written()).toBeNull();
+});
+
+it("shows the only pull request itself, and several under one button (MIN-1307)", async () => {
+  const lead = { id: "pr-7", ref: "#7", state: "open", branch: "fix-login", autoFix: "off" } as const;
+  const shown = () => [host.querySelector("[data-one]"), host.querySelector("[data-several]")].map(Boolean);
+  await render("a", "Fix the login page");
+  expect(shown()).toEqual([false, false]);
+  await render("a", "Fix the login page", { pullRequests: [lead] });
+  expect(shown()).toEqual([true, false]);
+  await render("a", "Fix the login page", { pullRequests: [lead, { ...lead, id: "pr-9", ref: "#9" }] });
+  expect(shown()).toEqual([false, true]);
 });

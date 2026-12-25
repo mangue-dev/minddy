@@ -33,7 +33,8 @@ export function registerAgentConversationTools(server: McpServer): void {
         "issues or their pull requests; their other ones are private. Each has its id for " +
         "minddy_get_agent_conversation, title, agent, model, status " +
         "(idle/running/waiting_input/error), `task` (what the last turn was for: " +
-        "plan/review/work), branch, owner, issue and pull request. Use it before " +
+        "plan/review/work), branch, owner, issue, `pull_request` (the one it leads with) " +
+        "and `pull_requests` (all of its work, with their state and branch). Use it before " +
         "continuing work another agent started. `has_more` says the limit cut the list.",
       inputSchema: z.object({
         project_id: z.string().uuid().optional().describe(
