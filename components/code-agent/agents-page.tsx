@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { BubbleChatAddIcon, ListFilterIcon } from "@hugeicons/core-free-icons";
 import { AgentsSessionList } from "@/components/code-agent/agents-session-list";
 import { AgentsComposerSkeleton } from "@/components/code-agent/agents-loading-skeleton";
+import { CodePullRequestSlotContext } from "@/components/code-agent/code-create-pull-request";
 import { useCodeSessionActions } from "@/components/code-agent/code-session-actions";
 import { CodeSessionHeader } from "@/components/code-agent/code-session-header";
 import CodeSessionsPane, { filterCodeSessions } from "@/components/code-agent/code-sessions-pane";
@@ -173,6 +174,8 @@ function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
     type: (text) => shownComposer()?.append(text),
   } : null);
 
+  const [pullRequestSlot, setPullRequestSlot] = useState<HTMLDivElement | null>(null);
+
   const shown = useMemo(() => sessions && filterCodeSessions(sessions, state.allProjects, query),
     [sessions, state.allProjects, query]);
   const sidebar = (
@@ -220,7 +223,9 @@ function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
   if (view.kind === "chat" || canStart) {
     pane = (
       <ShellComposerSlotContext.Provider value={register}>
-        <CodeSessionsPane state={state} projectId={null} intro />
+        <CodePullRequestSlotContext.Provider value={pullRequestSlot}>
+          <CodeSessionsPane state={state} projectId={null} intro />
+        </CodePullRequestSlotContext.Provider>
       </ShellComposerSlotContext.Provider>
     );
   } else {
@@ -231,7 +236,8 @@ function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
     <div className="flex h-full min-h-0">
       {sidebar}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <CodeSessionHeader session={open} actions={open ? actionsFor(open) : []} />
+        <CodeSessionHeader session={open} actions={open ? actionsFor(open) : []}
+          pullRequestSlotRef={setPullRequestSlot} />
         {pane}
       </div>
       {dialogs}

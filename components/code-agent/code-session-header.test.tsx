@@ -13,6 +13,7 @@ vi.mock("@/components/code-agent/code-pull-request-button", () => ({ CodePullReq
 vi.mock("@/components/code-agent/code-pull-requests-button", () => ({ CodePullRequestsButton: () => <a data-several /> }));
 vi.mock("@/components/navigation-context-actions", () => ({ useNavigationContextActions: () => [] }));
 
+const slot = vi.fn();
 let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
@@ -31,7 +32,7 @@ async function render(id: string | null, title: string | null = null, overrides:
   const session = id ? { id, title, cli: "claude", pullRequests: [], ...overrides } as unknown as CodeSession : null;
   await act(async () => root.render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <TooltipProvider><CodeSessionHeader session={session} actions={[]} /></TooltipProvider>
+      <TooltipProvider><CodeSessionHeader session={session} actions={[]} pullRequestSlotRef={slot} /></TooltipProvider>
     </NextIntlClientProvider>,
   ));
 }
@@ -61,6 +62,18 @@ it("writes a renamed title, and shows another conversation's at once", async () 
   await render("b", "Add a dark theme");
   expect(host.querySelector("h1")!.textContent).toBe("Add a dark theme");
   expect(written()).toBeNull();
+});
+
+it("lends the place of the pull request only while the conversation has none (MIN-1319)", async () => {
+  slot.mockClear();
+  await render(null);
+  expect(slot).not.toHaveBeenCalled();
+  await render("a", "Fix the login page");
+  expect(slot.mock.lastCall?.[0]).toBeInstanceOf(HTMLElement);
+  await render("a", "Fix the login page", {
+    pullRequests: [{ id: "pr-7", ref: "#7", state: "merged", branch: "fix-login", autoFix: "off" }],
+  });
+  expect(slot.mock.lastCall?.[0]).toBeNull();
 });
 
 it("shows the only pull request itself, and several under one button (MIN-1307)", async () => {
