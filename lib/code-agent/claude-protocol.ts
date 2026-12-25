@@ -140,8 +140,17 @@ export class ClaudeProtocol {
       const id = label(msg.request_id);
       if (id) this.permissions.delete(id);
     } else {
-      for (const event of this.options.parser.push(msg)) this.options.emit(event);
+      const { parser } = this.options;
+      const wasActive = parser.turnActive;
+      for (const event of parser.push(msg)) this.options.emit(event);
+      if (!wasActive && parser.turnActive) void this.readContextUsage();
     }
+  }
+
+  /** Asked once a turn has started: before the first one, Claude Code still answers with the model's own window. */
+  private async readContextUsage(): Promise<void> {
+    const answer = await this.request({ subtype: "get_context_usage" }).catch(() => null);
+    if (answer) this.options.parser.setContextUsage(answer);
   }
 
   /** `initialize`, then the settings the CLI applied. Returns its capabilities. */

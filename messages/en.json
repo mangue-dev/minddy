@@ -3914,6 +3914,7 @@
     "todosLabel": "Agent's tasks",
     "todoState": "{state, select, completed {Done:} in_progress {In progress:} cancelled {Cancelled:} other {To do:}}",
     "contextUsage": "Context {percent}% full: {used} of {window} tokens",
+    "contextUsageTokens": "Context: {used} tokens used",
     "commandCompact": "Summarize the conversation to free up context",
     "commandInit": "Write the agent instructions file for this repository",
     "commandReview": "Review the current changes",

@@ -3914,6 +3914,7 @@
     "todosLabel": "Tarefas do agente",
     "todoState": "{state, select, completed {Concluída:} in_progress {Em andamento:} cancelled {Cancelada:} other {A fazer:}}",
     "contextUsage": "Contexto {percent}% cheio: {used} de {window} tokens",
+    "contextUsageTokens": "Contexto: {used} tokens usados",
     "commandCompact": "Resumir a conversa para liberar contexto",
     "commandInit": "Escrever o arquivo de instruções para agentes deste repositório",
     "commandReview": "Revisar as alterações atuais",

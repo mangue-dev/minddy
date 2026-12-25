@@ -27,7 +27,33 @@ describe("codeContextUsage (MIN-1205)", () => {
     expect(codeContextUsage(events, models, "openrouter/a")).toEqual({ usedTokens: 50_000, windowTokens: 1_000_000 });
     expect(codeContextUsage(stamped(turn("t1", null, { usedTokens: 50_000 })), models, "openrouter/a"))
       .toEqual({ usedTokens: 50_000, windowTokens: 128_000 });
-    expect(codeContextUsage(events, undefined, null)).toBeNull();
+  });
+
+  it("still says the tokens when nothing gives the window", () => {
+    expect(codeContextUsage(stamped(turn("t1", null, { usedTokens: 50_000 })), undefined, null))
+      .toEqual({ usedTokens: 50_000, windowTokens: null });
+    expect(codeContextUsage(stamped(turn("t1", "opus")), undefined, null)).toBeNull();
+  });
+
+  it("follows the readings of a turn still running (MIN-1327)", () => {
+    const events = stamped([{ type: "turn_started", turnId: "t1", model: "opus", effort: null },
+      { type: "text", messageId: "m1", text: "Hi", contextUsage: { usedTokens: 20_000, windowTokens: 400_000 } },
+      { type: "text", messageId: "s1", text: "Sub", contextUsage: { usedTokens: 1_000 }, parent: "agent-1" },
+      { type: "text", messageId: "m2", text: "Again", contextUsage: { usedTokens: 30_000 } }]);
+    expect(codeContextUsage(events, [], null)).toEqual({ usedTokens: 30_000, windowTokens: 400_000 });
+  });
+
+  it("finds the window of the model the reading names, when the turn ran on the CLI's default", () => {
+    const events = stamped([{ type: "turn_started", turnId: "t1", model: null, effort: null },
+      { type: "text", messageId: "m1", text: "Hi", contextUsage: { usedTokens: 20_000, model: "openrouter/a" } }]);
+    expect(codeContextUsage(events, [{ id: "openrouter/a", label: "A", efforts: [], contextWindow: 128_000 }], null))
+      .toEqual({ usedTokens: 20_000, windowTokens: 128_000 });
+  });
+
+  it("does not keep the window of another model", () => {
+    const events = stamped([...turn("t1", "opus", { usedTokens: 10_000, windowTokens: 400_000 }),
+      ...turn("t2", "other", { usedTokens: 12_000 })]);
+    expect(codeContextUsage(events, [], null)).toEqual({ usedTokens: 12_000, windowTokens: null });
   });
 
   it("follows a compaction that says its size, and leaves a sub-agent's turns out", () => {

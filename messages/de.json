@@ -3914,6 +3914,7 @@
     "todosLabel": "Aufgaben des Agenten",
     "todoState": "{state, select, completed {Erledigt:} in_progress {In Arbeit:} cancelled {Abgebrochen:} other {Offen:}}",
     "contextUsage": "Kontext zu {percent} % gefüllt: {used} von {window} Token",
+    "contextUsageTokens": "Kontext: {used} Token belegt",
     "commandCompact": "Unterhaltung zusammenfassen, um Kontext freizugeben",
     "commandInit": "Anweisungsdatei für Agenten in diesem Repository schreiben",
     "commandReview": "Aktuelle Änderungen prüfen",

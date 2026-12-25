@@ -1,5 +1,6 @@
 import { approvalSummary } from "./approval-summary";
 import type { CodeAgentCapabilities, CodeAgentModel, CodeAgentPermissionMode } from "./capabilities";
+import { ContextReadings } from "./context-reading";
 import type { CodeEventInput, CodeTool } from "./events";
 import { asImageDataUrl, fileNameOf, imageNameOf, type CodeFoundImage } from "./images";
 import { asRecord, asString, contextWindowOf, openCodeModelOf, openCodeTitle, opencodeCommands, stepContext } from "./opencode-parser";
@@ -87,8 +88,6 @@ interface Turn {
   id: string;
   aborting: boolean;
   usage: { inputTokens: number; outputTokens: number; costUsd: number } | null;
-  /** What the turn's last step read and wrote: the context it left. */
-  contextUsed?: number;
   /** Reasons already given for a long wait. */
   retries: Set<string>;
 }
@@ -113,6 +112,9 @@ export class OpenCodeV2Translator {
   /** Files already reported for an assistant message, by its id. */
   private readonly reported = new Map<string, Set<string>>();
   private turn: Turn | null = null;
+  private readonly context = new ContextReadings();
+  /** The model of the conversation's last step (`provider/model`): a turn on OpenCode's default does not name it. */
+  private stepModel: string | null = null;
   /** The compaction under way in each session (MIN-1205). */
   private readonly compactions = new Map<string, string>();
   private lastError: string | null = null;
@@ -177,6 +179,7 @@ export class OpenCodeV2Translator {
   }
 
   startTurn(turnId: string, model: string | null, effort: string | null): CodeEventInput[] {
+    this.context.clear();
     this.turn = { id: turnId, aborting: false, usage: null, retries: new Set() };
     const permissionMode = this.permissionMode;
     return [{ type: "turn_started", turnId, model, effort, ...(permissionMode ? { permissionMode } : {}) }];
@@ -254,6 +257,9 @@ export class OpenCodeV2Translator {
       case "session.step.failed":
         this.onStepEnded(data);
         break;
+      case "session.step.started":
+        if (data.sessionID === this.root) this.stepModel = openCodeModelOf(data.model).model ?? this.stepModel;
+        break;
       case "session.retry.scheduled":
         this.onRetry(data);
         break;
@@ -279,7 +285,7 @@ export class OpenCodeV2Translator {
   private flush(): CodeEventInput[] {
     const events = this.out;
     this.out = [];
-    return events;
+    return this.context.stamp(events);
   }
 
   private inFamily(sessionId: unknown): sessionId is string {
@@ -624,7 +630,7 @@ export class OpenCodeV2Translator {
     usage.inputTokens += (count(tokens.input) ?? 0) + (count(cache.read) ?? 0) + (count(cache.write) ?? 0);
     usage.outputTokens += (count(tokens.output) ?? 0) + (count(tokens.reasoning) ?? 0);
     usage.costUsd += typeof data.cost === "number" && data.cost > 0 ? data.cost : 0;
-    this.turn.contextUsed = stepContext(tokens);
+    this.context.set({ usedTokens: stepContext(tokens), ...(this.stepModel ? { model: this.stepModel.slice(0, 200) } : {}) });
   }
 
   /**
@@ -721,7 +727,7 @@ export class OpenCodeV2Translator {
       turnId: turn.id,
       reason,
       ...(turn.usage ? { usage: turn.usage } : {}),
-      ...(turn.contextUsed !== undefined ? { context: { usedTokens: turn.contextUsed } } : {}),
+      ...(this.context.latest ? { context: this.context.latest } : {}),
       ...(error ? { error } : {}),
     });
   }

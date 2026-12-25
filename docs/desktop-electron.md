@@ -533,15 +533,20 @@ account without a plan (an API key) shows nothing, and OpenCode has no plan
 to read. Whether the section shows, and which agents it hides, is a
 preference of the computer (`minddy-code-cli-usage` in `localStorage`).
 
-How full the agent's context is shows next to its model, as a ring and a
-share ([context-usage.ts](../lib/code-agent/context-usage.ts)). Each
-`turn_finished` carries what the turn's last top-level model call read and
-wrote, cache included: the last assistant message's `usage` for Claude
-Code, `last.totalTokens` for Codex, the last step's tokens for OpenCode.
-The window comes with it from Claude Code (`modelUsage[model].contextWindow`
-of the result) and Codex (`modelContextWindow`), and from the model list's
-`limit.context` for OpenCode. A compaction that reports its size after
-lowers the reading; without a window, nothing is shown.
+How full the agent's context is shows next to its model, as a small bar
+([context-usage.ts](../lib/code-agent/context-usage.ts)). A reading is what a
+top-level model call read and wrote, cache included: the message's `usage` for
+Claude Code, `last.totalTokens` for Codex, the step's tokens for OpenCode. It
+travels as `contextUsage` on the next stored event, whatever its type
+([context-reading.ts](../lib/code-agent/context-reading.ts)), so the bar moves
+during a turn, and as `context` on `turn_finished`. The window comes with it
+from Claude Code and Codex (`modelContextWindow`), and from the model list's
+`limit.context` for OpenCode, whose readings name their model. Claude Code can
+work in a smaller window than its model's: minddy asks for it at the start of
+each turn (`get_context_usage`, `maxTokens`), since the result's
+`modelUsage[model].contextWindow` gives the model's own, used only when the
+CLI does not answer. A compaction that reports its size after lowers the
+reading; without a window, the tokens show instead of the bar.
 
 Typing `/` at the start of a message opens the CLI's commands
 ([commands.ts](../lib/code-agent/commands.ts)): the built-ins worth typing in

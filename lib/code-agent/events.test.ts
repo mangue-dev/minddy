@@ -26,6 +26,12 @@ describe("code events", () => {
     expect(parsed.parent).toBe("agent-1");
   });
 
+  it("keeps the context reading an event carries (MIN-1327)", () => {
+    const contextUsage = { usedTokens: 42_000, windowTokens: 400_000 };
+    expect(codeEventSchema.parse({ seq: 4, at, contextUsage, type: "text", messageId: "m", text: "Hi" }).contextUsage)
+      .toEqual(contextUsage);
+  });
+
   it("refuses an event without a time or with an unknown type", () => {
     expect(codeEventSchema.safeParse({ seq: 0, type: "user_message", text: "Hi" }).success).toBe(false);
     expect(codeEventSchema.safeParse({ seq: 0, at, type: "thinking", text: "Hi" }).success).toBe(false);
