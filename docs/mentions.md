@@ -325,6 +325,14 @@ skill it followed, a pull request it read. The tools hand it those ids:
 selected skill comes with its ready-made mention. The descriptions of the
 Markdown fields it writes repeat the same list (`MENTIONS_IN_MARKDOWN`).
 
+A coding agent that runs in minddy gets shorter rules in its system context
+(`codeAgentContext` in `lib/code-agent/agent-context.ts`, MIN-1325), only when
+minddy's MCP server is connected, since the ids come from its tools:
+`minddy_get_pull_request` and `minddy_link_pull_request` return the pull
+request's `id`. Its conversation renders messages as Numo's does. The rules keep
+mentions out of files, commits, the forge and suggested replies, which show
+them as raw links.
+
 Every Numo and MCP tool input first goes through `withoutMentionLabels`:
 whatever label an agent writes, a mention is stored without one.
 
@@ -386,6 +394,8 @@ it before writing the plain `@Label` the forge reads.
 - `lib/chat-input-mention-node.test.ts`: the composer's typed links.
 - `lib/server/numo/durable-turns.test.ts`: what the model reads of a typed
   mention.
+- `lib/code-agent/agent-context.test.ts`: the mention rules a coding agent
+  gets, and their absence without minddy's tools.
 - `lib/server/mention-access.test.ts`: resolution per type and access, and
   relabeling of what agents read.
 - `components/typed-mention-chip.test.tsx`: the rendered pill shows the live

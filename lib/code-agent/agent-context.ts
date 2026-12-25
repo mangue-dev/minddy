@@ -33,6 +33,16 @@ export interface CodeAgentContextInput {
   ownSettings: boolean;
 }
 
+/**
+ * How the agent cites minddy records in the conversation (MIN-1325), which
+ * draws each typed mention as a live pill, as it does for Numo
+ * (docs/mentions.md). Everywhere else the agent writes in the repository or
+ * on the forge, the same text would stay a raw link.
+ */
+const MENTIONS_INSTRUCTIONS = `In your messages, cite each minddy record you name as a typed mention, [@Label](mention:<type>/<id>): minddy shows it as a pill with the record's current name (an issue's identifier and title), which opens it in one click, so don't repeat that name after it. Use one every time you name an issue ([@MIN-42](mention:issue/<id>)), a pull request ([@#12](mention:pull_request/<id>)), a page, an objective, a project, a routine, a member (their user_id) or a resource, in lists and tables too, instead of its bare identifier, title or URL. The task notebook is [@Task notebook](mention:scratchpad/notebook).
+
+The id is minddy's own, as its MCP tools return it, never a number or an identifier such as MIN-42. For a pull request, it is the id minddy_get_pull_request returns, not the forge's. Look up an id you do not have when one call gives it, and never invent one: a record you did not resolve stays plain text, and a pull request a link to the forge. Write mentions as ordinary text, outside code formatting. Never put one in a file of the repository, a commit, a branch name, a pull request or comment on the forge, a question's options or the replies you suggest: write the plain identifier or link there.`;
+
 const WORKTREE_FOR: Record<CodeWorkspaceRequest["kind"], string> = {
   issue: "an issue, shared by every conversation about it",
   pull_request: "a pull request, on its head branch",
@@ -101,7 +111,7 @@ export function codeAgentContext({ workspace, project, ownFolder, worktree, git,
       ? `This conversation is about minddy issue ${workspace.issueId}. Read its description, plan and comments with minddy's MCP tools (minddy_get_issue) when the request depends on them.`
       : `This conversation is about minddy issue ${workspace.issueId}.`);
   }
-  if (minddy) lines.push("A message may name minddy records, such as \"minddy issue <id>\": minddy's MCP tools take those ids.");
+  if (minddy) lines.push("A message may name minddy records, such as \"minddy issue <id>\": minddy's MCP tools take those ids.", MENTIONS_INSTRUCTIONS);
   // Nobody wrote instructions in a folder that was empty.
   if (!ownSettings && ownFolder === null) lines.push("The folder's instructions for agents (CLAUDE.md, AGENTS.md) may be missing from this conversation. Before you work, read the ones at the top of your working folder that you were not given, and those of a folder you are about to work in.");
   if (git && ownFolder === null) lines.push("When you open a pull request, open it from the branch you committed its work on: minddy finds it by its head branch and shows it in the conversation, which can have several.");
