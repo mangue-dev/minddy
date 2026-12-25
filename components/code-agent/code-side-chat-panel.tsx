@@ -14,7 +14,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { SidePanel, SidePanelContent, SidePanelHeader, SidePanelTitle } from "@/components/ui/side-panel";
 import { Spinner } from "@/components/ui/spinner";
 import { TruncatedText } from "@/components/ui/truncated-text";
-import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
 import { useSeenCodeSessions } from "@/lib/code-agent/code-activity";
 import { codePendingMessage, seedCodeSession, type CodePendingMessage } from "@/lib/code-agent/pending-message";
 import { shownCodeStatus } from "@/lib/code-agent/running-agents";
@@ -86,53 +85,65 @@ function SideChats({ main, openId, onShow }: {
   const sideChats = useSeenCodeSessions(query.data);
   // The message one was just started with, until its thread shows it.
   const [started, setStarted] = useState<{ sessionId: string; pending: CodePendingMessage } | null>(null);
+  // Where the person went in the panel, which the view follows; null as the panel opens, since it slides in itself.
+  const [moved, setMoved] = useState<"in" | "back" | null>(null);
+  const enters = moved && cn("animate-in fade-in-0 duration-200 ease-out", moved === "in" ? "slide-in-from-right-6" : "slide-in-from-left-6");
+  const show = (sideChatId: string | null) => {
+    setMoved(sideChatId === null ? "back" : "in");
+    onShow(sideChatId);
+  };
   const open = openId === null ? undefined : sideChats?.find((session) => session.id === openId);
-  const { actionsFor, dialogs } = useCodeSessionActions({ onDeleted: () => onShow(null) });
+  const { actionsFor, dialogs } = useCodeSessionActions({ onDeleted: () => show(null) });
   const actions = open ? actionsFor(open).filter(({ id }) => id === "code-session-rename" || id === "code-session-delete") : [];
 
   return (
     <>
-      <SidePanelHeader className="items-center py-4">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
+      <SidePanelHeader className="items-center border-b-0 pt-4 pb-2" actions={actions.length > 0 ? (
+        <DropdownMenu>
+          <AppTooltip label={tAssistant("conversationActions")}>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="ghost" size="icon-sm" className="-mt-1 shrink-0 text-muted-foreground hover:text-foreground"
+                aria-label={tAssistant("conversationActions")}>
+                <HugeiconsIcon icon={MoreHorizontalIcon} className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+          </AppTooltip>
+          <DropdownMenuContent align="end">
+            {actions.map((action) => (
+              <DropdownMenuItem key={action.id} variant={action.variant} disabled={action.disabled} onSelect={() => action.onSelect?.()}>
+                {action.icon}
+                {action.label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}>
+        {/* As tall with the back button as without it: the title stays on its line. */}
+        <div key={openId} className={cn("flex min-h-8 min-w-0 items-center gap-2 max-[479px]:min-h-11", enters)}>
           {openId !== null ? (
-            <Button type="button" variant="ghost" size="icon-sm" className="-ml-2 shrink-0" aria-label={tc("back")} onClick={() => onShow(null)}>
+            <Button type="button" variant="ghost" size="icon-sm" className="-ml-2 shrink-0" aria-label={tc("back")} onClick={() => show(null)}>
               <HugeiconsIcon icon={ArrowLeft01Icon} className="size-4" />
             </Button>
           ) : null}
-          <SidePanelTitle className="min-w-0 flex-1">
+          <SidePanelTitle className="min-w-0">
             <TruncatedText text={openId === null ? t("sideChats") : open?.title ?? t("sideChat")} className="block truncate" />
           </SidePanelTitle>
-          {actions.length > 0 ? (
-            <DropdownMenu>
-              <AppTooltip label={tAssistant("conversationActions")}>
-                <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="ghost" size="icon-sm" className="shrink-0" aria-label={tAssistant("conversationActions")}>
-                    <HugeiconsIcon icon={MoreHorizontalIcon} className="size-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-              </AppTooltip>
-              <DropdownMenuContent align="end">
-                {actions.map((action) => (
-                  <DropdownMenuItem key={action.id} variant={action.variant} disabled={action.disabled} onSelect={() => action.onSelect?.()}>
-                    {action.icon}
-                    {action.label}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : null}
         </div>
       </SidePanelHeader>
-      {openId !== null ? (
-        <CodeChat key={openId} sessionId={openId} main={main} focusOnOpen className="min-h-0 flex-1"
-          pendingMessage={started?.sessionId === openId ? started.pending : null} />
-      ) : (
-        <SideChatStart main={main} sideChats={sideChats} failed={query.isError} onOpen={onShow}
-          onStarted={(session, pending) => {
-            setStarted({ sessionId: session.id, pending });
-            onShow(session.id);
-          }} />
-      )}
+      <div key={openId} className={cn("flex min-h-0 flex-1 flex-col", enters)}>
+        {openId !== null ? (
+          <CodeChat sessionId={openId} main={main} focusOnOpen className="min-h-0 flex-1"
+            pendingMessage={started?.sessionId === openId ? started.pending : null} />
+        ) : (
+          <SideChatStart main={main} sideChats={sideChats} failed={query.isError} onOpen={show}
+            onStarted={(session, pending) => {
+              setStarted({ sessionId: session.id, pending });
+              // Its first message is already on screen: nothing moves.
+              setMoved(null);
+              onShow(session.id);
+            }} />
+        )}
+      </div>
       {dialogs}
     </>
   );
@@ -155,7 +166,6 @@ function SideChatStart({ main, sideChats, failed, onOpen, onStarted }: {
   const keptDraft = useKeptCodeDraft(`side-chat:${main.id}`);
   const [pending, setPending] = useState<CodePendingMessage | null>(null);
   const [problem, setProblem] = useState<StartProblem | null>(null);
-  const cli = CODE_AGENT_CLI_LABELS[main.cli];
 
   useComposerFocusOnOpen(input, true);
 
@@ -194,12 +204,8 @@ function SideChatStart({ main, sideChats, failed, onOpen, onStarted }: {
         <div className="min-h-0 flex-1 overflow-y-auto">
           {failed && !sideChats ? <div className={CODE_COLUMN}><CodeErrorMessage text={t("listLoadFailed")} /></div>
             : !sideChats ? <RowsSkeleton rows={3} className="gap-3 p-4" />
-            : sideChats.length === 0 ? (
-              <div className="flex min-h-full items-center justify-center p-6">
-                <p className="max-w-sm text-center text-sm text-muted-foreground">{t("sideChatIntro", { cli })}</p>
-              </div>
-            ) : (
-              <ul className="flex flex-col gap-1 p-2">
+            : (
+              <ul className="flex flex-col gap-1 px-3 py-1 max-[479px]:px-2">
                 {sideChats.map((session) => <li key={session.id}><SideChatRow session={session} onOpen={() => onOpen(session.id)} /></li>)}
               </ul>
             )}
@@ -207,8 +213,10 @@ function SideChatStart({ main, sideChats, failed, onOpen, onStarted }: {
       )}
       <div data-keyboard-dock className={cn(CODE_COLUMN, "flex shrink-0 flex-col gap-2 pb-4", SAFE_BOTTOM)}>
         {problem ? (
-          <CodeStartProblem reason={problem.reason === "unsupported" ? "side_chat_unsupported" : problem.reason} message={problem.message}
-            cli={main.cli} projectId={main.projectId} remote={remote} onFixed={() => setProblem(null)} />
+          <div className="animate-in fade-in-0 slide-in-from-bottom-2 duration-200 ease-out">
+            <CodeStartProblem reason={problem.reason === "unsupported" ? "side_chat_unsupported" : problem.reason} message={problem.message}
+              cli={main.cli} projectId={main.projectId} remote={remote} onFixed={() => setProblem(null)} />
+          </div>
         ) : null}
         <ChatInput ref={input} className="px-0 py-0 pb-0" {...keptDraft} disabled={pending !== null}
           placeholder={t("newSideChat")} onSend={(text, resources) => void start(text, resources)} {...attachProps} />
@@ -223,7 +231,7 @@ function SideChatRow({ session, onOpen }: { session: CodeSession; onOpen: () => 
   const status = shownCodeStatus(session, useLiveNow().getTime());
   return (
     <button type="button" onClick={onOpen}
-      className="flex w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+      className="flex w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
       <TruncatedText text={session.title ?? t("sideChat")} className="min-w-0 flex-1 truncate" />
       {status === "running" ? <Spinner className="size-3.5 shrink-0" />
         : session.unread || status === "waiting_input" ? <CodeUnreadDot question={status === "waiting_input"} className="shrink-0" /> : null}

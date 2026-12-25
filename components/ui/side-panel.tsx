@@ -146,8 +146,18 @@ function SidePanelHeader({
   className,
   children,
   showCloseButton = true,
+  actions,
   ...props
-}: React.ComponentProps<"div"> & { showCloseButton?: boolean }) {
+}: React.ComponentProps<"div"> & {
+  showCloseButton?: boolean
+  /** Controls on what the panel shows, right before the close button. */
+  actions?: React.ReactNode
+}) {
+  const close = showCloseButton ? (
+    <SidePanelClose asChild>
+      <CloseButton className="-mr-1.5 -mt-1 shrink-0 rounded-full text-muted-foreground hover:text-foreground" />
+    </SidePanelClose>
+  ) : null
   return (
     <div
       data-slot="side-panel-header"
@@ -158,11 +168,7 @@ function SidePanelHeader({
       {...props}
     >
       <div className="flex min-w-0 flex-col gap-1">{children}</div>
-      {showCloseButton && (
-        <SidePanelClose asChild>
-          <CloseButton className="-mr-1.5 -mt-1 shrink-0 rounded-full text-muted-foreground hover:text-foreground" />
-        </SidePanelClose>
-      )}
+      {actions ? <div className="flex shrink-0 items-center gap-1">{actions}{close}</div> : close}
     </div>
   )
 }

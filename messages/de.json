@@ -3972,7 +3972,6 @@
     "sideChats": "Nebenunterhaltungen",
     "deleteSideChats": "{count, plural, one {Ihre Nebenunterhaltung wird ebenfalls gelöscht.} other {Ihre # Nebenunterhaltungen werden ebenfalls gelöscht.}}",
     "newSideChat": "Nebenunterhaltung starten",
-    "sideChatIntro": "{cli} kennt diese Unterhaltung bis jetzt. Was du in der Nebenunterhaltung schreibst, kommt nicht hinein.",
     "sideChatUnsupported": "Aktualisiere minddy auf dem Computer dieser Unterhaltung, um eine Nebenunterhaltung zu öffnen.",
     "noteToMain": "An die Hauptunterhaltung gesendet",
     "noteToSideChat": "An die Nebenunterhaltung gesendet",

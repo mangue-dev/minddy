@@ -3972,7 +3972,6 @@
     "sideChats": "Conversazioni parallele",
     "deleteSideChats": "{count, plural, one {Anche la sua conversazione parallela viene eliminata.} other {Anche le sue # conversazioni parallele vengono eliminate.}}",
     "newSideChat": "Avvia una conversazione parallela",
-    "sideChatIntro": "{cli} conosce questa conversazione fino a ora. Quello che scrivi nella conversazione parallela non vi viene aggiunto.",
     "sideChatUnsupported": "Aggiorna minddy sul computer di questa conversazione per aprire una conversazione parallela.",
     "noteToMain": "Inviato alla conversazione principale",
     "noteToSideChat": "Inviato alla conversazione parallela",
