@@ -452,4 +452,11 @@ describe("opencodeConfigContent (MIN-1205)", () => {
       expect(opencodeConfigContent(own)).toBe(own);
     }
   });
+
+  it("adds a plugin after theirs, whatever they chose for the task list (MIN-1283)", () => {
+    expect(JSON.parse(opencodeConfigContent(undefined, "file:///p.mjs")!))
+      .toEqual({ experimental: { todo: true }, plugin: ["file:///p.mjs"] });
+    expect(JSON.parse(opencodeConfigContent('{"plugin":["theirs"],"experimental":{"todo":false}}', "file:///p.mjs")!))
+      .toEqual({ experimental: { todo: false }, plugin: ["theirs", "file:///p.mjs"] });
+  });
 });

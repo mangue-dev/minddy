@@ -17,6 +17,7 @@ describe("code agent CLI detection", () => {
     expect(parseCliVersion("2.1.300 (Claude Code)\n")).toBe("2.1.300");
     expect(parseCliVersion("codex-cli 0.178.0")).toBe("0.178.0");
     expect(parseCliVersion("\u001b[32m1.18.30\u001b[0m")).toBe("1.18.30");
+    expect(parseCliVersion("opencode v2.6.1\n")).toBe("2.6.1");
     expect(parseCliVersion("unknown")).toBeNull();
   });
 

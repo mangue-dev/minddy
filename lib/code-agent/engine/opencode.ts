@@ -1,14 +1,18 @@
 import { randomBytes } from "node:crypto";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 import type { CodeAgentCapabilities } from "@/lib/code-agent/capabilities";
+import { parseCliVersion } from "@/lib/code-agent/cli-detection";
 import {
   loadOpenCodeCapabilities, OpenCodeClient, opencodePath, type OpenCodeTransport,
 } from "@/lib/code-agent/opencode-protocol";
 import {
   loadOpenCodeV2Capabilities, OpenCodeV2Client, opencodeConfigContent, opencodeV2Version,
 } from "@/lib/code-agent/opencode-v2-protocol";
-import { toolEnvironment } from "./tools";
+import { runTool, toolEnvironment } from "./tools";
 import type { CodeAgentAdapter } from "./adapter";
 import { findCodeCli } from "./detect";
 import { startCodeProcess, type CodeProcess } from "./process";
@@ -27,10 +31,21 @@ import { startCodeProcess, type CodeProcess } from "./process";
  * setting of the whole server, and its plugins run as soon as a call names the
  * folder: a second server that reads none serves the repositories that are not
  * trusted (repo-trust.ts, MIN-1275).
+ *
+ * The server hands its environment to the agent's commands, so the password
+ * leaves it before any runs (MIN-1283): `serve --stdio` does it in OpenCode 2,
+ * a plugin of minddy's in OpenCode 1.
  */
 
 const START_TIMEOUT_MS = 30_000;
 const REQUEST_TIMEOUT_MS = 30_000;
+/**
+ * With a plugin to load, the first call that names a folder waits while
+ * OpenCode 1 installs its own npm package there: over 30 seconds on a computer
+ * that never ran it.
+ */
+const V1_REQUEST_TIMEOUT_MS = 120_000;
+const VERSION_TIMEOUT_MS = 15_000;
 /** The picker reloads the model list when it opens: keep it only briefly. */
 const CAPABILITIES_TTL_MS = 30_000;
 /** A server started only to list models waits this long for a session before stopping. */
@@ -43,7 +58,19 @@ const IDLE_STOP_MS = 60_000;
 const INHERITED_SESSION_ENV = new Set([
   "OPENCODE", "OPENCODE_CLIENT", "OPENCODE_SESSION_ID", "OPENCODE_TERMINAL", "OPENCODE_PID",
   "OPENCODE_SERVER_USERNAME", "OPENCODE_SERVER_PASSWORD",
+  // OpenCode 2 reads this one before the password minddy sets.
+  "OPENCODE_PASSWORD",
 ]);
+
+/** The server has read its password when a plugin loads, and no command has run yet. */
+const PASSWORD_PLUGIN = `export default {
+  id: "minddy-server-password",
+  server: async () => {
+    delete process.env.OPENCODE_SERVER_PASSWORD;
+    return {};
+  },
+};
+`;
 
 interface Server {
   url: string;
@@ -73,30 +100,51 @@ const slots = {
 async function launch(slot: ServerSlot): Promise<Server> {
   const executable = await findCodeCli("opencode");
   if (!executable) throw new Error("OpenCode is not installed");
+  const version = parseCliVersion((await runTool([executable, "--version"], { timeoutMs: VERSION_TIMEOUT_MS })).output);
+  // Guessing could leave the password to the agent's commands.
+  if (!version) throw new Error("OpenCode did not say its version");
+  // OpenCode 1 refuses the option. This mode also stops the server when minddy goes away.
+  const stdio = Number.parseInt(version, 10) >= 2;
+  const own = (await toolEnvironment()).OPENCODE_CONFIG_CONTENT;
+  const pluginDir = stdio ? null : mkdtempSync(path.join(os.tmpdir(), "minddy-opencode-"));
+  const removePlugin = () => {
+    if (pluginDir) rmSync(pluginDir, { recursive: true, force: true });
+  };
+  let plugin: string | undefined;
+  if (pluginDir) {
+    const file = path.join(pluginDir, "server-password.mjs");
+    writeFileSync(file, PASSWORD_PLUGIN, { mode: 0o600 });
+    plugin = pathToFileURL(file).href;
+  }
   const password = randomBytes(24).toString("hex");
   let listening: (url: string) => void = () => {};
   const url = new Promise<string>((resolve) => {
     listening = resolve;
   });
   const child = await startCodeProcess({
-    argv: [executable, "serve", "--port", "0", "--hostname", "127.0.0.1"],
+    argv: [executable, "serve", "--port", "0", "--hostname", "127.0.0.1", ...(stdio ? ["--stdio"] : [])],
     cwd: os.homedir(),
     env: { OPENCODE_SERVER_PASSWORD: password,
       // Of each pair, the second name wins over the first where both exist, and the person may have set it.
       // Watching its files, the server would load a plugin a branch brings to a repository that is not trusted.
       ...(slot.trusted ? {} : { OPENCODE_DISABLE_FILEWATCHER: "1", OPENCODE_FILEWATCHER_DISABLE: "1",
         OPENCODE_DISABLE_PROJECT_CONFIG: "1", OPENCODE_CONFIG_PROJECT_DISABLE: "1" }),
-      OPENCODE_CONFIG_CONTENT: opencodeConfigContent((await toolEnvironment()).OPENCODE_CONFIG_CONTENT) },
+      OPENCODE_CONFIG_CONTENT: opencodeConfigContent(own, plugin) },
     // The app may itself run inside OpenCode: its session variables must not leak into the server.
     removeEnv: (name) => INHERITED_SESSION_ENV.has(name.toUpperCase()),
     onStdoutLine: (line) => {
-      const match = /listening on (http:\/\/127\.0\.0\.1:\d+)/.exec(line);
+      // `--stdio` announces the address as JSON.
+      const match = /(?:listening on |"url":\s*")(http:\/\/127\.0\.0\.1:\d+)/.exec(line);
       if (match) listening(match[1]);
     },
+  }).catch((error: unknown) => {
+    removePlugin();
+    throw error;
   });
   const current = slot.server;
   const exits = new Set<() => void>();
   void child.exited.then(() => {
+    removePlugin();
     if (slot.server === current) slot.server = null;
     for (const listener of exits) listener();
   });
@@ -164,7 +212,7 @@ function transport(running: Server): OpenCodeTransport {
         method,
         headers: { authorization: running.auth, ...(body === undefined ? {} : { "content-type": "application/json" }) },
         body: body === undefined ? undefined : JSON.stringify(body),
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        signal: AbortSignal.timeout(running.v2 === null ? V1_REQUEST_TIMEOUT_MS : REQUEST_TIMEOUT_MS),
       });
       const text = await response.text();
       let parsed: unknown = null;
