@@ -174,3 +174,54 @@ describe("Conversation", () => {
     expect(scroller().scrollTop).toBe(760);
   });
 });
+
+describe("a wheel gesture around the thread", () => {
+  /** The thread above its composer, as every host lays them out. */
+  const column = (
+    <div data-column="">
+      {thread(past)}
+      <div data-dock="">
+        <div data-draft="" style={{ overflowY: "auto" }}><p data-line="" /></div>
+      </div>
+    </div>
+  );
+  const wheel = (selector: string, init: WheelEventInit) => {
+    act(() => {
+      document.querySelector(selector)!.dispatchEvent(new WheelEvent("wheel", { bubbles: true, ...init }));
+    });
+    return scroller().scrollTop;
+  };
+  beforeEach(() => {
+    render(column);
+    scroller().scrollTop = 400;
+  });
+
+  it("scrolls the thread from beside the composer and from the composer", () => {
+    expect(wheel("[data-column]", { deltaY: -120 })).toBe(280);
+    expect(wheel("[data-line]", { deltaY: 50 })).toBe(330);
+    expect(wheel("[data-dock]", { deltaY: 2, deltaMode: WheelEvent.DOM_DELTA_LINE })).toBe(362);
+  });
+
+  it("leaves a gesture over the thread to the browser", () => {
+    expect(wheel("[data-height]", { deltaY: 120 })).toBe(400);
+  });
+
+  it("leaves a draft longer than its field its own scrolling", () => {
+    vi.spyOn(document.querySelector("[data-draft]")!, "scrollHeight", "get").mockReturnValue(VIEW + 200);
+    expect(wheel("[data-line]", { deltaY: 120 })).toBe(400);
+  });
+
+  it("ignores zooming and horizontal gestures", () => {
+    expect(wheel("[data-dock]", { deltaY: 120, ctrlKey: true })).toBe(400);
+    expect(wheel("[data-dock]", { deltaX: 120, deltaY: 10 })).toBe(400);
+  });
+
+  it("stops the thread from returning to the message sent", () => {
+    act(() => root.render(<div data-column="">{thread([...past, question("q2")], { busy: true })}</div>));
+    expect(scroller().scrollTop).toBe(1020);
+    // Within the slack under which the thread would count as still on the message.
+    expect(wheel("[data-column]", { deltaY: -10 })).toBe(1010);
+    act(() => resized.forEach((notify) => notify()));
+    expect(scroller().scrollTop).toBe(1010);
+  });
+});

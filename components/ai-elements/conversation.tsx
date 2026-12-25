@@ -34,6 +34,10 @@ import {
  *   rest of the view kept free under it (MIN-1323). The answer is written in
  *   that space, and can be read from its start without scrolling;
  * - the button goes to the end.
+ *
+ * The column it sits in scrolls it too: the composer is beside the thread, not
+ * inside it, and a wheel gesture around the composer would otherwise do nothing
+ * (MIN-1306).
  */
 
 /** Tolerance (px) under which one considers oneself “at the bottom”: smooth scrolling
@@ -74,6 +78,28 @@ export function sentMessageTop(
   return Math.max(0, Math.round(top));
 }
 
+/** Whether something between `target` and `column` has its own content to
+ *  scroll, such as a long draft or a list. It keeps the gesture even at its
+ *  end, so that finishing a draft does not send the thread away. */
+function scrollsItself(target: Element, column: Element): boolean {
+  for (let node: Element | null = target; node && node !== column; node = node.parentElement) {
+    if (node.scrollHeight > node.clientHeight && /^(auto|scroll)$/.test(getComputedStyle(node).overflowY)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** The vertical distance (px) a wheel gesture asks for, 0 when it is a zoom
+ *  or a horizontal gesture. */
+function wheelDistance(event: WheelEvent, viewHeight: number): number {
+  // Ctrl-wheel is also how trackpads report pinch-to-zoom.
+  if (event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return 0;
+  if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) return event.deltaY * 16;
+  if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) return event.deltaY * viewHeight;
+  return event.deltaY;
+}
+
 type ConversationContextValue = {
   scrollRef: RefObject<HTMLDivElement | null>;
   contentRef: RefObject<HTMLDivElement | null>;
@@ -98,7 +124,7 @@ function useConversationContext(): ConversationContextValue {
   return context;
 }
 
-export type ConversationProps = Omit<ComponentProps<"div">, "children"> & {
+export type ConversationProps = Omit<ComponentProps<"div">, "children" | "ref"> & {
   children: ReactNode;
   /** The conversation shown; `null` until a new one is stored. */
   conversationId: string | null;
@@ -116,6 +142,7 @@ export const Conversation = ({
   children,
   ...props
 }: ConversationProps) => {
+  const rootRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [isAtBottom, setIsAtBottom] = useState(true);
@@ -219,6 +246,24 @@ export const Conversation = ({
     node.scrollTo({ top: node.scrollHeight, behavior: "smooth" });
   }, [release]);
 
+  useEffect(() => {
+    const root = rootRef.current;
+    const column = root?.parentElement;
+    if (!root || !column) return;
+    const onWheel = (event: WheelEvent) => {
+      const scroller = scrollRef.current;
+      const target = event.target;
+      // Over the thread itself, the browser scrolls it.
+      if (!scroller || event.defaultPrevented || !(target instanceof Element) || root.contains(target)) return;
+      const distance = wheelDistance(event, scroller.clientHeight);
+      if (!distance || scrollsItself(target, column)) return;
+      release();
+      scroller.scrollTop += distance;
+    };
+    column.addEventListener("wheel", onWheel, { passive: true });
+    return () => column.removeEventListener("wheel", onWheel);
+  }, [release]);
+
   // useLayoutEffect → before painting, so no flash of the top of the thread.
   const shown = useRef<{ conversationId: string | null; sentCount: number; replyCount: number } | null>(null);
   const busy = Boolean(props["aria-busy"]);
@@ -256,6 +301,7 @@ export const Conversation = ({
       value={{ scrollRef, contentRef, measure, isAtBottom, scrollToBottom, settleSent, release }}
     >
       <div
+        ref={rootRef}
         className={cn("relative flex-1 overflow-y-hidden", className)}
         role="log"
         {...props}
