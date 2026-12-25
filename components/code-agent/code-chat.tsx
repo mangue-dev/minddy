@@ -30,7 +30,9 @@ import {
   queueCodeMessage, queuedCodeMessages, subscribeCodeQueue, unqueueCodeMessage, type QueuedCodeMessage,
 } from "@/lib/code-agent/message-queue";
 import { codeNextReplies } from "@/lib/code-agent/next-replies";
-import { codePendingMessage, type CodePendingMessage } from "@/lib/code-agent/pending-message";
+import {
+  codePendingMessage, codeStartMessage, forgetCodeStart, subscribeCodeStarts, type CodePendingMessage,
+} from "@/lib/code-agent/pending-message";
 import { codeMessageFiles } from "@/lib/code-agent/send-files";
 import { codeOpenCallIds, codeTurnsByUserMessage } from "@/lib/code-agent/session-state";
 import {
@@ -246,8 +248,16 @@ export function CodeChat({
     () => recordedEvents.filter((event) => event.type === "user_message" && !event.parent).length,
     [recordedEvents],
   );
-  const shownPending = pending && echoed <= pending.echoed ? pending : null;
-  if (pending && !shownPending) echoedPending.add(`${sessionId}:${pending.at}`);
+  // Started from another composer of this page, its CLI maybe not running yet (MIN-1316).
+  const start = useSyncExternalStore(subscribeCodeStarts, () => codeStartMessage(sessionId), () => null);
+  useEffect(() => {
+    if (!start) return;
+    if (echoed > 0) forgetCodeStart(sessionId);
+    else rememberSent(sessionId, 0, start.at);
+  }, [start, echoed, sessionId]);
+  const ownPending = pending && echoed <= pending.echoed ? pending : null;
+  const shownPending: (CodePendingMessage & { steered?: boolean }) | null = ownPending ?? (echoed === 0 ? start : null);
+  if (pending && !ownPending) echoedPending.add(`${sessionId}:${pending.at}`);
   const events = useMemo(() => datedFromSend(sessionId, recordedEvents), [sessionId, recordedEvents]);
   const working = busy || shownPending !== null;
 

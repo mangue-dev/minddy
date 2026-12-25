@@ -2,14 +2,14 @@
 import { createCipheriv, randomBytes } from "node:crypto";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CodeEventMessage } from "./code-agent/desktop";
 import type { CodeEvent } from "./code-agent/events";
 import type { CodeSession } from "./code-agent/sessions";
 import CodeSessionKeeper from "@/components/code-agent/code-session-keeper";
 import type { DesktopCodeBridge } from "./desktop/bridge";
-import { useCodeSession, type CodeSessionController } from "./use-code-session";
+import { codeRecordersFor, codeSessionQuery, useCodeSession, type CodeSessionController } from "./use-code-session";
 import { HttpResponseError } from "./backend-availability";
 import { clearCodeQueue, queueCodeMessage } from "./code-agent/message-queue";
 import { emitCodeLive } from "./code-agent/live-signals";
@@ -156,6 +156,33 @@ describe("useCodeSession", () => {
     const sent = h.append.mock.calls.flatMap(([, events]) => events as CodeEvent[]);
     expect(sent.map((event) => event.seq)).toEqual([3, 4, 6, 7, 8]);
     expect(h.update).toHaveBeenLastCalledWith("s1", { nativeSessionId: "native-2", status: "idle" });
+    expect(current.busy).toBe(false);
+  });
+
+  it("keeps reading only what is new under a page that observes the conversation too (MIN-1316)", async () => {
+    // Like the Agents page's header: rendered around the chat, its options are set last.
+    function Page() {
+      useQuery({ ...codeSessionQuery(useQueryClient(), "s1"), enabled: false });
+      return <Probe />;
+    }
+    await act(async () => root.render(<QueryClientProvider client={client}><Page /></QueryClientProvider>));
+    await act(async () => {});
+    h.fetch.mockClear();
+    await act(async () => client.invalidateQueries({ queryKey: ["code-session", "s1"] }));
+    expect(h.fetch.mock.calls).toEqual([["s1", 2]]);
+  });
+
+  it("holds a recorder already running before the saved copy is read (MIN-1316)", async () => {
+    await codeRecordersFor(h.bridge as unknown as DesktopCodeBridge).adopt({ session: SESSION, events: saved });
+    h.fetch.mockReturnValue(new Promise(() => {}));
+    await mount();
+    expect(current.busy).toBe(true);
+    // The CLI stops: a recorder nobody holds would go, and the conversation with it.
+    await act(async () => h.listener?.({ sessionId: "s1", events: [
+      { seq: 6, at: at(6), type: "turn_finished", turnId: "t2", reason: "done" },
+    ] }));
+    await act(async () => h.listener?.({ sessionId: "s1", events: [], ended: true }));
+    expect(current.events.at(-1)).toMatchObject({ seq: 6 });
     expect(current.busy).toBe(false);
   });
 

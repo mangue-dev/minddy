@@ -9,6 +9,7 @@ import type { CodeAgentCli } from "./capabilities";
 import type { CodeStartFailure } from "./desktop";
 import type { CodeCommandFailure } from "./remote";
 import { codeSideChatStart } from "./drive-session";
+import { codePendingMessage, forgetCodeStart, rememberCodeStart, type CodePendingMessage } from "./pending-message";
 import { codeSendAttachments } from "./send-files";
 import { CODE_TITLE_SOURCE_MAX_CHARS, type CodeSession, type CodeSessionOrigin, type CodeTurnKind } from "./sessions";
 import { codeWorkspaceRequest } from "./workspace-request";
@@ -53,6 +54,8 @@ export interface CodeSessionStart {
   /** What the first message asks of the agent (MIN-1216). */
   turnKind?: CodeTurnKind | null;
   message: string;
+  /** ISO time the person sent it, when a composer already shows it. */
+  sentAt?: string;
   /** Files sent with the first message, already in the person's storage. */
   attachments?: readonly AttachmentInput[];
   /** What minddy attaches to it, as the composer's pills showed it (MIN-1290). */
@@ -62,6 +65,11 @@ export interface CodeSessionStart {
 export type CodeSessionStartResult =
   | { ok: true; sessionId: string; session: CodeSession }
   | { ok: false; reason: CodeStartFailure | CodeCommandFailure; message?: string };
+
+/** What every chat shows of the conversation until its CLI echoes the message. */
+function firstMessageOf(start: CodeSessionStart): CodePendingMessage {
+  return codePendingMessage(start.message, start.sentAt ? new Date(start.sentAt) : new Date(), start.attachments, start.context);
+}
 
 /**
  * Starts a code agent conversation on this computer (MIN-1132): creates the
@@ -77,6 +85,7 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
   let created: string | null = null;
   const fail = (reason: CodeStartFailure, detail?: string): CodeSessionStartResult => {
     if (created) {
+      forgetCodeStart(created);
       void bridge.close(created).catch(() => {});
       void deleteCodeSessionApi(created).catch(() => {});
     }
@@ -96,6 +105,7 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
       turnKind, ...(start.sideChatOf ? { sideChatOf: start.sideChatOf } : {}),
     });
     created = session.id;
+    rememberCodeStart(session.id, firstMessageOf(start));
     const result = await bridge.start({
       sessionId: session.id, projectId, ...(withoutFolder ? { withoutFolder } : {}), cli, model, effort, fast: fastMode, resumeId: null, nextSeq: 0,
       workspace: codeWorkspaceRequest(session, {
@@ -132,7 +142,10 @@ export async function startCodeSessionOn(deviceId: string,
   const message = start.message.trim();
   let created: string | null = null;
   const fail = (reason: CodeStartFailure | CodeCommandFailure, detail?: string): CodeSessionStartResult => {
-    if (created) void deleteCodeSessionApi(created).catch(() => {});
+    if (created) {
+      forgetCodeStart(created);
+      void deleteCodeSessionApi(created).catch(() => {});
+    }
     return { ok: false, reason, ...(detail ? { message: detail } : {}) };
   };
   try {
@@ -143,6 +156,7 @@ export async function startCodeSessionOn(deviceId: string,
       turnKind, ...(start.sideChatOf ? { sideChatOf: start.sideChatOf } : {}),
     });
     created = session.id;
+    rememberCodeStart(session.id, firstMessageOf(start));
     const files = start.attachments ?? [];
     const sent = await sendCodeCommandApi(session.id, {
       kind: "start", text: message, model, effort, fastMode, permissionMode,

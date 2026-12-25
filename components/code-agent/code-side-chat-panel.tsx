@@ -18,15 +18,14 @@ import { useSeenCodeSessions } from "@/lib/code-agent/code-activity";
 import { codePendingMessage, seedCodeSession, type CodePendingMessage } from "@/lib/code-agent/pending-message";
 import { shownCodeStatus } from "@/lib/code-agent/running-agents";
 import { codeMessageFiles } from "@/lib/code-agent/send-files";
-import type { CodeSession, CodeSessionDetail } from "@/lib/code-agent/sessions";
+import type { CodeSession } from "@/lib/code-agent/sessions";
 import { startCodeSession, startCodeSessionOn } from "@/lib/code-agent/start-session";
 import { useCodeBridge, useCodeDeviceId } from "@/lib/code-agent/use-code-desktop";
 import { useCodeSideChats } from "@/lib/code-agent/use-code-side-chats";
-import { codeSessionQueryKey, fetchCodeSessionSince } from "@/lib/code-sessions-api";
 import { sideChatsQueryKey } from "@/lib/query-keys";
 import { useLiveNow, useTimeAgo } from "@/lib/use-live-now";
 import type { ResourceInput } from "@/lib/types";
-import type { CodeStartProblem as StartProblem } from "@/lib/use-code-session";
+import { codeSessionQuery, type CodeStartProblem as StartProblem } from "@/lib/use-code-session";
 import { cn } from "@/lib/utils";
 import { CodeUnreadDot } from "./code-activity-signal";
 import { CodeChat } from "./code-chat";
@@ -51,9 +50,9 @@ export function CodeSideChatPanel({ mainId, shown, onShow, onClose }: {
   onShow: (mainId: string, sideChatId: string | null) => void;
   onClose: () => void;
 }) {
-  const main = useQuery<CodeSessionDetail>({
-    queryKey: codeSessionQueryKey(mainId),
-    queryFn: () => fetchCodeSessionSince(mainId, -1),
+  const client = useQueryClient();
+  const main = useQuery({
+    ...codeSessionQuery(client, mainId),
     // The chat under the panel reads it.
     enabled: false,
   }).data?.session;
@@ -179,7 +178,7 @@ function SideChatStart({ main, sideChats, failed, onOpen, onStarted }: {
       // The server gives it the main conversation's project, place and work, whatever is said here.
       sideChatOf: main.id, projectId: main.projectId, withoutFolder: main.withoutFolder, origin: main.origin,
       issueId: main.issueId, pullRequestId: main.pullRequestId, cli: main.cli, cliVersion: main.cliVersion,
-      branch: main.branch, model: main.model, effort: main.effort, fastMode: main.fastMode, permissionMode: main.permissionMode,
+      sentAt: sent.at, branch: main.branch, model: main.model, effort: main.effort, fastMode: main.fastMode, permissionMode: main.permissionMode,
       turnKind: "work" as const, message: sent.text, attachments: files,
     };
     const result = remote ? await startCodeSessionOn(main.deviceId, request)

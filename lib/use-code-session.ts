@@ -54,15 +54,18 @@ import type { AttachmentInput } from "./types";
 /**
  * The saved conversation. A read asks only for the events after the last one
  * in the cache and adds them to it, so the cache always holds the whole
- * conversation.
+ * conversation. Everything that observes the conversation takes this query,
+ * even without reading it: React Query reads again with the options set last,
+ * and another `queryFn` re-read it whole on each broadcast (MIN-1316).
  */
 export function codeSessionQuery(client: QueryClient, sessionId: string) {
   return queryOptions({
     queryKey: codeSessionQueryKey(sessionId),
     queryFn: async (): Promise<CodeSessionDetail> => {
-      const held = client.getQueryData<CodeSessionDetail>(codeSessionQueryKey(sessionId))?.events ?? [];
-      const { session, events } = await fetchCodeSessionSince(sessionId, lastCodeSeq(held));
-      return { session, events: mergeCodeEvents(held, events) };
+      const held = () => client.getQueryData<CodeSessionDetail>(codeSessionQueryKey(sessionId))?.events ?? [];
+      const { session, events } = await fetchCodeSessionSince(sessionId, lastCodeSeq(held()));
+      // A chat that closed meanwhile left the events it recorded there.
+      return { session, events: mergeCodeEvents(held(), events) };
     },
     staleTime: 0,
     // Comparing thousands of events on each read would cost more than it saves.
@@ -228,9 +231,11 @@ export function useCodeSession(sessionId: string): CodeSessionController {
   // The owner's computer: this chat holds the session's recorder while it is open.
   useEffect(() => {
     if (!live || !bridge) return;
-    const detail = client.getQueryData<CodeSessionDetail>(codeSessionQueryKey(sessionId));
+    const recorders = codeRecordersFor(bridge);
+    // A recorder already running names the owner before the saved copy is read.
+    const detail = client.getQueryData<CodeSessionDetail>(codeSessionQueryKey(sessionId)) ?? recorders.peek(sessionId)?.state();
     if (!detail) return;
-    const { recorder: opened, release } = codeRecordersFor(bridge).hold(detail);
+    const { recorder: opened, release } = recorders.hold(detail);
     const stopListening = opened.onIncoming((incoming, ended) => {
       if (ended || incoming.some((event) => STOPS_SENDING.has(event.type) && !event.parent)) setSending(false);
     });

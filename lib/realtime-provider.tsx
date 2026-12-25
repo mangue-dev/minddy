@@ -44,6 +44,7 @@ import {
   createCatchUpQueue,
   createInitialCatchUp,
   changedTopicTables,
+  refreshChangedQueries,
   refreshMissedQueries,
   type CatchUpQueue,
   type ChangedTopicsCheck,
@@ -242,10 +243,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
             }
             return;
           }
-          void queryClient.invalidateQueries({
-            queryKey: key,
-            refetchType: refetch,
-          });
+          void refreshChangedQueries(queryClient, key, refetch);
         }, INVALIDATE_COALESCE_MS),
       };
       timers.current.set(k, entry);

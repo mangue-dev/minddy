@@ -14,6 +14,7 @@ vi.mock("@/lib/code-sessions-api", () => ({ createCodeSessionApi: api.create, de
 vi.mock("./cli-preference", () => ({ writeCodeCliPreference: vi.fn(), writeCodeModelPreference: vi.fn() }));
 
 const { startCodeSession, startCodeSessionOn } = await import("./start-session");
+const { codeStartMessage, forgetCodeStart } = await import("./pending-message");
 
 const SESSION = { id: "s1", projectId: "p1", origin: "free", issueId: null, pullRequestId: null, branch: null } as CodeSession;
 
@@ -33,6 +34,22 @@ beforeEach(() => {
 });
 
 describe("startCodeSession", () => {
+  it("shares the first message while the CLI starts, and takes it back when it cannot (MIN-1316)", async () => {
+    const request = { projectId: "p1", origin: "free" as const, cli: "claude" as const, cliVersion: null, model: null,
+      effort: null, message: "Fix it", sentAt: "2026-12-25T10:00:00.000Z" };
+    const desktop = bridge();
+    desktop.start.mockImplementation(async () => {
+      expect(codeStartMessage("s1")).toEqual({ text: "Fix it", at: "2026-12-25T10:00:00.000Z" });
+      throw new Error("no CLI");
+    });
+    expect(await startCodeSession(desktop as unknown as DesktopCodeBridge, request)).toMatchObject({ ok: false });
+    expect(codeStartMessage("s1")).toBeNull();
+    expect(await startCodeSessionOn("mini", request)).toMatchObject({ ok: true });
+    // Its echo, saved by the other computer, may still be on its way.
+    expect(codeStartMessage("s1")?.text).toBe("Fix it");
+    forgetCodeStart("s1");
+  });
+
   it("starts the conversation in the permission mode picked for it", async () => {
     const desktop = bridge();
     const result = await startCodeSession(desktop as unknown as DesktopCodeBridge, { projectId: "p1", origin: "free",
