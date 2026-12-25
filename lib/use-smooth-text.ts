@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { onAmbientFrame } from "@/lib/ambient-motion";
 
 /**
  * Shows a text that arrives in bursts at a steady pace.
  *
  * A model's text reaches the page every 100 to 250ms, a few words to several
  * lines at a time, and drawn as it lands it jumps. Here what was received
- * flows out a few characters per frame, about `CATCH_UP_MS` behind, at a speed
+ * flows out a few characters at a time, about `CATCH_UP_MS` behind, at a speed
  * that follows the model's own: the text never falls further behind on a fast
  * answer.
  *
@@ -21,8 +22,6 @@ const CATCH_UP_MS = 300;
 const PACE_MS = 150;
 /** The end of a text does not trail off slower than this. */
 const MIN_CHARS_PER_MS = 0.06;
-/** Markdown is parsed on each step, so not on every frame of a fast display. */
-const STEP_MS = 30;
 
 export interface TextFlow {
   /** Characters shown, not rounded. */
@@ -81,20 +80,17 @@ export function useSmoothText(text: string, { live = false }: { live?: boolean }
     const id = {};
     flowing.set(id, { text, flow: latest.current.flow });
     let last = performance.now();
-    let frame = requestAnimationFrame(function step(now) {
-      const elapsed = now - last;
-      if (elapsed >= STEP_MS) {
-        last = now;
-        const next = advanceTextFlow(latest.current.flow, text.length, elapsed);
-        latest.current.flow = next;
-        flowing.set(id, { text, flow: next });
-        setFlow(next);
-        if (next.shown >= text.length) return;
-      }
-      frame = requestAnimationFrame(step);
+    // Markdown is parsed on each step, so not on every frame of a fast display.
+    const stop = onAmbientFrame((now) => {
+      const next = advanceTextFlow(latest.current.flow, text.length, now - last);
+      last = now;
+      latest.current.flow = next;
+      flowing.set(id, { text, flow: next });
+      setFlow(next);
+      if (next.shown >= text.length) stop();
     });
     return () => {
-      cancelAnimationFrame(frame);
+      stop();
       flowing.delete(id);
     };
   }, [text, live]);

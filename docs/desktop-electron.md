@@ -1467,6 +1467,9 @@ message only once it is saved. So the machine that runs the session, a runner
 or the desktop app, also sends the text being written
 ([live-text.ts](../lib/code-agent/live-text.ts)):
 
+- **Taking in.** The recorder takes consecutive `text_delta` events in batches
+  of 100 ms (`CODE_TEXT_BATCH_MS`), because each batch re-reads the whole
+  conversation. Any other event is taken at once, after the text before it.
 - **Sending.** `CodeLiveTextPublisher`, held by each session's recorder,
   collects the deltas and posts them to `POST /api/code-sessions/<id>/live`
   every 200 ms, one request at a time. An item carries a message's text from

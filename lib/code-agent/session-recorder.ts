@@ -21,6 +21,14 @@ import { codeActivity, codeSessionPatch, codeSessionStatusOf, interruptedCodeTur
 /** Heartbeat while a turn runs; boards treat a session silent for 5 minutes as stopped. */
 export const CODE_HEARTBEAT_MS = 60_000;
 
+/**
+ * How long live text waits for more before it is taken in. A CLI sends it a
+ * few words at a time, and each arrival re-reads the whole conversation, here
+ * and in the chat; shown text flows at its own pace (`lib/use-smooth-text.ts`),
+ * so the wait does not show.
+ */
+export const CODE_TEXT_BATCH_MS = 100;
+
 // A turn's start too, so that another device shows the message and the work at once.
 const SAVES_AT_ONCE = new Set<CodeEvent["type"]>([
   "user_message", "turn_started", "turn_finished", "question", "approval", "session",
@@ -66,6 +74,9 @@ export class CodeSessionRecorder {
   private lastStatus: CodeSessionStatus;
   private patches: Promise<unknown> = Promise.resolve();
   private heartbeat: ReturnType<typeof setInterval> | null = null;
+  /** Live text received and not taken in yet, in order. */
+  private incomingText: CodeEvent[] = [];
+  private textTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly watchers = new Set<() => void>();
   private readonly listeners = new Set<IncomingListener>();
 
@@ -103,6 +114,7 @@ export class CodeSessionRecorder {
 
   /** The `seq` the CLI's next event takes when it starts again. */
   get nextSeq(): number {
+    this.takeText();
     return lastCodeSeq(this.current.events) + 1;
   }
 
@@ -138,6 +150,13 @@ export class CodeSessionRecorder {
     // Its events say the CLI runs, before `attach` or a start answers: without
     // it, a working session was saved as idle until its next event.
     if (!message.ended) this.set({ running: true });
+    if (!message.ended && message.events.length > 0 && message.events.every((event) => event.type === "text_delta")) {
+      this.incomingText.push(...message.events);
+      this.textTimer ??= setTimeout(() => this.takeText(), CODE_TEXT_BATCH_MS);
+      return;
+    }
+    // Anything else shows at once, after the text that came before it.
+    this.takeText();
     if (message.events.length > 0) this.add(message.events);
     if (!message.ended) return;
     this.live?.clear();
@@ -187,10 +206,21 @@ export class CodeSessionRecorder {
   }
 
   dispose(): Promise<void> {
+    this.takeText();
     if (this.heartbeat) clearInterval(this.heartbeat);
     this.heartbeat = null;
     this.live?.clear();
     return this.saver.dispose();
+  }
+
+  /** Takes in the live text received so far. */
+  private takeText(): void {
+    if (this.textTimer) clearTimeout(this.textTimer);
+    this.textTimer = null;
+    const text = this.incomingText;
+    if (text.length === 0) return;
+    this.incomingText = [];
+    this.add(text);
   }
 
   private add(incoming: CodeEvent[]): boolean {

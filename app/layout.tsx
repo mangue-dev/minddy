@@ -17,6 +17,7 @@ import { NativeMobileAppearance } from "@/components/mobile/native-appearance";
 import { PublicLinksOutside } from "@/components/mobile/public-links-outside";
 import { DesktopChrome } from "@/components/desktop-chrome";
 import { KeyboardModality } from "@/components/keyboard-modality";
+import { AmbientMotion } from "@/components/ambient-motion";
 import { ScrollbarActivity } from "@/components/scrollbar-activity";
 import { PostHogInit } from "@/components/posthog-init";
 import { AppLayoutInitScript } from "@/components/app-layout-init-script";
@@ -279,6 +280,7 @@ export default async function RootLayout({
             <DesktopChrome />
             <KeyboardModality />
             <ScrollbarActivity />
+            <AmbientMotion />
             <NativeMobileAppearance />
             <PublicLinksOutside />
             <CookieBanner />
