@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupWorkEvents, type WorkEvent } from "./work-event-groups";
+import { groupWorkEvents, thinkingPlace, type WorkEvent } from "./work-event-groups";
 
 const action = (key: string, count = 1): WorkEvent<string> => ({ key, kind: "action", count, content: key });
 const text = (key: string): WorkEvent<string> => ({ key, kind: "text", content: key });
@@ -30,5 +30,34 @@ describe("work event groups", () => {
   it("leaves consecutive text messages and isolated actions ungrouped", () => {
     expect(groupWorkEvents([text("one"), text("two"), action("only action")]).map((group) => group.count)).toEqual([0, 0, 1]);
     expect(groupWorkEvents([])).toEqual([]);
+  });
+});
+
+describe("where a turn says the agent is thinking", () => {
+  const running = (key: string) => ({ ...action(key), active: true });
+  const place = (events: WorkEvent<string>[], over: { working?: boolean; answering?: boolean } = {}) =>
+    thinkingPlace(events, { working: true, answering: false, ...over });
+
+  it("takes the heading of the last step once its actions are done", () => {
+    expect(place([action("read")])).toBe("step");
+    expect(place([text("Reading"), action("read"), action("search")])).toBe("step");
+  });
+
+  it("is a line of its own at the start of the turn and after text", () => {
+    expect(place([])).toBe("line");
+    expect(place([action("read"), text("Found it")])).toBe("line");
+    // An action of an earlier step that still runs does not cover the text after it.
+    expect(place([running("server"), text("The server starts")])).toBe("line");
+  });
+
+  it("leaves the place to a running action, even when a later one of the step is done", () => {
+    expect(place([text("Reading"), running("read")])).toBeNull();
+    expect(place([running("tests"), action("read")])).toBeNull();
+  });
+
+  it("goes under text that may be the answer, and away once the agent stops", () => {
+    expect(place([action("read")], { answering: true })).toBe("line");
+    expect(place([action("read"), text("Done")], { working: false })).toBeNull();
+    expect(place([], { working: false, answering: true })).toBeNull();
   });
 });

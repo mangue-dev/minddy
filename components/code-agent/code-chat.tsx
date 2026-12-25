@@ -9,7 +9,7 @@ import { AskUserCard } from "@/components/assistant/ask-user-card";
 import { ChatInput, type ChatInputHandle } from "@/components/assistant/chat-input";
 import { ChatMessage } from "@/components/assistant/chat-message";
 import { ToolCallPresenterProvider } from "@/components/assistant/tool-call-presenter";
-import { WorkAccordion } from "@/components/assistant/work-accordion";
+import { TurnLayout, WorkAccordion } from "@/components/assistant/work-accordion";
 import { WorkEvents } from "@/components/assistant/work-events";
 import { TextLinesSkeleton } from "@/components/loading-skeletons";
 import { AppTooltip } from "@/components/ui/app-tooltip";
@@ -49,7 +49,8 @@ import { useCodeDeviceId } from "@/lib/code-agent/use-code-desktop";
 import { useCodeMachines } from "@/lib/code-agent/use-code-machines";
 import { useCodeMachineName } from "./code-machine";
 import { CodePlacePicker } from "./code-place-picker";
-import type { WorkEvent } from "@/lib/work-event-groups";
+import { useLingeringCalls, useSteadyResults } from "@/lib/use-steady-actions";
+import { thinkingPlace, type WorkEvent } from "@/lib/work-event-groups";
 import { cn } from "@/lib/utils";
 import { AppIcon } from "@/components/icon";
 import { useComposerFocusOnOpen, useShellComposerSlot } from "@/components/assistant/shell-composer-slot";
@@ -262,11 +263,15 @@ export function CodeChat({
   const sessionModel = session?.model ?? null;
   const context = useMemo(() => codeContextUsage(events, capabilities?.models, sessionModel),
     [events, capabilities?.models, sessionModel]);
-  const thread = useMemo(() => {
+  const openCalls = useMemo(() => {
     const open = agentLive ? codeOpenCallIds(events) : new Set<string>();
     if (agentLive) for (const approval of activity.openApprovals) open.add(`approval:${approval.requestId}`);
-    return codeThreadOf(messages, events, open);
-  }, [messages, events, agentLive, activity.openApprovals]);
+    return open;
+  }, [events, agentLive, activity.openApprovals]);
+  const recordedThread = useMemo(() => codeThreadOf(messages, events, openCalls), [messages, events, openCalls]);
+  // An action that ends at once stays on screen long enough to be read.
+  const results = useSteadyResults(recordedThread.results, useLingeringCalls([...openCalls], working));
+  const thread = useMemo(() => ({ ...recordedThread, results }), [recordedThread, results]);
   const presenter = useCodeToolPresenter(thread);
 
   const canAnswer = readOnly === null && agentLive;
@@ -294,7 +299,7 @@ export function CodeChat({
     return { byMessageId, hiddenBubbleIds };
   }, [messages]);
 
-  const blocks = useMemo(() => buildAssistantBlocks(messages, { active: working, joinsTurn: isSteeredCodeMessage }),
+  const blocks = useMemo(() => buildAssistantBlocks(messages, { active: working, joinsTurn: isSteeredCodeMessage, keepLastTurn: true }),
     [messages, working]);
   const copyIds = useMemo(() => copyableMessageIds(blocks), [blocks]);
   const latestCopyId = useMemo(() => [...copyIds].at(-1), [copyIds]);
@@ -387,8 +392,9 @@ export function CodeChat({
   }
 
   const cliName = CODE_AGENT_CLI_LABELS[session.cli];
-  // Each message sent brings the thread back to its end, one that joined the running turn included.
-  const userMessageCount = openers.length + messages.filter(isSteeredCodeMessage).length;
+  // Each message sent moves the thread to it, one that joined the running turn included.
+  const userMessages = [...openers, ...messages.filter(isSteeredCodeMessage)];
+  const replyCount = userMessages.filter((message) => askUserReplies.hiddenBubbleIds.has(message.id)).length;
   const renderMessage = (message: AssistantMessage) => {
     if (askUserReplies.hiddenBubbleIds.has(message.id)) return null;
     if (message.role === "assistant" && isCodeError(message) && message.content) {
@@ -453,6 +459,7 @@ export function CodeChat({
     return files.length > 0 ? <CodeFileChanges key={`files-${index}`} changes={files} /> : null;
   };
 
+  const waitsForPerson = activity.openQuestion !== null || activity.openApprovals.length > 0;
   const renderTurn = (block: Extract<(typeof blocks)[number], { kind: "turn" }>) => {
     const work: WorkEvent<ReactNode>[] = [];
     const addReasoning = (key: string, message: AssistantMessage | null) => {
@@ -495,18 +502,23 @@ export function CodeChat({
       }
     }
     addReasoning(`${block.summary?.id ?? block.key}-reasoning`, block.summary);
-    if (block.active && work.length === 0 && !block.summary) {
+    // A question or an approval waits for the person: the agent is not thinking.
+    const thinking = thinkingPlace(work, { working: block.active && !waitsForPerson, answering: block.summary !== null });
+    if (thinking === "step") {
       work.push({ key: "thinking", kind: "action", active: true, content: <ThinkingStep /> });
     }
     return (
-      <div key={block.key} className="flex flex-col gap-3">
-        {work.length > 0 ? (
+      <TurnLayout
+        key={block.key}
+        work={work.length > 0 || block.active ? (
           <WorkAccordion startedAt={block.startedAt} endedAt={block.endedAt} active={block.active}>
             <WorkEvents events={work} />
           </WorkAccordion>
         ) : null}
+      >
         {block.summary ? renderMessage(block.summary) : null}
-      </div>
+        {thinking === "line" ? <ThinkingStep /> : null}
+      </TurnLayout>
     );
   };
 
@@ -539,7 +551,9 @@ export function CodeChat({
           <ToolCallPresenterProvider value={presenter}>
             <Conversation
               className="min-h-0 flex-1"
-              anchor={`${sessionId}:${userMessageCount}`}
+              conversationId={sessionId}
+              sentCount={userMessages.length - replyCount}
+              replyCount={replyCount}
               aria-busy={working}
               aria-live={working ? "off" : "polite"}
             >

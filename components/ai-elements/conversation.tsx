@@ -3,7 +3,9 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
+import { transitions } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { animate } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 import { useScrollFade } from "@/lib/use-scroll-fade";
@@ -23,19 +25,54 @@ import {
 /**
  * Scrolling conversation thread.
  *
- * What it DOES NOT do, and that's the whole point: follow the response as it
- * is written. The thread ONLY moves on a user gesture — open a
- * conversation, send a message (prop `anchor`), click the back button
- * down. As long as Numo writes, the view does not move a single pixel: we read what we read,
- * the content grows underneath, and the back button at the bottom says there is.
+ * It never follows an answer while it is written: the view does not move a
+ * single pixel, so the reader reads what they read, and the scroll-to-bottom
+ * button says there is more below. The thread only moves on a user gesture:
  *
- * Hence the replacement of `use-stick-to-bottom`, whose job that was exactly
- * reverse (paste at the bottom each time the content size changes).
+ * - opening a conversation shows its end;
+ * - sending a message brings that message near the top of the view, with the
+ *   rest of the view kept free under it (MIN-1323). The answer is written in
+ *   that space, and can be read from its start without scrolling;
+ * - the button goes to the end.
  */
 
 /** Tolerance (px) under which one considers oneself “at the bottom”: smooth scrolling
  * rarely stops at the pixel level, and the button would blink for half a pixel. */
 const BOTTOM_SLACK = 24;
+
+/** What stays visible above the message sent (px): clear of the 2rem edge fade. */
+const SENT_PEEK = 40;
+
+/** The share of the view a sent message may take. A longer one shows its end,
+ *  so its answer always has room under it. */
+const SENT_SHARE = 0.5;
+
+const SENT_SELECTOR = '[data-from="user"]';
+
+/** The last message sent that is on screen: one folded away with the work of
+ *  its turn is clipped by the block it sits in. */
+function lastSentMessage(content: HTMLElement): { node: Element; block: Element } | null {
+  for (const node of [...content.querySelectorAll(SENT_SELECTOR)].reverse()) {
+    let block: Element = node;
+    while (block.parentElement && block.parentElement !== content) block = block.parentElement;
+    if (node.getBoundingClientRect().bottom <= block.getBoundingClientRect().bottom + 1) {
+      return { node, block };
+    }
+  }
+  return null;
+}
+
+/** The scroll position that shows a sent message with room for its answer. */
+export function sentMessageTop(
+  message: { top: number; bottom: number },
+  viewHeight: number,
+  first: boolean,
+): number {
+  const showsItsEnd = message.bottom - viewHeight * SENT_SHARE;
+  // The first message has nothing to leave behind: it moves only if it is long.
+  const top = first ? showsItsEnd : Math.max(message.top - SENT_PEEK, showsItsEnd);
+  return Math.max(0, Math.round(top));
+}
 
 type ConversationContextValue = {
   scrollRef: RefObject<HTMLDivElement | null>;
@@ -44,6 +81,11 @@ type ConversationContextValue = {
   measure: () => void;
   isAtBottom: boolean;
   scrollToBottom: () => void;
+  /** Keeps the space reserved under the message sent right after a reflow.
+   *  True when the view was still on that message, and stays on it. */
+  settleSent: () => boolean;
+  /** The reader scrolls: the thread lets go of the message sent. */
+  release: () => void;
 };
 
 const ConversationContext = createContext<ConversationContextValue | null>(null);
@@ -58,51 +100,160 @@ function useConversationContext(): ConversationContextValue {
 
 export type ConversationProps = Omit<ComponentProps<"div">, "children"> & {
   children: ReactNode;
-  /**
-   * Anchor point: EACH change in this value, the wire resets at the bottom,
-   * without animation. The host puts in what amounts to “take me back downstairs” — the conversation
-   * open, the number of messages sent.
-   */
-  anchor?: string | number;
+  /** The conversation shown; `null` until a new one is stored. */
+  conversationId: string | null;
+  /** How many messages of the user show as a bubble: one more is a message sent. */
+  sentCount: number;
+  /** How many answers to a question were given, which show no bubble. */
+  replyCount?: number;
 };
 
 export const Conversation = ({
   className,
-  anchor,
+  conversationId,
+  sentCount,
+  replyCount = 0,
   children,
   ...props
 }: ConversationProps) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [isAtBottom, setIsAtBottom] = useState(true);
+  /** The message sent last: where the view rests on it, and whether it still does. */
+  const sent = useRef<{ top: number; first: boolean; held: boolean } | null>(null);
+  const glide = useRef<{ stop: () => void } | null>(null);
+  const blocksObserver = useRef<ResizeObserver | null>(null);
 
   const measure = useCallback(() => {
     const node = scrollRef.current;
-    if (!node) return;
+    // On its way to the message sent, the view is not “above the bottom”: the
+    // button would flash.
+    if (!node || glide.current) return;
+    if (sent.current && Math.abs(node.scrollTop - sent.current.top) > BOTTOM_SLACK) {
+      sent.current.held = false;
+    }
     setIsAtBottom(
       node.scrollHeight - node.scrollTop - node.clientHeight <= BOTTOM_SLACK
     );
   }, []);
 
+  const release = useCallback(() => {
+    glide.current?.stop();
+    glide.current = null;
+    if (sent.current) sent.current.held = false;
+  }, []);
+
+  /** Reads where the message sent is now, and keeps a full view from there. */
+  const reserve = useCallback(() => {
+    const scroller = scrollRef.current;
+    const content = contentRef.current;
+    if (!scroller || !content || !sent.current) return;
+    const message = lastSentMessage(content);
+    if (!message) return;
+    const origin = content.getBoundingClientRect().top;
+    const rect = message.node.getBoundingClientRect();
+    sent.current.top = sentMessageTop(
+      { top: rect.top - origin, bottom: rect.bottom - origin },
+      scroller.clientHeight,
+      sent.current.first,
+    );
+    // `100%` is the height of the view: a composer that grows or shrinks needs
+    // no new measure, and the browser never has to clamp the scroll position.
+    content.style.minHeight = `calc(${sent.current.top}px + 100%)`;
+  }, []);
+
+  const settleSent = useCallback(() => {
+    reserve();
+    if (!sent.current?.held || !scrollRef.current) return false;
+    if (!glide.current) scrollRef.current.scrollTop = sent.current.top;
+    return true;
+  }, [reserve]);
+
+  const showEnd = useCallback(() => {
+    release();
+    blocksObserver.current?.disconnect();
+    sent.current = null;
+    if (contentRef.current) contentRef.current.style.minHeight = "";
+    const node = scrollRef.current;
+    if (node) node.scrollTop = node.scrollHeight;
+  }, [release]);
+
+  const showSent = useCallback((first: boolean) => {
+    const scroller = scrollRef.current;
+    const content = contentRef.current;
+    const message = content ? lastSentMessage(content) : null;
+    if (!scroller || !content || !message) return showEnd();
+    release();
+    sent.current = { top: 0, first, held: true };
+    reserve();
+    // What is above can still change height, such as the work of the turn
+    // before, which folds as this message leaves.
+    blocksObserver.current?.disconnect();
+    blocksObserver.current = new ResizeObserver(() => settleSent());
+    for (const block of content.children) {
+      blocksObserver.current.observe(block);
+      if (block === message.block) break;
+    }
+    const from = scroller.scrollTop;
+    if (first || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      scroller.scrollTop = sent.current.top;
+      return;
+    }
+    glide.current = animate(0, 1, {
+      ...transitions.shell,
+      onUpdate: (progress) => {
+        // Read each time: the place to reach moves when a block above folds.
+        if (sent.current) scroller.scrollTop = from + (sent.current.top - from) * progress;
+      },
+      onComplete: () => {
+        glide.current = null;
+        measure();
+      },
+    });
+  }, [measure, release, reserve, settleSent, showEnd]);
+
   const scrollToBottom = useCallback(() => {
     const node = scrollRef.current;
     if (!node) return;
+    release();
     node.scrollTo({ top: node.scrollHeight, behavior: "smooth" });
-  }, []);
+  }, [release]);
 
-  // Anchor (open, send): without animation — this is a starting point, not a
-  // movement to watch. useLayoutEffect → before painting, so no flash of the
-  // top of the wire. The effect also works in the editing: we open a conversation at the bottom.
+  // useLayoutEffect → before painting, so no flash of the top of the thread.
+  const shown = useRef<{ conversationId: string | null; sentCount: number; replyCount: number } | null>(null);
+  const busy = Boolean(props["aria-busy"]);
   useLayoutEffect(() => {
-    const node = scrollRef.current;
-    if (!node) return;
-    node.scrollTop = node.scrollHeight;
+    const before = shown.current;
+    shown.current = { conversationId, sentCount, replyCount };
+    // A new conversation that gets its id is still the one on screen.
+    const same = before !== null &&
+      (before.conversationId === conversationId || before.conversationId === null);
+    if (!same) {
+      if (sentCount === 1 && busy) showSent(true);
+      else showEnd();
+    } else if (sentCount === before.sentCount + 1) {
+      showSent(sentCount === 1);
+    } else if (sentCount > before.sentCount) {
+      showEnd();
+    } else if (replyCount > before.replyCount && scrollRef.current) {
+      release();
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
     measure();
-  }, [anchor, measure]);
+    // Only what the thread shows moves it, never the turn starting or ending.
+  }, [conversationId, sentCount, replyCount]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Also runs when an <Activity> hides the thread: shown again, it opens anew.
+  useLayoutEffect(() => () => {
+    glide.current?.stop();
+    glide.current = null;
+    blocksObserver.current?.disconnect();
+    shown.current = null;
+  }, []);
 
   return (
     <ConversationContext.Provider
-      value={{ scrollRef, contentRef, measure, isAtBottom, scrollToBottom }}
+      value={{ scrollRef, contentRef, measure, isAtBottom, scrollToBottom, settleSent, release }}
     >
       <div
         className={cn("relative flex-1 overflow-y-hidden", className)}
@@ -121,7 +272,7 @@ export const ConversationContent = ({
   className,
   ...props
 }: ConversationContentProps) => {
-  const { scrollRef, contentRef, measure } = useConversationContext();
+  const { scrollRef, contentRef, measure, settleSent, release } = useConversationContext();
   const {
     ref: fadeRef,
     scrollProps: { onScroll: updateFade, style: fadeStyle },
@@ -179,6 +330,7 @@ export const ConversationContent = ({
       if (scroller.clientWidth === width) return;
       width = scroller.clientWidth;
       const { atBottom, node, offset } = reading.current;
+      if (settleSent()) return;
       if (atBottom) scroller.scrollTop = scroller.scrollHeight;
       else if (node?.isConnected) {
         scroller.scrollTop += node.getBoundingClientRect().top - scroller.getBoundingClientRect().top - offset;
@@ -186,7 +338,7 @@ export const ConversationContent = ({
     });
     observer.observe(scroller);
     return () => observer.disconnect();
-  }, [scrollRef]);
+  }, [scrollRef, settleSent]);
 
   const handleScroll = useCallback(() => {
     measure();
@@ -209,6 +361,8 @@ export const ConversationContent = ({
     <div
       ref={setScrollRef}
       onScroll={handleScroll}
+      onWheel={release}
+      onTouchMove={release}
       className="scrollbar-pane-inset h-full w-full overflow-y-auto"
       style={{
         scrollbarGutter: "stable both-edges",

@@ -13,6 +13,7 @@ import { queuedCodeMessages, takeQueuedCodeMessage } from "@/lib/code-agent/mess
 import type { CodePendingMessage } from "@/lib/code-agent/pending-message";
 import type { CodeSession, CodeTurnKind } from "@/lib/code-agent/sessions";
 import { codeActivity } from "@/lib/code-agent/session-state";
+import { STEADY_ACTION_MS } from "@/lib/use-steady-actions";
 import type { CodeSessionController } from "@/lib/use-code-session";
 import { CodeChat } from "./code-chat";
 
@@ -552,6 +553,57 @@ describe("CodeChat", () => {
     await act(async () => finish(true));
     await render();
     expect(text().split("Run the linter too")).toHaveLength(2);
+  });
+
+  describe("the action running now (MIN-1323)", () => {
+    const orbs = () => [...host.querySelectorAll("[role=log] [data-orb]")].map((orb) => orb.getAttribute("data-orb"));
+    const started = [
+      { type: "user_message", text: "Fix the failing test" },
+      { type: "turn_started", turnId: "t1", model: null, effort: null },
+    ] as const;
+    const read = [
+      { type: "tool_started", toolId: "r1", name: "Read", tool: { kind: "read", path: "lib/a.ts" } },
+      { type: "tool_finished", toolId: "r1", ok: true },
+    ] as const;
+    const working = { busy: true, agentLive: true };
+
+    it("shows an orb for the running call, then for the thinking that follows it", async () => {
+      vi.useFakeTimers();
+      h.controller = controller(events(...started, read[0]), working);
+      await render();
+      expect(orbs()).toEqual(["searching"]);
+      expect(text()).not.toContain("Thinking");
+
+      // A read that ends at once stays long enough to be seen.
+      h.controller = controller(events(...started, ...read), working);
+      await render();
+      expect(orbs()).toEqual(["searching"]);
+      await act(async () => vi.advanceTimersByTime(STEADY_ACTION_MS));
+      vi.useRealTimers();
+      expect(orbs()).toEqual(["reasoning"]);
+      expect(button("Thinking")).toBeTruthy();
+    });
+
+    it("keeps a thinking line under the text until the turn ends", async () => {
+      const wrote = [...started, ...read, { type: "text", messageId: "m1", text: "Found the cause." }] as const;
+      h.controller = controller(events(...wrote), working);
+      await render();
+      expect(orbs()).toEqual(["reasoning"]);
+      expect(text().indexOf("Thinking")).toBeGreaterThan(text().indexOf("Found the cause."));
+
+      h.controller = controller(events(...wrote, { type: "turn_finished", turnId: "t1", reason: "done" }));
+      await render();
+      expect(orbs()).toEqual([]);
+      expect(text()).not.toContain("Thinking");
+    });
+
+    it("does not think while a permission waits for the person", async () => {
+      h.controller = controller(events(...started, ...read,
+        { type: "approval", requestId: "a1", tool: "Bash", summary: "npm test" }), working);
+      await render();
+      expect(orbs()).toEqual([]);
+      expect(text()).not.toContain("Thinking");
+    });
   });
 
   it("says what Build's message asks of the agent, then that the person's own messages are work (MIN-1216)", async () => {

@@ -68,10 +68,13 @@ export function answersAskUser(prev: AssistantMessage | null): boolean {
   );
 }
 
-function closesTurn(m: AssistantMessage): boolean {
+function closesTurn(m: AssistantMessage, running: boolean): boolean {
   if (m.role !== "assistant") return false;
-  if (m.content?.trim()) return true;
-  return (m.tool_calls ?? []).some((tc) => HANDS_BACK.has(tc.function.name));
+  const calls = m.tool_calls ?? [];
+  if (calls.some((tc) => HANDS_BACK.has(tc.function.name))) return true;
+  // While the turn runs, text that comes with tool calls introduces them: it
+  // is work, not an answer that would leave the accordion and come back.
+  return Boolean(m.content?.trim()) && !(running && calls.length > 0);
 }
 
 /**
@@ -114,19 +117,25 @@ export function buildAssistantBlocks(
      * a turn nor an accordion of its own.
      */
     joinsTurn?: (message: AssistantMessage) => boolean;
+    /**
+     * Keeps the last answer in its turn even when it took no work. A host that
+     * draws live turns sets it: the answer then stays the same element once
+     * the turn ends, and the work header above it can leave gradually.
+     */
+    keepLastTurn?: boolean;
   } = {},
 ): AssistantBlock[] {
-  const { active = false, pendingWork = false, joinsTurn } = options;
+  const { active = false, pendingWork = false, joinsTurn, keepLastTurn = false } = options;
   const blocks: AssistantBlock[] = [];
   let work: AssistantMessage[] = [];
   // The user message that opened the current turn: it gives the turn its key
   // and the timer's start (sending is when the wait begins).
   let opener: AssistantMessage | null = null;
 
-  const flush = (isActive: boolean) => {
+  const flush = (isActive: boolean, isLast = false) => {
     const last = work[work.length - 1];
     const summary =
-      last && closesTurn(last) && !(isActive && pendingWork) ? last : null;
+      last && closesTurn(last, isActive) && !(isActive && pendingWork) ? last : null;
     const folded = summary ? work.slice(0, -1) : work;
 
     // Nothing to fold (an answer without work, or an empty turn): plain
@@ -135,7 +144,8 @@ export function buildAssistantBlocks(
     if (
       !isActive &&
       folded.length === 0 &&
-      !assistantMessageReasoning(summary)
+      !assistantMessageReasoning(summary) &&
+      !(isLast && keepLastTurn && summary && opener)
     ) {
       for (const m of work) blocks.push({ kind: "message", message: m });
       work = [];
@@ -187,7 +197,7 @@ export function buildAssistantBlocks(
     work.push(m);
     prevVisible = m;
   }
-  flush(active);
+  flush(active, true);
 
   return blocks;
 }

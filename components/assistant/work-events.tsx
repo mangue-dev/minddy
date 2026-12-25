@@ -1,19 +1,21 @@
 "use client";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowRight01Icon, BrainIcon } from "@hugeicons/core-free-icons";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
+import { useSteadyValue } from "@/lib/use-steady-actions";
 import { groupWorkEvents, workEventsRevealKey, type WorkEvent } from "@/lib/work-event-groups";
+import { AgentOrb } from "@/components/agent-orb";
 import { AppIcon } from "@/components/icon";
 import {
   runningToolCall,
   TOOL_ICON_CLASS,
   TOOL_LINE_CLASS,
+  ToolCallFigure,
   toolCallIcon,
-  toolCallItemIcon,
   toolGroupLabel,
 } from "@/components/assistant/tool-call-display";
 import { GroupedActionsProvider } from "./grouped-actions-context";
@@ -32,7 +34,7 @@ function ActionGroup({
   const toolCalls = group.events.flatMap((event) => event.toolCalls ?? []);
   const runningTool = runningToolCall(toolCalls);
   // A thinking event IS an action while it runs: it takes the group heading,
-  // shimmering, exactly like a running tool call would. Once it ends, it
+  // orb and shimmer included, like a running tool call would. Once it ends, it
   // leaves: the summary counts only what the tools did.
   const active = Boolean(runningTool) || group.active;
   const label = !runningTool && group.active
@@ -40,12 +42,18 @@ function ActionGroup({
     : toolCalls.length > 0
       ? toolGroupLabel(toolCalls, t, presenter)
       : t("toolCallSummary", { count: group.count });
-  const lastTool = toolCalls.at(-1);
-  const headingIcon = runningTool
-    ? toolCallItemIcon(runningTool, presenter)
-    : group.active
-      ? BrainIcon
-      : lastTool ? toolCallItemIcon(lastTool, presenter) : toolCallIcon("");
+  const figureTool = runningTool ?? toolCalls.at(-1);
+  // Quick actions follow each other in the heading at a pace that can be read.
+  const heading = useSteadyValue(
+    {
+      label,
+      figure: !runningTool && group.active ? <AgentOrb state="reasoning" />
+        : figureTool ? <ToolCallFigure item={figureTool} />
+        : <AppIcon icon={toolCallIcon("")} className={TOOL_ICON_CLASS} />,
+    },
+    runningTool?.id ?? (group.active ? "thinking" : "done"),
+    active,
+  );
   // The step stays folded on its one line, live or done (MIN-918): the label
   // already names the running action, and the detail is one click away. Only
   // a newly received credential opens it, while the user may close an
@@ -64,9 +72,9 @@ function ActionGroup({
             "group w-fit min-w-0 max-w-full text-left text-muted-foreground outline-hidden transition-colors hover:text-foreground",
           )}
         >
-          <AppIcon icon={headingIcon} className={TOOL_ICON_CLASS} />
-          <span className={cn("min-w-0 truncate", active && "text-shimmer")}>
-            {label}
+          {heading.value.figure}
+          <span key={heading.key} className="min-w-0 truncate animate-in fade-in-0 duration-200 motion-reduce:animate-none">
+            <span className={cn(active && "text-shimmer")}>{heading.value.label}</span>
           </span>
           <HugeiconsIcon icon={ArrowRight01Icon} className="size-3.5 shrink-0 transition-transform group-data-[state=open]:rotate-90" />
         </CollapsibleTrigger>

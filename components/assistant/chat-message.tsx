@@ -45,6 +45,7 @@ import { TypedMentionChip } from "@/components/typed-mention-chip";
 import { keepMentionUrls, SANITIZE_SCHEMA } from "@/components/markdown";
 import { parseMentionHref } from "@/lib/mention-link";
 import { assistantMentionTarget, toAssistantMentionLinks } from "@/lib/assistant-mention-links";
+import { useSmoothText } from "@/lib/use-smooth-text";
 import { withCitedImages, type CitedImage } from "@/lib/markdown-cited-images";
 import { CitedImagesProvider, CitedMarkdownImg } from "@/components/assistant/cited-image";
 import { AppTooltip } from "@/components/ui/app-tooltip";
@@ -452,7 +453,13 @@ const CITED_IMAGE_COMPONENTS = { ...ASSISTANT_COMPONENTS, img: CitedMarkdownImg 
 // Fenced code uses the app's code block, the one Pages and the notebook show;
 // Streamdown keeps the rest of the response. An answer that cites local
 // images (a coding agent's, MIN-1203) shows their previews in their place.
-function AssistantText({ content, citedImages }: { content: string; citedImages?: readonly CitedImage[] }) {
+function AssistantText({ content: received, citedImages, live }: {
+  content: string;
+  citedImages?: readonly CitedImage[];
+  /** The text is being written: it flows from its first word. */
+  live?: boolean;
+}) {
+  const content = useSmoothText(received, { live });
   const cited = useMemo(
     () => (citedImages ? withCitedImages(content, citedImages) : null),
     [content, citedImages],
@@ -621,7 +628,7 @@ export function StreamingMessage({
       <div className="flex min-w-0 flex-1 flex-col gap-2.5">
         {hasContent && (
           <MessageContent className="px-0 py-0 text-sm leading-relaxed text-foreground">
-            <AssistantText content={content} />
+            <AssistantText content={content} live />
           </MessageContent>
         )}
         {hasToolCalls && (

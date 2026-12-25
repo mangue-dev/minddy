@@ -4,7 +4,9 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { transitions } from "@/lib/motion";
 
 /**
  * This device's clock, every second while `running`. It is right from the
@@ -104,8 +106,38 @@ export function WorkAccordion({
  the content animates below. */}
       <div className="border-t border-border" />
       <CollapsibleContent>
-        <div className="flex flex-col gap-4 pt-4">{children}</div>
+        <div className="flex flex-col gap-4 not-empty:pt-4">{children}</div>
       </CollapsibleContent>
     </Collapsible>
+  );
+}
+
+/**
+ * One turn: its work, then its answer. The work shows for as long as the turn
+ * runs, even when all there is so far is the answer being written, so nothing
+ * above that text comes and goes. A turn that ends with no work to unfold lets
+ * its header leave gradually.
+ *
+ * The space between the two is the one the accordion puts between its own
+ * lines: text that turns out to introduce more work joins it without moving.
+ */
+export function TurnLayout({ work, children }: { work: ReactNode | null; children: ReactNode }) {
+  const reducedMotion = useReducedMotion();
+  return (
+    <div className="flex flex-col gap-4">
+      <AnimatePresence initial={false}>
+        {work ? (
+          <motion.div
+            key="work"
+            // The margin takes the gap below with it.
+            exit={{ height: 0, opacity: 0, marginBottom: -16, overflow: "hidden" }}
+            transition={reducedMotion ? { duration: 0 } : transitions.shell}
+          >
+            {work}
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+      {children}
+    </div>
   );
 }

@@ -17,6 +17,31 @@ export function workEventsRevealKey<T>(events: WorkEvent<T>[]): string | undefin
   return keys.length > 0 ? JSON.stringify(keys) : undefined;
 }
 
+/**
+ * Where a turn says that the agent is thinking, so that something always moves
+ * while it works. `step`: in the last step of the work, whose actions are all
+ * done and whose heading it takes. `line`: alone at the end of the turn, at its
+ * start and under text. That line sits below the work whether the text turns
+ * out to be the answer or more work, so it stays the same element. `null` while
+ * an action runs, or when the agent is not working.
+ */
+export function thinkingPlace<T>(
+  events: readonly WorkEvent<T>[],
+  { working, answering }: { working: boolean; answering: boolean },
+): "step" | "line" | null {
+  if (!working) return null;
+  if (answering || events.at(-1)?.kind !== "action") return "line";
+  return isLastStepRunning(events) ? null : "step";
+}
+
+function isLastStepRunning<T>(events: readonly WorkEvent<T>[]): boolean {
+  for (const event of events.toReversed()) {
+    if (event.kind !== "action") return false;
+    if (event.active) return true;
+  }
+  return false;
+}
+
 /** Keep narration visible and combine every consecutive action, regardless of type. */
 export function groupWorkEvents<T>(events: WorkEvent<T>[]) {
   const groups: { key: string; events: WorkEvent<T>[]; count: number; active: boolean }[] = [];

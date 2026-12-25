@@ -49,6 +49,32 @@ describe("buildAssistantBlocks", () => {
     expect(blocks.map((b) => b.kind)).toEqual(["message", "message"]);
   });
 
+  it("keeps the last direct answer in its turn for a host that draws live turns", () => {
+    const history = [
+      msg("u1", "user", "hi"), msg("a1", "assistant", "Hello!"),
+      msg("u2", "user", "thanks"), msg("a2", "assistant", "Any time."),
+    ];
+    const running = turns(buildAssistantBlocks(history, { active: true, keepLastTurn: true })).at(-1)!;
+    const blocks = buildAssistantBlocks(history, { keepLastTurn: true });
+    expect(blocks.map((b) => b.kind)).toEqual(["message", "message", "message", "turn"]);
+    const [last] = turns(blocks);
+    expect(last).toMatchObject({ key: running.key, work: [], active: false });
+    expect(last.summary?.id).toBe("a2");
+    expect([...copyableMessageIds(blocks)]).toEqual(["a1", "a2"]);
+  });
+
+  it("keeps text that comes with tool calls in the work while the turn runs", () => {
+    // Between the call and what follows nothing is pending: the text must not
+    // leave the accordion for that moment.
+    const history = [
+      msg("u1", "user", "go ahead"),
+      msg("a1", "assistant", "Looking at the tickets…", { tool_calls: [call("list_issues")] }),
+    ];
+    const [turn] = turns(buildAssistantBlocks(history, { active: true }));
+    expect(turn.work.map((m) => m.id)).toEqual(["a1"]);
+    expect(turn.summary).toBeNull();
+  });
+
   it("keeps reasoning as work while leaving the direct answer outside", () => {
     const blocks = buildAssistantBlocks([
       msg("u1", "user", "explain this"),

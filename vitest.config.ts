@@ -2,11 +2,13 @@ import path from "node:path";
 import { defineConfig } from "vitest/config";
 
 // Tests use Node by default; DOM suites opt into jsdom per file. Resolve the
-// application alias and stub Next's server guard for server modules under test.
+// application alias, and stub Next's server guard for server modules under test
+// and the animated orb, which jsdom cannot draw.
 export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname),
+      "@yogesharc/thinking-orbs/vanilla": path.resolve(__dirname, "test/thinking-orbs-stub.ts"),
       "server-only": path.resolve(__dirname, "test/server-only-stub.ts"),
     },
   },

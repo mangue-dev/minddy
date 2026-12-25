@@ -75,6 +75,7 @@ describe("reasoning line", () => {
     const toggle = container.querySelector("button")!;
     expect(toggle.textContent).toContain("Thinking for 1 minute and 5 seconds");
     expect(toggle.querySelector(".text-shimmer")).not.toBeNull();
+    expect(toggle.querySelector("[data-orb]")?.getAttribute("data-orb")).toBe("reasoning");
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
   });
 

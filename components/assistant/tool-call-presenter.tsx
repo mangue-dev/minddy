@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
+import type { AgentOrbState } from "@/components/agent-orb";
 import type { AppIcon } from "@/components/icon";
 import type { ToolCallItem, ToolCallLabelResolver } from "@/lib/tool-call-view";
 
@@ -13,6 +14,8 @@ import type { ToolCallItem, ToolCallLabelResolver } from "@/lib/tool-call-view";
  */
 export interface ToolCallPresenter extends ToolCallLabelResolver {
   icon?(item: ToolCallItem): AppIcon | null;
+  /** The orb of a running call: `undefined` lets its family choose, `null` keeps the call's icon. */
+  orb?(item: ToolCallItem): AgentOrbState | null | undefined;
   /** Content folded under the call's line, such as a command's output. */
   details?(item: ToolCallItem): ReactNode | null;
   /** Drawn at the end of the call's line, such as previews of the images it read. */

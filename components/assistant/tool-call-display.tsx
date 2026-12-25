@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { oncePerPress } from "@/lib/overlay-dismiss";
 import { matchAskUserAnswers, parseAskUserQuestions } from "@/lib/ask-user";
+import { AgentOrb, type AgentOrbState } from "@/components/agent-orb";
 import { AppIcon } from "@/components/icon";
 import { SeedProposalCard } from "./seed-proposal-card";
 import { WatchProposalCard, watchProposalOf } from "./watch-proposal-card";
@@ -823,9 +824,22 @@ function McpToolCallFigure({ connectionId }: { connectionId: string }) {
   );
 }
 
-/** The figure of a tool line and of the heading of its group. */
-function ToolCallFigure({ item }: { item: ToolCallItem }) {
+/** The orb of a running call: a search or a read looks around, the rest works. */
+function toolCallOrbState(item: ToolCallItem, presenter: ToolCallPresenter | null): AgentOrbState | null {
+  if (item.status !== "running") return null;
+  const own = presenter?.orb?.(item);
+  if (own !== undefined) return own;
+  if (item.name === "compact_context") return "compacting";
+  const kind = actionKind(item, presenter);
+  return kind === "search" || kind === "lookup" ? "searching" : "working";
+}
+
+/** The figure of a tool line and of the heading of its group: an orb while the
+ * call runs, then its icon. */
+export function ToolCallFigure({ item }: { item: ToolCallItem }) {
   const presenter = useToolCallPresenter();
+  const orb = toolCallOrbState(item, presenter);
+  if (orb) return <AgentOrb state={orb} />;
   const connectionId = toolCallMcpConnectionId(item);
   if (connectionId) return <McpToolCallFigure connectionId={connectionId} />;
   return <AppIcon icon={toolCallItemIcon(item, presenter)} className={TOOL_ICON_CLASS} />;
@@ -1126,7 +1140,7 @@ function ToolCallLine({
       )}
     >
       <ToolCallFigure item={item} />
-      {/* A running action's label shimmers instead of showing a spinner. A
+      {/* A running action shows its orb and a shimmering label. A
           completed action that touched one object opens it. */}
       {href ? (
         <Link
