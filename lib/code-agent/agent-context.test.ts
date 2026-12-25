@@ -27,7 +27,7 @@ describe("codeAgentContext", () => {
     });
     expect(text(true)).toContain("comes before the repository's instructions");
     expect(text(true)).toContain("do not turn on auto-merge, do not wait for the CI");
-    expect(text(true)).toContain("only when the person asks for it in this conversation");
+    expect(text(true)).toContain("unless they ask for it in this conversation");
     expect(text(false)).not.toContain("auto-merge");
   });
 

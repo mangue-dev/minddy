@@ -67,6 +67,7 @@ function deliveriesTable() {
   };
 }
 
+vi.mock("@/lib/server/code-sessions/pull-request-defaults", () => ({ enablePendingAutoMerge: async () => {} }));
 vi.mock("@/lib/supabase-service", () => ({
   getServiceClient: () => ({
     from: (name: string) => (name === "forge_webhook_deliveries" ? deliveriesTable() : linksTable()),
