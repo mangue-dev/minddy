@@ -60,6 +60,7 @@ import { CodeFileChanges } from "./code-file-changes";
 import { CODE_COLUMN, CODE_THREAD_SPACING } from "./code-column";
 import { CodeComposerBar, CodeProjectChip, pendingUserMessage, useCodeAttachProps } from "./code-composer";
 import { CodeContextMeter } from "./code-context-meter";
+import { CodeCreatePullRequest } from "./code-create-pull-request";
 import { useComposerCommands } from "./use-composer-commands";
 import { CodeTodoList, showsCodeTodos } from "./code-todo-list";
 import { CodeErrorMessage, isCodeError } from "./code-messages";
@@ -327,8 +328,9 @@ export function CodeChat({
     options: { afterTurn?: boolean; offered?: boolean } = {}) => {
     if (!text.trim()) return;
     // The card names what the latest message asks, held for the turn's end or not.
-    controller.markTurn(draftTurnKind.current ?? "work");
-    draftTurnKind.current = null;
+    // A message offered as a button is work, and leaves Build's in the composer.
+    controller.markTurn((options.offered ? null : draftTurnKind.current) ?? "work");
+    if (!options.offered) draftTurnKind.current = null;
     // A command runs as a turn of its own: typed during one, it waits for its end.
     const command = codeCommandOf(text);
     if (working && !options.afterTurn && command && capabilities?.commands?.some((known) => known.name === command.name)) {
@@ -351,7 +353,7 @@ export function CodeChat({
     void controller.send(text, attachments, options).then((sent) => {
       if (sent) return;
       setPending(null);
-      // A reply the agent offered shows again by itself; the draft stays as it was.
+      // What a button sent can be sent again from it; the draft stays as it was.
       if (options.offered) return;
       chatInputRef.current?.fill(text);
     });
@@ -460,6 +462,10 @@ export function CodeChat({
   };
 
   const waitsForPerson = activity.openQuestion !== null || activity.openApprovals.length > 0;
+  // Once a turn changed files, and while the agent is free to be asked (MIN-1319).
+  const asksForPullRequest = readOnly === null && !session.withoutFolder
+    && summaries.some((turn) => turn.fileChanges.length > 0)
+    && !working && !waitsForPerson && queued.length === 0;
   const renderTurn = (block: Extract<(typeof blocks)[number], { kind: "turn" }>) => {
     const work: WorkEvent<ReactNode>[] = [];
     const addReasoning = (key: string, message: AssistantMessage | null) => {
@@ -546,6 +552,9 @@ export function CodeChat({
     <MentionLinksProvider value={mentions.links}>
       <div className={cn("flex h-full min-h-0 flex-col", className)}>
         {header}
+        {asksForPullRequest ? (
+          <CodeCreatePullRequest onSend={(message) => send(message, [], { offered: true })} />
+        ) : null}
 
         <CodeThreadProvider value={thread}>
           <ToolCallPresenterProvider value={presenter}>

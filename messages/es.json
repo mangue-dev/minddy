@@ -3903,6 +3903,8 @@
     "sendInterrupt": "Detener el agente y enviar",
     "queuedLabel": "En cola",
     "nextReplies": "Respuestas sugeridas",
+    "createPullRequest": "Crear PR",
+    "createPullRequestMessage": "Crea una pull request con el trabajo de esta conversación. Si hace falta, haz antes commit y push de los cambios.",
     "todosLabel": "Tareas del agente",
     "todoState": "{state, select, completed {Hecha:} in_progress {En curso:} cancelled {Cancelada:} other {Pendiente:}}",
     "contextUsage": "Contexto al {percent}%: {used} de {window} tokens",

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useState, type Ref } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { MoreHorizontalIcon } from "@hugeicons/core-free-icons";
@@ -39,12 +39,15 @@ function useTitleArrival(sessionId: string | null, title: string | null): boolea
  * title, its pull requests, and the actions its row offers on a right click.
  * It is always there, empty on the start screen and while a conversation
  * loads, so nothing under it moves when the title comes; the title then
- * writes itself from left to right.
+ * writes itself from left to right. Without a pull request, the chat puts the
+ * button that asks for one in its place (`CodeCreatePullRequest`).
  */
-export function CodeSessionHeader({ session, actions }: {
+export function CodeSessionHeader({ session, actions, pullRequestSlotRef }: {
   /** Null on the start screen, and while the conversation loads. */
   session: CodeSession | null;
   actions: readonly ContextMenuAction[];
+  /** Receives the empty place of the pull request, and null once there is one. */
+  pullRequestSlotRef?: Ref<HTMLDivElement>;
 }) {
   const t = useTranslations("Assistant");
   const navigation = useNavigationContextActions(session ? agentSessionHref(session.id) : null);
@@ -58,7 +61,8 @@ export function CodeSessionHeader({ session, actions }: {
         <TruncatedText key={title} text={title} className={cn("w-fit max-w-full truncate", arrives && "title-write")} />
       </h1>
       {session.pullRequests.length > 1 ? <CodePullRequestsButton session={session} />
-        : session.pullRequests[0] ? <CodePullRequestButton session={session} pullRequest={session.pullRequests[0]} /> : null}
+        : session.pullRequests[0] ? <CodePullRequestButton session={session} pullRequest={session.pullRequests[0]} />
+        : <div ref={pullRequestSlotRef} className="contents" />}
       <DropdownMenu>
         <AppTooltip label={t("conversationActions")}>
           <DropdownMenuTrigger asChild>

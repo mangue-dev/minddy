@@ -3903,6 +3903,8 @@
     "sendInterrupt": "Ferma l'agente e invia",
     "queuedLabel": "In coda",
     "nextReplies": "Risposte suggerite",
+    "createPullRequest": "Crea PR",
+    "createPullRequestMessage": "Crea una pull request per il lavoro di questa conversazione. Se serve, esegui prima il commit e il push delle modifiche.",
     "todosLabel": "Attività dell'agente",
     "todoState": "{state, select, completed {Completata:} in_progress {In corso:} cancelled {Annullata:} other {Da fare:}}",
     "contextUsage": "Contesto pieno al {percent}%: {used} di {window} token",

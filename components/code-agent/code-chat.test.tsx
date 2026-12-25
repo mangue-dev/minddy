@@ -16,6 +16,7 @@ import { codeActivity } from "@/lib/code-agent/session-state";
 import { STEADY_ACTION_MS } from "@/lib/use-steady-actions";
 import type { CodeSessionController } from "@/lib/use-code-session";
 import { CodeChat } from "./code-chat";
+import { CodePullRequestSlotContext } from "./code-create-pull-request";
 
 const h = vi.hoisted(() => ({
   controller: null as unknown as CodeSessionController,
@@ -126,12 +127,14 @@ function controller(list: CodeEvent[], over: Partial<CodeSessionController> = {}
 let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 
-async function render(pendingMessage?: CodePendingMessage, initialTurnKind?: CodeTurnKind) {
+async function render(pendingMessage?: CodePendingMessage, initialTurnKind?: CodeTurnKind, slot: HTMLElement | null = null) {
   await act(async () => root.render(
     <QueryClientProvider client={new QueryClient()}>
       <NextIntlClientProvider locale="en" timeZone="UTC" messages={messages} now={new Date("2026-12-17T10:01:00Z")}>
         <TooltipProvider>
-          <CodeChat sessionId="s1" pendingMessage={pendingMessage} initialTurnKind={initialTurnKind} />
+          <CodePullRequestSlotContext.Provider value={slot}>
+            <CodeChat sessionId="s1" pendingMessage={pendingMessage} initialTurnKind={initialTurnKind} />
+          </CodePullRequestSlotContext.Provider>
         </TooltipProvider>
       </NextIntlClientProvider>
     </QueryClientProvider>,
@@ -224,10 +227,52 @@ describe("CodeChat", () => {
     expect(text()).toContain("minddy");
   });
 
-  it("offers no button to open a pull request: the agent opens it and minddy follows it", async () => {
-    h.controller = controller(changedFiles);
-    await render();
-    expect(text()).not.toContain("pull request");
+  describe("the button that asks for a pull request (MIN-1319)", () => {
+    const slot = document.createElement("div");
+    const inHeader = async (over: Partial<CodeSessionController> = {}, turnKind?: CodeTurnKind, list = changedFiles) => {
+      h.controller = controller(list, over);
+      await render(undefined, turnKind, slot);
+      return slot.querySelector("button");
+    };
+
+    it("shows only where a header lends it a place", async () => {
+      h.controller = controller(changedFiles);
+      await render();
+      expect(text()).not.toContain("Create PR");
+      expect((await inHeader())?.textContent).toBe("Create PR");
+    });
+
+    it("sends the agent the request, and leaves Build's message its turn kind", async () => {
+      const create = await inHeader({}, "review");
+      await act(async () => create!.click());
+      expect(h.send).toHaveBeenCalledExactlyOnceWith(
+        messages.CodeAgent.createPullRequestMessage, [], expect.anything());
+      expect(h.markTurn).toHaveBeenLastCalledWith("work");
+      expect(slot.querySelector("button")).toBeNull();
+      await act(async () => button("Send").click());
+      expect(h.markTurn).toHaveBeenLastCalledWith("review");
+    });
+
+    it("shows once the agent changed files, in any turn, and is free", async () => {
+      const answered = events(
+        { type: "user_message", text: "How does the export work?" },
+        { type: "turn_started", turnId: "t1", model: null, effort: null },
+        { type: "turn_finished", turnId: "t1", reason: "done" },
+      );
+      expect(await inHeader({}, undefined, answered)).toBeNull();
+      const later = [...changedFiles, ...events(
+        { type: "user_message", text: "Explain the fix" },
+        { type: "turn_started", turnId: "t2", model: null, effort: null },
+        { type: "turn_finished", turnId: "t2", reason: "done" },
+      ).map((event, index) => ({ ...event, seq: changedFiles.length + index }))];
+      expect(await inHeader({}, undefined, later)).not.toBeNull();
+      expect(await inHeader({ busy: true }, undefined, later)).toBeNull();
+    });
+
+    it("is not offered to a reader, nor without a folder", async () => {
+      expect(await inHeader({ readOnly: "other_member" })).toBeNull();
+      expect(await inHeader({ session: { ...SESSION, withoutFolder: true } })).toBeNull();
+    });
   });
 
   it("shows the CLI's work with readable lines, a command's output and the files the turn changed", async () => {
