@@ -362,7 +362,9 @@ Exceptions, which need no dialog:
   never flashes before data arrives (`lib/query-loading.test.ts`). A region
   inside a screen (a list, a panel tab, a dialog body) shows a skeleton shaped
   like its content (`components/loading-skeletons.tsx`), never a spinner; a
-  status line for running work shimmers its label (`text-shimmer`). Use
+  status line for running work shimmers its label (`text-shimmer`), and in a
+  conversation with Numo or an agent the running action shows an `AgentOrb`
+  (`components/agent-orb.tsx`) in place of its icon. Use
   `Spinner` only inside the control that is working.
 - **Empty states** say what the area is for and offer the one action that
   fills it. Don't render an empty frame just to say it is empty.
@@ -401,6 +403,14 @@ Exceptions, which need no dialog:
     overshoot.
   - A button sinks to 0.97 while pressed under a coarse pointer only; a fine
     pointer already has hover.
+  - A live conversation never jumps. Text being written flows at a steady pace
+    (`lib/use-smooth-text.ts`), a quick action stays long enough to be read
+    (`lib/use-steady-actions.ts`), the line under growing text slides
+    (`lib/use-glide.ts`), and nothing above the text comes or goes while a
+    turn runs (`TurnLayout`).
+  - A conversation never follows an answer while it is written. Sending a
+    message brings that message near the top of the view and keeps the rest of
+    the view free for its answer (`components/ai-elements/conversation.tsx`).
   - A copy button uses `CopyStateIcon`, which cross-fades the two icons with
     a scale and a fade.
 - **Selection.** Interface text is not selectable by default; content is

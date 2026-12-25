@@ -165,6 +165,7 @@
     "@tiptap/react": "3.35.3",
     "@tiptap/starter-kit": "^3.35.3",
     "@tiptap/suggestion": "^3.35.3",
+    "@yogesharc/thinking-orbs": "0.1.2",
     "border-beam": "^1.4.1",
     "chrono-node": "2.10.3",
     "class-variance-authority": "^0.7.1",

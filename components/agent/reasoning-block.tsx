@@ -2,10 +2,12 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowRight01Icon, BrainIcon } from "@hugeicons/core-free-icons";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { useGlide } from "@/lib/use-glide";
 import { cn } from "@/lib/utils";
+import { AgentOrb } from "@/components/agent-orb";
 import { Markdown } from "@/components/markdown";
 import { TOOL_ICON_CLASS, TOOL_LINE_CLASS } from "@/components/assistant/tool-call-display";
 
@@ -17,7 +19,8 @@ import { TOOL_ICON_CLASS, TOOL_LINE_CLASS } from "@/components/assistant/tool-ca
  * The line says how long the model thought (“Thought for 6 seconds”) and
  * stays FOLDED by default, live or not (MIN-918): the reader opens the trace
  * when they want it, and it then reads at the size of the answer. While the
- * reflection runs, the label shimmers and its counter climbs.
+ * reflection runs, an orb takes the icon's place, the label shimmers and its
+ * counter climbs.
  *
  * The counter does NOT have its own clock (neither `setInterval`, nor the `useNow` of
  * `WorkAccordion`): `durationMs` is measured server-side and re-broadcast ~4 times
@@ -54,7 +57,7 @@ export function ReasoningBlock({
   const trace = (text ?? "").trim();
   const content = (
     <>
-      <HugeiconsIcon icon={BrainIcon} className={TOOL_ICON_CLASS} />
+      {active ? <AgentOrb state="reasoning" /> : <HugeiconsIcon icon={BrainIcon} className={TOOL_ICON_CLASS} />}
       {/* Tabular digits, so the live counter does not dance. */}
       <span className={cn("min-w-0 truncate tabular-nums", active && "text-shimmer")}>
         {label}
@@ -89,15 +92,19 @@ export function ReasoningBlock({
 }
 
 /**
- * The step a turn opens on before anything has streamed: the same line as a
- * live `ReasoningBlock`, without a counter. The first real step (reasoning or
- * a tool call) takes its place, so the turn does not jump when work starts.
+ * What a running turn shows whenever none of its actions is running: before
+ * anything has streamed, after some text, or between two actions. It is the
+ * same line as a live `ReasoningBlock`, without a counter. The next real step
+ * (reasoning or a tool call) takes its place, so the thread does not jump.
  */
 export function ThinkingStep() {
   const t = useTranslations("ToolCall");
+  const line = useRef<HTMLDivElement>(null);
+  // Under text being written, it slides down as the lines come.
+  useGlide(line);
   return (
-    <div className={cn(TOOL_LINE_CLASS, "text-muted-foreground")}>
-      <HugeiconsIcon icon={BrainIcon} className={TOOL_ICON_CLASS} />
+    <div ref={line} className={cn(TOOL_LINE_CLASS, "text-muted-foreground")}>
+      <AgentOrb state="reasoning" />
       <span className="min-w-0 truncate text-shimmer">{t("thinking")}</span>
     </div>
   );

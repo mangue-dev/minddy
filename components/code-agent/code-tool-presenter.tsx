@@ -71,7 +71,7 @@ function compactionDetailsOf(item: ToolCallItem): CodeCompactionFacts | null {
 
 /**
  * The presenter Numo's tool lines use inside a code agent thread: the CLI's
- * calls get their label and icon, a command unfolds its output, a call that
+ * calls get their label, icon and orb, a command unfolds its output, a call that
  * read images shows them at the end of its line, a compaction unfolds how it
  * started and the context's size, and a call that started a sub-agent draws
  * the sub-agent with its own work.
@@ -88,6 +88,12 @@ export function useCodeToolPresenter(thread: CodeThread): ToolCallPresenter {
       // Numo's icons for its own lines.
       if (item.name === "ask_user" || isCodeCompactionCall(item)) return null;
       return KIND_ICONS[codeToolOf(item)?.kind ?? "other"] ?? Wrench01Icon;
+    },
+    orb: (item) => {
+      // A permission waits for the person: nothing runs until the answer.
+      if (item.name === CODE_APPROVAL_TOOL) return null;
+      return thread.subagents.has(item.id) || item.name === CODE_SUBAGENT_TOOL || item.name === CODE_WORKFLOW_TOOL
+        ? "background" : undefined;
     },
     details: (item) => {
       const compaction = compactionDetailsOf(item);

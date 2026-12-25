@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowRight01Icon, BotIcon } from "@hugeicons/core-free-icons";
+import { AgentOrb } from "@/components/agent-orb";
 import { TOOL_ICON_CLASS, TOOL_LINE_CLASS } from "@/components/assistant/tool-call-display";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { MetaList } from "@/components/ui/meta-list";
@@ -26,8 +27,8 @@ function durationLabel(ms: number, t: AgentTranslate): string {
 /**
  * A sub-agent the CLI started (MIN-1132): one foldable line with its task,
  * its kind and how long it ran, holding the sub-agent's own work and the
- * summary it returned. While it works its line shimmers under the turn's
- * own timer; one left running when the CLI stopped reads as stopped.
+ * summary it returned. While it works its line shows an orb and shimmers
+ * under the turn's own timer; one left running when the CLI stopped reads as stopped.
  */
 export function CodeSubagent({ item, view }: { item: ToolCallItem; view: CodeSubagentView }) {
   const t = useTranslations("CodeAgent");
@@ -45,7 +46,7 @@ export function CodeSubagent({ item, view }: { item: ToolCallItem; view: CodeSub
 
   const line = (
     <>
-      <HugeiconsIcon icon={BotIcon} className={TOOL_ICON_CLASS} />
+      {running ? <AgentOrb state="background" /> : <HugeiconsIcon icon={BotIcon} className={TOOL_ICON_CLASS} />}
       <span className={cn("min-w-0 truncate", running && "text-shimmer")}>{view.description}</span>
       <MetaList
         className="shrink-0 text-muted-foreground"

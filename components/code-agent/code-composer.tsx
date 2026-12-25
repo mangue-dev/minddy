@@ -54,7 +54,7 @@ export function pendingUserMessage(pending: CodePendingMessage, conversationId: 
 export function CodePendingThread({ pending }: { pending: CodePendingMessage }) {
   const message = useMemo(() => pendingUserMessage(pending, "pending"), [pending]);
   return (
-    <Conversation className="min-h-0 flex-1" anchor={`pending:${pending.at}`} aria-busy>
+    <Conversation className="min-h-0 flex-1" conversationId={null} sentCount={1} aria-busy>
       <ConversationContent className={cn(CODE_COLUMN, CODE_THREAD_SPACING)}>
         <ChatMessage message={message} />
         <div className="flex flex-col gap-3">

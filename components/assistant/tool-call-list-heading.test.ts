@@ -55,10 +55,22 @@ describe("heading of a group of actions outside a work step", () => {
     const heading = container.querySelector("button")!;
     expect(heading.textContent).toBe("Updating 1 issue…");
     expect(heading.querySelector(".text-shimmer")).not.toBeNull();
+    expect(heading.querySelector("[data-orb]")?.getAttribute("data-orb")).toBe("working");
 
     await render(createElement(ToolCallList, { items: [items[0], call("2", "update_issues")] }));
     expect(container.querySelector("button")!.textContent).toBe("1 lookup, 1 update");
     expect(container.querySelector(".text-shimmer")).toBeNull();
+    expect(container.querySelector("[data-orb]")).toBeNull();
+  });
+
+  it.each([
+    ["list_issues", "searching"],
+    ["web_search", "searching"],
+    ["create_issue", "working"],
+    ["compact_context", "compacting"],
+  ])("draws a running %s as %s", async (name, state) => {
+    await render(createElement(ToolCallList, { items: [call("1", name, { status: "running", result: undefined })] }));
+    expect(container.querySelector("[data-orb]")?.getAttribute("data-orb")).toBe(state);
   });
 
   it("never turns the heading red when the last action failed, folded or open", async () => {

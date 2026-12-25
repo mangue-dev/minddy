@@ -8,13 +8,13 @@ import {
   Cancel01Icon,
   ChevronsLeftRightIcon,
   Clock01Icon,
-  ComputerTerminal01Icon,
   Copy01Icon,
   FileCodeIcon,
   FileSearchIcon,
   LaptopIcon,
   Mic01Icon,
 } from "@hugeicons/core-free-icons";
+import { AgentOrb } from "@/components/agent-orb";
 import { McpAgentLogo } from "@/components/mcp-agent-logo";
 import { cn } from "@/lib/utils";
 import { Orb } from "./app-window";
@@ -23,7 +23,8 @@ import { Orb } from "./app-window";
  * A conversation as minddy draws it, with an agent or with Numo: the pieces
  * (message, work header, answer, actions, changed files, message field) carry
  * the classes of `components/assistant/` and `components/code-agent/`, and
- * their labels are the app's own. Server-rendered and static.
+ * their labels are the app's own. Server-rendered and static, but for the
+ * orb of the action that runs.
  */
 
 /** What the reader wrote (`components/ai-elements/message.tsx`). */
@@ -54,10 +55,13 @@ export function CopyMark() {
 }
 
 /** One line of what the agent did, or is doing (`tool-call-display.tsx`). */
-export function ActionLine({ icon, children, chevron, running }: { icon: IconSvgElement; children: ReactNode; chevron?: boolean; running?: boolean }) {
+export function ActionLine({ icon, children, chevron, running }: {
+  /** The icon of a finished action; a running one shows its orb. */
+  icon?: IconSvgElement; children: ReactNode; chevron?: boolean; running?: boolean;
+}) {
   return (
     <p className="flex items-center gap-2 py-0.5 text-sm leading-relaxed text-muted-foreground">
-      <HugeiconsIcon icon={icon} className="size-4 shrink-0" />
+      {running ? <AgentOrb state="working" /> : icon ? <HugeiconsIcon icon={icon} className="size-4 shrink-0" /> : null}
       <span className={cn("min-w-0 truncate", running && "text-shimmer motion-reduce:animate-none")}>{children}</span>
       {chevron && <HugeiconsIcon icon={ArrowRight01Icon} className="size-3.5 shrink-0" />}
     </p>
@@ -196,7 +200,7 @@ export function WorkingConversation({ reply, className }: { reply?: boolean; cla
         {tTools("summaryLookup", { count: 2 })}, {tTools("summaryUpdate", { count: 1 })}
       </ActionLine>
       {reply ? <UserMessage>{t("fig_reply")}</UserMessage> : <Answer>{t("fig_addingTest")}</Answer>}
-      <ActionLine icon={ComputerTerminal01Icon} running>{tCode("toolCommandRunning", { command: "pnpm vitest payment" })}</ActionLine>
+      <ActionLine running>{tCode("toolCommandRunning", { command: "pnpm vitest payment" })}</ActionLine>
     </div>
   );
 }

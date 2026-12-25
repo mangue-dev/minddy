@@ -50,13 +50,14 @@ import {
   StreamingMessage,
 } from "@/components/assistant/chat-message";
 import { AskUserCard } from "@/components/assistant/ask-user-card";
-import { WorkAccordion } from "@/components/assistant/work-accordion";
+import { TurnLayout, WorkAccordion } from "@/components/assistant/work-accordion";
 import {
   GeneratedFileCards,
   generatedFilesOf,
 } from "@/components/assistant/generated-file-cards";
 import { WorkEvents } from "@/components/assistant/work-events";
-import { workEventsRevealKey, type WorkEvent } from "@/lib/work-event-groups";
+import { useLingeringCalls, useSteadyResults } from "@/lib/use-steady-actions";
+import { thinkingPlace, workEventsRevealKey, type WorkEvent } from "@/lib/work-event-groups";
 import { liveSecretRevealKey } from "@/components/assistant/secret-callout";
 import { toolCallItemsOf } from "@/lib/tool-call-view";
 import { parseAskUserQuestions, type AskUserQuestion } from "@/lib/ask-user";
@@ -764,6 +765,7 @@ export const AssistantShell = forwardRef<
           state.activeToolCalls.length > 0 ||
           state.streamingContent.length > 0 ||
           Boolean(state.streamingReasoning),
+        keepLastTurn: true,
       }),
     [
       state.messages,
@@ -775,14 +777,22 @@ export const AssistantShell = forwardRef<
     ]
   );
 
-  // The thread only scrolls to the bottom on a user action: opening a
-  // conversation or sending a message. While Numo writes it stays put, and
-  // the scroll-to-bottom button of `<Conversation>` catches up on demand.
+  // An action that ends at once stays on screen long enough to be read.
+  const runningCallIds = useMemo(
+    () => [...state.toolCallResults].flatMap(([id, result]) => (result.status === "running" ? [id] : [])),
+    [state.toolCallResults],
+  );
+  const lingeringCalls = useLingeringCalls(runningCallIds, isBusy);
+  const toolCallResults = useSteadyResults(state.toolCallResults, lingeringCalls);
+
+  // The thread only moves on a user action: opening a conversation shows its
+  // end, sending a message brings that message near the top. While Numo writes
+  // it stays put, and the scroll-to-bottom button catches up on demand.
   const userMessageCount = useMemo(
     () => state.messages.filter((m) => m.role === "user").length,
     [state.messages],
   );
-  const scrollAnchor = `${state.conversationId ?? "new"}:${userMessageCount}`;
+  const replyCount = askUserReplies.hiddenBubbleIds.size;
 
   // The Copy button goes only on a turn's answer, the message left under the
   // folded “Worked for X” accordion. What is folded is intermediate work.
@@ -804,7 +814,7 @@ export const AssistantShell = forwardRef<
       <ChatMessage
         key={msg.id}
         message={msg}
-        toolCallResults={state.toolCallResults}
+        toolCallResults={toolCallResults}
         askUserHidden={msg.id === activeAskUser?.messageId}
         askUserAnswer={askUserReplies.byMessageId.get(msg.id)}
         seedLive={msg.id === activeSeedMessageId}
@@ -1098,7 +1108,9 @@ export const AssistantShell = forwardRef<
             {hasMessages ? (
               <Conversation
                 className="min-h-0 flex-1"
-                anchor={scrollAnchor}
+                conversationId={state.conversationId}
+                sentCount={userMessageCount - replyCount}
+                replyCount={replyCount}
                 // Silent while a reply streams: screen readers differ on
                 // whether `aria-busy` holds a log's announcements, and none
                 // should read each token. The status below says when the
@@ -1152,7 +1164,7 @@ export const AssistantShell = forwardRef<
                         !(call.function.name === "ask_user" && msg.id === activeAskUser?.messageId),
                       );
                       if (calls.length > 0) {
-                        const toolCalls = toolCallItemsOf(calls, state.toolCallResults);
+                        const toolCalls = toolCallItemsOf(calls, toolCallResults);
                         events.push({
                           key: `${msg.id}-actions`,
                           kind: "action",
@@ -1187,9 +1199,11 @@ export const AssistantShell = forwardRef<
                           content: <StreamingMessage content={state.streamingContent} activeToolCalls={[]} />,
                         });
                       }
-                      const calls = state.activeToolCalls.filter(
-                        (call) => call.name !== "ask_user",
-                      );
+                      const calls = state.activeToolCalls
+                        .filter((call) => call.name !== "ask_user")
+                        .map((call) => lingeringCalls.has(call.id)
+                          ? { ...call, status: "running" as const, result: undefined, success: undefined }
+                          : call);
                       if (calls.length > 0) {
                         events.push({
                           key: "streaming-actions",
@@ -1202,20 +1216,17 @@ export const AssistantShell = forwardRef<
                         });
                       }
                     }
-                    // A turn opens on its accordion at once, with a Thinking
-                    // step until something streams: the first real step takes
-                    // that step's place (same key as live reasoning), so the
-                    // thread does not jump when the work starts. A reply that
-                    // streams text with no work stays a plain answer.
-                    if (
-                      block.active &&
-                      isStreaming &&
-                      events.length === 0 &&
-                      !block.summary &&
-                      !state.streamingContent
-                    ) {
+                    // A turn opens on a Thinking step, which comes back after
+                    // some text and between two actions. The next real step
+                    // takes its place, so the thread does not jump.
+                    const thinking = thinkingPlace(events, {
+                      working: block.active && isStreaming,
+                      answering: !streamingIsWork &&
+                        (block.summary !== null || state.streamingContent.length > 0),
+                    });
+                    if (thinking === "step") {
                       events.push({
-                        key: "streaming-reasoning",
+                        key: "thinking",
                         kind: "action",
                         active: true,
                         content: <ThinkingStep />,
@@ -1241,8 +1252,9 @@ export const AssistantShell = forwardRef<
                       <WatchProposalCard key={`watch-${proposal.id}`} proposal={proposal} />
                     ));
                     return (
-                      <div key={block.key} className="flex flex-col gap-3">
-                        {hasWork && (
+                      <TurnLayout
+                        key={block.key}
+                        work={hasWork || block.active ? (
                           <WorkAccordion
                             startedAt={block.startedAt}
                             endedAt={block.endedAt}
@@ -1251,7 +1263,8 @@ export const AssistantShell = forwardRef<
                           >
                             <WorkEvents events={events} />
                           </WorkAccordion>
-                        )}
+                        ) : null}
+                      >
                         {block.summary
                           ? renderMessage(block.summary, summaryCarriesFiles ? fileCards : undefined, true)
                           : null}
@@ -1264,8 +1277,9 @@ export const AssistantShell = forwardRef<
                             activeToolCalls={[]}
                           />
                         ) : null}
+                        {thinking === "line" ? <ThinkingStep /> : null}
                         {watchCards}
-                      </div>
+                      </TurnLayout>
                     );
                   })}
 
