@@ -1,0 +1,235 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ArrowLeft01Icon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
+import { ChatInput, type ChatInputHandle } from "@/components/assistant/chat-input";
+import { ShellComposerSlotContext, useComposerFocusOnOpen } from "@/components/assistant/shell-composer-slot";
+import { RowsSkeleton } from "@/components/loading-skeletons";
+import { AppTooltip } from "@/components/ui/app-tooltip";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { SidePanel, SidePanelContent, SidePanelHeader, SidePanelTitle } from "@/components/ui/side-panel";
+import { Spinner } from "@/components/ui/spinner";
+import { TruncatedText } from "@/components/ui/truncated-text";
+import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
+import { useSeenCodeSessions } from "@/lib/code-agent/code-activity";
+import { codePendingMessage, seedCodeSession, type CodePendingMessage } from "@/lib/code-agent/pending-message";
+import { shownCodeStatus } from "@/lib/code-agent/running-agents";
+import { codeMessageFiles } from "@/lib/code-agent/send-files";
+import type { CodeSession, CodeSessionDetail } from "@/lib/code-agent/sessions";
+import { startCodeSession, startCodeSessionOn } from "@/lib/code-agent/start-session";
+import { useCodeBridge, useCodeDeviceId } from "@/lib/code-agent/use-code-desktop";
+import { useCodeSideChats } from "@/lib/code-agent/use-code-side-chats";
+import { codeSessionQueryKey, fetchCodeSessionSince } from "@/lib/code-sessions-api";
+import { sideChatsQueryKey } from "@/lib/query-keys";
+import { useLiveNow, useTimeAgo } from "@/lib/use-live-now";
+import type { ResourceInput } from "@/lib/types";
+import type { CodeStartProblem as StartProblem } from "@/lib/use-code-session";
+import { cn } from "@/lib/utils";
+import { CodeUnreadDot } from "./code-activity-signal";
+import { CodeChat } from "./code-chat";
+import { CODE_COLUMN } from "./code-column";
+import { CodePendingThread, useCodeAttachProps } from "./code-composer";
+import { useKeptCodeDraft } from "./code-composer-memory";
+import { CodePullRequestSlotContext } from "./code-create-pull-request";
+import { CodeErrorMessage } from "./code-messages";
+import { useCodeSessionActions } from "./code-session-actions";
+import { CodeStartProblem } from "./code-start-problem";
+
+const SAFE_BOTTOM = "max-[479px]:pb-[max(1rem,var(--mobile-sheet-safe-bottom,env(safe-area-inset-bottom)))]";
+
+/**
+ * The side chats of a conversation (MIN-1279), in a panel over it and nowhere
+ * else: their list over the composer that starts one, or the one being read.
+ */
+export function CodeSideChatPanel({ mainId, shown, onShow, onClose }: {
+  mainId: string;
+  /** Null while the panel is closed; `sessionId` null for the list. */
+  shown: { sessionId: string | null } | null;
+  onShow: (mainId: string, sideChatId: string | null) => void;
+  onClose: () => void;
+}) {
+  const main = useQuery<CodeSessionDetail>({
+    queryKey: codeSessionQueryKey(mainId),
+    queryFn: () => fetchCodeSessionSince(mainId, -1),
+    // The chat under the panel reads it.
+    enabled: false,
+  }).data?.session;
+  return (
+    <SidePanel open={shown !== null && main !== undefined} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <SidePanelContent className="w-[min(640px,calc(100vw-2rem))]" aria-describedby={undefined}>
+        {shown && main ? (
+          // The header's pull request and the page's typing belong to the main conversation.
+          <CodePullRequestSlotContext.Provider value={null}>
+            <ShellComposerSlotContext.Provider value={null}>
+              <SideChats main={main} openId={shown.sessionId} onShow={(sideChatId) => onShow(mainId, sideChatId)} />
+            </ShellComposerSlotContext.Provider>
+          </CodePullRequestSlotContext.Provider>
+        ) : null}
+      </SidePanelContent>
+    </SidePanel>
+  );
+}
+
+function SideChats({ main, openId, onShow }: {
+  main: CodeSession;
+  openId: string | null;
+  onShow: (sideChatId: string | null) => void;
+}) {
+  const t = useTranslations("CodeAgent");
+  const tc = useTranslations("Common");
+  const tAssistant = useTranslations("Assistant");
+  const query = useCodeSideChats(main.id);
+  const sideChats = useSeenCodeSessions(query.data);
+  // The message one was just started with, until its thread shows it.
+  const [started, setStarted] = useState<{ sessionId: string; pending: CodePendingMessage } | null>(null);
+  const open = openId === null ? undefined : sideChats?.find((session) => session.id === openId);
+  const { actionsFor, dialogs } = useCodeSessionActions({ onDeleted: () => onShow(null) });
+  const actions = open ? actionsFor(open).filter(({ id }) => id === "code-session-rename" || id === "code-session-delete") : [];
+
+  return (
+    <>
+      <SidePanelHeader className="items-center py-4">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          {openId !== null ? (
+            <Button type="button" variant="ghost" size="icon-sm" className="-ml-2 shrink-0" aria-label={tc("back")} onClick={() => onShow(null)}>
+              <HugeiconsIcon icon={ArrowLeft01Icon} className="size-4" />
+            </Button>
+          ) : null}
+          <SidePanelTitle className="min-w-0 flex-1">
+            <TruncatedText text={openId === null ? t("sideChats") : open?.title ?? t("sideChat")} className="block truncate" />
+          </SidePanelTitle>
+          {actions.length > 0 ? (
+            <DropdownMenu>
+              <AppTooltip label={tAssistant("conversationActions")}>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" variant="ghost" size="icon-sm" className="shrink-0" aria-label={tAssistant("conversationActions")}>
+                    <HugeiconsIcon icon={MoreHorizontalIcon} className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+              </AppTooltip>
+              <DropdownMenuContent align="end">
+                {actions.map((action) => (
+                  <DropdownMenuItem key={action.id} variant={action.variant} disabled={action.disabled} onSelect={() => action.onSelect?.()}>
+                    {action.icon}
+                    {action.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
+        </div>
+      </SidePanelHeader>
+      {openId !== null ? (
+        <CodeChat key={openId} sessionId={openId} main={main} focusOnOpen className="min-h-0 flex-1"
+          pendingMessage={started?.sessionId === openId ? started.pending : null} />
+      ) : (
+        <SideChatStart main={main} sideChats={sideChats} failed={query.isError} onOpen={onShow}
+          onStarted={(session, pending) => {
+            setStarted({ sessionId: session.id, pending });
+            onShow(session.id);
+          }} />
+      )}
+      {dialogs}
+    </>
+  );
+}
+
+/** The list, and the composer whose first message starts another side chat, with the main conversation's settings. */
+function SideChatStart({ main, sideChats, failed, onOpen, onStarted }: {
+  main: CodeSession;
+  sideChats: readonly CodeSession[] | undefined;
+  failed: boolean;
+  onOpen: (sideChatId: string) => void;
+  onStarted: (session: CodeSession, pending: CodePendingMessage) => void;
+}) {
+  const t = useTranslations("CodeAgent");
+  const client = useQueryClient();
+  const bridge = useCodeBridge();
+  const remote = useCodeDeviceId() !== main.deviceId;
+  const attachProps = useCodeAttachProps();
+  const input = useRef<ChatInputHandle>(null);
+  const keptDraft = useKeptCodeDraft(`side-chat:${main.id}`);
+  const [pending, setPending] = useState<CodePendingMessage | null>(null);
+  const [problem, setProblem] = useState<StartProblem | null>(null);
+  const cli = CODE_AGENT_CLI_LABELS[main.cli];
+
+  useComposerFocusOnOpen(input, true);
+
+  const start = async (text: string, resources: ResourceInput[]) => {
+    if (!text.trim() || pending) return;
+    const files = codeMessageFiles(resources);
+    const sent = codePendingMessage(text, new Date(), files);
+    setPending(sent);
+    setProblem(null);
+    const request = {
+      // The server gives it the main conversation's project, place and work, whatever is said here.
+      sideChatOf: main.id, projectId: main.projectId, withoutFolder: main.withoutFolder, origin: main.origin,
+      issueId: main.issueId, pullRequestId: main.pullRequestId, cli: main.cli, cliVersion: main.cliVersion,
+      branch: main.branch, model: main.model, effort: main.effort, fastMode: main.fastMode, permissionMode: main.permissionMode,
+      turnKind: "work" as const, message: sent.text, attachments: files,
+    };
+    const result = remote ? await startCodeSessionOn(main.deviceId, request)
+      : bridge ? await startCodeSession(bridge, request)
+      : { ok: false as const, reason: "device_offline" as const };
+    setPending(null);
+    if (!result.ok) {
+      setProblem({ reason: result.reason, ...(result.message ? { message: result.message } : {}) });
+      input.current?.fill(text);
+      return;
+    }
+    seedCodeSession(client, result.session);
+    client.setQueryData<CodeSession[]>(sideChatsQueryKey(main.id), (held) => [result.session,
+      ...(held ?? []).filter((session) => session.id !== result.session.id)]);
+    void client.invalidateQueries({ queryKey: sideChatsQueryKey(main.id) });
+    onStarted(result.session, sent);
+  };
+
+  return (
+    <>
+      {pending ? <CodePendingThread pending={pending} /> : (
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {failed && !sideChats ? <div className={CODE_COLUMN}><CodeErrorMessage text={t("listLoadFailed")} /></div>
+            : !sideChats ? <RowsSkeleton rows={3} className="gap-3 p-4" />
+            : sideChats.length === 0 ? (
+              <div className="flex min-h-full items-center justify-center p-6">
+                <p className="max-w-sm text-center text-sm text-muted-foreground">{t("sideChatIntro", { cli })}</p>
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-1 p-2">
+                {sideChats.map((session) => <li key={session.id}><SideChatRow session={session} onOpen={() => onOpen(session.id)} /></li>)}
+              </ul>
+            )}
+        </div>
+      )}
+      <div data-keyboard-dock className={cn(CODE_COLUMN, "flex shrink-0 flex-col gap-2 pb-4", SAFE_BOTTOM)}>
+        {problem ? (
+          <CodeStartProblem reason={problem.reason === "unsupported" ? "side_chat_unsupported" : problem.reason} message={problem.message}
+            cli={main.cli} projectId={main.projectId} remote={remote} onFixed={() => setProblem(null)} />
+        ) : null}
+        <ChatInput ref={input} className="px-0 py-0 pb-0" {...keptDraft} disabled={pending !== null}
+          placeholder={t("newSideChat")} onSend={(text, resources) => void start(text, resources)} {...attachProps} />
+      </div>
+    </>
+  );
+}
+
+function SideChatRow({ session, onOpen }: { session: CodeSession; onOpen: () => void }) {
+  const t = useTranslations("CodeAgent");
+  const timeAgo = useTimeAgo();
+  const status = shownCodeStatus(session, useLiveNow().getTime());
+  return (
+    <button type="button" onClick={onOpen}
+      className="flex w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+      <TruncatedText text={session.title ?? t("sideChat")} className="min-w-0 flex-1 truncate" />
+      {status === "running" ? <Spinner className="size-3.5 shrink-0" />
+        : session.unread || status === "waiting_input" ? <CodeUnreadDot question={status === "waiting_input"} className="shrink-0" /> : null}
+      <time dateTime={session.updatedAt} className="shrink-0 text-xs text-muted-foreground">
+        {timeAgo(session.updatedAt)}
+      </time>
+    </button>
+  );
+}

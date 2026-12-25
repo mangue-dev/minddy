@@ -7,9 +7,11 @@ import { storedToolSuccess } from "@/lib/numo-tool-messages";
 import type { CodeEvent } from "./events";
 import {
   codeEventsToAssistantMessages,
+  codeNotesOf,
   codeSubagentOf,
   codeTurnSummaries,
   isSteeredCodeMessage,
+  waitingCodeNotes,
 } from "./to-assistant-messages";
 
 /**
@@ -506,5 +508,42 @@ describe("codeEventsToAssistantMessages", () => {
     expect(texts.map((message) => message.metadata.citedImages)).toEqual([[image], []]);
     // The stored text stays what the agent wrote.
     expect(texts[0].content).toBe("Here: ![shot](docs/shot.png)");
+  });
+});
+
+describe("notes between a conversation and its side chat (MIN-1279)", () => {
+  const note = (text: string): Body => ({ type: "note", peer: "side_chat", sessionId: "aaaaaaaa-0000-4000-8000-000000000002", text });
+  const received = (messages: AssistantMessage[]) =>
+    messages.flatMap((message) => codeNotesOf(message).received.map(({ text }) => `${message.role}: ${text}`));
+
+  it("shows one where the agent read it in its turn, without cutting the exchange", () => {
+    const events = session(
+      { type: "user_message", text: "Build it" },
+      { type: "turn_started", turnId: "t1", model: null, effort: null },
+      note("The schema changed"),
+      { type: "text", messageId: "m1", text: "I see." },
+      { type: "turn_finished", turnId: "t1", reason: "done" },
+    );
+    const messages = convert(events);
+    expect(received(messages)).toEqual(["assistant: The schema changed"]);
+    expect(turns(messages)).toHaveLength(1);
+    expect(waitingCodeNotes(events)).toEqual([]);
+  });
+
+  it("keeps one waiting out of the thread until the person's next message, a command aside", () => {
+    const waiting: Body[] = [note("Rebase first"), { type: "user_message", text: "/compact" }];
+    expect(waitingCodeNotes(session(...waiting))).toEqual([{ peer: "side_chat", text: "Rebase first" }]);
+    expect(received(convert(session(...waiting)))).toEqual([]);
+    const read = session(...waiting, { type: "user_message", text: "Go on" });
+    expect(waitingCodeNotes(read)).toEqual([]);
+    expect(received(convert(read))).toEqual(["user: Rebase first"]);
+  });
+
+  it("shows the notes a message sent, even one that says nothing else", () => {
+    const messages = convert(session(
+      { type: "turn_started", turnId: "t1", model: null, effort: null },
+      { type: "text", messageId: "m1", text: "", notes: ["Rebase first"] },
+    ));
+    expect(messages.flatMap((message) => codeNotesOf(message).sent)).toEqual(["Rebase first"]);
   });
 });

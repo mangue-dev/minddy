@@ -12,7 +12,8 @@ import { rateLimitRefusal } from "@/lib/server/session-rate-limit";
 /**
  * Code agent sessions (MIN-1132). GET lists an issue's sessions, with those of
  * its linked pull requests (`?issueId=`), the caller's own pull request and free
- * sessions (`?mine=1`), or the caller's own sessions stored as working on a
+ * sessions (`?mine=1`), their side chats of a conversation
+ * (`?sideChatsOf=`), or the caller's own sessions stored as working on a
  * computer (`?workingOn=<device id>`). That last list is all a runner may read,
  * for its own machine, with the teammates' sessions it runs (MIN-1212). POST creates a session for the caller;
  * its title is then written from its first message, after the response.
@@ -30,6 +31,7 @@ export async function GET(request: NextRequest) {
   if (actor.kind === "runner" && (!workingOn || !actsOnDevice(actor, workingOn))) return forbiddenForRunner();
   const parsed = listCodeSessionsSchema.safeParse(params.get("mine") === "1" ? { mine: true }
     : params.has("workingOn") ? { workingOn: params.get("workingOn") }
+    : params.has("sideChatsOf") ? { sideChatsOf: params.get("sideChatsOf") }
     : { issueId: params.get("issueId") ?? undefined });
   if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
 
@@ -51,7 +53,8 @@ export async function POST(request: NextRequest) {
   const result = await createCodeSession(auth.user.id, parsed.data);
   if (!result.ok) return NextResponse.json({ error: result.reason }, { status: result.status });
   const message = parsed.data.firstMessage;
-  if (message && !writesOwnCodeTitle(parsed.data.cli)) {
+  // The copy a side chat starts from keeps the title OpenCode gave the main conversation.
+  if (message && (result.row.side_chat_of || !writesOwnCodeTitle(parsed.data.cli))) {
     const locale = await getLocale();
     afterOrNow(() => titleCodeSession({ row: result.row, userId: auth.user.id, message, locale }));
   }

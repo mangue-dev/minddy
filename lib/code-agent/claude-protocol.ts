@@ -24,7 +24,10 @@ type Json = Record<string, unknown>;
  * person's own mode.
  */
 export function claudeArgs(options: {
-  resumeId?: string | null; model?: string | null; effort?: string | null;
+  resumeId?: string | null;
+  /** Continues in a copy of this session, under an id of its own. */
+  forkId?: string | null;
+  model?: string | null; effort?: string | null;
   /** Starts in fast mode, which an SDK client must ask for in its settings. */
   fast?: boolean;
   /** The folder of the files the person sends, readable without asking. */
@@ -46,7 +49,7 @@ export function claudeArgs(options: {
     "--include-partial-messages", "--permission-prompt-tool", "stdio", "--forward-subagent-text",
     "--allow-dangerously-skip-permissions",
     // In one argument: whatever the id holds, it is never read as another option.
-    ...(options.resumeId ? [`--resume=${options.resumeId}`] : []),
+    ...(options.resumeId ? [`--resume=${options.resumeId}`] : options.forkId ? [`--resume=${options.forkId}`, "--fork-session"] : []),
     ...(options.model ? ["--model", options.model] : []),
     ...(options.effort ? ["--effort", options.effort] : []),
     ...(options.fast ? ["--settings", JSON.stringify({ fastMode: true })] : []),

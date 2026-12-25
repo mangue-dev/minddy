@@ -112,6 +112,16 @@ export function canRunCodeWithoutFolder(device: Pick<CodeDevice, "version">): bo
   return device.version !== null && compareVersions(device.version, CODE_WITHOUT_FOLDER_VERSION) >= 0;
 }
 
+/**
+ * The oldest machine that starts a side chat from its main conversation
+ * (MIN-1279). An older one would start an agent that knows nothing of it.
+ */
+export const CODE_SIDE_CHAT_VERSION = "0.60.2";
+
+export function canRunCodeSideChat(device: Pick<CodeDevice, "version">): boolean {
+  return device.version !== null && compareVersions(device.version, CODE_SIDE_CHAT_VERSION) >= 0;
+}
+
 /** Someone else's machine, shared with some of the caller's projects. */
 export function isSharedCodeMachine(device: Pick<CodeDevice, "owner">): boolean {
   return device.owner !== null;

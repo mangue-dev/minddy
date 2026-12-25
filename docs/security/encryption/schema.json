@@ -12575,6 +12575,11 @@
         "nullable": false,
         "generated": false
       },
+      "side_chat_of": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
+      },
       "worked_branches": {
         "type": "text",
         "nullable": true,

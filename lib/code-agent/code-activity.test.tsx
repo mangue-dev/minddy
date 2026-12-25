@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CODE_ACTIVITY_KEY, MY_CODE_SESSIONS_KEY } from "../query-keys";
 import {
-  useCodeActivitySignals, useSeeCodeSession, useSeenCodeSessions, type CodeActivitySignals,
+  useCodeActivitySignals, useSeeCodeSession, useSeenCodeSessions, useSideChatsAtWork, useUnreadSideChat, type CodeActivitySignals,
 } from "./code-activity";
 import type { CodeSession, CodeSessionActivity } from "./sessions";
 
@@ -15,10 +15,14 @@ vi.mock("../code-sessions-api", () => ({ fetchCodeActivity: async () => h.activi
 
 let signals: CodeActivitySignals;
 let listed: CodeSession[] | undefined;
+let unreadSideChat: CodeSessionActivity | null;
+let atWork: ReadonlySet<string>;
 const mine = [{ id: "s1", unread: true }, { id: "s2", unread: true }] as CodeSession[];
 function Probe() {
   signals = useCodeActivitySignals();
   listed = useSeenCodeSessions(mine);
+  atWork = useSideChatsAtWork();
+  unreadSideChat = useUnreadSideChat("s1");
   return null;
 }
 function Chat({ id }: { id: string }) {
@@ -36,7 +40,7 @@ const render = async (chat: string | null = null) => {
   ));
   await settle();
 };
-const session = (id: string, status: CodeSessionActivity["status"], unread = false) => ({ id, status, unread });
+const session = (id: string, status: CodeSessionActivity["status"], unread = false, sideChatOf: string | null = null) => ({ id, status, unread, sideChatOf });
 /** What the realtime bridge does once a session's row changed. */
 const change = async (...sessions: CodeSessionActivity[]) => {
   h.activity = sessions;
@@ -105,6 +109,16 @@ describe("a conversation on screen", () => {
     await change(session("s1", "idle", true));
     expect(signals.unreadSessionId).toBe("s1");
     expect(h.read).toHaveBeenCalledTimes(2);
+  });
+
+  it("carries the ending of its side chat, which shows in no list, until that one is read (MIN-1279)", async () => {
+    await render("s1");
+    await change(session("side", "waiting_input", true, "s1"));
+    expect(listed?.map(({ unread }) => unread)).toEqual([true, true]);
+    expect(unreadSideChat?.id).toBe("side");
+    expect([...atWork]).toEqual(["s1"]);
+    await render("side");
+    expect(unreadSideChat).toBeNull();
   });
 
   it("stays unread while the window is hidden, and is read when it is back", async () => {

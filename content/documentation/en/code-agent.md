@@ -221,6 +221,16 @@ Use **Stop** to interrupt a turn. While the agent works, you can still write: **
 
 When the window is not in front, a system notification tells you that the agent finished, stopped on an error, or is waiting for you. Click it to open the conversation on the Agents page.
 
+### Open a side chat {#code-side-chat}
+
+A side chat is a second conversation beside the one you are in: ask a question about the work, or try an idea, without interrupting the agent or adding to its conversation. It works with Claude Code, Codex and OpenCode. Click ⋯ at the top of the conversation, then **Side chat**. A panel opens over the conversation: it lists the side chats of that conversation, and your first message in the field at the bottom starts another one.
+
+Its agent knows the main conversation up to that moment and works in the same folder, so it can read and edit the same files. It continues the main conversation: it uses the same model, reasoning and permissions, and follows them when you change them there. What you write in the side chat stays out of the main conversation.
+
+The two agents can send each other short notes, for example when a file the other one uses has changed. A note shows in both conversations, as **Sent to the main conversation** in one and **From a side chat** in the other. An agent at work reads it during its turn when its CLI accepts messages then; otherwise it reads it with your next message. A note never starts a turn, and an agent sends three at most between two of your messages.
+
+Side chats show only in this panel, not among your conversations. When one finishes or asks you something while it is closed, its main conversation is marked unread and a dot appears on ⋯. In an open side chat, the arrow leads back to the list, and its own ⋯ menu renames or deletes it. A side chat cannot have side chats, and deleting the main conversation deletes the ones it has.
+
 ### Answer questions and permission requests {#code-agent-approvals}
 
 When the agent asks a question or needs permission to use a tool, a card replaces the message field. Answer the question, or choose **Allow** or **Deny**. A request that the agent stopped waiting for, after an interruption, shows as expired. A request too long to show in full can only be denied.

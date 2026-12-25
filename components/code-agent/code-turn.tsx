@@ -7,7 +7,7 @@ import { WorkEvents } from "@/components/assistant/work-events";
 import { assistantMessageReasoning } from "@/lib/assistant-reasoning";
 import { answerKeepsWorkHeader, type AssistantTurn } from "@/lib/assistant-turns";
 import type { AssistantMessage, AssistantToolCall } from "@/lib/assistant-types";
-import { CODE_APPROVAL_TOOL } from "@/lib/code-agent/to-assistant-messages";
+import { CODE_APPROVAL_TOOL, codeNotesOf } from "@/lib/code-agent/to-assistant-messages";
 import { toolCallItemsOf } from "@/lib/tool-call-view";
 import { thinkingPlace, type WorkEvent } from "@/lib/work-event-groups";
 import { CodeSubagent } from "./code-subagent";
@@ -67,7 +67,8 @@ export function CodeTurn({ block, renderMessage, hiddenMessageIds = NONE, openQu
       continue;
     }
     addReasoning(`${message.id}-reasoning`, message);
-    if (message.content?.trim()) {
+    const { sent, received } = codeNotesOf(message);
+    if (message.content?.trim() || sent.length > 0 || received.length > 0) {
       work.push({
         key: `${message.id}-text`,
         kind: "text",

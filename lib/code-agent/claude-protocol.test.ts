@@ -60,6 +60,9 @@ describe("claudeArgs", () => {
     expect(base).toEqual(["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
       "--include-partial-messages", "--permission-prompt-tool", "stdio", "--forward-subagent-text",
       "--allow-dangerously-skip-permissions"]);
+    // A side chat starts from a copy, and goes back to its own session after that (MIN-1279).
+    expect(claudeArgs({ resumeId: null, forkId: "s1", model: null, effort: null })).toEqual([...base, "--resume=s1", "--fork-session"]);
+    expect(claudeArgs({ resumeId: "s2", forkId: "s1", model: null, effort: null })).toEqual([...base, "--resume=s2"]);
     expect(claudeArgs({ resumeId: "s1", model: "opus", effort: "high" }))
       .toEqual([...base, "--resume=s1", "--model", "opus", "--effort", "high"]);
     // Full access becomes a mode to switch to; the session starts in the person's own.

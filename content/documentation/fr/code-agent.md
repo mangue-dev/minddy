@@ -221,6 +221,16 @@ Après son dernier message, l’agent peut suggérer jusqu’à trois réponses 
 
 Quand la fenêtre n’est pas au premier plan, une notification système vous indique que l’agent a terminé, qu’il s’est arrêté sur une erreur ou qu’il attend votre réponse. Cliquez dessus pour ouvrir la conversation sur la page Agents.
 
+### Ouvrir une conversation parallèle {#code-side-chat}
+
+Une conversation parallèle est une seconde conversation à côté de celle où vous êtes : posez une question sur le travail ou essayez une idée sans interrompre l’agent ni allonger sa conversation. Elle fonctionne avec Claude Code, Codex et OpenCode. Cliquez sur ⋯ en haut de la conversation, puis sur **Conversation parallèle**. Un panneau s’ouvre par-dessus la conversation : il donne la liste de ses conversations parallèles, et votre premier message dans le champ du bas en démarre une autre.
+
+Son agent connaît la conversation principale jusqu’à ce moment et travaille dans le même dossier : il peut lire et modifier les mêmes fichiers. Elle prolonge la conversation principale : elle en garde le modèle, le raisonnement et les autorisations, et les suit quand vous les y changez. Ce que vous écrivez dans la conversation parallèle n’est pas ajouté à la conversation principale.
+
+Les deux agents peuvent s’envoyer de courtes notes, par exemple quand un fichier utilisé par l’autre a changé. Une note apparaît dans les deux conversations : **Envoyé à la conversation principale** dans l’une, **D’une conversation parallèle** dans l’autre. Un agent au travail la lit pendant son tour si son CLI accepte alors les messages ; sinon, il la lit avec votre prochain message. Une note ne démarre jamais de tour, et un agent en envoie trois au plus entre deux de vos messages.
+
+Les conversations parallèles figurent uniquement dans ce panneau, pas parmi vos conversations. Quand l’une d’elles se termine ou vous pose une question alors qu’elle est fermée, sa conversation principale est marquée non lue et un point apparaît sur ⋯. Dans une conversation parallèle ouverte, la flèche ramène à la liste, et son propre menu ⋯ permet de la renommer ou de la supprimer. Une conversation parallèle ne peut pas en avoir elle-même, et supprimer la conversation principale supprime les siennes.
+
 ### Répondre aux questions et aux demandes d’autorisation {#code-agent-approvals}
 
 Quand l’agent pose une question ou a besoin d’une autorisation pour utiliser un outil, une carte remplace le champ de message. Répondez à la question, ou choisissez **Autoriser** ou **Refuser**. Une demande que l’agent n’attend plus, après une interruption, s’affiche comme expirée. Une demande trop longue pour être affichée en entier ne peut qu’être refusée.

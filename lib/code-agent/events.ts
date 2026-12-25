@@ -5,6 +5,7 @@ import {
 } from "./images";
 import { CODE_REPLIES_MAX, CODE_REPLY_MAX_CHARS } from "./next-replies";
 import { parseCodePageContext } from "./page-context";
+import { CODE_NOTE_MAX_CHARS, CODE_NOTE_PEERS, CODE_NOTES_MAX } from "./side-chat";
 import { CODE_TODO_STATUSES, CODE_TODO_TEXT_MAX, CODE_TODOS_MAX } from "./todos";
 import { CODE_DIFF_PATCH_MAX_CHARS } from "./turn-diff";
 import { CODE_WORKED_BRANCHES_MAX } from "./worked-branches";
@@ -161,10 +162,15 @@ const codeEventBodySchema = z.discriminatedUnion("type", [
    * `images`: the images the text names that minddy could read, for the chat
    * to show. `suggestions`: the replies the agent offers after it
    * (next-replies.ts), a field rather than an event of its own so that an
-   * instance that predates it still stores the text.
+   * instance that predates it still stores the text. `notes`: what it told
+   * the agent of the other conversation, main or side chat (side-chat.ts).
    */
   z.object({ type: z.literal("text"), messageId: id, text: longText, images, moreImages,
-    suggestions: z.array(z.string().min(1).max(CODE_REPLY_MAX_CHARS)).max(CODE_REPLIES_MAX).optional() }),
+    suggestions: z.array(z.string().min(1).max(CODE_REPLY_MAX_CHARS)).max(CODE_REPLIES_MAX).optional(),
+    notes: z.array(z.string().min(1).max(CODE_NOTE_MAX_CHARS)).max(CODE_NOTES_MAX).optional() }),
+  /** A note from the agent of the main conversation, or of a side chat (MIN-1279); `sessionId` is that conversation. */
+  z.object({ type: z.literal("note"), peer: z.enum(CODE_NOTE_PEERS), sessionId: z.uuid(),
+    text: z.string().min(1).max(CODE_NOTE_MAX_CHARS) }),
   z.object({ type: z.literal("reasoning"), messageId: id, text: longText,
     durationMs: z.number().nonnegative().optional() }),
   z.object({ type: z.literal("tool_started"), toolId: id, name: z.string().min(1).max(200), tool: codeToolSchema }),

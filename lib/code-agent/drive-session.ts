@@ -1,7 +1,7 @@
 import type { DesktopCodeBridge } from "@/lib/desktop/bridge";
 import type { AssistantPageContext } from "@/lib/assistant-types";
 import type { AttachmentInput } from "@/lib/types";
-import type { CodeSendAttachment, CodeStartFailure } from "./desktop";
+import type { CodeSendAttachment, CodeStartFailure, CodeStartInput } from "./desktop";
 import { codeSendAttachments } from "./send-files";
 import type { CodeSessionRecorder } from "./session-recorder";
 import type { CodeSession, CodeSessionDetail } from "./sessions";
@@ -14,6 +14,11 @@ import { codeWorkspaceRequest } from "./workspace-request";
  * desktop app's keeper does it for a command another device of the owner
  * sent. Both go through these steps, so both start the CLI the same way.
  */
+
+/** What a side chat's start says of its main conversation. */
+export function codeSideChatStart({ sideChatOf }: Pick<CodeSession, "sideChatOf">): Pick<CodeStartInput, "sideChat"> {
+  return sideChatOf ? { sideChat: { sessionId: sideChatOf.sessionId, nativeSessionId: sideChatOf.nativeSessionId } } : {};
+}
 
 export type CodeDriveOutcome = { ok: true } | { ok: false; reason: CodeStartFailure; message?: string };
 
@@ -29,7 +34,7 @@ export interface CodeWorkspaceHints {
   worktree?: boolean;
 }
 
-type Bridge = Pick<DesktopCodeBridge, "start" | "send" | "withoutFolder">;
+type Bridge = Pick<DesktopCodeBridge, "start" | "send" | "withoutFolder" | "sideChat">;
 
 /**
  * Starts the session's CLI unless it already runs, resuming the CLI's own
@@ -46,6 +51,8 @@ export async function ensureCodeSessionRunning(bridge: Bridge, recorder: CodeSes
   const { session, events } = recorder.state();
   // An older app would start it in the project's folder (MIN-1308).
   if (session.withoutFolder && !bridge.withoutFolder) return { ok: false, reason: "unsupported" };
+  // Nor would it know what a side chat starts from (MIN-1279).
+  if (session.sideChatOf && !bridge.sideChat) return { ok: false, reason: "unsupported" };
   // What the person left out of the first message stays left out when the CLI starts again.
   const opening = events.find((event) => event.type === "user_message" && !event.parent);
   const shown = opening?.type === "user_message" ? opening.context : context;
@@ -61,6 +68,7 @@ export async function ensureCodeSessionRunning(bridge: Bridge, recorder: CodeSes
     nextSeq: recorder.nextSeq,
     // The machine reopens the worktree the session started in, if any; the hints decide the first time.
     workspace: codeWorkspaceRequest(session, { ...workspace, context: shown }),
+    ...codeSideChatStart(session),
   });
   if (!result.ok) return { ok: false, reason: result.reason, ...(result.message ? { message: result.message } : {}) };
   rememberCodeCapabilities(session.cli, session.projectId, result.capabilities);

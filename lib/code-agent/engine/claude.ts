@@ -109,7 +109,7 @@ export const claudeAdapter: CodeAgentAdapter = {
     const untrusted = (options.untrusted?.length ?? 0) > 0;
     const repository = untrusted ? await claudeInstructions(options.cwd) : null;
     const session = await launch(options.cwd,
-      claudeArgs({ resumeId: options.resumeId, model: options.model, effort: options.effort, fast: options.fast,
+      claudeArgs({ resumeId: options.resumeId, forkId: options.forkId, model: options.model, effort: options.effort, fast: options.fast,
         filesDir: options.filesDir, instructions: [options.instructions, repository].filter(Boolean).join("\n\n") || null,
         mcpAlone: options.mcpAlone, untrusted }),
       options.emit, options.mcpAlone ? CLAUDE_ALONE_ENV : CLAUDE_ENV, untrusted ? undefined : options.settingsHold);

@@ -281,7 +281,7 @@ export const opencodeAdapter: CodeAgentAdapter = {
     return value;
   },
 
-  async start({ cwd, resumeId, mcp, mcpAlone, untrusted, instructions, emit, ended }) {
+  async start({ cwd, resumeId, forkId, mcp, mcpAlone, untrusted, instructions, emit, ended }) {
     // One OpenCode server serves every conversation of the folder, with the
     // person's own MCP servers: a teammate's conversation can't be kept apart (MIN-1215).
     if (mcpAlone) throw new Error("OpenCode can't run another member's conversation on this computer. Use Claude Code or Codex.");
@@ -308,7 +308,7 @@ export const opencodeAdapter: CodeAgentAdapter = {
         (line) => client.feedSseLine(line), controller.signal);
       // The stream only ends with the server or the run.
       void stream.done.then(() => finish(true), () => finish(true));
-      await client.start(resumeId, mcp);
+      await client.start(resumeId, mcp, forkId);
     } catch (error) {
       finish(false);
       throw error;

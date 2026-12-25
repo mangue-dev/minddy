@@ -132,6 +132,7 @@ import { codexAdapter } from "@/lib/code-agent/engine/codex";
 import { opencodeAdapter } from "@/lib/code-agent/engine/opencode";
 import { codeFilesStore } from "@/lib/code-agent/engine/files";
 import { codeOwnFolders } from "@/lib/code-agent/engine/own-folder";
+import { codeFolderSessionId } from "@/lib/code-agent/desktop";
 import { codeImagePreview } from "./code-agent/image-preview";
 import { updateHandlers } from "./update-handlers";
 import { notificationHandlers, pushHandlers } from "./notification-handlers";
@@ -1310,7 +1311,7 @@ const codeSessions = new CodeSessionManager({
   },
   ownFolder: (input) => {
     codeSessionOrigins.set(input.sessionId, origin);
-    return codeFolders.prepare(input.sessionId);
+    return codeFolders.prepare(codeFolderSessionId(input));
   },
   installed: async (cli) => (await detectCodeClis()).some((status) => status.cli === cli && status.installed),
   trust: terminalRepoTrust,

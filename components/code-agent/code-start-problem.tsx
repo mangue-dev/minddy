@@ -64,7 +64,7 @@ export function CodeStartProblem({
   onFixed,
   onWithoutFolder,
 }: {
-  reason: CodeCommandFailure | "signed_out" | "folder_required";
+  reason: CodeCommandFailure | "signed_out" | "folder_required" | "side_chat_unsupported";
   message?: string;
   cli: CodeAgentCli;
   /** Null for a conversation without a project (MIN-1308). */
@@ -92,6 +92,7 @@ export function CodeStartProblem({
     not_running: t("remoteNotRunning", { cli: name }),
     unsupported: t("cliUnsupported", { cli: name }),
     folder_required: t("withoutFolderUnsupported"),
+    side_chat_unsupported: t("sideChatUnsupported"),
     invalid_model: t("modelUnavailable", { cli: name }),
     failed: t("startFailed", { cli: name }),
     worktree_failed: t("worktreeFailed"),

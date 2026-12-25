@@ -88,9 +88,12 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * MIN-1283: the shell has OpenCode's server password removed before the agent's
  * commands run, with a plugin for OpenCode 1 (about 2 KB unminified). Raised
  * again for MIN-1324: each adapter reports the prompt, model and reasoning of
- * the sub-agents its CLI starts (about 3 KB unminified for the four).
+ * the sub-agents its CLI starts (about 3 KB unminified for the four). Raised
+ * again for MIN-1279: a side chat starts from a copy of its main conversation's
+ * session, and the shell carries the notes between the two (about 10 KB
+ * unminified).
  */
-const MAX_BUNDLE_BYTES = 629_500;
+const MAX_BUNDLE_BYTES = 639_500;
 
 await mkdir(OUT_DIR, { recursive: true });
 

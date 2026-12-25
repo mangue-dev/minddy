@@ -67,6 +67,15 @@ export interface CodeSessionPullRequest {
   autoFix: CodeAutoFix;
 }
 
+/** The conversation a side chat was opened beside (MIN-1279). */
+export interface CodeSideChatOf {
+  sessionId: string;
+  /** Its CLI session, which the side chat starts from; only while the side chat has none, for who may resume it. */
+  nativeSessionId: string | null;
+  /** It was deleted, or can no longer be read: there is no conversation to lead back to. */
+  deleted: boolean;
+}
+
 export interface CodeSession {
   id: string;
   /** Null for a conversation without a project (MIN-1308): its owner's alone, on a machine of theirs. */
@@ -92,6 +101,8 @@ export interface CodeSession {
   cliVersion: string | null;
   /** The CLI's own session id, to resume it on the device that runs it. */
   nativeSessionId: string | null;
+  /** Its main conversation, when it is a side chat (MIN-1279). */
+  sideChatOf: CodeSideChatOf | null;
   /** The desktop installation the session runs on. */
   deviceId: string;
   /**
@@ -126,6 +137,8 @@ export interface CodeSessionActivity {
   /** The status to show: a session its computer stopped reporting is idle. */
   status: CodeSessionStatus;
   unread: boolean;
+  /** The main conversation of a side chat, which no list shows by itself (MIN-1279). */
+  sideChatOf: string | null;
 }
 
 export interface CodeSessionDetail {
@@ -174,6 +187,12 @@ export const createCodeSessionSchema = z.object({
   fastMode: z.boolean().optional(),
   permissionMode: label(50).nullish(),
   turnKind: z.enum(CODE_TURN_KINDS).nullish(),
+  /**
+   * Opens a side chat of this conversation (MIN-1279). It takes the project,
+   * the issue, the pull request, the CLI, the machine and the folder of that
+   * one, whatever the other fields say.
+   */
+  sideChatOf: z.uuid().nullish(),
 }).strict().superRefine((input, ctx) => {
   if (input.origin === "issue" && !input.issueId) {
     ctx.addIssue({ code: "custom", path: ["issueId"], message: "An issue session needs its issue" });
@@ -216,11 +235,13 @@ export const CODE_RECORDED_FIELDS = ["status", "nativeSessionId", "cliVersion", 
 /**
  * Which sessions a list returns: an issue's (with its pull requests'), the
  * caller's own outside issues, or the caller's own that a computer left
- * running or waiting.
+ * running or waiting; or the caller's side chats of a conversation, which the
+ * first two leave out (MIN-1279).
  */
 export const listCodeSessionsSchema = z.union([
   z.object({ issueId: z.uuid() }).strict(),
   z.object({ mine: z.literal(true) }).strict(),
   z.object({ workingOn: z.uuid() }).strict(),
+  z.object({ sideChatsOf: z.uuid() }).strict(),
 ]);
 export type ListCodeSessionsQuery = z.infer<typeof listCodeSessionsSchema>;

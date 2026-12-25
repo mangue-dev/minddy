@@ -132,6 +132,11 @@ describe("CodeWorktrees", () => {
     const { cwd } = await ensure(session(4), issue) as { cwd: string };
     expect(cwd).toBe(path.join(repo, ".minddy/worktrees/min-42-login"));
     expect(await asIs(session(1), { ...issue, branch: null })).toEqual({ cwd: repo });
+    // A side chat works where its main conversation does, and never in a worktree of its own (MIN-1279).
+    const beside = (main: string) => worktrees.ensure({ sessionId: session(9), projectId: PROJECT,
+      workspace: { ...issue, worktree: true }, sideChat: { sessionId: main, nativeSessionId: null } });
+    expect(await beside(session(1))).toEqual({ cwd: repo });
+    expect(await beside(session(4))).toEqual({ cwd });
     // The one that has a worktree goes back to it, though a resume does not ask for it.
     expect(await asIs(session(4), { ...issue, branch: null })).toEqual({ cwd });
   });

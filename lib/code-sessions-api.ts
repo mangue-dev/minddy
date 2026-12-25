@@ -61,6 +61,13 @@ export async function fetchMyCodeSessions(): Promise<CodeSession[]> {
     await fetchClientRead("/api/code-sessions?mine=1"))).sessions;
 }
 
+/** The caller's side chats of one of their conversations, the latest first. */
+export async function fetchCodeSideChats(mainId: string): Promise<CodeSession[]> {
+  const query = new URLSearchParams({ sideChatsOf: mainId });
+  return (await parseJson<{ sessions: CodeSession[] }>(
+    await fetchClientRead(`/api/code-sessions?${query}`))).sessions;
+}
+
 /** The caller's own conversations that work, wait or ended unseen, on any computer (MIN-1300). */
 export async function fetchCodeActivity(): Promise<CodeSessionActivity[]> {
   return (await parseJson<{ sessions: CodeSessionActivity[] }>(

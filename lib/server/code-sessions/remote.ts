@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { isCodeAgentCli, type CodeAgentCli } from "@/lib/code-agent/capabilities";
 import { codeCommandInputSchema, type CodeMachinePatch } from "@/lib/code-agent/remote-schemas";
 import {
-  CODE_COMMAND_TTL_MS, CODE_DEVICE_FRESH_MS, CODE_DEVICE_SILENCE_MS, CODE_MACHINE_PLATFORMS, canRunCodeWithoutFolder, canShareCodeMachine, isCodeCommandFailure, isCodeMachineIcon,
+  CODE_COMMAND_TTL_MS, CODE_DEVICE_FRESH_MS, CODE_DEVICE_SILENCE_MS, CODE_MACHINE_PLATFORMS, canRunCodeSideChat, canRunCodeWithoutFolder, canShareCodeMachine, isCodeCommandFailure, isCodeMachineIcon,
   type CodeCommandInput, type CodeCommandResult, type CodeCommandState, type CodeCommandStatus,
   type CodeDevice, type CodeHeartbeat, type CodeMachineCommand, type CodeMachineKind, type CodeMachinePlatform,
 } from "@/lib/code-agent/remote";
@@ -291,10 +291,11 @@ export type CreateCodeCommandResult =
  * On someone else's runner (MIN-1215), the runner must still be shared with
  * the session's project, and recent enough to be shared. A machine too old to
  * give a session a folder of its own is never asked to run one without its
- * project's (MIN-1308): it would work in that folder instead.
+ * project's (MIN-1308): it would work in that folder instead. Nor is one too
+ * old for side chats asked to start one (MIN-1279).
  */
 export async function createCodeCommand(
-  session: Pick<CodeSessionRow, "id" | "user_id" | "device_id" | "device_user_id" | "project_id" | "without_folder">,
+  session: Pick<CodeSessionRow, "id" | "user_id" | "device_id" | "device_user_id" | "project_id" | "without_folder" | "side_chat_of">,
   input: CodeCommandInput): Promise<CreateCodeCommandResult> {
   if ((input.kind === "send" || input.kind === "start") &&
     input.attachments?.some((file) => !file.storage_path.startsWith(`chat/${session.user_id}/`))) {
@@ -303,7 +304,7 @@ export async function createCodeCommand(
   const machineOwner = session.device_user_id ?? session.user_id;
   const guest = machineOwner !== session.user_id;
   const startsTurn = input.kind === "send" || input.kind === "start";
-  if (guest || (session.without_folder && startsTurn)) {
+  if (guest || ((session.without_folder || session.side_chat_of) && startsTurn)) {
     const [shared, device] = await Promise.all([
       !guest || (session.project_id !== null && isCodeDeviceShared(machineOwner, session.device_id, session.project_id)),
       service().from("code_devices").select("kind, version")
@@ -311,7 +312,8 @@ export async function createCodeCommand(
     ]);
     if (device.error) throw new Error("Unable to read the code device");
     const row = device.data as { kind: string; version: string | null } | null;
-    if (session.without_folder && startsTurn && row && !canRunCodeWithoutFolder(row)) {
+    if (startsTurn && row && ((session.without_folder && !canRunCodeWithoutFolder(row)) ||
+      (session.side_chat_of && !canRunCodeSideChat(row)))) {
       return { ok: false, status: 409, reason: "unsupported" };
     }
     if (guest && (!shared || !row || !canShareCodeMachine({ kind: row.kind === "runner" ? "runner" : "desktop", version: row.version }))) {

@@ -38,6 +38,13 @@ export interface CodeAdapterStartOptions extends CodeModelOptions {
   cwd: string;
   /** The CLI's own session to continue. */
   resumeId: string | null;
+  /**
+   * Another CLI session to copy, when there is none to continue: the run
+   * starts in a session of its own that knows all that one says, which goes on
+   * untouched, in the middle of a turn included (a side chat, MIN-1279). A
+   * copy that fails refuses the start.
+   */
+  forkId?: string | null;
   /** The folder the files the person sends are saved in, which the CLI may read. */
   filesDir: string | null;
   /** minddy's MCP server, given to this session only; null when it is out of reach. */

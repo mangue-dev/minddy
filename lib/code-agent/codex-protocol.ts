@@ -43,6 +43,8 @@ export interface CodexClientOptions {
 
 export interface CodexOpenOptions {
   resumeId: string | null;
+  /** The thread to copy when there is none to resume (adapter.ts). */
+  forkId?: string | null;
   model: string | null;
   mcp?: CodeMcpServer | null;
   /** Joins Codex's developer instructions (agent-context.ts). */
@@ -203,10 +205,11 @@ export class CodexClient {
   }
 
   /**
-   * Opens the conversation: resumes the CLI's thread, or starts a new one
-   * when there is none or it can no longer be resumed.
+   * Opens the conversation: resumes the CLI's thread, copies another one
+   * (`forkId`), or starts a new one when there is none or it can no longer be
+   * resumed.
    */
-  async open({ resumeId, model, mcp = null, instructions = null, mcpAlone = false, untrusted = [] }: CodexOpenOptions): Promise<void> {
+  async open({ resumeId, forkId = null, model, mcp = null, instructions = null, mcpAlone = false, untrusted = [] }: CodexOpenOptions): Promise<void> {
     const { cwd } = this.options;
     const own = mcp || mcpAlone || untrusted.length ? await this.ownSettings(untrusted.length === 0, mcpAlone) : {};
     const servers = Object.keys(obj(own.mcp_servers));
@@ -232,6 +235,10 @@ export class CodexClient {
       } catch (error) {
         this.options.emit({ type: "error", code: "resume_failed", message: messageOf(error) });
       }
+    }
+    // Codex would otherwise go on by itself with the goal the copied thread was given.
+    if (!resumeId && forkId) {
+      result = await this.request("thread/fork", { threadId: forkId, excludeTurns: true, deferGoalContinuation: true, ...options });
     }
     result ??= await this.request("thread/start", options);
     const events = this.translator.threadOpened(result);

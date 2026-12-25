@@ -4,7 +4,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Delete02Icon, PencilEdit02Icon, PinIcon, PinOffIcon, TicketIcon } from "@hugeicons/core-free-icons";
+import { Delete02Icon, PencilEdit02Icon, PinIcon, PinOffIcon, SidebarRight01Icon, TicketIcon } from "@hugeicons/core-free-icons";
 import { toast } from "sonner";
 import { FormDialog } from "@/components/form-dialog";
 import type { ContextMenuAction } from "@/components/issue-context-menu";
@@ -15,21 +15,28 @@ import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
 import { shownCodeStatus } from "@/lib/code-agent/running-agents";
 import type { CodeSession, CodeSessionDetail } from "@/lib/code-agent/sessions";
 import { codeSessionQueryKey, deleteCodeSessionApi, updateCodeSessionApi } from "@/lib/code-sessions-api";
+import { useSideChatsAtWork } from "@/lib/code-agent/code-activity";
 import { useAuthOptional } from "@/lib/auth-context";
+import { useCodeSideChats } from "@/lib/code-agent/use-code-side-chats";
 import { useIssuePanelActions } from "@/lib/issue-panel-context";
-import { MY_CODE_SESSIONS_KEY, issueCodeSessionsQueryKey } from "@/lib/query-keys";
+import { MY_CODE_SESSIONS_KEY, issueCodeSessionsQueryKey, sideChatsQueryKey } from "@/lib/query-keys";
 
 /** Characters a conversation's title holds (`updateCodeSessionSchema`). */
 const TITLE_MAX_CHARS = 200;
 
 /**
  * What can be done with a code conversation (MIN-1234), the same from its
- * row's right-click menu and from its header: pin it, rename it, open its
- * issue, delete it. Only its owner pins, renames or deletes it. It is not
- * deleted while its agent works, which would go on without a conversation.
+ * row's right-click menu and from its header: open its side chats, pin it,
+ * rename it, open its issue, delete it. Only its owner pins, renames or
+ * deletes it. It is not deleted while its agent or a side chat's works, which
+ * would go on without a conversation.
  * `dialogs` goes in the page.
  */
-export function useCodeSessionActions({ onDeleted }: { onDeleted: (sessionId: string) => void }): {
+export function useCodeSessionActions({ onDeleted, onSideChats }: {
+  onDeleted: (sessionId: string) => void;
+  /** Opens the panel of a conversation's side chats (MIN-1279). */
+  onSideChats?: (sessionId: string) => void;
+}): {
   actionsFor: (session: CodeSession) => ContextMenuAction[];
   dialogs: ReactNode;
 } {
@@ -37,6 +44,7 @@ export function useCodeSessionActions({ onDeleted }: { onDeleted: (sessionId: st
   const tAssistant = useTranslations("Assistant");
   const tField = useTranslations("Field");
   const tCommon = useTranslations("Common");
+  const tCode = useTranslations("CodeAgent");
   const client = useQueryClient();
   const userId = useAuthOptional()?.user?.id ?? null;
   const { openIssue } = useIssuePanelActions();
@@ -44,9 +52,11 @@ export function useCodeSessionActions({ onDeleted }: { onDeleted: (sessionId: st
   const [title, setTitle] = useState("");
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<CodeSession | null>(null);
+  const sideChatsAtWork = useSideChatsAtWork();
+  const sideChats = useCodeSideChats(deleting && !deleting.sideChatOf ? deleting.id : null).data?.length ?? 0;
 
   const refreshLists = (session: CodeSession) => Promise.all([
-    client.invalidateQueries({ queryKey: MY_CODE_SESSIONS_KEY }),
+    client.invalidateQueries({ queryKey: session.sideChatOf ? sideChatsQueryKey(session.sideChatOf.sessionId) : MY_CODE_SESSIONS_KEY }),
     ...(session.issueId ? [client.invalidateQueries({ queryKey: issueCodeSessionsQueryKey(session.issueId) })] : []),
   ]);
 
@@ -106,6 +116,15 @@ export function useCodeSessionActions({ onDeleted }: { onDeleted: (sessionId: st
     const status = shownCodeStatus(session, Date.now());
     const { issueId, projectId } = session;
     return [
+      ...(own && onSideChats ? [{
+        id: "code-session-side-chats",
+        label: tCode("sideChat"),
+        icon: <HugeiconsIcon icon={SidebarRight01Icon} className="size-4" />,
+        // A side chat starts from the CLI's session.
+        disabled: session.nativeSessionId === null,
+        transfersFocus: true,
+        onSelect: () => onSideChats(session.id),
+      }] : []),
       ...(own ? [{
         id: "code-session-pin",
         label: tAssistant(session.pinnedAt ? "unpinConversation" : "pinConversation"),
@@ -133,12 +152,12 @@ export function useCodeSessionActions({ onDeleted }: { onDeleted: (sessionId: st
         label: tCommon("delete"),
         icon: <HugeiconsIcon icon={Delete02Icon} className="size-4" />,
         variant: "destructive" as const,
-        disabled: status === "running" || status === "waiting_input",
+        disabled: status === "running" || status === "waiting_input" || sideChatsAtWork.has(session.id),
         transfersFocus: true,
         onSelect: () => setDeleting(session),
       }] : []),
     ];
-  }, [userId, openIssue, togglePin, t, tAssistant, tCommon]);
+  }, [userId, openIssue, togglePin, onSideChats, sideChatsAtWork, t, tAssistant, tCommon, tCode]);
 
   const dialogs = (
     <>
@@ -167,7 +186,7 @@ export function useCodeSessionActions({ onDeleted }: { onDeleted: (sessionId: st
           if (!open) setDeleting(null);
         }}
         title={t("deleteTitle", { title: deleting ? deleting.title ?? CODE_AGENT_CLI_LABELS[deleting.cli] : "" })}
-        description={t("deleteDescription")}
+        description={sideChats > 0 ? `${t("deleteDescription")} ${tCode("deleteSideChats", { count: sideChats })}` : t("deleteDescription")}
         confirmLabel={tCommon("delete")}
         cancelLabel={tCommon("cancel")}
         closeOnConfirm={false}

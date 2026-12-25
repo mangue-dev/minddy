@@ -10,6 +10,7 @@ import type {
 } from "@/lib/code-agent/desktop";
 import { codeAgentContext } from "@/lib/code-agent/agent-context";
 import { codeCliText } from "@/lib/code-agent/cli-message";
+import { codeCommandOf } from "@/lib/code-agent/commands";
 import type { CodeEvent, CodeImage } from "@/lib/code-agent/events";
 import type { CodeCliUsage } from "@/lib/code-agent/usage";
 import {
@@ -17,11 +18,14 @@ import {
 } from "@/lib/code-agent/images";
 import { CodeRepliesFilter, takeCodeReplies } from "@/lib/code-agent/next-replies";
 import { codeContextText } from "@/lib/code-agent/page-context";
+import {
+  CODE_NOTES_MAX, CodeNotesFilter, codeSideChatText, takeCodeNotes, type CodeNote, type CodeNotePeer,
+} from "@/lib/code-agent/side-chat";
 import { mcpUnavailable, type CodeMcpServer } from "@/lib/code-agent/mcp-server";
 import { changedSince, type GitFileStat } from "@/lib/code-agent/git-changes";
 import { turnDiffEntries, workingPath, type CodeDiffEntry } from "@/lib/code-agent/turn-diff";
 import { CodeWorktreeTraces } from "@/lib/code-agent/worked-branches";
-import type { CodeAdapterEvent, CodeAgentAdapter, CodeAgentRun } from "./adapter";
+import type { CodeAdapterEvent, CodeAgentAdapter, CodeAgentRun, CodeTurnOptions } from "./adapter";
 import type { CodeGitHead, CodeTreeDiffFile } from "./git-state";
 import type { CodeRepoTrust } from "./repo-trust";
 
@@ -47,6 +51,8 @@ const IMAGES_MAX = CODE_IMAGES_MAX;
 const IMAGES_MAX_CHARS = 600_000;
 /** How long the previews of one event may take before it goes on without them. */
 const IMAGES_TIMEOUT_MS = 10_000;
+/** Notes kept for a conversation that takes none now, the latest ones. */
+const WAITING_NOTES_MAX = 10;
 
 /** A small copy of an image for the chat, made by the shell; null when it cannot read it. */
 export type CodeImagePreview = { preview: string; width?: number; height?: number } | null;
@@ -175,8 +181,14 @@ interface LiveSession {
    * named: the text may cite them, since the CLI has them anyway.
    */
   knownImages: Set<string>;
-  /** The messages being written, by message id: the replies that close one never show (next-replies.ts). */
-  writing: Map<string, CodeRepliesFilter>;
+  /** The messages being written, by message id: the notes in one (side-chat.ts) and the replies that close it (next-replies.ts) never show. */
+  writing: Map<string, { notes: CodeNotesFilter; replies: CodeRepliesFilter }>;
+  /** A side chat's CLI started from a copy, and has not been told so yet. */
+  opening: boolean;
+  /** Notes it sent since the person's last message. */
+  notesSent: number;
+  /** What its last message ran with, for a note that joins the turn. */
+  turnOptions: CodeTurnOptions | null;
   /** Its CLI has minddy's tools. */
   minddy: boolean;
   /** Events wait their turn behind one whose previews are being made, so the order holds. */
@@ -196,6 +208,14 @@ interface LiveSession {
   shared: boolean;
 }
 
+/** What waits for a conversation's next step from the one beside it (side-chat.ts). */
+interface CodeMail {
+  /** `shown`: the conversation says it received it. */
+  notes: Array<CodeNote & { sessionId: string; shown: boolean }>;
+  /** A side chat opened: its agent learns how to write to it. */
+  sideChatOpen: boolean;
+}
+
 /** The session runs without the settings kept in the repository. It is said, and the conversation goes on. */
 function repositoryUntrusted(cli: CodeAgentCli): CodeAdapterEvent {
   return { type: "error", code: "repository_untrusted",
@@ -213,6 +233,8 @@ export class CodeSessionManager {
   private readonly starting = new Map<string, { result: Promise<CodeStartResult>; cancelled: boolean }>();
   /** Sessions being started again: the messages that arrive meanwhile wait for the same CLI. */
   private readonly renewing = new Map<string, Promise<LiveSession | null>>();
+  /** By conversation, live or not. Held in memory: a note not taken before the app quits stays in the sender's conversation. */
+  private readonly mail = new Map<string, CodeMail>();
 
   constructor(private readonly deps: CodeSessionManagerDeps) {}
 
@@ -259,7 +281,11 @@ export class CodeSessionManager {
     const adapter = this.deps.adapters[input.cli];
     if (!adapter) return { ok: false, reason: "unsupported" };
     if (!(await this.deps.installed(input.cli))) return { ok: false, reason: "cli_missing" };
-    const { projectId } = input;
+    const { projectId, sideChat } = input;
+    const copies = sideChat !== undefined && input.resumeId === null;
+    if (copies && !this.forkSource(input)) {
+      return { ok: false, reason: "failed", message: "The main conversation has not started: there is nothing to open a side chat from." };
+    }
     const ownFolder = input.withoutFolder === true;
     let workspace: Awaited<ReturnType<CodeSessionManagerDeps["workspace"]>>;
     try {
@@ -292,7 +318,7 @@ export class CodeSessionManager {
       cli: input.cli, cwd, input, trusted, stale: false, replaced: false, nativeSessionId: input.resumeId, run: null, capabilities, nextSeq: input.nextSeq, buffer: [], running: true,
       requests: new Map(), pickedMode: null, turnId: null, closing: false, branch: null, inRepository, ownFolder,
       worked: new Set(), turnSince: null, carriedSince: null, subagents: new Set(), traces: new CodeWorktreeTraces(), turnHead: null, reportedFiles: false, files: new Map(),
-      filesDir: null, reads: new Map(), knownImages: new Set(), writing: new Map(), minddy: false, queue: Promise.resolve(), waiting: 0,
+      filesDir: null, reads: new Map(), knownImages: new Set(), writing: new Map(), opening: copies, notesSent: 0, turnOptions: null, minddy: false, queue: Promise.resolve(), waiting: 0,
       before: null, turnBefore: null, settled: Promise.resolve(), reports: Promise.resolve(), reportedPaths: new Set(), shared: false,
     };
     const [mcp, mcpAlone, head, files, filesDir] = await Promise.all([
@@ -321,6 +347,7 @@ export class CodeSessionManager {
         effort: input.effort,
         fast: codeFastFor(capabilities, input.model, input.fast),
         resumeId: input.resumeId,
+        forkId: copies ? this.forkSource(input) : null,
         filesDir,
         mcp,
         mcpAlone,
@@ -333,6 +360,7 @@ export class CodeSessionManager {
         instructions: codeAgentContext({
           workspace: input.workspace, worktree: !inRepository, project: projectId !== null, ownFolder: ownFolder ? cwd : null,
           git: ownFolder ? git !== undefined : this.deps.git?.isRepository?.(cwd) ?? true, branch, minddy: mcp !== null, ownSettings: trusted,
+          sideChat: sideChat !== undefined,
         }),
         emit: (event) => this.emit(input.sessionId, session, event),
         ended: () => this.ended(input.sessionId, session),
@@ -353,7 +381,57 @@ export class CodeSessionManager {
     if (input.resumeId) this.emit(input.sessionId, session, { type: "resumed", external: false });
     // The branch it starts on, which another conversation of the worktree may have changed.
     if (session.branch) this.emit(input.sessionId, session, { type: "branch", branch: session.branch });
+    if (copies) this.mailOf(sideChat.sessionId).sideChatOpen = true;
+    this.handMail(input.sessionId);
     return { ok: true, capabilities };
+  }
+
+  /** The CLI session a side chat copies: the one its main conversation runs now, else the saved one. */
+  private forkSource({ sideChat }: CodeStartInput): string | null {
+    return sideChat ? this.sessions.get(sideChat.sessionId)?.nativeSessionId ?? sideChat.nativeSessionId : null;
+  }
+
+  private mailOf(sessionId: string): CodeMail {
+    const held = this.mail.get(sessionId) ?? { notes: [], sideChatOpen: false };
+    this.mail.set(sessionId, held);
+    return held;
+  }
+
+  /** The conversations a session's notes go to: its main one, or its side chats that run here. */
+  private notedBy(sessionId: string, session: LiveSession): string[] {
+    const main = session.input.sideChat?.sessionId;
+    if (main) return [main];
+    return [...this.sessions].flatMap(([id, other]) => (other.input.sideChat?.sessionId === sessionId && other.running ? [id] : []));
+  }
+
+  private sendNotes(sessionId: string, session: LiveSession, notes: readonly string[]): void {
+    const peer: CodeNotePeer = session.input.sideChat ? "side_chat" : "main";
+    session.notesSent += notes.length;
+    for (const target of this.notedBy(sessionId, session)) {
+      const mail = this.mailOf(target);
+      mail.notes = [...mail.notes, ...notes.map((text) => ({ peer, text, sessionId, shown: false }))].slice(-WAITING_NOTES_MAX);
+      this.handMail(target);
+    }
+  }
+
+  /**
+   * Shows the notes a live conversation received, and hands them to its agent
+   * when they can join its running turn. Otherwise they wait for the person's
+   * next message: a note is not meant to start a turn nobody asked for.
+   */
+  private handMail(sessionId: string): void {
+    const session = this.sessions.get(sessionId);
+    const mail = this.mail.get(sessionId);
+    if (!session?.running || !session.run || !mail?.notes.length) return;
+    for (const note of mail.notes) {
+      if (note.shown) continue;
+      note.shown = true;
+      this.emit(sessionId, session, { type: "note", peer: note.peer, sessionId: note.sessionId, text: note.text });
+    }
+    if (session.turnId === null || !session.capabilities.steer || session.requests.size > 0 || !session.turnOptions) return;
+    this.mail.delete(sessionId);
+    // The mode stays the one it is in now, which may have changed since that message.
+    void session.run.send(codeSideChatText(mail).trimStart(), { ...session.turnOptions, permissionMode: null }, []).catch(() => {});
   }
 
   /**
@@ -445,9 +523,17 @@ export class CodeSessionManager {
     // One picked since the message left is the person's last word.
     const permissionMode = session.pickedMode !== pickedMode && session.pickedMode ? session.pickedMode.id
       : codePermissionModeOf(session.capabilities, input.permissionMode)?.id ?? null;
-    await session.run.send(codeCliText(input.text) + codeContextText(input.context, session.minddy) + codeFilesText(files),
-      { model: input.model, effort: input.effort, permissionMode,
-        ...(input.fast === undefined ? {} : { fast: codeFastFor(session.capabilities, input.model, input.fast) }) }, files);
+    const options: CodeTurnOptions = { model: input.model, effort: input.effort, permissionMode,
+      ...(input.fast === undefined ? {} : { fast: codeFastFor(session.capabilities, input.model, input.fast) }) };
+    const { opening } = session;
+    session.opening = false;
+    session.notesSent = 0;
+    session.turnOptions = options;
+    // What follows a command would be its arguments: the notes wait for the next message.
+    const mail = codeCommandOf(input.text) ? undefined : this.mail.get(input.sessionId);
+    if (mail) this.mail.delete(input.sessionId);
+    await session.run.send(codeCliText(input.text) + codeContextText(input.context, session.minddy) +
+      codeSideChatText({ opening, ...mail }) + codeFilesText(files), options, files);
     return true;
   }
 
@@ -489,6 +575,7 @@ export class CodeSessionManager {
       ? { type: "question_answered", requestId: input.requestId, answers: input.answer.answers }
       : { type: "approval_resolved", requestId: input.requestId, decision: input.answer.decision });
     await session.run.respond(input.requestId, input.answer);
+    this.handMail(input.sessionId);
     return true;
   }
 
@@ -540,9 +627,11 @@ export class CodeSessionManager {
   private emit(sessionId: string, session: LiveSession, event: CodeAdapterEvent): void {
     const current = this.sessions.get(sessionId);
     if (session.replaced || (current && current !== session)) return;
-    const readable = withoutReplies(session, event);
+    const listening = event.type === "text" && !event.parent && this.notedBy(sessionId, session).length > 0;
+    const readable = withoutBlocks(session, event, listening ? Math.max(0, CODE_NOTES_MAX - session.notesSent) : 0);
     if (!readable) return;
     event = readable;
+    if (event.type === "text" && event.notes) this.sendNotes(sessionId, session, event.notes);
     if (event.type === "session") event = { ...event, worktree: !session.inRepository && !session.ownFolder };
     if (event.type === "question") session.requests.set(event.requestId, true);
     else if (event.type === "approval") session.requests.set(event.requestId, event.truncated !== true);
@@ -855,25 +944,28 @@ function workedOn(before: CodeGitHead | null, after: CodeGitHead): boolean {
 }
 
 /**
- * An event without the block of replies the agent closes a message with; a
- * top-level text keeps them as its `suggestions`. Null for a piece of live
- * text with nothing to show.
+ * An event without the blocks the agent writes for minddy: the replies that
+ * close a message, which a top-level text keeps as its `suggestions`, and its
+ * notes to the other conversation, of which it keeps `notesLeft` at most as
+ * its `notes`. Null for a piece of live text with nothing to show.
  */
-function withoutReplies(session: LiveSession, event: CodeAdapterEvent): CodeAdapterEvent | null {
+function withoutBlocks(session: LiveSession, event: CodeAdapterEvent, notesLeft: number): CodeAdapterEvent | null {
   switch (event.type) {
     case "text_delta": {
-      const filter = session.writing.get(event.messageId) ?? new CodeRepliesFilter();
-      session.writing.set(event.messageId, filter);
-      const delta = filter.push(event.delta);
+      const filters = session.writing.get(event.messageId) ?? { notes: new CodeNotesFilter(), replies: new CodeRepliesFilter() };
+      session.writing.set(event.messageId, filters);
+      const delta = filters.replies.push(filters.notes.push(event.delta));
       return delta ? { ...event, delta } : null;
     }
     case "text": {
       session.writing.delete(event.messageId);
-      const { text, replies } = takeCodeReplies(event.text);
-      return { ...event, text, ...(replies.length && !event.parent ? { suggestions: replies } : {}) };
+      // The replies first: they are the very end of the message as written.
+      const { text: written, replies } = takeCodeReplies(event.text);
+      const { text, notes } = takeCodeNotes(written, notesLeft);
+      return { ...event, text, ...(replies.length && !event.parent ? { suggestions: replies } : {}), ...(notes.length ? { notes } : {}) };
     }
     case "subagent_finished":
-      return event.summary ? { ...event, summary: takeCodeReplies(event.summary).text } : event;
+      return event.summary ? { ...event, summary: takeCodeNotes(takeCodeReplies(event.summary).text, 0).text } : event;
     case "turn_finished":
       // A message cut short has no final text to forget it.
       if (!event.parent) session.writing.clear();

@@ -1,10 +1,11 @@
 "use client";
 
-import { Fragment, useState, type Ref } from "react";
+import { Fragment, useRef, useState, type Ref } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import { AppContentHeader, APP_CONTENT_HEADER_LEADING_INSET } from "@/components/app-content-header";
+import { CodeUnreadDot } from "@/components/code-agent/code-activity-signal";
 import { CodePullRequestButton } from "@/components/code-agent/code-pull-request-button";
 import { CodePullRequestsButton } from "@/components/code-agent/code-pull-requests-button";
 import type { ContextMenuAction } from "@/components/issue-context-menu";
@@ -17,6 +18,7 @@ import {
 import { TruncatedText } from "@/components/ui/truncated-text";
 import { agentSessionHref } from "@/lib/app-urls";
 import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
+import { useUnreadSideChat } from "@/lib/code-agent/code-activity";
 import type { CodeSession } from "@/lib/code-agent/sessions";
 import { composeSidebarContextActions } from "@/lib/sidebar-context-actions";
 import { cn } from "@/lib/utils";
@@ -52,6 +54,8 @@ export function CodeSessionHeader({ session, actions, pullRequestSlotRef }: {
   const t = useTranslations("Assistant");
   const navigation = useNavigationContextActions(session ? agentSessionHref(session.id) : null);
   const title = session ? session.title ?? CODE_AGENT_CLI_LABELS[session.cli] : null;
+  const sideChat = useUnreadSideChat(session?.id ?? null);
+  const transferringFocus = useRef(false);
   const arrives = useTitleArrival(session?.id ?? null, title);
   if (!session || title === null) return <AppContentHeader />;
   return (
@@ -66,16 +70,24 @@ export function CodeSessionHeader({ session, actions, pullRequestSlotRef }: {
       <DropdownMenu>
         <AppTooltip label={t("conversationActions")}>
           <DropdownMenuTrigger asChild>
-            <Button type="button" variant="ghost" size="icon-sm" className="shrink-0" aria-label={t("conversationActions")}>
+            <Button type="button" variant="ghost" size="icon-sm" className="relative shrink-0" aria-label={t("conversationActions")}>
               <HugeiconsIcon icon={MoreHorizontalIcon} className="size-4" />
+              {sideChat ? <CodeUnreadDot question={sideChat.status === "waiting_input"} className="absolute top-0.5 right-0.5" /> : null}
             </Button>
           </DropdownMenuTrigger>
         </AppTooltip>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="end" onCloseAutoFocus={(event) => {
+          if (transferringFocus.current) event.preventDefault();
+          transferringFocus.current = false;
+        }}>
           {composeSidebarContextActions(actions, navigation).map((action, index) => (
             <Fragment key={action.id}>
               {action.separatorBefore && index > 0 ? <DropdownMenuSeparator /> : null}
-              <DropdownMenuItem variant={action.variant} disabled={action.disabled} onSelect={() => action.onSelect?.()}>
+              <DropdownMenuItem variant={action.variant} disabled={action.disabled} onSelect={() => {
+                // A panel or a dialog takes the focus: closing the menu does not take it back.
+                transferringFocus.current = action.transfersFocus === true;
+                requestAnimationFrame(() => action.onSelect?.());
+              }}>
                 {action.icon}
                 {action.label}
               </DropdownMenuItem>

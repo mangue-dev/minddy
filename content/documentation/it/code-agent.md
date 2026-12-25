@@ -221,6 +221,16 @@ Usa **Interrompi** per fermare un turno. Mentre l’agente lavora puoi continuar
 
 Quando la finestra non è in primo piano, una notifica di sistema ti avvisa che l’agente ha finito, si è fermato per un errore o aspetta una tua risposta. Fai clic per aprire la conversazione nella pagina Agenti.
 
+### Aprire una conversazione parallela {#code-side-chat}
+
+Una conversazione parallela è una seconda conversazione accanto a quella in cui ti trovi: fai una domanda sul lavoro o prova un’idea senza interrompere l’agente né allungare la sua conversazione. Funziona con Claude Code, Codex e OpenCode. Fai clic su ⋯ in alto nella conversazione, poi su **Conversazione parallela**. Si apre un pannello sopra la conversazione: elenca le sue conversazioni parallele, e il tuo primo messaggio nel campo in basso ne avvia un’altra.
+
+Il suo agente conosce la conversazione principale fino a quel momento e lavora nella stessa cartella, quindi può leggere e modificare gli stessi file. È una continuazione di quella principale: usa lo stesso modello, lo stesso ragionamento e gli stessi permessi, e li segue quando li cambi lì. Quello che scrivi nella conversazione parallela non viene aggiunto a quella principale.
+
+I due agenti possono inviarsi brevi note, per esempio quando è cambiato un file che l’altro usa. Una nota compare in entrambe le conversazioni: come **Inviato alla conversazione principale** in una e **Da una conversazione parallela** nell’altra. Un agente al lavoro la legge durante il suo turno se la sua CLI accetta messaggi in quel momento; altrimenti la legge con il tuo prossimo messaggio. Una nota non avvia mai un turno, e un agente ne invia al massimo tre tra due dei tuoi messaggi.
+
+Le conversazioni parallele compaiono solo in questo pannello, non tra le tue conversazioni. Quando una finisce o ti chiede qualcosa mentre è chiusa, la sua conversazione principale viene segnata come non letta e su ⋯ compare un punto. In una conversazione parallela aperta, la freccia riporta all’elenco, e il suo menu ⋯ permette di rinominarla o eliminarla. Una conversazione parallela non può averne di proprie, e se elimini la conversazione principale vengono eliminate anche le sue.
+
 ### Rispondere a domande e richieste di permesso {#code-agent-approvals}
 
 Quando l’agente fa una domanda o ha bisogno del permesso per usare uno strumento, una scheda prende il posto del campo del messaggio. Rispondi alla domanda, oppure scegli **Consenti** o **Nega**. Una richiesta che l’agente ha smesso di attendere, dopo un’interruzione, compare come scaduta. Una richiesta troppo lunga per essere mostrata per intero può solo essere negata.

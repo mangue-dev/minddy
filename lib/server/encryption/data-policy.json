@@ -5019,6 +5019,7 @@
         "issue_id",
         "project_id",
         "pull_request_id",
+        "side_chat_of",
         "user_id"
       ],
       "timestamp": [

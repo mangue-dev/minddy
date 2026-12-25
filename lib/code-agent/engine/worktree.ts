@@ -66,7 +66,7 @@ export interface CodeWorktreesDeps {
   store: WorktreeStore;
 }
 
-type WorktreeStart = Pick<CodeStartInput, "sessionId" | "workspace"> & { projectId: string };
+type WorktreeStart = Pick<CodeStartInput, "sessionId" | "workspace" | "sideChat"> & { projectId: string };
 
 export type CodeWorkspace = { cwd: string } | { reason: CodeStartFailure; message?: string };
 
@@ -104,12 +104,13 @@ export class CodeWorktrees {
    * The folder a session starts in: the worktree it used before, else the
    * project's folder unless it asks for a worktree: an existing one for its
    * key, or a new one. A folder without git has no worktree to give
-   * (MIN-1291): the session works in the folder itself.
+   * (MIN-1291): the session works in the folder itself. A side chat works
+   * where its main conversation does (MIN-1279), and never asks for a worktree.
    */
   async ensure(input: WorktreeStart): Promise<CodeWorkspace> {
     const repo = this.deps.repository(input.projectId);
     if (!repo) return { reason: "no_repo" };
-    if (!this.own(input) && (!input.workspace?.worktree || !isGitFolder(repo))) return { cwd: repo };
+    if (!this.own(input) && (input.sideChat || !input.workspace?.worktree || !isGitFolder(repo))) return { cwd: repo };
     const before = this.preparing.get(input.projectId) ?? Promise.resolve();
     const prepared = before.then(() => this.prepare(input));
     const settled = prepared.catch(() => {});
@@ -121,9 +122,10 @@ export class CodeWorktrees {
     }
   }
 
-  /** The worktree the session started in, if it did in one of this project. */
-  private own(input: Pick<WorktreeStart, "sessionId" | "projectId">): SessionWorktree | null {
-    const remembered = this.deps.store.sessionWorktree(input.sessionId);
+  /** The worktree the session started in, or its main conversation, if it did in one of this project. */
+  private own(input: Pick<WorktreeStart, "sessionId" | "projectId" | "sideChat">): SessionWorktree | null {
+    const remembered = this.deps.store.sessionWorktree(input.sessionId)
+      ?? (input.sideChat ? this.deps.store.sessionWorktree(input.sideChat.sessionId) : null);
     return remembered?.projectId === input.projectId ? remembered : null;
   }
 

@@ -12,7 +12,7 @@ import {
 } from "@/lib/code-agent/running-agents";
 import {
   CODE_AUTO_FIX_MAX_ATTEMPTS, CODE_EVENT_READ_LIMIT,
-  type CodeAutoFix, type CodeSession, type CodeSessionActivity, type CodeSessionOrigin, type CodeSessionStatus, type CodeTurnKind, type CreateCodeSessionInput,
+  type CodeAutoFix, type CodeSession, type CodeSessionActivity, type CodeSessionOrigin, type CodeSessionStatus, type CodeTurnKind, type CodeSideChatOf, type CreateCodeSessionInput,
   type CodeSessionPullRequest, type ListCodeSessionsQuery, type UpdateCodeSessionInput,
 } from "@/lib/code-agent/sessions";
 import { CODE_WORKED_BRANCHES_MAX } from "@/lib/code-agent/worked-branches";
@@ -45,7 +45,7 @@ import {
 const SESSION_COLUMNS =
   "id, user_id, project_id, issue_id, pull_request_id, origin, cli, cli_version, native_session_id, " +
   "device_id, device_user_id, title, branch, model, effort, fast_mode, permission_mode, turn_kind, status, heartbeat_at, created_at, " +
-  "updated_at, archived_at, pinned_at, unread_since, without_folder";
+  "updated_at, archived_at, pinned_at, unread_since, without_folder, side_chat_of";
 
 /** Sessions one list returns at most, newest first. */
 export const CODE_SESSION_LIST_LIMIT = 100;
@@ -82,6 +82,8 @@ export interface CodeSessionRow {
   unread_since: string | null;
   /** It works in a folder of its own on the machine rather than in its project's (MIN-1308). */
   without_folder: boolean;
+  /** The main conversation of a side chat (MIN-1279). */
+  side_chat_of: string | null;
 }
 
 export type CodeSessionAccess =
@@ -174,17 +176,48 @@ function pullRequestsOf(row: CodeSessionRow, links: readonly PullRequestLink[],
   return all.sort((a, b) => rank(a) - rank(b));
 }
 
+type MainConversationRow = Pick<CodeSessionRow, "id" | "project_id" | "user_id" | "native_session_id" | "archived_at">;
+
+/** The main conversations of these side chats, by id, archived ones included. */
+async function mainConversationsOf(rows: readonly CodeSessionRow[]): Promise<Map<string, MainConversationRow>> {
+  const ids = [...new Set(rows.flatMap((row) => row.side_chat_of ?? []))];
+  if (ids.length === 0) return new Map();
+  const { data, error } = await service().from("code_sessions")
+    .select("id, project_id, user_id, native_session_id, archived_at").in("id", ids);
+  if (error) throw new Error("Unable to read the main conversations");
+  return new Map(((data ?? []) as unknown as MainConversationRow[]).map((row) => [row.id, row]));
+}
+
+/** What a side chat says of its main conversation. */
+async function sideChatOfView(row: CodeSessionRow, mains: ReadonlyMap<string, MainConversationRow>, actorId: string,
+  resumes: boolean): Promise<CodeSideChatOf | null> {
+  if (!row.side_chat_of) return null;
+  const stored = mains.get(row.side_chat_of);
+  if (!stored || stored.user_id !== row.user_id || stored.project_id !== row.project_id) {
+    return { sessionId: row.side_chat_of, nativeSessionId: null, deleted: true };
+  }
+  const main = await decodeCodeSessionRow(stored, actorId);
+  return {
+    sessionId: main.id,
+    nativeSessionId: resumes && !row.native_session_id ? main.native_session_id : null,
+    deleted: main.archived_at !== null,
+  };
+}
+
 async function toViews(rows: readonly CodeSessionRow[], actorId: string): Promise<CodeSession[]> {
   const links = await pullRequestLinks(rows.map((row) => row.id));
-  const [owners, pullRequests, issueRefs] = await Promise.all([
+  const [owners, pullRequests, issueRefs, mains] = await Promise.all([
     ownersOf(rows),
     readPullRequestReferences([...rows.flatMap((row) => row.pull_request_id ?? []),
       ...[...links.values()].flat().map((link) => link.pull_request_id)], service()),
     readIssueReferences(rows.flatMap((row) => row.issue_id ?? []), actorId),
+    mainConversationsOf(rows),
   ]);
   return Promise.all(rows.map(async (stored) => {
     const row = await decodeCodeSessionRow(stored, actorId);
     if (!isCodeAgentCli(row.cli)) throw new Error("Unknown code agent CLI");
+    // Only what resumes the CLI needs its session's id: its owner, and the machine that runs it.
+    const resumes = row.user_id === actorId || (row.device_user_id ?? row.user_id) === actorId;
     return {
       id: row.id,
       projectId: row.project_id,
@@ -199,8 +232,8 @@ async function toViews(rows: readonly CodeSessionRow[], actorId: string): Promis
       origin: row.origin,
       cli: row.cli,
       cliVersion: row.cli_version,
-      // Only what resumes the CLI needs it: its owner, and the machine that runs it.
-      nativeSessionId: row.user_id === actorId || (row.device_user_id ?? row.user_id) === actorId ? row.native_session_id : null,
+      nativeSessionId: resumes ? row.native_session_id : null,
+      sideChatOf: await sideChatOfView(row, mains, actorId, resumes),
       deviceId: row.device_id,
       // A row read before the column existed ran on its owner's machine.
       deviceUserId: row.device_user_id ?? row.user_id,
@@ -271,7 +304,27 @@ export async function authorizeCodeSession(actorId: string, ref: string,
 
 export type CreateCodeSessionResult =
   | { ok: true; row: CodeSessionRow }
-  | { ok: false; status: 403 | 404; reason: "project" | "read_only" | "issue" | "pull_request" };
+  | { ok: false; status: 403 | 404 | 409; reason: "project" | "read_only" | "issue" | "pull_request" | "main_conversation" };
+
+/**
+ * What a side chat is created with (MIN-1279): the project, the place and the
+ * work of its main conversation, which the caller must be able to write in.
+ * That one needs a CLI session to start from, and is not a side chat itself.
+ */
+async function sideChatInput(actorId: string, input: CreateCodeSessionInput, mainId: string):
+  Promise<{ ok: true; input: CreateCodeSessionInput } | Extract<CreateCodeSessionResult, { ok: false }>> {
+  const access = await authorizeCodeSession(actorId, mainId, "write");
+  if (!access.ok) return { ok: false, status: access.status, reason: "main_conversation" };
+  const { row } = access;
+  if (row.side_chat_of || !row.native_session_id || !isCodeAgentCli(row.cli)) {
+    return { ok: false, status: 409, reason: "main_conversation" };
+  }
+  return { ok: true, input: {
+    ...input, sideChatOf: row.id, projectId: row.project_id, withoutFolder: row.without_folder === true, issueId: row.issue_id,
+    pullRequestId: row.pull_request_id, origin: row.origin, cli: row.cli, cliVersion: row.cli_version, deviceId: row.device_id,
+    branch: (await decodeCodeSessionRow(row, actorId)).branch,
+  } };
+}
 
 /**
  * Creates a session for `actorId`, who must be able to write in the project.
@@ -280,7 +333,10 @@ export type CreateCodeSessionResult =
  * them), and runs on a machine of the caller's own.
  */
 export async function createCodeSession(actorId: string,
-  input: CreateCodeSessionInput): Promise<CreateCodeSessionResult> {
+  asked: CreateCodeSessionInput): Promise<CreateCodeSessionResult> {
+  const resolved = asked.sideChatOf ? await sideChatInput(actorId, asked, asked.sideChatOf) : { ok: true as const, input: asked };
+  if (!resolved.ok) return resolved;
+  const { input } = resolved;
   const { projectId } = input;
   if (projectId) {
     const access = await getProjectAccess(actorId, projectId);
@@ -313,6 +369,7 @@ export async function createCodeSession(actorId: string,
     user_id: actorId,
     project_id: projectId,
     without_folder: input.withoutFolder ?? false,
+    side_chat_of: input.sideChatOf ?? null,
     issue_id: input.issueId ?? null,
     pull_request_id: input.pullRequestId ?? null,
     origin: input.origin,
@@ -394,7 +451,7 @@ async function projectCodeSessionRows(actorId: string, scope: ProjectCodeSession
   const kept = new Map<string, CodeSessionRow>();
   for (let from = 0; ; from += PROJECT_SESSION_PAGE) {
     const query = service().from("code_sessions").select(SESSION_COLUMNS).is("archived_at", null)
-      .eq("project_id", scope.projectId);
+      .is("side_chat_of", null).eq("project_id", scope.projectId);
     const { data, error } = await (scope.mine ? query.eq("user_id", actorId)
       : query.or(`user_id.eq.${actorId},issue_id.not.is.null,pull_request_id.not.is.null`))
       .order("updated_at", { ascending: false }).order("id", { ascending: true })
@@ -408,8 +465,9 @@ async function projectCodeSessionRows(actorId: string, scope: ProjectCodeSession
 
 /**
  * Sessions of an issue, with those of the pull requests linked to it; all
- * the caller's own sessions across projects (the assistant's history); or the
- * sessions stored as working on one of the caller's computers, teammates'
+ * the caller's own sessions across projects (the assistant's history); their
+ * side chats of one conversation, which the others leave out; or the sessions
+ * stored as working on one of the caller's computers, teammates'
  * ones on a shared runner included (MIN-1215). Only sessions whose project
  * the caller can still read are returned, and their own without a project.
  */
@@ -421,6 +479,8 @@ export async function listCodeSessions(actorId: string,
   }
   const client = service();
   let query = client.from("code_sessions").select(SESSION_COLUMNS).is("archived_at", null);
+  // A side chat shows in the panel of its main conversation alone (MIN-1279).
+  if ("issueId" in scope || "mine" in scope) query = query.is("side_chat_of", null);
   if ("issueId" in scope) {
     const { data: links, error: linkError } = await client.from("pull_request_issues")
       .select("pull_request_id").eq("issue_id", scope.issueId);
@@ -431,6 +491,8 @@ export async function listCodeSessions(actorId: string,
       : query.eq("issue_id", scope.issueId);
   } else if ("workingOn" in scope) {
     query = query.eq("device_user_id", actorId).eq("device_id", scope.workingOn).in("status", WORKING_STATUSES);
+  } else if ("sideChatsOf" in scope) {
+    query = query.eq("user_id", actorId).eq("side_chat_of", scope.sideChatsOf);
   } else {
     // The pinned ones first: the limit must not drop one that is old.
     query = query.eq("user_id", actorId).order("pinned_at", { ascending: false, nullsFirst: false });
@@ -449,7 +511,8 @@ export async function listCodeSessions(actorId: string,
  * The agents at work in these projects, each with the issues it works on: its
  * own, or those of the caller's projects its pull request is linked to. A
  * session its computer stopped reporting is left out, and so is another
- * member's personal one. Nothing sealed is read.
+ * member's personal one, or a side chat: a question beside the work is not the
+ * issue's work. Nothing sealed is read.
  */
 export async function listRunningCodeAgents(actorId: string,
   projectIds: readonly string[]): Promise<RunningCodeAgent[]> {
@@ -458,7 +521,7 @@ export async function listRunningCodeAgents(actorId: string,
   const client = service();
   const { data, error } = await client.from("code_sessions")
     .select("id, user_id, project_id, issue_id, pull_request_id, cli, device_id, model, effort, turn_kind, status")
-    .is("archived_at", null).in("project_id", readable).in("status", WORKING_STATUSES)
+    .is("archived_at", null).is("side_chat_of", null).in("project_id", readable).in("status", WORKING_STATUSES)
     .gte("heartbeat_at", new Date(Date.now() - CODE_AGENT_FRESH_MS).toISOString())
     .order("created_at", { ascending: true }).limit(CODE_SESSION_LIST_LIMIT);
   if (error) throw new Error("Unable to list running code agents");
@@ -510,7 +573,7 @@ export async function listRunningCodeAgents(actorId: string,
 export async function listCodeActivity(actorId: string): Promise<CodeSessionActivity[]> {
   const client = service();
   const own = () => client.from("code_sessions")
-    .select("id, project_id, status, heartbeat_at, updated_at, unread_since")
+    .select("id, project_id, status, heartbeat_at, updated_at, unread_since, side_chat_of")
     .is("archived_at", null).eq("user_id", actorId);
   // Read apart, so a pile of unread conversations never hides one at work.
   const [unreadRead, workingRead] = await Promise.all([
@@ -520,7 +583,7 @@ export async function listCodeActivity(actorId: string): Promise<CodeSessionActi
   ]);
   if (unreadRead.error || workingRead.error) throw new Error("Unable to list the code activity");
   const rows = [...(unreadRead.data ?? []), ...(workingRead.data ?? [])] as unknown as Array<Pick<CodeSessionRow,
-    "id" | "project_id" | "status" | "heartbeat_at" | "updated_at" | "unread_since">>;
+    "id" | "project_id" | "status" | "heartbeat_at" | "updated_at" | "unread_since" | "side_chat_of">>;
   const readable = await accessibleProjectIds(actorId, projectsOf(rows));
   // A conversation of a project in the trash does not open, so nothing could clear its signal.
   const { data: trashed, error: trashError } = readable.size === 0 ? { data: [], error: null }
@@ -532,7 +595,7 @@ export async function listCodeActivity(actorId: string): Promise<CodeSessionActi
   return rows.filter((row) => !row.project_id || readable.has(row.project_id)).flatMap((row) => {
     const status = shownCodeStatus({ status: row.status, heartbeatAt: row.heartbeat_at, updatedAt: row.updated_at }, now);
     const unread = !!row.unread_since;
-    return unread || status === "running" || status === "waiting_input" ? [{ id: row.id, status, unread }] : [];
+    return unread || status === "running" || status === "waiting_input" ? [{ id: row.id, status, unread, sideChatOf: row.side_chat_of ?? null }] : [];
   });
 }
 
@@ -947,7 +1010,8 @@ export async function exportOwnCodeSessions(userId: string): Promise<Record<stri
 }
 
 /**
- * Removes a session from every list. The rows stay for the trash period
+ * Removes a session from every list, with its side chats, which show nowhere
+ * else (MIN-1279). The rows stay for the trash period
  * (`lib/server/retention.ts`) before they are purged with their events.
  */
 export async function archiveCodeSession(row: Pick<CodeSessionRow, "id">): Promise<void> {
@@ -955,7 +1019,10 @@ export async function archiveCodeSession(row: Pick<CodeSessionRow, "id">): Promi
   const { error } = await service().from("code_sessions")
     .update({ archived_at: now, status: "idle", updated_at: now }).eq("id", row.id);
   if (error) throw new Error("Unable to delete the code session");
+  const { data: sideChats, error: sideChatError } = await service().from("code_sessions")
+    .update({ archived_at: now, status: "idle", updated_at: now }).eq("side_chat_of", row.id).is("archived_at", null).select("id");
+  if (sideChatError) throw new Error("Unable to delete the side chats");
   const { error: autoFixError } = await service().from("code_session_pull_requests").update({ auto_fix: false })
-    .eq("session_id", row.id).eq("auto_fix", true);
+    .in("session_id", [row.id, ...(sideChats ?? []).map((sideChat) => sideChat.id as string)]).eq("auto_fix", true);
   if (autoFixError) throw new Error("Unable to end the session's auto-fix");
 }

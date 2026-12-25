@@ -14,6 +14,7 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock("./code-sessions-api", () => ({
   fetchMyCodeSessions: h.list, fetchIssueCodeSessions: h.issueList, codeSessionQueryKey: (id: string) => ["code-session", id],
+  fetchCodeActivity: async () => [],
 }));
 vi.mock("./code-agent/start-session", () => ({ startCodeSession: h.start }));
 vi.mock("./auth-context", () => ({ useAuthOptional: () => ({ user: { id: "me" } }) }));
@@ -100,6 +101,17 @@ describe("useMyCodeSessions", () => {
     h.list.mockResolvedValue([{ id: "s1" }, { id: "s0" }]);
     await mount();
     expect(current).toMatchObject({ visible: true, canStart: true, view: { kind: "new" } });
+  });
+
+  it("opens the side chats beside the conversation on screen, or beside the one a link leads to (MIN-1279)", async () => {
+    await mount();
+    await act(async () => current.setView({ kind: "chat", sessionId: "main", focus: true }));
+    await act(async () => current.openSideChats("main"));
+    expect(current.view).toEqual({ kind: "chat", sessionId: "main", focus: true, sideChats: { sessionId: null } });
+    await act(async () => current.openSideChats("other", "side"));
+    expect(current.view).toEqual({ kind: "chat", sessionId: "other", sideChats: { sessionId: "side" } });
+    await act(async () => current.closeSideChats());
+    expect(current.view).toEqual({ kind: "chat", sessionId: "other" });
   });
 
   it("lets someone without a project to write in start one without any (MIN-1308)", async () => {
