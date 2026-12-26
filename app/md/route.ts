@@ -236,7 +236,7 @@ async function renderPricing(locale: Locale, canonical: string): Promise<string>
     // rule as structured data.
     BILLING_PLANS.map(
       (plan) =>
-        `### ${tb(planNameKey[plan.id])}\n\n${prices[plan.id].month} EUR / ${MARKDOWN_LOCALE_COPY[locale].perMonth}${prices[plan.id].month > 0 ? ` (${tb("priceBeforeTax")})` : ""}\n\n${planFeatureLabels(plan, tb).map(feature => `- ${feature}`).join("\n")}`,
+        `### ${tb(planNameKey[plan.id])}\n\n${prices[plan.id].month} EUR / ${MARKDOWN_LOCALE_COPY[locale].perMonth}${prices[plan.id].month > 0 ? ` (${tb("priceTaxIncluded")})` : ""}\n\n${planFeatureLabels(plan, tb).map(feature => `- ${feature}`).join("\n")}`,
     ).join("\n"),
     `## ${t("comparisonTitle")}`,
     t("comparisonSubtitle"),

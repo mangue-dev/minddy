@@ -26,7 +26,7 @@ export type BillingInterval = "month" | "year";
 export interface BillingPlan {
   id: BillingPlanId;
   /**
-   * Fallback monthly price, before tax. The displayed and charged prices come
+   * Fallback monthly price, tax included. The displayed and charged prices come
    * from Stripe (`getPlanPrices` in lib/server/plan-prices.ts); this value is
    * shown only when Stripe is not configured or cannot be reached.
    */
@@ -78,7 +78,7 @@ export const BILLING_PLANS: BillingPlan[] = [
   },
   {
     id: "cloud",
-    priceEurMonthly: 12,
+    priceEurMonthly: 14.4,
     includedUsageUsd: 15,
     maxStorageBytes: 100 * 1024 * 1024 * 1024, // 100 GB
     maxProjects: null,
@@ -143,7 +143,7 @@ export function nextBillingPlanId(current: BillingPlanId): BillingPlanId | null 
 export const ANNUAL_FREE_MONTHS = 2;
 export const ANNUAL_BILLED_MONTHS = 12 - ANNUAL_FREE_MONTHS;
 
-/** What one plan costs before tax, in EUR, per billing interval. */
+/** What one plan costs, tax included, in EUR, per billing interval. */
 export interface PlanPrice {
   month: number;
   year: number;
@@ -158,7 +158,8 @@ export function defaultPlanPrices(): PlanPrices {
   for (const plan of BILLING_PLANS) {
     prices[plan.id] = {
       month: plan.priceEurMonthly,
-      year: plan.priceEurMonthly * ANNUAL_BILLED_MONTHS,
+      // In cents: 14.4 is not exact in binary.
+      year: Math.round(plan.priceEurMonthly * 100 * ANNUAL_BILLED_MONTHS) / 100,
     };
   }
   return prices;
@@ -179,7 +180,8 @@ export function annualFreeMonths(prices: PlanPrices): number | null {
   for (const plan of BILLING_PLANS) {
     const { month, year } = prices[plan.id];
     if (month <= 0) continue;
-    const free = 12 - year / month;
+    // In cents: 14.4 is not exact in binary.
+    const free = 12 - Math.round(year * 100) / Math.round(month * 100);
     if (!Number.isInteger(free) || free < 1) return null;
     if (shared !== null && shared !== free) return null;
     shared = free;

@@ -19,7 +19,9 @@ import {
  * Stripe charges the amount of its own price object, so a figure written in
  * the code could only drift from it. Reading the two prices
  * (`STRIPE_PRICE_ID_*`) keeps the pricing cards, the structured data and the
- * Markdown pricing page on what a buyer actually pays, before tax.
+ * Markdown pricing page on what a buyer actually pays. The site is
+ * open to consumers, whose price must include tax (French consumer code L112-1,
+ * directive 2011/83/EU), so only a tax-inclusive Stripe price is displayed.
  *
  * The defaults of lib/billing-plans.ts remain for an instance without managed
  * billing and for a Stripe outage: a pricing page must render either way.
@@ -32,9 +34,10 @@ const RETRY_MS = 60 * 1000;
 let cached: { prices: PlanPrices; expiresAt: number } | null = null;
 let inflight: Promise<PlanPrices> | null = null;
 
-/** The before-tax amount in EUR, or null when the price cannot be displayed as one. */
+/** The tax-inclusive amount in EUR, or null when the price cannot be displayed as one. */
 function displayAmountEur(price: StripePrice, interval: BillingInterval): number | null {
   if (price.currency !== "eur" || price.unit_amount === null) return null;
+  if (price.tax_behavior !== "inclusive") return null;
   if (price.recurring?.interval !== interval || price.recurring.interval_count !== 1) {
     return null;
   }
@@ -53,7 +56,7 @@ async function readStripePrices(): Promise<PlanPrices> {
           const amount = displayAmountEur(price, interval);
           if (amount === null) {
             throw new Error(
-              `Stripe price ${price.id} is not a ${interval}ly EUR price with a fixed amount.`,
+              `Stripe price ${price.id} is not a ${interval}ly EUR price with a fixed, tax-inclusive amount.`,
             );
           }
           prices[plan.id][interval] = amount;
