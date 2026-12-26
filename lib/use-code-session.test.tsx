@@ -525,6 +525,13 @@ describe("useCodeSession", () => {
         expect(await current.respond("q1", { kind: "approval", decision: "deny" })).toBe(false);
       });
       expect(current.startProblem).toEqual({ reason: "not_running" });
+
+      // Answered again, the reason of the first try goes (MIN-1347).
+      h.wait.mockResolvedValue({ id: "c1", status: "done", reason: null });
+      await act(async () => {
+        expect(await current.respond("q1", { kind: "approval", decision: "deny" })).toBe(true);
+      });
+      expect(current.startProblem).toBeNull();
     });
 
     it("saves a model change on the session, which that computer reads before the next turn", async () => {

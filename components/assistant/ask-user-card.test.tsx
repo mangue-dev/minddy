@@ -27,14 +27,14 @@ const open: AskUserQuestion = { question: "What is it called?", header: "", mult
 
 let host: HTMLDivElement;
 let root: Root;
-const onAnswer = vi.fn();
-const onSkip = vi.fn();
+const onAnswer = vi.fn<(text: string) => boolean | Promise<boolean>>();
+const onSkip = vi.fn<() => boolean | Promise<boolean>>();
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
-  onAnswer.mockClear();
-  onSkip.mockClear();
+  onAnswer.mockReset().mockReturnValue(true);
+  onSkip.mockReset().mockReturnValue(true);
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -57,6 +57,7 @@ const render = (...questions: AskUserQuestion[]) =>
 
 const button = (name: string) =>
   [...host.querySelectorAll("button")].find((node) => (node.getAttribute("aria-label") ?? node.textContent) === name);
+const spins = (name: string) => button(name)!.querySelector("[role=status]") !== null;
 const press = (name: string) => act(async () => button(name)!.click());
 const choice = (label: string) =>
   [...host.querySelectorAll("label")].find((node) => node.textContent?.startsWith(label))!.querySelector("input")!;
@@ -158,6 +159,37 @@ describe("AskUserCard", () => {
     await press("Skip");
     expect(onSkip).toHaveBeenCalledOnce();
     expect(button("Skip")!.disabled).toBe(true);
+    expect(spins("Skip")).toBe(true);
+    expect(spins("Send")).toBe(false);
     expect(onAnswer).not.toHaveBeenCalled();
+  });
+
+  it("spins on Send while the answer is on its way, and still once it is accepted (MIN-1347)", async () => {
+    const answer = Promise.withResolvers<boolean>();
+    onAnswer.mockReturnValue(answer.promise);
+    await render(theme);
+    await choose("Device");
+    expect(spins("Send")).toBe(false);
+    await press("Send");
+    expect(spins("Send")).toBe(true);
+    expect(button("Skip")!.disabled).toBe(true);
+    // The card leaves with the question, not with the promise.
+    await act(async () => answer.resolve(true));
+    expect(spins("Send")).toBe(true);
+    expect(button("Send")!.disabled).toBe(true);
+  });
+
+  it.each([
+    ["is refused", () => Promise.resolve(false)],
+    ["throws", () => Promise.reject(new Error("offline"))],
+  ])("takes the same answer again when sending it %s (MIN-1347)", async (_case, send) => {
+    onAnswer.mockImplementationOnce(send);
+    await render(theme);
+    await choose("Device");
+    await press("Send");
+    expect(spins("Send")).toBe(false);
+    expect(choice("Device").checked).toBe(true);
+    await press("Send");
+    expect(onAnswer).toHaveBeenCalledTimes(2);
   });
 });

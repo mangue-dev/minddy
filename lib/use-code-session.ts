@@ -381,7 +381,10 @@ export function useCodeSession(sessionId: string): CodeSessionController {
   }, [bridge, sessionId, remote, command]);
 
   const respond = useCallback(async (requestId: string, answer: CodeAnswer) => {
-    if (remote) return command({ kind: "respond", requestId, answer });
+    if (remote) {
+      setStartProblem(null);
+      return command({ kind: "respond", requestId, answer });
+    }
     if (!bridge || !recorder?.state().running) return false;
     return bridge.respond({ sessionId, requestId, answer });
   }, [recorder, bridge, sessionId, remote, command]);
