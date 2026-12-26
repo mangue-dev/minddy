@@ -115,6 +115,8 @@ export interface CodeSessionController {
   activity: CodeActivity;
   /** The CLI is working on a turn, or about to start the one just sent. */
   busy: boolean;
+  /** The computer that runs it clones the project's repository before it can take the message just sent (MIN-1344). */
+  cloning: boolean;
   /** The CLI's process is alive, here or (as far as a follower can tell) on the owner's computer. */
   agentLive: boolean;
   capabilities: CodeAgentCapabilities | null;
@@ -165,6 +167,8 @@ export function useCodeSession(sessionId: string): CodeSessionController {
   const [deviceId, setDeviceId] = useState<string | null | undefined>(() => (bridge ? knownDeviceIds.get(bridge) : undefined));
   const [held, setHeld] = useState<CodeSessionRecorder | null>(null);
   const [sending, setSending] = useState(false);
+  /** The conversation whose computer clones the repository: the hook may show another one by the time it ends. */
+  const [cloningFor, setCloningFor] = useState<string | null>(null);
   const [startProblem, setStartProblem] = useState<CodeStartProblem | null>(null);
   const [now, setNow] = useState(() => Date.now());
   /** From another device: the permission mode on its way to the computer, shown until it holds or fails. */
@@ -306,7 +310,9 @@ export function useCodeSession(sessionId: string): CodeSessionController {
   const command = useCallback(async (input: CodeCommandInput): Promise<boolean> => {
     try {
       const sent = await sendCodeCommandApi(sessionId, input);
-      const outcome = await waitForCodeCommandApi(sent.id);
+      const outcome = await waitForCodeCommandApi(sent.id, {
+        onCloning: (cloning) => setCloningFor(cloning ? sessionId : null),
+      });
       if (outcome.status !== "failed") return true;
       const reason = outcome.reason ?? "failed";
       // A refused permission mode is no failed start: the CLI says why in the conversation.
@@ -339,6 +345,7 @@ export function useCodeSession(sessionId: string): CodeSessionController {
       });
       // Its echo, saved by the other computer, takes over from here.
       setSending(false);
+      setCloningFor(null);
       return accepted;
     }
     if (!bridge || !recorder) return false;
@@ -482,6 +489,7 @@ export function useCodeSession(sessionId: string): CodeSessionController {
     checking,
     activity,
     busy,
+    cloning: cloningFor === sessionId,
     agentLive,
     capabilities,
     startProblem,

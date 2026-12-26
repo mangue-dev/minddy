@@ -144,9 +144,17 @@ export const codeCommandResultSchema = z.discriminatedUnion("status", [
   z.object({
     status: z.literal("failed"),
     reason: z.string().refine(isCodeCommandFailure, { message: "Unknown reason" }),
+    /**
+     * Git's words, which a runner that predates MIN-1344 still sends:
+     * accepted, never read. Refusing them lost the failure they came with.
+     */
+    message: z.unknown().optional(),
   }).strict(),
 ]);
 export type CodeCommandResult = z.infer<typeof codeCommandResultSchema>;
+
+/** What a runner says of a command it took and has not run yet: it clones the repository, or is done cloning (MIN-1344). */
+export const codeCommandProgressSchema = z.object({ status: z.literal("taken"), cloning: z.boolean() }).strict();
 
 /** A machine's name and icon, as its owner changes them (MIN-1212). */
 export const codeMachinePatchSchema = z.object({

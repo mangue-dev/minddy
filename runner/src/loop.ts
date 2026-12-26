@@ -6,7 +6,7 @@ import { codeRepoPath, linkCodeRepo } from "@/lib/code-agent/engine/repo-store";
 import { stopAllCodeProcesses } from "@/lib/code-agent/engine/process";
 import { clearCodeQueue, endsCodeTurn, queueCodeMessage, queuedCodeMessages, takeQueuedCodeMessage } from "@/lib/code-agent/message-queue";
 import {
-  CODE_DEVICE_HEARTBEAT_MS, readCodeRepoFolders, type CodeCommandResult, type CodeHeartbeat, type CodeMachineCommand,
+  CODE_CLONE_REPORT_MS, CODE_DEVICE_HEARTBEAT_MS, readCodeRepoFolders, type CodeCommandResult, type CodeHeartbeat, type CodeMachineCommand,
   type CodeMachinePlatform, type CodeMachineRequest, type CodeMachineRequestAnswer,
 } from "@/lib/code-agent/remote";
 import { runCodeCommand } from "@/lib/code-agent/remote-commands";
@@ -325,6 +325,34 @@ export class RunnerLoop {
     return started;
   }
 
+  /**
+   * Clones the repository a command needs, and says so to its sender for as
+   * long as it takes (MIN-1344): a first clone can last minutes, with nothing
+   * else to show for it. Only a clone that ended well is reported over; the
+   * command's own report tells of a failed one.
+   */
+  private async cloneFor(commandId: string, projectId: string): ReturnType<typeof ensureRepository> {
+    const { api, log } = this.deps;
+    // One report at a time: a late "still cloning" must not follow the last one.
+    let reports = Promise.resolve();
+    const report = (cloning: boolean) => {
+      reports = reports.then(() => api.reportClone(commandId, cloning)).catch(() => {});
+      return reports;
+    };
+    void report(true);
+    const timer = setInterval(() => void report(true), CODE_CLONE_REPORT_MS);
+    try {
+      const repository = await this.clone(projectId);
+      clearInterval(timer);
+      await (repository.ok ? report(false) : reports);
+      // Git's words stay here: they can name the owner's folders, and a teammate may have sent the command.
+      if (!repository.ok && repository.message) log(repository.message);
+      return repository;
+    } finally {
+      clearInterval(timer);
+    }
+  }
+
   /** Runs one command; null when its report comes later (an update waiting for the machine to be idle). */
   async run(command: CodeMachineCommand): Promise<CodeCommandResult | null> {
     if (command.kind === "update") {
@@ -340,10 +368,8 @@ export class RunnerLoop {
         const { session } = await api.session(command.sessionId);
         // A conversation without the project's folder needs no clone (MIN-1308).
         if (session.projectId && !session.withoutFolder && !codeRepoPath(this.deps.repositories.config, session.projectId)) {
-          const repository = await this.clone(session.projectId);
-          if (!repository.ok) {
-            return { status: "failed", reason: repository.reason, ...(repository.message ? { message: repository.message } : {}) };
-          }
+          const repository = await this.cloneFor(command.id, session.projectId);
+          if (!repository.ok) return { status: "failed", reason: repository.reason };
         }
       }
       return await runCodeCommand(command, {
@@ -365,9 +391,7 @@ export class RunnerLoop {
     this.deps.log("Updating minddy-runner…");
     const outcome = await this.deps.update();
     this.pendingUpdate = null;
-    await this.deps.api.finish(commandId, outcome.ok
-      ? { status: "done" }
-      : { status: "failed", reason: "failed", ...(outcome.message ? { message: outcome.message } : {}) }).catch(() => {});
+    await this.deps.api.finish(commandId, outcome.ok ? { status: "done" } : { status: "failed", reason: "failed" }).catch(() => {});
     if (!outcome.ok) {
       this.deps.log(`The update failed${outcome.message ? `: ${outcome.message}` : "."}`);
       return;

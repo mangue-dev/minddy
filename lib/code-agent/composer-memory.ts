@@ -29,7 +29,7 @@ export interface CodeComposerMemory {
   starting: Map<string, CodeStartingMemory>;
   /** Why a start ended while its composer was hidden, for the composer to say on return. */
   failures: Map<string, { reason: CodeCommandFailure; message?: string }>;
-  /** Called when a start in flight ends: a composer mounted since then shows the outcome. */
+  /** Called when a start in flight ends or waits for a clone: a composer mounted since then shows the outcome. */
   listeners: Set<() => void>;
 }
 

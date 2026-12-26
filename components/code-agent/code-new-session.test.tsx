@@ -14,7 +14,9 @@ import { CodeNewSession } from "./code-new-session";
 const h = vi.hoisted(() => ({
   start: vi.fn<(start: CodeSessionStart) => Promise<CodeSessionStartResult>>(),
   startOn: vi.fn<(deviceId: string, start: { cli: string; message: string }) => Promise<CodeSessionStartResult>>(),
+  reportClone: (_cloning: boolean) => {},
   onStarted: vi.fn(),
+  toast: vi.fn(),
   machine: null as unknown as Record<string, unknown>,
   bridge: {} as object | null,
   worktree: null as boolean | null,
@@ -25,7 +27,10 @@ const h = vi.hoisted(() => ({
 
 vi.mock("@/lib/code-agent/start-session", () => ({
   startCodeSession: (_bridge: unknown, start: CodeSessionStart) => h.start(start),
-  startCodeSessionOn: (deviceId: string, start: { cli: string; message: string }) => h.startOn(deviceId, start),
+  startCodeSessionOn: (deviceId: string, start: { cli: string; message: string }, onCloning: (cloning: boolean) => void) => {
+    h.reportClone = onCloning;
+    return h.startOn(deviceId, start);
+  },
 }));
 vi.mock("@/lib/code-agent/use-code-machine-choice", () => ({ useCodeMachineChoice: () => h.machine }));
 vi.mock("@/lib/code-agent/use-code-desktop", () => ({
@@ -38,6 +43,7 @@ vi.mock("@/lib/code-agent/use-code-desktop", () => ({
   useCodePreferences: () => ({ cli: "claude", models: {}, permission: null, worktree: h.worktree }),
   useCodeCapabilities: () => h.capabilities,
 }));
+vi.mock("sonner", () => ({ toast: { error: h.toast } }));
 vi.mock("@/lib/use-numo-mentionables", () => ({
   useNumoMentionables: () => ({ mentionables: [], links: {}, scan: () => [], onMentionQuery: () => {} }),
 }));
@@ -208,12 +214,29 @@ describe("a new code conversation hidden by a switch to Chat (MIN-1132)", () => 
     await type("Add a dark theme");
     await send();
     await render(false);
-    await act(async () => fail({ ok: false, reason: "no_repo" }));
+    await act(async () => fail({ ok: false, reason: "clone_failed" }));
     expect(memory.starting.size).toBe(0);
+    // Said where the person is, with the message to keep (MIN-1344).
+    expect(h.toast).toHaveBeenCalledExactlyOnceWith(messages.CodeAgent.cloneFailedShort, expect.objectContaining({
+      action: expect.objectContaining({ label: messages.CodeAgent.copyMessage }) }));
     await render(true);
+    expect(host.textContent).toContain(messages.CodeAgent.cloneFailed);
     expect(host.querySelector("[data-sent]")).toBeNull();
     expect(field().value).toBe("Add a dark theme");
     expect(field().disabled).toBe(false);
+  });
+
+  it("lets the surface that shows the failed conversation come back to it instead of notifying (MIN-1344)", async () => {
+    let fail: (result: CodeSessionStartResult) => void = () => {};
+    h.start.mockReturnValue(new Promise((resolve) => { fail = resolve; }));
+    const onFailed = vi.fn(() => true);
+    await render(true, undefined, { onFailed });
+    await type("Add a dark theme");
+    await send();
+    await render(false);
+    await act(async () => fail({ ok: false, reason: "clone_failed", sessionId: "s1" }));
+    expect(onFailed).toHaveBeenCalledExactlyOnceWith("s1");
+    expect(h.toast).not.toHaveBeenCalled();
   });
 
   it("hears a failure reached while it was shown again", async () => {
@@ -230,6 +253,7 @@ describe("a new code conversation hidden by a switch to Chat (MIN-1132)", () => 
     expect(host.querySelector("[data-sent]")).toBeNull();
     expect(field().disabled).toBe(false);
     expect(host.textContent).toContain("spawn claude ENOENT");
+    expect(h.toast).not.toHaveBeenCalled();
   });
 });
 
@@ -283,6 +307,24 @@ describe("a new code conversation on another machine (MIN-1212)", () => {
     await send();
     expect(h.start).not.toHaveBeenCalled();
     expect(h.startOn).toHaveBeenCalledWith("mini", expect.objectContaining({ cli: "claude", message: "Add a dark theme" }));
+  });
+
+  it("keeps the message on screen while the machine clones the repository, hidden and back included, then says why it failed (MIN-1344)", async () => {
+    let finish: (result: CodeSessionStartResult) => void = () => {};
+    h.startOn.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    await render(true);
+    await type("Add a dark theme");
+    await send();
+    expect(host.textContent).not.toContain(messages.CodeAgent.cloning);
+    await render(false);
+    await render(true);
+    await act(async () => h.reportClone(true));
+    expect(host.querySelector("[data-sent]")?.textContent).toBe("Add a dark theme");
+    expect(host.textContent).toContain(messages.CodeAgent.cloning);
+    expect(host.textContent).toContain(messages.CodeAgent.cloningWait);
+    await act(async () => finish({ ok: false, reason: "clone_failed" }));
+    expect(host.textContent).not.toContain(messages.CodeAgent.cloning);
+    expect(host.textContent).toContain(messages.CodeAgent.cloneFailed);
   });
 
   it("says the repository is missing on a desktop app elsewhere, and offers no folder to choose here", async () => {

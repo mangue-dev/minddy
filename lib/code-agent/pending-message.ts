@@ -18,6 +18,8 @@ export interface CodePendingMessage {
   attachments?: AttachmentInput[];
   /** What minddy attached to it (MIN-1290). */
   context?: AssistantPageContext;
+  /** The computer clones the project's repository before its CLI can start (MIN-1344). */
+  cloning?: boolean;
 }
 
 export function codePendingMessage(text: string, at = new Date(),

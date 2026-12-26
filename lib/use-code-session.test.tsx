@@ -384,7 +384,7 @@ describe("useCodeSession", () => {
       });
       expect(h.command).toHaveBeenCalledWith("s1", { kind: "send", text: "Continue", model: "opus", effort: "high",
         permissionMode: null, fastMode: false, afterTurn: true });
-      expect(h.wait).toHaveBeenCalledWith("c1");
+      expect(h.wait).toHaveBeenCalledWith("c1", expect.anything());
       await act(async () => {
         await current.interrupt();
         await current.respond("q1", { kind: "approval", decision: "allow" });
@@ -392,6 +392,27 @@ describe("useCodeSession", () => {
       expect(h.command).toHaveBeenCalledWith("s1", { kind: "interrupt" });
       expect(h.command).toHaveBeenCalledWith("s1", { kind: "respond", requestId: "q1",
         answer: { kind: "approval", decision: "allow" } });
+    });
+
+    it("says that computer clones the repository, until the message went through (MIN-1344)", async () => {
+      let finish: (state: unknown) => void = () => {};
+      let report: (cloning: boolean) => void = () => {};
+      h.wait.mockImplementationOnce((_id: string, options: { onCloning: (cloning: boolean) => void }) => {
+        report = options.onCloning;
+        return new Promise((resolve) => { finish = resolve; });
+      });
+      await open();
+      let sent: Promise<boolean> | undefined;
+      await act(async () => { sent = current.send("Continue"); });
+      expect(current.cloning).toBe(false);
+      await act(async () => report(true));
+      expect(current.cloning).toBe(true);
+      await act(async () => {
+        finish({ id: "c1", status: "failed", reason: "clone_failed" });
+        expect(await sent).toBe(false);
+      });
+      expect(current.cloning).toBe(false);
+      expect(current.startProblem).toEqual({ reason: "clone_failed" });
     });
 
     it("stops a background command of an idle session, while that computer is heard from (MIN-1334)", async () => {

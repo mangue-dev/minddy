@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNo
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { AssistantContextBar } from "@/components/assistant/assistant-context-bar";
 import { ChatInput, type ChatInputContextAttachments, type ChatInputHandle } from "@/components/assistant/chat-input";
 import { RowsSkeleton } from "@/components/loading-skeletons";
@@ -31,6 +32,7 @@ import { useCodeCapabilities, useCodeClis, useCodePreferences, useCodeRepo } fro
 import { useCodeMachineChoice } from "@/lib/code-agent/use-code-machine-choice";
 import { useProjects } from "@/lib/projects-context";
 import type { Project, ResourceInput } from "@/lib/types";
+import { writeClipboardText } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
 import { CODE_COLUMN } from "./code-column";
 import { CodeComposerBar, CodePendingThread, useCodeAttachProps } from "./code-composer";
@@ -71,7 +73,8 @@ function declaredStatuses(device: CodeDevice): CodeCliStatus[] {
  * the standard reasoning). The first message an entry point may prefill.
  *
  * Once sent, the message shows at once with the agent thinking under it, and
- * the project and the CLI are fixed. The CLI starts in the project's
+ * the project and the CLI are fixed. A runner without the project's
+ * repository clones it first, and the thread says so (MIN-1344). The CLI starts in the project's
  * folder, or with the Worktree switch (MIN-1233), as last left, in
  * the worktree of the issue, of the pull request's branch or of the
  * conversation alone; `branch` names the branch that worktree gets the first
@@ -104,6 +107,7 @@ export function CodeNewSession({
   memoryKey = null,
   onSend,
   onStarted,
+  onFailed,
   intro = false,
   focusOnOpen = false,
   children,
@@ -143,6 +147,11 @@ export function CodeNewSession({
    */
   memoryKey?: string | null;
   onStarted: (session: CodeSession, pending: CodePendingMessage) => void;
+  /**
+   * The conversation could not start and is gone. True when the surface was
+   * showing it and comes back to this composer, which then says why.
+   */
+  onFailed?: (sessionId: string) => boolean;
   /** Opens on the start screen's sentence, its model, computer and project picked in place (MIN-1234). */
   intro?: boolean;
   /** Opened to write in it: the composer takes the focus. */
@@ -156,6 +165,7 @@ export function CodeNewSession({
 }) {
   const t = useTranslations("CodeAgent");
   const tAgent = useTranslations("Agent");
+  const tCommon = useTranslations("Common");
   const tAssistant = useTranslations("Assistant");
   const attachProps = useCodeAttachProps();
   const client = useQueryClient();
@@ -207,6 +217,8 @@ export function CodeNewSession({
       memory.failures.delete(memoryKey);
       setProblem(failure);
     };
+    // It may have failed while no composer was there to hear it.
+    sync();
     memory.listeners.add(sync);
     return () => {
       memory.listeners.delete(sync);
@@ -276,7 +288,8 @@ export function CodeNewSession({
     const chosen = {
       model: choice.model, effort: choice.effort ?? codeDefaultEffort(codeModelOf(capabilities, choice.model)), fast,
     };
-    setPending({ ...sent, cli, choice: chosen, permissionMode });
+    const starts = { ...sent, cli, choice: chosen, permissionMode };
+    setPending(starts);
     setProblem(null);
     const request = {
       projectId, origin, issueId, pullRequestId, branch, fromFork, worktree, withoutFolder, cli,
@@ -292,7 +305,11 @@ export function CodeNewSession({
       context: attached,
     };
     const result = local && bridge ? await startCodeSession(bridge, request)
-      : machine.chosenId ? await startCodeSessionOn(machine.chosenId, request)
+      : machine.chosenId ? await startCodeSessionOn(machine.chosenId, request, (cloning) => {
+        setPending({ ...starts, cloning });
+        // Another composer may show this start by now.
+        for (const listener of memory?.listeners ?? []) listener();
+      })
       : { ok: false as const, reason: "device_offline" as const };
     if (result.ok) {
       setPending(null);
@@ -308,12 +325,27 @@ export function CodeNewSession({
     setPending(null);
     setProblem(failure);
     inputRef.current?.fill(text);
+    const heard = inputRef.current !== null || (memoryKey !== null && (memory?.listeners.size ?? 0) > 0);
     if (memory && memoryKey !== null) {
       // Hidden meanwhile, the composer finds the message in its draft and says why.
       memory.drafts.set(memoryKey, text);
       if (!inputRef.current) memory.failures.set(memoryKey, failure);
       for (const listener of memory.listeners) listener();
     }
+    // The person went elsewhere while it started, for minutes when the repository was cloned
+    // (MIN-1344): they hear of it where they are, and can keep the message.
+    if (heard || (result.sessionId && onFailed?.(result.sessionId))) return;
+    toast.error(failure.reason === "clone_failed" ? t("cloneFailedShort") : t("startFailed", { cli: CODE_AGENT_CLI_LABELS[cli] }), {
+      duration: Infinity,
+      // The toaster gives a toast half its width, too little for this one and its action.
+      style: { width: "max-content" },
+      action: {
+        label: t("copyMessage"),
+        onClick: () => void writeClipboardText(sent.text).then((copied) => {
+          if (!copied) toast.error(tCommon("copyFailed"));
+        }),
+      },
+    });
   };
 
   // Sent on its own (`autoSend`), once this composer could send it: the CLI

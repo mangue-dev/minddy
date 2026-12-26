@@ -10,7 +10,7 @@ import type { AssistantMessage } from "@/lib/assistant-types";
 import type { CodeAgentCapabilities } from "@/lib/code-agent/capabilities";
 import type { CodeEvent } from "@/lib/code-agent/events";
 import { queuedCodeMessages, takeQueuedCodeMessage } from "@/lib/code-agent/message-queue";
-import { codeStartMessage, rememberCodeStart, type CodePendingMessage } from "@/lib/code-agent/pending-message";
+import { codeStartMessage, forgetCodeStart, rememberCodeStart, type CodePendingMessage } from "@/lib/code-agent/pending-message";
 import type { CodeSession, CodeTurnKind } from "@/lib/code-agent/sessions";
 import { codeActivity, codeBackgroundCommands } from "@/lib/code-agent/session-state";
 import { STEADY_ACTION_MS } from "@/lib/use-steady-actions";
@@ -117,7 +117,7 @@ const CAPABILITIES: CodeAgentCapabilities = {
 function controller(list: CodeEvent[], over: Partial<CodeSessionController> = {}): CodeSessionController {
   return {
     session: SESSION, events: list, loading: false, error: null, readOnly: null, activity: codeActivity(list),
-    busy: false, agentLive: false, remote: false, checking: false, capabilities: CAPABILITIES, startProblem: null, clearStartProblem: vi.fn(),
+    busy: false, cloning: false, agentLive: false, remote: false, checking: false, capabilities: CAPABILITIES, startProblem: null, clearStartProblem: vi.fn(),
     send: h.send, markTurn: h.markTurn, interrupt: h.interrupt, respond: h.respond, changeModel: h.changeModel, changeFast: h.changeFast,
     changePermissionMode: h.changePermissionMode, livePermissionMode: true,
     backgroundCommands: codeBackgroundCommands(list, over.agentLive ?? false), stopCommand: h.stopCommand,
@@ -810,6 +810,23 @@ describe("CodeChat", () => {
     await render();
     expect(text().split("Fix the login")).toHaveLength(2);
     expect(codeStartMessage("s1")).toBeNull();
+  });
+
+  it("says the repository is being cloned instead of the agent thinking, under a first message or a later one (MIN-1344)", async () => {
+    rememberCodeStart("s1", { text: "Fix the login", at: "2026-12-17T10:00:00.000Z", cloning: true });
+    h.controller = controller([]);
+    await render();
+    expect(text()).toContain("Fix the login");
+    expect(text()).toContain(messages.CodeAgent.cloning);
+    expect(text()).not.toContain("Thinking");
+    await act(async () => rememberCodeStart("s1", { text: "Fix the login", at: "2026-12-17T10:00:00.000Z", cloning: false }));
+    expect(text()).not.toContain(messages.CodeAgent.cloning);
+    expect(text()).toContain("Thinking");
+    await act(async () => forgetCodeStart("s1"));
+
+    h.controller = controller(events({ type: "user_message", text: "Fix the login" }), { busy: true, cloning: true });
+    await render();
+    expect(text()).toContain(messages.CodeAgent.cloning);
   });
 
   it("shows a message as soon as it is sent, with the agent thinking, until the CLI echoes it", async () => {

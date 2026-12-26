@@ -260,6 +260,7 @@ export function CodeChat({
   if (pending && !ownPending) echoedPending.add(`${sessionId}:${pending.at}`);
   const events = useMemo(() => datedFromSend(sessionId, recordedEvents), [sessionId, recordedEvents]);
   const working = busy || shownPending !== null;
+  const cloning = controller.cloning || shownPending?.cloning === true;
 
   const messages = useMemo(() => {
     const list = codeEventsToAssistantMessages(events, { conversationId: sessionId });
@@ -515,6 +516,7 @@ export function CodeChat({
           hiddenMessageIds={askUserReplies.hiddenBubbleIds}
           openQuestionMessageId={openQuestionMessageId}
           waitsForPerson={waitsForPerson}
+          cloning={cloning && block.active}
         />,
       );
     }

@@ -11,6 +11,7 @@ import { CODE_APPROVAL_TOOL, codeNotesOf } from "@/lib/code-agent/to-assistant-m
 import { toolCallItemsOf } from "@/lib/tool-call-view";
 import { thinkingPlace, type WorkEvent } from "@/lib/work-event-groups";
 import { CodeBackgroundCommand } from "./code-background-command";
+import { CodeCloningStep } from "./code-cloning-step";
 import { CodeSubagent } from "./code-subagent";
 import { useCodeThread } from "./code-thread-context";
 
@@ -24,7 +25,7 @@ const NONE: ReadonlySet<string> = new Set();
  * the turn ended moves between the work and the answer, or it would be folded
  * away with the rest.
  */
-export function CodeTurn({ block, renderMessage, hiddenMessageIds = NONE, openQuestionMessageId = null, waitsForPerson = false }: {
+export function CodeTurn({ block, renderMessage, hiddenMessageIds = NONE, openQuestionMessageId = null, waitsForPerson = false, cloning = false }: {
   block: AssistantTurn;
   renderMessage: (message: AssistantMessage) => ReactNode;
   /** Messages shown elsewhere, such as the answer to a question. */
@@ -33,6 +34,8 @@ export function CodeTurn({ block, renderMessage, hiddenMessageIds = NONE, openQu
   openQuestionMessageId?: string | null;
   /** A question or an approval is open: the agent is not thinking. */
   waitsForPerson?: boolean;
+  /** The turn waits for the project's repository to be cloned: the agent is not thinking either. */
+  cloning?: boolean;
 }) {
   const { results, subagents, commands } = useCodeThread();
   const work: WorkEvent<ReactNode>[] = [];
@@ -106,8 +109,9 @@ export function CodeTurn({ block, renderMessage, hiddenMessageIds = NONE, openQu
   }
   addReasoning(`${block.summary?.id ?? block.key}-reasoning`, block.summary);
   const thinking = thinkingPlace(work, { working: block.active && !waitsForPerson, answering: block.summary !== null });
+  const waiting = cloning ? <CodeCloningStep /> : <ThinkingStep />;
   if (thinking === "step") {
-    work.push({ key: "thinking", kind: "action", active: true, content: <ThinkingStep /> });
+    work.push({ key: "thinking", kind: "action", active: true, content: waiting });
   }
   return (
     <TurnLayout
@@ -119,7 +123,7 @@ export function CodeTurn({ block, renderMessage, hiddenMessageIds = NONE, openQu
     >
       {awaited}
       {block.summary ? renderMessage(block.summary) : null}
-      {thinking === "line" ? <ThinkingStep /> : null}
+      {thinking === "line" ? waiting : null}
     </TurnLayout>
   );
 }

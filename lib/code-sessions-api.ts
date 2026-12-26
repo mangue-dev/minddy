@@ -270,10 +270,20 @@ const COMMAND_WAIT_MS = 90_000;
  * or until it failed. A command nobody takes fails as `device_offline` once
  * its time is up (`CODE_COMMAND_TTL_MS`). A command still running after
  * `COMMAND_WAIT_MS` is returned as taken: it will run.
+ *
+ * That time starts once the project's repository is cloned (MIN-1344): a
+ * first clone can take longer, and can fail at its end. `onCloning` hears it
+ * begin and end. The server fails a clone its runner stopped reporting.
  */
 export async function waitForCodeCommandApi(commandId: string,
-  { pollMs = COMMAND_POLL_MS, waitMs = COMMAND_WAIT_MS }: { pollMs?: number; waitMs?: number } = {}): Promise<CodeCommandState> {
-  const deadline = Date.now() + waitMs;
+  { pollMs = COMMAND_POLL_MS, waitMs = COMMAND_WAIT_MS, onCloning }: {
+    pollMs?: number; waitMs?: number; onCloning?: (cloning: boolean) => void;
+  } = {}): Promise<CodeCommandState> {
+  let deadline = Date.now() + waitMs;
+  /** The last read that said it clones; null once it no longer does. */
+  let cloning: CodeCommandState | null = null;
+  /** Reads failed in a row. A device that slept through the clone gets to read again, whatever the clock says. */
+  let missed = 0;
   for (;;) {
     await new Promise((resolve) => setTimeout(resolve, pollMs));
     let state: CodeCommandState | null = null;
@@ -283,7 +293,15 @@ export async function waitForCodeCommandApi(commandId: string,
       // A read that failed is tried again on the next round.
     }
     if (state && (state.status === "done" || state.status === "failed")) return state;
-    if (Date.now() >= deadline) return state ?? { id: commandId, status: "failed", reason: "failed" };
+    missed = state ? 0 : missed + 1;
+    if (state && Boolean(state.cloning) !== (cloning !== null)) onCloning?.(state.cloning === true);
+    if (state) cloning = state.cloning ? state : null;
+    if (cloning) {
+      if (missed * pollMs >= waitMs) return cloning;
+      deadline = Date.now() + waitMs;
+    } else if (Date.now() >= deadline) {
+      return state ?? { id: commandId, status: "failed", reason: "failed" };
+    }
   }
 }
 

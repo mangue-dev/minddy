@@ -181,7 +181,7 @@ function SideChatStart({ main, sideChats, failed, onOpen, onStarted }: {
       sentAt: sent.at, branch: main.branch, model: main.model, effort: main.effort, fastMode: main.fastMode, permissionMode: main.permissionMode,
       turnKind: "work" as const, message: sent.text, attachments: files,
     };
-    const result = remote ? await startCodeSessionOn(main.deviceId, request)
+    const result = remote ? await startCodeSessionOn(main.deviceId, request, (cloning) => setPending({ ...sent, cloning }))
       : bridge ? await startCodeSession(bridge, request)
       : { ok: false as const, reason: "device_offline" as const };
     setPending(null);
