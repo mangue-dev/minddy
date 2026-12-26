@@ -67,6 +67,16 @@ export function CodeMachineStatusDot({ device, now, className }: {
   );
 }
 
+/** A machine at the start of a settings row: its icon, with whether it is online. */
+export function CodeMachineAvatar({ device, now }: { device: CodeDevice; now?: number }) {
+  return (
+    <span className="relative flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+      <CodeMachineGlyph device={device} />
+      <CodeMachineStatusDot device={device} now={now} className="absolute -right-0.5 -bottom-0.5 size-2.5 ring-2 ring-card" />
+    </span>
+  );
+}
+
 /**
  * A machine's icon, chosen next to its name: a button showing the icon, which
  * opens the icons to pick from. It only decorates the machine's name; the

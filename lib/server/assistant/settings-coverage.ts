@@ -197,6 +197,10 @@ export const PROJECT_TAB_COVERAGE: Readonly<Record<string, TabCoverage>> = {
     tools: [],
     humanOnly: "Linking repositories goes through the forge's own authorization.",
   },
+  code: {
+    tools: [],
+    humanOnly: "The project's folder is a device setting: each person chooses it on their own computers.",
+  },
   import: {
     tools: [],
     humanOnly: "An import reads a file or another tracker's account the person provides.",

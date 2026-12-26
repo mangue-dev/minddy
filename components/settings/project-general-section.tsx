@@ -19,7 +19,6 @@ import {ProjectStatistics} from "@/components/stats/project-statistics";
 import {ProjectVisibilityRow} from "@/components/settings/project-visibility-section";
 import {SETTINGS_SECTIONS} from "@/lib/settings-sections";
 import type { Project } from "@/lib/types";
-import { ProjectCodeRepoSection } from "@/components/settings/project-code-repo-section";
 
 /**
  * “General” tab of a project's settings: its identity as a header — icon,
@@ -86,8 +85,6 @@ export function ProjectGeneralSection({
       >
         <ProjectStatistics project={project} />
       </SettingsBlock>
-      {/* A device setting every member sets for themselves (MIN-1132). */}
-      <ProjectCodeRepoSection projectId={project.id} />
     </>
   );
 

@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Delete02Icon, Download04Icon, MoreHorizontalIcon, PencilEdit02Icon, UserGroupIcon } from "@hugeicons/core-free-icons";
-import { CodeMachineGlyph, CodeMachineIconPicker, CodeMachineStatusDot, useCodeMachineName } from "@/components/code-agent/code-machine";
+import { CodeMachineAvatar, CodeMachineIconPicker, useCodeMachineName } from "@/components/code-agent/code-machine";
 import { AddMachineWizard } from "@/components/code-agent/add-machine-wizard";
 import { ShareMachineDialog } from "@/components/code-agent/code-machine-share";
 import { FormDialog } from "@/components/form-dialog";
@@ -117,12 +117,7 @@ export function AccountCodeMachinesSection() {
         ) : all.map((device) => (
           <SettingsListRow
             key={device.id}
-            avatar={(
-              <span className="relative flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                <CodeMachineGlyph device={device} />
-                <CodeMachineStatusDot device={device} now={now} className="absolute -right-0.5 -bottom-0.5 size-2.5 ring-2 ring-card" />
-              </span>
-            )}
+            avatar={<CodeMachineAvatar device={device} now={now} />}
             title={device.id === localId ? t("thisComputer", { name: name(device) }) : name(device)}
             subtitle={subtitle(device)}
             action={(
