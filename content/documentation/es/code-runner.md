@@ -21,10 +21,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 5,
-  "sourceRevision": 5,
+  "revision": 6,
+  "sourceRevision": 6,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-25",
+  "updatedAt": "2026-12-26",
   "compatibility": {
     "version": "0.60.1 (release review)",
     "editions": [
@@ -37,7 +37,7 @@
       "mobile"
     ],
     "evidence": [
-      "lib/code-agent/engine/repo-trust.ts",
+      "lib/code-agent/engine/claude-trust.ts",
       "lib/server/code-sessions/sharing.ts",
       "lib/code-agent/runner-scripts.ts",
       "lib/code-agent/runner-install.ts",
@@ -62,10 +62,10 @@
     ]
   },
   "review": {
-    "revision": 5,
-    "fact": "agent:claude-code (MIN-1308: where a conversation without a folder works on the runner, and one without a project on a shared computer; checked against runner/src/engine.ts, lib/code-agent/engine/own-folder.ts and app/api/code-sessions/mcp-token/route.ts; covered by unit and route tests; no figure); agent:claude-code (MIN-1275: the account shown after pairing, the project limit of a shared computer, repositories' own agent settings and the shorter removal steps; checked against runner/src/main.ts, lib/server/code-sessions/sharing.ts, lib/server/code-sessions/remote.ts and lib/code-agent/engine/repo-trust.ts; no figure); agent:claude-code (MIN-1234: minddy keeps the path of a computer's repository folders as well as their names; checked against components/code-agent/code-folder-name.tsx, lib/code-agent/remote.ts and lib/server/code-sessions/remote.ts; covered by unit and route tests; no figure); agent:claude-code (MIN-1233: conversations on one repository share its folder unless **Worktree** is on; checked against lib/code-agent/engine/worktree.ts and components/code-agent/code-place-picker.tsx; rest of the article unchanged; no figure); agent:claude-code (MIN-1219: translated from en revision 1; facts as reviewed in en; no figure); agent:claude-code (0.60.0 release review, MIN-1242: source audit against the v0.50.0..0.60.0 delta: commit subjects, and the documentation changes made by the pull requests in that delta, which touched this article; every bold label the manual quotes checked by script against the catalog messages changed or removed since v0.50.0 (none stale); no correction needed; translations not reread; screenshots neither recaptured nor inspected again; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (es MIN-1308 sentences self-written in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1275 passages self-written with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1234 sentence self-written; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1233 passages translated from en revision 2, informal register, labels taken from messages/es.json; self-reviewed; agent review, not human acceptance); agent:claude-code (es translated from en revision 1, informal (tú) register and locale glossary, labels taken from messages/es.json and the es code-agent article; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-25"
+    "revision": 6,
+    "fact": "agent:claude-code (MIN-1345: a repository's own agent settings load on a runner, the trust given to Claude Code and Codex, and the risk; checked against runner/src/engine.ts, lib/code-agent/engine/claude-trust.ts and lib/code-agent/codex-protocol.ts, and by starting Claude Code 2.1.358, Codex 0.180.0 and OpenCode 1.19.6 with empty settings; no figure); agent:claude-code (MIN-1308: where a conversation without a folder works on the runner, and one without a project on a shared computer; checked against runner/src/engine.ts, lib/code-agent/engine/own-folder.ts and app/api/code-sessions/mcp-token/route.ts; covered by unit and route tests; no figure); agent:claude-code (MIN-1275: the account shown after pairing, the project limit of a shared computer, repositories' own agent settings and the shorter removal steps; checked against runner/src/main.ts, lib/server/code-sessions/sharing.ts, lib/server/code-sessions/remote.ts and lib/code-agent/engine/repo-trust.ts; no figure); agent:claude-code (MIN-1234: minddy keeps the path of a computer's repository folders as well as their names; checked against components/code-agent/code-folder-name.tsx, lib/code-agent/remote.ts and lib/server/code-sessions/remote.ts; covered by unit and route tests; no figure); agent:claude-code (MIN-1233: conversations on one repository share its folder unless **Worktree** is on; checked against lib/code-agent/engine/worktree.ts and components/code-agent/code-place-picker.tsx; rest of the article unchanged; no figure); agent:claude-code (MIN-1219: translated from en revision 1; facts as reviewed in en; no figure); agent:claude-code (0.60.0 release review, MIN-1242: source audit against the v0.50.0..0.60.0 delta: commit subjects, and the documentation changes made by the pull requests in that delta, which touched this article; every bold label the manual quotes checked by script against the catalog messages changed or removed since v0.50.0 (none stale); no correction needed; translations not reread; screenshots neither recaptured nor inspected again; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (es MIN-1345 passage self-written in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1308 sentences self-written in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1275 passages self-written with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1234 sentence self-written; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1233 passages translated from en revision 2, informal register, labels taken from messages/es.json; self-reviewed; agent review, not human acceptance); agent:claude-code (es translated from en revision 1, informal (tú) register and locale glossary, labels taken from messages/es.json and the es code-agent article; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-26"
   },
   "related": [
     "code-agent",
@@ -169,7 +169,7 @@ Para administrar el ordenador desde fuera de casa, usa una VPN en lugar de redir
 - **Nada más en la cuenta.** No guardes en ella credenciales de proveedores de nube, claves SSH de producción, gestores de contraseñas ni sesiones del navegador. Un servidor MCP o un conector configurado en una CLI de ese ordenador está disponible para el agente en tus conversaciones allí.
 - **Cuentas de las CLI.** Las conversaciones usan la suscripción o la clave de API con la que cada CLI tiene la sesión iniciada en ese ordenador, también las de los miembros con los que lo compartes.
 - **Uso compartido.** Comparte el ordenador solo con personas a las que dejarías su teclado: consulta [Compartir un ordenador con el equipo de un proyecto](/docs/code-agent#code-agent-share).
-- **Ajustes de agente en los repositorios.** Los hooks, plugins, skills y servidores MCP guardados en un repositorio no se cargan en un runner. `minddy-runner repo trust on` los carga para todos los repositorios del ordenador: cualquiera que pueda hacer push a uno de ellos podrá entonces ejecutar comandos allí sin que el agente pregunte. `minddy-runner repo trust off` vuelve a dejarlos fuera.
+- **Ajustes de agente en los repositorios.** Los hooks, plugins, skills, servidores MCP y permisos guardados en un repositorio se cargan desde la primera conversación. Cada rama trae los suyos, y pueden ejecutar comandos en el ordenador sin que el agente pregunte y sin nadie delante de la pantalla. Vincula solo repositorios cuyos colaboradores conozcas y no inicies una conversación sobre la pull request de un desconocido. En un ordenador que compartes, esto se aplica a las conversaciones de todos los miembros. Para cargarlos, el runner registra el repositorio como de confianza en los ajustes de Claude Code y hace que Codex ejecute sus hooks sin revisión previa. Las reglas que fija el administrador del ordenador, como el archivo `managed-settings.json` de Claude Code, siguen aplicándose.
 - **Un clon existente.** Para usar un clon que ya está en el ordenador en lugar de dejar que el runner clone, ejecuta `minddy-runner repo add` seguido de su carpeta.
 
 ## Mantener el runner al día {#runner-maintenance}

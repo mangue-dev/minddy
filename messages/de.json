@@ -3902,7 +3902,6 @@
     "commandOutputCut": "Nur der Anfang der Ausgabe wurde gespeichert.",
     "composerPlaceholder": "Nachricht an {cli}",
     "errorMcpUnavailable": "{cli} konnte sich nicht mit minddy verbinden. In dieser Unterhaltung kann es deine Tickets weder lesen noch ändern.",
-    "errorRepositoryUntrusted": "{cli} wurde ohne die eigenen Einstellungen dieses Ordners gestartet (Hooks, Skills, MCP-Server, Berechtigungen), weil ihnen auf diesem Computer nicht vertraut wird.",
     "errorResumeFailed": "Die vorherige Sitzung von {cli} konnte nicht fortgesetzt werden. Die Unterhaltung geht in einer neuen weiter.",
     "sendWhenDone": "Senden, wenn der Agent fertig ist",
     "sendSteer": "Jetzt senden",

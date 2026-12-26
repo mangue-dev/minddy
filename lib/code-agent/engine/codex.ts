@@ -1,7 +1,7 @@
 import os from "node:os";
 
 import type { CodeAgentCapabilities } from "@/lib/code-agent/capabilities";
-import { CodexClient } from "@/lib/code-agent/codex-protocol";
+import { CodexClient, codexTrustArgs } from "@/lib/code-agent/codex-protocol";
 import { codexUsageOf } from "@/lib/code-agent/usage";
 import type { CodeEventInput } from "@/lib/code-agent/events";
 import type { CodeAgentAdapter } from "./adapter";
@@ -13,7 +13,7 @@ import { startCodeProcess, type CodeProcess } from "./process";
  * The Codex adapter (MIN-1132): one `codex app-server` process per session,
  * driven by `CodexClient`. The person's `~/.codex` configuration (MCP
  * servers, instructions, approval policy, sandbox) applies as is; a
- * repository's own `.codex` only where it is trusted (repo-trust.ts).
+ * repository's own `.codex` in the folders it trusts, and in `trustFolders`.
  */
 
 /** How long the model list stays fresh: it is read again before each start. */
@@ -21,11 +21,12 @@ const CAPABILITIES_TTL_MS = 5 * 60_000;
 
 let cachedCapabilities: { at: number; value: Promise<CodeAgentCapabilities> } | null = null;
 
-async function launch(cwd: string, emit: (event: CodeEventInput) => void, processCwd = cwd): Promise<{
+async function launch(cwd: string, emit: (event: CodeEventInput) => void, processCwd = cwd,
+  trustFolders: readonly string[] = []): Promise<{
   client: CodexClient;
   server: CodeProcess;
   /** Stops the CLI: a turn it cuts reads as interrupted, not as a failure. */
-  stop: (abrupt?: boolean) => Promise<void>;
+  stop: () => Promise<void>;
 }> {
   const executable = await findCodeCli("codex");
   if (!executable) throw new Error("Codex is not installed");
@@ -38,7 +39,7 @@ async function launch(cwd: string, emit: (event: CodeEventInput) => void, proces
     stop: () => child?.stop(),
   });
   child = await startCodeProcess({
-    argv: [executable, "app-server"],
+    argv: [executable, ...codexTrustArgs(trustFolders), "app-server"],
     cwd: processCwd,
     onStdoutLine: (line) => client.receive(line),
   });
@@ -48,15 +49,15 @@ async function launch(cwd: string, emit: (event: CodeEventInput) => void, proces
   return {
     client,
     server,
-    stop: (abrupt) => {
+    stop: () => {
       stopping = true;
-      return server.stop(abrupt);
+      return server.stop();
     },
   };
 }
 
 async function readCapabilities(cwd: string): Promise<CodeAgentCapabilities> {
-  // Outside the folder: nobody was asked about its settings, and the models are the person's.
+  // Outside the folder: the models are the person's.
   const { client, stop } = await launch(cwd, () => {}, os.homedir());
   try {
     await client.initialize();
@@ -95,7 +96,7 @@ export const codexAdapter: CodeAgentAdapter = {
   usage: readUsage,
 
   async start(options) {
-    const { client, server, stop } = await launch(options.cwd, options.emit);
+    const { client, server, stop } = await launch(options.cwd, options.emit, options.cwd, options.trustFolders);
     let started = false;
     // A process that fails to start makes `start` throw instead.
     void server.exited.then(() => {

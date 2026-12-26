@@ -39,7 +39,6 @@ machine already paired must be removed with `minddy-runner logout` first.
 | `minddy-runner service install` / `uninstall` | Starts the runner with the machine, as your account (on Windows, at startup once an administrator approves it, otherwise at sign-in) |
 | `minddy-runner status` | Shows the pairing, the CLIs found and the service |
 | `minddy-runner repo add <folder>` | Uses a clone already on the machine for the projects that link its remote; you can also choose the folder from minddy, under the message field of a new conversation, which takes any folder, in git or not |
-| `minddy-runner repo trust on` / `off` | Loads, or not, the agent settings kept in the repositories (off at first) |
 | `minddy-runner update` | Installs the latest version |
 | `minddy-runner logout` | Removes the machine from minddy, forgets its token and removes the service |
 
@@ -50,9 +49,16 @@ Settings, the token and the log are in `~/.config/minddy-runner`
 ## Agent settings kept in the repositories
 
 A repository can carry settings for Claude Code, Codex or OpenCode: hooks,
-plugins, skills and MCP servers, which can run commands on the machine without
-asking. The runner starts the CLIs without them. If you trust everyone who can push to the
-repositories the machine works on, `minddy-runner repo trust on` loads them.
-`AGENTS.md` and `CLAUDE.md` reach the agent either way.
+plugins, skills, MCP servers and permissions. The runner loads them, as the
+desktop app does. They come with the branch and can run commands on the machine
+without asking, with nobody watching: link only repositories whose contributors
+you know, and do not start a conversation on a stranger's pull request.
+
+Claude Code and Codex ignore part of these settings until someone accepts the
+folder in a terminal. The runner accepts it for you: it sets
+`hasTrustDialogAccepted` for the repository in Claude Code's `.claude.json`, and
+starts Codex with the folder trusted and its hooks allowed, which changes
+nothing in your Codex settings. Rules set by the machine's administrator, such
+as Claude Code's `managed-settings.json`, still apply.
 
 The source is in the [minddy repository](https://github.com/mangue-dev/minddy/tree/main/runner).

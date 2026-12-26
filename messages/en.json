@@ -3902,7 +3902,6 @@
     "commandOutputCut": "Only the start of the output was kept.",
     "composerPlaceholder": "Message {cli}",
     "errorMcpUnavailable": "{cli} couldn't connect to minddy. It can't read or update your issues in this conversation.",
-    "errorRepositoryUntrusted": "{cli} started without this folder’s own settings (hooks, skills, MCP servers, permissions), because they aren’t trusted on this computer.",
     "errorResumeFailed": "The previous {cli} session couldn't be resumed, so the conversation continues in a new one.",
     "sendWhenDone": "Send when the agent is done",
     "sendSteer": "Send now",

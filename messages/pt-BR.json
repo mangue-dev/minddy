@@ -3902,7 +3902,6 @@
     "commandOutputCut": "Só o início da saída foi guardado.",
     "composerPlaceholder": "Mensagem para {cli}",
     "errorMcpUnavailable": "{cli} não conseguiu se conectar ao minddy. Nesta conversa, ele não pode ler nem alterar seus tickets.",
-    "errorRepositoryUntrusted": "{cli} foi iniciado sem as configurações próprias desta pasta (hooks, skills, servidores MCP, permissões), porque elas não são confiáveis neste computador.",
     "errorResumeFailed": "Não foi possível retomar a sessão anterior do {cli}. A conversa continua em uma nova.",
     "sendWhenDone": "Enviar quando o agente terminar",
     "sendSteer": "Enviar agora",

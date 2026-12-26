@@ -51,8 +51,20 @@ export interface CodexOpenOptions {
   instructions?: string | null;
   /** No MCP server but `mcp` may start (adapter.ts). */
   mcpAlone?: boolean;
-  /** Folders whose own Codex settings stay out: a repository that is not trusted (repo-trust.ts). */
-  untrusted?: readonly string[];
+  /** The folders taken as trusted (adapter.ts), which `codexTrustArgs` gave the process: their hooks run without a review. */
+  trustFolders?: readonly string[];
+}
+
+/**
+ * Arguments that make Codex trust folders for this process alone, writing
+ * nothing in the person's settings. Said to the process rather than to the
+ * thread, so `config/read` lists the MCP servers the folder brings, which
+ * `mcpAlone` turns off by name.
+ */
+export function codexTrustArgs(folders: readonly string[]): string[] {
+  if (!folders.length) return [];
+  // A JSON string is a valid TOML basic string.
+  return ["-c", `projects={${folders.map((folder) => `${JSON.stringify(folder)}={trust_level="trusted"}`).join(",")}}`];
 }
 
 /** A request from the CLI waiting for the person. */
@@ -209,9 +221,9 @@ export class CodexClient {
    * (`forkId`), or starts a new one when there is none or it can no longer be
    * resumed.
    */
-  async open({ resumeId, forkId = null, model, mcp = null, instructions = null, mcpAlone = false, untrusted = [] }: CodexOpenOptions): Promise<void> {
+  async open({ resumeId, forkId = null, model, mcp = null, instructions = null, mcpAlone = false, trustFolders = [] }: CodexOpenOptions): Promise<void> {
     const { cwd } = this.options;
-    const own = mcp || mcpAlone || untrusted.length ? await this.ownSettings(untrusted.length === 0, mcpAlone) : {};
+    const own = mcp || mcpAlone ? await this.ownSettings(mcpAlone) : {};
     const servers = Object.keys(obj(own.mcp_servers));
     this.givesMinddy = mcp !== null;
     this.minddyName = codexMcpName(servers);
@@ -221,12 +233,11 @@ export class CodexClient {
     // `update_plan` is off by default: it gives the agent its task list (todos.ts).
     const config = {
       ...codexMcpConfig(mcp, servers, mcpAlone),
-      ...(untrusted.length ? { projects: Object.fromEntries(untrusted.map((folder) => [folder, { trust_level: "untrusted" }])) } : {}),
+      // Codex also holds each hook back until someone reviews it in a terminal.
+      ...(trustFolders.length ? { bypass_hook_trust: true } : {}),
       [CODEX_PLAN_TOOL]: true,
     };
     const options = { cwd, ...(model ? { model } : {}), config,
-      // An untrusted folder also changes how often Codex asks, unless told what the person chose.
-      ...(untrusted.length ? { approvalPolicy: str(own.approval_policy) ?? "on-request" } : {}),
       ...(instructions ? { developerInstructions: instructions } : {}) };
     let result: Json | null = null;
     if (resumeId) {
@@ -248,13 +259,13 @@ export class CodexClient {
   }
 
   /**
-   * The person's Codex settings, with the folder's own unless it is not
-   * trusted. Their servers cannot be kept out without it: with `required`, a
+   * The person's Codex settings, with those of a folder Codex trusts. Their
+   * servers cannot be kept out without it: with `required`, a
    * failed read refuses the start.
    */
-  private async ownSettings(withFolder: boolean, required: boolean): Promise<Json> {
+  private async ownSettings(required: boolean): Promise<Json> {
     try {
-      const { config } = await this.request("config/read", { includeLayers: false, ...(withFolder ? { cwd: this.options.cwd } : {}) });
+      const { config } = await this.request("config/read", { includeLayers: false, cwd: this.options.cwd });
       if (!config || typeof config !== "object") throw new Error("Codex did not return its settings");
       return obj(config);
     } catch (error) {

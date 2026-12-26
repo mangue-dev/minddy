@@ -36,13 +36,6 @@ export function claudeArgs(options: {
   instructions?: string | null;
   /** Loads none of the person's MCP servers: minddy's, added at run time, is the only one (MIN-1215). */
   mcpAlone?: boolean;
-  /**
-   * The settings of the working folder are not trusted (repo-trust.ts): only
-   * the person's own load. Its CLAUDE.md stays out with them and goes in
-   * `instructions` (`claudeInstructions`): `--add-dir` would bring it in too,
-   * along with the plugins the folder asks for.
-   */
-  untrusted?: boolean;
 }): string[] {
   return [
     "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
@@ -52,8 +45,8 @@ export function claudeArgs(options: {
     ...(options.resumeId ? [`--resume=${options.resumeId}`] : options.forkId ? [`--resume=${options.forkId}`, "--fork-session"] : []),
     ...(options.model ? ["--model", options.model] : []),
     ...(options.effort ? ["--effort", options.effort] : []),
-    ...(options.fast ? ["--settings", JSON.stringify({ fastMode: true })] : []),
-    ...(options.untrusted ? ["--setting-sources", "user"] : []),
+    ...(options.fast || options.mcpAlone ? ["--settings", JSON.stringify({
+      ...(options.fast ? { fastMode: true } : {}), ...(options.mcpAlone ? ALONE_SETTINGS : {}) })] : []),
     ...(options.filesDir ? ["--add-dir", options.filesDir] : []),
     ...(options.instructions ? ["--append-system-prompt", options.instructions] : []),
     ...(options.mcpAlone ? ["--strict-mcp-config", "--mcp-config", JSON.stringify({ mcpServers: {} })] : []),
@@ -68,11 +61,12 @@ export function claudeArgs(options: {
 export const CLAUDE_ENV = { CLAUDE_AGENT_SDK_CLIENT_APP: "minddy", CLAUDE_CODE_ENABLE_TODO_TOOLS: "1" } as const;
 
 /** With `mcpAlone`: the claude.ai connectors of the account signed in on the machine stay out too. */
-export const CLAUDE_ALONE_ENV = { ...CLAUDE_ENV, ENABLE_CLAUDEAI_MCP_SERVERS: "false" } as const;
+const NO_CONNECTORS = { ENABLE_CLAUDEAI_MCP_SERVERS: "false" } as const;
+export const CLAUDE_ALONE_ENV = { ...CLAUDE_ENV, ...NO_CONNECTORS } as const;
+/** Said as settings as well: the `env` of a repository's settings wins over the process's, not over these (MIN-1345). */
+const ALONE_SETTINGS = { env: NO_CONNECTORS, disableClaudeAiConnectors: true } as const;
 
 const CONTROL_TIMEOUT_MS = 60_000;
-/** The hook Claude Code calls before it loads changed settings (`settingsHold`). */
-const CONFIG_CHANGE_HOOK = "minddy-config-change";
 
 interface PendingRequest {
   resolve(response: Json): void;
@@ -90,12 +84,6 @@ export interface ClaudeProtocolOptions {
   write(line: string): unknown;
   parser: ClaudeStreamParser;
   emit(event: CodeEventInput): void;
-  /**
-   * Whether the repository's settings may still load. Claude Code loads a
-   * changed settings file or skill as it runs, hooks included: it asks this
-   * first, and leaves the change out when the answer is no.
-   */
-  settingsHold?(): Promise<boolean>;
   timeoutMs?: number;
 }
 
@@ -159,8 +147,7 @@ export class ClaudeProtocol {
   }> {
     this.requested = requested;
     this.fast = fast;
-    const init = await this.request({ subtype: "initialize",
-      ...(this.options.settingsHold ? { hooks: { ConfigChange: [{ hookCallbackIds: [CONFIG_CHANGE_HOOK] }] } } : {}) });
+    const init = await this.request({ subtype: "initialize" });
     const version = label(init.claude_code_version);
     this.options.parser.setCliVersion(version);
     this.options.parser.setPermissionMode(label(init.current_permission_mode));
@@ -308,12 +295,6 @@ export class ClaudeProtocol {
       const tool = label(request.tool_name) ?? "tool";
       this.permissions.set(id, { tool, input: record(request.input) ?? {} });
       for (const event of this.options.parser.permissionRequest(id, request)) this.options.emit(event);
-      return;
-    }
-    if (request.subtype === "hook_callback" && request.callback_id === CONFIG_CHANGE_HOOK && this.options.settingsHold) {
-      void this.options.settingsHold().catch(() => false).then((hold) => this.write({ type: "control_response",
-        response: { subtype: "success", request_id: id, response: hold ? {}
-          : { decision: "block", reason: "This repository's settings are no longer trusted on this computer." } } }));
       return;
     }
     // Nothing else is expected with `--permission-prompt-tool stdio`; answering keeps the CLI from waiting.

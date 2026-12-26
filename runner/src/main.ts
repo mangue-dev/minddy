@@ -5,7 +5,6 @@ import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
 import { detectCodeClis } from "@/lib/code-agent/engine/detect";
 import { setCodeEngineHost } from "@/lib/code-agent/engine/host";
 import { gitTopLevel, linkCodeRepo } from "@/lib/code-agent/engine/repo-store";
-import { trustAllCodeRepos, trustsAllCodeRepos } from "@/lib/code-agent/engine/repo-trust";
 import { runTool } from "@/lib/code-agent/engine/tools";
 import { CODE_MACHINE_PLATFORMS, type CodeMachinePlatform } from "@/lib/code-agent/remote";
 import { runnerCliLoginCommand } from "@/lib/code-agent/runner-install";
@@ -59,7 +58,6 @@ Usage:
   minddy-runner service install|uninstall      Start with the machine, as this account
   minddy-runner status                         Show the pairing, the CLIs and the service
   minddy-runner repo add <folder>              Use a folder already cloned here for its projects
-  minddy-runner repo trust on|off              Load the agent settings kept in the repositories
   minddy-runner update                         Install the latest version
   minddy-runner logout                         Remove this machine from minddy and forget its token
 `;
@@ -179,7 +177,6 @@ async function status(): Promise<void> {
   console.log(`Service: ${serviceInstalled(paths.config) ? "installed" : "not installed"}.`);
   console.log(`Settings and log: ${paths.config}`);
   console.log(`Clones: ${paths.repositories}`);
-  console.log(`Agent settings kept in the repositories: ${trustsAllCodeRepos(paths.config) ? "loaded" : "not loaded"}.`);
   await printClis();
   if (credentials) {
     try {
@@ -234,13 +231,6 @@ async function main(): Promise<void> {
       return status();
     case "repo":
       if (args[0] === "add") return repoAdd(args.slice(1));
-      if (args[0] === "trust" && (args[1] === "on" || args[1] === "off")) {
-        trustAllCodeRepos(paths.config, args[1] === "on");
-        console.log(args[1] === "on"
-          ? "Conversations now load the agent settings kept in the repositories. Their hooks and MCP servers can run commands on this machine without asking, and anyone who can push a branch can change them."
-          : "Conversations no longer load the agent settings kept in the repositories.");
-        return;
-      }
       break;
     case "update": {
       const outcome = await installLatestRunner(script);

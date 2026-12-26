@@ -129,7 +129,7 @@ export function codeActivity(events: readonly CodeEvent[]): CodeActivity {
         else background.delete(`workflow:${event.workflowId}`);
         break;
       case "error":
-        // The conversation goes on: in a new session, or without minddy's tools or the repository's settings.
+        // The conversation goes on: in a new session, or without minddy's tools. A runner once said so of the repository's settings too (MIN-1345).
         if (event.code !== "resume_failed" && event.code !== "mcp_unavailable" && event.code !== "repository_untrusted" && !turnActive) {
           failed = true;
           awaitingTurn = false;

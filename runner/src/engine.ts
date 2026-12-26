@@ -15,7 +15,6 @@ import { codeOwnFolders } from "@/lib/code-agent/engine/own-folder";
 import {
   codeRepoPath, codeRepoProjects, codeRepoState, codeWorktreeStore, forgetCodeRepo, linkCodeRepo,
 } from "@/lib/code-agent/engine/repo-store";
-import { machineRepoTrust } from "@/lib/code-agent/engine/repo-trust";
 import { CodeSessionManager } from "@/lib/code-agent/engine/session-manager";
 import { CodeWorktrees } from "@/lib/code-agent/engine/worktree";
 import type { DesktopCodeBridge } from "@/lib/desktop/bridge";
@@ -89,8 +88,8 @@ export function createRunnerMachine({ config, api }: { config: string; api: Runn
     },
     ownFolder: (input) => folders.prepare(codeFolderSessionId(input)),
     installed: async (cli) => (await detectCodeClis()).some((status) => status.cli === cli && status.installed),
-    // A repository's own settings load once the owner said so for the machine.
-    trust: machineRepoTrust(() => config),
+    // What a repository holds for its agent loads, as in the desktop app (MIN-1345).
+    unattended: true,
     // A teammate's conversation on this shared runner (MIN-1215) gets the
     // teammate's token, limited to the conversation's project, and none of
     // the owner's servers or connectors; a session it cannot read gets neither.
