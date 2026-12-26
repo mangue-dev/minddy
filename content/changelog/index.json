@@ -1,5 +1,56 @@
 [
   {
+    "version": "0.60.2",
+    "copy": {
+      "en": {
+        "title": "Side chats and sub-agents in agent conversations",
+        "summary": "Ask your code agent a question while it works, see what its sub-agents do, and let Numo create your next project."
+      },
+      "fr": {
+        "title": "Conversations parallèles et sous-agents",
+        "summary": "Posez une question à votre agent de code pendant qu'il travaille, suivez ses sous-agents et laissez Numo créer votre prochain projet."
+      },
+      "de": {
+        "title": "Fragen an deinen Agenten, während er arbeitet",
+        "summary": "Öffne eine Nebenunterhaltung, sieh, was die Sub-Agents deines Agenten tun, und lass Numo dein nächstes Projekt anlegen."
+      },
+      "pt-BR": {
+        "title": "Conversas paralelas e subagentes",
+        "summary": "Pergunte algo ao agente de código enquanto ele trabalha, veja o que os subagentes fazem e deixe o Numo criar seu próximo projeto."
+      },
+      "it": {
+        "title": "Conversazioni parallele e sottoagenti",
+        "summary": "Fai una domanda all'agente di codice mentre lavora, guarda cosa fanno i sottoagenti e lascia che Numo crei il prossimo progetto."
+      },
+      "es": {
+        "title": "Conversaciones paralelas y subagentes",
+        "summary": "Pregunta algo a tu agente de código mientras trabaja, mira qué hacen sus subagentes y deja que Numo cree tu próximo proyecto."
+      }
+    },
+    "publishedAt": "2026-12-26T17:12:32.005Z",
+    "sha": "74fe4659ab48ceb0350ea4e6f1faa367723836bb",
+    "deploymentId": 51980442501,
+    "featureIds": [
+      "side-chats-0602",
+      "sub-agents-0602",
+      "agent-launch-window-0602",
+      "agent-without-project-0602",
+      "any-folder-0602",
+      "conversation-pull-requests-0602",
+      "permissions-during-work-0602",
+      "suggested-replies-0602",
+      "agent-context-0602",
+      "agent-notifications-0602",
+      "cooler-computer-0602",
+      "repository-agent-settings-0602",
+      "create-project-with-numo-0602",
+      "question-card-0602",
+      "desktop-fixes-0602",
+      "cloud-price-tax-included-0602",
+      "guided-local-installation-0602"
+    ]
+  },
+  {
     "version": "0.60.1",
     "copy": {
       "en": {
