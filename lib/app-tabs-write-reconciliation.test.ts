@@ -21,7 +21,7 @@ vi.mock("@/components/app-tab-route-sync", () => ({ AppTabRouteSync: () => null 
 vi.mock("@/lib/use-pr-background", () => ({ PrBackgroundSync: () => null }));
 vi.mock("@/lib/app-tab-surfaces", () => ({ prepareAppTabSurface: vi.fn(), isAppTabSurfaceReady: () => true }));
 
-interface Pending<T> { signal: AbortSignal; finish: (body: T) => void }
+interface Pending<T> { signal: AbortSignal; finish: (body: T, status?: number) => void }
 let root: Root;
 let container: HTMLDivElement;
 let client: QueryClient;
@@ -83,7 +83,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => new Promise<Response>((resolve, reject) => {
     const signal = init!.signal as AbortSignal;
     signal.addEventListener("abort", () => reject(signal.reason), { once: true });
-    const finish = (body: unknown) => resolve(Response.json(body));
+    const finish = (body: unknown, status = 200) => resolve(Response.json(body, { status }));
     if (url === "/api/me/app-tabs" && !init?.method) reads.push({ signal, finish });
     else if (url === `/api/me/app-tabs/${firstId}` && init?.method === "PATCH") writes.push({ signal, finish });
     else reject(new Error(`Unexpected request ${init?.method ?? "GET"} ${url}`));
@@ -158,5 +158,35 @@ describe("app tab write reconciliation", () => {
     await render(true); await advance();
     await advance(10_000);
     expect(reads).toHaveLength(1);
+  });
+
+  it("keeps loaded tabs free of errors when a refresh of the list fails", async () => {
+    await mount();
+    await echo(); await advance();
+    await act(async () => { reads[1].finish([], 502); });
+    await advance();
+    expect(client.getQueryState(["app-tabs", "owner"])?.status).toBe("error");
+    expect(value?.loadError).toBe(false);
+    expect(value?.tabs).toHaveLength(2);
+  });
+
+  it("sends a failed location again when the network returns", async () => {
+    await mount();
+    await act(async () => { value!.session.observe("/all", null); });
+    await advance(250);
+    // Every attempt meets a restarting server.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      expect(writes).toHaveLength(attempt + 1);
+      expect(value?.error).toBeNull();
+      await act(async () => { writes[attempt].finish(null as never, 502); });
+      await advance(8_000);
+    }
+    expect(value?.error).toBe("database");
+    await act(async () => { window.dispatchEvent(new Event("online")); });
+    await advance();
+    expect(writes).toHaveLength(6);
+    await act(async () => { writes[5].finish({ tab: { ...rows()[0], href: "/all", revision: 2 } }); });
+    await advance();
+    expect(value?.error).toBeNull();
   });
 });

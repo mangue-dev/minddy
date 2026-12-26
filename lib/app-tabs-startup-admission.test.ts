@@ -102,7 +102,8 @@ beforeEach(() => {
       return Promise.resolve(Response.json({ snapshot: snapshot(auth.sdkOwner) }));
     }
     writes.push(`${init?.method ?? "GET"} ${url}`);
-    return Promise.resolve(Response.json({ code: "unexpected_write" }, { status: 500 }));
+    // A refusal: a server failure would be repeated instead of reported.
+    return Promise.resolve(Response.json({ code: "unexpected_write" }, { status: 400 }));
   }));
   container = document.createElement("div");
   document.body.appendChild(container);

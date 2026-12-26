@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useAuth } from "./auth-context";
-import { createAppTab, deleteAppTab, patchAppTab, moveAppTab } from "./app-tabs-api";
+import { createAppTab, deleteAppTab, patchAppTab, moveAppTab, retryAppTabWrite } from "./app-tabs-api";
 import { AppTabsSession, type AppTabsSnapshot } from "./app-tabs-session";
 import { appTabsQueryKey, useAppTabsQuery } from "./use-app-tabs-query";
 import { AppTabRouteSync } from "@/components/app-tab-route-sync";
@@ -123,6 +123,9 @@ function afterPaint(work: () => void): () => void {
   return () => { if (frame !== undefined) cancelAnimationFrame(frame); clearTimeout(timer); };
 }
 
+/** How often a window showing a synchronization error tries again by itself. */
+const RECOVERY_INTERVAL_MS = 30_000;
+
 /** How long a successful write waits for its own realtime echo before reading the list itself. */
 const ECHO_FALLBACK_MS = 2_000;
 
@@ -130,13 +133,13 @@ function createAccountSession(owner: string, client: QueryClient) {
   const key = appTabsQueryKey(owner);
   const abort = new AbortController();
   let fallback: ReturnType<typeof setTimeout> | undefined;
-  async function write<T>(operation: () => Promise<T>): Promise<T> {
+  async function write<T>(operation: (retried: boolean) => Promise<T>): Promise<T> {
     const interrupted = client.isFetching({ queryKey: key }) > 0;
     await client.cancelQueries({ queryKey: key });
     const before = client.getQueryState(key);
     let succeeded = false;
     try {
-      const result = await operation();
+      const result = await retryAppTabWrite(operation, abort.signal);
       succeeded = true;
       return result;
     } finally {
@@ -162,9 +165,9 @@ function createAccountSession(owner: string, client: QueryClient) {
   }
   const controller = new AppTabsSession(owner, {
     create: (ensure, id) => write(() => createAppTab(ensure, id, abort.signal)),
-    patch: (tab, patch) => write(() => patchAppTab(tab, patch, abort.signal)),
+    patch: (tab, patch) => write((retried) => patchAppTab(tab, patch, abort.signal, retried)),
     close: (tab) => write(() => deleteAppTab(tab, abort.signal)),
-    move: (tab, beforeId) => write(() => moveAppTab(tab, beforeId, abort.signal)),
+    move: (tab, beforeId) => write((retried) => moveAppTab(tab, beforeId, abort.signal, retried)),
   });
   controller.onDispose = () => { abort.abort(); clearTimeout(fallback); };
   return controller;
@@ -191,9 +194,12 @@ function AccountTabSync({ owner, session, resumeAtCurrentRoute, onQueryState }: 
   useEffect(() => {
     if (query.isError && !query.isFetching) startupAdmission.fail();
   }, [query.isError, query.isFetching, startupAdmission]);
+  // A failed refresh leaves the loaded tabs usable: only a list that never
+  // arrived is an error. Focus, reconnection and realtime refresh it later.
+  const loadError = query.isLoadingError;
   useLayoutEffect(() => {
-    onQueryState({ session, loading: query.isPending, loadError: query.isError, reload: () => { void query.refetch(); } });
-  }, [session, query.isPending, query.isError, query.refetch, onQueryState]);
+    onQueryState({ session, loading: query.isPending, loadError, reload: () => { void query.refetch(); } });
+  }, [session, query.isPending, loadError, query.refetch, onQueryState]);
   useEffect(() => {
     const preparation = createPrTabPreparation(client);
     preparationRef.current = preparation;
@@ -248,6 +254,32 @@ function AccountTabSync({ owner, session, resumeAtCurrentRoute, onQueryState }: 
       });
     };
   }, [session, lifetime]);
+  // A write that outlasted its attempts is sent again when the network or the
+  // window returns, so the error leaves without a click.
+  useEffect(() => {
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const resume = () => { void session.resumeWrites(); };
+    const onVisible = () => { if (document.visibilityState === "visible") resume(); };
+    const stop = () => {
+      clearInterval(timer);
+      timer = undefined;
+      window.removeEventListener("online", resume);
+      window.removeEventListener("focus", resume);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+    const changed = () => {
+      const failed = session.hasSyncError();
+      if (failed && timer === undefined) {
+        timer = setInterval(resume, RECOVERY_INTERVAL_MS);
+        window.addEventListener("online", resume);
+        window.addEventListener("focus", resume);
+        document.addEventListener("visibilitychange", onVisible);
+      } else if (!failed && timer !== undefined) stop();
+    };
+    const unsubscribe = session.subscribe(changed);
+    changed();
+    return () => { unsubscribe(); stop(); };
+  }, [session]);
   useEffect(() => {
     // One warmup attempt per href (tab label, palette row): prefetchQuery
     // itself respects staleTime, so a fresh cache costs nothing anyway.

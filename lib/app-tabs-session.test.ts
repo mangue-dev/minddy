@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppTabsSession, type AppTabsTransport } from "./app-tabs-session";
 import { createHomeTab, moveAppTabBefore, type AppTab } from "./app-tabs";
 import { AppTabRequestError } from "./app-tabs-api";
@@ -785,5 +785,80 @@ describe("application tab sessions", () => {
     await session.retry();
     expect(transport.patch).toHaveBeenLastCalledWith(expect.objectContaining({ revision: 2 }), { href: "/all" });
     expect(session.getSnapshot().error).toBeNull(); session.dispose();
+  });
+
+  it("leaves a tab closed elsewhere without reporting its lost location", async () => {
+    const { session, transport } = setup(); await session.initialize("/home");
+    vi.mocked(transport.patch).mockRejectedValueOnce(new AppTabRequestError("not_found", undefined, 404));
+    session.observe("/all", null); await session.retry();
+    expect(transport.patch).toHaveBeenCalledOnce();
+    expect(session.getSnapshot().error).toBeNull(); session.dispose();
+  });
+  it("sends a failed creation and location again without a busy state, then clears the error", async () => {
+    const { session, transport, rows } = setup(); await session.initialize("/home");
+    vi.mocked(transport.create).mockRejectedValue(new Error("Offline"));
+    await session.create("/all");
+    const id = session.getSnapshot().activeId!;
+    await vi.waitFor(() => expect(session.hasSyncError()).toBe(true));
+    await session.resumeWrites();
+    expect(session.hasSyncError()).toBe(true);
+    vi.mocked(transport.create).mockImplementation(async (_ensure, created) => {
+      const tab = createHomeTab("owner", created, 2); rows().push(tab); return tab;
+    });
+    const busy: boolean[] = [];
+    session.subscribe(() => busy.push(session.getSnapshot().busy));
+    await session.resumeWrites();
+    expect(session.getSnapshot().error).toBeNull();
+    expect(busy).not.toContain(true);
+    expect(rows().find((tab) => tab.id === id)?.href).toBe("/all"); session.dispose();
+  });
+
+  describe("waiting for a destination", () => {
+    beforeEach(() => { vi.useFakeTimers(); });
+    afterEach(() => { vi.useRealTimers(); });
+    const start = async () => {
+      const [home, all] = [createHomeTab("owner"), { ...createHomeTab("owner", undefined, 1), href: "/all" }];
+      const context = setup([home, all]);
+      context.session.observe("/home", null);
+      await context.session.initialize("/home");
+      return { ...context, all };
+    };
+    it("reports a destination whose page never arrives, and clears it when it does", async () => {
+      const { session, all } = await start();
+      await session.activate(all.id);
+      session.observe("/home", null);
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(session.getSnapshot().error).toBe("destination_unavailable");
+      session.observe("/home", null);
+      expect(session.getSnapshot().error).toBe("destination_unavailable");
+      session.observe("/all", null);
+      expect(session.getSnapshot().error).toBeNull(); session.dispose();
+    });
+    it("follows the navigation that replaced the awaited one", async () => {
+      const { session, all, rows } = await start();
+      await session.activate(all.id);
+      session.observe("/inbox", null);
+      await vi.advanceTimersByTimeAsync(16_000);
+      expect(session.getSnapshot().error).toBeNull();
+      expect(session.getActiveHref()).toBe("/inbox");
+      expect(rows().find((tab) => tab.id === all.id)?.href).toBe("/inbox"); session.dispose();
+    });
+    it("does not adopt the outgoing page when it only rewrites its query", async () => {
+      const { session, all } = await start();
+      await session.activate(all.id);
+      session.observe("/home?tab=other", null);
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(session.getSnapshot().error).toBe("destination_unavailable");
+      expect(session.getActiveHref()).toBe("/all"); session.dispose();
+    });
+    it.each(["goHome", "navigateInCurrentTab"] as const)("accepts an address that is already the destination: %s", async (gesture) => {
+      const { session } = await start();
+      if (gesture === "goHome") await session.goHome(); else session.navigateInCurrentTab("/home");
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(session.getSnapshot().error).toBeNull();
+      // Later navigations are recorded at once instead of being held back.
+      session.observe("/all", null);
+      expect(session.getActiveHref()).toBe("/all"); session.dispose();
+    });
   });
 });
