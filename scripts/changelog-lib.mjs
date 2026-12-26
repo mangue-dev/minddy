@@ -11,7 +11,7 @@ export const CHANGELOG_FIGURES = ["invite", "guest-comment", "model-tiers", "age
   "commits", "mention-menu", "library", "numo-home", "phone", "open-in-agent", "database",
   "smart-fill", "pr-comments", "mention-card", "live-page", "search", "routine",
   "review", "usage", "objective", "tabs", "connections", "relations",
-  "code-agent", "computers", "self-host"];
+  "code-agent", "computers", "self-host", "side-chat", "sub-agents"];
 /** Drawings named by releases published before `changes` existed. Nothing renders them anymore. */
 const RETIRED_DRAWINGS = ["shield", "board", "assistant", "pages", "connections", "activity", "desktop",
   "smart-fill", "smart-assign", "microphone", "relations", "pull-request", "tabs",

@@ -9094,6 +9094,13 @@
     "objectiveLaunch": "Lançar o pagamento v2",
     "objectiveAbroad": "Abrir para outros países",
     "serviceSearch": "Buscar um serviço",
-    "issueOrders": "Acelerar a página de pedidos"
+    "issueOrders": "Acelerar a página de pedidos",
+    "sideChatTitle": "Manter o carrinho?",
+    "sideChatAsk": "Por que manter o carrinho? Peça para testar o Apple Pay também.",
+    "sideChatReply": "Para o cliente tentar outro cartão.",
+    "sideChatNote": "Testar também um pagamento recusado com Apple Pay.",
+    "subagentIntro": "Vou corrigir o formulário enquanto um subagente verifica os testes.",
+    "subagentFindTask": "Achar onde o cartão expira",
+    "subagentTestTask": "Verificar os testes de pagamento"
   }
 }

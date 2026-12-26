@@ -9094,6 +9094,13 @@
     "objectiveLaunch": "Launch checkout v2",
     "objectiveAbroad": "Open to other countries",
     "serviceSearch": "Search for a service",
-    "issueOrders": "Speed up the orders page"
+    "issueOrders": "Speed up the orders page",
+    "sideChatTitle": "Keep the cart?",
+    "sideChatAsk": "Why keep the cart? Have it test Apple Pay too.",
+    "sideChatReply": "So the customer can try another card.",
+    "sideChatNote": "Also test a declined payment with Apple Pay.",
+    "subagentIntro": "I'll fix the form while a sub-agent checks the tests.",
+    "subagentFindTask": "Find where the card expires",
+    "subagentTestTask": "Check the payment tests"
   }
 }

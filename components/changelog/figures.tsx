@@ -5,12 +5,16 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Add01Icon,
   ArrowDown01Icon,
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
   ArrowUp02Icon,
   CheckmarkCircle02Icon,
   Copy01Icon,
   FileEditIcon,
   HddIcon,
   LaptopIcon,
+  MailSend01Icon,
+  MoreHorizontalIcon,
   Note01Icon,
   Search01Icon,
   SecurityCheckIcon,
@@ -19,6 +23,7 @@ import {
   Tick02Icon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
+import { AgentOrb } from "@/components/agent-orb";
 import { PULL_REQUEST_ICON, ROUTINE_ICON, SMART_FILL_ICON } from "@/components/feature-icons";
 import { EffortIndicator, PriorityIndicator, RelationIcon, StatusIndicator } from "@/components/issue-indicators";
 import { McpAgentLogo } from "@/components/mcp-agent-logo";
@@ -841,6 +846,80 @@ function Computers() {
   );
 }
 
+/** A side chat, open over its main conversation, with the note its agent sent there. */
+function SideChat() {
+  const t = useTranslations("ChangelogFigures");
+  const tAgent = useTranslations("CodeAgent");
+  return (
+    <Window className="flex flex-col">
+      <p className={cn("flex items-center gap-2.5 py-5 font-medium", GUTTER)}>
+        <HugeiconsIcon icon={ArrowLeft01Icon} className="size-4.5 shrink-0" />
+        <span className="truncate">{t("sideChatTitle")}</span>
+        <HugeiconsIcon icon={MoreHorizontalIcon} className="ml-auto size-4.5 shrink-0 text-muted-foreground" />
+      </p>
+      <div className={cn("flex flex-col gap-4", GUTTER)}>
+        <p className="max-w-[88%] self-end rounded-2xl bg-[#e9e5f8] px-4 py-2.5 text-[#111111] dark:bg-[#383051] dark:text-[#ededee]">{t("sideChatAsk")}</p>
+        <p>{t("sideChatReply")}</p>
+        <div className="flex flex-col gap-1 border-l-2 border-border pl-3">
+          <span className="flex items-center gap-1.5 text-[0.93em] text-muted-foreground">
+            <HugeiconsIcon icon={MailSend01Icon} className="size-4 shrink-0" />
+            {tAgent("noteToMain")}
+          </span>
+          <p>{t("sideChatNote")}</p>
+        </div>
+      </div>
+      <p className="mx-4 mt-6 flex min-h-20 flex-1 gap-3 rounded-t-3xl bg-muted px-5 pt-4 text-muted-foreground">
+        <HugeiconsIcon icon={Add01Icon} className="size-5" />
+        {tAgent("composerPlaceholder", { cli: "Claude Code" })}
+      </p>
+    </Window>
+  );
+}
+
+/** What runs beside a code agent: its sub-agents and a command it left in the background. */
+function SubAgents() {
+  const t = useTranslations("ChangelogFigures");
+  const tAgent = useTranslations("CodeAgent");
+  const row = "flex items-center gap-3 rounded-2xl bg-control px-4 py-3 text-[0.93em]";
+  const chevron = <HugeiconsIcon icon={ArrowRight01Icon} className="size-4 shrink-0 text-muted-foreground" />;
+  return (
+    <Window className="flex flex-col">
+      <p className={cn("flex items-center gap-2.5 border-b border-border py-5 font-medium", GUTTER)}>
+        <McpAgentLogo agent="claude" size={22} />
+        <Reference>AUR-42</Reference>
+        <span className="truncate">{t("issueExpiredCard")}</span>
+      </p>
+      <div className={cn("flex flex-col gap-3 pt-5", GUTTER)}>
+        <p className="mb-1">{t("subagentIntro")}</p>
+        <div className={row}>
+          <McpAgentLogo agent="claude" size={16} />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate font-medium">{tAgent("subagentDone")}</span>
+            <span className="truncate text-muted-foreground">{t("subagentFindTask")}</span>
+          </span>
+          {chevron}
+        </div>
+        <div className={row}>
+          <AgentOrb state="background" />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate font-medium">{tAgent("subagentRunning")}</span>
+            <span className="truncate text-muted-foreground">{t("subagentTestTask")}</span>
+          </span>
+          {chevron}
+        </div>
+        <div className={row}>
+          <AgentOrb state="background" />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate font-medium">{tAgent("backgroundCommandRunning")}</span>
+            <span className="truncate font-mono text-[0.86em] text-muted-foreground">npm run dev</span>
+          </span>
+          <Button variant="outline" size="sm">{tAgent("backgroundCommandStop")}</Button>
+        </div>
+      </div>
+    </Window>
+  );
+}
+
 /** What `deploy/self-hosted/install.sh` prints on a server, shortened. */
 const SELF_HOST_OUTPUT = [
   "→ download the release bundle (latest).",
@@ -894,6 +973,8 @@ const FIGURES: Record<ChangelogFigureName, () => ReactNode> = {
   "code-agent": CodeAgentRun,
   computers: Computers,
   "self-host": SelfHost,
+  "side-chat": SideChat,
+  "sub-agents": SubAgents,
 };
 
 /** The fragment a highlight names, or nothing when this build does not have it. */

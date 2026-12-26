@@ -9094,6 +9094,13 @@
     "objectiveLaunch": "Lanciare il pagamento v2",
     "objectiveAbroad": "Aprire ad altri paesi",
     "serviceSearch": "Cerca un servizio",
-    "issueOrders": "Velocizzare la pagina degli ordini"
+    "issueOrders": "Velocizzare la pagina degli ordini",
+    "sideChatTitle": "Tenere il carrello?",
+    "sideChatAsk": "Perché tenere il carrello? Fai provare anche Apple Pay.",
+    "sideChatReply": "Così il cliente può provare un'altra carta.",
+    "sideChatNote": "Provare anche un pagamento rifiutato con Apple Pay.",
+    "subagentIntro": "Correggo il modulo mentre un sottoagente controlla i test.",
+    "subagentFindTask": "Trovare dove scade la carta",
+    "subagentTestTask": "Controllare i test di pagamento"
   }
 }

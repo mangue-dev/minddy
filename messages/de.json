@@ -9094,6 +9094,13 @@
     "objectiveLaunch": "Checkout v2 starten",
     "objectiveAbroad": "Für andere Länder öffnen",
     "serviceSearch": "Dienst suchen",
-    "issueOrders": "Bestellseite beschleunigen"
+    "issueOrders": "Bestellseite beschleunigen",
+    "sideChatTitle": "Warenkorb behalten?",
+    "sideChatAsk": "Warum bleibt der Warenkorb? Lass auch Apple Pay testen.",
+    "sideChatReply": "Damit der Kunde eine andere Karte nutzen kann.",
+    "sideChatNote": "Auch eine abgelehnte Zahlung mit Apple Pay testen.",
+    "subagentIntro": "Ich korrigiere das Formular, während ein Sub-Agent die Tests prüft.",
+    "subagentFindTask": "Finden, wo die Karte abläuft",
+    "subagentTestTask": "Zahlungstests prüfen"
   }
 }
