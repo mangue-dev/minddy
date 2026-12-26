@@ -426,6 +426,22 @@ describe("a new code conversation on another machine (MIN-1212)", () => {
   });
 });
 
+describe("a new conversation on a computer behind minddy (MIN-1352)", () => {
+  it("offers the update over the composer, which still sends", async () => {
+    const behind = { ...MAC_MINI, version: "0.49.0", owner: null };
+    h.machine = { machines: [behind], chosenId: "mini", device: behind, local: false, localId: null, loaded: true, choose: () => {} };
+    h.bridge = null;
+    h.startOn.mockReturnValue(new Promise(() => {}));
+    await render(true);
+    expect(host.textContent).toContain("Mac mini isn't up to date.");
+    await type("Add a dark theme");
+    await send();
+    expect(h.startOn).toHaveBeenCalledOnce();
+    // On its way, the conversation keeps its computer: nothing left to choose.
+    expect(host.textContent).not.toContain("isn't up to date.");
+  });
+});
+
 describe("a new code conversation with no computer to run it (MIN-1214)", () => {
   const HOURS_AGO = new Date(Date.now() - 3 * 3_600_000).toISOString();
   const WINDOWS_PC = { ...MAC_MINI, id: "pc", platform: "win32", name: null, seenAt: HOURS_AGO };

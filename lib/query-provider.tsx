@@ -109,6 +109,9 @@ const NON_PERSISTED_KEY_PREFIXES: string[][] = [
   ["issue-code-work"], // ["issue-code-work", issueId] — commit titles are repository content
   ["code-session"], // lib/code-sessions-api.ts codeSessionQueryKey: sealed agent events, read in increments by seq
   ["code-sessions"], // lib/query-keys.ts CODE_SESSION_LISTS_KEY: sealed titles, and who works right now
+  // lib/query-keys.ts CODE_COMMANDS_KEY: messages taken once by this installation, and where a runner's
+  // update stands (MIN-1352), which would hide the next one once restored.
+  ["code-commands"],
   ["pull-requests"], // ["pull-requests", "all"]
   ["pr-comments"],
   ["pr-review-comments"],

@@ -34,6 +34,7 @@ import {
 } from "./code-composer-memory";
 import { AddMachineWizard } from "./add-machine-wizard";
 import { useCodeMachineName } from "./code-machine";
+import { CodeMachineUpdate } from "./code-machine-update";
 import { CodeNoMachine } from "./code-no-machine";
 import { CodePlacePicker } from "./code-place-picker";
 import { CodeStartIntro } from "./code-start-intro";
@@ -418,6 +419,7 @@ export function CodeNewSession({
             onWithoutFolder={doWithoutFolder}
           />
         ) : null}
+        {starting ? null : <CodeMachineUpdate device={remoteDevice} />}
         <ChatInput
           ref={inputRef}
           className="px-0 py-0 pb-0"

@@ -7,6 +7,7 @@ import { issueCodeWorkQueryKey, issuePullRequestQueryKey } from "./use-pull-requ
 import { issuePrQueryKey } from "@/components/issue-pr-context";
 import { pullRequestQueryOptions } from "./pull-request-query";
 import { mentionPreviewKey } from "./use-mention-preview";
+import { runnerUpdateKey } from "./code-agent/use-runner-update";
 import { codeSessionQueryKey } from "./code-sessions-api";
 import { issueCodeSessionsQueryKey, runningCodeAgentsQueryKey } from "./query-keys";
 
@@ -49,6 +50,10 @@ describe("isPersistableKey", () => {
     expect(isPersistableKey(codeSessionQueryKey("s1"))).toBe(false);
     expect(isPersistableKey(issueCodeSessionsQueryKey("i1"))).toBe(false);
     expect(isPersistableKey(runningCodeAgentsQueryKey(["p1"]))).toBe(false);
+  });
+
+  it("keeps the commands sent to a computer, a runner's update among them, in memory", () => {
+    expect(isPersistableKey(runnerUpdateKey("mini"))).toBe(false);
   });
   it("excludes pull requests and their comments", () => {
     expect(isPersistableKey(pullRequestQueryOptions("pr").queryKey)).toBe(false);

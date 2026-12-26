@@ -18,6 +18,7 @@ import { DIALOG_EXIT_MS } from "@/lib/use-dialog-close-content";
 import { AddMachineWizard } from "./add-machine-wizard";
 import { useWithoutFolderChoice } from "./code-composer-memory";
 import { useCodeMachineName } from "./code-machine";
+import { CodeMachineUpdate } from "./code-machine-update";
 import { CodeCliRow, CodeModelRows, CodePermissionRows } from "./code-model-picker";
 import { CodeNoMachine } from "./code-no-machine";
 import { useCodePlaceRows } from "./code-place-picker";
@@ -202,6 +203,7 @@ function CodeLaunchForm({ request, open, onClose }: { request: CodeLaunchRequest
             onWithoutFolder={canLeaveFolder ? () => leaveFolder(true) : undefined}
           />
         ) : null}
+        <CodeMachineUpdate device={remoteDevice} />
       </FormDialog>
       {placeDialogs}
       {adding ? <AddMachineWizard open onOpenChange={setAdding} /> : null}
