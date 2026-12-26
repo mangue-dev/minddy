@@ -6,6 +6,7 @@ import { actsOnDevice, getCodeActor, recordingAccess, recordsOnMachine } from "@
 import {
   archiveCodeSession, authorizeCodeSession, codeSessionView, readCodeEvents, updateCodeSession,
 } from "@/lib/server/code-sessions/repository";
+import { notifyCodeSessionHandedBack } from "@/lib/server/code-sessions/notices";
 import { mayCodeSessionRun } from "@/lib/server/code-sessions/sharing";
 
 /**
@@ -72,6 +73,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     return denied(403);
   }
   const row = await updateCodeSession(access.row, parsed.data);
+  notifyCodeSessionHandedBack(access.row, row);
   // Read after the save: an access ended since is seen here, one ended before found the session working.
   const working = parsed.data.heartbeat || parsed.data.status === "running" || parsed.data.status === "waiting_input";
   const mayRun = actor.kind === "runner" && working ? await mayCodeSessionRun(row) : null;

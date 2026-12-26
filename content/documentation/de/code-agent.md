@@ -221,7 +221,9 @@ Nach seiner letzten Nachricht kann der Agent über dem Eingabefeld bis zu drei A
 
 Mit **Stopp** unterbrichst du einen Durchgang. Während der Agent arbeitet, kannst du weiter schreiben: **Senden, wenn der Agent fertig ist** stellt die Nachricht in die Warteschlange (**Wartet**, mit **Aus der Warteschlange entfernen**), und die Senden-Schaltfläche fügt sie entweder dem laufenden Durchgang hinzu (**Jetzt senden**) oder stoppt ihn zuerst, wenn der Agent das nicht annimmt (**Agent stoppen und senden**). Eine Nachricht, die dem laufenden Durchgang hinzugefügt wurde, steht zwischen seinen Schritten, dort, wo du sie gesendet hast. Tippe `/`, um die eigenen Befehle des Agenten aufzulisten. Du kannst einer Nachricht Dateien anhängen; der Agent erhält sie mit ihr.
 
-Ist das Fenster nicht im Vordergrund, sagt dir eine Systembenachrichtigung, dass der Agent fertig ist, mit einem Fehler angehalten hat oder auf dich wartet. Klicke darauf, um die Unterhaltung auf der Seite „Agenten“ zu öffnen.
+Ist das Fenster von minddy nicht im Vordergrund, zeigt die Desktop-App eine Systembenachrichtigung, wenn ein Agent fertig ist, mit einem Fehler angehalten hat oder auf dich wartet, egal auf welchem Computer die Unterhaltung läuft. Klicke darauf, um die Unterhaltung auf der Seite „Agenten“ zu öffnen. Die Benachrichtigung verschwindet, sobald du die Unterhaltung auf diesem Computer oder einem anderen Gerät öffnest.
+
+Ist die Desktop-App auf keinem deiner Computer geöffnet, zum Beispiel während ein [Runner](#code-agent-runner) arbeitet, geht die Benachrichtigung stattdessen an dein Smartphone oder Tablet oder, wenn du keines registriert hast, an deine anderen registrierten Geräte. [Aktiviere zuerst die Benachrichtigungen auf dem Gerät](/docs/applications#devices-and-notifications). Solange die Desktop-App geöffnet ist, erhält dein Smartphone nichts, auch wenn der Computer gesperrt ist.
 
 ### Eine Nebenunterhaltung öffnen {#code-side-chat}
 

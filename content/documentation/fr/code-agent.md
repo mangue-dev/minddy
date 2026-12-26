@@ -221,7 +221,9 @@ Après son dernier message, l’agent peut suggérer jusqu’à trois réponses 
 
 **Arrêter** interrompt un tour. Pendant que l’agent travaille, vous pouvez continuer à écrire : **Envoyer quand l'agent a terminé** met le message en file d’attente (**En attente**, avec **Retirer de la file d'attente**), et le bouton d’envoi l’ajoute au tour en cours (**Envoyer maintenant**) ou, si l’agent ne l’accepte pas, l’arrête d’abord (**Arrêter l'agent et envoyer**). Un message ajouté au tour en cours apparaît parmi ses étapes, à l’endroit où vous l’avez envoyé. Tapez `/` pour lister les commandes propres à l’agent. Vous pouvez joindre des fichiers à un message ; l’agent les reçoit avec lui.
 
-Quand la fenêtre n’est pas au premier plan, une notification système vous indique que l’agent a terminé, qu’il s’est arrêté sur une erreur ou qu’il attend votre réponse. Cliquez dessus pour ouvrir la conversation sur la page Agents.
+Quand la fenêtre de minddy n’est pas au premier plan, l’application de bureau affiche une notification système lorsqu’un agent a terminé, s’est arrêté sur une erreur ou attend votre réponse, quel que soit l’ordinateur qui exécute la conversation. Cliquez dessus pour ouvrir la conversation sur la page Agents. La notification disparaît dès que vous ouvrez la conversation, sur cet ordinateur ou sur un autre appareil.
+
+Quand l’application de bureau n’est ouverte sur aucun de vos ordinateurs, par exemple pendant qu’un [runner](#code-agent-runner) travaille, la notification arrive sur votre téléphone ou votre tablette, ou sur vos autres appareils enregistrés si vous n’en avez pas. [Activez d’abord les notifications sur l’appareil](/docs/applications#devices-and-notifications). Tant que l’application de bureau est ouverte, votre téléphone ne reçoit rien, même si l’ordinateur est verrouillé.
 
 ### Ouvrir une conversation parallèle {#code-side-chat}
 

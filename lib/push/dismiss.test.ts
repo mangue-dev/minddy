@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { agentSessionHref } from "@/lib/app-urls";
 import { notificationTargetPath } from "@/lib/notification-target";
 import { showsNotificationTarget } from "./dismiss";
 
@@ -42,6 +43,11 @@ const KINDS = [
     name: "pull request",
     a: notificationTargetPath({ project_id: null, issue_id: null, pull_request_id: "pr-a" })!,
     b: notificationTargetPath({ project_id: null, issue_id: null, pull_request_id: "pr-b" })!,
+  },
+  {
+    name: "code agent conversation",
+    a: agentSessionHref("8b1e04aa-0000-4000-8000-000000000001"),
+    b: agentSessionHref("9c1e04aa-0000-4000-8000-000000000001"),
   },
 ];
 

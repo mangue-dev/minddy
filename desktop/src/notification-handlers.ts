@@ -12,7 +12,8 @@ import type { DesktopNativePushRegistration } from "@/lib/desktop/bridge";
 
 /** The part of Electron's `Notification` a banner uses. */
 export interface NativeBanner extends DesktopLocalNotificationHandle {
-  on(event: "click" | "show" | "close" | "failed", listener: () => void): unknown;
+  on(event: "click" | "show" | "failed", listener: () => void): unknown;
+  on(event: "close", listener: (details?: { reason?: string }) => void): unknown;
   show(): void;
 }
 
@@ -67,7 +68,10 @@ export function notificationHandlers<E extends { sender: DesktopIpcTarget }>(
         deps.revealTarget(bannerOrigin === deps.origin() ? payload.target : null);
       });
       banner.on("show", () => deps.setBannersAvailable(true));
-      banner.on("close", () => deps.banners.forget(payload.id, banner));
+      banner.on("close", (details) => {
+        // Windows moved it to the Action Center, where it can still be removed (MIN-1304).
+        if (details?.reason !== "timedOut") deps.banners.forget(payload.id, banner);
+      });
       banner.on("failed", () => {
         if (deps.banners.forget(payload.id, banner)) deps.setBannersAvailable(false);
       });

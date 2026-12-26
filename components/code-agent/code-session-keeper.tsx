@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { endsCodeTurn, queueCodeMessage, takeQueuedCodeMessage } from "@/lib/code-agent/message-queue";
 import { codeSendAttachments } from "@/lib/code-agent/send-files";
 import { cleanUpCodeWorktrees, codeWorktreesQueryKey } from "@/lib/code-agent/use-code-worktrees";
-import { CodeSessionNotifier, type CodeNoticeText } from "@/lib/code-agent/session-notifications";
+import { useCodeSessionNotices } from "@/lib/code-agent/use-code-session-notices";
 import {
   CODE_DEVICE_HEARTBEAT_MS, CODE_MACHINE_PLATFORMS, readCodeRepoFolders, type CodeHeartbeat, type CodeMachineCommand,
 } from "@/lib/code-agent/remote";
@@ -109,11 +108,10 @@ function useCodeDevicePresence(bridge: DesktopCodeBridge, deviceId: string | nul
  * Keeps recording the code agent sessions this computer runs while no chat
  * shows them (MIN-1132): a conversation closed mid-turn, or every running one
  * after the page reloads. When the app starts, it also closes those a past
- * run left working. While the window does not have the focus, a native banner
- * says that a turn ended or that the CLI waits for an answer. Sends each
- * queued message when the turn before it ends. Removes the worktrees whose
- * work is over (`worktree-cleanup.ts`). Renders nothing; mounted once, in the
- * desktop app.
+ * run left working. Shows the native banners of the account's conversations
+ * (`use-code-session-notices.ts`). Sends each queued message when the turn
+ * before it ends. Removes the worktrees whose work is over
+ * (`worktree-cleanup.ts`). Renders nothing; mounted once, in the desktop app.
  */
 export default function CodeSessionKeeper({ bridge, userId }: { bridge: DesktopCodeBridge; userId: string }) {
   const client = useQueryClient();
@@ -160,31 +158,8 @@ export default function CodeSessionKeeper({ bridge, userId }: { bridge: DesktopC
       }
     });
   }, [inbox.data, bridge, client]);
-  const t = useTranslations("CodeAgent");
-  const text = useRef<CodeNoticeText | null>(null);
-  useLayoutEffect(() => {
-    text.current = {
-      finished: (cli) => t("noticeFinished", { cli }),
-      failed: (cli) => t("noticeFailed", { cli }),
-      approval: (tool) => t("approvalTitle", { tool }),
-    };
-  }, [t]);
 
-  useEffect(() => {
-    const desktop = getDesktopBridge();
-    if (!desktop?.notificationCapabilities?.localNativeBanners || !desktop.showLocalNotification) return;
-    const notifier = new CodeSessionNotifier({
-      show: (payload) => desktop.showLocalNotification?.(payload),
-      dismiss: (id) => desktop.dismissLocalNotification?.(id),
-      focused: () => document.hasFocus(),
-      text: () => text.current!,
-    });
-    const stopListening = codeRecordersFor(bridge).onEvents(notifier.receive);
-    return () => {
-      stopListening();
-      notifier.dismissAll();
-    };
-  }, [bridge, userId]);
+  useCodeSessionNotices(bridge, userId);
 
   // A queued message leaves when the turn before it ends, the conversation on screen or not.
   useEffect(() => codeRecordersFor(bridge).onEvents((session, events) => {

@@ -40,7 +40,8 @@ const render = async (chat: string | null = null) => {
   ));
   await settle();
 };
-const session = (id: string, status: CodeSessionActivity["status"], unread = false, sideChatOf: string | null = null) => ({ id, status, unread, sideChatOf });
+const session = (id: string, status: CodeSessionActivity["status"], unread = false, sideChatOf: string | null = null) =>
+  ({ id, status, unread, unreadSince: unread ? "2026-12-17T10:00:00.000Z" : null, sideChatOf });
 /** What the realtime bridge does once a session's row changed. */
 const change = async (...sessions: CodeSessionActivity[]) => {
   h.activity = sessions;

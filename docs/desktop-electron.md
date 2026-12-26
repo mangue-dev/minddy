@@ -690,6 +690,22 @@ None shows while the window has the focus or for an event older than a minute,
 which a reload replays. Answering, or a new turn, takes the banner down.
 Clicking it loads the conversation's link in the window, as for inbox banners.
 
+Conversations that run on a runner or another computer get the same banners
+(MIN-1304, [use-code-session-notices.ts](../lib/code-agent/use-code-session-notices.ts)):
+the window compares each reading of the account's activity with the one before
+and asks `GET /api/code-sessions/[id]/notice` what the agent last said. A
+banner goes away once a chat shows its conversation in the focused window, or
+once it is read on another device. A chat behind another window marks its
+conversation read, but keeps its banner.
+
+The server pushes only when no desktop app of the owner is online: a
+`code_devices` row of kind `desktop`, seen in the last two and a half minutes
+and not left ([notices.ts](../lib/server/code-sessions/notices.ts)). It waits
+five seconds, drops the push if the conversation was read or works again, then
+tries the phones and tablets first and the other registered devices only when
+none of them took it. An app that is open counts as online even when the
+computer is locked.
+
 Each session gets minddy's MCP server without any setup. The main process asks
 the selected server for an access token (`POST /api/code-sessions/mcp-token`)
 with the page's session cookie, and keeps it in memory only. It is an ordinary

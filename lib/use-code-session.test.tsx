@@ -12,6 +12,7 @@ import type { DesktopCodeBridge } from "./desktop/bridge";
 import { codeRecordersFor, codeSessionQuery, useCodeSession, type CodeSessionController } from "./use-code-session";
 import { HttpResponseError } from "./backend-availability";
 import { clearCodeQueue, queueCodeMessage } from "./code-agent/message-queue";
+import { useSeeCodeSession } from "./code-agent/code-activity";
 import { emitCodeLive } from "./code-agent/live-signals";
 import { codeLiveAad, type CodeLiveItem } from "./code-agent/live-text";
 
@@ -21,6 +22,8 @@ const h = vi.hoisted(() => ({
   fetch: vi.fn(),
   append: vi.fn(async (_id: string, events: unknown[]) => events.length),
   update: vi.fn(),
+  activity: vi.fn(async () => [] as unknown[]),
+  notice: vi.fn(),
   working: vi.fn(async (_deviceId: string) => [] as unknown[]),
   bridge: null as null | Record<string, ReturnType<typeof vi.fn>>,
   userId: "owner",
@@ -41,6 +44,9 @@ vi.mock("./code-sessions-api", async (original) => ({
   appendCodeEventsApi: h.append,
   updateCodeSessionApi: h.update,
   fetchWorkingCodeSessions: h.working,
+  fetchCodeActivity: h.activity,
+  fetchCodeNotice: h.notice,
+  markCodeSessionReadApi: vi.fn(async () => {}),
   fetchCodeDevices: h.devices,
   sendCodeCommandApi: h.command,
   waitForCodeCommandApi: h.wait,
@@ -103,6 +109,7 @@ beforeEach(() => {
   }));
   h.desktop = null;
   h.devices.mockResolvedValue([]);
+  h.activity.mockResolvedValue([]);
   h.command.mockImplementation(async () => ({ id: "c1", status: "pending", reason: null }));
   h.wait.mockImplementation(async () => ({ id: "c1", status: "done", reason: null }));
   h.bridge = {
@@ -578,6 +585,56 @@ describe("CodeSessionKeeper", () => {
       { seq: 6, at: new Date().toISOString(), type: "turn_finished", turnId: "t2", reason: "done" },
     ] }));
     expect(show).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: "code:s1:6", body: "noticeFinished" }));
+  });
+
+  describe("banners of the account's conversations (MIN-1304)", () => {
+    const show = vi.fn();
+    const dismiss = vi.fn();
+    let focused: boolean;
+    const remote = (unread: boolean) => ({ id: "r1", status: unread ? "idle" : "running", unread,
+      unreadSince: unread ? new Date().toISOString() : null, sideChatOf: null });
+    function Chat() {
+      useSeeCodeSession("r1");
+      return null;
+    }
+    const render = (chat: boolean) => act(async () => root.render(
+      <QueryClientProvider client={client}>
+        <CodeSessionKeeper bridge={h.bridge as unknown as DesktopCodeBridge} userId={h.userId} />
+        {chat ? <Chat /> : null}
+      </QueryClientProvider>,
+    ));
+    const refresh = async (sessions: unknown[]) => {
+      h.activity.mockResolvedValue(sessions);
+      await act(async () => client.invalidateQueries({ queryKey: ["code-sessions", "activity"] }));
+    };
+
+    beforeEach(() => {
+      focused = false;
+      vi.spyOn(document, "hasFocus").mockImplementation(() => focused);
+      h.desktop = { notificationCapabilities: { localNativeBanners: true }, showLocalNotification: show, dismissLocalNotification: dismiss };
+      h.notice.mockResolvedValue({ session: { ...SESSION, id: "r1" }, notice: { ...saved[2], seq: 7 } });
+      h.activity.mockResolvedValue([remote(false)]);
+    });
+
+    it("shows one for a conversation a runner ended, until it is on screen in the focused window", async () => {
+      await render(false);
+      await refresh([remote(true)]);
+      await vi.waitFor(() => expect(show).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: "code:r1:7" })));
+      // Opened behind another window: nobody looked at it yet.
+      await render(true);
+      expect(dismiss).not.toHaveBeenCalled();
+      focused = true;
+      await act(async () => window.dispatchEvent(new Event("focus")));
+      expect(dismiss).toHaveBeenCalledExactlyOnceWith("code:r1:7");
+    });
+
+    it("removes it once the conversation is read on another device", async () => {
+      await render(false);
+      await refresh([remote(true)]);
+      await vi.waitFor(() => expect(show).toHaveBeenCalledOnce());
+      await refresh([]);
+      await vi.waitFor(() => expect(dismiss).toHaveBeenCalledExactlyOnceWith("code:r1:7"));
+    });
   });
 
   describe("a session a past run of the app left working", () => {

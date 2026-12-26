@@ -57,6 +57,18 @@ function subscribe(watcher: () => void): () => void {
   return () => void watchers.delete(watcher);
 }
 
+/** Whether a chat of this window shows the conversation. */
+export function isCodeSessionOnScreen(sessionId: string): boolean {
+  return onScreen.has(sessionId);
+}
+
+/** The conversations the chats of this window show, now and at each change. */
+export function watchCodeSessionsOnScreen(watcher: (sessionIds: Iterable<string>) => void): () => void {
+  const tell = () => watcher(onScreen.keys());
+  tell();
+  return subscribe(tell);
+}
+
 function useOnScreen(): ReadonlyMap<string, number> {
   return useSyncExternalStore(subscribe, () => onScreen, () => NONE_ON_SCREEN);
 }
@@ -66,7 +78,7 @@ function subscribeVisibility(watcher: () => void): () => void {
   return () => document.removeEventListener("visibilitychange", watcher);
 }
 
-function useCodeActivity(): readonly CodeSessionActivity[] | undefined {
+export function useCodeActivity(): readonly CodeSessionActivity[] | undefined {
   const userId = useAuthOptional()?.user?.id ?? null;
   return useQuery({
     queryKey: CODE_ACTIVITY_KEY,
