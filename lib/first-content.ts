@@ -66,7 +66,7 @@ export function onFirstContent(listener: () => void): () => void {
 /**
  * What the app shows while content loads: skeletons, pending routes, and
  * content a page holds back until all of it can appear together (Home's
- * greeting and Numo's word).
+ * greeting and its cards).
  */
 export const LOADING_CONTENT_SELECTOR = "[data-slot=skeleton], [data-pending-route], [data-pending-content]";
 

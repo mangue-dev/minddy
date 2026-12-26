@@ -103,15 +103,6 @@ export const ACCOUNT_TRANSFER_SECTIONS = {
       "Reminders and watches Numo set for you on records. Export only: a watch belongs to " +
       "the moment and the records it followed, so an import does not bring it back.",
   },
-  /** Numo's home page briefs (MIN-930). Export only, like the journal. */
-  numo_home_briefs: {
-    kind: "rows",
-    presence: "optional",
-    inDocument: false,
-    readme:
-      "The briefs Numo wrote for your home screen, with their suggestions. Export only: " +
-      "they summarize the journal, so an import does not bring them back.",
-  },
   owned_projects: {
     kind: "rows",
     presence: "required",

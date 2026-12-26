@@ -24,9 +24,7 @@ import { useMyCodeSessions } from "@/lib/use-my-code-sessions";
 import { useAssistantChatContext } from "@/lib/assistant-chat-context";
 import { updateConversation } from "@/lib/assistant-api";
 import { useProjects } from "@/lib/projects-context";
-import { useHomeBriefQuery } from "@/lib/use-home-brief-query";
 import { NumoIntro } from "@/components/assistant/numo-intro";
-import { HomeNumoBrief } from "@/components/home/home-numo-brief";
 import { useFirstRunOpen } from "@/lib/first-run-open";
 import { RowsSkeleton } from "@/components/loading-skeletons";
 
@@ -79,11 +77,6 @@ export function AssistantPanel() {
   const firstRunOpen = useFirstRunOpen();
   const displayMode: DisplayMode = firstRunOpen ? "compact" : chosenMode;
 
-  // An empty panel opens on Numo's word, as Home does, and Numo introduces
-  // itself until it has one (MIN-907); the query is the one Home already
-  // keeps warm.
-  const { brief, loading: briefLoading } = useHomeBriefQuery(isOpen);
-  const intro = brief ? <HomeNumoBrief brief={brief} /> : briefLoading ? null : <NumoIntro />;
   const shellRef = useRef<AssistantShellHandle | null>(null);
   // An opening that asked to leave the composer alone (`focusComposer: false`).
   const skipComposerFocus = useRef(false);
@@ -293,12 +286,7 @@ export function AssistantPanel() {
             onToggleDisplayMode={mobile || firstRunOpen ? undefined : toggleDisplayMode}
             onClose={close}
             pageContext={effectivePageContext}
-            intro={intro}
-            // Once you write, the word stays as the conversation's opening
-            // message and Numo receives it too, as on Home (MIN-933).
-            keptIntro={brief ? <HomeNumoBrief brief={brief} /> : null}
-            openingBriefId={brief?.id ?? null}
-            citedByNumo={brief?.content ?? null}
+            intro={<NumoIntro />}
             code={codeActive || code.visible ? {
               active: codeActive,
               onActiveChange: numoAvailable ? setCodeChosen : null,

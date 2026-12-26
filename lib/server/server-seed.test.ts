@@ -61,7 +61,7 @@ describe("reads a page load carries (MIN-880)", () => {
 
   it("names the routines, Home and admin reads", async () => {
     expect(await pageReads("/routines")).toEqual(["/api/routines"]);
-    expect(await pageReads("/home")).toEqual(["/api/home/brief"]);
+    expect(await serverSeedPaths("/home", "Europe/Paris")).toContain("/api/me/summary?tz=Europe%2FParis");
     expect(await pageReads("/admin")).toEqual(["/api/admin/capabilities", "/api/admin/overview"]);
   });
 

@@ -2,7 +2,7 @@
 
 import { flushSync } from "react-dom";
 
-/** The element that marks where an assistant's Chat and Code modes swap: Home's page, or the panel's shell. */
+/** The element that marks where an assistant's Chat and Code modes swap: the panel's shell. */
 export const ASSISTANT_MODE_SCOPE_ATTRIBUTE = "data-assistant-mode-scope";
 /** Set on that element for the length of a switch: the CSS names its composer and options then (globals.css). */
 export const ASSISTANT_MODE_SWITCHING_ATTRIBUTE = "data-assistant-mode-switching";
@@ -15,7 +15,7 @@ export const ASSISTANT_MODE_SWITCHING_ATTRIBUTE = "data-assistant-mode-switching
  * A same-document view transition, where the browser has one: elsewhere, and
  * with reduced motion, the switch is immediate. The names exist only during
  * the switch and only inside `from`'s scope, so a second assistant on screen
- * (the panel over Home) never shares them, which would cancel the transition.
+ * never shares them, which would cancel the transition.
  */
 export function switchAssistantMode(from: Element | null, target: string, update: () => void): void {
   const scope = from?.closest(`[${ASSISTANT_MODE_SCOPE_ATTRIBUTE}]`) ?? null;

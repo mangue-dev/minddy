@@ -119,16 +119,11 @@ export const RETENTION_DAYS = {
  */
   orphanAttachments: ORPHAN_ATTACHMENT_DAYS,
   /**
-   * Numo's journal (MIN-927): entries Numo closed and the user saw on the
-   * home page. Nothing reads a closed, seen entry again; ninety days keeps it
-   * at hand for a support question about what Numo did, then it goes.
+   * Numo's journal (MIN-927): entries Numo closed. Nothing reads one again;
+   * ninety days keeps it at hand for a support question about what Numo did,
+   * then it goes.
    */
   closedJournalEntries: 90,
-  /**
-   * Closed entries the user never saw, because they did not come back: the
-   * home page would no longer show something that old.
-   */
-  unseenClosedJournalEntries: 180,
   /**
    * Open entries Numo never closed: one it could no longer reach (a project
    * the user left, a row that no longer decodes). Nothing still waits for
@@ -143,6 +138,8 @@ export const RETENTION_DAYS = {
    * question; the urgent-note claims go at the same age.
    */
   numoWakes: 30,
+  /** That the AI budget would run out was said once in a usage period; a period lasts a year at most. */
+  budgetNoteClaims: 400,
   /**
    * Numo's reminders (MIN-923) once fired, cancelled or expired: nothing
    * reads them again; ninety days keeps them for a support question.
@@ -307,8 +304,8 @@ async function purgeForgeWebhookDeliveries(service: Service, now: Date) {
 
 /**
  * Background wakes older than `numoWakes` days, with the conversation each
- * one ran in (its turns and messages go with it), and the urgent-note claims
- * of the same age. Bounded per run like the other sweeps.
+ * one ran in (its turns and messages go with it), and the claims of the notes
+ * Numo sent on its own. Bounded per run like the other sweeps.
  */
 async function purgeNumoWakes(service: Service, now: Date) {
   const before = cutoff(RETENTION_DAYS.numoWakes, now);
@@ -326,9 +323,15 @@ async function purgeNumoWakes(service: Service, now: Date) {
     if (wakeError) throw wakeError;
   }
   const claims = counted(
-    await service.from("numo_urgent_note_claims").delete({ count: "exact" }).lt("created_at", before)
+    await service.from("numo_urgent_note_claims").delete({ count: "exact" })
+      .neq("kind", "budget").lt("created_at", before)
   );
-  return rows.length + claims;
+  // One per usage period: it must outlive the period it was said in.
+  const budgetClaims = counted(
+    await service.from("numo_urgent_note_claims").delete({ count: "exact" })
+      .eq("kind", "budget").lt("created_at", cutoff(RETENTION_DAYS.budgetNoteClaims, now))
+  );
+  return rows.length + claims + budgetClaims;
 }
 
 /**
@@ -532,7 +535,6 @@ export async function runRetentionSweep(now: Date = new Date()): Promise<Retenti
     await step("silent_code_devices", () => purgeSilentCodeDevices(service, now)),
     await step("numo_journal_entries", () => purgeJournalEntries(service, {
       closedBefore: cutoff(RETENTION_DAYS.closedJournalEntries, now),
-      unseenClosedBefore: cutoff(RETENTION_DAYS.unseenClosedJournalEntries, now),
       openBefore: cutoff(RETENTION_DAYS.staleOpenJournalEntries, now),
     })),
     await step("numo_wakes", () => purgeNumoWakes(service, now)),

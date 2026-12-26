@@ -3,7 +3,6 @@ import { issueStore } from "@/lib/server/issue-store";
 import { listNumoMemories } from "@/lib/server/numo/memory-content";
 import { exportOwnCodeSessions } from "@/lib/server/code-sessions/repository";
 import { listAllJournalEntries } from "@/lib/server/numo/journal-content";
-import { listAllHomeBriefs } from "@/lib/server/numo/home-brief-content";
 import { listAllNumoWatches } from "@/lib/server/numo/watches";
 import { materializePendingProjectPages } from "@/lib/server/pages";
 import { categoryStore } from "@/lib/server/category-store";
@@ -474,14 +473,10 @@ export async function buildAccountExport(userId: string): Promise<AccountExport>
     })),
     numo_journal_entries: (await listAllJournalEntries(service, userId)).map((entry) => ({
       id: entry.id, project_id: entry.project_id, content: entry.content,
-      source: entry.source, created_at: entry.created_at, seen_at: entry.seen_at,
+      source: entry.source, created_at: entry.created_at,
       closed_at: entry.closed_at, closed_reason: entry.closed_reason,
     })),
     numo_watches: (await listAllNumoWatches(service, userId)).map(({ user_id: _owner, ...watch }) => watch),
-    numo_home_briefs: (await listAllHomeBriefs(service, userId)).map((brief) => ({
-      id: brief.id, content: brief.content, suggestions: brief.suggestions,
-      generated_at: brief.generated_at,
-    })),
     owned_projects: exportedProjects,
     memberships: list("project_members", memberships),
     hidden_projects: hiddenProjects,

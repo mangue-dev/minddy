@@ -79,37 +79,47 @@ const NEUTRAL_DISC = "size-9 bg-muted text-foreground";
     which `mention-access` writes as `unavailable` when it is not theirs. */
 const UNAVAILABLE = "unavailable";
 
-function ActorAvatar({
+/** Who acted, on a neutral disc. `sm` is the compact line of Home. */
+export function NotificationAvatar({
   actor,
   notification,
+  size = "default",
 }: {
   actor: NotificationActor;
   notification: MyNotification;
+  size?: "default" | "sm";
 }) {
+  const small = size === "sm";
+  const disc = small ? "size-5 bg-muted text-foreground" : NEUTRAL_DISC;
+  const glyph = small ? "size-3" : "size-[18px]";
   switch (actor.kind) {
     case "numo":
-      return <NumoAvatar className={NEUTRAL_DISC} iconClassName="size-5" />;
+      return <NumoAvatar className={disc} iconClassName={small ? "size-3.5" : "size-5"} />;
     case "smart_fill":
-      return <SmartFillAvatar className={NEUTRAL_DISC} iconClassName="size-[18px]" />;
+      return <SmartFillAvatar className={disc} iconClassName={glyph} />;
     case "automation":
-      return <AutomationAvatar className={NEUTRAL_DISC} iconClassName="size-[18px]" />;
+      return <AutomationAvatar className={disc} iconClassName={glyph} />;
     case "mcp":
-      return <McpAvatar agent={notification.api_key_agent} className={NEUTRAL_DISC} iconClassName="size-4" />;
+      return <McpAvatar agent={notification.api_key_agent} className={disc} iconClassName={small ? "size-3" : "size-4"} />;
     case "feedback":
-      return <IconDisc icon={Megaphone01Icon} />;
+      return <IconDisc icon={Megaphone01Icon} className={disc} iconClassName={glyph} />;
     case "forge":
-      return <IconDisc icon={notification.pull_request_provider === "gitlab" ? GitlabIcon : GithubIcon} />;
+      return <IconDisc icon={notification.pull_request_provider === "gitlab" ? GitlabIcon : GithubIcon} className={disc} iconClassName={glyph} />;
     case "person":
       return notification.actor_avatar_seed
-        ? <UserAvatar seed={notification.actor_avatar_seed} className="size-9" />
-        : <IconDisc icon={UserIcon} />;
+        ? <UserAvatar seed={notification.actor_avatar_seed} className={small ? "size-5" : "size-9"} />
+        : <IconDisc icon={UserIcon} className={disc} iconClassName={glyph} />;
   }
 }
 
-function IconDisc({ icon }: { icon: typeof UserIcon }) {
+function IconDisc({ icon, className = NEUTRAL_DISC, iconClassName = "size-[18px]" }: {
+  icon: typeof UserIcon;
+  className?: string;
+  iconClassName?: string;
+}) {
   return (
-    <span aria-hidden className={cn("flex shrink-0 items-center justify-center rounded-full", NEUTRAL_DISC)}>
-      <HugeiconsIcon icon={icon} className="size-[18px]" />
+    <span aria-hidden className={cn("flex shrink-0 items-center justify-center rounded-full", className)}>
+      <HugeiconsIcon icon={icon} className={iconClassName} />
     </span>
   );
 }
@@ -412,7 +422,7 @@ export function InboxNotificationRow({
         className="flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors focus-visible:outline-none app-mobile:px-3"
       >
         <RowBody
-          avatar={<ActorAvatar actor={actor} notification={notification} />}
+          avatar={<NotificationAvatar actor={actor} notification={notification} />}
           unreadDot={unread ? (notification.type === "agent_question" ? "bg-yellow-500" : "bg-blue-500") : null}
           name={actor.name}
           time={notification.created_at}

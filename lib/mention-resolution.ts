@@ -95,7 +95,7 @@ function entryOf(mention: ResolvedMentionAnswer, at: number): Entry {
 
 /**
  * Record mentions the server already resolved for this reader alongside
- * another answer (Home's word, MIN-1006): their pills appear named at once
+ * another answer (MIN-1006): their pills appear named at once
  * instead of asking. Entries of an unknown type are ignored.
  */
 export function primeResolvedMentions(mentions: readonly ResolvedMentionAnswer[]): void {

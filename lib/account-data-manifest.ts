@@ -25,7 +25,6 @@ export const ACCOUNT_EXPORT_SECTIONS: Readonly<Record<string, readonly string[]>
   numo_memories: ["numo_memories"],
   numo_journal_entries: ["numo_journal_entries"],
   numo_watches: ["numo_watches"],
-  numo_home_briefs: ["numo_home_briefs"],
   owned_projects: ["projects", "project_ai_instructions"],
   memberships: ["project_members"],
   hidden_projects: ["hidden_projects"],
@@ -86,7 +85,6 @@ export const ACCOUNT_TABLE_DISPOSITIONS: Readonly<Record<string, AccountTableDis
 
   numo_journal_entries: exportOnly("numo_journal_entries", "Numo's working state at the time it was written; import does not bring it back"),
   numo_watches: exportOnly("numo_watches", "a reminder belongs to the moment and the records it watched; import does not bring it back"),
-  numo_home_briefs: exportOnly("numo_home_briefs", "summarizes the journal; import does not bring it back"),
   code_sessions: exportOnly("code_sessions", "a conversation runs on the computer that started it; import does not bring it back"),
   push_subscriptions: exportOnly("push_devices", "only the transport, label and dates; the endpoint and keys are secrets"),
   api_keys: exportOnly("api_keys", "only the name and displayed prefix; the key hash never leaves"),
@@ -101,6 +99,7 @@ export const ACCOUNT_TABLE_DISPOSITIONS: Readonly<Record<string, AccountTableDis
   oauth_authorization_codes: excluded(`short-lived single-use OAuth codes: ${CREDENTIAL}`),
   user_mcp_connections: excluded(`personal MCP clients with sealed headers and tokens: ${CREDENTIAL}`),
   user_mcp_oauth_attempts: excluded("short-lived single-use OAuth transactions of the account; not exported; reason not recorded"),
+  numo_home_briefs: excluded("summaries of the journal that no code writes or reads any more; the table goes in the next release"),
   numo_assistant_turns: excluded("durable Numo turn orchestration state; not exported; reason not recorded"),
   user_ai_usage_routes: excluded("routes each AI call type to an account credential; not exported; reason not recorded"),
   account_data_usage: excluded("last measured weight of the rows charged to the account; not exported; reason not recorded"),

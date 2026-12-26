@@ -496,7 +496,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/privacidad",
     },
     namespace: "Privacy",
-    lastModified: "2026-12-24",
+    lastModified: "2026-12-26",
     priority: 0.3,
   },
   {

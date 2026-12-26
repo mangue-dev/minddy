@@ -90,11 +90,11 @@ describe("one model per task tier (MIN-954, MIN-1097)", () => {
 
   it("keeps the former single model on the light tier while that tier is unset", async () => {
     config.set("category_assistant_model", "openai/gpt-5-mini");
-    expect((await resolveConfiguredModel("home_brief_model")).model).toBe("openai/gpt-5-mini");
+    expect((await resolveConfiguredModel("numo_wake_model")).model).toBe("openai/gpt-5-mini");
     config.set("assistant_model", "anthropic/claude-haiku-5");
-    expect((await resolveConfiguredModel("home_brief_model")).model).toBe("anthropic/claude-haiku-5");
+    expect((await resolveConfiguredModel("numo_wake_model")).model).toBe("anthropic/claude-haiku-5");
     config.set("llm_model_light", "anthropic/claude-haiku-5.5");
-    expect((await resolveConfiguredModel("home_brief_model")).model).toBe("anthropic/claude-haiku-5.5");
+    expect((await resolveConfiguredModel("numo_wake_model")).model).toBe("anthropic/claude-haiku-5.5");
     // The other tiers never inherit it: they start on their own defaults.
     expect((await resolveConfiguredModel("brief_model")).model).toBe(aiModelFallback("llm_model_complex"));
   });

@@ -570,8 +570,6 @@ type SendOptions = {
   skills?: AssistantSkillSelection[];
   /** Voluntary entry provenance from the common Numo intent contract. */
   intent?: AssistantChatRequest["intent"];
-  /** Numo's Home summary this first message answers (MIN-933). */
-  homeBriefId?: string;
 };
 
 /** A send whose outcome the connection loss hid, kept to resync or resend it. */
@@ -923,7 +921,6 @@ export function useAssistantChat(options?: UseAssistantChatOptions) {
             ? { skills: options.skills }
             : {}),
           ...(options?.intent ? { intent: options.intent } : {}),
-          ...(options?.homeBriefId && !requestConversationId ? { homeBriefId: options.homeBriefId } : {}),
           // The browser's time zone goes with each message: Numo needs it to
           // set a routine at the time the user says (MIN-185).
           ...(browserTimezone() ? { timezone: browserTimezone() } : {}),
@@ -1231,7 +1228,7 @@ export function useAssistantChat(options?: UseAssistantChatOptions) {
     [state.conversationId]
   );
 
-  /** `silent`: a surface opening on a new conversation (Home), not the user's gesture. */
+  /** `silent`: a surface opening on a new conversation, not the user's gesture. */
   const reset = useCallback((options: { silent?: boolean } = {}) => {
     if (!activeSendRef.current?.frozen) abortRef.current?.abort();
     activeSendRef.current = null;

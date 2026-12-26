@@ -59,8 +59,8 @@ export interface OpenAssistantOptions {
   /** Auto-send a one-shot message right after opening. */
   prompt?: string;
   /**
- * What the "@" of the original composer set in `prompt`. Home opens its own
- * composer, mentions included: without them, the text would arrive at Numo
+ * What the "@" of the original composer set in `prompt`, mentions
+ * included: without them, the text would arrive at Numo
  * stripped of what it designates — a mention becomes text again.
  */
   mentions?: AssistantMention[];
@@ -133,16 +133,6 @@ export interface AssistantPanelContextValue {
     ctx: AssistantPageContext | null,
     ownerId: string,
   ) => void;
-  /**
- * Does a surface already show Numo's conversation on screen (Home, MIN-930)?
- * Declared by the surface itself (`useSuppressAssistantFab`) rather than
- * deduced from a list of routes. The Numo launchers then stop signalling
- * Numo's activity, as they do while the panel is open: the user is watching
- * it already.
- */
-  fabSuppressed: boolean;
-  /** `ownerId` counts surfaces: several can be mounted at once. */
-  setFabSuppressed: (suppressed: boolean, ownerId: string) => void;
   open: (opts?: OpenAssistantOptions) => void;
   /** The common entry for every voluntary request to Numo. `opts` carries the
       opening-time presentation choices (e.g. the home composer opens
@@ -177,7 +167,7 @@ const AssistantPanelContext = createContext<AssistantPanelContextValue | null>(
 
 export type AssistantPanelActions = Pick<
   AssistantPanelContextValue,
-  "setAmbientContext" | "setFabSuppressed" | "open" | "openIntent" |
+  "setAmbientContext" | "open" | "openIntent" |
   "close" | "toggle" | "toggleCode" | "setCodeShown" | "clearPendingOptions" | "readAmbientContext" |
   "clearSelectionContext"
 >;
@@ -247,25 +237,6 @@ export function AssistantPanelProvider({ children }: { children: ReactNode }) {
     },
     [],
   );
-
-  /**
- * Surfaces that hide the FAB, by id. A SET and not a boolean:
- * two can overlap (one agent conversation in full page, one
- * another in a modal on top), and the first to unmount would make
- * the FAB while the second still covers it.
- */
-  const [fabOwners, setFabOwners] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
-  const setFabSuppressed = useCallback((suppressed: boolean, ownerId: string) => {
-    setFabOwners((prev) => {
-      if (suppressed === prev.has(ownerId)) return prev;
-      const next = new Set(prev);
-      if (suppressed) next.add(ownerId);
-      else next.delete(ownerId);
-      return next;
-    });
-  }, []);
 
   const open = useCallback((opts?: OpenAssistantOptions) => {
     if (opts?.code && !hasCodeRef.current) return;
@@ -348,7 +319,6 @@ export function AssistantPanelProvider({ children }: { children: ReactNode }) {
 
   const actions = useMemo<AssistantPanelActions>(() => ({
     setAmbientContext,
-    setFabSuppressed,
     open,
     openIntent,
     close,
@@ -358,7 +328,7 @@ export function AssistantPanelProvider({ children }: { children: ReactNode }) {
     clearPendingOptions,
     readAmbientContext,
     clearSelectionContext,
-  }), [setAmbientContext, setFabSuppressed, open, openIntent, close, toggle, toggleCode, setCodeShown, clearPendingOptions, readAmbientContext, clearSelectionContext]);
+  }), [setAmbientContext, open, openIntent, close, toggle, toggleCode, setCodeShown, clearPendingOptions, readAmbientContext, clearSelectionContext]);
 
   const value = useMemo<AssistantPanelContextValue>(
     () => ({
@@ -367,8 +337,6 @@ export function AssistantPanelProvider({ children }: { children: ReactNode }) {
       activePageContext,
       ambientContext,
       setAmbientContext,
-      fabSuppressed: fabOwners.size > 0,
-      setFabSuppressed,
       open,
       openIntent,
       close,
@@ -386,8 +354,6 @@ export function AssistantPanelProvider({ children }: { children: ReactNode }) {
       activePageContext,
       ambientContext,
       setAmbientContext,
-      fabOwners,
-      setFabSuppressed,
       open,
       openIntent,
       close,
@@ -462,30 +428,4 @@ export function useAssistantContext(
     setAmbientContext(next, ownerId);
     return () => setAmbientContext(null, ownerId);
   }, [contextKey, ownerId, setAmbientContext]);
-}
-
-/**
- * Hides Numo's FAB as long as this component is mounted and `active`.
- *
- * To be called from the surface that already has a composer, for one of two reasons that make the button float too much:
- *
- * - he COVERS it — a composer pinned at the bottom of the screen, where the FAB falls
- * often right on its send button (agent conversations);
- * - he REPEATS it — the welcome, whose composer is in the center of the screen and already does
- * what the FAB offers. There, the deletion is conditional: the FAB
- * returns as soon as it has something else to offer, namely a conversation with
- * reopen (see `useResumableConversation`).
- *
- * It's the surface that knows, not the road — the Agents page shows a
- * conversation under its Conversations tab and a simple list under its
- * Routines tab, at the same URL.
- */
-export function useSuppressAssistantFab(active = true): void {
-  const { setFabSuppressed } = useAssistantPanelActions();
-  const ownerId = useId();
-
-  useEffect(() => {
-    setFabSuppressed(active, ownerId);
-    return () => setFabSuppressed(false, ownerId);
-  }, [active, ownerId, setFabSuppressed]);
 }

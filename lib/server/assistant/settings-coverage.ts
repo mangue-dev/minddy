@@ -117,6 +117,7 @@ export const ACCOUNT_METADATA_COVERAGE: Readonly<Record<string, AccountKeyCovera
   profile_setup_done: { humanOnly: "Whether a new account confirmed its name and picture on the first-run screen: interface state." },
   desktop_prompt_dismissed: { humanOnly: "Whether the desktop app banner was dismissed: interface state." },
   pwa_prompt_dismissed: { humanOnly: "Whether the install hint was dismissed: interface state." },
+  whats_new_dismissed_version: { humanOnly: "The last release whose Home band was closed: interface state." },
   feature_tutorials_seen: { humanOnly: "Which feature tutorials already opened for the account: interface state." },
   tab_orders: { humanOnly: "Order of the view tabs, set by dragging them: interface state." },
   code_sessions_arrangement: { humanOnly: "How the Agents page groups its conversations, picked in its sidebar: interface state." },

@@ -756,19 +756,6 @@ export interface HomeSummaryIssue {
 }
 
 /**
- * A return not yet decided by the team, such as the “To be sorted” section of
- * the reception needs it (MIN-104): what to name it, weigh it (the votes) and date it
- *. Neither the submitted text nor the facets — that's the feedback page.
- */
-export interface HomeSummaryFeedback {
-  id: string;
-  project_id: string;
-  title: string;
-  vote_count: number;
-  created_at: string;
-}
-
-/**
  * A project where Smart Assign is running without really being set: it is active, it
  * has several members, and at least one of them (including the owner) does not have a
  * assignment rule. Without a rule, the pattern has nothing to match —
@@ -810,6 +797,15 @@ export interface TriageCountsResponse {
   counts: Record<string, ProjectTriageCount>;
 }
 
+/** A page the reader edited, as Home's cards show it (MIN-1354). */
+export interface HomeSummaryPage {
+  id: string;
+  project_id: string;
+  title: string;
+  icon: string | null;
+  updated_at: string;
+}
+
 /** Response from GET /api/me/summary — the dashboard payload. */
 export interface HomeSummaryResponse {
   /**
@@ -823,37 +819,17 @@ export interface HomeSummaryResponse {
   /** Tickets in the current cycle (empty when there is no active cycle). */
   cycleIssues: HomeSummaryIssue[];
   /**
-   * Open tickets whose deadline is approaching (MIN-96), already sorted from most urgent
+   * The reader's open tickets whose deadline is approaching (MIN-96), already sorted from most urgent
    * to least urgent. The window depends on the effort — lib/due-soon.ts — and the
    * sort is done here because "days remaining" is counted in the user's timezone, which only the server knows (`tz` parameter).
    */
   dueSoon: HomeSummaryIssue[];
-  /**
-   * “To be sorted” file (MIN-104), first half: tickets in triage status,
-   * all projects combined, the oldest first. Truncated — `triageTotal`
-   * gives the actual count, hence the “+N others” in the section.
-   */
-  triage: HomeSummaryIssue[];
-  triageTotal: number;
-  /**
-   * Open tickets assigned to the reader (MIN-1168), the last moved first.
-   * Truncated; `assignedTotal` is the exact count.
-   */
+  /** Open tickets assigned to the reader (MIN-1168), the last moved first; capped. */
   assigned: HomeSummaryIssue[];
-  assignedTotal: number;
-  /** The reader's projects where tickets moved last, most recent first (MIN-1168). */
-  recentProjectIds: string[];
-  /**
-   * “To be sorted” queue, second half: returns that the team has not yet decided (`status = 'open'`), oldest first. Two lists rather
-   * than a single scrum: the section reserves a floor of lines for returns,
-   * otherwise a late sorting — always older — would bury them all.
-   */
-  newFeedback: HomeSummaryFeedback[];
-  newFeedbackTotal: number;
-  /** Relations touching a cycle ticket — the recommendation order accounts for blockers. */
-  relations: IssueRelation[];
-  /** Status of blocking tickets located OUTSIDE the cycle, indexed by id. */
-  blockerStatuses: Record<string, IssueStatus>;
+  /** Whether the reader's projects hold any ticket, in any status (MIN-1354). */
+  hasIssues: boolean;
+  /** The pages the reader edited last, most recent first (MIN-1354). */
+  recentPages: HomeSummaryPage[];
 }
 
 export interface GlobalBoardResponse {

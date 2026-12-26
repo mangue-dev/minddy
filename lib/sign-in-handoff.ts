@@ -6,7 +6,7 @@ import { documentShowsContent } from "@/lib/first-content";
  * The sign-in screen shows its redirect screen (the brand mark,
  * components/auth/redirecting-screen.tsx) once the session is settled, then
  * navigates on the client. The page it lands on still loads: Home, for one,
- * holds its greeting and Numo's word back until both can appear together. In
+ * holds its content back until all of it can appear together. In
  * the mobile app that wait showed as a blank page under the bottom bar for
  * more than a second, after the mark had already gone.
  *

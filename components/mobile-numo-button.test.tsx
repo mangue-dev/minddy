@@ -7,11 +7,10 @@ import messages from "@/messages/en.json";
 
 /**
  * The Numo launcher signals an unread answer only for a conversation the user
- * is not watching: not while the panel is open, nor while a page shows the
- * conversation itself (Home, MIN-930).
+ * is not watching: not while the panel is open.
  */
 
-const panel = vi.hoisted(() => ({ isOpen: false, fabSuppressed: false }));
+const panel = vi.hoisted(() => ({ isOpen: false }));
 
 vi.mock("@/lib/assistant-panel-context", () => ({
   useAssistantPanel: () => panel,
@@ -44,7 +43,6 @@ beforeEach(() => {
   document.body.append(host);
   root = createRoot(host);
   panel.isOpen = false;
-  panel.fabSuppressed = false;
 });
 
 afterEach(() => {
@@ -65,10 +63,7 @@ it("marks an unread answer while nobody watches the conversation", () => {
   expect(unreadShown()).toBe("true");
 });
 
-it("stays quiet while the panel or Home shows the conversation", () => {
+it("stays quiet while the panel shows the conversation", () => {
   panel.isOpen = true;
-  expect(unreadShown()).toBe("false");
-  panel.isOpen = false;
-  panel.fabSuppressed = true;
   expect(unreadShown()).toBe("false");
 });

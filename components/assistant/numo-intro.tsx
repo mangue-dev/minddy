@@ -10,16 +10,11 @@ import { useProjects } from "@/lib/projects-context";
 import { capabilitiesForProject } from "@/lib/use-project-capabilities";
 
 /**
- * Numo introducing itself to an account it has nothing to say to yet
- * (MIN-907): on Home under the greeting, and in an empty Numo panel. The app
- * writes it, not the model: it costs nothing, is never stored, and leaves as
- * soon as Numo has a word of its own (`useHomeBriefQuery`). It names the
- * person and their first project as mentions, so it reads like Numo.
- *
- * Under Home's greeting (`underGreeting`) it does not say hello a second time
- * and starts with who Numo is; the panel has no greeting, so it keeps its own.
+ * Numo introducing itself in an empty conversation of its panel (MIN-907).
+ * The app writes it, not the model: it costs nothing and is never stored. It
+ * names the person and their first project as mentions, so it reads like Numo.
  */
-export function NumoIntro({ underGreeting = false }: { underGreeting?: boolean }) {
+export function NumoIntro() {
   const t = useTranslations("Assistant");
   const { user } = useAuth();
   const { projects } = useProjects();
@@ -29,13 +24,9 @@ export function NumoIntro({ underGreeting = false }: { underGreeting?: boolean }
     if (!user) return null;
     const me = mentionMarkdown("member", user.id);
     const projectMention = project ? mentionMarkdown("project", project.id) : null;
-    const content = underGreeting
-      ? projectMention
-        ? t("introUnderGreetingWithProject", { project: projectMention })
-        : t("introUnderGreetingWithoutProject")
-      : projectMention
-        ? t("introWithProject", { me, project: projectMention })
-        : t("introWithoutProject", { me });
+    const content = projectMention
+      ? t("introWithProject", { me, project: projectMention })
+      : t("introWithoutProject", { me });
     return {
       id: "numo-intro",
       conversation_id: "",
@@ -48,7 +39,7 @@ export function NumoIntro({ underGreeting = false }: { underGreeting?: boolean }
       context: null,
       created_at: user.created_at,
     };
-  }, [user, project, t, underGreeting]);
+  }, [user, project, t]);
 
   if (!message) return null;
   return (

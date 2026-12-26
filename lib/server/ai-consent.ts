@@ -20,7 +20,7 @@ import { getServiceClient } from "@/lib/supabase-service";
  * 5.1.2(i); see `lib/mobile/ai-consent.ts`).
  *
  * Two layers. The routes that start AI work on request (Numo, dictation,
- * transcription, the home brief, the documentation's answers, Smart Assign's
+ * transcription, the documentation's answers, Smart Assign's
  * backfill) refuse with `aiConsentRefusal()`, which the app answers by asking
  * again. Underneath, `fetchAiProvider`, the web search and `beginNumoTurn`
  * check `aiBlockedForAppRequest()`, so work a request from the app starts on

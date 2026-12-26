@@ -45,8 +45,8 @@ export function McpConnectPanel({
   onConnected,
 }: {
   className?: string;
-  /** Where the panel is offered, for analytics: the onboarding tour or the settings. */
-  source?: "onboarding" | "settings";
+  /** Where the panel is offered, for analytics: the onboarding tour, Home or the settings. */
+  source?: "onboarding" | "home" | "settings";
   /**
    * `cards`: square cards in two columns, logo in the middle and name under
    * it, for the phone's getting-started sheet. `list`: compact rows, for the

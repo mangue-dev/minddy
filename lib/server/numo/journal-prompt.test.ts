@@ -31,18 +31,17 @@ const GONE = "44444444-4444-4444-8444-444444444444";
 const entry = (id: string, overrides: Partial<NumoJournalEntry> = {}): NumoJournalEntry => ({
   id, project_id: null, content: `Entry ${id}`, source: "conversation",
   source_conversation_id: null, created_at: "2026-11-08T08:00:00.000Z",
-  seen_at: null, closed_at: null, closed_reason: null, ...overrides,
+  closed_at: null, closed_reason: null, ...overrides,
 });
 
 describe("Numo journal prompt block (MIN-927)", () => {
-  it("lists open entries with their id, age, project and seen state", () => {
+  it("lists open entries with their id, age and project", () => {
     const block = buildNumoJournalBlock([
       entry("a"),
-      entry("b", { project_id: PROJECT, created_at: "2026-11-05T08:00:00.000Z",
-        seen_at: "2026-11-06T08:00:00.000Z" }),
+      entry("b", { project_id: PROJECT, created_at: "2026-11-05T08:00:00.000Z" }),
     ], { visibleProjectIds: new Set([PROJECT]), now: NOW });
     expect(block).toContain("- [id: a] (today) Entry a");
-    expect(block).toContain(`- [id: b] (3 days ago, project ${PROJECT}, seen by the user) Entry b`);
+    expect(block).toContain(`- [id: b] (3 days ago, project ${PROJECT}) Entry b`);
   });
 
   // MIN-1024: an entry is a snapshot; Numo carried its facts over unchecked.

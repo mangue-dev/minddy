@@ -1,13 +1,14 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { NUMO_URGENT_NOTES_PER_DAY } from "@/lib/numo-background";
+import { NUMO_AWAITED_NOTES_PER_DAY, NUMO_URGENT_NOTES_PER_DAY } from "@/lib/numo-background";
 import { feedbackPostStore } from "@/lib/server/feedback-post-store";
 import { issueStore } from "@/lib/server/issue-store";
 import { countPendingInvitations } from "@/lib/server/members";
 import { resolveIssueRef } from "@/lib/server/issue-reads";
 import { objectiveStore } from "@/lib/server/objective-store";
 import { getNumoMemoryScope } from "@/lib/server/numo/memory-content";
+import { claimNumoNote } from "@/lib/server/numo/note-claims";
 import { ADMIN_BACKGROUND_FREE_TOOLS, ADMIN_TOOL_NAMES } from "./admin-tools";
 import { resolveAssistantProjectTarget } from "./project-scope";
 import {
@@ -30,7 +31,7 @@ import type { AssistantToolDef } from "./tools";
  * - **Sensitive actions** are refused unless a memory of the user allows
  *   them: deleting or restoring from the trash, any pull request action,
  *   calling an external MCP tool, project administration, account settings,
- *   a public feedback reply and a note that is not urgent. The call names
+ *   a public feedback reply and a note nobody expects. The call names
  *   that memory in `authorized_by`; the guard checks the memory exists, is
  *   the user's and applies to the project the action touches. Whether its
  *   text really allows the action is the model's judgment, made in the open:
@@ -55,9 +56,12 @@ import type { AssistantToolDef } from "./tools";
  * since it acts on the instance rather than on a project.
  *
  * An urgent note (`urgent: true` with its reason) needs no memory, but the
- * user gets at most `NUMO_URGENT_NOTES_PER_DAY` of them in 24 hours, counted
- * atomically by `claim_numo_urgent_note` so that clearing a note from the
- * inbox does not give the slot back.
+ * user gets at most `NUMO_URGENT_NOTES_PER_DAY` of them in 24 hours. A note
+ * the user expects (`awaited`: a permission Numo needs, or a result they wait
+ * for) needs none either, under a cap of its own: no screen shows the journal,
+ * so an ordinary piece of news stays there and only these two reach the inbox
+ * (MIN-1354). `claimNumoNote` counts both atomically, so that clearing a note
+ * from the inbox does not give its place back.
  *
  * An occurrence of a recurring reminder (MIN-953) runs under the same two
  * rules, with one difference: what allows a sensitive action or a change
@@ -94,25 +98,28 @@ function isProjectWrite(toolName: string): boolean {
  */
 export function proactiveExclusion(toolName: string): string | null {
   if (WAITS_FOR_USER_TOOLS.has(toolName)) {
-    return `${toolName} is not available in the background: nobody is there to answer. Write a journal entry instead.`;
+    return `${toolName} is not available in the background: nobody is there to answer. When you need a permission, ask for it in a note (notify_me with awaited: "permission"); otherwise note it in your journal.`;
   }
   // A reminder that acts later would run outside this guard, so a background
   // turn must not set one from what it read. It may still list them.
   if (REMINDER_WRITE_TOOLS.has(toolName)) {
-    return `${toolName} is not available in the background: reminders are set and cancelled only when the user asks in a conversation. Write a journal entry instead.`;
+    return `${toolName} is not available in the background: reminders are set and cancelled only when the user asks in a conversation. Note it in your journal instead.`;
   }
   return null;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Shortest urgency reason accepted: a real sentence, not "urgent". */
-const URGENCY_REASON_MIN = 20;
+/** Shortest reason accepted for a note sent without a memory: a real sentence, not "urgent". */
+const NOTE_REASON_MIN = 20;
+
+const AWAITED_KINDS: ReadonlySet<unknown> = new Set(["permission", "result"]);
+const DAY_MS = 86_400_000;
 
 interface ProactiveGuardContext {
   userId: string;
   service: SupabaseClient;
-  /** The background turn: an urgent note is counted against it. */
+  /** The background turn: a note sent without a memory is counted against it. */
   turnId?: string | null;
   /**
    * Set on an occurrence of a recurring reminder: the categories the user
@@ -130,13 +137,13 @@ interface GuardProject { id: string; key: string; owner_id: string }
 const AUTHORIZED_BY = {
   type: "string",
   description:
-    "Background turns only: the id of the user's memory that explicitly allows this action, from your memory list. Needed for a sensitive action and for a change to what is not the user's in a shared project. Omit it when no memory allows the action: the call is then refused, and you ask in your journal instead.",
+    "Background turns only: the id of the user's memory that explicitly allows this action, from your memory list. Needed for a sensitive action and for a change to what is not the user's in a shared project. Omit it when no memory allows the action: the call is then refused, and you ask for the permission in a note instead (notify_me with awaited: 'permission').",
 };
 
 /**
  * The tools of a background turn: the conversation's, without those that
  * wait for an answer, with `authorized_by` on the guarded ones and the
- * urgency fields on notify_me.
+ * fields on notify_me that say why a note may leave without a memory.
  */
 export function proactiveToolSet(tools: readonly AssistantToolDef[],
   options: { reminderGrants?: readonly SensitiveCategory[] | null } = {}): AssistantToolDef[] {
@@ -145,7 +152,7 @@ export function proactiveToolSet(tools: readonly AssistantToolDef[],
     const name = tool.function.name;
     if (!mayNeedAuthorization(name)) return tool;
     // A recurring reminder's grants decide, not a memory: no `authorized_by`,
-    // and the urgency fields only where a plain note is not granted.
+    // and the note's reasons only where a plain note is not granted.
     if (grants && (name !== "notify_me" || grants.includes("notification"))) return tool;
     const properties: Record<string, unknown> = {
       ...tool.function.parameters.properties,
@@ -154,26 +161,37 @@ export function proactiveToolSet(tools: readonly AssistantToolDef[],
     if (name === "notify_me") {
       properties.urgent = {
         type: "boolean",
-        description: `True only for something serious that cannot wait until the user opens minddy (an outage, a security report, a deadline today). At most ${NUMO_URGENT_NOTES_PER_DAY} urgent notes in 24 hours. Without it, a note ${grants ? "is refused" : "needs authorized_by"}.`,
+        description: `True only for something serious that cannot wait until the user opens minddy (an outage, a security report, a deadline today). At most ${NUMO_URGENT_NOTES_PER_DAY} urgent notes in 24 hours. Without it, a note needs ${grants ? "awaited" : "authorized_by or awaited"}.`,
       };
       properties.urgency_reason = {
         type: "string",
         description: "With urgent: one sentence on why this cannot wait.",
+      };
+      properties.awaited = {
+        type: "string",
+        enum: ["permission", "result"],
+        description: `Set it when the user expects this note: 'permission' to ask for one you need, naming the action and offering to remember the answer; 'result' for the result of something the user asked you for, with its key facts and numbers. Never for news, a report of what you did or a "done". At most ${NUMO_AWAITED_NOTES_PER_DAY} in 24 hours.`,
+      };
+      properties.awaited_reason = {
+        type: "string",
+        description: "With awaited: one sentence naming the action the permission is for, or the request this result answers.",
       };
     }
     return { ...tool, function: { ...tool.function, parameters: { ...tool.function.parameters, properties } } };
   });
 }
 
-function proactiveRefusal(toolName: string, reason: SensitiveCategory | "invalid_authorization" | "urgent_limit"): string {
-  const ask = "Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).";
+function proactiveRefusal(toolName: string, reason: SensitiveCategory | "invalid_authorization" | "urgent_limit" | "awaited_limit"): string {
+  const ask = "Do not retry and do not look for a workaround: ask the user in a note (notify_me with awaited: 'permission' and awaited_reason), and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).";
   switch (reason) {
     case "invalid_authorization":
       return `${toolName} refused: authorized_by must be the id of one of the user's memories that applies to the project this action touches, or to all projects. ${ask}`;
     case "urgent_limit":
-      return `notify_me refused: the user already received ${NUMO_URGENT_NOTES_PER_DAY} urgent notes in the last 24 hours. Write a journal entry instead.`;
+      return `notify_me refused: the user already received ${NUMO_URGENT_NOTES_PER_DAY} urgent notes in the last 24 hours. Note it in your journal instead.`;
+    case "awaited_limit":
+      return `notify_me refused: the user already received ${NUMO_AWAITED_NOTES_PER_DAY} permission requests or results in the last 24 hours. Note it in your journal, and bring it up the next time you talk with them.`;
     case "notification":
-      return `notify_me refused: in the background, send a note only when the user asked for it (pass that memory as authorized_by) or when it is urgent (urgent: true with urgency_reason). Otherwise write a journal entry.`;
+      return `notify_me refused: in the background, send a note only when the user asked for it (pass that memory as authorized_by), when it is urgent (urgent: true with urgency_reason), or when they expect it: a permission you need or the result of something they asked for (awaited with awaited_reason). Anything else stays in your journal.`;
     case "outside_scope":
       return `${toolName} refused: in a project with other members, you may change only what is the user's (issues assigned to them or that they created, objectives they lead, pages they created, the feedback of a board they own), and creating content there needs permission too, unless a memory allows it (authorized_by). ${ask}`;
     default:
@@ -183,9 +201,9 @@ function proactiveRefusal(toolName: string, reason: SensitiveCategory | "invalid
 
 /** The refusal an occurrence of a recurring reminder reads for a category it was not granted. */
 function reminderGrantRefusal(toolName: string, reason: SensitiveCategory): string {
-  const ask = "Do not retry and do not look for a workaround: say so in a journal entry. The user can ask you in a conversation to change this reminder's permissions.";
+  const ask = "Do not retry and do not look for a workaround: say so in a note (notify_me with awaited: 'permission' and awaited_reason). The user can ask you in a conversation to change this reminder's permissions.";
   if (reason === "notification") {
-    return `notify_me refused: this reminder may send a note only when it is urgent (urgent: true with urgency_reason). Otherwise write a journal entry.`;
+    return `notify_me refused: this reminder may send a note only when it is urgent (urgent: true with urgency_reason) or when the user expects it (awaited with awaited_reason). Anything else stays in your journal.`;
   }
   if (reason === "outside_scope") {
     return `${toolName} refused: in a project with other members, this reminder may change only what is the user's, and may not create content there. ${ask}`;
@@ -314,15 +332,13 @@ async function authorizes(ctx: ProactiveGuardContext, value: string,
   return memory.project_id === null || projectId === "any" || memory.project_id === projectId;
 }
 
-/** Take one urgent-note slot of the last 24 hours, atomically. */
-async function claimUrgentNote(ctx: ProactiveGuardContext): Promise<boolean> {
-  const { data, error } = await ctx.service.rpc("claim_numo_urgent_note", {
-    p_user_id: ctx.userId,
-    p_turn_id: ctx.turnId ?? null,
-    p_limit: NUMO_URGENT_NOTES_PER_DAY,
+/** Take one place of the last 24 hours for a note sent without a memory. */
+function claimNote(ctx: ProactiveGuardContext, kind: "urgent" | "awaited"): Promise<boolean> {
+  return claimNumoNote(ctx.service, {
+    userId: ctx.userId, turnId: ctx.turnId, kind,
+    limit: kind === "urgent" ? NUMO_URGENT_NOTES_PER_DAY : NUMO_AWAITED_NOTES_PER_DAY,
+    since: new Date(Date.now() - DAY_MS),
   });
-  if (error) throw new Error("Unable to count the urgent notes");
-  return data === true;
 }
 
 /**
@@ -332,7 +348,8 @@ async function claimUrgentNote(ctx: ProactiveGuardContext): Promise<boolean> {
  */
 export async function guardProactiveTool(toolName: string, rawArgs: Record<string, unknown>,
   ctx: ProactiveGuardContext): Promise<ProactiveGuardResult> {
-  const { authorized_by: rawAuthorizedBy, urgent, urgency_reason: urgencyReason, ...args } = rawArgs;
+  const { authorized_by: rawAuthorizedBy, urgent, urgency_reason: urgencyReason,
+    awaited, awaited_reason: awaitedReason, ...args } = rawArgs;
   // Anything but a memory id ("none", null, "") counts as no authorization.
   const authorizedBy = typeof rawAuthorizedBy === "string" && UUID_RE.test(rawAuthorizedBy.trim())
     ? rawAuthorizedBy.trim()
@@ -379,12 +396,18 @@ export async function guardProactiveTool(toolName: string, rawArgs: Record<strin
     if (grants?.includes("notification")) return { ok: true, args };
     const project = await projectOf(ctx, args);
     if (authorizedBy && !grants) return needsMemory("notification", project?.id ?? null);
-    const reason = typeof urgencyReason === "string" ? urgencyReason.trim() : "";
-    if (urgent !== true || reason.length < URGENCY_REASON_MIN) {
-      return { ok: false, error: grants ? reminderGrantRefusal(toolName, "notification") : proactiveRefusal(toolName, "notification") };
+    const explained = (reason: unknown) => typeof reason === "string" && reason.trim().length >= NOTE_REASON_MIN;
+    if (urgent === true && explained(urgencyReason)) {
+      return await claimNote(ctx, "urgent")
+        ? { ok: true, args: { ...args, urgent: true } }
+        : { ok: false, error: proactiveRefusal(toolName, "urgent_limit") };
     }
-    if (!(await claimUrgentNote(ctx))) return { ok: false, error: proactiveRefusal(toolName, "urgent_limit") };
-    return { ok: true, args: { ...args, urgent: true } };
+    if (AWAITED_KINDS.has(awaited) && explained(awaitedReason)) {
+      return await claimNote(ctx, "awaited")
+        ? { ok: true, args }
+        : { ok: false, error: proactiveRefusal(toolName, "awaited_limit") };
+    }
+    return { ok: false, error: grants ? reminderGrantRefusal(toolName, "notification") : proactiveRefusal(toolName, "notification") };
   }
 
   // Adding an issue to the user's cycle assigns it to the user: in a shared

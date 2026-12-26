@@ -3,7 +3,7 @@ import type { UsageDay } from "@/lib/billing-types";
 /**
  * Where the AI budget is heading by the end of the billing period (MIN-946).
  * Pure: the billing page, its budget chart, Numo's `get_plan_usage` tool and
- * Numo's word on the home page all read the same verdict.
+ * the note sent when the budget will not last all read the same verdict.
  *
  * The pace blends the last seven days with the whole period's average, so a
  * burst of usage counts without one quiet day erasing what came before. The

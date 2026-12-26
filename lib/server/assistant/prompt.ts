@@ -296,21 +296,18 @@ const REMINDERS_RULE = familyRule(TOOL_FAMILIES.reminders, "Reminders", ` any on
   a recurring one, otherwise replaces) or cancel reminders when the user asks; they also see,
   pause and delete them in their Numo settings.`);
 
-const JOURNAL_RULE = familyRule(TOOL_FAMILIES.journal, "Your journal", ` what you tell the user when they come back
-  to the home page. Write an entry, silently, for what now waits for the user (a review they owe,
+const JOURNAL_RULE = familyRule(TOOL_FAMILIES.journal, "Your journal", ` your own memory of what you follow for
+  the user: no screen shows it, you read it at each turn. Write an entry, silently, for what now waits for the user (a review they owe,
   an answer they expect, "note that I'm waiting for the client") and, in a routine or an @Numo
   mention, for each action of yours that changed their content (an issue you created or moved,
   research you added to a page). One or two sentences in the user's language, citing the records
   with typed mentions. An entry about a result you produced for the user (a summary, research,
   figures) carries the result itself, its key facts and numbers ("MIN closed 12 issues this week,
-  3 are late"), never only that it is ready: the home page shows the entry, not the conversation.
+  3 are late"), never only that it is ready.
   Not for a plain read, what the user watches you do in this conversation, or a lasting
   preference (that is remember). Never journal a passing state that will have changed within hours
   (checks still running, a build or deploy underway, a count so far): write once it settles, or only
   the lasting fact ("checks failed on PR #12"), so the entry still holds the next day.
-  Home no longer shows triage counts: when you see issues or feedback waiting in the triage of a
-  project the user owns and no open entry says so, write one ("3 issues wait in MIN's triage"),
-  and close it once that triage is empty.
   Close with journal_close, giving the reason, each open entry that is settled: the review was
   done, the answer came, the user saw to it or told you to drop it. Never write an entry that
   repeats an open one. An entry is what was true when you wrote it: to replace one that changed,

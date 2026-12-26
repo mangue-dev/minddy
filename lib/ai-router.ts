@@ -120,7 +120,6 @@ export const AI_TASK_ROUTES: Record<LlmCallKey, AiTaskRoute> = {
   // Short, structured or high-volume work.
   conversation_title_model: "light",
   numo_wake_model: "light",
-  home_brief_model: "light",
   smart_assign_model: "light",
   smart_fill_model: "light",
   smart_fill_title_model: "light",

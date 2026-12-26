@@ -12,28 +12,6 @@ export function mergeChangelogReleases(
 
 /** Latest verified historical publication; live content is loaded on the server. */
 export { lastPublishedDate as CHANGELOG_LAST_MODIFIED } from "@/content/changelog/metadata.json";
-import { lastPublishedDate } from "@/content/changelog/metadata.json";
-
-/** How long does a delivery remain “new” for the menu tab. */
-export const RECENT_CHANGELOG_DAYS = 5;
-
-/**
- * Is there delivery in less than five days? This is indicated by the
- * blue dot in the account menu, in the app.
- *
- * No “read” status behind it: the dot says “something came out this
- * week”, not “you haven’t seen it”. Nothing to store, nothing to synchronize between devices, and it turns off by itself.
- *
- * No lower limit on purpose: the dates are written by hand, in
- * UTC-midnight, and published the same day. A user in Paris who opens the app
- * at 1 a.m. is still the day before in UTC — requiring `age >= 0` would turn off the
- * tablet precisely on the day of release.
- */
-export function hasRecentChangelog(now: number = Date.now()): boolean {
-  const [year, month, day] = lastPublishedDate.split("-").map(Number);
-  const age = now - Date.UTC(year, month - 1, day);
-  return age < RECENT_CHANGELOG_DAYS * 24 * 60 * 60 * 1000;
-}
 
 /** Readable date in the language served, without depending on the server's time zone. */
 export function formatChangelogDate(iso: string, locale: Locale): string {

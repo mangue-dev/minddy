@@ -3,7 +3,7 @@
  *
  * The shell covers the WebView with the launch screen until the first page
  * has loaded. The signed-in app keeps building itself after that load: the
- * session, the first reads, then Home's greeting and Numo's word. Lifted at
+ * session, the first reads, then Home's greeting and its cards. Lifted at
  * the load, the cover showed those steps one by one. A page that declares
  * `LAUNCH_COVER_META` (`lib/mobile/bridge.ts`) asks the shell to keep the cover until the page
  * reports, through `MinddyShell.contentShown`, that its first content is on

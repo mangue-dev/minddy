@@ -7,7 +7,6 @@ import {
   CODE_SESSION_LISTS_KEY,
   GLOBAL_BOARD_KEY,
   GLOBAL_VIEWS_KEY,
-  HOME_BRIEF_KEY,
   HOME_SUMMARY_KEY,
   PROJECTS_KEY,
   SEARCH_INDEX_KEY,
@@ -241,8 +240,6 @@ export function keysForUserEvent(change: BroadcastChange): Invalidation[] {
       ];
     case "user_scratchpad": // agent (MCP) or another tab edited my notes
       return [active(["me", "scratchpad"])];
-    case "numo_home_briefs": // Numo wrote a new word for the home page (MIN-930)
-      return [active(HOME_BRIEF_KEY)];
     case "ai_usage": // an AI action has just been counted → header gauge (MIN-72)
       return [active(["billing", "usage"])];
     case "billing_accounts": // sync Stripe / override admin → plan effectif
@@ -461,11 +458,14 @@ export function keysForProjectEvent(
           ["parent_id", "position", "favorite", "favorite_position", "deleted_at", "deleted_root_id",
             "parent_block_removed", "database_revision", "page_is_database"]
             .every((field) => (record[field] ?? null) === (old[field] ?? null));
-        if (bodyOnly) return openPage;
+        if (bodyOnly) return [...openPage, { key: HOME_SUMMARY_KEY, refetch: "none" as const }];
       return [
         active(["pages", projectId]),
         active(["app-tab-metadata"]),
         ...openPage,
+        // Home lists the pages the reader edited last (MIN-1354): read again
+        // on the way back to it, not on every write of a teammate.
+        { key: HOME_SUMMARY_KEY, refetch: "none" },
         // The title of a page is in the palette index
         // (app/api/me/search-index/route.ts): stale, not reloaded — it's a
         // snapshot that revalidates itself when opened.
@@ -697,7 +697,6 @@ export const USER_SCOPE_KEYS: QueryKey[] = [
   ["me", "cycle"],
   ["me", "scratchpad"],
   TRIAGE_COUNTS_KEY,
-  HOME_BRIEF_KEY,
   ["billing"],
   CODE_DEVICES_KEY,
   CODE_COMMANDS_KEY,

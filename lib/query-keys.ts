@@ -34,7 +34,6 @@ export const PROJECTS_KEY = ["projects"] as const;
 /** The aggregate cross-project board (MIN-29). */
 export const GLOBAL_BOARD_KEY = ["me", "board"] as const;
 export const HOME_SUMMARY_KEY = ["me", "summary"] as const;
-export const HOME_BRIEF_KEY = ["me", "home-brief"] as const;
 export const SEARCH_INDEX_KEY = ["me", "search-index"] as const;
 export const SMART_ASSIGN_WARNINGS_KEY = ["me", "smart-assign-warnings"] as const;
 export const TRIAGE_COUNTS_KEY = ["me", "triage-counts"] as const;

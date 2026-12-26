@@ -17,9 +17,7 @@ import { cn } from "@/lib/utils";
 /**
  * The conversations button and its popover: Numo's history, or the code
  * agent's in Code mode, under a filter field. The Numo panel shows it in its
- * header, and Home in its own (MIN-1201): Home's shell has no header, and
- * without it a conversation left for a new one could not be found again
- * from Home.
+ * header.
  *
  * The list mounts each time the popover opens, so it always reads the
  * account's conversations as they are, including those another surface

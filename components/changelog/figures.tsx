@@ -977,9 +977,14 @@ const FIGURES: Record<ChangelogFigureName, () => ReactNode> = {
   "sub-agents": SubAgents,
 };
 
+/** Whether this build draws the fragment a highlight names. */
+export function hasChangelogFigure(name: string): boolean {
+  return Object.hasOwn(FIGURES, name);
+}
+
 /** The fragment a highlight names, or nothing when this build does not have it. */
 export function ChangelogFigure({ name }: { name: string }) {
-  if (!Object.hasOwn(FIGURES, name)) return null;
+  if (!hasChangelogFigure(name)) return null;
   const Figure = FIGURES[name as ChangelogFigureName];
   return <Figure />;
 }

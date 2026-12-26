@@ -21,7 +21,6 @@ async function executeJournalTool(
       if (!entryId) return toolError("No open journal entry with this id. Take ids from your journal list.");
       const entry = await closeJournalEntry(ctx.service, ctx.userId, entryId, args.reason,
         { scope: journal.scoped ? { projectId: ctx.projectId } : undefined });
-      ctx.onJournalChange?.();
       return { result: { closed: { id: entry.id, reason: entry.closed_reason } }, success: true };
     }
     let projectId: string | null = null;
@@ -35,7 +34,6 @@ async function executeJournalTool(
       content: args.content, projectId, source: journal.source,
       sourceConversationId: ctx.conversationId ?? null,
     });
-    ctx.onJournalChange?.();
     // Numo just wrote the sentence: the result carries only its id.
     return { result: { journaled: { id: entry.id, project_id: entry.project_id } }, success: true };
   } catch (error) {
@@ -58,7 +56,7 @@ export const JOURNAL_NUMO_TOOLS = [
       function: {
         name: "journal_write",
         description:
-          "Add one entry to your journal for the user you work for (in a routine, its owner): the material of what you tell them when they come back to the home page. Write one when something now waits for the user (\"PR #12 waits for your review\", \"the client has not answered yet\"; your journal list shows each entry's age), or when, in a routine or an @Numo mention, you did something that changed their content (\"I added the web research to MIN-42: three vendors fit, Acme is the cheapest\"). An entry about a result you produced (a summary, research, figures) carries its key facts and numbers, never only that it is ready: the home page shows the entry, not the conversation. Not for what the user watches you do in this conversation, a plain read, or a lasting preference (use remember). Never for a passing state that will have changed within hours (checks still running, a build or deploy underway, a count so far): write once it settles, or only the lasting fact (\"checks failed on PR #12\"), so the entry still holds the next day. One or two sentences in the user's language, citing records with typed mentions. Never add an entry that repeats an open one: close the old one instead when it changed, and write its replacement from the records as you read them in this turn, never by copying the old entry's facts and figures, which may be outdated. The journal is silent: nobody is notified. At most 50 open entries; when the result says the limit is reached, close the settled ones first.",
+          "Add one entry to your journal, your own memory of what you follow for the user you work for (in a routine, its owner). No screen shows it: you read it at each turn, so you can follow up and tell them when they ask. What they must know now goes in a note (notify_me). Write one when something now waits for the user (\"PR #12 waits for your review\", \"the client has not answered yet\"; your journal list shows each entry's age), or when, in a routine or an @Numo mention, you did something that changed their content (\"I added the web research to MIN-42: three vendors fit, Acme is the cheapest\"). An entry about a result you produced (a summary, research, figures) carries its key facts and numbers, never only that it is ready. Not for what the user watches you do in this conversation, a plain read, or a lasting preference (use remember). Never for a passing state that will have changed within hours (checks still running, a build or deploy underway, a count so far): write once it settles, or only the lasting fact (\"checks failed on PR #12\"), so the entry still holds the next day. One or two sentences in the user's language, citing records with typed mentions. Never add an entry that repeats an open one: close the old one instead when it changed, and write its replacement from the records as you read them in this turn, never by copying the old entry's facts and figures, which may be outdated. The journal is silent: nobody is notified. At most 50 open entries; when the result says the limit is reached, close the settled ones first.",
         parameters: {
           type: "object",
           properties: {

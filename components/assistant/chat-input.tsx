@@ -1674,8 +1674,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
         fill(text: string) {
           const el = editorRef.current;
           if (!el) return;
-          // A prompt written with typed mentions (Numo's suggestions on Home,
-          // MIN-930) fills the composer with pills, as a paste of them does.
+          // A prompt written with typed mentions fills the composer with pills, as a paste of them does.
           el.replaceChildren(...composerNodesFromMarkdown(text, (link) => fillOptionRef.current(link)));
           syncMentionSlots();
           setIsEmpty(false);
