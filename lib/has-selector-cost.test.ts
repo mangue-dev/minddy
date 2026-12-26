@@ -1,6 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import postcss from "postcss";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -26,6 +25,13 @@ function hasArguments(selector: string): string[] {
   return found;
 }
 
+/** The selectors of a stylesheet that hold a `:has()`, nested rules included. */
+function hasSelectors(css: string): string[] {
+  return [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{};]+)\{/g)]
+    .map((match) => match[1].trim())
+    .filter((selector) => selector.includes(":has(") && !selector.startsWith("@"));
+}
+
 const watchesInlineStyle = (selector: string) =>
   hasArguments(selector).some((argument) => argument.includes("[style"));
 const watchesAnyNode = (selector: string) =>
@@ -41,12 +47,7 @@ function sources(directory: string): string[] {
 }
 
 describe("the cost of :has() selectors", () => {
-  const selectors: string[] = [];
-  for (const file of ["app/globals.css", "app/tokens.css"]) {
-    postcss.parse(readFileSync(file, "utf8")).walkRules((rule) => {
-      if (rule.selector.includes(":has(")) selectors.push(rule.selector);
-    });
-  }
+  const selectors = ["app/globals.css", "app/tokens.css"].flatMap((file) => hasSelectors(readFileSync(file, "utf8")));
 
   it("never looks for an inline style, which a drag changes each frame", () => {
     expect(selectors.length).toBeGreaterThan(0);
@@ -63,6 +64,8 @@ describe("the cost of :has() selectors", () => {
   });
 
   it("recognizes the selectors that slowed the board down", () => {
+    expect(hasSelectors("/* a:has(b) {} */ @media print { .x { color: red; &:has(> [data-y]) { top: 0 } } }"))
+      .toEqual(["&:has(> [data-y])"]);
     expect(watchesInlineStyle('.selected:has([style*="--tone"])')).toBe(true);
     expect(watchesAnyNode("table:not(:has(> tr > :not([colwidth])))")).toBe(true);
     expect(watchesAnyNode("table:not(:has(> tr > [data-auto-width]))")).toBe(false);
