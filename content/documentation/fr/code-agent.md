@@ -208,7 +208,7 @@ Sous **Projet**, **Aucun projet** démarre une conversation qui n’appartient q
 
 Les fichiers que l’agent écrit sans dossier restent sur cet ordinateur, même après la suppression de la conversation. Demandez leur chemin à l’agent, ou demandez-lui de les enregistrer où vous le souhaitez.
 
-L’agent peut aussi donner son dossier au projet. Demandez-lui de commencer le projet dans un nouveau dossier, ou indiquez-lui où se trouve déjà le code : il crée le dossier si besoin, puis le lie au projet sur cet ordinateur, comme vous le feriez dans **Paramètres du projet → Code**. Les prochaines conversations du projet sur cet ordinateur travaillent dans ce dossier ; celle en cours garde le sien. Si le projet y a déjà un autre dossier, l’agent a pour consigne de vous demander avant de le remplacer. Sur un ordinateur qu’un autre membre partage avec vous, il ne peut pas lier de dossier.
+L’agent peut aussi donner son dossier au projet. Demandez-lui de commencer le projet dans un nouveau dossier, ou indiquez-lui où se trouve déjà le code : il crée le dossier si besoin, puis le relie au projet sur cet ordinateur, comme vous le feriez dans **Paramètres du projet → Code**. Les prochaines conversations du projet sur cet ordinateur travaillent dans ce dossier ; celle en cours garde le sien. Si le projet y a déjà un autre dossier, l’agent a pour consigne de vous demander avant de le remplacer. Sur un ordinateur qu’un autre membre partage avec vous, il ne peut pas lier de dossier.
 
 ## La page Agents {#agents-page}
 

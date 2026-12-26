@@ -138,7 +138,7 @@ const IN_PROJECT = new Set([
   "list_issues", "list_members", "list_categories", "reorder_categories", "list_objectives", "create_objective",
   "list_feedback", "get_feedback_board", "configure_feedback_board", "list_integrations", "create_integration",
   "list_routines", "create_routine", "list_pages", "search_pages", "create_page", "list_trash",
-  "list_agent_conversations", "upload_image",
+  "list_agent_conversations", "upload_image", "link_project_folder",
 ]);
 
 /** What a list says it read when its answer was cut before it could be counted. */
@@ -171,6 +171,7 @@ const MCP_ONLY = {
   get_project: ["readingProject", "projectRead", "readProjectFailed"],
   get_resource: ["readingResource", "resourceRead", "readResourceFailed"],
   upload_image: ["uploadingImage", "imageUploaded", "uploadImageFailed"],
+  link_project_folder: ["linkingFolder", "folderLinked", "linkFolderFailed"],
   delete_routine: ["deletingRoutine", "routineDeleted", "deleteRoutineFailed"],
 } as const;
 
@@ -398,6 +399,10 @@ export function minddyCallLabel(item: ToolCallItem, names: MinddyNames, locale: 
     }
     case "view_image": {
       const name = text(result.file_name);
+      return compose(base, name && quoted(name));
+    }
+    case "link_project_folder": {
+      const name = text(result.folder_name);
       return compose(base, name && quoted(name));
     }
     case "create_objective":
