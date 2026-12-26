@@ -232,8 +232,9 @@ the feedback SSO secret.
 - Clients: `Project.my_role` / `my_can_comment` and `MembersResponse.myRole`
   drive UI gating; the server remains authoritative. Project settings are the
   owner's (MIN-962): `canOpenProjectSettingsTab` in `lib/settings-sections.ts`
-  leaves members and readers the General tab (read-only identity, hide, leave)
-  and the read-only Members tab, and the command palette and settings search
+  leaves members and readers the General tab (read-only identity, hide, leave),
+  the read-only Members tab and the Code tab (the project's folder on their own
+  computers, MIN-1321), and the command palette and settings search
   offer them no section on another tab. Category and recurrence writes stay
   content operations on the server, reachable from issues.
 

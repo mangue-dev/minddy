@@ -2,7 +2,7 @@
 
 import { useAiRoleAvailable } from "@/lib/use-ai-availability";
 import { Suspense, useState } from "react";
-import { GitBranchIcon as GitBranch, ImportIcon, Link01Icon, MessageMultiple01Icon as MessagesSquare, PlugIcon as Plug, RepeatIcon as Repeat, Settings02Icon as Settings2, TagsIcon as Tags, UserGroupIcon as Users } from "@hugeicons/core-free-icons";
+import { CodeSimpleIcon as Code2, GitBranchIcon as GitBranch, ImportIcon, Link01Icon, MessageMultiple01Icon as MessagesSquare, PlugIcon as Plug, RepeatIcon as Repeat, Settings02Icon as Settings2, TagsIcon as Tags, UserGroupIcon as Users } from "@hugeicons/core-free-icons";
 import { useAppRouter } from "@/lib/use-app-router";
 import { AppTabRouteBoundary, useAppTabRoute } from "@/lib/app-tab-route-context";
 import { useTranslations } from "next-intl";
@@ -16,6 +16,7 @@ import { ProjectMembers } from "@/components/project-members";
 import { ProjectCategories } from "@/components/project-categories";
 import { ProjectIntegrations } from "@/components/project-integrations";
 import { ProjectFeedbackSettings } from "@/components/project-feedback-settings";
+import { ProjectCodeRepoSection } from "@/components/settings/project-code-repo-section";
 import { ProjectGeneralSection } from "@/components/settings/project-general-section";
 import { ProjectGitSection } from "@/components/settings/project-git-section";
 import { ProjectImportSection } from "@/components/settings/project-import-section";
@@ -107,7 +108,8 @@ function ProjectSettingsInner({ browse, projectId }: { browse?: SidebarBrowseTar
 
 
   // Settings belong to the owner (MIN-962): members and readers keep the
-  // General tab, to hide or leave the project, and the member list.
+  // General tab, to hide or leave the project, the member list, and the
+  // folders of their own computers.
   const allTabs: (SettingsTab & { value: ProjectSettingsTab })[] = [
     {
       value: "general",
@@ -179,6 +181,12 @@ function ProjectSettingsInner({ browse, projectId }: { browse?: SidebarBrowseTar
       label: t("gitTab"),
       icon: GitBranch,
       content: <ProjectGitSection projectId={project.id} />,
+    },
+    {
+      value: "code",
+      label: t("codeTab"),
+      icon: Code2,
+      content: <ProjectCodeRepoSection projectId={project.id} />,
     },
     {
       value: "import",

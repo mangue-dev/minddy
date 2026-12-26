@@ -1451,7 +1451,8 @@ can name the owner's folders and a teammate may have sent the command.
 
 **Folder requests.** A runner usually has nobody at its screen, so its owner
 chooses a project's folder on it from another device: the composer's computer
-and project popover and the start banner open `code-folder-browser.tsx`. Each
+and project popover, the start banner and the Code tab of the project settings
+(`project-code-repo-section.tsx`, MIN-1321) open `code-folder-browser.tsx`. Each
 step is a request in `code_machine_requests`
 ([machine-requests.ts](../lib/server/code-sessions/machine-requests.ts)):
 `browse` lists the subfolders of a folder (names only, the git repositories

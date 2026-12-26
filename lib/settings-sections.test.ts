@@ -27,6 +27,7 @@ const PROJECT_TABS: ProjectSettingsTab[] = [
   "smart-fill",
   "feedback",
   "git",
+  "code",
   "import",
   "integrations",
   "shares",
@@ -39,10 +40,11 @@ describe("project settings access (MIN-962)", () => {
     );
   });
 
-  it("leaves members and readers the General and Members tabs only", () => {
+  it("leaves members and readers the General, Members and Code tabs only", () => {
     expect(PROJECT_TABS.filter((tab) => canOpenProjectSettingsTab(tab, false))).toEqual([
       "general",
       "members",
+      "code",
     ]);
   });
 
@@ -51,6 +53,7 @@ describe("project settings access (MIN-962)", () => {
     expect(projectSectionAudience("integrations", undefined)).toBe("owner");
     expect(projectSectionAudience("members", undefined)).toBeUndefined();
     expect(projectSectionAudience("general", undefined)).toBeUndefined();
+    expect(projectSectionAudience("code", undefined)).toBeUndefined();
   });
 
   it("keeps an explicit audience, such as Leave for members", () => {
@@ -89,6 +92,10 @@ describe("search on an instance nobody else can open (MIN-1297)", () => {
     }));
     return sections;
   };
+
+  it("lists the project's folder without a desktop app, for the folders of a runner (MIN-1321)", () => {
+    expect(ids()).toContain("project-code-repo");
+  });
 
   it("leaves out the sharing sections and keeps the feedback API", () => {
     expect(ids()).toEqual(expect.arrayContaining(["project-shares", "project-feedback-board"]));
