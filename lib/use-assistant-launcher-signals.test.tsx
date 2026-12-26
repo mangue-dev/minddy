@@ -12,7 +12,7 @@ import type { CodeActivitySignals } from "./code-agent/code-activity";
 const QUIET: CodeActivitySignals = { busy: false, unreadSessionId: null, awaitsAnswer: false };
 const h = vi.hoisted(() => ({
   code: { busy: false, unreadSessionId: null, awaitsAnswer: false } as CodeActivitySignals,
-  panel: { isOpen: false, fabSuppressed: false },
+  panel: { isOpen: false },
   chatBusy: false,
   chatUnread: null as string | null,
   open: vi.fn(),
@@ -50,7 +50,7 @@ const code = (signals: Partial<CodeActivitySignals>) => {
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.clearAllMocks();
-  Object.assign(h, { code: QUIET, panel: { isOpen: false, fabSuppressed: false }, chatBusy: false, chatUnread: null, pathname: "/home" });
+  Object.assign(h, { code: QUIET, panel: { isOpen: false }, chatBusy: false, chatUnread: null, pathname: "/home" });
   root = createRoot(document.createElement("div"));
 });
 afterEach(async () => {
@@ -67,14 +67,11 @@ it("beams while a code turn runs, then opens the conversation it ended in", asyn
   expect(h.open).toHaveBeenCalledWith({ codeSessionId: "s1" });
 });
 
-it("leaves the code signals to the panel while it is open, but not to Home", async () => {
+it("leaves the code signals to the panel while it is open", async () => {
   h.code = { ...QUIET, busy: true };
-  h.panel = { isOpen: true, fabSuppressed: false };
+  h.panel = { isOpen: true };
   await render();
   expect(signals.busy).toBe(false);
-  h.panel = { isOpen: false, fabSuppressed: true };
-  await render();
-  expect(signals.busy).toBe(true);
 });
 
 it("beams on the Agents page for Numo only", async () => {

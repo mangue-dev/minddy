@@ -82,7 +82,7 @@ export function isAiConsentRefusal(response: Response): boolean {
 
 /**
  * Makes every refusal for want of consent ask again, whichever surface sent
- * the request: Numo, a dictation, the home brief. Returns what restores
+ * the request: Numo or a dictation. Returns what restores
  * `fetch`.
  */
 export function installAiConsentFetchGuard(target: Window = window): () => void {

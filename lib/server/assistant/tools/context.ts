@@ -56,11 +56,6 @@ export interface ToolContext {
    * admin tool re-verifies it before running.
    */
   adminGrant?: AdminGrant | null;
-  /**
-   * Called after a journal entry was written or closed in this turn: the
-   * turn then rewrites Numo's word on the home page once it ends (MIN-930).
-   */
-  onJournalChange?: () => void;
 }
 
 /** Web search in one turn (one Numo answer, one @Numo reply). */

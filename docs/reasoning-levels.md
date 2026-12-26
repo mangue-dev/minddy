@@ -365,8 +365,7 @@ whatever the model (MIN-1001):
   tokens are billed, so a ceiling never costs on a short reply, but a cut
   reply is paid and thrown away: issue assignment's fallback allows 1,024 tokens
   and Feedback Review 2,048 (its verdict shares the output with the post's
-  translation). Numo's home word allows 8,192: a light model that must reason
-  spends up to about 2,600 tokens before the answer. A Numo round starts at
+  translation). A Numo round starts at
   4,096 plus the level's headroom; when a reply is cut off or its tool call arguments are not valid JSON, the
   correction doubles that base (8,192, then 16,384, kept for the rest of the
   job and stored in the turn checkpoint) and tells the model to split long

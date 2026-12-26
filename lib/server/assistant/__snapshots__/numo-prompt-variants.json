@@ -1,12 +1,12 @@
 {
   "every tool offered": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "bb1feff01ce6f37f",
+    "sharedRules": "40d3567b329c7d98",
     "catalog": []
   },
   "fresh conversation": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "0c5f187933fff525",
+    "sharedRules": "c8be183dbf6838e8",
     "catalog": [
       "- Saved views: kanban views of a project or the cross-project board (list_global_filter_options, list_views, create_view, update_view)",
       "- MCP connections: set up a connection to another service's MCP server (list_mcp_presets, configure_mcp_connection)",
@@ -30,7 +30,7 @@
   },
   "reader": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "0c5f187933fff525",
+    "sharedRules": "c8be183dbf6838e8",
     "catalog": [
       "- Saved views: kanban views of a project or the cross-project board (list_global_filter_options, list_views)",
       "- MCP connections: set up a connection to another service's MCP server (list_mcp_presets)",
@@ -47,7 +47,7 @@
   },
   "reader who comments": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "0c5f187933fff525",
+    "sharedRules": "c8be183dbf6838e8",
     "catalog": [
       "- Saved views: kanban views of a project or the cross-project board (list_global_filter_options, list_views)",
       "- MCP connections: set up a connection to another service's MCP server (list_mcp_presets)",
@@ -66,7 +66,7 @@
   },
   "routine": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "8e7371a31a8b87d8",
+    "sharedRules": "132b6bac32676040",
     "catalog": [
       "- Saved views: kanban views of a project or the cross-project board (list_global_filter_options, list_views, create_view, update_view)",
       "- MCP connections: set up a connection to another service's MCP server (list_mcp_presets)",
@@ -87,7 +87,7 @@
   },
   "event-triggered routine": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "8e7371a31a8b87d8",
+    "sharedRules": "132b6bac32676040",
     "catalog": [
       "- Saved views: kanban views of a project or the cross-project board (list_global_filter_options, list_views, create_view, update_view)",
       "- MCP connections: set up a connection to another service's MCP server (list_mcp_presets)",
@@ -108,7 +108,7 @@
   },
   "mention": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "8e7371a31a8b87d8",
+    "sharedRules": "132b6bac32676040",
     "catalog": [
       "- Saved views: kanban views of a project or the cross-project board (list_global_filter_options, list_views, create_view, update_view)",
       "- MCP connections: set up a connection to another service's MCP server (list_mcp_presets, configure_mcp_connection)",
@@ -131,7 +131,7 @@
   },
   "reminder turn": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "8e7371a31a8b87d8",
+    "sharedRules": "132b6bac32676040",
     "catalog": [
       "- Saved views: kanban views of a project or the cross-project board (list_global_filter_options, list_views, create_view, update_view)",
       "- MCP connections: set up a connection to another service's MCP server (list_mcp_presets, configure_mcp_connection)",
@@ -155,7 +155,7 @@
   },
   "loaded routines": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "0c5f187933fff525",
+    "sharedRules": "c8be183dbf6838e8",
     "catalog": [
       "- Saved views: kanban views of a project or the cross-project board (list_global_filter_options, list_views, create_view, update_view)",
       "- MCP connections: set up a connection to another service's MCP server (list_mcp_presets, configure_mcp_connection)",
@@ -180,262 +180,262 @@
   },
   "without catalog Saved views": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "0c5f187933fff525",
+    "sharedRules": "c8be183dbf6838e8",
     "catalog": "e14c100d39d6d459"
   },
   "every tool but catalog Saved views": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "bb1feff01ce6f37f",
+    "sharedRules": "40d3567b329c7d98",
     "catalog": []
   },
   "without catalog MCP connections": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "0c5f187933fff525",
+    "sharedRules": "c8be183dbf6838e8",
     "catalog": "695e9fbe2b25f0ab"
   },
   "every tool but catalog MCP connections": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "5c0ddcad94bd64fd",
+    "sharedRules": "69ab17daf716a455",
     "catalog": []
   },
   "without catalog Projects, settings and members": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "0c5f187933fff525",
+    "sharedRules": "c8be183dbf6838e8",
     "catalog": "3f2443f39c02fc88"
   },
   "every tool but catalog Projects, settings and members": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "bb1feff01ce6f37f",
+    "sharedRules": "40d3567b329c7d98",
     "catalog": []
   },
   "without catalog Integrations": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "0c5f187933fff525",
+    "sharedRules": "c8be183dbf6838e8",
     "catalog": "44989bb578ceebf2"
   },
   "every tool but catalog Integrations": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "bb1feff01ce6f37f",
+    "sharedRules": "40d3567b329c7d98",
     "catalog": []
   },
   "without catalog Issue relations and backlog": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "0c5f187933fff525",
+    "sharedRules": "c8be183dbf6838e8",
     "catalog": "039a50bdd12cced7"
   },
   "every tool but catalog Issue relations and backlog": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "bb1feff01ce6f37f",
+    "sharedRules": "40d3567b329c7d98",
     "catalog": []
   },
   "without catalog Pages and databases": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "0c5f187933fff525",
+    "sharedRules": "c8be183dbf6838e8",
     "catalog": "d956ec575ccf00bb"
   },
   "every tool but catalog Pages and databases": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "bb1feff01ce6f37f",
+    "sharedRules": "40d3567b329c7d98",
     "catalog": []
   },
   "without catalog Issue comments": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "0c5f187933fff525",
+    "sharedRules": "c8be183dbf6838e8",
     "catalog": "b63e46cf05b485b6"
   },
   "every tool but catalog Issue comments": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "bb1feff01ce6f37f",
+    "sharedRules": "40d3567b329c7d98",
     "catalog": []
   },
   "without catalog Reminders": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "8e7371a31a8b87d8",
+    "sharedRules": "132b6bac32676040",
     "catalog": "a3b987cca4a0e425"
   },
   "every tool but catalog Reminders": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "1e9591bb6e4da3b3",
+    "sharedRules": "2da9621640b14f3d",
     "catalog": []
   },
   "without catalog Objectives and categories": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "0c5f187933fff525",
+    "sharedRules": "c8be183dbf6838e8",
     "catalog": "f2b5cd17dd8efecf"
   },
   "every tool but catalog Objectives and categories": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "bb1feff01ce6f37f",
+    "sharedRules": "40d3567b329c7d98",
     "catalog": []
   },
   "without catalog Feedback": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "0c5f187933fff525",
+    "sharedRules": "c8be183dbf6838e8",
     "catalog": "18e2a3581e21c0cf"
   },
   "every tool but catalog Feedback": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "bb1feff01ce6f37f",
+    "sharedRules": "40d3567b329c7d98",
     "catalog": []
   },
   "without catalog Account and usage": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "0c5f187933fff525",
+    "sharedRules": "c8be183dbf6838e8",
     "catalog": "47ea6e3e0b246507"
   },
   "every tool but catalog Account and usage": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "bb1feff01ce6f37f",
+    "sharedRules": "40d3567b329c7d98",
     "catalog": []
   },
   "without catalog Trash": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "0c5f187933fff525",
+    "sharedRules": "c8be183dbf6838e8",
     "catalog": "0cf76bd8f86500ef"
   },
   "every tool but catalog Trash": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "bb1feff01ce6f37f",
+    "sharedRules": "40d3567b329c7d98",
     "catalog": []
   },
   "without catalog Cycles": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "0c5f187933fff525",
+    "sharedRules": "c8be183dbf6838e8",
     "catalog": "4d180e2d406f9379"
   },
   "every tool but catalog Cycles": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "bb1feff01ce6f37f",
+    "sharedRules": "40d3567b329c7d98",
     "catalog": []
   },
   "without catalog Task notebook": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "0c5f187933fff525",
+    "sharedRules": "c8be183dbf6838e8",
     "catalog": "2e4a68de8c8222f4"
   },
   "every tool but catalog Task notebook": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "bb1feff01ce6f37f",
+    "sharedRules": "40d3567b329c7d98",
     "catalog": []
   },
   "without catalog Routines": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "0c5f187933fff525",
+    "sharedRules": "c8be183dbf6838e8",
     "catalog": "bb318df76884b375"
   },
   "every tool but catalog Routines": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "bb1feff01ce6f37f",
+    "sharedRules": "40d3567b329c7d98",
     "catalog": []
   },
   "without catalog Commits": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "0c5f187933fff525",
+    "sharedRules": "c8be183dbf6838e8",
     "catalog": "cfd749d8d27abc1e"
   },
   "every tool but catalog Commits": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "bb1feff01ce6f37f",
+    "sharedRules": "40d3567b329c7d98",
     "catalog": []
   },
   "without catalog Pull request actions": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "0c5f187933fff525",
+    "sharedRules": "c8be183dbf6838e8",
     "catalog": "9a19483b3d620074"
   },
   "every tool but catalog Pull request actions": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "bb1feff01ce6f37f",
+    "sharedRules": "40d3567b329c7d98",
     "catalog": []
   },
   "without catalog Instance administration": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "0c5f187933fff525",
+    "sharedRules": "c8be183dbf6838e8",
     "catalog": "4605425c3753f903"
   },
   "every tool but catalog Instance administration": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "bb1feff01ce6f37f",
+    "sharedRules": "40d3567b329c7d98",
     "catalog": []
   },
   "without rule Starting a project": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "0c5f187933fff525",
+    "sharedRules": "c8be183dbf6838e8",
     "catalog": "84b9595389fed853"
   },
   "every tool but rule Starting a project": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "bb1feff01ce6f37f",
+    "sharedRules": "40d3567b329c7d98",
     "catalog": []
   },
   "without rule Routines": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "f854ab4308112b51",
+    "sharedRules": "e2773ff146024293",
     "catalog": "bb318df76884b375"
   },
   "every tool but rule Routines": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "1c17ea4b7112f284",
+    "sharedRules": "b09ddd70baf6626b",
     "catalog": []
   },
   "without rule Reminders": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "8e7371a31a8b87d8",
+    "sharedRules": "132b6bac32676040",
     "catalog": "a3b987cca4a0e425"
   },
   "every tool but rule Reminders": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "1e9591bb6e4da3b3",
+    "sharedRules": "2da9621640b14f3d",
     "catalog": []
   },
   "without rule Notes to the user": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "0c5f187933fff525",
+    "sharedRules": "c8be183dbf6838e8",
     "catalog": "f7f959ebb45f24d3"
   },
   "every tool but rule Notes to the user": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "bb1feff01ce6f37f",
+    "sharedRules": "40d3567b329c7d98",
     "catalog": []
   },
   "without rule Your journal": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Pull requests | Web search",
-    "sharedRules": "147bc9647d2d4e49",
+    "sharedRules": "5f280d32763dc9ed",
     "catalog": "f7f959ebb45f24d3"
   },
   "every tool but rule Your journal": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Pull requests | Web search | MCP connections",
-    "sharedRules": "d793fa9972396a25",
+    "sharedRules": "81f7db4d04320ea2",
     "catalog": []
   },
   "without rule Pull requests": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Web search",
-    "sharedRules": "42c1ee851ba36cb7",
+    "sharedRules": "9bedcda947779347",
     "catalog": "0fabf95ca5703a07"
   },
   "every tool but rule Pull requests": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
-    "sharedRules": "bb1feff01ce6f37f",
+    "sharedRules": "40d3567b329c7d98",
     "catalog": []
   },
   "without rule Web search": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests",
-    "sharedRules": "542fdc1dd15eabe9",
+    "sharedRules": "e2082c05f9fcfbf8",
     "catalog": "f7f959ebb45f24d3"
   },
   "every tool but rule Web search": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | MCP connections",
-    "sharedRules": "7547f3f449d4c8e8",
+    "sharedRules": "50ff7bb311765742",
     "catalog": []
   },
   "without rule MCP connections": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "0c5f187933fff525",
+    "sharedRules": "c8be183dbf6838e8",
     "catalog": "695e9fbe2b25f0ab"
   },
   "every tool but rule MCP connections": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search",
-    "sharedRules": "5c0ddcad94bd64fd",
+    "sharedRules": "69ab17daf716a455",
     "catalog": []
   }
 }

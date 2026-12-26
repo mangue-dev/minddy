@@ -34,7 +34,7 @@ const NO_STARTERS: ReadonlyArray<{ label: string; prompt: string }> = [];
  * it to Numo in the full Numo composer, starts from one of the examples, or
  * sets it up by hand with "Start from scratch" (the wizard).
  *
- * Like Home, the page holds a Numo conversation of its own
+ * The page holds a Numo conversation of its own
  * (`AssistantChatProvider standalone`, its own draft): once the user writes,
  * the conversation takes the whole pane in expanded mode. Its messages carry
  * the `newRoutine` context, so Numo sets up a routine with `create_routine`

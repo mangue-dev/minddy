@@ -217,6 +217,23 @@ export function notificationOwnTitle(n: MyNotification): string | null {
   return n.type === "numo_message" && n.numo_note_title ? n.numo_note_title : null;
 }
 
+/** Sentences that do not go on from the actor's name: they name their own subject. */
+const STANDALONE_SENTENCES: readonly NotificationType[] = ["feedback_new", "pr_opened", "agent_question", "numo_message"];
+
+/**
+ * The notification as one sentence, actor included: “Alice mentioned you in
+ * AUR-14”. The catalog's sentences start with a capital because they stand
+ * under the name elsewhere; after it, the first letter goes back to lower case.
+ */
+export function notificationSentence(
+  n: MyNotification,
+  text: { actor: string; title: string },
+  locale: string,
+): string {
+  if (STANDALONE_SENTENCES.includes(n.type)) return text.title;
+  return `${text.actor} ${text.title.charAt(0).toLocaleLowerCase(locale)}${text.title.slice(1)}`;
+}
+
 /**
  * The whole notification as plain text, for banners and search: the actor,
  * the sentence with its target's label, and the context. `translate` renders

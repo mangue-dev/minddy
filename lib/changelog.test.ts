@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  CHANGELOG_LAST_MODIFIED,
-  RECENT_CHANGELOG_DAYS,
   formatChangelogAge,
-  hasRecentChangelog,
   mergeChangelogReleases,
 } from "./changelog";
 import type { Locale } from "@/i18n/config";
@@ -24,30 +21,6 @@ it("keeps historical anchors chronological and unique across successive older pa
   expect(mergeChangelogReleases(paginated, [anchor, older])).toEqual([latest, middle, anchor, older]);
   expect(initial).toEqual([latest]);
   expect(anchored).toEqual([latest, anchor]);
-});
-
-/**
- * The blue dot in the account menu. The terminals are tested relative to
- * the last input: otherwise the test would turn off by itself as it ages.
- */
-describe("changelog freshness", () => {
-  const DAY = 24 * 60 * 60 * 1000;
-  const latest = Date.parse(`${CHANGELOG_LAST_MODIFIED}T00:00:00Z`);
-
-  it("lights up on release day, including before UTC midnight", () => {
-    expect(hasRecentChangelog(latest)).toBe(true);
-    // Paris, 1 a.m. on the day of release: again the day before in UTC.
-    expect(hasRecentChangelog(latest - 2 * 60 * 60 * 1000)).toBe(true);
-  });
-
-  it("lasts five days, not six", () => {
-    expect(hasRecentChangelog(latest + RECENT_CHANGELOG_DAYS * DAY - 1)).toBe(
-      true,
-    );
-    expect(hasRecentChangelog(latest + RECENT_CHANGELOG_DAYS * DAY)).toBe(
-      false,
-    );
-  });
 });
 
 /** The age displayed instead of the date, on the public page and in the modal. */

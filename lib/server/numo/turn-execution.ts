@@ -20,7 +20,6 @@ import { notifyRoutineOfNumoTurn } from "@/lib/server/routine-hooks";
 import { afterOrNow } from "@/lib/server/after-safe";
 import { canonicalAppOrigin } from "@/lib/server/app-origin";
 import { numoJobDeadline, numoTurnHandoffAvailable, numoTurnShouldHandOff } from "./job-deadline";
-import { scheduleHomeBriefRewrite } from "./home-brief";
 import { NumoClaimLostError, NumoUsageExhaustedError, compositeRow } from "./turn-types";
 import type { ExecuteNumoTurnResult, NumoTurn, NumoTurnCheckpoint } from "./turn-types";
 import { checkpointRecord, checkpointTurn, handOffNumoTurn, hydrateNumoTurn, saveFinalMessage, stopRequested } from "./turn-store";
@@ -188,10 +187,6 @@ async function executeClaimedNumoTurn(input: {
       data: { message: NUMO_TURN_ATTEMPTS_SPENT_MESSAGE, status: turn.status } });
     return { status: turn.status, turn };
   }
-  // A journal entry written or closed in this turn rewrites Numo's word on
-  // the home page once the turn ends, whatever its outcome (MIN-930): the
-  // entry itself is already durable.
-  let journalChanged = false;
   try {
     const resolvedRuntime = input.aiRuntime ?? await resolveAiRuntime({
       userId: claimed.user_id,
@@ -230,7 +225,6 @@ async function executeClaimedNumoTurn(input: {
       numoDefaultStatus: claimed.intent.numoDefaultStatus,
       adminGrant: execution.adminGrant,
       deferredTools: execution.deferredTools,
-      onJournalChange: () => { journalChanged = true; },
       model: runtime.model,
       aiRuntime: runtime,
       conversationId: claimed.conversation_id,
@@ -382,10 +376,6 @@ async function executeClaimedNumoTurn(input: {
         });
       },
     }), claimed.intent.routineProvenance?.causeRoutineIds ?? []));
-    if (journalChanged) {
-      journalChanged = false;
-      scheduleHomeBriefRewrite(claimed.user_id);
-    }
 
     if (input.isStopRequestedLocally() || await stopRequested(service, claimed.id, claimToken)) {
       return endStopped(latestCheckpoint);
@@ -442,8 +432,6 @@ async function executeClaimedNumoTurn(input: {
     await endStream({ event: "done", data: { status } });
     return { status: turn.status, turn };
   } catch (caught) {
-    // processChat threw after a journal write: the word still follows it.
-    if (journalChanged) scheduleHomeBriefRewrite(claimed.user_id);
     const error = isPlanLimitError(caught) && caught.code === "usage_budget_exceeded"
       ? await providerCapExhausted(claimed)
       : caught;

@@ -1,7 +1,6 @@
 // What Numo cited, lifted to the top of a Numo composer's "@" menu (MIN-969):
-// the issues, people, pages, routines and dates of Numo's word on Home and
-// of its replies in the conversation, so answering it about them takes one
-// keystroke.
+// the issues, people, pages, routines and dates of its replies
+// in the conversation, so answering it about them takes one keystroke.
 //
 // A cited target is the option the menu already lists, moved under the
 // "Mentioned by Numo" section rather than added a second time. A target the

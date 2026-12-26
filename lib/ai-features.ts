@@ -89,10 +89,10 @@ export const AI_FEATURE_SPECS = [
     id: "numo_wake", kind: "billable", segment: "numo", label: "historyFeatureNumoWake",
     tier: "light", callKey: "numo_wake_model",
   },
-  // Numo's word on the home page (MIN-930).
+  // Numo's word on Home, no longer written (MIN-1354): billable, so what it cost keeps its name and its place in the bar.
   {
     id: "numo_home_brief", kind: "billable", segment: "numo", label: "historyFeatureNumoHomeBrief",
-    tier: "light", callKey: "home_brief_model",
+    tier: "light",
   },
   // The merge commit message written when a member merges a pull request from minddy (MIN-1001).
   {

@@ -266,6 +266,7 @@ async function ensureManagedBudget(
       included,
     });
   }
+  noteForecast(userId, usage);
   return usage;
 }
 
@@ -317,6 +318,19 @@ function alertUsageLimit(userId: string, source: "managed" | "instancePlan", usa
   }));
 }
 
+/** One note a period when the budget will not last, after the response (MIN-1354). */
+function noteForecast(userId: string, usage: UserUsage): void {
+  const included = usage.billing.plan.includedUsageUsd;
+  if (included <= 0) return;
+  afterOrNow(async () => {
+    // Loaded here: the forecast reads this module's usage period.
+    const { noteUsageForecast } = await import("@/lib/server/usage-forecast-note");
+    await noteUsageForecast({
+      userId, usedPercent: (usage.usedUsd / included) * 100, periodStart: usage.period.start,
+    });
+  });
+}
+
 /** Boolean variant for background jobs (cron feedback, smart assign). */
 export async function hasUsageBudget(
   userId: string,
@@ -336,7 +350,9 @@ export async function hasUsageBudget(
   if (surface && modelKeys && (await byokLookupOrManaged(userId, surface, modelKeys))) return true;
   try {
     const usage = await getUserUsage(userId);
-    return !isBudgetExhausted(usage.usedUsd, usage.billing.plan.includedUsageUsd);
+    const left = !isBudgetExhausted(usage.usedUsd, usage.billing.plan.includedUsageUsd);
+    if (left) noteForecast(userId, usage);
+    return left;
   } catch (err) {
     return budgetReadFailedOpen("background", err, true);
   }

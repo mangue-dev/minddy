@@ -164,7 +164,9 @@ export interface AnalyticsEventProps {
       /** Promotion of a return: the form opens already completed by him. */
       | "feedback"
       /** The getting-started tour's tickets step (MIN-1188). */
-      | "onboarding";
+      | "onboarding"
+      /** Home, on a first project without any issue (MIN-1354). */
+      | "home";
     has_description: boolean;
     has_categories: boolean;
     has_assignee: boolean;
@@ -493,6 +495,11 @@ export interface AnalyticsEventProps {
   // who emits it, both in the same gesture.
   landing_faq_opened: { question_index: number };
 
+  // ── Home ──
+  /** Home's band about a new release (MIN-1354). */
+  whats_new_band_opened: { version: string };
+  whats_new_band_dismissed: { version: string };
+
   // ── App de bureau (MIN-292) ──
   //
   // These are the INTENTIONS. The download itself is counted by the
@@ -810,6 +817,8 @@ const EVENT_NAMES = [
   "landing_cta_clicked",
   "landing_faq_opened",
   // App de bureau
+  "whats_new_band_opened",
+  "whats_new_band_dismissed",
   "desktop_install_prompt_shown",
   "desktop_install_prompt_clicked",
   "desktop_install_prompt_dismissed",

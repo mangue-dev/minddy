@@ -18,8 +18,6 @@ import {
   decodeNumoJournalRow,
   encodeNumoJournalRow,
   listOpenJournalEntries,
-  listUnseenJournalEntries,
-  markJournalEntriesSeen,
   normalizeJournalContent,
   purgeJournalEntries,
   listAllJournalEntries,
@@ -62,7 +60,7 @@ function fakeService(rows: Row[]) {
       },
       insert: (row: Row) => {
         operation = "insert";
-        patch = { seen_at: null, closed_at: null, ...row };
+        patch = { closed_at: null, ...row };
         rows.push({ ...patch });
         return chain;
       },
@@ -91,14 +89,6 @@ function fakeService(rows: Row[]) {
       },
       lt: (column: string, value: string) => {
         filters.push((row) => typeof row[column] === "string" && (row[column] as string) < value);
-        return chain;
-      },
-      or: (expression: string) => {
-        const match = /^seen_at\.not\.is\.null,closed_at\.lt\.(.+)$/.exec(expression);
-        expect(match).not.toBeNull();
-        const before = match![1];
-        filters.push((row) => row.seen_at != null ||
-          (typeof row.closed_at === "string" && row.closed_at < before));
         return chain;
       },
       order: () => chain,
@@ -176,35 +166,17 @@ describe("Numo journal repository", () => {
     expect(JSON.stringify(rows[0])).not.toContain("client");
   });
 
-  it("lists closed entries the user has not seen yet, and forgets them once seen", async () => {
-    const service = fakeService([]);
-    const open = await writeJournalEntry(service, ALICE,
-      { content: "Waiting for review", projectId: null, source: "wake" });
-    const settled = await writeJournalEntry(service, ALICE,
-      { content: "Waiting for the client", projectId: null, source: "conversation" });
-    await closeJournalEntry(service, ALICE, settled.id, "The client answered");
-
-    expect((await listUnseenJournalEntries(service, ALICE)).map((entry) => entry.id).sort())
-      .toEqual([open.id, settled.id].sort());
-    expect(await markJournalEntriesSeen(service, ALICE, [open.id, settled.id])).toBe(2);
-    expect(await listUnseenJournalEntries(service, ALICE)).toEqual([]);
-    // Seen once is seen: a second visit does not move the date.
-    expect(await markJournalEntriesSeen(service, ALICE, [open.id])).toBe(0);
-  });
-
-  it("never reads, closes or marks another user's entries", async () => {
+  it("never reads or closes another user's entries", async () => {
     const service = fakeService([]);
     const alices = await writeJournalEntry(service, ALICE,
       { content: "Alice's", projectId: null, source: "conversation" });
     await writeJournalEntry(service, BOB, { content: "Bob's", projectId: null, source: "conversation" });
 
     expect((await listOpenJournalEntries(service, BOB)).map((entry) => entry.content)).toEqual(["Bob's"]);
-    expect((await listUnseenJournalEntries(service, BOB)).map((entry) => entry.content)).toEqual(["Bob's"]);
     await expect(closeJournalEntry(service, BOB, alices.id, "Taken"))
       .rejects.toMatchObject({ code: "not_found" });
-    expect(await markJournalEntriesSeen(service, BOB, [alices.id])).toBe(0);
     expect((await listOpenJournalEntries(service, ALICE))[0]).toMatchObject({
-      id: alices.id, seen_at: null, closed_at: null,
+      id: alices.id, closed_at: null,
     });
   });
 
@@ -222,24 +194,20 @@ describe("Numo journal repository", () => {
   });
 
   it("purges closed entries past their period, and open ones Numo never closed", async () => {
-    const row = (id: string, closed: string | null, seen: string | null,
-      created = "2026-10-01T00:00:00.000Z") =>
-      ({ id, user_id: ALICE, closed_at: closed, seen_at: seen, created_at: created });
+    const row = (id: string, closed: string | null, created = "2026-10-01T00:00:00.000Z") =>
+      ({ id, user_id: ALICE, closed_at: closed, created_at: created });
     const rows: Row[] = [
-      row("open-recent", null, "2026-10-02T00:00:00.000Z"),
-      row("open-stale", null, null, "2026-04-01T00:00:00.000Z"),
-      row("seen-old", "2026-07-01T00:00:00.000Z", "2026-07-02T00:00:00.000Z"),
-      row("seen-recent", "2026-10-01T00:00:00.000Z", "2026-10-02T00:00:00.000Z"),
-      row("unseen-old", "2026-07-01T00:00:00.000Z", null),
-      row("unseen-ancient", "2026-03-01T00:00:00.000Z", null),
+      row("open-recent", null),
+      row("open-stale", null, "2026-04-01T00:00:00.000Z"),
+      row("closed-old", "2026-07-01T00:00:00.000Z"),
+      row("closed-recent", "2026-10-01T00:00:00.000Z"),
     ];
     const deleted = await purgeJournalEntries(fakeService(rows), {
       closedBefore: "2026-08-10T00:00:00.000Z",
-      unseenClosedBefore: "2026-05-12T00:00:00.000Z",
       openBefore: "2026-05-12T00:00:00.000Z",
     });
-    expect(deleted).toBe(3);
-    expect(rows.map((kept) => kept.id)).toEqual(["open-recent", "seen-recent", "unseen-old"]);
+    expect(deleted).toBe(2);
+    expect(rows.map((kept) => kept.id)).toEqual(["open-recent", "closed-recent"]);
   });
 
   it("in a scoped turn, closes only the entries of its project or of no project", async () => {
@@ -273,15 +241,8 @@ describe("Numo journal repository", () => {
   it("refuses to close a row that no longer decodes, as an unknown entry", async () => {
     const rows: Row[] = [{ id: "66666666-6666-4666-8666-666666666666", user_id: ALICE,
       content: null, closed_reason: null, encrypted_content: "garbage", encryption_version: 1,
-      source: "conversation", closed_at: null, seen_at: null, created_at: "2026-11-01T00:00:00.000Z" }];
+      source: "conversation", closed_at: null, created_at: "2026-11-01T00:00:00.000Z" }];
     await expect(closeJournalEntry(fakeService(rows), ALICE, rows[0].id as string, "x"))
       .rejects.toMatchObject({ code: "not_found" });
-  });
-
-  it("marks only well-formed ids as seen", async () => {
-    const service = fakeService([]);
-    const entry = await writeJournalEntry(service, ALICE,
-      { content: "Waiting", projectId: null, source: "wake" });
-    expect(await markJournalEntriesSeen(service, ALICE, ["MIN-42", entry.id])).toBe(1);
   });
 });

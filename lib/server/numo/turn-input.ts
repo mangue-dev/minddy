@@ -27,7 +27,6 @@ import { afterOrNow } from "@/lib/server/after-safe";
 import { loadNumoMemoryPrompt } from "./memory-prompt";
 import { loadProjectAiInstructionsPrompt } from "./project-instructions-prompt";
 import { touchNumoMemories } from "./memory-content";
-import { HOME_BRIEF_MESSAGE_META } from "./home-brief-opening";
 import { loadNumoJournalPrompt } from "./journal-prompt";
 import { NUMO_WAKE_PROMPT_BLOCK } from "./wake-prompt";
 import { buildNumoReminderPromptBlock } from "./watch-prompt";
@@ -273,16 +272,6 @@ export async function buildExecutionInput(input: {
     turnPrompt += buildRoutineHistoryPromptBlock(earlier);
   }
 
-  // A conversation started on Home opens with the summary Numo wrote there
-  // (MIN-933), stored as its first message but written in no turn. Without
-  // being told, the model took it for stray journal text and answered a
-  // "how so?" as if nothing came before.
-  if (history.some((message) => message.role === "assistant"
-      && typeof (message.metadata as Record<string, unknown> | null)?.[HOME_BRIEF_MESSAGE_META] === "string")) {
-    turnPrompt += `\n## Opening of this conversation
-- Your first message above is the summary you wrote for the user's Home page: they started this conversation under it. It is your own message, said to them. When they react without naming what ("what do you mean?", "how so?", "do it"), they are answering that summary: explain or act on it, as the continuation of what you said.`;
-  }
-
   // The clock changes every minute: it closes the prompt.
   if (intent.timezone) turnPrompt += buildClockBlock(intent.timezone);
   const supportsCache = runtime.provider === "anthropic" || (runtime.provider === "openrouter"
@@ -350,7 +339,7 @@ export async function buildExecutionInput(input: {
     // A typed mention (MIN-872) reaches the model named as the conversation's
     // user may see it: the current label, or "unavailable". This covers the
     // user's messages and Numo's own.
-    // Numo's own messages too: its Home summary stores mentions without
+    // Numo's own messages too: they may store mentions without
     // their names, unreadable to the model as they are.
     const sanitized = ((message.role === "user" || message.role === "assistant") && text.includes("](mention:")
       ? await markdownForReader(turn.user_id, text)

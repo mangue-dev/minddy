@@ -33,6 +33,12 @@ export const NUMO_WAKE_DAILY_LIMIT_MAX = 500;
 /** Urgent notes a background turn may send one user in 24 hours. */
 export const NUMO_URGENT_NOTES_PER_DAY = 2;
 
+/**
+ * Notes a background turn may send one user in 24 hours about what they
+ * expect from Numo: a permission it needs, or a result they wait for.
+ */
+export const NUMO_AWAITED_NOTES_PER_DAY = 3;
+
 /** Turns kept in the background conversation before it starts over. */
 export const NUMO_BACKGROUND_CONVERSATION_TURNS = 40;
 

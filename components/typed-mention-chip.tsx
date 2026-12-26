@@ -115,8 +115,8 @@ export function TypedMentionChip({
   const tPlan = useTranslations("Plan");
   const links = useMentionLinks();
   const scratchpad = useOptionalScratchpad();
-  // A project mention written as Markdown (a Numo answer, the Home summary)
-  // carries no figure, and neither does an editor node read back from stored
+  // A project mention written as Markdown (a Numo answer) carries no figure,
+  // and neither does an editor node read back from stored
   // Markdown (a description preview in a hover card): the user's own project
   // list gives its orb and icon, like a freshly inserted node would.
   const projects = useOptionalProjects()?.projects;

@@ -4664,6 +4664,9 @@
         "user_id",
         "numo_turn_id"
       ],
+      "bounded_metadata": [
+        "kind"
+      ],
       "timestamp": [
         "created_at"
       ]

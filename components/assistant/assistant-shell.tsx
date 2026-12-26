@@ -161,51 +161,17 @@ export interface AssistantShellProps {
    */
   onScreen?: boolean;
   /**
-   * A page that holds the shell as its main view (Home, MIN-930) gives it
+   * A page that holds the shell as its main view (the Routines home) gives it
    * its own controls: no history, expand, new-conversation or close header.
-   * Home puts the history in its own header (`ConversationHistoryPopover`,
-   * MIN-1201) and opens a conversation through `openConversation`.
    */
   hideHeader?: boolean;
   /** Open on a new conversation instead of restoring the last one. */
   startFresh?: boolean;
-  /** What an empty conversation shows (Home: the greeting and Numo's word). */
+  /** What an empty conversation shows (the panel: Numo introducing itself). */
   intro?: ReactNode;
-  /**
-   * What stays on top of a conversation started under the intro, as it was
-   * when the first message left (Home: Numo's word, as its first message).
-   * Nothing stays when absent.
-   */
-  keptIntro?: ReactNode;
-  /**
-   * What stays above that conversation for as long as it is shown, even once
-   * its stored opening replaces `keptIntro` (Home: the greeting, kept with
-   * Numo's word). Nothing stays when absent.
-   */
-  keptHeader?: ReactNode;
-  /**
-   * Numo's Home summary shown under the intro (MIN-933): the first message
-   * sent there carries it, and the server opens the conversation with it as
-   * Numo's first message.
-   */
-  openingBriefId?: string | null;
-  /**
-   * Numo's text shown above the conversation without being one of its
-   * messages (Home: its word). Its mentions lead the "@" menu with those of
-   * Numo's replies (MIN-969).
-   */
-  citedByNumo?: string | null;
   /** Rows written for the user in place of the page's fixed suggestions; null keeps them. */
   starterItems?: ReadonlyArray<{ label: string; prompt: string }> | null;
-  /** The written rows are still loading: show no row yet. */
-  startersPending?: boolean;
-  /**
-   * On a phone, hide the suggestion rows while the composer has the focus
-   * (Home): with the keyboard up they took the room right above it, between
-   * the field and the conversation.
-   */
-  hideStartersWhileComposing?: boolean;
-  /** Shown instead of the "no AI provider" screen (Home keeps its greeting). */
+  /** Shown instead of the "no AI provider" screen (Routines keeps its heading). */
   unavailableFallback?: ReactNode;
   /**
    * Shown under the composer while the conversation is empty (Routines home,
@@ -267,13 +233,7 @@ export const AssistantShell = forwardRef<
     hideHeader = false,
     startFresh = false,
     intro = null,
-    keptIntro = null,
-    keptHeader = null,
-    openingBriefId = null,
-    citedByNumo = null,
     starterItems = null,
-    startersPending = false,
-    hideStartersWhileComposing = false,
     unavailableFallback = null,
     afterComposer = null,
     composerPlaceholder,
@@ -284,7 +244,7 @@ export const AssistantShell = forwardRef<
 ) {
   const isExpanded = displayMode === "expanded";
   // The conversation column is the page content width in both modes (MIN-983):
-  // Home and the Routines home are pages like the others.
+  // the Routines home is a page like the others.
   const mobile = useMobileLayout() === true;
   // Its gutters sit inside the column: each width adds them back, so the
   // text itself is the page content width (`--content-width`). Literal
@@ -464,12 +424,11 @@ export const AssistantShell = forwardRef<
   ]), [state.messages]);
   const { mentionables: catalog, links, onMentionQuery } = useNumoMentionables(projectId, messageReferences);
   // What Numo cited leads the "@" menu (MIN-969): its latest reply first,
-  // then the earlier ones, then the word Home opens with.
+  // then the earlier ones.
   const locale = useLocale();
-  const citations = useMemo(() => numoCitations([
-    ...state.messages.flatMap((message) => (message.role === "assistant" && message.content ? [message.content] : [])).reverse(),
-    citedByNumo,
-  ]), [state.messages, citedByNumo]);
+  const citations = useMemo(() => numoCitations(
+    state.messages.flatMap((message) => (message.role === "assistant" && message.content ? [message.content] : [])).reverse(),
+  ), [state.messages]);
   const mentionables = useMemo(
     () => numoCitedMentions(catalog, citations, locale),
     [catalog, citations, locale],
@@ -514,7 +473,6 @@ export const AssistantShell = forwardRef<
         reset();
         resetContextSelection();
         setRefreshKey((k) => k + 1);
-        setKept(null);
       },
       openConversation: (conversationId, conversationProjectId) => {
         void loadConversation(conversationId, conversationProjectId);
@@ -522,22 +480,6 @@ export const AssistantShell = forwardRef<
     }),
     [aiAvailability.available, aiAvailability.loading, sendMessage, reset, resetContextSelection, loadConversation]
   );
-
-  // What stays on top of the conversation sent from under the intro (see
-  // `keptIntro`); `null` once a new conversation starts.
-  const [kept, setKept] = useState<{
-    node: ReactNode;
-    header: ReactNode;
-    conversationId: string | null;
-  } | null>(null);
-  const keptIntroRef = useRef<ReactNode>(keptIntro);
-  keptIntroRef.current = keptIntro;
-  const keptHeaderRef = useRef<ReactNode>(keptHeader);
-  keptHeaderRef.current = keptHeader;
-  const openingBriefRef = useRef<string | null>(openingBriefId);
-  openingBriefRef.current = openingBriefId;
-  const blankRef = useRef(true);
-  blankRef.current = !state.conversationId && state.messages.length === 0;
 
   const handleSend = useCallback(
     (
@@ -548,12 +490,6 @@ export const AssistantShell = forwardRef<
       intent?: AssistantChatRequest["intent"],
     ) => {
       if (!aiAvailability.loading && !aiAvailability.available) return false;
-      const opening = blankRef.current ? openingBriefRef.current : null;
-      if (blankRef.current) {
-        setKept(keptIntroRef.current || keptHeaderRef.current
-          ? { node: keptIntroRef.current, header: keptHeaderRef.current, conversationId: null }
-          : null);
-      }
       const sentContext = effectiveContextRef.current;
       sendMessage(sentContext?.projectId ?? null, message, {
         pageContext: sentContext,
@@ -561,7 +497,6 @@ export const AssistantShell = forwardRef<
         mentions,
         skills,
         intent,
-        ...(opening ? { homeBriefId: opening } : {}),
       });
       // A quoted selection is asked about once. Unlike the page context, which
       // keeps riding on follow-ups while the session stays on that page, and
@@ -599,7 +534,6 @@ export const AssistantShell = forwardRef<
     reset();
     resetContextSelection();
     setRefreshKey((k) => k + 1);
-    setKept(null);
   }, [reset, resetContextSelection]);
 
   const isStreaming =
@@ -607,13 +541,13 @@ export const AssistantShell = forwardRef<
   const isGeneratingServer = state.status === "generating_server";
   const isBusy = isStreaming || isGeneratingServer;
 
-  // Home opens on a new conversation when it mounts (MIN-930); the one before
-  // stays in the history. Tabs keep Home mounted behind an <Activity>, which
+  // Routines opens on a new conversation when it mounts; the one before stays
+  // in the history. Tabs keep the page mounted behind an <Activity>, which
   // re-runs its effects each time it is shown again: the conversation must
   // survive that, so it stays until the page reloads or "New conversation"
   // is pressed. The ref outlives the hidden phases, so the reset runs once
   // per mounted shell. A conversation with a turn still running is left as
-  // it is: starting over would cut it off. The reset is silent: Home opening
+  // it is: starting over would cut it off. The reset is silent: opening the page
   // is not the user asking for a new conversation.
   const freshStartRef = useRef({ startFresh, isBusy, reset, resetContextSelection });
   freshStartRef.current = { startFresh, isBusy, reset, resetContextSelection };
@@ -626,25 +560,8 @@ export const AssistantShell = forwardRef<
     current.reset({ silent: true });
     current.resetContextSelection();
     setRefreshKey((k) => k + 1);
-    setKept(null);
   }, []);
 
-  // The kept intro tops the conversation sent from under the intro, from the
-  // moment the message leaves (its id comes later) and for as long as that
-  // conversation is shown. It is captured then: a later version of what the
-  // host passes does not rewrite the conversation's opening.
-  useEffect(() => {
-    if (kept && kept.conversationId === null && state.conversationId) {
-      setKept({ ...kept, conversationId: state.conversationId });
-    }
-  }, [kept, state.conversationId]);
-  // Once the stored messages load, the summary is among them (MIN-933): it
-  // is not shown a second time on top.
-  const storedOpening = state.messages.some((message) =>
-    message.role === "assistant" && typeof message.metadata?.home_brief === "string");
-  const keptShown = kept !== null &&
-    (kept.conversationId === null || kept.conversationId === state.conversationId);
-  const keptOnTop = keptShown && !storedOpening;
   // One announcement per reply, once it has ended (see the log below).
   const [replyStatus, setReplyStatus] = useState("");
   const wasBusy = useRef(isBusy);
@@ -665,12 +582,7 @@ export const AssistantShell = forwardRef<
   const pathname = usePathname();
   const starterPage = assistantStarterPage(pathname, pageContext);
   const [composerEmpty, setComposerEmpty] = useState(true);
-  // On a phone only in the Numo sheet: Home keeps its page clear.
-  // Whether the composer holds the focus: with `hideStartersWhileComposing`,
-  // a phone hides the rows as soon as the keyboard is up, before a letter.
-  const [composing, setComposing] = useState(false);
-  const hiddenWhileComposing = hideStartersWhileComposing && mobile && composing;
-  const showStarters = !hasMessages && (!mobile || compact) && composerEmpty && !hiddenWhileComposing && !embeddedConversationId && !startersPending;
+  const showStarters = !hasMessages && (!mobile || compact) && composerEmpty && !embeddedConversationId;
 
   // An open ask_user question: the last visible message is an assistant
   // message with an ask_user call, and Numo is idle, waiting for the answer.
@@ -1124,8 +1036,6 @@ export const AssistantShell = forwardRef<
                        : "mx-auto w-full max-w-[calc(var(--content-width)+2rem)] gap-6 p-4 app-desktop:max-w-[calc(var(--content-width)+3rem)] app-desktop:p-6"
                    }
                  >
-                  {keptShown ? kept?.header : null}
-                  {keptOnTop ? kept?.node : null}
                   {blocks.map((block) => {
                     if (block.kind === "message")
                       return renderMessage(block.message);
@@ -1338,12 +1248,6 @@ export const AssistantShell = forwardRef<
             fixed bottom padding keeps it off the edge of the content zone. */}
             <div
               data-keyboard-dock
-              // Only a field counts: a suggestion row is in this dock too.
-              onFocus={(event) => setComposing(isTextEntry(event.target))}
-              onBlur={(event) => {
-                const next = event.relatedTarget;
-                setComposing(next instanceof Node && event.currentTarget.contains(next) && isTextEntry(next));
-              }}
               className={cn(
                 "mx-auto w-full min-w-0 shrink-0",
                 convoColumn,
@@ -1434,16 +1338,10 @@ export const AssistantShell = forwardRef<
   return <MentionLinksProvider value={links}>{shell}</MentionLinksProvider>;
 });
 
-/** A field one writes in: the composer's editor, or any text input. */
-function isTextEntry(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return target.isContentEditable || target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement;
-}
-
 const QUIET_CODE_SIGNALS: CodeActivitySignals = { busy: false, unreadSessionId: null, awaitsAnswer: false };
 
 /**
- * The assistant's Chat and Code tabs (MIN-1132), in its header and in Home's.
+ * The assistant's Chat and Code tabs (MIN-1132), in its header.
  * The mode not shown signals its own conversations there.
  */
 export function AssistantModeTabs({ codeActive, onCodeActiveChange, className }: {

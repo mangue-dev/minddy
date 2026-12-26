@@ -233,8 +233,8 @@ focus, never on touch, so a tap keeps its meaning. Page backlinks, page
 resources of issues and objectives, the statistics graph's dots and objective
 anchors, the statistics landscape pills, relation rows and creation-dialog
 relation pills (`RelationRow`, `CreationRelationPills`), the objective field
-of the issue panel and triage, the pills of the Numo composer (the panel, the
-shell and the home page), and the people of activity logs,
+of the issue panel and triage, the pills of the Numo composer (the panel and
+the Routines home), and the people of activity logs,
 comment headers and statistics contributors show the same cards. In an
 activity line the person shows their card and the action keeps its
 full-sentence tooltip (`OneLine` holds it back over `data-one-line-lead`).

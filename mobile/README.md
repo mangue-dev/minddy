@@ -70,7 +70,7 @@ user-agent suffix is for server logs and device labels only.
 
 The shell keeps the launch screen over the WebView while the first page loads.
 A page of the signed-in app is not finished at that point: the session, the
-first reads, then Home's greeting and Numo's word still arrive. Lifted at the
+first reads, then Home's greeting and its cards still arrive. Lifted at the
 load, the launch screen showed the page building itself in several steps.
 
 The signed-in app declares `<meta name="minddy-launch-cover" content="hold">`.
@@ -80,14 +80,14 @@ its logo crossed by a slow shimmer, until the page calls
 counts is the entry page's: Capacitor's own first navigation, replaced before
 it answers, ends without a URL and is ignored. The page calls `contentShown` once its first content is painted
 (`lib/mobile/launch-cover.ts`, on top of `lib/first-content.ts`); Home counts
-as loading until its greeting and Numo's word are revealed together, and
+as loading until its greeting and its cards are revealed together, and
 releases the launch screen as soon as they are, without waiting for the
 shell's other startup reads. When Home shows itself before one of them has
 arrived (its own 1.5 second cap), it still counts as loading, so the launch
 screen stays until the startup reads settle. The launch screen also waits,
 for at most a second, until the shell has drawn the bottom bar, so the page
-does not appear without it. The `/home` document carries Numo's word, with
-the names of the mentions it makes, so Home waits for neither request. The
+does not appear without it. The `/home` document carries the issues and pages
+Home shows, so Home does not wait for that request. The
 shell stops waiting 4 seconds after the load, so a slow read never keeps
 the app on its launch screen. Sign-in pages, the bundled pages and a server
 older than this handshake carry no meta, and the launch screen lifts at the

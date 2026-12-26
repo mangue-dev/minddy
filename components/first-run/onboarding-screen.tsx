@@ -16,21 +16,18 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { Sheet, SheetTitle } from "@/components/ui/sheet";
-import { MobileSheetContent, MobileSheetScrollArea } from "@/components/ui/mobile-sheet";
 import { Spinner } from "@/components/ui/spinner";
 import { AUTH_SUBMIT_CLASS } from "@/components/auth/auth-chrome";
+import { ConnectAgentDialog } from "@/components/first-run/connect-agent-dialog";
+import { InvitePeopleDialog } from "@/components/first-run/invite-people-dialog";
 import { ConfettiBurst } from "@/components/first-run/confetti-burst";
 import { FirstRunLayer } from "@/components/first-run/first-run-layer";
 import { ProfileSetupScreen } from "@/components/first-run/profile-setup-screen";
 import { OnboardingJoinDialog } from "@/components/home/onboarding-join-dialog";
-import { McpConnectPanel } from "@/components/settings/mcp-connect-panel";
 import { useAssistantPanelActions } from "@/lib/assistant-panel-context";
 import { useAuth } from "@/lib/auth-context";
 import { useCreate } from "@/lib/create-context";
 import { tourDestination, tourProjectId, type OnboardingStepId } from "@/lib/onboarding";
-import { ProjectMembers } from "@/components/project-members";
 import { capabilitiesForProject } from "@/lib/use-project-capabilities";
 import { useProjects } from "@/lib/projects-context";
 import { useInvitationResponder } from "@/lib/use-invitations-query";
@@ -258,18 +255,6 @@ export function OnboardingScreen() {
     );
   }
 
-  const mcpPanel = (
-    <McpConnectPanel
-      layout="cards"
-      source="onboarding"
-      onConnected={() => {
-        setMcpOpen(false);
-        setViewing(null);
-        void onboarding.acknowledgeStep("mcp");
-      }}
-    />
-  );
-
   const primary = (label: string, onClick: () => void) => (
     <Button className={AUTH_SUBMIT_CLASS} disabled={busy} onClick={onClick}>
       {label}
@@ -381,17 +366,7 @@ export function OnboardingScreen() {
       {/* The same member management as the Share panel, over the tour: an
           invitation sent or the invite link copied completes the step. */}
       {inviteProjectId && (
-        <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
-          <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
-            <DialogTitle>{t("inviteTitle")}</DialogTitle>
-            <ProjectMembers
-              projectId={inviteProjectId}
-              enabled={inviteOpen}
-              layout="panel"
-              onInvited={invited}
-            />
-          </DialogContent>
-        </Dialog>
+        <InvitePeopleDialog projectId={inviteProjectId} open={inviteOpen} onOpenChange={setInviteOpen} onInvited={invited} />
       )}
       {importMounted && (
         <OnboardingImportDialog
@@ -404,26 +379,16 @@ export function OnboardingScreen() {
           }}
         />
       )}
-      {/* The agent connection opens here rather than in the settings: the
-          tour never navigates (MIN-907). A sheet on a phone, a dialog on a
-          computer. */}
-      {mobile ? (
-        <Sheet open={mcpOpen} onOpenChange={setMcpOpen}>
-          <MobileSheetContent side="bottom" aria-describedby={undefined}>
-            {/* A visible title row keeps the sheet's close button off the
-                agent list. */}
-            <SheetTitle className="flex min-h-11 shrink-0 items-center pr-14 text-lg font-semibold">{t("mcpTitle")}</SheetTitle>
-            <MobileSheetScrollArea className="px-1 pb-2">{mcpPanel}</MobileSheetScrollArea>
-          </MobileSheetContent>
-        </Sheet>
-      ) : (
-        <Dialog open={mcpOpen} onOpenChange={setMcpOpen}>
-          <DialogContent aria-describedby={undefined} className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
-            <DialogTitle>{t("mcpTitle")}</DialogTitle>
-            {mcpPanel}
-          </DialogContent>
-        </Dialog>
-      )}
+      <ConnectAgentDialog
+        source="onboarding"
+        open={mcpOpen}
+        onOpenChange={setMcpOpen}
+        onConnected={() => {
+          setMcpOpen(false);
+          setViewing(null);
+          void onboarding.acknowledgeStep("mcp");
+        }}
+      />
     </FirstRunLayer>
   );
 }

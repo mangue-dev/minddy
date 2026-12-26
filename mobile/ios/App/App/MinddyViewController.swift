@@ -619,7 +619,7 @@ final class MinddyViewController: CAPBridgeViewController {
     /// A page of the signed-in app declares
     /// `<meta name="minddy-launch-cover" content="hold">`: its content still
     /// arrives after the load (the session, the reads, Home's greeting and
-    /// Numo's word), and lifting the cover at the load showed it building
+    /// its cards), and lifting the cover at the load showed it building
     /// itself piece by piece. For such a page the cover stays until it calls
     /// `contentShown`, or `launchCoverHoldLimit` after the load, and the page
     /// appears in one step. Any other page (sign-in, the bundled pages, a

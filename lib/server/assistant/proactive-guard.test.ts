@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * The background guard (MIN-929) against an in-memory database that honors
  * its filters: a sensitive action is refused without a memory that allows it
  * and accepted with one, a write in a shared project stays on what is the
- * user's (read from the arguments that tool really uses), and an urgent note
- * is capped atomically. Reads and the user's own planning pass untouched.
+ * user's (read from the arguments that tool really uses), and an urgent
+ * or awaited note is capped atomically. Reads and the user's own planning pass untouched.
  */
 
 const USER = "11111111-1111-4111-8111-111111111111";
@@ -26,7 +26,7 @@ const POST = "78787878-7878-4878-8878-787878787878";
 const SHARED_VIEW = "90909090-9090-4090-8090-909090909090";
 
 type Row = Record<string, unknown>;
-const db = vi.hoisted(() => ({ tables: {} as Record<string, Row[]>, urgentClaims: 0 }));
+const db = vi.hoisted(() => ({ tables: {} as Record<string, Row[]>, claims: { urgent: 0, awaited: 0 } }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("./project-scope", () => ({
@@ -81,10 +81,10 @@ const ctx = {
   userId: USER,
   service: {
     from: query,
-    rpc: async (name: string, args: { p_limit: number }) => {
-      if (name !== "claim_numo_urgent_note") throw new Error(name);
-      if (db.urgentClaims >= args.p_limit) return { data: false, error: null };
-      db.urgentClaims++;
+    rpc: async (name: string, args: { p_kind: "urgent" | "awaited"; p_limit: number }) => {
+      if (name !== "claim_numo_note") throw new Error(name);
+      if (db.claims[args.p_kind] >= args.p_limit) return { data: false, error: null };
+      db.claims[args.p_kind]++;
       return { data: true, error: null };
     },
   } as never,
@@ -92,7 +92,7 @@ const ctx = {
 };
 
 beforeEach(() => {
-  db.urgentClaims = 0;
+  db.claims = { urgent: 0, awaited: 0 };
   db.tables = {
     projects: [
       { id: SOLO, key: "SOL", owner_id: USER },
@@ -133,7 +133,7 @@ describe("guardProactiveTool: sensitive actions", () => {
   it("refuses a deletion without a memory, and accepts it with one, dropping authorized_by", async () => {
     const refused = await guardProactiveTool("move_to_trash", { type: "issue", id: SOLO_ISSUE }, ctx);
     expect(refused.ok).toBe(false);
-    if (!refused.ok) expect(refused.error).toMatch(/journal entry/);
+    if (!refused.ok) expect(refused.error).toMatch(/awaited: 'permission'/);
     expect(await guardProactiveTool("move_to_trash", { type: "issue", id: SOLO_ISSUE, authorized_by: SOLO_MEMORY }, ctx))
       .toEqual({ ok: true, args: { type: "issue", id: SOLO_ISSUE } });
   });
@@ -182,7 +182,7 @@ describe("guardProactiveTool: instance administration (MIN-944)", () => {
       "admin_get_account", "admin_set_account_plan"]) {
       const refused = await guardProactiveTool(tool, { models: {} }, ctx);
       expect(refused.ok).toBe(false);
-      if (!refused.ok) expect(refused.error).toMatch(/administration[\s\S]*journal entry/);
+      if (!refused.ok) expect(refused.error).toMatch(/administration[\s\S]*awaited: 'permission'/);
     }
     expect(await guardProactiveTool("admin_update_instance_models", { models: {}, authorized_by: SOLO_MEMORY }, ctx))
       .toEqual({ ok: true, args: { models: {} } });
@@ -274,8 +274,27 @@ describe("guardProactiveTool: notes", () => {
     expect(await ok("notify_me", args)).toBe(false);
   });
 
+  it("asks for a permission or brings an awaited result, under a cap of its own", async () => {
+    db.claims.urgent = 2;
+    const note = { project_id: SOLO, title: "t", body: "b" };
+    const permission = { ...note, awaited: "permission", awaited_reason: "Merging the pull request of X-1." };
+    expect(await guardProactiveTool("notify_me", permission, ctx)).toEqual({ ok: true, args: note });
+    expect(await ok("notify_me", { ...note, awaited: "result", awaited_reason: "The audit they asked for on Monday." })).toBe(true);
+    expect(await ok("notify_me", permission)).toBe(true);
+    const capped = await guardProactiveTool("notify_me", permission, ctx);
+    expect(capped.ok).toBe(false);
+    if (!capped.ok) expect(capped.error).toMatch(/in the last 24 hours/);
+  });
+
+  it("keeps ordinary news in the journal, whatever it calls itself", async () => {
+    const note = { project_id: SOLO, title: "t", body: "b" };
+    expect(await ok("notify_me", { ...note, awaited: "news", awaited_reason: "Three issues were closed today." })).toBe(false);
+    expect(await ok("notify_me", { ...note, awaited: "result", awaited_reason: "done" })).toBe(false);
+    expect(db.claims.awaited).toBe(0);
+  });
+
   it("sends a note the user asked for, without taking an urgent slot", async () => {
-    db.urgentClaims = 2;
+    db.claims.urgent = 2;
     expect(await guardProactiveTool("notify_me", { project_id: SOLO, title: "t", body: "b", authorized_by: MEMORY }, ctx))
       .toEqual({ ok: true, args: { project_id: SOLO, title: "t", body: "b" } });
   });
@@ -294,7 +313,7 @@ describe("proactiveToolSet", () => {
     expect(byName.get("get_issue")).toEqual(["project_id"]);
     expect(byName.get("move_to_trash")).toContain("authorized_by");
     expect(byName.get("add_comment")).toContain("authorized_by");
-    expect(byName.get("notify_me")).toEqual(expect.arrayContaining(["authorized_by", "urgent", "urgency_reason"]));
+    expect(byName.get("notify_me")).toEqual(expect.arrayContaining(["authorized_by", "urgent", "urgency_reason", "awaited", "awaited_reason"]));
   });
 
   it("offers authorized_by on the admin tools that need a memory, not on the free reads", () => {
@@ -354,15 +373,17 @@ describe("an occurrence of a recurring reminder (MIN-953)", () => {
     expect((await guardProactiveTool("create_issue", { project_id: SOLO, title: "x" }, withGrants())).ok).toBe(true);
   });
 
-  it("sends a plain note only with the notification grant, an urgent one always", async () => {
+  it("sends a plain note only with the notification grant, an urgent or awaited one always", async () => {
     const note = { project_id: SOLO, title: "t", body: "b" };
     expect(await guardProactiveTool("notify_me", note, withGrants("notification"))).toEqual({ ok: true, args: note });
-    expect(db.urgentClaims).toBe(0);
+    expect(db.claims).toEqual({ urgent: 0, awaited: 0 });
     const refused = await guardProactiveTool("notify_me", { ...note, authorized_by: MEMORY }, withGrants());
     expect(refused.ok).toBe(false);
     if (!refused.ok) expect(refused.error).toMatch(/only when it is urgent/);
     expect((await guardProactiveTool("notify_me",
       { ...note, urgent: true, urgency_reason: "Production is down since 9am." }, withGrants())).ok).toBe(true);
+    expect((await guardProactiveTool("notify_me",
+      { ...note, awaited: "result", awaited_reason: "The weekly count this reminder is for." }, withGrants())).ok).toBe(true);
   });
 
   it("reads or changes the instance only with the administration grant", async () => {
@@ -388,7 +409,7 @@ describe("an occurrence of a recurring reminder (MIN-953)", () => {
       proactiveToolSet(["move_to_trash", "notify_me", "create_watch"].map(tool), { reminderGrants: grants as never })
         .map((t) => [t.function.name, Object.keys(t.function.parameters.properties)]));
     expect(fields([]).get("move_to_trash")).toEqual(["project_id"]);
-    expect(fields([]).get("notify_me")).toEqual(["project_id", "urgent", "urgency_reason"]);
+    expect(fields([]).get("notify_me")).toEqual(["project_id", "urgent", "urgency_reason", "awaited", "awaited_reason"]);
     expect(fields(["notification"]).get("notify_me")).toEqual(["project_id"]);
     expect(fields(["notification"]).has("create_watch")).toBe(false);
   });

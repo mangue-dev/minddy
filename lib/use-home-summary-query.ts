@@ -38,7 +38,7 @@ async function fetchHomeSummaryApi(): Promise<HomeSummaryResponse> {
  * or feedback event (lib/realtime-keys.ts), so no staleTime is needed.
  */
 export function useHomeSummaryQuery({ enabled = true }: { enabled?: boolean } = {}) {
-  const { data, isPending } = useQuery({
+  const { data, isPending, isError } = useQuery({
     queryKey: HOME_SUMMARY_KEY,
     queryFn: fetchHomeSummaryApi,
     enabled,
@@ -49,15 +49,11 @@ export function useHomeSummaryQuery({ enabled = true }: { enabled?: boolean } = 
     cycles: data?.cycles ?? null,
     cycleIssues: data?.cycleIssues ?? [],
     dueSoon: data?.dueSoon ?? [],
-    triage: data?.triage ?? [],
-    triageTotal: data?.triageTotal ?? 0,
     assigned: data?.assigned ?? [],
-    assignedTotal: data?.assignedTotal ?? 0,
-    recentProjectIds: data?.recentProjectIds ?? [],
-    newFeedback: data?.newFeedback ?? [],
-    newFeedbackTotal: data?.newFeedbackTotal ?? 0,
-    relations: data?.relations ?? [],
-    blockerStatuses: data?.blockerStatuses ?? {},
+    hasIssues: data?.hasIssues ?? false,
+    recentPages: data?.recentPages ?? [],
+    /** Nothing to show, and not because there is nothing: the read failed. */
+    failed: isError && !data,
     // A disabled query stays pending: it is not loading.
     loading: enabled && isPending,
   };

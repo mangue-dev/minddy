@@ -76,7 +76,7 @@ function purgeLegacyStorage(): void {
  * Keep the conversation and pinned context alive across panel and route changes.
  *
  * `standalone` gives a surface its own conversation, apart from the Numo
- * panel's (Home): it never restores the account's active conversation and
+ * panel's (the Routines home): it never restores the account's active conversation and
  * never writes that pointer, so neither side takes over the other's thread.
  */
 export function AssistantChatProvider({
@@ -314,9 +314,8 @@ export function AssistantChatProvider({
 
   /**
    * The pointer read without opening the panel, for surfaces that need to
-   * know whether a thread is left to resume: Home shows its FAB only then.
-   * The restore above cannot tell them, since it runs on the panel's first
-   * opening and Home has none. One read per session, on demand: a surface
+   * know whether a thread is left to resume. The restore above cannot tell
+   * them, since it runs on the panel's first opening. One read per session, on demand: a surface
    * that does not ask pays for no request.
    */
   const [probedConversationId, setProbedConversationId] = useState<
@@ -458,7 +457,7 @@ const AssistantResumeContext = createContext<AssistantResumeValue>({
 /**
  * Whether there is a Numo conversation to reopen. Calling this hook declares
  * the need: it reads the pointer on mount and returns `false` until it knows,
- * because Home would rather show a FAB late than hide one it showed.
+ * because a control shown late is better than one shown then hidden.
  */
 export function useResumableConversation(): boolean {
   const { hasConversation, probe } = useContext(AssistantResumeContext);

@@ -11496,6 +11496,11 @@
         "type": "timestamp with time zone",
         "nullable": false,
         "generated": false
+      },
+      "kind": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
       }
     },
     "primaryKey": [

@@ -111,7 +111,6 @@ vi.mock("@/lib/server/project-access", async (importOriginal) => ({
 }));
 vi.mock("@/lib/server/routine-hooks", () => ({ notifyRoutineOfNumoTurn: async () => {} }));
 vi.mock("./watch-clock", () => ({ notifyReminderOfNumoTurn: async () => {} }));
-vi.mock("./home-brief", () => ({ scheduleHomeBriefRewrite: () => {} }));
 vi.mock("@/lib/server/mention-access", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/server/mention-access")>(),
   markdownForReader: async (_userId: string, markdown: string) => markdown,

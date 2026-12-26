@@ -4909,8 +4909,8 @@
       ],
       "functionReferences": []
     },
-    "claim_numo_urgent_note(uuid,uuid,integer)": {
-      "sha256": "7a2297916bf6ca7145a200ef4fb8be3023e4c384a7f56a802dcedea113eea300",
+    "claim_numo_note(uuid,uuid,text,integer,timestamp with time zone)": {
+      "sha256": "e35ba25f370d539b3d02c4668ae2db88cb99c151e4231608bd78e14292dd8e98",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -4921,6 +4921,19 @@
       ],
       "protectedRelations": [],
       "functionReferences": []
+    },
+    "claim_numo_urgent_note(uuid,uuid,integer)": {
+      "sha256": "d9db492151442fc023ec2e5c90741ba0f5f591904a9a31cdb3107336bab4abbb",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [],
+      "protectedRelations": [],
+      "functionReferences": [
+        "claim_numo_note"
+      ]
     },
     "create_objective_guarded(uuid,uuid,jsonb)": {
       "sha256": "4097aa32b2192752a1ea24e511bde68c47050a9f8385fea37d267174dd1ee3d0",

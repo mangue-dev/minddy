@@ -13,9 +13,10 @@ import { isContentEncryptionEnabled } from "@/lib/server/encryption/content-conf
  * sealed together under the user's key once content encryption is enabled,
  * like Numo's memory.
  *
- * An entry has no type, only a lifecycle: written, seen by the user on the
- * home page (`markJournalEntriesSeen`), closed by Numo when it no longer
- * applies (`closeJournalEntry`).
+ * An entry has no type, only a lifecycle: written, then closed by Numo when
+ * it no longer applies (`closeJournalEntry`). The journal is Numo's own
+ * memory of what it follows: no screen shows it (MIN-1354), and what the user
+ * must know goes to their inbox.
  */
 
 /** Which kind of Numo turn wrote the entry. */
@@ -29,7 +30,6 @@ export interface NumoJournalEntry {
   source: NumoJournalSource;
   source_conversation_id: string | null;
   created_at: string;
-  seen_at: string | null;
   closed_at: string | null;
   closed_reason: string | null;
 }
@@ -47,7 +47,7 @@ const SOURCES: ReadonlySet<string> = new Set(["wake", "conversation", "routine",
 
 type Row = Record<string, unknown>;
 
-const COLUMNS = "id, user_id, project_id, content, closed_reason, encrypted_content, encryption_version, source, source_conversation_id, created_at, seen_at, closed_at";
+const COLUMNS = "id, user_id, project_id, content, closed_reason, encrypted_content, encryption_version, source, source_conversation_id, created_at, closed_at";
 
 const context = (userId: string) => ({
   table: "numo_journal_entries" as const,
@@ -112,7 +112,6 @@ export async function decodeNumoJournalRow(row: Row, userId: string): Promise<Nu
     source: row.source as NumoJournalSource,
     source_conversation_id: (row.source_conversation_id as string | null) ?? null,
     created_at: row.created_at as string,
-    seen_at: (row.seen_at as string | null) ?? null,
     closed_at: (row.closed_at as string | null) ?? null,
     closed_reason: (reason as string | null) ?? null,
   };
@@ -167,49 +166,6 @@ export async function listOpenJournalEntries(service: SupabaseClient, userId: st
   return decodeRows((data ?? []) as Row[], userId);
 }
 
-/**
- * The entries the user has not seen yet, newest first: the open ones, and the
- * closed ones too, so the home page can say once that something was settled.
- */
-export async function listUnseenJournalEntries(service: SupabaseClient, userId: string,
-  options: { limit?: number } = {}): Promise<NumoJournalEntry[]> {
-  // Open entries first: settled ones, which pile up while the user is away,
-  // must never push out what still waits for them.
-  const { data, error } = await service.from("numo_journal_entries").select(COLUMNS)
-    .eq("user_id", userId).is("seen_at", null)
-    .order("closed_at", { ascending: false, nullsFirst: true })
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: true })
-    .limit(options.limit ?? NUMO_JOURNAL_OPEN_LIMIT);
-  if (error) throw new NumoJournalError("database", "Unable to read Numo's journal");
-  return decodeRows((data ?? []) as Row[], userId);
-}
-
-/** The lifecycle of one entry, without its text. */
-export interface JournalEntryState {
-  id: string;
-  closed_at: string | null;
-  seen_at: string | null;
-}
-
-/**
- * The current state of the user's entries among `ids`, without decoding
- * anything: what Numo's word on Home (MIN-930) checks before it is shown.
- * An id that is gone (deleted, another user's) is simply absent.
- */
-export async function listJournalEntryStates(service: SupabaseClient, userId: string,
-  ids: readonly string[]): Promise<JournalEntryState[]> {
-  const valid = ids.filter((id) => UUID_PATTERN.test(id));
-  if (valid.length === 0) return [];
-  const { data, error } = await service.from("numo_journal_entries")
-    .select("id, closed_at, seen_at")
-    .eq("user_id", userId).in("id", valid);
-  if (error) throw new NumoJournalError("database", "Unable to read Numo's journal");
-  return ((data ?? []) as JournalEntryState[]).map((row) => ({
-    id: row.id, closed_at: row.closed_at ?? null, seen_at: row.seen_at ?? null,
-  }));
-}
-
 /** Whether `value` is a well-formed uuid, as the journal stores them. */
 export function isJournalUuid(value: unknown): value is string {
   return typeof value === "string" && UUID_PATTERN.test(value);
@@ -218,7 +174,7 @@ export function isJournalUuid(value: unknown): value is string {
 /**
  * Every entry of the user, open or closed, newest first: the account export.
  * Retention keeps the table small (open entries are capped, closed ones leave
- * within 180 days), so one bounded read covers it.
+ * within 90 days), so one bounded read covers it.
  */
 export async function listAllJournalEntries(service: SupabaseClient,
   userId: string): Promise<NumoJournalEntry[]> {
@@ -311,38 +267,21 @@ export async function closeJournalEntry(service: SupabaseClient, userId: string,
   return decodeNumoJournalRow(data as Row, userId);
 }
 
-/** Record that the user saw these entries. Returns how many were newly seen. */
-export async function markJournalEntriesSeen(service: SupabaseClient, userId: string,
-  ids: readonly string[]): Promise<number> {
-  // A malformed id would fail the whole statement in Postgres.
-  const valid = ids.filter((id) => UUID_PATTERN.test(id));
-  if (valid.length === 0) return 0;
-  const { data, error } = await service.from("numo_journal_entries")
-    .update({ seen_at: new Date().toISOString() })
-    .eq("user_id", userId).in("id", valid).is("seen_at", null)
-    .select("id");
-  if (error) throw new NumoJournalError("database", "Unable to update Numo's journal");
-  return (data ?? []).length;
-}
-
 /**
- * Retention (MIN-927): delete entries closed before `closedBefore` that the
- * user saw, entries closed before `unseenClosedBefore` that nobody will see
- * any more, and open entries written before `openBefore`. Numo closes what
+ * Retention (MIN-927): delete entries closed before `closedBefore` and open
+ * entries written before `openBefore`. Numo closes what
  * it settles; an entry still open that long is one it can no longer reach
  * (its project was left, its row no longer decodes) and would hold a place
  * under the cap for good.
  */
 export async function purgeJournalEntries(service: SupabaseClient, input: {
   closedBefore: string;
-  unseenClosedBefore: string;
   openBefore: string;
 }): Promise<number> {
   const closed = await service.from("numo_journal_entries")
     .delete({ count: "exact" })
     .not("closed_at", "is", null)
-    .lt("closed_at", input.closedBefore)
-    .or(`seen_at.not.is.null,closed_at.lt.${input.unseenClosedBefore}`);
+    .lt("closed_at", input.closedBefore);
   if (closed.error) throw new Error(closed.error.message);
   const stale = await service.from("numo_journal_entries")
     .delete({ count: "exact" })
