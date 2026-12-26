@@ -1,0 +1,692 @@
+{
+  "version": "0.60.2",
+  "copy": {
+    "en": {
+      "title": "Side chats and sub-agents in agent conversations",
+      "summary": "Ask your code agent a question while it works, see what its sub-agents do, and let Numo create your next project."
+    },
+    "fr": {
+      "title": "Conversations parallèles et sous-agents",
+      "summary": "Posez une question à votre agent de code pendant qu'il travaille, suivez ses sous-agents et laissez Numo créer votre prochain projet."
+    },
+    "de": {
+      "title": "Fragen an deinen Agenten, während er arbeitet",
+      "summary": "Öffne eine Nebenunterhaltung, sieh, was die Sub-Agents deines Agenten tun, und lass Numo dein nächstes Projekt anlegen."
+    },
+    "pt-BR": {
+      "title": "Conversas paralelas e subagentes",
+      "summary": "Pergunte algo ao agente de código enquanto ele trabalha, veja o que os subagentes fazem e deixe o Numo criar seu próximo projeto."
+    },
+    "it": {
+      "title": "Conversazioni parallele e sottoagenti",
+      "summary": "Fai una domanda all'agente di codice mentre lavora, guarda cosa fanno i sottoagenti e lascia che Numo crei il prossimo progetto."
+    },
+    "es": {
+      "title": "Conversaciones paralelas y subagentes",
+      "summary": "Pregunta algo a tu agente de código mientras trabaja, mira qué hacen sus subagentes y deja que Numo cree tu próximo proyecto."
+    }
+  },
+  "features": [
+    {
+      "id": "side-chats-0602",
+      "illustration": {
+        "kind": "code",
+        "name": "side-chat"
+      },
+      "copy": {
+        "en": {
+          "title": "Side chats with your agent",
+          "summary": "Ask a question beside the main conversation. The agent keeps working while a second one answers you.",
+          "details": [
+            "The side chat knows what was said in the main conversation when you open it.",
+            "When something from it should change the work, ask it to pass a note on to the main conversation."
+          ]
+        },
+        "fr": {
+          "title": "Des conversations parallèles",
+          "summary": "Posez une question à côté de la conversation principale. L'agent continue son travail pendant qu'un autre vous répond.",
+          "details": [
+            "La conversation parallèle connaît ce qui s'est dit dans la conversation principale au moment où vous l'ouvrez.",
+            "Si un point doit changer le travail en cours, demandez-lui de transmettre une note à la conversation principale."
+          ]
+        },
+        "de": {
+          "title": "Nebenunterhaltungen",
+          "summary": "Stell eine Frage neben der Hauptunterhaltung. Der Agent arbeitet weiter, während ein zweiter dir antwortet.",
+          "details": [
+            "Die Nebenunterhaltung kennt, was bis zu ihrem Öffnen in der Hauptunterhaltung gesagt wurde.",
+            "Soll etwas daraus die Arbeit ändern, bitte sie, eine Notiz an die Hauptunterhaltung weiterzugeben."
+          ]
+        },
+        "pt-BR": {
+          "title": "Conversas paralelas",
+          "summary": "Faça uma pergunta ao lado da conversa principal. O agente continua trabalhando enquanto outro responde a você.",
+          "details": [
+            "A conversa paralela conhece o que foi dito na conversa principal até o momento em que você a abre.",
+            "Se algo dela deve mudar o trabalho, peça que passe uma nota para a conversa principal."
+          ]
+        },
+        "it": {
+          "title": "Conversazioni parallele",
+          "summary": "Fai una domanda accanto alla conversazione principale. L'agente continua a lavorare mentre un altro ti risponde.",
+          "details": [
+            "La conversazione parallela sa cosa è stato detto in quella principale fino al momento in cui la apri.",
+            "Se qualcosa deve cambiare il lavoro, chiedile di passare una nota alla conversazione principale."
+          ]
+        },
+        "es": {
+          "title": "Conversaciones paralelas",
+          "summary": "Haz una pregunta junto a la conversación principal. El agente sigue trabajando mientras otro te responde.",
+          "details": [
+            "La conversación paralela conoce lo que se dijo en la principal hasta el momento en que la abres.",
+            "Si algo debe cambiar el trabajo, pídele que pase una nota a la conversación principal."
+          ]
+        }
+      }
+    },
+    {
+      "id": "sub-agents-0602",
+      "illustration": {
+        "kind": "code",
+        "name": "sub-agents"
+      },
+      "copy": {
+        "en": {
+          "title": "Sub-agents and background commands",
+          "summary": "See each sub-agent your agent starts, and every command it leaves running in the background.",
+          "details": [
+            "Open a sub-agent to read its task, its actions and its answer in a conversation of its own.",
+            "Stop a background command, such as a development server, without stopping the agent."
+          ]
+        },
+        "fr": {
+          "title": "Sous-agents et commandes en arrière-plan",
+          "summary": "Voyez chaque sous-agent que lance votre agent, et chaque commande qu'il laisse tourner en arrière-plan.",
+          "details": [
+            "Ouvrez un sous-agent pour lire sa tâche, ses actions et sa réponse dans sa propre conversation.",
+            "Arrêtez une commande en arrière-plan, comme un serveur de développement, sans arrêter l'agent."
+          ]
+        },
+        "de": {
+          "title": "Sub-Agents und Hintergrundbefehle",
+          "summary": "Sieh jeden Sub-Agent, den dein Agent startet, und jeden Befehl, den er im Hintergrund laufen lässt.",
+          "details": [
+            "Öffne einen Sub-Agent, um seine Aufgabe, seine Aktionen und seine Antwort in einer eigenen Unterhaltung zu lesen.",
+            "Stoppe einen Hintergrundbefehl, etwa einen Entwicklungsserver, ohne den Agenten zu stoppen."
+          ]
+        },
+        "pt-BR": {
+          "title": "Subagentes e comandos em segundo plano",
+          "summary": "Veja cada subagente que seu agente inicia e cada comando que ele deixa rodando em segundo plano.",
+          "details": [
+            "Abra um subagente para ler a tarefa, as ações e a resposta dele em uma conversa própria.",
+            "Pare um comando em segundo plano, como um servidor de desenvolvimento, sem parar o agente."
+          ]
+        },
+        "it": {
+          "title": "Sottoagenti e comandi in background",
+          "summary": "Vedi ogni sottoagente avviato dal tuo agente e ogni comando che lascia in esecuzione in background.",
+          "details": [
+            "Apri un sottoagente per leggere il suo compito, le sue azioni e la sua risposta in una conversazione dedicata.",
+            "Ferma un comando in background, come un server di sviluppo, senza fermare l'agente."
+          ]
+        },
+        "es": {
+          "title": "Subagentes y comandos en segundo plano",
+          "summary": "Mira cada subagente que inicia tu agente y cada comando que deja en marcha en segundo plano.",
+          "details": [
+            "Abre un subagente para leer su tarea, sus acciones y su respuesta en una conversación propia.",
+            "Detén un comando en segundo plano, como un servidor de desarrollo, sin detener al agente."
+          ]
+        }
+      }
+    }
+  ],
+  "changes": [
+    {
+      "id": "agent-launch-window-0602",
+      "category": "code",
+      "copy": {
+        "en": {
+          "title": "One window to start an agent",
+          "summary": "Choose the model, the permissions and the pull request options in the same window, wherever you start the agent."
+        },
+        "fr": {
+          "title": "Une seule fenêtre pour lancer un agent",
+          "summary": "Choisissez le modèle, les autorisations et les options de pull request au même endroit, d'où que vous lanciez l'agent."
+        },
+        "de": {
+          "title": "Ein Fenster zum Starten eines Agenten",
+          "summary": "Wähle Modell, Berechtigungen und Pull-Request-Optionen im selben Fenster, egal wo du den Agenten startest."
+        },
+        "pt-BR": {
+          "title": "Uma única janela para iniciar um agente",
+          "summary": "Escolha o modelo, as permissões e as opções de pull request na mesma janela, de onde quer que inicie o agente."
+        },
+        "it": {
+          "title": "Una sola finestra per avviare un agente",
+          "summary": "Scegli modello, permessi e opzioni della pull request nella stessa finestra, ovunque avvii l'agente."
+        },
+        "es": {
+          "title": "Una sola ventana para iniciar un agente",
+          "summary": "Elige el modelo, los permisos y las opciones de pull request en la misma ventana, inicies donde inicies el agente."
+        }
+      }
+    },
+    {
+      "id": "agent-without-project-0602",
+      "category": "code",
+      "copy": {
+        "en": {
+          "title": "Agents without a project",
+          "summary": "Start an agent with no project and no folder. Only you can open that conversation."
+        },
+        "fr": {
+          "title": "Des agents sans projet",
+          "summary": "Lancez un agent sans projet ni dossier. Vous seul pouvez ouvrir cette conversation."
+        },
+        "de": {
+          "title": "Agenten ohne Projekt",
+          "summary": "Starte einen Agenten ohne Projekt und ohne Ordner. Nur du kannst diese Unterhaltung öffnen."
+        },
+        "pt-BR": {
+          "title": "Agentes sem projeto",
+          "summary": "Inicie um agente sem projeto nem pasta. Só você pode abrir essa conversa."
+        },
+        "it": {
+          "title": "Agenti senza progetto",
+          "summary": "Avvia un agente senza progetto né cartella. Solo tu puoi aprire quella conversazione."
+        },
+        "es": {
+          "title": "Agentes sin proyecto",
+          "summary": "Inicia un agente sin proyecto ni carpeta. Solo tú puedes abrir esa conversación."
+        }
+      }
+    },
+    {
+      "id": "any-folder-0602",
+      "category": "code",
+      "copy": {
+        "en": {
+          "title": "Work in any folder",
+          "summary": "The agent can work in a folder that is not a git repository. A new Code tab in the project settings sets its folder."
+        },
+        "fr": {
+          "title": "Travailler dans n'importe quel dossier",
+          "summary": "L'agent peut travailler dans un dossier qui n'est pas un dépôt git. Un onglet Code dans les réglages du projet définit son dossier."
+        },
+        "de": {
+          "title": "In jedem Ordner arbeiten",
+          "summary": "Der Agent kann in einem Ordner arbeiten, der kein Git-Repository ist. Ein neuer Tab Code in den Projekteinstellungen legt ihn fest."
+        },
+        "pt-BR": {
+          "title": "Trabalhar em qualquer pasta",
+          "summary": "O agente pode trabalhar em uma pasta que não é um repositório git. Uma nova aba Código nas configurações do projeto define a pasta."
+        },
+        "it": {
+          "title": "Lavorare in qualsiasi cartella",
+          "summary": "L'agente può lavorare in una cartella che non è un repository git. Una nuova scheda Codice nelle impostazioni del progetto la imposta."
+        },
+        "es": {
+          "title": "Trabajar en cualquier carpeta",
+          "summary": "El agente puede trabajar en una carpeta que no es un repositorio git. Una nueva pestaña Código en los ajustes del proyecto la define."
+        }
+      }
+    },
+    {
+      "id": "conversation-pull-requests-0602",
+      "category": "code",
+      "copy": {
+        "en": {
+          "title": "Every pull request of a conversation",
+          "summary": "A conversation lists all the pull requests of its work, each with its own auto-merge and auto-fix."
+        },
+        "fr": {
+          "title": "Toutes les pull requests d'une conversation",
+          "summary": "Une conversation liste toutes les pull requests de son travail, chacune avec sa fusion et sa correction automatiques."
+        },
+        "de": {
+          "title": "Alle Pull Requests einer Unterhaltung",
+          "summary": "Eine Unterhaltung zeigt alle Pull Requests ihrer Arbeit, jeden mit eigener automatischer Zusammenführung und Korrektur."
+        },
+        "pt-BR": {
+          "title": "Todos os pull requests de uma conversa",
+          "summary": "Uma conversa lista todos os pull requests do trabalho, cada um com sua própria mesclagem e correção automáticas."
+        },
+        "it": {
+          "title": "Tutte le pull request di una conversazione",
+          "summary": "Una conversazione elenca tutte le pull request del suo lavoro, ognuna con unione e correzione automatiche proprie."
+        },
+        "es": {
+          "title": "Todas las pull requests de una conversación",
+          "summary": "Una conversación muestra todas las pull requests de su trabajo, cada una con su propia fusión y corrección automáticas."
+        }
+      }
+    },
+    {
+      "id": "permissions-during-work-0602",
+      "category": "code",
+      "copy": {
+        "en": {
+          "title": "Change permissions while the agent works",
+          "summary": "Claude Code and OpenCode 2 follow the new setting from their next action, Codex from its next turn."
+        },
+        "fr": {
+          "title": "Changer les autorisations en cours de travail",
+          "summary": "Claude Code et OpenCode 2 suivent le nouveau réglage dès leur prochaine action, Codex dès son prochain tour."
+        },
+        "de": {
+          "title": "Berechtigungen während der Arbeit ändern",
+          "summary": "Claude Code und OpenCode 2 folgen der neuen Einstellung ab der nächsten Aktion, Codex ab dem nächsten Durchgang."
+        },
+        "pt-BR": {
+          "title": "Mudar as permissões durante o trabalho",
+          "summary": "O Claude Code e o OpenCode 2 seguem a nova opção na próxima ação, e o Codex no próximo turno."
+        },
+        "it": {
+          "title": "Cambiare i permessi durante il lavoro",
+          "summary": "Claude Code e OpenCode 2 seguono la nuova impostazione dalla prossima azione, Codex dal prossimo turno."
+        },
+        "es": {
+          "title": "Cambiar los permisos durante el trabajo",
+          "summary": "Claude Code y OpenCode 2 siguen el nuevo ajuste desde su próxima acción, y Codex desde su próximo turno."
+        }
+      }
+    },
+    {
+      "id": "suggested-replies-0602",
+      "category": "code",
+      "copy": {
+        "en": {
+          "title": "Suggested replies",
+          "summary": "When the agent finishes, it can offer up to three replies that you send with one click."
+        },
+        "fr": {
+          "title": "Réponses proposées",
+          "summary": "Quand l'agent a fini, il peut proposer jusqu'à trois réponses que vous envoyez en un clic."
+        },
+        "de": {
+          "title": "Vorgeschlagene Antworten",
+          "summary": "Wenn der Agent fertig ist, kann er bis zu drei Antworten vorschlagen, die du mit einem Klick sendest."
+        },
+        "pt-BR": {
+          "title": "Respostas sugeridas",
+          "summary": "Quando o agente termina, ele pode sugerir até três respostas que você envia com um clique."
+        },
+        "it": {
+          "title": "Risposte suggerite",
+          "summary": "Quando l'agente ha finito, può proporre fino a tre risposte che invii con un clic."
+        },
+        "es": {
+          "title": "Respuestas sugeridas",
+          "summary": "Cuando el agente termina, puede proponer hasta tres respuestas que envías con un clic."
+        }
+      }
+    },
+    {
+      "id": "agent-context-0602",
+      "category": "code",
+      "copy": {
+        "en": {
+          "title": "What the agent knows",
+          "summary": "The composer shows the page and records sent with your message, and the context meter stays accurate while the agent works."
+        },
+        "fr": {
+          "title": "Ce que l'agent sait",
+          "summary": "La zone de saisie montre la page et les éléments envoyés avec votre message, et la jauge de contexte reste juste pendant le travail."
+        },
+        "de": {
+          "title": "Was der Agent weiß",
+          "summary": "Das Eingabefeld zeigt, welche Seite und Einträge mitgesendet werden, und die Kontextanzeige stimmt auch während der Arbeit."
+        },
+        "pt-BR": {
+          "title": "O que o agente sabe",
+          "summary": "O campo de mensagem mostra a página e os itens enviados com ela, e o medidor de contexto fica correto durante o trabalho."
+        },
+        "it": {
+          "title": "Cosa sa l'agente",
+          "summary": "Il campo di scrittura mostra la pagina e gli elementi inviati con il messaggio, e l'indicatore di contesto resta esatto durante il lavoro."
+        },
+        "es": {
+          "title": "Lo que sabe el agente",
+          "summary": "El campo de mensaje muestra la página y los elementos que se envían, y el medidor de contexto es exacto durante el trabajo."
+        }
+      }
+    },
+    {
+      "id": "agent-notifications-0602",
+      "category": "code",
+      "copy": {
+        "en": {
+          "title": "Notifications where you are",
+          "summary": "An agent that needs you notifies your computer first, then your phone when no desktop app is open."
+        },
+        "fr": {
+          "title": "Des notifications là où vous êtes",
+          "summary": "Un agent qui a besoin de vous prévient d'abord votre ordinateur, puis votre téléphone si aucune app de bureau n'est ouverte."
+        },
+        "de": {
+          "title": "Benachrichtigungen dort, wo du bist",
+          "summary": "Ein Agent, der dich braucht, meldet sich zuerst am Computer, dann am Handy, wenn keine Desktop-App geöffnet ist."
+        },
+        "pt-BR": {
+          "title": "Notificações onde você está",
+          "summary": "Um agente que precisa de você avisa primeiro no computador e depois no celular, se nenhum app de desktop estiver aberto."
+        },
+        "it": {
+          "title": "Notifiche dove sei",
+          "summary": "Un agente che ha bisogno di te avvisa prima il computer, poi il telefono se nessuna app desktop è aperta."
+        },
+        "es": {
+          "title": "Notificaciones donde estás",
+          "summary": "Un agente que te necesita avisa primero en tu ordenador y luego en tu teléfono si no hay ninguna app de escritorio abierta."
+        }
+      }
+    },
+    {
+      "id": "cooler-computer-0602",
+      "category": "code",
+      "copy": {
+        "en": {
+          "title": "A cooler computer",
+          "summary": "The app uses much less of your processor while an agent works."
+        },
+        "fr": {
+          "title": "Un ordinateur qui chauffe moins",
+          "summary": "L'app sollicite beaucoup moins votre processeur pendant qu'un agent travaille."
+        },
+        "de": {
+          "title": "Ein kühlerer Computer",
+          "summary": "Die App beansprucht deinen Prozessor viel weniger, während ein Agent arbeitet."
+        },
+        "pt-BR": {
+          "title": "Um computador que esquenta menos",
+          "summary": "O app usa muito menos o processador enquanto um agente trabalha."
+        },
+        "it": {
+          "title": "Un computer che scalda meno",
+          "summary": "L'app usa molto meno il processore mentre un agente lavora."
+        },
+        "es": {
+          "title": "Un ordenador que se calienta menos",
+          "summary": "La app usa mucho menos el procesador mientras trabaja un agente."
+        }
+      }
+    },
+    {
+      "id": "repository-agent-settings-0602",
+      "category": "code",
+      "copy": {
+        "en": {
+          "title": "A repository's own agent settings",
+          "summary": "The hooks, skills and MCP servers of a repository load without asking, on your computer and on runners."
+        },
+        "fr": {
+          "title": "Les réglages d'agent d'un dépôt",
+          "summary": "Les hooks, les skills et les serveurs MCP d'un dépôt se chargent sans confirmation, sur votre ordinateur comme sur un runner."
+        },
+        "de": {
+          "title": "Agent-Einstellungen eines Repositorys",
+          "summary": "Hooks, Skills und MCP-Server eines Repositorys werden ohne Rückfrage geladen, auf deinem Computer und auf Runnern."
+        },
+        "pt-BR": {
+          "title": "Configurações de agente do repositório",
+          "summary": "Os hooks, skills e servidores MCP de um repositório são carregados sem perguntar, no seu computador e nos runners."
+        },
+        "it": {
+          "title": "Le impostazioni agente di un repository",
+          "summary": "Hook, skill e server MCP di un repository si caricano senza chiedere, sul tuo computer e sui runner."
+        },
+        "es": {
+          "title": "Los ajustes de agente de un repositorio",
+          "summary": "Los hooks, skills y servidores MCP de un repositorio se cargan sin preguntar, en tu ordenador y en los runners."
+        }
+      }
+    },
+    {
+      "id": "create-project-with-numo-0602",
+      "category": "numo",
+      "copy": {
+        "en": {
+          "title": "Create a project with Numo",
+          "summary": "Ask Numo or an agent connected through MCP to create a project, link its repository and import a CSV file."
+        },
+        "fr": {
+          "title": "Créer un projet avec Numo",
+          "summary": "Demandez à Numo ou à un agent connecté par MCP de créer un projet, de lier son dépôt et d'importer un fichier CSV."
+        },
+        "de": {
+          "title": "Ein Projekt mit Numo anlegen",
+          "summary": "Bitte Numo oder einen über MCP verbundenen Agenten, ein Projekt anzulegen, sein Repository zu verknüpfen und eine CSV-Datei zu importieren."
+        },
+        "pt-BR": {
+          "title": "Criar um projeto com o Numo",
+          "summary": "Peça ao Numo ou a um agente conectado por MCP para criar um projeto, vincular o repositório e importar um arquivo CSV."
+        },
+        "it": {
+          "title": "Creare un progetto con Numo",
+          "summary": "Chiedi a Numo o a un agente collegato via MCP di creare un progetto, collegare il repository e importare un file CSV."
+        },
+        "es": {
+          "title": "Crear un proyecto con Numo",
+          "summary": "Pide a Numo o a un agente conectado por MCP que cree un proyecto, vincule su repositorio e importe un archivo CSV."
+        }
+      }
+    },
+    {
+      "id": "question-card-0602",
+      "category": "numo",
+      "copy": {
+        "en": {
+          "title": "Clearer questions",
+          "summary": "The card Numo and your code agent use to ask you something has a new layout."
+        },
+        "fr": {
+          "title": "Des questions plus claires",
+          "summary": "La carte par laquelle Numo et votre agent de code vous posent une question a une nouvelle présentation."
+        },
+        "de": {
+          "title": "Klarere Fragen",
+          "summary": "Die Karte, mit der Numo und dein Code-Agent dich etwas fragen, hat ein neues Layout."
+        },
+        "pt-BR": {
+          "title": "Perguntas mais claras",
+          "summary": "O cartão que o Numo e o agente de código usam para perguntar algo tem um novo layout."
+        },
+        "it": {
+          "title": "Domande più chiare",
+          "summary": "La scheda con cui Numo e l'agente di codice ti fanno una domanda ha un nuovo layout."
+        },
+        "es": {
+          "title": "Preguntas más claras",
+          "summary": "La tarjeta con la que Numo y tu agente de código te preguntan algo tiene un nuevo diseño."
+        }
+      }
+    },
+    {
+      "id": "desktop-fixes-0602",
+      "category": "apps",
+      "copy": {
+        "en": {
+          "title": "Tabs, window and notifications",
+          "summary": "Tabs recover after a lost connection, the window can be moved on long pages, and macOS shows each notification once."
+        },
+        "fr": {
+          "title": "Onglets, fenêtre et notifications",
+          "summary": "Les onglets reviennent après une coupure, la fenêtre se déplace même sur une longue page et macOS affiche chaque notification une fois."
+        },
+        "de": {
+          "title": "Tabs, Fenster und Benachrichtigungen",
+          "summary": "Tabs erholen sich nach einem Verbindungsabbruch, das Fenster lässt sich auch auf langen Seiten verschieben, macOS meldet alles nur einmal."
+        },
+        "pt-BR": {
+          "title": "Abas, janela e notificações",
+          "summary": "As abas voltam após uma queda de conexão, a janela se move mesmo em páginas longas e o macOS mostra cada notificação uma vez."
+        },
+        "it": {
+          "title": "Schede, finestra e notifiche",
+          "summary": "Le schede tornano dopo una connessione persa, la finestra si sposta anche su pagine lunghe e macOS mostra ogni notifica una volta."
+        },
+        "es": {
+          "title": "Pestañas, ventana y notificaciones",
+          "summary": "Las pestañas vuelven tras perder la conexión, la ventana se mueve en páginas largas y macOS muestra cada notificación una vez."
+        }
+      }
+    },
+    {
+      "id": "cloud-price-tax-included-0602",
+      "category": "account",
+      "copy": {
+        "en": {
+          "title": "Cloud price with tax included",
+          "summary": "Cloud now shows and charges one price, €14.40 a month or €144 a year. Current subscribers keep their price."
+        },
+        "fr": {
+          "title": "Prix du Cloud toutes taxes comprises",
+          "summary": "Le Cloud affiche et facture un seul prix, 14,40 € par mois ou 144 € par an. Les abonnés actuels gardent leur prix."
+        },
+        "de": {
+          "title": "Cloud-Preis inklusive Steuern",
+          "summary": "Cloud zeigt und berechnet einen Preis, 14,40 € im Monat oder 144 € im Jahr. Bestehende Abos behalten ihren Preis."
+        },
+        "pt-BR": {
+          "title": "Preço do Cloud com impostos incluídos",
+          "summary": "O Cloud mostra e cobra um só preço, € 14,40 por mês ou € 144 por ano. Quem já assina mantém o preço atual."
+        },
+        "it": {
+          "title": "Prezzo Cloud tasse incluse",
+          "summary": "Cloud mostra e addebita un solo prezzo, 14,40 € al mese o 144 € all'anno. Chi è già abbonato mantiene il suo prezzo."
+        },
+        "es": {
+          "title": "Precio de Cloud con impuestos incluidos",
+          "summary": "Cloud muestra y cobra un solo precio, 14,40 € al mes o 144 € al año. Quienes ya están suscritos conservan su precio."
+        }
+      }
+    },
+    {
+      "id": "guided-local-installation-0602",
+      "category": "self-hosting",
+      "copy": {
+        "en": {
+          "title": "Guided local installation",
+          "summary": "The desktop app installs minddy on your computer in clear stages and says when a step needs you."
+        },
+        "fr": {
+          "title": "Installation locale guidée",
+          "summary": "L'app de bureau installe minddy sur votre ordinateur étape par étape et signale quand c'est à vous d'agir."
+        },
+        "de": {
+          "title": "Geführte lokale Installation",
+          "summary": "Die Desktop-App installiert minddy in klaren Etappen auf deinem Computer und sagt, wann du dran bist."
+        },
+        "pt-BR": {
+          "title": "Instalação local guiada",
+          "summary": "O app de desktop instala o minddy no seu computador em etapas claras e avisa quando é a sua vez."
+        },
+        "it": {
+          "title": "Installazione locale guidata",
+          "summary": "L'app desktop installa minddy sul tuo computer in fasi chiare e ti dice quando tocca a te."
+        },
+        "es": {
+          "title": "Instalación local guiada",
+          "summary": "La app de escritorio instala minddy en tu ordenador por etapas claras y avisa cuando te toca a ti."
+        }
+      }
+    }
+  ],
+  "evidence": {
+    "commits": [
+      "ab9bcea5287c0317755a40fad77c3be6e6725676",
+      "188ec57ff0da268c54045161b64830f6fa807821",
+      "b60e89b30e4037a5efd97efd8d367a095c7536ef",
+      "bbddb1e70435907b6fc847aed3e66cfb0470f36c",
+      "d99515708080b442e732f45486d1fb3a64f92cff",
+      "8c5d6c86902ee2732baf8717acbf4bfe497a44b5",
+      "ab3fe9697e687dff9aea65830d739a274c7e6fd9",
+      "71977836a4033f5874a6ad1891440c880d441aba",
+      "f494df851b3037d92e5465f8a493d82c9add742e",
+      "b66b967ff7d5dd8843c15e104abf62e9bc59ce1c",
+      "6be2d3d5896aa521d58d9bbd5c35b7bdbbe7c07b",
+      "67ee5a8fabf26750eb245582dea104f0c4390b6d",
+      "a4b6794061e8483a92ddae5361ab3cd7ff62be07",
+      "449d3f2abf07f32119368b62facd0bdda6b902ad",
+      "e96759b08ff4595ec5a09e1446ab0d641db95e32",
+      "398e5d2f5b6e491af470c233f97008b37375091a",
+      "0d2bf68e8a2646f287da944369d1cfc35c58ce39",
+      "74234d15aa3d55c59d10f1c47904a539282a632f",
+      "7bbd8065f73daceb401ed9a035d87a1bf09dcee0",
+      "42393aa3133793a7f8557e3cee7ba433ee421248",
+      "7c570680964d6d94f207ce84d364edb67bc59389",
+      "ad3edb93ec5693b037b91bfd227e34906271c5a7",
+      "c6d8c06933f74e0ce2d4ff7d79a08173d2497d4c",
+      "0abce92b5104a16127bda2c1dbcf39c256ce15ce",
+      "de8fe6f49cac7bb21139f69c66f06f98ca8a90ca",
+      "1867650835de57af328190b6ad4a77f082f40e4c",
+      "374319899c46ba2f22d9c2d21c7c1d59be15d071",
+      "b8983b0d0277b4e5ac26c944e6c4acddda47e603",
+      "57288db52bd71c43b6244d3d133fa1eb3cfed08f",
+      "d287337ecbd101f147777bd23dcf4c61156761f6",
+      "57650a70531fd371d229d06105f014201c2c2a01",
+      "64256c09d693fb229e0ce10a79f5e4d5b8ec363d",
+      "69553ee65779f88e46025e9eef2ccfac41e59a36",
+      "df9ef81d15377d64692c50dec61ce9bff4109894",
+      "0d53fe4604a807736ead802ee9c8a895f661f0ad",
+      "c5cd98925eeed4d7c423dd38fccc1eaa2b3e992e",
+      "426b8475568613d2a57d551d776dfa0a424aeb54",
+      "5ce19aa546a0f1724b7713344c53f055b17db5db",
+      "cd406a2541a680d637e14ed22e25dcbd501ca9d1",
+      "24a77c59467f5614667325606ceb43edad6df5da",
+      "9e07e44bbbb8e1dbabd28199b34cac7bfd600297",
+      "a677facdc6194a81dde89d30a4a6a9ac1e96f7fc",
+      "5ea3c5bccd32fabc5042d2b903a55156f93b431f",
+      "847c0d89f3e9cbc76253faf4ef26c522c02312a6",
+      "13324ecd6d8b1e519f40db7804000b3526c9d837"
+    ],
+    "issues": [
+      "MIN-1279",
+      "MIN-1283",
+      "MIN-1289",
+      "MIN-1290",
+      "MIN-1291",
+      "MIN-1292",
+      "MIN-1297",
+      "MIN-1299",
+      "MIN-1300",
+      "MIN-1301",
+      "MIN-1302",
+      "MIN-1303",
+      "MIN-1304",
+      "MIN-1305",
+      "MIN-1306",
+      "MIN-1307",
+      "MIN-1308",
+      "MIN-1309",
+      "MIN-1310",
+      "MIN-1312",
+      "MIN-1313",
+      "MIN-1315",
+      "MIN-1316",
+      "MIN-1317",
+      "MIN-1319",
+      "MIN-1320",
+      "MIN-1321",
+      "MIN-1322",
+      "MIN-1323",
+      "MIN-1324",
+      "MIN-1325",
+      "MIN-1327",
+      "MIN-1331",
+      "MIN-1334",
+      "MIN-1335",
+      "MIN-1339",
+      "MIN-1340",
+      "MIN-1344",
+      "MIN-1345",
+      "MIN-1346",
+      "MIN-1347"
+    ]
+  },
+  "sha": "74fe4659ab48ceb0350ea4e6f1faa367723836bb",
+  "deploymentId": 51980442501,
+  "publishedAt": "2026-12-26T17:12:32.005Z"
+}

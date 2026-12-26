@@ -58,15 +58,17 @@ describe("public changelog content", () => {
     expect(embeddedHistory("").map(r => r.version)).toEqual(index.map(r => r.version));
   });
   describe("the version a self-hosted instance runs (MIN-1297)", () => {
-    // Published releases keep their draft: leave this one out of the history.
+    // Published releases keep their draft: the history stops before this one, so
+    // that later releases joining it leave these cases unchanged.
     const own = "0.60.1";
+    const before = index.slice(index.findIndex(r => r.version === own) + 1);
     const builtAt = "2026-12-28T09:30:00.000Z";
     const load = async (edition: string, version = own) => {
       vi.stubEnv("MINDDY_EDITION", edition);
       vi.stubEnv("NEXT_PUBLIC_APP_VERSION", version);
       vi.stubEnv("MINDDY_BUILD_DATE", builtAt);
       vi.resetModules();
-      vi.doMock("@/content/changelog/index.json", () => ({ default: index.filter(r => r.version !== own) }));
+      vi.doMock("@/content/changelog/index.json", () => ({ default: before }));
       return import("./changelog");
     };
     afterEach(() => { vi.doUnmock("@/content/changelog/index.json"); vi.resetModules(); });
