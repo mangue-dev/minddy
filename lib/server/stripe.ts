@@ -19,8 +19,8 @@ import {
  * webhooks.
  *
  * The price IDs come from the environment (`STRIPE_PRICE_ID_*`). The amount
- * charged is the one of the Stripe price, before the tax Stripe adds at
- * checkout; the amounts in lib/billing-plans.ts are only what the interface
+ * charged is the one of the Stripe price, tax included and the same in every
+ * country (`tax_behavior: inclusive`); the amounts in lib/billing-plans.ts are only what the interface
  * displays.
  */
 
@@ -79,6 +79,8 @@ export interface StripePrice {
   /** Amount in the currency's smallest unit; null for tiered or custom prices. */
   unit_amount: number | null;
   recurring: { interval: string; interval_count: number } | null;
+  /** Managed Payments adds tax on top of the amount unless this is `inclusive`. */
+  tax_behavior: "inclusive" | "exclusive" | "unspecified" | null;
 }
 
 export interface StripeEvent<T = unknown> {

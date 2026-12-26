@@ -13,9 +13,9 @@ import { getPlanPrices, resetPlanPricesCache } from "./plan-prices";
 
 const fetchMock = vi.fn();
 
-const STRIPE_PRICES: Record<string, { amount: number; interval: string; currency?: string }> = {
-  price_cloud_month: { amount: 1200, interval: "month" },
-  price_cloud_year: { amount: 12000, interval: "year" },
+const STRIPE_PRICES: Record<string, { amount: number; interval: string; currency?: string; tax?: string }> = {
+  price_cloud_month: { amount: 1440, interval: "month" },
+  price_cloud_year: { amount: 14400, interval: "year" },
 };
 
 function answerFromStripe() {
@@ -28,6 +28,7 @@ function answerFromStripe() {
         active: true,
         currency: price.currency ?? "eur",
         unit_amount: price.amount,
+        tax_behavior: price.tax ?? "inclusive",
         recurring: { interval: price.interval, interval_count: 1 },
       }),
     );
@@ -61,7 +62,7 @@ describe("getPlanPrices", () => {
 
     const prices = await getPlanPrices();
 
-    expect(prices.cloud).toEqual({ month: 12, year: 120 });
+    expect(prices.cloud).toEqual({ month: 14.4, year: 144 });
     expect(prices.free).toEqual({ month: 0, year: 0 });
   });
 
@@ -90,7 +91,7 @@ describe("getPlanPrices", () => {
     vi.advanceTimersByTime(11 * 60 * 1000);
     fetchMock.mockRejectedValue(new Error("network down"));
 
-    expect((await getPlanPrices()).cloud).toEqual({ month: 12, year: 120 });
+    expect((await getPlanPrices()).cloud).toEqual({ month: 14.4, year: 144 });
   });
 
   it("refuses a price it cannot display as a monthly or yearly EUR amount", async () => {
@@ -101,6 +102,17 @@ describe("getPlanPrices", () => {
       expect(await getPlanPrices()).toEqual(defaultPlanPrices());
     } finally {
       delete STRIPE_PRICES.price_cloud_month.currency;
+    }
+  });
+
+  it.each(["exclusive", "unspecified"])("never displays a price whose tax is %s", async (tax) => {
+    Object.assign(STRIPE_PRICES.price_cloud_month, { amount: 1200, tax });
+    answerFromStripe();
+
+    try {
+      expect((await getPlanPrices()).cloud.month).toBe(14.4);
+    } finally {
+      STRIPE_PRICES.price_cloud_month = { amount: 1440, interval: "month" };
     }
   });
 

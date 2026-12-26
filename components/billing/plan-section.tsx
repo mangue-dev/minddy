@@ -90,7 +90,10 @@ export function PlanSection() {
 
   const formatEur = useCallback(
     (value: number) =>
-      new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value),
+      new Intl.NumberFormat(locale, {
+        minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+        maximumFractionDigits: 2,
+      }).format(value),
     [locale]
   );
 
@@ -321,7 +324,7 @@ export function PlanSection() {
                     ? t("billedYearly", { total: formatEur(prices[plan.id].year) })
                     : isFreeCard
                       ? " "
-                      : t("priceBeforeTax")}
+                      : t("priceTaxIncluded")}
                 </p>
               </div>
 

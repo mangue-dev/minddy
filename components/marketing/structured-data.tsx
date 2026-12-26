@@ -158,8 +158,8 @@ export async function StructuredData({
         "@type": "UnitPriceSpecification",
         price: planPrices[plan.id].month,
         priceCurrency: "EUR",
-        // Stripe, the merchant of record, adds the buyer\'s tax at checkout.
-        valueAddedTaxIncluded: false,
+        // The Stripe prices are tax-inclusive: see lib/server/plan-prices.ts.
+        valueAddedTaxIncluded: true,
         billingDuration: 1,
         billingIncrement: 1,
         unitCode: "MON",
