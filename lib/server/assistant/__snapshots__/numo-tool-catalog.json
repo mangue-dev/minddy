@@ -4331,14 +4331,6 @@
             ],
             "description": "Translucent, blurred popovers and menus (true by default). false paints them opaque. null resets it to the default."
           },
-          "send_shortcut": {
-            "type": "string",
-            "enum": [
-              "enter",
-              "mod-enter"
-            ],
-            "description": "The keyboard gesture that SENDS a message or a comment. 'enter' (default) sends on plain Enter, Shift+Enter inserts a line break; 'mod-enter' sends on Cmd/Ctrl+Enter only, Enter inserts a line break. Cmd/Ctrl+Enter sends in BOTH modes. Long texts (descriptions, creation forms, wizard steps, agent instructions) always need Cmd/Ctrl+Enter, and Enter breaks the line on a touch screen."
-          },
           "week_start": {
             "type": "string",
             "enum": [

@@ -75,13 +75,13 @@ import {
   type AdaptiveContextItem,
 } from "@/components/assistant/adaptive-context-row";
 import { SearchMenu } from "@/components/search-menu";
-import { BackgroundSendShortcutKeys, SendShortcutKeys } from "@/components/send-shortcut";
+import { SendShortcutKeys } from "@/components/send-shortcut";
 import { Kbd } from "@/components/ui/kbd";
 import { matchesModShiftCombo } from "@/lib/keyboard/mod-combo";
 import { deleteComposerTokenBeforeCaret } from "@/lib/composer-token-delete";
 import { useModKey } from "@/lib/keyboard/use-mod-shortcut";
-import { isBackgroundSendShortcut } from "@/lib/keyboard/send-shortcut";
-import { useIsSendShortcut, useSendMode } from "@/lib/keyboard/use-send-mode";
+import { isSendShortcut } from "@/lib/keyboard/send-shortcut";
+import { useEnterSends, useIsSendShortcut } from "@/lib/keyboard/use-send-shortcut";
 import {
   filterMentionItems,
   findActiveMentionQuery,
@@ -561,7 +561,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
   ) {
     const t = useTranslations("Assistant");
     const isSend = useIsSendShortcut();
-    const sendMode = useSendMode();
+    const enterSends = useEnterSends();
     const modKey = useModKey();
     const tAttach = useTranslations("Resources");
     const tPicker = useTranslations("Picker");
@@ -1446,12 +1446,12 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
           }
         }
         // Before the send key: ⌘/Ctrl + Enter is one everywhere else.
-        if (backgroundSend && isBackgroundSendShortcut(e, sendMode)) {
+        if (backgroundSend && isSendShortcut(e)) {
           e.preventDefault();
           submitWith((text, attachments) => backgroundSend.onSend(text, attachments));
           return;
         }
-        // A message, like a comment: the key follows the account's choice
+        // A message, like a comment: Enter sends it
         // (lib/keyboard/send-shortcut.ts), the same in every surface that
         // mounts this composer.
         if (isSend(e)) {
@@ -1461,7 +1461,6 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       },
       [
         isSend,
-        sendMode,
         backgroundSend,
         submitWith,
         handleSubmit,
@@ -2302,8 +2301,9 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                         tooltipLabel={
                           <span className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1">
                             {sendLabel}
-                            <SendShortcutKeys />
-                            {backgroundSend ? <>{backgroundSend.label}<BackgroundSendShortcutKeys /></> : null}
+                            {/* On a touch screen, no key opens what a background send starts. */}
+                            {backgroundSend && !enterSends ? <span /> : <SendShortcutKeys />}
+                            {backgroundSend ? <>{backgroundSend.label}<SendShortcutKeys scope="form" /></> : null}
                           </span>
                         }
                         menuLabel={t("sendOptions")}

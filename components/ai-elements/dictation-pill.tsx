@@ -120,8 +120,7 @@ export function DictationPill({ recorder }: { recorder: DictationRecorder }) {
   };
 
   // ⌘/Ctrl+Enter validates, as it sends a composer; bare Enter too, except on
-  // ✕, which keeps its own Enter (it opens the confirmation). Both work whatever
-  // the send setting; the key caps on ✓ show the one the account chose.
+  // ✕, which keeps its own Enter (it opens the confirmation).
   // Listened on the document: focus can sit outside the pill (back on a field
   // after the confirmation closed), and the key must not reach that field.
   const validateRefFn = useRef(validate);

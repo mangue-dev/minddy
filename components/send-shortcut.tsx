@@ -2,7 +2,7 @@
 
 // The SEND shortcut, as the interface shows it.
 //
-// Which key sends depends on what is written and on the account (the rule is
+// Which key sends depends on what is written and on the screen (the rule is
 // in lib/keyboard/send-shortcut.ts), so nobody can guess it: it is READ when
 // hovering over the button that sends. Hence these components rather than a
 // `title` copied ten times, whose key would stop being true.
@@ -15,7 +15,7 @@ import type { ReactElement } from "react";
 import { Kbd } from "@/components/ui/kbd";
 import type { SendScope } from "@/lib/keyboard/send-shortcut";
 import { useModKey } from "@/lib/keyboard/use-mod-shortcut";
-import { useSendMode } from "@/lib/keyboard/use-send-mode";
+import { useEnterSends } from "@/lib/keyboard/use-send-shortcut";
 import {
   Tooltip,
   TooltipContent,
@@ -29,7 +29,7 @@ import {
 export { isSendShortcut } from "@/lib/keyboard/send-shortcut";
 
 /** The send key(s), as carried by the platform keyboard, in the scope of the
-    button they caption and as set by the account. */
+    button they caption. */
 export function SendShortcutKeys({
   size = "sm",
   scope = "composer",
@@ -38,21 +38,9 @@ export function SendShortcutKeys({
   scope?: SendScope;
 }) {
   const mod = useModKey();
-  const mode = useSendMode();
+  const enterSends = useEnterSends(scope);
   // ⌘↵ sends too, but the shorter gesture is the one to teach.
-  const keys = scope === "composer" && mode === "enter" ? ["↵"] : [mod, "↵"];
-  return <Keys size={size} keys={keys} />;
-}
-
-/** The keys that send without opening what is started (`isBackgroundSendShortcut`). */
-export function BackgroundSendShortcutKeys() {
-  const mod = useModKey();
-  const mode = useSendMode();
-  const shift = mod === "⌘" ? "⇧" : "Shift";
-  return <Keys size="sm" keys={mode === "enter" ? [mod, "↵"] : [mod, shift, "↵"]} />;
-}
-
-function Keys({ keys, size }: { keys: string[]; size: "sm" | "default" }) {
+  const keys = enterSends ? ["↵"] : [mod, "↵"];
   return (
     <span className="inline-flex items-center gap-0.5">
       {keys.map((key) => <Kbd key={key} size={size}>{key}</Kbd>)}

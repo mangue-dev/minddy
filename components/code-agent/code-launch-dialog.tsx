@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useCodeProjectChoices, withCodeProject } from "@/lib/code-agent/use-code-projects";
 import { usePendingCodeLaunch, type CodeLaunchRequest } from "@/lib/code-launch-context";
-import { useIsSendShortcut } from "@/lib/keyboard/use-send-mode";
+import { useIsSendShortcut } from "@/lib/keyboard/use-send-shortcut";
 import { useSubmitShortcut } from "@/lib/keyboard/use-submit-shortcut";
 import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
 import { DIALOG_EXIT_MS } from "@/lib/use-dialog-close-content";

@@ -4,20 +4,15 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * The sending shortcut is NOT rewritten by hand.
+ * The send shortcut is NOT rewritten by hand.
  *
- * Since it is adjustable by account (Account → Preferences → Keyboard), a
- * `e.key === "Enter" && (e.metaKey || e.ctrlKey)` copied into a composer is not
- * no longer just a duplicate: it is a field which ignores the setting, and which
- * SILENTLY ignores it — it continues to work for those who have not changed anything,
- * therefore for the author of the field. Two still existed when the preference is
- * arrived (the comment field, the plan editor), both written well
- * after `isSendShortcut`.
+ * A `e.key === "Enter" && (e.metaKey || e.ctrlKey)` copied into a field misses
+ * the rest of the rule (IME composition, Shift, touch screens) and drifts from
+ * it silently: the field keeps working for whoever wrote it.
  *
  * Hence this test: recognition of the gesture goes through
- * [send-shortcut.ts](send-shortcut.ts) — `isSendShortcut` for a surface that
- * keeps ⌘/Ctrl no matter what (a form whose body is an editor),
- * `useIsSendShortcut` for a composer that tracks the count.
+ * [send-shortcut.ts](send-shortcut.ts), with `isSendShortcut` for a form or a
+ * long text, and `useIsSendShortcut` for a message.
  */
 
 const ROOT = join(import.meta.dirname, "..", "..");

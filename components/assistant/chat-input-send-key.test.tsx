@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
-// Which key sends a message (MIN-1333): Enter, unless the account or a touch
-// screen says otherwise, and the key that sends it in the background.
+// Which key sends a message (MIN-1333): Enter, except on a
+// touch screen, and the key that sends it in the background.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
@@ -9,8 +9,6 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import messages from "@/messages/en.json";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import type { SendMode } from "@/lib/keyboard/send-shortcut";
-import { SendModeProvider } from "@/lib/keyboard/use-send-mode";
 import { ChatInput } from "./chat-input";
 
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { id: "u1" } }), useAuthOptional: () => ({ user: { id: "u1" } }) }));
@@ -46,15 +44,13 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function press(modifiers: KeyboardEventInit, { mode = "enter", background = true }: { mode?: SendMode; background?: boolean } = {}) {
+async function press(modifiers: KeyboardEventInit, { background = true }: { background?: boolean } = {}) {
   await act(async () => root.render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <ThemeProvider>
         <TooltipProvider>
-          <SendModeProvider mode={mode}>
-            <ChatInput onSend={onSend} initialValue="Fix the lint"
-              backgroundSend={background ? { label: "Start in the background", onSend: onBackground } : undefined} />
-          </SendModeProvider>
+          <ChatInput onSend={onSend} initialValue="Fix the lint"
+            backgroundSend={background ? { label: "Start in the background", onSend: onBackground } : undefined} />
         </TooltipProvider>
       </ThemeProvider>
     </NextIntlClientProvider>,
@@ -82,18 +78,6 @@ it("sends in the background on ⌘Enter and empties the composer", async () => {
 it("sends on ⌘Enter where nothing starts in the background", async () => {
   await press({ metaKey: true }, { background: false });
   expect(onSend).toHaveBeenCalledOnce();
-});
-
-it("keeps ⌘Enter as the send key of an account that chose it, and adds Shift for the background", async () => {
-  await press({ metaKey: true }, { mode: "mod-enter" });
-  expect(onSend).toHaveBeenCalledOnce();
-  expect(onBackground).not.toHaveBeenCalled();
-});
-
-it("sends in the background on ⌘⇧Enter for that account", async () => {
-  await press({ metaKey: true, shiftKey: true }, { mode: "mod-enter" });
-  expect(onBackground).toHaveBeenCalledOnce();
-  expect(onSend).not.toHaveBeenCalled();
 });
 
 it("breaks the line on Enter on a touch screen", async () => {

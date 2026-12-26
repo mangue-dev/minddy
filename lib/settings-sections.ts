@@ -2,7 +2,7 @@ import { projectPath } from "./app-urls";
 import { useAiRoleAvailable } from "@/lib/use-ai-availability";
 import type { AppIcon } from "@/components/icon";
 import { useMemo } from "react";
-import { BrainIcon, Mic01Icon, AppWindowIcon as AppWindow, AiAutoRotateIcon as CycleIcon, Analytics01Icon, BlurIcon, ChartLineData01Icon, Copy01Icon, LaptopIcon, ServerStack01Icon, Link01Icon, Moon02Icon, PlayIcon, SearchList01Icon, Sun01Icon, UserCheck01Icon, BellRingIcon as BellRing, Mail01Icon as Mail, CalendarClockIcon, CodeSimpleIcon as Code2, Download, Folder01Icon, GitBranchIcon as GitBranch, GitPullRequestIcon as GitPullRequest, ImportIcon, InboxIcon as Inbox, Keyboard, KeyRoundIcon as KeyRound, Languages, ListPlus, Target01Icon, LockIcon, LogOut, MessageMultiple01Icon as MessagesSquare, Palette, PlugIcon as Plug, RepeatIcon as Repeat, Settings02Icon as Settings2, ShieldOff, Sparkles, TagsIcon as Tags, TicketIcon as Ticket, Trash2, TriangleAlertIcon, Upload04Icon as Upload, ViewOffIcon, UserGroupIcon as Users, UserIcon as User } from "@hugeicons/core-free-icons";
+import { BrainIcon, Mic01Icon, AppWindowIcon as AppWindow, AiAutoRotateIcon as CycleIcon, Analytics01Icon, BlurIcon, ChartLineData01Icon, Copy01Icon, LaptopIcon, ServerStack01Icon, Link01Icon, Moon02Icon, PlayIcon, SearchList01Icon, Sun01Icon, UserCheck01Icon, BellRingIcon as BellRing, Mail01Icon as Mail, CalendarClockIcon, CodeSimpleIcon as Code2, Download, Folder01Icon, GitBranchIcon as GitBranch, GitPullRequestIcon as GitPullRequest, ImportIcon, InboxIcon as Inbox, KeyRoundIcon as KeyRound, Languages, ListPlus, Target01Icon, LockIcon, LogOut, MessageMultiple01Icon as MessagesSquare, Palette, PlugIcon as Plug, RepeatIcon as Repeat, Settings02Icon as Settings2, ShieldOff, Sparkles, TagsIcon as Tags, TicketIcon as Ticket, Trash2, TriangleAlertIcon, Upload04Icon as Upload, ViewOffIcon, UserGroupIcon as Users, UserIcon as User } from "@hugeicons/core-free-icons";
 import { useTranslations } from "next-intl";
 import { useDesktopWindowMaterial } from "@/lib/desktop/use-window-material";
 import { useCanShareLinks } from "@/lib/use-public-reachability";
@@ -165,7 +165,6 @@ export const SETTINGS_SECTIONS = {
   accountThemeDark: "account-theme-dark",
   accountTransparency: "account-transparency",
   accountDesktopTransparency: "account-desktop-transparency",
-  accountKeyboard: "account-keyboard",
   accountDictation: "account-dictation",
   accountDictationVocabulary: "account-dictation-vocabulary",
   accountHiddenProjects: "account-hidden-projects",
@@ -503,20 +502,6 @@ export function useSettingsSections(): SettingsSection[] {
           "acrylic", "bureau", "desktop", "fenêtre", "fenetre", "window",
         ],
       })] : []),
-      account({
-        id: SETTINGS_SECTIONS.accountKeyboard,
-        tab: "preferences",
-        icon: Keyboard,
-        title: tAccount("keyboardSectionTitle"),
-        keywords: [
-          "clavier", "keyboard", "raccourci", "raccourcis", "shortcut",
-          "shortcuts", "entrée", "entree", "enter", "envoyer", "send",
-          "cmd", "commande", "command", "ctrl", "contrôle", "controle",
-          "maj", "shift", "saut de ligne", "line break", "nouvelle ligne",
-          "new line", "commentaire", "comment", "composer", "message",
-          "préférences", "preferences",
-        ],
-      }),
       account({
         id: SETTINGS_SECTIONS.accountDictation,
         tab: "preferences",

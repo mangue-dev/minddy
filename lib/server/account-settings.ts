@@ -82,12 +82,6 @@ import {
   type ThemeMode,
 } from "@/lib/theme-presets";
 import { emailLocalPart } from "@/lib/display-name";
-import {
-  SEND_MODE_META_KEY,
-  isSendMode,
-  resolveSendMode,
-  type SendMode,
-} from "@/lib/keyboard/send-shortcut";
 import { ANALYTICS_CONSENT_META_KEY, resolveAnalyticsConsent } from "@/lib/cookie-consent";
 import { DICTATION_CLEANUP_META_KEY, resolveDictationCleanup } from "@/lib/dictation-context";
 import { HAPTICS_META_KEY, resolveHaptics } from "@/lib/mobile/haptics";
@@ -145,8 +139,6 @@ export interface AccountSettings {
   code_auto_fix: boolean;
   code_auto_merge: boolean;
   code_auto_open_pr: boolean;
-  /** Keyboard gesture that sends a composer (mod-enter | enter). */
-  send_shortcut: SendMode;
   /** Voice dictation cleanup pass (MIN-773); off = raw transcription. */
   dictation_cleanup: boolean;
   /** Vibrations in the mobile app (MIN-959); on by default. */
@@ -225,7 +217,6 @@ function toSettings(
     code_auto_fix: resolveCodeAutoFix(meta),
     code_auto_merge: resolveCodeAutoMerge(meta),
     code_auto_open_pr: resolveCodeAutoOpenPr(meta),
-    send_shortcut: resolveSendMode(meta),
     dictation_cleanup: resolveDictationCleanup(meta),
     dictation_vocabulary: resolveDictationVocabulary(meta),
     haptics: resolveHaptics(meta),
@@ -328,7 +319,6 @@ export const CHANGEABLE_ACCOUNT_SETTINGS: readonly string[] = [
   "numo_default_status",
   NUMO_MEMORY_META_KEY,
   NUMO_BACKGROUND_META_KEY,
-  "send_shortcut",
   WEEK_START_META_KEY,
   "auto_assign_created",
   "auto_assign_on_start",
@@ -439,15 +429,6 @@ export async function updateAccountSettings({
       };
     }
     next.numo_default_status = input.numo_default_status;
-  }
-  if ("send_shortcut" in input) {
-    if (!isSendMode(input.send_shortcut)) {
-      return {
-        ok: false,
-        error: "send_shortcut must be one of: enter, mod-enter.",
-      };
-    }
-    next[SEND_MODE_META_KEY] = input.send_shortcut;
   }
   if (WEEK_START_META_KEY in input) {
     if (!isWeekStartPreference(input[WEEK_START_META_KEY])) {

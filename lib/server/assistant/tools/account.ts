@@ -4,7 +4,6 @@ import { readPlanUsageTool, readUserStatsTool } from "../stats-tools";
 import { NUMO_DEFAULT_STATUS_OPTIONS } from "@/lib/numo-default-status";
 import { ACCOUNT_THEMES } from "@/lib/account-theme";
 import { DARK_THEME_PRESETS, LIGHT_THEME_PRESETS } from "@/lib/theme-presets";
-import { SEND_MODES } from "@/lib/keyboard/send-shortcut";
 import { WEEK_START_OPTIONS } from "@/lib/week-start";
 import { MAX_VOCABULARY_ENTRIES } from "@/lib/dictation-vocabulary";
 import { CYCLE_INTENSITIES } from "@/lib/cycle-prefs";
@@ -74,12 +73,6 @@ export const ACCOUNT_NUMO_TOOLS = [
               type: ["boolean", "null"],
               description:
                 "Translucent, blurred popovers and menus (true by default). false paints them opaque. null resets it to the default.",
-            },
-            send_shortcut: {
-              type: "string",
-              enum: [...SEND_MODES],
-              description:
-                "The keyboard gesture that SENDS a message or a comment. 'enter' (default) sends on plain Enter, Shift+Enter inserts a line break; 'mod-enter' sends on Cmd/Ctrl+Enter only, Enter inserts a line break. Cmd/Ctrl+Enter sends in BOTH modes. Long texts (descriptions, creation forms, wizard steps, agent instructions) always need Cmd/Ctrl+Enter, and Enter breaks the line on a touch screen.",
             },
             week_start: {
               type: "string",

@@ -13,7 +13,7 @@ vi.mock("next-intl", () => ({ useTranslations: () => translate, useLocale: () =>
 vi.mock("@/components/pages/block-gutter", () => ({ BlockGutter: () => null }));
 vi.mock("@/components/pages/page-comment-bubble", () => ({ PageCommentBubble: () => null }));
 vi.mock("@/components/markdown-link-menu", () => ({ MarkdownLinkMenu: () => null }));
-vi.mock("@/lib/keyboard/use-send-mode", () => ({
+vi.mock("@/lib/keyboard/use-send-shortcut", () => ({
   useIsSendShortcut: () => (event: KeyboardEvent) => event.metaKey || event.ctrlKey,
 }));
 

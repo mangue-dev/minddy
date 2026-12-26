@@ -25,7 +25,7 @@ import type { MentionScan } from "@/lib/mention-scan";
 import { insertMarkdownInCell, selectionInTable } from "@/components/pages/table-editing";
 import type { PageSlashItem } from "@/components/pages/page-slash-command";
 import type { SendScope } from "@/lib/keyboard/send-shortcut";
-import { useIsSendShortcut } from "@/lib/keyboard/use-send-mode";
+import { useIsSendShortcut } from "@/lib/keyboard/use-send-shortcut";
 import { documentForEditor } from "@/lib/pages-markdown";
 import type { BodyCollaboration } from "@/components/pages/page-collaboration";
 import { useAttachmentImageUploads } from "@/components/editor/document-uploads";

@@ -11,7 +11,7 @@ import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { cn } from "@/lib/utils";
 import { AutoTextarea } from "@/components/auto-textarea";
 import { SendShortcutTooltip } from "@/components/send-shortcut";
-import { useIsSendShortcut } from "@/lib/keyboard/use-send-mode";
+import { useIsSendShortcut } from "@/lib/keyboard/use-send-shortcut";
 import { ProjectOrb } from "@/components/project-orb";
 import { orbSeedOr } from "@/lib/project-orb-colors";
 import { UserAvatar } from "@/components/user-avatar";

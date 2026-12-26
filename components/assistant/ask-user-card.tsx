@@ -11,7 +11,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Spinner } from "@/components/ui/spinner";
 import { composeAskUserReply, type AskUserOption, type AskUserQuestion } from "@/lib/ask-user";
 import { isImeComposing } from "@/lib/keyboard/ime";
-import { useIsSendShortcut } from "@/lib/keyboard/use-send-mode";
+import { useIsSendShortcut } from "@/lib/keyboard/use-send-shortcut";
 import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
 import { cn } from "@/lib/utils";
 
