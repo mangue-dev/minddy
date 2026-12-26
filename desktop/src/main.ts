@@ -115,7 +115,6 @@ import { registerServerChoiceScheme, serveServerChoicePage, serverChoiceHandlers
 import { navigationHandlers } from "./navigation-handlers";
 import { localHandlers } from "./local-handlers";
 import { codeHandlers } from "./code-handlers";
-import { terminalRepoTrust } from "@/lib/code-agent/engine/repo-trust";
 import { CodeSessionManager } from "@/lib/code-agent/engine/session-manager";
 import { detectCodeClis } from "@/lib/code-agent/engine/detect";
 import { openCodeCliLogin } from "@/lib/code-agent/engine/login";
@@ -1315,7 +1314,6 @@ const codeSessions = new CodeSessionManager({
     return codeFolders.prepare(codeFolderSessionId(input));
   },
   installed: async (cli) => (await detectCodeClis()).some((status) => status.cli === cli && status.installed),
-  trust: terminalRepoTrust,
   mcp: (input) => codeMcpAccess.server(codeSessionOrigins.get(input.sessionId) ?? origin, input.cli),
   git: { isRepository: isGitFolder, head: gitHead, uncommitted: uncommittedFiles, worked: workedBranches, snapshot: snapshotTree, diff: treeDiff },
   files: codeFiles,

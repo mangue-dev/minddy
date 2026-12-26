@@ -12,7 +12,7 @@ describe("codeAgentContext", () => {
       workspace: { kind: "issue", issueId: ISSUE, branch: "min-42-dark-theme", worktree: true },
       worktree: true, git: true, project: true, ownFolder: null,
       branch: "min-42-dark-theme",
-      minddy: true, ownSettings: true,
+      minddy: true,
     });
     expect(text).toContain("running inside minddy");
     expect(text).toContain("git worktree minddy made for an issue, shared by every conversation about it");
@@ -23,7 +23,7 @@ describe("codeAgentContext", () => {
 
   it("leaves auto-merge and the CI to minddy wherever it follows the pull requests (MIN-1315)", () => {
     const text = (git: boolean) => codeAgentContext({
-      workspace: null, worktree: false, git, project: true, ownFolder: null, branch: git ? "main" : null, minddy: false, ownSettings: true,
+      workspace: null, worktree: false, git, project: true, ownFolder: null, branch: git ? "main" : null, minddy: false,
     });
     expect(text(true)).toContain("comes before the repository's instructions");
     expect(text(true)).toContain("do not turn on auto-merge, do not wait for the CI");
@@ -33,21 +33,21 @@ describe("codeAgentContext", () => {
 
   it("names no MCP tool when minddy's server is out of reach, and no issue outside one", () => {
     const issue = codeAgentContext({
-      workspace: { kind: "issue", issueId: ISSUE, branch: null }, worktree: true, git: true, project: true, ownFolder: null, branch: null, minddy: false, ownSettings: true,
+      workspace: { kind: "issue", issueId: ISSUE, branch: null }, worktree: true, git: true, project: true, ownFolder: null, branch: null, minddy: false,
     });
     expect(issue).toContain(`This conversation is about minddy issue ${ISSUE}.`);
     expect(issue).not.toContain("MCP");
     expect(issue).not.toContain("on the branch");
 
     const free = codeAgentContext({ workspace: { kind: "free", issueId: null, branch: "minddy-3f2a9c81" },
-      worktree: true, git: true, project: true, ownFolder: null, branch: "minddy-3f2a9c81", minddy: true, ownSettings: true });
+      worktree: true, git: true, project: true, ownFolder: null, branch: "minddy-3f2a9c81", minddy: true });
     expect(free).toContain("made for this conversation");
     expect(free).not.toContain("minddy issue 6");
   });
 
   it("asks for typed mentions the conversation can draw, only where minddy's tools give the ids (MIN-1325)", () => {
     const text = (minddy: boolean) => codeAgentContext({
-      workspace: null, worktree: false, git: true, project: true, ownFolder: null, branch: "main", minddy, ownSettings: true,
+      workspace: null, worktree: false, git: true, project: true, ownFolder: null, branch: "main", minddy,
     });
     const asked = text(true);
     // The examples are in the format the conversation parses, once an id takes the placeholder's place.
@@ -60,7 +60,7 @@ describe("codeAgentContext", () => {
 
   it("tells an agent in the repository folder that it is the person's, and the branch the work is meant for (MIN-1233)", () => {
     const inRepository = (workspace: CodeWorkspaceRequest | null, branch: string | null = "main") =>
-      codeAgentContext({ workspace, worktree: false, git: true, project: true, ownFolder: null, branch, minddy: true, ownSettings: true });
+      codeAgentContext({ workspace, worktree: false, git: true, project: true, ownFolder: null, branch, minddy: true });
 
     const issue = inRepository({ kind: "issue", issueId: ISSUE, branch: "min-42-dark-theme" });
     expect(issue).not.toContain("worktree");
@@ -80,7 +80,7 @@ describe("codeAgentContext", () => {
 
   it("tells an agent in a folder without git not to expect a branch nor make a repository (MIN-1291)", () => {
     const inPlain = (workspace: CodeWorkspaceRequest | null) =>
-      codeAgentContext({ workspace, worktree: false, git: false, project: true, ownFolder: null, branch: null, minddy: true, ownSettings: true });
+      codeAgentContext({ workspace, worktree: false, git: false, project: true, ownFolder: null, branch: null, minddy: true });
     const issue = inPlain({ kind: "issue", issueId: ISSUE, branch: "min-42-dark-theme" });
     expect(issue).toContain("It is not a git repository");
     expect(issue).toContain(`minddy issue ${ISSUE}`);
@@ -92,7 +92,7 @@ describe("codeAgentContext", () => {
 
   it("names neither the issue nor the pull request whose context pill is off (MIN-1290)", () => {
     const text = (workspace: CodeWorkspaceRequest) =>
-      codeAgentContext({ workspace, worktree: false, git: true, project: true, ownFolder: null, branch: "main", minddy: true, ownSettings: true });
+      codeAgentContext({ workspace, worktree: false, git: true, project: true, ownFolder: null, branch: "main", minddy: true });
     const issue = text({ kind: "issue", issueId: ISSUE, branch: "min-42-dark-theme", issueHidden: true });
     expect(issue).not.toContain(ISSUE);
     expect(issue).not.toContain("issue's work");
@@ -104,7 +104,7 @@ describe("codeAgentContext", () => {
   it("tells an agent without a project's folder what its working folder is, and nothing of a repository (MIN-1308)", () => {
     const folder = "/data/code-conversations/3f2a9c81";
     const inOwn = (workspace: CodeWorkspaceRequest | null, project: boolean, git = false) => codeAgentContext({
-      workspace, project, ownFolder: folder, worktree: true, git, branch: git ? "main" : null, minddy: true, ownSettings: false,
+      workspace, project, ownFolder: folder, worktree: true, git, branch: git ? "main" : null, minddy: true,
     });
     const free = inOwn(null, false);
     expect(free).toContain("This conversation belongs to no project");

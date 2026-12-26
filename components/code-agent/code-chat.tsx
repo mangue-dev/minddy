@@ -419,11 +419,12 @@ export function CodeChat({
     if (askUserReplies.hiddenBubbleIds.has(message.id)) return null;
     if (message.role === "assistant" && isCodeError(message) && message.content) {
       const code = message.metadata?.codeErrorCode;
+      // Runners said it before a repository's own settings loaded on them too (MIN-1345).
+      if (code === "repository_untrusted") return null;
       // On a teammate's shared computer, minddy's reach is explained in its ⓘ, never in the conversation (MIN-1215).
       if (code === "mcp_unavailable" && session.deviceUserId !== session.owner.id) return null;
       const text = code === "resume_failed" ? t("errorResumeFailed", { cli: cliName })
         : code === "mcp_unavailable" ? t("errorMcpUnavailable", { cli: cliName })
-        : code === "repository_untrusted" ? t("errorRepositoryUntrusted", { cli: cliName })
         : message.content;
       return <CodeErrorMessage key={message.id} text={text} />;
     }

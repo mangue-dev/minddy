@@ -27,10 +27,8 @@ import { startCodeProcess, type CodeProcess } from "./process";
  * client (`./opencode-v2-protocol`), OpenCode 1 keeps the first one. The
  * server says which when it starts, through `GET /api/info`.
  *
- * A repository's own configuration (`opencode.json`, `.opencode/`) is a
- * setting of the whole server, and its plugins run as soon as a call names the
- * folder: a second server that reads none serves the repositories that are not
- * trusted (repo-trust.ts, MIN-1275).
+ * A repository's own configuration (`opencode.json`, `.opencode/`) applies,
+ * and its plugins run as soon as a call names the folder.
  *
  * The server hands its environment to the agent's commands, so the password
  * leaves it before any runs (MIN-1283): `serve --stdio` does it in OpenCode 2,
@@ -84,20 +82,14 @@ interface Server {
   v2: string | null;
 }
 
-/** The server of one kind of folder, trusted or not, while something uses it. */
-interface ServerSlot {
-  trusted: boolean;
-  server: Promise<Server> | null;
-  users: number;
-  idleTimer: ReturnType<typeof setTimeout> | null;
-}
-
-const slots = {
-  trusted: { trusted: true, server: null, users: 0, idleTimer: null } as ServerSlot,
-  untrusted: { trusted: false, server: null, users: 0, idleTimer: null } as ServerSlot,
+/** The server, while something uses it. */
+const slot = {
+  server: null as Promise<Server> | null,
+  users: 0,
+  idleTimer: null as ReturnType<typeof setTimeout> | null,
 };
 
-async function launch(slot: ServerSlot): Promise<Server> {
+async function launch(): Promise<Server> {
   const executable = await findCodeCli("opencode");
   if (!executable) throw new Error("OpenCode is not installed");
   const version = parseCliVersion((await runTool([executable, "--version"], { timeoutMs: VERSION_TIMEOUT_MS })).output);
@@ -125,10 +117,6 @@ async function launch(slot: ServerSlot): Promise<Server> {
     argv: [executable, "serve", "--port", "0", "--hostname", "127.0.0.1", ...(stdio ? ["--stdio"] : [])],
     cwd: os.homedir(),
     env: { OPENCODE_SERVER_PASSWORD: password,
-      // Of each pair, the second name wins over the first where both exist, and the person may have set it.
-      // Watching its files, the server would load a plugin a branch brings to a repository that is not trusted.
-      ...(slot.trusted ? {} : { OPENCODE_DISABLE_FILEWATCHER: "1", OPENCODE_FILEWATCHER_DISABLE: "1",
-        OPENCODE_DISABLE_PROJECT_CONFIG: "1", OPENCODE_CONFIG_PROJECT_DISABLE: "1" }),
       OPENCODE_CONFIG_CONTENT: opencodeConfigContent(own, plugin) },
     // The app may itself run inside OpenCode: its session variables must not leak into the server.
     removeEnv: (name) => INHERITED_SESSION_ENV.has(name.toUpperCase()),
@@ -169,12 +157,12 @@ async function launch(slot: ServerSlot): Promise<Server> {
   }
 }
 
-async function acquire(slot: ServerSlot): Promise<Server> {
+async function acquire(): Promise<Server> {
   if (slot.idleTimer) clearTimeout(slot.idleTimer);
   slot.idleTimer = null;
   slot.users += 1;
   if (!slot.server) {
-    const pending = launch(slot);
+    const pending = launch();
     slot.server = pending;
     pending.catch(() => {
       if (slot.server === pending) slot.server = null;
@@ -188,7 +176,7 @@ async function acquire(slot: ServerSlot): Promise<Server> {
   }
 }
 
-function release(slot: ServerSlot, linger: boolean): void {
+function release(linger: boolean): void {
   slot.users = Math.max(0, slot.users - 1);
   if (slot.users > 0) return;
   const stop = () => {
@@ -255,25 +243,24 @@ async function openEvents(running: Server, path: string, onLine: (line: string) 
   })() };
 }
 
-let cached: { cwd: string; trusted: boolean; at: number; value: Promise<CodeAgentCapabilities> } | null = null;
+let cached: { cwd: string; at: number; value: Promise<CodeAgentCapabilities> } | null = null;
 
 export const opencodeAdapter: CodeAgentAdapter = {
   cli: "opencode",
 
-  capabilities(cwd, trusted) {
-    if (cached && cached.cwd === cwd && cached.trusted === trusted && Date.now() - cached.at < CAPABILITIES_TTL_MS) return cached.value;
-    const slot = trusted ? slots.trusted : slots.untrusted;
+  capabilities(cwd) {
+    if (cached && cached.cwd === cwd && Date.now() - cached.at < CAPABILITIES_TTL_MS) return cached.value;
     const value = (async () => {
-      const running = await acquire(slot);
+      const running = await acquire();
       try {
         return running.v2 !== null
           ? await loadOpenCodeV2Capabilities(transport(running), cwd)
           : await loadOpenCodeCapabilities(transport(running), cwd);
       } finally {
-        release(slot, true);
+        release(true);
       }
     })();
-    const entry = { cwd, trusted, at: Date.now(), value };
+    const entry = { cwd, at: Date.now(), value };
     cached = entry;
     value.catch(() => {
       if (cached === entry) cached = null;
@@ -281,12 +268,11 @@ export const opencodeAdapter: CodeAgentAdapter = {
     return value;
   },
 
-  async start({ cwd, resumeId, forkId, mcp, mcpAlone, untrusted, instructions, emit, ended }) {
+  async start({ cwd, resumeId, forkId, mcp, mcpAlone, instructions, emit, ended }) {
     // One OpenCode server serves every conversation of the folder, with the
     // person's own MCP servers: a teammate's conversation can't be kept apart (MIN-1215).
     if (mcpAlone) throw new Error("OpenCode can't run another member's conversation on this computer. Use Claude Code or Codex.");
-    const slot = untrusted?.length ? slots.untrusted : slots.trusted;
-    const running = await acquire(slot);
+    const running = await acquire();
     const controller = new AbortController();
     const options = { transport: transport(running), cwd, emit, connected: running.connected, instructions };
     const client = running.v2 !== null ? new OpenCodeV2Client({ ...options, version: running.v2 }) : new OpenCodeClient(options);
@@ -296,7 +282,7 @@ export const opencodeAdapter: CodeAgentAdapter = {
       over = true;
       controller.abort();
       running.exits.delete(onExit);
-      release(slot, false);
+      release(false);
       if (notify) ended();
     };
     const onExit = () => finish(true);
@@ -323,10 +309,9 @@ export const opencodeAdapter: CodeAgentAdapter = {
       } : {}),
       interrupt: () => client.interrupt(),
       respond: (requestId, answer) => client.respond(requestId, answer),
-      async close(abrupt) {
+      async close() {
         if (over) return;
-        // A call that names the folder may load its settings again.
-        if (!abrupt) await client.close();
+        await client.close();
         finish(true);
       },
     };

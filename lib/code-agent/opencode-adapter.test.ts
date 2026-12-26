@@ -32,7 +32,7 @@ describe("the server's password and the agent's commands (MIN-1283)", () => {
       return { exited, stop: async () => exit() };
     });
     // Only the start matters here: the model list that follows may fail.
-    await opencodeAdapter.capabilities(`/repo-${version}`, true).catch(() => {});
+    await opencodeAdapter.capabilities(`/repo-${version}`).catch(() => {});
     return startCodeProcess.mock.calls[0][0] as CodeProcessOptions;
   }
 
@@ -72,7 +72,7 @@ describe("the server's password and the agent's commands (MIN-1283)", () => {
 
   it("starts no server when the version is unknown", async () => {
     runTool.mockResolvedValue({ ok: false, stdout: "", output: "" });
-    await expect(opencodeAdapter.capabilities("/repo-unknown", true)).rejects.toThrow(/version/);
+    await expect(opencodeAdapter.capabilities("/repo-unknown")).rejects.toThrow(/version/);
     expect(startCodeProcess).not.toHaveBeenCalled();
   });
 });

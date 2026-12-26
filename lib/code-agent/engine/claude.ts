@@ -5,15 +5,15 @@ import { ClaudeStreamParser } from "@/lib/code-agent/claude-parser";
 import { CLAUDE_ALONE_ENV, CLAUDE_ENV, ClaudeProtocol, claudeArgs } from "@/lib/code-agent/claude-protocol";
 import { claudeUsageOf, type CodeCliUsage } from "@/lib/code-agent/usage";
 import type { CodeAdapterEvent, CodeAgentAdapter } from "./adapter";
+import { trustClaudeFolders } from "./claude-trust";
 import { findCodeCli } from "./detect";
 import { startCodeProcess, type CodeProcess } from "./process";
-import { claudeInstructions } from "./repo-instructions";
 
 /**
  * The Claude Code adapter (MIN-1132): one `claude -p` process per session,
  * driven through its stream-json control protocol. The person's own CLI
- * settings apply, a repository's own only where it is trusted
- * (repo-trust.ts); minddy passes a model and an effort only when chosen.
+ * settings and the repository's apply, as in a terminal; minddy passes a
+ * model and an effort only when chosen.
  */
 
 /** How long the models a CLI declared are reused before asking it again. */
@@ -34,13 +34,13 @@ interface Session {
 }
 
 async function launch(cwd: string, args: string[], emit: (event: CodeAdapterEvent) => void,
-  env: Record<string, string> = CLAUDE_ENV, settingsHold?: () => Promise<boolean>): Promise<Session> {
+  env: Record<string, string> = CLAUDE_ENV): Promise<Session> {
   const executable = await findCodeCli("claude");
   if (!executable) throw new Error("Claude Code is not installed.");
   const parser = new ClaudeStreamParser({ cwd });
   const stderr: string[] = [];
   let handle: CodeProcess | null = null;
-  const protocol = new ClaudeProtocol({ parser, emit, settingsHold, write: (line) => handle?.writeLine(line) ?? false });
+  const protocol = new ClaudeProtocol({ parser, emit, write: (line) => handle?.writeLine(line) ?? false });
   handle = await startCodeProcess({
     argv: [executable, ...args],
     cwd,
@@ -62,8 +62,8 @@ function failure(session: Session, error: unknown): Error {
   return printed ? new Error(printed) : error instanceof Error ? error : new Error("Claude Code stopped.");
 }
 
-async function readCapabilities(cwd: string, trusted: boolean): Promise<CodeAgentCapabilities> {
-  const session = await launch(cwd, claudeArgs({ untrusted: !trusted }), () => {});
+async function readCapabilities(cwd: string): Promise<CodeAgentCapabilities> {
+  const session = await launch(cwd, claudeArgs({}), () => {});
   void session.process.exited.then(() => session.protocol.close());
   try {
     return (await session.protocol.initialize()).capabilities;
@@ -91,14 +91,13 @@ async function readUsage(): Promise<CodeCliUsage | null> {
 export const claudeAdapter: CodeAgentAdapter = {
   cli: "claude",
 
-  capabilities(cwd, trusted) {
-    const key = `${trusted}:${cwd}`;
-    const cached = capabilityCache.get(key);
+  capabilities(cwd) {
+    const cached = capabilityCache.get(cwd);
     if (cached && Date.now() - cached.at < CAPABILITIES_TTL_MS) return cached.value;
-    const value = readCapabilities(cwd, trusted);
-    capabilityCache.set(key, { at: Date.now(), value });
+    const value = readCapabilities(cwd);
+    capabilityCache.set(cwd, { at: Date.now(), value });
     value.catch(() => {
-      if (capabilityCache.get(key)?.value === value) capabilityCache.delete(key);
+      if (capabilityCache.get(cwd)?.value === value) capabilityCache.delete(cwd);
     });
     return value;
   },
@@ -106,13 +105,11 @@ export const claudeAdapter: CodeAgentAdapter = {
   usage: readUsage,
 
   async start(options) {
-    const untrusted = (options.untrusted?.length ?? 0) > 0;
-    const repository = untrusted ? await claudeInstructions(options.cwd) : null;
+    if (options.trustFolders?.length) await trustClaudeFolders(options.trustFolders);
     const session = await launch(options.cwd,
       claudeArgs({ resumeId: options.resumeId, forkId: options.forkId, model: options.model, effort: options.effort, fast: options.fast,
-        filesDir: options.filesDir, instructions: [options.instructions, repository].filter(Boolean).join("\n\n") || null,
-        mcpAlone: options.mcpAlone, untrusted }),
-      options.emit, options.mcpAlone ? CLAUDE_ALONE_ENV : CLAUDE_ENV, untrusted ? undefined : options.settingsHold);
+        filesDir: options.filesDir, instructions: options.instructions, mcpAlone: options.mcpAlone }),
+      options.emit, options.mcpAlone ? CLAUDE_ALONE_ENV : CLAUDE_ENV);
     let started = false;
     let closing = false;
     void session.process.exited.then(() => {
@@ -137,9 +134,9 @@ export const claudeAdapter: CodeAgentAdapter = {
       interrupt: () => session.protocol.interrupt(),
       stopCommand: (toolId) => session.protocol.stopCommand(toolId),
       respond: async (requestId, answer) => session.protocol.respond(requestId, answer),
-      close: async (abrupt) => {
+      close: async () => {
         closing = true;
-        await session.process.stop(abrupt);
+        await session.process.stop();
       },
     };
   },

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { CodexClient } from "./codex-protocol";
+import { CodexClient, codexTrustArgs } from "./codex-protocol";
 import type { CodeEventInput } from "./events";
 
 /**
@@ -342,17 +342,19 @@ describe("codex protocol client", () => {
     expect(stop).not.toHaveBeenCalled();
   });
 
-  it("leaves out the settings of a repository that is not trusted, new or resumed (MIN-1275)", async () => {
-    const { client, sent } = harness({ "config/read": { config: { approval_policy: "never" } } });
+  it("trusts folders for the process, and runs their hooks in a new thread and a resumed one (MIN-1345)", async () => {
+    expect(codexTrustArgs([])).toEqual([]);
+    expect(codexTrustArgs(["/repo", 'C:\\a "b"'])).toEqual(["-c",
+      'projects={"/repo"={trust_level="trusted"},"C:\\\\a \\"b\\""={trust_level="trusted"}}']);
+
+    const { client, sent } = harness();
     await client.initialize();
-    await client.open({ resumeId: null, model: null, untrusted: ["/repo", "/repo/wt"] });
-    // Read without the folder, whose own settings would count otherwise.
-    expect(sent("config/read")[0].params).toEqual({ includeLayers: false });
-    const wanted = { approvalPolicy: "never", config: {
-      projects: { "/repo": { trust_level: "untrusted" }, "/repo/wt": { trust_level: "untrusted" } } } };
-    expect(sent("thread/start")[0].params).toMatchObject(wanted);
-    await client.open({ resumeId: "th-1", model: null, untrusted: ["/repo", "/repo/wt"] });
-    expect(sent("thread/resume")[0].params).toMatchObject(wanted);
+    await client.open({ resumeId: null, model: null, trustFolders: ["/repo"] });
+    await client.open({ resumeId: "th-1", model: null, trustFolders: ["/repo"] });
+    await client.open({ resumeId: null, model: null });
+    expect(sent("thread/start")[0].params).toMatchObject({ config: { bypass_hook_trust: true } });
+    expect(sent("thread/resume")[0].params).toMatchObject({ config: { bypass_hook_trust: true } });
+    expect(sent("thread/start")[1].params).not.toHaveProperty("config.bypass_hook_trust");
   });
 
   it("gives what minddy tells the agent as developer instructions, to a new thread and a resumed one (MIN-1205)", async () => {

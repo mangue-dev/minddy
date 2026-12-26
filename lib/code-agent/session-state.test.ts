@@ -82,6 +82,12 @@ describe("codeActivity", () => {
       .map((event) => ({ ...event, seq: 1 }))]).awaitingTurn).toBe(false);
   });
 
+  it("does not count a runner's old warning about a repository's settings as a failure (MIN-1345)", () => {
+    expect(codeActivity(session({ type: "user_message", text: "Go" } as Body,
+      { type: "error", code: "repository_untrusted", message: "Started without its settings" })))
+      .toMatchObject({ awaitingTurn: true, failed: false });
+  });
+
   it("ignores a sub-agent's turns and a failed resume", () => {
     const activity = codeActivity(session(
       { type: "error", code: "resume_failed", message: "No conversation found" },

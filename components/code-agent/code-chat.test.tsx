@@ -271,6 +271,14 @@ describe("CodeChat", () => {
     expect(text()).toContain("minddy");
   });
 
+  it("opens a conversation that saved the old warning about a repository's settings, without showing it (MIN-1345)", async () => {
+    h.controller = controller(events({ type: "error", message: "Claude Code started without this repository's own settings.", code: "repository_untrusted" },
+      { type: "user_message", text: "Go" }));
+    await render();
+    expect(text()).toContain("Go");
+    expect(text()).not.toContain("settings");
+  });
+
   describe("the button that asks for a pull request (MIN-1319)", () => {
     const slot = document.createElement("div");
     const inHeader = async (over: Partial<CodeSessionController> = {}, turnKind?: CodeTurnKind, list = changedFiles) => {
