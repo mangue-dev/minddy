@@ -204,6 +204,14 @@ describe("a conversation Build prepares (MIN-1206)", () => {
     expect(h.list).toHaveBeenCalledTimes(looked);
   });
 
+  it("follows the launch dialog's choice of no project, and of no folder, over what the composer kept (MIN-1331)", async () => {
+    await mount();
+    current.composerMemory.withoutFolder.set("new:free", "p1");
+    await run({ ...freeCodeDraft(null, "Compare two libraries."), withoutFolder: true });
+    expect(current).toMatchObject({ newProjectId: null, view: { kind: "new", draft: { draft: { projectId: null, withoutFolder: true } } } });
+    expect(current.composerMemory.withoutFolder.has("new:free")).toBe(false);
+  });
+
   it("prepares a fork's pull request like any other: the composer knows whether it can start (MIN-1233)", async () => {
     h.bridge = {};
     await mount();

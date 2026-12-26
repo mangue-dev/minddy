@@ -81,6 +81,8 @@ export function FormDialog({
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    // React bubbles through portals: a dialog opened from a field submits its own form.
+    if (event.target !== event.currentTarget) return;
     event.preventDefault();
     if (!submitDisabled && !submitting) void onSubmit();
   };

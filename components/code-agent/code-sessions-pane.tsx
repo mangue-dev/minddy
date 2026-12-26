@@ -10,6 +10,7 @@ import type { AssistantPageContext } from "@/lib/assistant-types";
 import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
 import { splitPinnedCodeSessions } from "@/lib/code-agent/session-groups";
 import type { CodeSession, CodeSessionDetail } from "@/lib/code-agent/sessions";
+import { withCodeProject } from "@/lib/code-agent/use-code-projects";
 import { codeSessionQueryKey, fetchCodeSessionSince } from "@/lib/code-sessions-api";
 import type { Project } from "@/lib/types";
 import type { MyCodeSessionsState } from "@/lib/use-my-code-sessions";
@@ -106,6 +107,7 @@ function CodeSessionsView({ state, projectId, pageContext, intro }: {
         intro={intro}
         initialMessage={prepared?.draft.message || undefined}
         autoSend={prepared?.autoSend}
+        initialWithoutFolder={prepared?.draft.withoutFolder}
       />
     );
   }
@@ -113,7 +115,7 @@ function CodeSessionsView({ state, projectId, pageContext, intro }: {
 }
 
 /** A conversation on a project's code alone, or on no project (MIN-1308). */
-function NewFreeSession({ state, projectId, pageContext, intro, initialMessage, autoSend }: {
+function NewFreeSession({ state, projectId, pageContext, intro, initialMessage, autoSend, initialWithoutFolder }: {
   state: MyCodeSessionsState;
   projectId: string | null;
   pageContext: AssistantPageContext | null;
@@ -122,6 +124,8 @@ function NewFreeSession({ state, projectId, pageContext, intro, initialMessage, 
   initialMessage?: string;
   /** Send it at once (lib/use-my-code-sessions.ts). */
   autoSend?: boolean;
+  /** Opens without the project's folder, as settled in the launch dialog. */
+  initialWithoutFolder?: boolean;
 }) {
   const { projects: offered, writableProjects, sessions, started, newProjectId, setNewProjectId } = state;
   // The project picked here, none included, else the one on screen, else the latest conversation's.
@@ -129,18 +133,17 @@ function NewFreeSession({ state, projectId, pageContext, intro, initialMessage, 
     .flatMap((id) => writableProjects.find((candidate) => candidate.id === id) ?? [])[0])
     ?? (newProjectId === null || sessions?.[0]?.projectId === null ? null
       : offered.find((candidate) => candidate.id === sessions?.[0]?.projectId) ?? offered[0] ?? null);
-  // A hidden project already in use stays in its own picker.
-  const projects = !project || offered.includes(project) ? offered : [project, ...offered];
   return (
     <CodeNewSession
       className="min-h-0 flex-1"
       projectId={project?.id ?? null}
-      projects={projects}
+      projects={withCodeProject(offered, project)}
       onProjectChange={setNewProjectId}
       origin="free"
       intro={intro}
       initialMessage={initialMessage}
       autoSend={autoSend}
+      initialWithoutFolder={initialWithoutFolder}
       pageContext={pageContext}
       memoryKey="new:free"
       onStarted={started}

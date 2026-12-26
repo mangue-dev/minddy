@@ -13,8 +13,7 @@ import { McpAgentLogo } from "@/components/mcp-agent-logo";
 import type { IssueBriefAction } from "@/lib/issue-prompt";
 import { AGENT_TARGETS, type AgentTarget } from "@/lib/prompt-delivery";
 import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
-import { useCodeAgentMachines } from "@/lib/code-agent/use-code-machine-choice";
-import { CodeMachineGlyph, useCodeMachineName } from "@/components/code-agent/code-machine";
+import { useRequestCodeLaunch, type CodeLaunchChoice, type CodeLaunchRequest } from "@/lib/code-launch-context";
 import { useStableCallback } from "@/lib/use-stable-callback";
 
 // Opened from a menu only: its form and dictation stay out of the page's first load.
@@ -31,10 +30,17 @@ export type SelectionBuildKind = Exclude<IssueBriefAction, "comments">;
 
 /** Where a prompt goes: minddy's own code agent, a connected app, or the clipboard. */
 export type BuildDestination =
-  /** `deviceId`: the machine it runs on, when the menu offered several (MIN-1212). */
-  | { kind: "agent"; deviceId?: string }
+  | { kind: "agent" }
   | { kind: "app"; target: AgentTarget }
   | { kind: "copy" };
+
+/** minddy's code agent, as a record launches it. */
+export interface BuildAgent {
+  /** What the launch dialog opens on: the record's project, and what it is about. */
+  target: Pick<CodeLaunchRequest, "projectId" | "chooseProject" | "origin" | "fromFork" | "subject">;
+  /** Opens the conversation in the assistant's Code mode and sends the prompt, with what the dialog settled. */
+  start: (prompt: string, kind: BuildKind, choice: CodeLaunchChoice) => void;
+}
 
 export interface BuildOptions {
   /**
@@ -50,17 +56,18 @@ export interface BuildOptions {
   /** The record has a plan: the plan kind reviews it rather than writes it. */
   hasPlan?: boolean;
   /**
-   * Custom at minddy's code agent opens its composer empty rather than
-   * asking for the instructions first: the conversation already has the
-   * record in context, so the composer takes them.
+   * Custom at minddy's code agent sends the instructions as they were
+   * written, without a prompt around them: the conversation already has the
+   * record in context.
    */
-  customInAgent?: boolean;
+  bareCustomInAgent?: boolean;
   /**
-   * Prepares minddy's code agent with the prompt, in the assistant's Code
-   * mode, on the machine picked (`deviceId`) when the menu offered one; null
-   * where it cannot run (no machine of the person's online, a reader).
+   * minddy's code agent, or null where it cannot run (no computer of the
+   * person's online, a reader). Choosing it opens the launch dialog
+   * (MIN-1331), which asks for the computer and the other settings: the
+   * prompt is built, and `onDelivered` runs, once it is confirmed.
    */
-  agent: ((prompt: string, kind: BuildKind, deviceId?: string) => void) | null;
+  agent: BuildAgent | null;
   /** The Agent button's label where minddy's code agent can run; "Agent" by default. */
   agentLabel?: string;
   /** After a prompt left minddy, whatever the destination. */
@@ -118,17 +125,14 @@ const KIND_ICONS: Record<BuildKind, typeof TaskDone01Icon> = {
 const DESTINATION_KEYWORDS = ["prompt", "agent", "build", "copy", "copier", "open", "ouvrir", "lancer", "launch"];
 
 function destinationId(destination: BuildDestination): string {
-  if (destination.kind === "app") return `app-${destination.target}`;
-  if (destination.kind === "agent" && destination.deviceId) return `agent-${destination.deviceId}`;
-  return destination.kind;
+  return destination.kind === "app" ? `app-${destination.target}` : destination.kind;
 }
 
-/** ⇧A on the first agent destination, ⇧P on the first other one: what `launchAgent` and `handOff` pick. */
+/** ⇧A on the agent, ⇧P on the first other destination: what `launchAgent` and `handOff` pick. */
 function withShortcuts(entries: BuildEntry[], shown: boolean): BuildEntry[] {
   if (!shown) return entries;
-  const firstAgent = entries.find((entry) => entry.destination.kind === "agent");
   const firstOther = entries.find((entry) => entry.destination.kind !== "agent");
-  return entries.map((entry) => entry === firstAgent ? { ...entry, shortcut: "⇧A" }
+  return entries.map((entry) => entry.destination.kind === "agent" ? { ...entry, shortcut: "⇧A" }
     : entry === firstOther ? { ...entry, shortcut: "⇧P" } : entry);
 }
 
@@ -139,8 +143,8 @@ function withShortcuts(entries: BuildEntry[], shown: boolean): BuildEntry[] {
  * the agent, then each connected app, then the clipboard, which is always
  * there. The first is what the button does.
  *
- * The agent runs on any machine of the person's online (MIN-1212): one entry
- * names the machine, and several machines online make one entry each.
+ * The agent is one entry, whatever the computers online: the computer is
+ * chosen in the launch dialog it opens, with the other settings (MIN-1331).
  */
 export function useBuildActions(options: BuildOptions) {
   const t = useTranslations("PromptDelivery");
@@ -150,25 +154,19 @@ export function useBuildActions(options: BuildOptions) {
   const tPr = useTranslations("PullRequests");
   const delivery = usePromptDelivery();
   const announce = usePromptAnnouncement();
-  const { prompt, kinds, primaryKind = "implement", hasPlan = false, customInAgent = false, agent, agentLabel,
+  const { prompt, kinds, primaryKind = "implement", hasPlan = false, bareCustomInAgent = false, agentLabel,
     onDelivered, copiedMessage, movedCount, shortcuts = false } = options;
-  const [custom, setCustom] = useState<BuildDestination | null>(null);
-  const tMachines = useTranslations("CodeMachines");
-  const machineName = useCodeMachineName();
-  const { machines, localId } = useCodeAgentMachines({ enabled: agent !== null });
+  const requestLaunch = useRequestCodeLaunch();
+  const agent = requestLaunch ? options.agent : null;
+  const offersAgent = agent !== null;
+  /** An app or the clipboard waiting for the custom instructions; the agent asks for them in its own dialog. */
+  const [custom, setCustom] = useState<Exclude<BuildDestination, { kind: "agent" }> | null>(null);
 
   const entries = useMemo<BuildEntry[]>(() => withShortcuts([
-    ...(!agent ? [] : machines.length === 0 ? [{
+    ...(offersAgent ? [{
       id: "agent", destination: { kind: "agent" } as const, label: t("launchAgent"),
       icon: <HugeiconsIcon icon={CodeSimpleIcon} className="size-4" />,
-    }] : machines.map((machine) => {
-      const name = machine.id === localId ? tMachines("thisComputer", { name: machineName(machine) }) : machineName(machine);
-      return {
-        id: `agent-${machine.id}`, destination: { kind: "agent", deviceId: machine.id } as const,
-        label: t("launchAgentOn", { machine: name }),
-        icon: <CodeMachineGlyph device={machine} />,
-      };
-    })),
+    }] : []),
     ...delivery.targets.map((target) => ({
       id: `app-${target}`, destination: { kind: "app", target } as const,
       label: t("openIn", { agent: AGENT_TARGETS[target].label }),
@@ -178,50 +176,68 @@ export function useBuildActions(options: BuildOptions) {
       id: "copy", destination: { kind: "copy" } as const, label: tIssue("copyAsPrompt"),
       icon: <HugeiconsIcon icon={Copy01Icon} className="size-4" />,
     },
-  ], shortcuts), [agent, machines, localId, machineName, tMachines, delivery.targets, t, tIssue, shortcuts]);
+  ], shortcuts), [offersAgent, delivery.targets, t, tIssue, shortcuts]);
 
-  const kindEntries = useMemo<BuildKindEntry[] | null>(() => kinds ? kinds.map((kind) => ({
-    kind,
-    label: kind === "plan" ? tIssue(hasPlan ? "actionReviewPlan" : "actionWritePlan")
+  const kindLabel = useCallback((kind: BuildKind) => (
+    kind === "plan" ? tIssue(hasPlan ? "actionReviewPlan" : "actionWritePlan")
       : kind === "implement" ? tIssue("actionImplement")
         : kind === "verify" ? tIssue("actionVerifyImplementation")
           : kind === "comments" ? t("actionComments")
             : kind === "fix" ? tPr("cardFix")
               : kind === "review" ? t("actionReviewPullRequest")
-                : tIssue("actionCustomPrompt"),
+                : tIssue("actionCustomPrompt")
+  ), [hasPlan, t, tIssue, tPr]);
+  const kindEntries = useMemo<BuildKindEntry[] | null>(() => kinds ? kinds.map((kind) => ({
+    kind,
+    label: kindLabel(kind),
     icon: <HugeiconsIcon icon={KIND_ICONS[kind]} className="size-4" />,
     keywords: KIND_KEYWORDS[kind],
     opensDialog: kind === "custom",
-  })) : null, [kinds, hasPlan, t, tIssue, tPr]);
+  })) : null, [kinds, kindLabel]);
 
   // Stable, whatever callbacks the caller passes: a board renders one per card (MIN-316).
-  const deliver = useStableCallback(async (destination: BuildDestination, kind: BuildKind, request?: string) => {
-    const toAgent = destination.kind === "agent";
-    const text = await prompt(kind, { short: toAgent || delivery.short, ...(request !== undefined ? { request } : {}) });
+  const deliver = useStableCallback(async (destination: Exclude<BuildDestination, { kind: "agent" }>, kind: BuildKind, request?: string) => {
+    const text = await prompt(kind, { short: delivery.short, ...(request !== undefined ? { request } : {}) });
     if (!text) return;
-    if (destination.kind === "agent") {
-      if (destination.deviceId) agent?.(text, kind, destination.deviceId);
-      else agent?.(text, kind);
-    } else {
-      try {
-        const outcome = await delivery.deliver(text, destination.kind === "app" ? destination.target : null);
-        announce(outcome, copiedMessage?.(kind) ?? tIssue("promptCopied"), movedCount?.(kind) ?? 0);
-      } catch {
-        toast.error(tCommon("copyFailed"));
-        return;
-      }
+    try {
+      const outcome = await delivery.deliver(text, destination.kind === "app" ? destination.target : null);
+      announce(outcome, copiedMessage?.(kind) ?? tIssue("promptCopied"), movedCount?.(kind) ?? 0);
+    } catch {
+      toast.error(tCommon("copyFailed"));
+      return;
     }
     onDelivered?.(kind, destination);
   });
 
-  /** Runs `kind` at `destination`; custom asks for the instructions first, unless the agent's composer takes them. */
+  /** The dialog is confirmed: the prompt is built now, as the record stands, by the latest render of its owner. */
+  const start = useStableCallback(async (target: BuildAgent, kind: BuildKind, choice: CodeLaunchChoice) => {
+    const custom = kind === "custom";
+    const text = custom && bareCustomInAgent ? choice.instructions
+      // The agent reads the record itself, through minddy's MCP.
+      : await prompt(kind, { short: true, ...(custom ? { request: choice.instructions } : {}) });
+    if (!text) return;
+    target.start(text, kind, choice);
+    onDelivered?.(kind, { kind: "agent" });
+  });
+
+  /** Opens the launch dialog on the record: nothing starts until it is confirmed. */
+  const askLaunch = useStableCallback((kind: BuildKind) => {
+    if (!agent || !requestLaunch) return;
+    requestLaunch({
+      ...agent.target,
+      // Custom is told by the field that asks for it.
+      ...(kinds && kind !== "custom" ? { action: kindLabel(kind) } : {}),
+      asksInstructions: kind === "custom",
+      launch: (choice) => start(agent, kind, choice),
+    });
+  });
+
+  /** Runs `kind` at `destination`: the agent asks for its settings first, and custom for the instructions. */
   const run = useCallback((destination: BuildDestination, kind: BuildKind = primaryKind) => {
-    if (kind === "custom" && customInAgent && destination.kind === "agent") {
-      if (destination.deviceId) agent?.("", kind, destination.deviceId);
-      else agent?.("", kind);
-    } else if (kind === "custom") setCustom(destination);
+    if (destination.kind === "agent") askLaunch(kind);
+    else if (kind === "custom") setCustom(destination);
     else void deliver(destination, kind);
-  }, [deliver, primaryKind, customInAgent, agent]);
+  }, [deliver, askLaunch, primaryKind]);
 
   /** ⇧P: the first app connected to minddy's MCP, else the clipboard. minddy's own agent is ⇧A. */
   const handOff = useCallback((kind: BuildKind = primaryKind) => {
@@ -229,10 +245,7 @@ export function useBuildActions(options: BuildOptions) {
     if (entry) run(entry.destination, kind);
   }, [entries, run, primaryKind]);
 
-  /**
-   * ⇧A: minddy's agent at once, on this computer when it can run it, else on
-   * the first computer of the person's online. Says so when none can.
-   */
+  /** ⇧A: the launch dialog of minddy's agent. Says so when no computer can run it. */
   const launchAgent = useCallback((kind: BuildKind = primaryKind) => {
     const entry = entries.find((candidate) => candidate.destination.kind === "agent");
     if (!entry) {
@@ -263,11 +276,12 @@ export function useBuildActions(options: BuildOptions) {
         keywords: kind.keywords,
         icon: kind.icon,
         ...(entry.shortcut && kind.kind === primaryKind ? { shortcut: entry.shortcut } : {}),
-        transfersFocus: kind.opensDialog,
+        transfersFocus: kind.opensDialog || entry.destination.kind === "agent",
         onSelect: () => run(entry.destination, kind.kind),
       })),
     } : {
       ...(entry.shortcut ? { shortcut: entry.shortcut } : {}),
+      transfersFocus: entry.destination.kind === "agent",
       onSelect: () => run(entry.destination),
     }),
   })), [entries, kindEntries, primaryKind, run]);
@@ -300,7 +314,7 @@ export function useBuildActions(options: BuildOptions) {
     handOff,
     launchAgent,
     menuActions,
-    /** The custom instructions dialog: render it once, next to what offers the actions. */
+    /** The custom instructions dialog of an app or the clipboard: render it once, next to what offers the actions. */
     dialog,
     /** The dialog is open: shortcuts under it hold off. */
     dialogOpen: custom !== null,

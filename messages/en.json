@@ -2212,8 +2212,7 @@
     "createTicket": "Create issue",
     "createIdentifier": "Create {identifier}",
     "createAndCopyIdentifier": "Create and copy {identifier}",
-    "createAndLaunchAgent": "Create and launch the agent",
-    "createAndLaunchAgentOn": "Create and launch the agent on {machine}",
+    "createAndLaunchAgent": "Create and launch an agent",
     "moreCreateOptions": "More creation options",
     "issueCreatedInProjectToast": "Issue created in {project}.",
     "issueCreatedCopiedToast": "{identifier} created and copied.",
@@ -2781,7 +2780,7 @@
       "askNumo": "Ask Numo (card or selection)",
       "askCodeAgent": "Open the code agent on the hovered issue",
       "copyPrompt": "Open in your coding app or copy as prompt",
-      "launchAgent": "Launch the agent",
+      "launchAgent": "Launch an agent",
       "comment": "Comment on the hovered or open item",
       "selectionCopyPrompt": "Copy the combined prompt of the selection",
       "dictate": "Dictate (issue panel or new issue)"
@@ -3960,6 +3959,8 @@
     "pullRequests": "{count, plural, one {# pull request} other {# pull requests}}",
     "readOnlyOtherMember": "Only {name} can write in this conversation.",
     "noMachineHint": "None of your computers is online, so your conversations are read-only here.",
+    "launch": "Launch",
+    "launchInstructionsPlaceholder": "What should the agent do?",
     "noComputerToLaunch": "None of your computers can run the agent right now. Open the desktop app or start a runner.",
     "readOnlyDeviceOffline": "The computer running this conversation is offline. You can continue from here once it is back online.",
     "remoteCliMissing": "{cli} isn't ready on the computer running this conversation.",
@@ -8728,8 +8729,7 @@
   "PromptDelivery": {
     "sent": "Prompt opened in {agent}. It is also in your clipboard.",
     "sentMoved": "Prompt opened in {agent}. {count, plural, one {The issue} other {# issues}} moved to “In progress”.",
-    "launchAgent": "Launch the agent",
-    "launchAgentOn": "Launch the agent on {machine}",
+    "launchAgent": "Launch an agent",
     "openIn": "Open in {agent}",
     "actionComments": "Address the new comments",
     "actionReviewPullRequest": "Review the pull request"

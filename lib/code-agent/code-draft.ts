@@ -4,15 +4,17 @@ import type { CodeSessionOrigin, CodeTurnKind } from "./sessions";
 import type { ResourceInput } from "@/lib/types";
 
 /**
- * A conversation the Build button prepares in the assistant's Code mode
- * (MIN-1206): the composer opens on its record with `message` written in.
- * "Launch the agent" means it: a written message starts at once
- * (`autoSend`). An empty one (Custom) leaves the composer to the person.
+ * A conversation the Agent button prepares in the assistant's Code mode
+ * (MIN-1206), once its settings are confirmed in the launch dialog
+ * (MIN-1331): the composer opens on its record with `message` written in.
+ * "Launch" means it: a written message starts at once (`autoSend`). An empty
+ * one, as from "@", leaves the composer to the person.
  */
 export interface CodeDraft {
   /** Names the composer, whose draft is kept under it while Chat shows. */
   key: string;
-  projectId: string;
+  /** Null for a conversation without a project (MIN-1308). */
+  projectId: string | null;
   origin: CodeSessionOrigin;
   issueId: string | null;
   pullRequestId: string | null;
@@ -76,10 +78,10 @@ export function pullRequestCodeDraft(target: CodePullRequestTarget, message: str
   };
 }
 
-/** On a project's code alone. */
-export function freeCodeDraft(projectId: string, message: string): CodeDraft {
+/** On a project's code alone, or on no project (MIN-1308). */
+export function freeCodeDraft(projectId: string | null, message: string): CodeDraft {
   return {
     key: "free", projectId, origin: "free", issueId: null, pullRequestId: null, branch: null, fromFork: false, message,
-    turnKind: null, autoSend: message.trim() !== "", context: { projectId },
+    turnKind: null, autoSend: message.trim() !== "", context: projectId === null ? {} : { projectId },
   };
 }

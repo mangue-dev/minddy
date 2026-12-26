@@ -15,11 +15,14 @@ const fixture = vi.hoisted(() => ({
   drafts: [] as (IssueDraft | ObjectiveDraft)[], save: vi.fn(), remove: vi.fn(),
   mobile: false, smartFill: true, smartFillCreated: true, smartFillObjectives: true, smartFillRelations: true, smartFillTitle: true, smartFillObjectiveName: true, queryProjects: [] as (string | null)[],
   editorDocuments: [] as unknown[], editorAutoFocus: [] as boolean[],
-  agentMachines: [] as { id: string; label: string; deviceId: string | null }[], launchAgent: vi.fn(),
+  agentAvailable: false, launchAgent: vi.fn(), confirmLaunch: null as null | (() => void),
 }));
-// Its machines, prompt and status change have their own suite (components/agent/use-new-issue-build.test.tsx).
+// Its launch dialog, prompt and status change have their own suite (components/agent/use-new-issue-build.test.tsx).
 vi.mock("@/components/agent/use-new-issue-build", () => ({ useNewIssueBuild: () => ({
-  entries: fixture.agentMachines, launch: fixture.launchAgent,
+  available: fixture.agentAvailable,
+  ask: (kind: string, title: string, create: (launch: (issue: unknown) => void) => void) => {
+    fixture.confirmLaunch = () => create((issue) => fixture.launchAgent(issue, kind, title));
+  },
   kinds: [{ kind: "plan", label: "Plan it" }, { kind: "implement", label: "Implement it" }],
 }) }));
 // With AI, as these suites assume (MIN-851).
@@ -237,7 +240,7 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   fixture.issues = [issue, { ...issue, id: "closed", title: "Closed issue", status: "done" }, { ...issue, id: "foreign", project_id: "other", title: "Foreign issue" }];
   fixture.objectives = [objective, { ...objective, id: "closed-goal", name: "Closed objective", status: "done" }, { ...objective, id: "foreign-goal", name: "Foreign objective", project_id: "other" }];
-  fixture.mobile = false; fixture.agentMachines = [];
+  fixture.mobile = false; fixture.agentAvailable = false; fixture.confirmLaunch = null;
   fixture.drafts = []; fixture.editorDocuments = []; fixture.editorAutoFocus = []; fixture.smartFill = true; fixture.smartFillCreated = true; fixture.smartFillObjectives = true; fixture.smartFillRelations = true; fixture.smartFillTitle = false; fixture.smartFillObjectiveName = false; fixture.queryProjects = [];
   fixture.save.mockImplementation(async (draft) => { fixture.drafts = [draft]; });
   fixture.remove.mockImplementation(async (id) => { fixture.drafts = fixture.drafts.filter((draft) => draft.id !== id); return true; });
@@ -840,12 +843,16 @@ describe("Create in project (MIN-741)", () => {
   });
 
   it("launches the agent on the saved issue only, and closes the form even with Create more on", async () => {
-    fixture.agentMachines = [{ id: "agent-mac", label: "Create and launch on Mac", deviceId: "mac" }];
+    fixture.agentAvailable = true;
     const { toast } = await import("sonner");
     const dialog = await mountDialog("issue");
     await click("Create more toggle");
     await typeTitle("Hand me over");
-    await click("Implement it");
+    await click("Plan it");
+    // The agent's settings are asked first: cancelled there, the form stays as it is (MIN-1331).
+    expect(dialog.create).not.toHaveBeenCalled();
+    expect(dialog.isOpen()).toBe(true);
+    await act(async () => fixture.confirmLaunch!());
     expect(dialog.create).toHaveBeenCalledWith(expect.objectContaining({ title: "Hand me over", smart_fill: true }));
     // Smart Fill is still filling the issue: nothing has started.
     expect(fixture.launchAgent).not.toHaveBeenCalled();
@@ -854,11 +861,11 @@ describe("Create in project (MIN-741)", () => {
 
     const saved = { ...issue, id: "saved", title: "Filled title" };
     dialog.onCreated()!(saved);
-    expect(fixture.launchAgent).toHaveBeenCalledExactlyOnceWith(saved, "implement", "mac");
+    expect(fixture.launchAgent).toHaveBeenCalledExactlyOnceWith(saved, "plan", "Hand me over");
   });
 
   it("creates without an agent from the button itself", async () => {
-    fixture.agentMachines = [{ id: "agent", label: "Create and launch", deviceId: null }];
+    fixture.agentAvailable = true;
     const dialog = await mountDialog("issue");
     await typeTitle("Plain issue");
     await submitForm();

@@ -1,13 +1,14 @@
 "use client";
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
+import type { BuildAgent } from "@/components/agent/build-actions";
 import type { PrEndpoint } from "@/lib/agent-api";
 import type { PrReviewThread } from "@/lib/pr-diff-anchors";
 
 /** A review conversation's fix (MIN-1206): its prompt, and minddy's code agent when it can run here. */
 export interface PrReviewThreadActions {
   prompt: (thread: PrReviewThread) => string;
-  agent: ((prompt: string) => void) | null;
+  agent: BuildAgent | null;
 }
 
 /**

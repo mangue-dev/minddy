@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
@@ -12,24 +12,15 @@ import { Button } from "@/components/ui/button";
 import { applyContextSelection, contextChips, SELECTION_CHIP_KEY } from "@/lib/assistant-context";
 import { useOptionalAssistantPanelActions } from "@/lib/assistant-panel-context";
 import type { AssistantPageContext } from "@/lib/assistant-types";
-import {
-  CODE_AGENT_CLI_LABELS, codePermissionModeForKind, codePermissionModeOf,
-} from "@/lib/code-agent/capabilities";
-import {
-  defaultCodeCli, writeCodeCliPreference, writeCodeModelPreference, writeCodePermissionPreference,
-  writeCodeWorktreePreference,
-} from "@/lib/code-agent/cli-preference";
-import { codeDefaultEffort, codeModelOf, needsCodeModel, restoreCodeChoice } from "@/lib/code-agent/model-options";
-import type { CodeCliStatus } from "@/lib/code-agent/desktop";
-import { canRunCodeProject, canRunCodeWithoutFolder, type CodeCommandFailure, type CodeDevice } from "@/lib/code-agent/remote";
+import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
+import { codeDefaultEffort, codeModelOf } from "@/lib/code-agent/model-options";
+import type { CodeCommandFailure } from "@/lib/code-agent/remote";
 import type { CodeStartingMemory } from "@/lib/code-agent/composer-memory";
 import { newCodeContext } from "@/lib/code-agent/page-context";
 import { codePendingMessage, seedCodeSession, type CodePendingMessage } from "@/lib/code-agent/pending-message";
 import type { CodeSession, CodeSessionOrigin, CodeTurnKind } from "@/lib/code-agent/sessions";
 import { codeMessageFiles } from "@/lib/code-agent/send-files";
 import { startCodeSession, startCodeSessionOn } from "@/lib/code-agent/start-session";
-import { useCodeCapabilities, useCodeClis, useCodePreferences, useCodeRepo } from "@/lib/code-agent/use-code-desktop";
-import { useCodeMachineChoice } from "@/lib/code-agent/use-code-machine-choice";
 import { useProjects } from "@/lib/projects-context";
 import type { Project, ResourceInput } from "@/lib/types";
 import { writeClipboardText } from "@/lib/clipboard";
@@ -49,16 +40,12 @@ import { CodeModelPicker } from "./code-model-picker";
 import { CODE_AGENTS_SETTINGS_HREF, CodeRepoMissing, CodeStartProblem } from "./code-start-problem";
 import { MentionLinksProvider } from "@/components/mention-links";
 import { useNumoMentionables } from "@/lib/use-numo-mentionables";
+import { useCodeStartSettings } from "./use-code-start-settings";
 import { useComposerCommands } from "./use-composer-commands";
 
 export interface CodeStartProblemState {
   reason: CodeCommandFailure;
   message?: string;
-}
-
-/** What a machine elsewhere declared of its CLIs: only those ready are listed. */
-function declaredStatuses(device: CodeDevice): CodeCliStatus[] {
-  return device.clis.map((cli) => ({ cli, installed: true, version: null, signedIn: true }));
 }
 
 /**
@@ -170,23 +157,9 @@ export function CodeNewSession({
   const attachProps = useCodeAttachProps();
   const client = useQueryClient();
   const { projects: allProjects } = useProjects();
-  const machine = useCodeMachineChoice(projectId);
   const [adding, setAdding] = useState(false);
-  const { bridge, statuses: localStatuses } = useCodeClis();
-  const local = machine.local;
-  // Elsewhere, the machine's last report says what it has.
-  const remoteDevice = local ? null : machine.device;
   const machineName = useCodeMachineName();
-  const statuses = local ? localStatuses : remoteDevice ? declaredStatuses(remoteDevice) : null;
-  const { repo, loaded: localRepoLoaded } = useCodeRepo(projectId);
-  const repoLoaded = local ? localRepoLoaded : true;
-  const repoReady = local ? repo !== null : remoteDevice !== null && canRunCodeProject(remoteDevice, projectId);
-  const canLeaveFolder = local ? bridge?.withoutFolder === true
-    : remoteDevice !== null && canRunCodeWithoutFolder(remoteDevice);
   const [folderLeft, leaveFolder] = useWithoutFolderChoice(memoryKey, projectId, initialWithoutFolder);
-  const withoutFolder = projectId === null || folderLeft
-    || (origin === "free" && canLeaveFolder && repoLoaded && !repoReady);
-  const preferences = useCodePreferences();
   const [problem, setProblem] = useState<CodeStartProblemState | null>(null);
   // A failed start says nothing about the project picked after it.
   const [problemProject, setProblemProject] = useState(projectId);
@@ -228,7 +201,14 @@ export function CodeNewSession({
   // Typed anywhere in the assistant, a burst goes to this composer.
   useShellComposerSlot(inputRef);
   useComposerFocusOnOpen(inputRef, focusOnOpen);
-  const project = projectId === null ? null : allProjects.find((candidate) => candidate.id === projectId);
+  const settings = useCodeStartSettings({
+    projectId, projects, onProjectChange, origin, fromFork, folderLeft, leaveFolder, starting: pending,
+    onChange: () => setProblem(null), onAddMachine: () => setAdding(true),
+  });
+  const {
+    machine, bridge, local, remoteDevice, project, statuses, installed, cli, selected, capabilities, choice, fast,
+    permissionMode, repoLoaded, canLeaveFolder, withoutFolder, worktree, blocked,
+  } = settings;
 
   const context = useMemo(() => newCodeContext(pageContext, projectId), [pageContext, projectId]);
   const [ignoredContext, toggleContext] = useIgnoredCodeContext(memoryKey);
@@ -239,34 +219,10 @@ export function CodeNewSession({
   const sentContext = () => applyContextSelection(context, ignoredContext) ?? {};
   const clearSelection = useOptionalAssistantPanelActions()?.clearSelectionContext;
 
-  const installed = (statuses ?? []).filter((status) => status.installed);
-  // The CLI and model follow this computer's picks live, in every composer;
-  // a conversation being started keeps the ones it was sent with.
-  const cli = pending?.cli ?? (statuses ? defaultCodeCli(statuses, preferences.cli) : null);
-  const selected = installed.find((status) => status.cli === cli) ?? null;
-  const ownCapabilities = useCodeCapabilities(local ? cli : null, withoutFolder ? null : projectId);
-  const capabilities = local ? ownCapabilities : cli ? remoteDevice?.capabilities[cli] ?? null : null;
   const commands = useComposerCommands(capabilities);
-  // The model last used with this CLI here, while the CLI still offers it.
-  const choice = pending?.choice ?? restoreCodeChoice(capabilities, cli ? preferences.models[cli] ?? null : null);
-  // Fast mode as last chosen with this CLI here; it applies where the model offers it.
-  const fast = pending ? pending.choice.fast === true : cli ? preferences.models[cli]?.fast === true : false;
-  // The kind of mode last picked on this computer, in this CLI's words.
-  const permissionMode = pending ? pending.permissionMode
-    : preferences.permission ? codePermissionModeForKind(capabilities, preferences.permission)?.id ?? null : null;
-  // A folder without git has no worktree (MIN-1291); another computer does not say, and works in the folder then.
-  const worktreePossible = !withoutFolder && (!local || repo?.git !== false);
-  const worktree = preferences.worktree === true && worktreePossible;
   // The same "@" as Numo's composer: the CLI reads each mention's id (cli-message.ts).
   const mentions = useNumoMentionables(projectId);
 
-  const blocked = !cli ? null
-    : selected?.signedIn === false ? "signed_out"
-    : withoutFolder && !canLeaveFolder ? "folder_required"
-    : !withoutFolder && repoLoaded && !repoReady ? "no_repo"
-    // A fork's branch is not in this repository: only its folder can take the conversation.
-    : fromFork && worktree ? "fork"
-    : needsCodeModel(capabilities, choice.model) ? "no_model" : null;
   const shownProblem: { reason: CodeCommandFailure | "signed_out" | "folder_required"; message?: string } | null =
     // A model to choose is said by the picker itself.
     blocked && blocked !== "no_model" ? { reason: blocked } : problem;
@@ -385,15 +341,11 @@ export function CodeNewSession({
     );
   }
 
-  const chooseMachine = (deviceId: string) => {
-    machine.choose(deviceId);
-    setProblem(null);
-  };
   let dock: ReactNode;
   let startIntro: ReactNode = null;
   if (!statuses) {
     dock = <RowsSkeleton rows={2} className="gap-3 py-2" />;
-  } else if (installed.length === 0 || !cli) {
+  } else if (installed.length === 0 || !cli || !settings.agent) {
     dock = (
       <div className="flex flex-col items-start gap-3 text-sm">
         <p className="text-muted-foreground">{t("noCli")}</p>
@@ -403,50 +355,8 @@ export function CodeNewSession({
       </div>
     );
   } else {
-    const agentPicker: ComponentProps<typeof CodeModelPicker> = {
-      cli,
-      clis: starting ? undefined : installed.map((status) => status.cli),
-      onCliChange: starting ? undefined : (next) => {
-        writeCodeCliPreference(next);
-        setProblem(null);
-      },
-      capabilities,
-      model: choice.model,
-      effort: choice.effort,
-      onChange: (model, effort) => writeCodeModelPreference(cli, { model, effort, fast }),
-      fast,
-      onFastChange: starting ? undefined : (next) =>
-        writeCodeModelPreference(cli, { model: choice.model, effort: choice.effort, fast: next }),
-      // Until one is picked, the mode the CLI starts in.
-      permissionMode: permissionMode ?? capabilities?.defaultPermissionMode ?? null,
-      onPermissionModeChange: starting ? undefined : (mode) => {
-        const kind = codePermissionModeOf(capabilities, mode)?.kind;
-        if (kind) writeCodePermissionPreference(kind);
-      },
-      disabled: starting,
-    };
-    const placePicker: ComponentProps<typeof CodePlacePicker> = {
-      project,
-      projects,
-      onProjectChange,
-      machines: machine.machines,
-      chosenId: machine.chosenId,
-      localId: machine.localId,
-      local,
-      onMachineChange: chooseMachine,
-      onAddMachine: () => setAdding(true),
-      worktree,
-      onWorktreeChange: worktreePossible ? (next) => {
-        writeCodeWorktreePreference(next);
-        setProblem(null);
-      } : undefined,
-      withoutFolder,
-      onWithoutFolderChange: canLeaveFolder && projectId !== null ? (next) => {
-        leaveFolder(next);
-        setProblem(null);
-      } : undefined,
-      disabled: starting,
-    };
+    const agentPicker = settings.agent;
+    const placePicker = settings.place;
     // Without the project's folder here, its empty state takes the place of the sentence.
     if (intro && project !== undefined && !repoMissing) {
       startIntro = (

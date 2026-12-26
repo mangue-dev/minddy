@@ -52,35 +52,7 @@ const PERMISSION_KINDS: Record<CodePermissionKind, {
   full_access: { label: "permissionModeFullAccess", hint: "permissionModeFullAccessHint", icon: SquareUnlock02Icon },
 };
 
-/**
- * The agent of a code conversation (MIN-1132), under its composer: a popover
- * of labeled pill selects, the model and its thinking level, then under a
- * line the CLI (fixed once the conversation started) and the permission mode.
- * The models are the CLI's own: the one it uses by default is selected while
- * nothing is chosen, and choosing it keeps following the CLI's default. A
- * model that declares a provider (OpenCode) shows its logo and is grouped
- * under it. The permission mode is one of three kinds (MIN-1198); a CLI that
- * declares none shows the mode it reports as text. A model the CLI runs in
- * a fast mode adds its switch; the choice stays for the next model that has it.
- */
-export function CodeModelPicker({
-  cli,
-  clis,
-  onCliChange,
-  capabilities,
-  model,
-  effort,
-  lastTurn = null,
-  onChange,
-  fast = false,
-  onFastChange,
-  permissionMode = null,
-  onPermissionModeChange,
-  permissionModeNote,
-  disabled,
-  readOnly = false,
-  inline = false,
-}: {
+export interface CodeAgentPickerProps {
   cli: CodeAgentCli;
   /** The CLIs installed on this computer; omitted once the conversation started. */
   clis?: readonly CodeAgentCli[];
@@ -101,36 +73,46 @@ export function CodeModelPicker({
   onPermissionModeChange?: (mode: string) => void;
   /** Said under the mode: when a pick takes effect, if not at once. */
   permissionModeNote?: string;
-  disabled?: boolean;
   /** Opens to read the settings; nothing can be changed but the permission mode, with its own handler. */
   readOnly?: boolean;
+}
+
+/** The model in effect and how it is named, for the picker's pill and its rows alike. */
+function useShownModel({ cli, capabilities, model, effort, lastTurn = null, readOnly = false }: CodeAgentPickerProps) {
+  const tAgent = useTranslations("Agent");
+  const current = codeModelOf(capabilities, model);
+  const shownEffort = effort ?? lastTurn?.effort ?? codeDefaultEffort(current);
+  // Never "default": the model in effect, a model to choose, or the CLI while its models are unknown.
+  const modelText = current?.label ?? codeModelFullName(null, lastTurn?.model ?? model)
+    ?? (!readOnly && needsCodeModel(capabilities, model) ? tAgent("modelChoose") : CODE_AGENT_CLI_LABELS[cli]);
+  return { current, shownEffort, modelText, offersFast: current?.fast === true };
+}
+
+/**
+ * The agent of a code conversation (MIN-1132), under its composer: a popover
+ * of labeled pill selects, the model and its thinking level, then under a
+ * line the CLI (fixed once the conversation started) and the permission mode.
+ * The models are the CLI's own: the one it uses by default is selected while
+ * nothing is chosen, and choosing it keeps following the CLI's default. A
+ * model that declares a provider (OpenCode) shows its logo and is grouped
+ * under it. The permission mode is one of three kinds (MIN-1198); a CLI that
+ * declares none shows the mode it reports as text. A model the CLI runs in
+ * a fast mode adds its switch; the choice stays for the next model that has it.
+ */
+export function CodeModelPicker({
+  disabled,
+  inline = false,
+  ...agent
+}: CodeAgentPickerProps & {
+  disabled?: boolean;
   /** Within the start screen's title: the model alone, or the CLI until one is known. */
   inline?: boolean;
 }) {
   const t = useTranslations("CodeAgent");
   const tAgent = useTranslations("Agent");
-
-  const current = codeModelOf(capabilities, model);
-  const shownEffort = effort ?? lastTurn?.effort ?? codeDefaultEffort(current);
-  // Without a declaration, the level in effect is the only one known.
-  const efforts = current?.efforts ?? (shownEffort ? [shownEffort] : []);
-  // Never "default": the model in effect, a model to choose, or the CLI while its models are unknown.
-  const modelText = current?.label ?? codeModelFullName(null, lastTurn?.model ?? model)
-    ?? (!readOnly && needsCodeModel(capabilities, model) ? tAgent("modelChoose") : CODE_AGENT_CLI_LABELS[cli]);
-  const offersFast = current?.fast === true;
+  const { cli, fast = false } = agent;
+  const { shownEffort, modelText, offersFast } = useShownModel(agent);
   const fastOn = offersFast && fast;
-  const cliOptions = clis && clis.length > 0 ? clis : [cli];
-  // Whatever the CLI's own modes, the person sees and picks one of three kinds.
-  const kinds = CODE_PERMISSION_KINDS.filter((kind) => codePermissionModeForKind(capabilities, kind));
-  const currentKind = codePermissionModeOf(capabilities, permissionMode)?.kind ?? null;
-  // A mode the CLI did not file under a kind: its own settings apply.
-  const modeText = currentKind ? t(PERMISSION_KINDS[currentKind].label) : permissionMode ? t("permissionModeCliDefault") : null;
-  const canPickMode = Boolean(onPermissionModeChange) && kinds.length > 0;
-
-  const pickModel = (next: CodeAgentModel) => {
-    onChange(next.id, codeEffortFor(next, effort));
-  };
-
   const [open, setOpen] = useState(false);
   const reasoning = shownEffort ? codeEffortLabel(shownEffort, tAgent) : null;
 
@@ -165,118 +147,161 @@ export function CodeModelPicker({
         className="w-[min(22rem,calc(100vw-2rem))] rounded-xl p-3"
       >
         <div className="flex flex-col gap-1">
-          <CodePickerRow label={t("modelLabel")}>
-            <CodeModelSearch
-              cli={cli}
-              capabilities={capabilities}
-              current={current}
-              text={modelText}
-              disabled={!capabilities || readOnly}
-              onSelect={(picked) => {
-                if (picked.id !== current?.id) pickModel(picked);
-              }}
-            />
-          </CodePickerRow>
-          {efforts.length > 0 ? (
-            <CodePickerRow label={tAgent("reasoning")}>
-              <Select
-                value={shownEffort && efforts.includes(shownEffort) ? shownEffort : undefined}
-                onValueChange={(next) => {
-                  if (next !== effort) onChange(model, next);
-                }}
-                disabled={readOnly || efforts.length < 2}
-              >
-                <SelectTrigger size="sm" aria-label={tAgent("reasoning")} className={PICKER_SELECT_CLASS}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent align="end">
-                  {efforts.map((level) => (
-                    <SelectItem key={level} value={level}>{codeEffortLabel(level, tAgent)}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </CodePickerRow>
-          ) : null}
-          {offersFast && onFastChange ? (
-            <label className="flex min-h-9 items-center justify-between gap-3 pl-1 text-sm">
-              <span className="min-w-0 truncate text-muted-foreground">{t("fastModeLabel")}</span>
-              <Switch
-                checked={fast}
-                onCheckedChange={onFastChange}
-                disabled={readOnly}
-                aria-label={t("fastModeLabel")}
-                className="mr-1"
-              />
-            </label>
-          ) : null}
+          <CodeModelRows {...agent} />
         </div>
         <div className="mt-3 flex flex-col gap-1 border-t border-border pt-3">
-          <CodePickerRow label={t("cliPickerLabel")}>
-            <Select
-              value={cli}
-              onValueChange={(next) => onCliChange?.(next as CodeAgentCli)}
-              disabled={!onCliChange || readOnly || cliOptions.length < 2}
-            >
-              <SelectTrigger size="sm" aria-label={t("cliPickerLabel")} className={PICKER_SELECT_CLASS}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent align="end">
-                {cliOptions.map((option) => (
-                  <SelectItem key={option} value={option}>
-                    <McpAgentLogo agent={option} size={14} />
-                    {CODE_AGENT_CLI_LABELS[option]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </CodePickerRow>
-          {canPickMode ? (
-            <CodePickerRow label={t("permissionModeLabel")}>
-              <Select
-                value={currentKind ?? undefined}
-                onValueChange={(next) => {
-                  const mode = codePermissionModeForKind(capabilities, next as CodePermissionKind);
-                  if (mode && next !== currentKind) onPermissionModeChange?.(mode.id);
-                }}
-              >
-                <SelectTrigger size="sm" aria-label={t("permissionModeLabel")}
-                  // The chevron too: the whole pill says the agent runs without asking.
-                  className={cn(PICKER_SELECT_CLASS, currentKind === "full_access" && "text-warning-strong [&>svg]:text-warning-strong")}>
-                  {/* The kind alone: its description belongs to the list. */}
-                  <SelectValue placeholder={t("permissionModeCliDefault")}>
-                    {currentKind ? <PermissionKindLabel kind={currentKind} label={t(PERMISSION_KINDS[currentKind].label)} /> : null}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent align="end" className="max-w-80">
-                  {kinds.map((kind) => (
-                    <SelectItem key={kind} value={kind} className="items-start py-2"
-                      variant={kind === "full_access" ? "warning" : undefined}>
-                      <HugeiconsIcon icon={PERMISSION_KINDS[kind].icon}
-                        className={cn("mt-0.5", kind === "full_access" && "text-warning-strong")} />
-                      <span className="flex min-w-0 flex-col items-start gap-0.5">
-                        <span className={cn("font-medium", kind === "full_access" && "text-warning-strong")}>
-                          {t(PERMISSION_KINDS[kind].label)}
-                        </span>
-                        <span className={cn("text-xs text-muted-foreground", kind === "full_access" && "text-warning-strong/80")}>
-                          {t(PERMISSION_KINDS[kind].hint)}
-                        </span>
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </CodePickerRow>
-          ) : modeText ? (
-            <CodePickerRow label={t("permissionModeLabel")}>
-              <span className="min-w-0 truncate px-1 text-muted-foreground">{modeText}</span>
-            </CodePickerRow>
-          ) : null}
-          {canPickMode && permissionModeNote ? (
-            <p className="pl-1 text-xs text-muted-foreground">{permissionModeNote}</p>
-          ) : null}
+          <CodeCliRow {...agent} />
+          <CodePermissionRows {...agent} />
         </div>
       </ResponsivePopoverContent>
     </ResponsivePopover>
+  );
+}
+
+/** The model, its thinking level and its fast mode, one row each. */
+export function CodeModelRows(agent: CodeAgentPickerProps) {
+  const t = useTranslations("CodeAgent");
+  const tAgent = useTranslations("Agent");
+  const { cli, capabilities, model, effort, onChange, fast = false, onFastChange, readOnly = false } = agent;
+  const { current, shownEffort, modelText, offersFast } = useShownModel(agent);
+  // Without a declaration, the level in effect is the only one known.
+  const efforts = current?.efforts ?? (shownEffort ? [shownEffort] : []);
+  const pickModel = (next: CodeAgentModel) => {
+    onChange(next.id, codeEffortFor(next, effort));
+  };
+  return (
+    <>
+      <CodePickerRow label={t("modelLabel")}>
+        <CodeModelSearch
+          cli={cli}
+          capabilities={capabilities}
+          current={current}
+          text={modelText}
+          disabled={!capabilities || readOnly}
+          onSelect={(picked) => {
+            if (picked.id !== current?.id) pickModel(picked);
+          }}
+        />
+      </CodePickerRow>
+      {efforts.length > 0 ? (
+        <CodePickerRow label={tAgent("reasoning")}>
+          <Select
+            value={shownEffort && efforts.includes(shownEffort) ? shownEffort : undefined}
+            onValueChange={(next) => {
+              if (next !== effort) onChange(model, next);
+            }}
+            disabled={readOnly || efforts.length < 2}
+          >
+            <SelectTrigger size="sm" aria-label={tAgent("reasoning")} className={PICKER_SELECT_CLASS}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="end">
+              {efforts.map((level) => (
+                <SelectItem key={level} value={level}>{codeEffortLabel(level, tAgent)}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </CodePickerRow>
+      ) : null}
+      {offersFast && onFastChange ? (
+        <label className="flex min-h-9 items-center justify-between gap-3 pl-1 text-sm">
+          <span className="min-w-0 truncate text-muted-foreground">{t("fastModeLabel")}</span>
+          <Switch
+            checked={fast}
+            onCheckedChange={onFastChange}
+            disabled={readOnly}
+            aria-label={t("fastModeLabel")}
+            className="mr-1"
+          />
+        </label>
+      ) : null}
+    </>
+  );
+}
+
+/** The CLI that runs the conversation, fixed once it started. */
+export function CodeCliRow({ cli, clis, onCliChange, readOnly = false }: CodeAgentPickerProps) {
+  const t = useTranslations("CodeAgent");
+  const cliOptions = clis && clis.length > 0 ? clis : [cli];
+  return (
+    <CodePickerRow label={t("cliPickerLabel")}>
+      <Select
+        value={cli}
+        onValueChange={(next) => onCliChange?.(next as CodeAgentCli)}
+        disabled={!onCliChange || readOnly || cliOptions.length < 2}
+      >
+        <SelectTrigger size="sm" aria-label={t("cliPickerLabel")} className={PICKER_SELECT_CLASS}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent align="end">
+          {cliOptions.map((option) => (
+            <SelectItem key={option} value={option}>
+              <McpAgentLogo agent={option} size={14} />
+              {CODE_AGENT_CLI_LABELS[option]}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </CodePickerRow>
+  );
+}
+
+/** What the agent may do without asking. */
+export function CodePermissionRows({ capabilities, permissionMode = null, onPermissionModeChange, permissionModeNote }: CodeAgentPickerProps) {
+  const t = useTranslations("CodeAgent");
+  // Whatever the CLI's own modes, the person sees and picks one of three kinds.
+  const kinds = CODE_PERMISSION_KINDS.filter((kind) => codePermissionModeForKind(capabilities, kind));
+  const currentKind = codePermissionModeOf(capabilities, permissionMode)?.kind ?? null;
+  // A mode the CLI did not file under a kind: its own settings apply.
+  const modeText = currentKind ? t(PERMISSION_KINDS[currentKind].label) : permissionMode ? t("permissionModeCliDefault") : null;
+  const canPickMode = Boolean(onPermissionModeChange) && kinds.length > 0;
+  return (
+    <>
+      {canPickMode ? (
+        <CodePickerRow label={t("permissionModeLabel")}>
+          <Select
+            value={currentKind ?? undefined}
+            onValueChange={(next) => {
+              const mode = codePermissionModeForKind(capabilities, next as CodePermissionKind);
+              if (mode && next !== currentKind) onPermissionModeChange?.(mode.id);
+            }}
+          >
+            <SelectTrigger size="sm" aria-label={t("permissionModeLabel")}
+              // The chevron too: the whole pill says the agent runs without asking.
+              className={cn(PICKER_SELECT_CLASS, currentKind === "full_access" && "text-warning-strong [&>svg]:text-warning-strong")}>
+              {/* The kind alone: its description belongs to the list. */}
+              <SelectValue placeholder={t("permissionModeCliDefault")}>
+                {currentKind ? <PermissionKindLabel kind={currentKind} label={t(PERMISSION_KINDS[currentKind].label)} /> : null}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent align="end" className="max-w-80">
+              {kinds.map((kind) => (
+                <SelectItem key={kind} value={kind} className="items-start py-2"
+                  variant={kind === "full_access" ? "warning" : undefined}>
+                  <HugeiconsIcon icon={PERMISSION_KINDS[kind].icon}
+                    className={cn("mt-0.5", kind === "full_access" && "text-warning-strong")} />
+                  <span className="flex min-w-0 flex-col items-start gap-0.5">
+                    <span className={cn("font-medium", kind === "full_access" && "text-warning-strong")}>
+                      {t(PERMISSION_KINDS[kind].label)}
+                    </span>
+                    <span className={cn("text-xs text-muted-foreground", kind === "full_access" && "text-warning-strong/80")}>
+                      {t(PERMISSION_KINDS[kind].hint)}
+                    </span>
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </CodePickerRow>
+      ) : modeText ? (
+        <CodePickerRow label={t("permissionModeLabel")}>
+          <span className="min-w-0 truncate px-1 text-muted-foreground">{modeText}</span>
+        </CodePickerRow>
+      ) : null}
+      {canPickMode && permissionModeNote ? (
+        <p className="pl-1 text-xs text-muted-foreground">{permissionModeNote}</p>
+      ) : null}
+    </>
   );
 }
 

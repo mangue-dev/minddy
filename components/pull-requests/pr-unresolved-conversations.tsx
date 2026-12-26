@@ -7,7 +7,7 @@ import {
   CheckmarkCircle02Icon,
 } from "@hugeicons/core-free-icons";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { useBuildActions } from "@/components/agent/build-actions";
+import { useBuildActions, type BuildAgent } from "@/components/agent/build-actions";
 import { BuildButton } from "@/components/agent/build-button";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -53,7 +53,7 @@ export function PrUnresolvedConversations({
   onThreadChanged: () => unknown;
   onResolutionChanged: () => unknown;
   /** minddy's code agent on the pull request, where it can run (MIN-1206). */
-  agent: ((prompt: string) => void) | null;
+  agent: BuildAgent | null;
   /** Inline workspace bar — hidden when the status cards carry the count. */
   showBar?: boolean;
 }) {

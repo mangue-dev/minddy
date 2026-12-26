@@ -32,7 +32,7 @@ export function ScratchpadTaskSurface({ children }: { children: ReactNode }) {
   const t = useTranslations("Scratchpad");
   const { close } = useScratchpad();
   const { open: openAssistant, routeProjectId } = useAssistantPanel();
-  const agent = useCodeAgentLauncher(useNotebookCodeProject(), close);
+  const agent = useCodeAgentLauncher(useNotebookCodeProject(), close, { chooseProject: true });
 
   const surface = useMemo<TaskSurface>(
     () => ({

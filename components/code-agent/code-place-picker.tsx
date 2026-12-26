@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -36,41 +36,7 @@ const PROJECT_FOLDER = "folder";
 const NO_FOLDER = "none";
 const CHOOSE_FOLDER = "__choose_folder__";
 
-/**
- * Where a code conversation runs (MIN-1212), under its composer: the
- * project's icon, then the computer's icon and name. It opens a popover, as
- * the agent's pill does, to choose the computer, the project, and the
- * project's folder on that computer: through the folder dialog
- * on this computer, by browsing its folders on a runner, and on another
- * computer with the desktop app, there only. A conversation can also work
- * without that folder, or without a project at all (MIN-1308). Under the folder, a switch asks for
- * a worktree of it instead of the folder itself (MIN-1233). ⌘⇧P opens it while it shows,
- * as the creation dialogs open their project. Once the conversation started
- * (no `onProjectChange` nor `onMachineChange`) or while it starts (`disabled`),
- * the popover still opens, to read the same settings. An icon
- * after the name marks a conversation that works in a worktree, or without
- * the project's folder; one in that folder shows nothing.
- *
- * `inline`, it is the computer or the project written in the start screen's
- * sentence (MIN-1234), which opens the same popover.
- */
-export function CodePlacePicker({
-  project,
-  projects,
-  onProjectChange,
-  machines,
-  chosenId,
-  localId,
-  local,
-  onMachineChange,
-  onAddMachine,
-  worktree = false,
-  onWorktreeChange,
-  withoutFolder = false,
-  onWithoutFolderChange,
-  disabled = false,
-  inline,
-}: {
+export interface CodePlaceProps {
   /** Null for a conversation without a project (MIN-1308); undefined when its project is not known here. */
   project: Project | null | undefined;
   /** The projects a new conversation can start in. */
@@ -93,20 +59,42 @@ export function CodePlacePicker({
   /** Absent, the folder cannot be left out: the conversation started, or the computer's minddy is too old. */
   onWithoutFolderChange?: (withoutFolder: boolean) => void;
   disabled?: boolean;
+}
+
+/**
+ * Where a code conversation runs (MIN-1212), under its composer: the
+ * project's icon, then the computer's icon and name. It opens a popover, as
+ * the agent's pill does, to choose the computer, the project, and the
+ * project's folder on that computer: through the folder dialog
+ * on this computer, by browsing its folders on a runner, and on another
+ * computer with the desktop app, there only. A conversation can also work
+ * without that folder, or without a project at all (MIN-1308). Under the folder, a switch asks for
+ * a worktree of it instead of the folder itself (MIN-1233). ⌘⇧P opens it while it shows,
+ * as the creation dialogs open their project. Once the conversation started
+ * (no `onProjectChange` nor `onMachineChange`) or while it starts (`disabled`),
+ * the popover still opens, to read the same settings. An icon
+ * after the name marks a conversation that works in a worktree, or without
+ * the project's folder; one in that folder shows nothing.
+ *
+ * `inline`, it is the computer or the project written in the start screen's
+ * sentence (MIN-1234), which opens the same popover.
+ */
+export function CodePlacePicker({ inline, ...place }: CodePlaceProps & {
   /** Within the start screen's sentence: what the trigger names. */
   inline?: "machine" | "project";
 }) {
+  const {
+    project, machines, chosenId, localId, onProjectChange, onMachineChange, worktree = false, withoutFolder = false,
+    disabled = false,
+  } = place;
   const t = useTranslations("CodeMachines");
   const name = useCodeMachineName();
   const [open, setOpen] = useState(false);
-  const [browsing, setBrowsing] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
-  const worktreeId = useId();
   const chosen = machines.find((device) => device.id === chosenId) ?? null;
-  const label = (device: CodeDevice) => (device.id === localId ? t("thisComputer", { name: name(device) }) : name(device));
   const interactive = Boolean(onProjectChange || onMachineChange) && !disabled;
-  // This computer's folder browser lives outside the popover, which closes as it opens.
-  const here = useHereRepoFolderChooser(project?.id ?? null, () => onWithoutFolderChange?.(false));
+  // What the rows open lives outside the popover, which closes as it opens.
+  const { rows, dialogs } = useCodePlaceRows(place, () => setOpen(false));
 
   useEffect(() => {
     // The composer's own picker answers the shortcut.
@@ -114,8 +102,8 @@ export function CodePlacePicker({
     const onKey = (event: KeyboardEvent) => {
       const button = trigger.current;
       if (event.defaultPrevented || !isProjectSwitchShortcut(event) || !button || !isVisibleOverlay(button)) return;
-      const dialogs = document.querySelectorAll('[role="dialog"][data-state="open"]');
-      if ([...dialogs].some((dialog) => !dialog.contains(button) && isVisibleOverlay(dialog))) return;
+      const openDialogs = document.querySelectorAll('[role="dialog"][data-state="open"]');
+      if ([...openDialogs].some((dialog) => !dialog.contains(button) && isVisibleOverlay(dialog))) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       setOpen((wasOpen) => !wasOpen);
@@ -125,7 +113,7 @@ export function CodePlacePicker({
   }, [interactive, inline]);
 
   if (project === undefined) return null;
-  const machineText = chosen ? label(chosen) : t("noMachine");
+  const machineText = chosen ? (chosen.id === localId ? t("thisComputer", { name: name(chosen) }) : name(chosen)) : t("noMachine");
   const inWorktree = Boolean(chosen) && worktree && !inline;
   const noFolder = Boolean(chosen) && project !== null && withoutFolder && !inline;
   const mark = inWorktree ? { icon: GitBranchIcon, label: t("inWorktree") }
@@ -146,10 +134,8 @@ export function CodePlacePicker({
       ) : null}
     </>
   );
-  const place = t("placeAria", { project: project?.name ?? t("noProject"), machine: machineText });
-  const ariaLabel = mark ? `${place}, ${mark.label}` : place;
-  // What a started conversation runs in is fixed: the same popover, with nothing to change.
-  const showsWorktree = interactive ? Boolean(onWorktreeChange) : !withoutFolder;
+  const placeText = t("placeAria", { project: project?.name ?? t("noProject"), machine: machineText });
+  const ariaLabel = mark ? `${placeText}, ${mark.label}` : placeText;
   const triggerClass = inline ? cn(CODE_INLINE_PICKER_CLASS, "px-2.5 py-1 leading-5 font-medium") : CODE_COMPOSER_PILL_CLASS;
 
   return (
@@ -168,66 +154,112 @@ export function CodePlacePicker({
           sideOffset={8}
           className="w-[min(22rem,calc(100vw-2rem))] rounded-xl p-3"
         >
-          <div className="flex flex-col gap-1">
-            <CodePickerRow label={t("placeComputer")} hint={chosen?.owner && !local ? (
-              // What working on a teammate's computer means, said once here rather than in the conversation (MIN-1215).
-              <HelpHint label={t("sharedInfoLabel")}>{t("sharedInfo", { owner: chosen.owner.name })}</HelpHint>
-            ) : null}>
-              <CodeMachineSelect
-                machines={machines}
-                chosenId={chosenId}
-                localId={localId}
-                onChange={interactive ? onMachineChange : undefined}
-                onAddMachine={interactive && onAddMachine ? () => {
-                  setOpen(false);
-                  onAddMachine();
-                } : undefined}
-              />
-            </CodePickerRow>
-            <CodePickerRow label={t("placeProject")}>
-              <CodeProjectSelect project={project} projects={projects} onChange={interactive ? onProjectChange : undefined} />
-            </CodePickerRow>
-          </div>
-          {chosen && project ? (
-            <div className="mt-3 flex flex-col gap-1 border-t border-border pt-3">
-              <PlaceFolderRow
-                device={chosen}
-                machineName={label(chosen)}
-                local={local}
-                projectId={project.id}
-                withoutFolder={withoutFolder}
-                readOnly={!interactive}
-                onWithoutFolderChange={onWithoutFolderChange}
-                choosing={here.choosing}
-                onBrowse={() => {
-                  setOpen(false);
-                  if (local) here.choose();
-                  else setBrowsing(true);
-                }}
-              />
-              {showsWorktree ? (
-                <CodePickerRow label={t("placeWorktree")} htmlFor={worktreeId}
-                  hint={<HelpHint label={t("placeWorktreeInfoLabel")}>{t("placeWorktreeInfo")}</HelpHint>}>
-                  <Switch id={worktreeId} checked={worktree} disabled={!interactive} onCheckedChange={onWorktreeChange} className="mr-1" />
-                </CodePickerRow>
-              ) : null}
-            </div>
-          ) : null}
+          {rows}
         </ResponsivePopoverContent>
       </ResponsivePopover>
-      {here.browser}
-      {browsing && chosen && project && !local ? (
-        <CodeFolderBrowser
-          open
-          onOpenChange={setBrowsing}
-          deviceId={chosen.id}
-          machineName={label(chosen)}
-          projectId={project.id}
-          onLinked={() => onWithoutFolderChange?.(false)}
-        />
-      ) : null}
+      {dialogs}
     </>
   );
+}
+
+/**
+ * The rows that say where a conversation runs, for the composer's popover and
+ * the launch dialog, and apart from them the folder browsers they open:
+ * `leave` first closes what holds the rows, when it must.
+ */
+export function useCodePlaceRows({
+  project,
+  projects,
+  onProjectChange,
+  machines,
+  chosenId,
+  localId,
+  local,
+  onMachineChange,
+  onAddMachine,
+  worktree = false,
+  onWorktreeChange,
+  withoutFolder = false,
+  onWithoutFolderChange,
+  disabled = false,
+}: CodePlaceProps, leave?: () => void): { rows: ReactNode; dialogs: ReactNode } {
+  const t = useTranslations("CodeMachines");
+  const name = useCodeMachineName();
+  const [browsing, setBrowsing] = useState(false);
+  const worktreeId = useId();
+  const chosen = machines.find((device) => device.id === chosenId) ?? null;
+  const label = (device: CodeDevice) => (device.id === localId ? t("thisComputer", { name: name(device) }) : name(device));
+  const interactive = Boolean(onProjectChange || onMachineChange) && !disabled;
+  const here = useHereRepoFolderChooser(project?.id ?? null, () => onWithoutFolderChange?.(false));
+  // What a started conversation runs in is fixed: the same rows, with nothing to change.
+  const showsWorktree = interactive ? Boolean(onWorktreeChange) : !withoutFolder;
+
+  return {
+    rows: (
+      <>
+        <div className="flex flex-col gap-1">
+          <CodePickerRow label={t("placeComputer")} hint={chosen?.owner && !local ? (
+            // What working on a teammate's computer means, said once here rather than in the conversation (MIN-1215).
+            <HelpHint label={t("sharedInfoLabel")}>{t("sharedInfo", { owner: chosen.owner.name })}</HelpHint>
+          ) : null}>
+            <CodeMachineSelect
+              machines={machines}
+              chosenId={chosenId}
+              localId={localId}
+              onChange={interactive ? onMachineChange : undefined}
+              onAddMachine={interactive && onAddMachine ? () => {
+                leave?.();
+                onAddMachine();
+              } : undefined}
+            />
+          </CodePickerRow>
+          <CodePickerRow label={t("placeProject")}>
+            <CodeProjectSelect project={project ?? null} projects={projects} onChange={interactive ? onProjectChange : undefined} />
+          </CodePickerRow>
+        </div>
+        {chosen && project ? (
+          <div className="mt-3 flex flex-col gap-1 border-t border-border pt-3">
+            <PlaceFolderRow
+              device={chosen}
+              machineName={label(chosen)}
+              local={local}
+              projectId={project.id}
+              withoutFolder={withoutFolder}
+              readOnly={!interactive}
+              onWithoutFolderChange={onWithoutFolderChange}
+              choosing={here.choosing}
+              onBrowse={() => {
+                leave?.();
+                if (local) here.choose();
+                else setBrowsing(true);
+              }}
+            />
+            {showsWorktree ? (
+              <CodePickerRow label={t("placeWorktree")} htmlFor={worktreeId}
+                hint={<HelpHint label={t("placeWorktreeInfoLabel")}>{t("placeWorktreeInfo")}</HelpHint>}>
+                <Switch id={worktreeId} checked={worktree} disabled={!interactive} onCheckedChange={onWorktreeChange} className="mr-1" />
+              </CodePickerRow>
+            ) : null}
+          </div>
+        ) : null}
+      </>
+    ),
+    dialogs: (
+      <>
+        {here.browser}
+        {browsing && chosen && project && !local ? (
+          <CodeFolderBrowser
+            open
+            onOpenChange={setBrowsing}
+            deviceId={chosen.id}
+            machineName={label(chosen)}
+            projectId={project.id}
+            onLinked={() => onWithoutFolderChange?.(false)}
+          />
+        ) : null}
+      </>
+    ),
+  };
 }
 
 /** The computer a conversation starts on: those of the account, then the way to add one. */

@@ -31,11 +31,7 @@ vi.mock("sonner", async (importOriginal) => ({
   toast: { success: dependencies.toastSuccess, error: vi.fn() },
 }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
-// The computers that run code agents are read with react-query, which these tests do not mount (MIN-1212).
-vi.mock("@/lib/code-agent/use-code-machine-choice", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/code-agent/use-code-machine-choice")>()),
-  useCodeAgentMachines: () => ({ available: false, machines: [], localId: null }),
-}));
+vi.mock("@/lib/code-launch-context", () => ({ useRequestCodeLaunch: () => vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => {
   dependencies.routerRead();
   return { push: dependencies.push };
@@ -129,13 +125,13 @@ describe("shared issue menu actions", () => {
       expect(action(id).transfersFocus, id).not.toBe(true);
     }
 
-    // Build (MIN-1206): only the custom prompt opens a dialog.
+    // Build: the agent opens its launch dialog (MIN-1331), and a copy asks for custom instructions.
     let actions: ContextMenuAction[] = [];
     function BuildSurface() {
       actions = useBuildActions({
         prompt: () => "prompt",
         kinds: ["plan", "implement", "verify", "custom"],
-        agent: vi.fn(),
+        agent: { target: { projectId: "project", origin: "issue" }, start: vi.fn() },
       }).menuActions;
       return null;
     }
@@ -143,7 +139,7 @@ describe("shared issue menu actions", () => {
     expect(actions.map((item) => item.id)).toEqual(["build-agent", "build-copy"]);
     const leaves = actions.flatMap((item) => item.children ?? [item]);
     expect(leaves.filter((item) => item.transfersFocus).map((item) => item.id)).toEqual([
-      "build-agent-custom", "build-copy-custom",
+      "build-agent-plan", "build-agent-implement", "build-agent-verify", "build-agent-custom", "build-copy-custom",
     ]);
   });
 

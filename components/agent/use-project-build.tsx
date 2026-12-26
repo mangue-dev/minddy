@@ -3,14 +3,14 @@
 import { useMemo } from "react";
 import { useOptionalAssistantPanelActions } from "@/lib/assistant-panel-context";
 import { freeCodeDraft } from "@/lib/code-agent/code-draft";
-import { chooseCodeMachine, useCodeAgentMachines } from "@/lib/code-agent/use-code-machine-choice";
-import { useBuildActions, type BuildDestination } from "./build-actions";
+import { useCodeAgentMachines } from "@/lib/code-agent/use-code-machine-choice";
+import { useBuildActions, type BuildAgent, type BuildDestination } from "./build-actions";
 
 /**
  * The Build actions of a prompt about a project's code rather than one of
  * its records (MIN-1206): the feedback board's and an integration's setup.
- * minddy's code agent opens a conversation on the project, with the prompt
- * written in its composer, on the computer picked in the menu.
+ * minddy's code agent opens a conversation on that project, which the launch
+ * dialog shows without letting it change: the prompt is about its code.
  */
 export function useProjectBuild({ projectId, prompt, copiedMessage, onDelivered }: {
   projectId: string;
@@ -21,13 +21,13 @@ export function useProjectBuild({ projectId, prompt, copiedMessage, onDelivered 
 }) {
   const machines = useCodeAgentMachines({ projectId });
   const assistant = useOptionalAssistantPanelActions();
-  const agent = useMemo(() => (
-    machines.available && assistant
-      ? (message: string, _kind: unknown, deviceId?: string) => {
-        if (deviceId) chooseCodeMachine(projectId, deviceId);
-        assistant.open({ codeDraft: freeCodeDraft(projectId, message) });
-      }
-      : null
+  const agent = useMemo<BuildAgent | null>(() => (
+    machines.available && assistant ? {
+      target: { projectId, origin: "free" },
+      start: (message, _kind, { withoutFolder }) => assistant.open({
+        codeDraft: { ...freeCodeDraft(projectId, message), withoutFolder },
+      }),
+    } : null
   ), [machines.available, assistant, projectId]);
   return useBuildActions({
     prompt: () => prompt,
