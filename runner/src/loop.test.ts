@@ -267,6 +267,13 @@ describe("a stop on a machine no longer shared (MIN-1335)", () => {
     expect(finish).toHaveBeenCalledWith("c1", { status: "done" });
   });
 
+  it("closes it when the machine's owner lost the project too", async () => {
+    const { loop, api, close } = stopping();
+    vi.mocked(api.sessionSummary).mockRejectedValue(new RunnerHttpError(404, "not_found"));
+    loop.take(stop);
+    await vi.waitFor(() => expect(close).toHaveBeenCalledExactlyOnceWith(SESSION));
+  });
+
   it("closes it even when its CLI did not take the stop", async () => {
     const { loop, api, finish, close } = stopping({ interrupt: async () => { throw new Error("no answer"); } });
     vi.mocked(api.sessionSummary).mockResolvedValue({ session: {} as never, mayRun: false });

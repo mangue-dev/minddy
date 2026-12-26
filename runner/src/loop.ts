@@ -72,6 +72,11 @@ export interface RunnerLoopDeps {
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+/** The instance no longer gives this machine the conversation: its owner lost the project too, or it was deleted. */
+function isLost(error: unknown): boolean {
+  return error instanceof RunnerHttpError && (error.status === 403 || error.status === 404);
+}
+
 export class RunnerLoop {
   readonly recorders: CodeSessionRecorders;
   private stopped = false;
@@ -144,7 +149,7 @@ export class RunnerLoop {
       if (!mayRun) void this.endLost(sessionId);
       return session;
     } catch (error) {
-      if (error instanceof RunnerHttpError && (error.status === 403 || error.status === 404)) void this.endLost(sessionId);
+      if (isLost(error)) void this.endLost(sessionId);
       throw error;
     }
   }
@@ -165,8 +170,9 @@ export class RunnerLoop {
     try {
       const { mayRun } = await this.deps.api.sessionSummary(sessionId);
       if (!mayRun) await this.endLost(sessionId);
-    } catch {
-      // The next heartbeat of a conversation still alive is answered the same.
+    } catch (error) {
+      // Any other failure: the next heartbeat of a conversation still alive is answered the same.
+      if (isLost(error)) await this.endLost(sessionId);
     }
   }
 
