@@ -1160,6 +1160,10 @@ function createWindow(
   });
   const webContentsId = window.webContents.id;
   window.on("closed", () => {
+    // An update closes the window before the app quits. Any call on a closed
+    // window throws, and one thrown in `before-quit` left the app running
+    // without a window, with the update waiting for it to exit.
+    if (mainWindow === window) mainWindow = null;
     documentChrome.delete(webContentsId);
     authLinkDelivery.notReady(webContentsId);
   });
