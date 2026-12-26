@@ -28,6 +28,7 @@ import {
 import { ToolCallList } from "./tool-call-display";
 import { toolCallItemsOf, type ToolCallItem, type ToolCallResult } from "@/lib/tool-call-view";
 import { ContextPill } from "./context-pill";
+import { PromptCard, usePromptCard } from "./prompt-card";
 import { contextChips } from "@/lib/assistant-context";
 import { useProjects } from "@/lib/projects-context";
 import { orbSeedOr } from "@/lib/project-orb-colors";
@@ -172,9 +173,11 @@ function MessageActions({
  the row shows it too. */
 function MessageContextRow({
   context,
+  hiddenKeys,
   resources,
 }: {
   context?: AssistantPageContext | null;
+  hiddenKeys: readonly string[];
   resources: ResourceLike[];
 }) {
   const t = useTranslations("Assistant");
@@ -190,7 +193,7 @@ function MessageContextRow({
   );
 
   const items: AdaptiveContextItem[] = [
-    ...chips.map((chip) => ({
+    ...chips.filter((chip) => !hiddenKeys.includes(chip.key)).map((chip) => ({
       key: `context:${chip.key}`,
       render: () => <ContextPill chip={chip} />,
     })),
@@ -483,6 +486,56 @@ function AssistantText({ content: received, citedImages, live }: {
 
 // ── Message components ────────────────────────────────────────────────
 
+const EMPTY_KEYS: readonly string[] = [];
+
+/** What the person sent: their words in a bubble, or the card of a message minddy wrote (MIN-1359). */
+function UserMessage({ message }: { message: AssistantMessage }) {
+  const card = usePromptCard(message.content, message.context);
+  return (
+    // The full 85% column, not the bubble's width: the context row
+    // measures this room, and a short follow-up's bubble left it only
+    // enough for its "+N".
+    <div className="ml-auto flex w-full max-w-[85%] flex-col items-end gap-1">
+      <MessageContextRow
+        context={message.context}
+        hiddenKeys={card?.recordChips ?? EMPTY_KEYS}
+        resources={
+          Array.isArray(message.metadata?.attachments)
+            ? (message.metadata.attachments as ResourceLike[])
+            : []
+        }
+      />
+      {message.content && (
+        <>
+          {card ? <PromptCard content={card} text={message.content} /> : (
+            /* The accent, toned down to a readable surface; the public
+               documentation's Numo uses the same one (MessageContent).
+               Its pills sit on the page's background, not on the tint. */
+            <div className="chat-selectable mention-on-tint relative min-w-0 max-w-full break-words rounded-xl bg-[color-mix(in_oklab,var(--primary)_14%,var(--background))] px-4 py-2 text-sm leading-relaxed text-foreground [overflow-wrap:anywhere]">
+              <UserText
+                content={message.content}
+                mentions={
+                  Array.isArray(message.metadata?.mentions)
+                    ? (message.metadata.mentions as AssistantMention[])
+                    : []
+                }
+                skills={
+                  Array.isArray(message.metadata?.skills)
+                    ? (message.metadata.skills as AssistantSkillSelection[])
+                    : []
+                }
+              />
+            </div>
+          )}
+          <div className="-mt-0.5">
+            <MessageActions text={message.content} sentAt={message.created_at} side="end" />
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 /**
  * Memoized, because a message already written never changes.
  *
@@ -520,44 +573,7 @@ export const ChatMessage = memo(function ChatMessage({
     >
       <div className="flex w-full flex-col">
         {isUser ? (
-          // The full 85% column, not the bubble's width: the context row
-          // measures this room, and a short follow-up's bubble left it only
-          // enough for its "+N".
-          <div className="ml-auto flex w-full max-w-[85%] flex-col items-end gap-1">
-            <MessageContextRow
-              context={message.context}
-              resources={
-                Array.isArray(message.metadata?.attachments)
-                  ? (message.metadata.attachments as ResourceLike[])
-                  : []
-              }
-            />
-            {message.content && (
-              <>
-                {/* The accent, toned down to a readable surface; the public
-                    documentation's Numo uses the same one (MessageContent).
-                    Its pills sit on the page's background, not on the tint. */}
-                <div className="chat-selectable mention-on-tint relative min-w-0 max-w-full break-words rounded-xl bg-[color-mix(in_oklab,var(--primary)_14%,var(--background))] px-4 py-2 text-sm leading-relaxed text-foreground [overflow-wrap:anywhere]">
-                  <UserText
-                    content={message.content}
-                    mentions={
-                      Array.isArray(message.metadata?.mentions)
-                        ? (message.metadata.mentions as AssistantMention[])
-                        : []
-                    }
-                    skills={
-                      Array.isArray(message.metadata?.skills)
-                        ? (message.metadata.skills as AssistantSkillSelection[])
-                        : []
-                    }
-                  />
-                </div>
-                <div className="-mt-0.5">
-                  <MessageActions text={message.content} sentAt={message.created_at} side="end" />
-                </div>
-              </>
-            )}
-          </div>
+          <UserMessage message={message} />
         ) : (
           <div className="flex min-w-0 flex-1 flex-col gap-2.5">
             {message.content && (

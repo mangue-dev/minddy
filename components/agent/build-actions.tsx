@@ -5,9 +5,7 @@ import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  CodeSimpleIcon, Comment01Icon, Copy01Icon, Edit01Icon, FileSearchIcon, Search01Icon, TaskDone01Icon, Wrench01Icon,
-} from "@hugeicons/core-free-icons";
+import { CodeSimpleIcon, Copy01Icon } from "@hugeicons/core-free-icons";
 import type { ContextMenuAction } from "@/components/issue-context-menu";
 import { McpAgentLogo } from "@/components/mcp-agent-logo";
 import type { IssueBriefAction } from "@/lib/issue-prompt";
@@ -15,6 +13,7 @@ import { AGENT_TARGETS, type AgentTarget } from "@/lib/prompt-delivery";
 import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
 import { useRequestCodeLaunch, type CodeLaunchChoice, type CodeLaunchRequest } from "@/lib/code-launch-context";
 import { useStableCallback } from "@/lib/use-stable-callback";
+import { BUILD_KIND_ICONS } from "./build-kind-icons";
 
 // Opened from a menu only: its form and dictation stay out of the page's first load.
 const CustomPromptDialog = dynamic(
@@ -112,16 +111,6 @@ const KIND_KEYWORDS: Record<BuildKind, string[]> = {
   review: ["review", "relire", "revue", "pull request", "pr", "bugs", "check"],
 };
 
-const KIND_ICONS: Record<BuildKind, typeof TaskDone01Icon> = {
-  plan: TaskDone01Icon,
-  implement: CodeSimpleIcon,
-  verify: Search01Icon,
-  comments: Comment01Icon,
-  custom: Edit01Icon,
-  fix: Wrench01Icon,
-  review: FileSearchIcon,
-};
-
 const DESTINATION_KEYWORDS = ["prompt", "agent", "build", "copy", "copier", "open", "ouvrir", "lancer", "launch"];
 
 function destinationId(destination: BuildDestination): string {
@@ -190,7 +179,7 @@ export function useBuildActions(options: BuildOptions) {
   const kindEntries = useMemo<BuildKindEntry[] | null>(() => kinds ? kinds.map((kind) => ({
     kind,
     label: kindLabel(kind),
-    icon: <HugeiconsIcon icon={KIND_ICONS[kind]} className="size-4" />,
+    icon: <HugeiconsIcon icon={BUILD_KIND_ICONS[kind]} className="size-4" />,
     keywords: KIND_KEYWORDS[kind],
     opensDialog: kind === "custom",
   })) : null, [kinds, kindLabel]);
@@ -353,7 +342,7 @@ export function selectionPromptSubmenu({
       id: `${id}-${kind}`,
       label: labels[kind],
       keywords: KIND_KEYWORDS[kind],
-      icon: <HugeiconsIcon icon={KIND_ICONS[kind]} className="size-4" />,
+      icon: <HugeiconsIcon icon={BUILD_KIND_ICONS[kind]} className="size-4" />,
       transfersFocus: kind === "custom",
       ...(shortcuts?.[kind] ? { shortcut: shortcuts[kind] } : {}),
       onSelect: () => onSelect(kind),
@@ -374,5 +363,5 @@ export function useBuildDestinationLabels() {
 
 /** A kind's icon, for menus built outside `useBuildActions`. */
 export function buildKindIcon(kind: BuildKind): ReactNode {
-  return <HugeiconsIcon icon={KIND_ICONS[kind]} className="size-4" />;
+  return <HugeiconsIcon icon={BUILD_KIND_ICONS[kind]} className="size-4" />;
 }

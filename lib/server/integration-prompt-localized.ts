@@ -1,5 +1,6 @@
 import { SSO_ENV_VAR } from "@/lib/feedback/env-lines";
 import { INTEGRATION_ENV_VAR } from "@/lib/feedback/integration-contract";
+import { INTEGRATION_PROMPT_TITLES } from "@/lib/integration-prompt-titles";
 import type {
   IntegrationPromptInput,
   IntegrationPromptWebhook,
@@ -8,7 +9,6 @@ import type {
 type AddedLocale = "de" | "pt-BR" | "it" | "es";
 
 interface PromptCopy {
-  boardTitle: string;
   boardGoal: (project: string) => string;
   where: string;
   boardPlacement: string;
@@ -20,12 +20,10 @@ interface PromptCopy {
   verification: string;
   boardBasicCheck: string;
   boardSsoCheck: string;
-  feedbackTitle: string;
   feedbackGoal: (project: string) => string;
   feedbackPlacement: string;
   feedbackRules: string;
   feedbackCheck: (project: string) => string;
-  issuesTitle: string;
   issuesGoal: (project: string) => string;
   issuesPlacement: string;
   issuesRules: string;
@@ -40,7 +38,6 @@ interface PromptCopy {
 
 const COPY: Record<AddedLocale, PromptCopy> = {
   de: {
-    boardTitle: "minddy-Feedback in diese Anwendung integrieren",
     boardGoal: (project) =>
       `Ziel: Einen Feedback-Zugang zum öffentlichen minddy-Board des Projekts „${project}“ hinzufügen. Dort können Nutzer Beiträge erstellen, abstimmen und Anforderungen präzisieren; Duplikate werden automatisch zusammengeführt.`,
     where: "Platzierung",
@@ -59,7 +56,6 @@ const COPY: Record<AddedLocale, PromptCopy> = {
       "Klicke auf den Link: Das Board öffnet sich und ein Beitrag kann nach der E-Mail-Verifizierung erstellt werden.",
     boardSsoCheck:
       "Angemeldet öffnet sich das Board bereits identifiziert; abgemeldet öffnet es sich anonym und fordert vor einer Beteiligung die E-Mail-Verifizierung an.",
-    feedbackTitle: "minddy-Feedback per Server-API integrieren",
     feedbackGoal: (project) =>
       `Ziel: Feedback in der Anwendung erfassen und im Namen des Nutzers an das minddy-Projekt „${project}“ senden. minddy führt doppelte Beiträge automatisch zusammen.`,
     feedbackPlacement:
@@ -68,7 +64,6 @@ const COPY: Record<AddedLocale, PromptCopy> = {
       "Sende ausschließlich serverseitig. `user` benötigt `external_id` und/oder `email`; der Server bestätigt die Identität. Eine Antwort mit 201 enthält den erstellten Beitrag. Behandle 401 `invalid_api_key`, 422 Validierungsfehler und 429 `rate_limited` mit `Retry-After`. Abstimmen ist mit demselben `user`-Objekt über `POST /api/v1/feedback/<post_id>/vote` möglich. Lies den Schlüssel ausschließlich serverseitig aus `MINDDY_FEEDBACK_KEY`; niemals fest eintragen oder an den Client senden. Fehlt er, brich beim Start mit einer klaren Fehlermeldung ab.",
     feedbackCheck: (project) =>
       `Sende Testfeedback: Die Antwort ist 201 und der Beitrag erscheint im Projekt „${project}“ im Tab Feedback beim übermittelten Nutzer.`,
-    issuesTitle: "Tickets aus dieser Anwendung an minddy senden",
     issuesGoal: (project) =>
       `Ziel: Tickets im minddy-Projekt „${project}“ erstellen. Sie landen absichtlich in der Triage, damit ein Mensch sie vor dem Backlog prüft.`,
     issuesPlacement:
@@ -88,7 +83,6 @@ const COPY: Record<AddedLocale, PromptCopy> = {
     scopeIntegration: "nur Tickets, die diese Integration erstellt hat",
   },
   "pt-BR": {
-    boardTitle: "Integrar o feedback do minddy a este aplicativo",
     boardGoal: (project) =>
       `Objetivo: adicionar um acesso ao quadro público de feedback do projeto “${project}” no minddy. Nele, as pessoas publicam, votam e detalham necessidades; duplicatas são unificadas automaticamente.`,
     where: "Onde colocar",
@@ -107,7 +101,6 @@ const COPY: Record<AddedLocale, PromptCopy> = {
       "Clique no link: o quadro abre e permite publicar depois da verificação por e-mail.",
     boardSsoCheck:
       "Com sessão aberta, o quadro já reconhece a pessoa; sem sessão, ele abre anonimamente e pede verificação por e-mail antes da participação.",
-    feedbackTitle: "Integrar o feedback do minddy pela API do servidor",
     feedbackGoal: (project) =>
       `Objetivo: coletar feedback no aplicativo e enviá-lo em nome da pessoa para o projeto “${project}” no minddy. O minddy unifica feedbacks duplicados automaticamente.`,
     feedbackPlacement:
@@ -116,7 +109,6 @@ const COPY: Record<AddedLocale, PromptCopy> = {
       "Envie somente pelo servidor. `user` deve conter `external_id` e/ou `email`; o servidor garante a identidade. A resposta 201 contém o feedback criado. Trate 401 `invalid_api_key`, erros de validação 422 e 429 `rate_limited` com `Retry-After`. É possível votar com o mesmo objeto `user` por `POST /api/v1/feedback/<post_id>/vote`. Leia a chave somente no servidor pela variável `MINDDY_FEEDBACK_KEY`; nunca a grave no código nem a exponha ao cliente. Se estiver ausente, interrompa a inicialização com um erro claro.",
     feedbackCheck: (project) =>
       `Envie um feedback de teste: a resposta é 201 e ele aparece na aba Feedback do projeto “${project}”, atribuído à pessoa informada.`,
-    issuesTitle: "Enviar tarefas deste aplicativo para o minddy",
     issuesGoal: (project) =>
       `Objetivo: criar tarefas no projeto “${project}” do minddy. Elas chegam intencionalmente à triagem para revisão humana antes do backlog.`,
     issuesPlacement:
@@ -136,7 +128,6 @@ const COPY: Record<AddedLocale, PromptCopy> = {
     scopeIntegration: "somente as tarefas criadas por esta integração",
   },
   it: {
-    boardTitle: "Integrare i feedback di minddy in questa applicazione",
     boardGoal: (project) =>
       `Obiettivo: aggiungere un accesso alla bacheca pubblica dei feedback del progetto “${project}” in minddy. Qui le persone pubblicano, votano e precisano le esigenze; i duplicati vengono uniti automaticamente.`,
     where: "Dove inserirlo",
@@ -155,7 +146,6 @@ const COPY: Record<AddedLocale, PromptCopy> = {
       "Fai clic sul link: la bacheca si apre e consente di pubblicare dopo la verifica via email.",
     boardSsoCheck:
       "Con una sessione attiva, la bacheca riconosce già la persona; senza sessione, si apre in forma anonima e richiede la verifica via email prima della partecipazione.",
-    feedbackTitle: "Integrare i feedback di minddy tramite API server",
     feedbackGoal: (project) =>
       `Obiettivo: raccogliere feedback nell'applicazione e inviarli per conto della persona al progetto “${project}” in minddy. minddy unisce automaticamente i feedback duplicati.`,
     feedbackPlacement:
@@ -164,7 +154,6 @@ const COPY: Record<AddedLocale, PromptCopy> = {
       "Invia soltanto dal server. `user` deve contenere `external_id` e/o `email`; il server garantisce l'identità. La risposta 201 contiene il feedback creato. Gestisci 401 `invalid_api_key`, gli errori di convalida 422 e 429 `rate_limited` con `Retry-After`. È possibile votare con lo stesso oggetto `user` tramite `POST /api/v1/feedback/<post_id>/vote`. Leggi la chiave soltanto sul server dalla variabile `MINDDY_FEEDBACK_KEY`; non inserirla nel codice e non esporla al client. Se manca, interrompi l'avvio con un errore chiaro.",
     feedbackCheck: (project) =>
       `Invia un feedback di prova: la risposta è 201 e compare nella scheda Feedback del progetto “${project}”, attribuito alla persona indicata.`,
-    issuesTitle: "Inviare ticket a minddy da questa applicazione",
     issuesGoal: (project) =>
       `Obiettivo: creare ticket nel progetto “${project}” di minddy. Arrivano intenzionalmente nel triage affinché una persona li controlli prima del backlog.`,
     issuesPlacement:
@@ -184,7 +173,6 @@ const COPY: Record<AddedLocale, PromptCopy> = {
     scopeIntegration: "solo i ticket creati da questa integrazione",
   },
   es: {
-    boardTitle: "Integrar los comentarios de minddy en esta aplicación",
     boardGoal: (project) =>
       `Objetivo: añadir un acceso al tablero público de comentarios del proyecto «${project}» en minddy. Allí las personas publican, votan y detallan necesidades; los duplicados se combinan automáticamente.`,
     where: "Dónde colocarlo",
@@ -203,8 +191,6 @@ const COPY: Record<AddedLocale, PromptCopy> = {
       "Haz clic en el enlace: el tablero se abre y permite publicar después de la verificación por correo.",
     boardSsoCheck:
       "Con una sesión activa, el tablero ya reconoce a la persona; sin sesión, se abre de forma anónima y solicita verificación por correo antes de participar.",
-    feedbackTitle:
-      "Integrar los comentarios de minddy mediante la API del servidor",
     feedbackGoal: (project) =>
       `Objetivo: recoger comentarios en la aplicación y enviarlos en nombre de la persona al proyecto «${project}» en minddy. minddy combina automáticamente los comentarios duplicados.`,
     feedbackPlacement:
@@ -213,7 +199,6 @@ const COPY: Record<AddedLocale, PromptCopy> = {
       "Envía solo desde el servidor. `user` debe contener `external_id` y/o `email`; el servidor garantiza la identidad. La respuesta 201 contiene el comentario creado. Gestiona 401 `invalid_api_key`, los errores de validación 422 y 429 `rate_limited` con `Retry-After`. Se puede votar con el mismo objeto `user` mediante `POST /api/v1/feedback/<post_id>/vote`. Lee la clave solo en el servidor desde `MINDDY_FEEDBACK_KEY`; nunca la incluyas en el código ni la expongas al cliente. Si falta, detén el inicio con un error claro.",
     feedbackCheck: (project) =>
       `Envía un comentario de prueba: la respuesta es 201 y aparece en la pestaña Comentarios del proyecto «${project}», atribuido a la persona indicada.`,
-    issuesTitle: "Enviar incidencias a minddy desde esta aplicación",
     issuesGoal: (project) =>
       `Objetivo: crear incidencias en el proyecto «${project}» de minddy. Llegan intencionadamente a triaje para que una persona las revise antes del backlog.`,
     issuesPlacement:
@@ -244,7 +229,7 @@ function boardPrompt(
     ? copy.boardSso(input.boardUrl ?? "")
     : copy.boardBasic(input.boardUrl ?? "");
   const check = input.sso ? copy.boardSsoCheck : copy.boardBasicCheck;
-  return `# ${copy.boardTitle}\n\n${copy.boardGoal(input.projectName)}\n\n## ${copy.where}\n\n${placement || copy.boardPlacement}\n\n## ${copy.what}\n\n${instructions}\n\n## ${copy.verification}\n\n- ${check}`;
+  return `# ${INTEGRATION_PROMPT_TITLES[locale].board}\n\n${copy.boardGoal(input.projectName)}\n\n## ${copy.where}\n\n${placement || copy.boardPlacement}\n\n## ${copy.what}\n\n${instructions}\n\n## ${copy.verification}\n\n- ${check}`;
 }
 
 function feedbackPrompt(
@@ -253,7 +238,7 @@ function feedbackPrompt(
   placement: string,
 ): string {
   const copy = COPY[locale];
-  return `# ${copy.feedbackTitle}\n\n${copy.feedbackGoal(input.projectName)}\n\n## ${copy.where}\n\n${placement || copy.feedbackPlacement}\n\n## ${copy.what}\n\n1. ${copy.requiredFields}\n2. ${copy.serverRequest}\n\n${feedbackRequest(input.origin)}\n\n3. ${copy.feedbackRules}\n\n## ${copy.verification}\n\n- ${copy.feedbackCheck(input.projectName)}`;
+  return `# ${INTEGRATION_PROMPT_TITLES[locale].api}\n\n${copy.feedbackGoal(input.projectName)}\n\n## ${copy.where}\n\n${placement || copy.feedbackPlacement}\n\n## ${copy.what}\n\n1. ${copy.requiredFields}\n2. ${copy.serverRequest}\n\n${feedbackRequest(input.origin)}\n\n3. ${copy.feedbackRules}\n\n## ${copy.verification}\n\n- ${copy.feedbackCheck(input.projectName)}`;
 }
 
 function issuesPrompt(
@@ -262,7 +247,7 @@ function issuesPrompt(
   placement: string,
 ): string {
   const copy = COPY[locale];
-  return `# ${copy.issuesTitle}\n\n${copy.issuesGoal(input.projectName)}\n\n## ${copy.where}\n\n${placement || copy.issuesPlacement}\n\n## ${copy.what}\n\n1. ${copy.requiredFields}\n2. ${copy.serverRequest}\n\n${issuesRequest(input.origin)}\n\n3. ${copy.issuesRules}\n\n## ${copy.verification}\n\n- ${copy.issuesCheck(input.projectName)}`;
+  return `# ${INTEGRATION_PROMPT_TITLES[locale].issues}\n\n${copy.issuesGoal(input.projectName)}\n\n## ${copy.where}\n\n${placement || copy.issuesPlacement}\n\n## ${copy.what}\n\n1. ${copy.requiredFields}\n2. ${copy.serverRequest}\n\n${issuesRequest(input.origin)}\n\n3. ${copy.issuesRules}\n\n## ${copy.verification}\n\n- ${copy.issuesCheck(input.projectName)}`;
 }
 
 function webhookSection(

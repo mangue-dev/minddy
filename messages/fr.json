@@ -8797,6 +8797,24 @@
     "actionComments": "Traiter les nouveaux commentaires",
     "actionReviewPullRequest": "Relire la pull request"
   },
+  "PromptCard": {
+    "autoFixAttempt": "Correction automatique, tentative {attempt} sur {max}",
+    "customRequest": "Demande personnalisée",
+    "conversations": "{count, plural, one {# conversation non résolue} other {# conversations non résolues}}",
+    "reviewComments": "Traiter les commentaires de revue",
+    "notebookSection": "Section du carnet",
+    "notebookTask": "Tâche du carnet",
+    "pagePassage": "Extrait d’une page",
+    "pageTask": "Tâche d’une page",
+    "integrationBoard": "Ajouter le tableau des retours à une application",
+    "integrationFeedback": "Envoyer les retours d’une application à minddy",
+    "integrationIssues": "Créer des tickets depuis une application",
+    "setUpView": "Configurer la vue",
+    "updateFilters": "Modifier les filtres",
+    "more": "{count, plural, one {# autre} other {# autres}}",
+    "showMessage": "Afficher le message complet",
+    "hideMessage": "Masquer le message complet"
+  },
   "MobileWelcome": {
     "slideLabel": "{current} sur {total}",
     "issuesTitle": "Vos tickets, où que vous soyez",
