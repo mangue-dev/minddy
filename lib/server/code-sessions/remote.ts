@@ -280,6 +280,15 @@ export async function deviceOnline(userId: string, deviceId: string): Promise<bo
   return data !== null;
 }
 
+/** One of the person's desktop apps is open: it shows what their conversations have to say (MIN-1304). */
+export async function desktopAppOnline(userId: string): Promise<boolean> {
+  const { data, error } = await service().from("code_devices").select("id")
+    .eq("user_id", userId).eq("kind", "desktop").is("offline_at", null)
+    .gte("seen_at", since(CODE_DEVICE_FRESH_MS)).limit(1);
+  if (error) throw new Error("Unable to read the code devices");
+  return (data?.length ?? 0) > 0;
+}
+
 export type CreateCodeCommandResult =
   | { ok: true; command: CodeCommandState }
   | { ok: false; status: 400 | 409; reason: "attachment" | "device_offline" | "not_shared" | "unsupported" };

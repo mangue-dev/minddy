@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { parseDesktopLocalNotification } from "@/lib/desktop/local-notification";
 import type { CodeEvent } from "./events";
-import { CodeSessionNotifier } from "./session-notifications";
-import type { CodeSession } from "./sessions";
+import { CodeActivityWatcher, CodeSessionNotifier } from "./session-notifications";
+import type { CodeSession, CodeSessionActivity } from "./sessions";
 
 const NOW = Date.parse("2026-12-17T15:00:00Z");
 const at = "2026-12-17T14:59:58Z";
@@ -83,10 +83,49 @@ describe("code session notifications", () => {
     expect(show).not.toHaveBeenCalled();
   });
 
+  it("announces what another machine's session says once, and removes it once read (MIN-1304)", () => {
+    const old = { ...finished(4), at: "2026-12-17T14:00:00Z" } as Parameters<typeof notifier.announce>[1];
+    notifier.announce(session, old);
+    notifier.announce(session, old);
+    expect(show).toHaveBeenCalledOnce();
+    notifier.read(session.id);
+    notifier.read(session.id);
+    expect(dismiss).toHaveBeenCalledExactlyOnceWith(`code:${session.id}:4`);
+  });
+
   it("takes its banners down with the account", () => {
     notifier.receive(session, [finished(1)]);
     notifier.receive({ ...session, id: "9c1e04aa-0000-4000-8000-000000000002" }, [finished(1)]);
     notifier.dismissAll();
     expect(dismiss).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("the account's activity, reading after reading (MIN-1304)", () => {
+  const item = (status: CodeSessionActivity["status"], unreadSince: string | null = null): CodeSessionActivity =>
+    ({ id: "s", status, unread: unreadSince !== null, unreadSince, sideChatOf: null });
+  const compare = (before: CodeSessionActivity[], after: CodeSessionActivity[], context: { onScreen?: boolean; recorded?: boolean } = {}) => {
+    const watcher = new CodeActivityWatcher();
+    const facts = { now: NOW, onScreen: () => context.onScreen ?? false, recorded: () => context.recorded ?? false };
+    expect(watcher.next(before, facts)).toEqual({ handedBack: [], read: [] });
+    return watcher.next(after, facts);
+  };
+
+  it("hands back a conversation that ended or asks again on another machine", () => {
+    expect(compare([item("running")], [item("idle", at)]).handedBack).toEqual(["s"]);
+    // Answered and asked again between two readings.
+    expect(compare([item("waiting_input", "2026-12-17T14:59:00Z")], [item("waiting_input", at)]).handedBack).toEqual(["s"]);
+    expect(compare([item("idle", at)], [item("idle", at)]).handedBack).toEqual([]);
+  });
+
+  it("leaves out the sessions this computer runs, and what is long past", () => {
+    expect(compare([item("running")], [item("idle", at)], { recorded: true }).handedBack).toEqual([]);
+    expect(compare([], [item("idle", "2026-12-17T14:00:00Z")]).handedBack).toEqual([]);
+  });
+
+  it("sees a conversation read or answered on another device, not one read behind another window", () => {
+    expect(compare([item("idle", at)], []).read).toEqual(["s"]);
+    expect(compare([item("idle", at)], [], { onScreen: true }).read).toEqual([]);
+    expect(compare([item("waiting_input")], [item("running")], { onScreen: true }).read).toEqual(["s"]);
   });
 });

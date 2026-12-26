@@ -50,9 +50,9 @@ const contents = { ...fakeSender(1), mainFrame };
 /** The main window's top document, the only one any policy admits. */
 const page: FakeEvent = { sender: contents, senderFrame: mainFrame };
 
-function banner(): NativeBanner & { listeners: Map<string, () => void>; show: Mock; close: Mock } {
-  const listeners = new Map<string, () => void>();
-  return { listeners, on: (event, listener) => listeners.set(event, listener), show: vi.fn(), close: vi.fn() };
+function banner(): NativeBanner & { listeners: Map<string, (details?: { reason?: string }) => void>; show: Mock; close: Mock } {
+  const listeners = new Map<string, (details?: { reason?: string }) => void>();
+  return { listeners, on: (event: string, listener: (details?: { reason?: string }) => void) => listeners.set(event, listener), show: vi.fn(), close: vi.fn() };
 }
 
 function setup() {
@@ -446,6 +446,16 @@ describe("notifications", () => {
     call("minddy:notification:show", page, payload);
     call("minddy:notification:dismiss", page, "n1");
     expect(banners[0].close).toHaveBeenCalledTimes(1);
+  });
+
+  it("still removes a banner that timed out into the Action Center, not one the person closed (MIN-1304)", () => {
+    const { call, banners } = setup();
+    for (const [index, reason] of ["timedOut", "userCanceled"].entries()) {
+      call("minddy:notification:show", page, { ...payload, id: reason, target: null });
+      banners[index].listeners.get("close")!({ reason });
+      call("minddy:notification:dismiss", page, reason);
+    }
+    expect(banners.map(({ close }) => close.mock.calls.length)).toEqual([1, 0]);
   });
 
   it("changes the Linux background session only where there is one", () => {

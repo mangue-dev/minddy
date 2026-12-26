@@ -9,6 +9,7 @@ import { sendWnsNotification } from "./wns";
 import type { PushPayload } from "./payload";
 import { sendPinnedWebPushNotification } from "./web";
 import { openPush } from "./content";
+import { deviceFromUserAgent } from "@/lib/device-label";
 
 /**
  * Web Push delivery and the related subscription maintenance (MIN-183).
@@ -50,6 +51,15 @@ export interface PushSubscriptionRow {
   /** The APNs app and gateway recorded with the token; absent on older rows. */
   apns_platform?: string | null;
   apns_environment?: string | null;
+  user_agent?: string | null;
+}
+
+const MOBILE_PLATFORMS: ReadonlySet<string | null> = new Set(["iPhone", "iPad", "Android"]);
+
+/** The iOS app, or the browser of a phone or tablet. */
+function isMobileSubscription(sub: PushSubscriptionRow): boolean {
+  if (sub.transport === "apns") return sub.apns_platform === "ios";
+  return sub.transport !== "wns" && MOBILE_PLATFORMS.has(deviceFromUserAgent(sub.user_agent).platform);
 }
 
 const CONCURRENCY = 5;
@@ -219,12 +229,15 @@ export async function activeSubscriptionsOf(
  * The payload is already localized from the account's interface preference by
  * the caller. Every active device receives those same words, so an old locale
  * captured when a device subscribed cannot make notifications drift from the UI.
+ *
+ * `mobileFirst` pushes to the phones and tablets, and to the other devices
+ * only when none of them took it (MIN-1304).
  */
 export async function sendPushToUser(
   service: SupabaseClient,
   userId: string,
   payload: PushPayload | null,
-  opts: { onlyDeviceId?: string } = {}
+  opts: { onlyDeviceId?: string; mobileFirst?: boolean } = {}
 ): Promise<{ sent: number; gone: number; failed: number }> {
   const tally = { sent: 0, gone: 0, failed: 0 };
   let subs = await activeSubscriptionsOf(service, userId);
@@ -234,12 +247,16 @@ export async function sendPushToUser(
   if (subs.length === 0) return tally;
   if (!payload) return tally;
 
-  const tasks = subs.map((sub) => () => sendToSubscription(service, sub, payload));
-
-  for (const outcome of await inBatches(tasks)) {
-    if (outcome === "sent") tally.sent++;
-    else if (outcome === "gone") tally.gone++;
-    else if (outcome === "failed") tally.failed++;
+  const rounds = opts.mobileFirst
+    ? [subs.filter(isMobileSubscription), subs.filter((sub) => !isMobileSubscription(sub))]
+    : [subs];
+  for (const round of rounds) {
+    for (const outcome of await inBatches(round.map((sub) => () => sendToSubscription(service, sub, payload)))) {
+      if (outcome === "sent") tally.sent++;
+      else if (outcome === "gone") tally.gone++;
+      else if (outcome === "failed") tally.failed++;
+    }
+    if (tally.sent > 0) break;
   }
   return tally;
 }

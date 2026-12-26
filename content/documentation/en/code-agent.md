@@ -221,7 +221,9 @@ After its last message, the agent can suggest up to three replies above the mess
 
 Use **Stop** to interrupt a turn. While the agent works, you can still write: **Send when the agent is done** queues the message (**Queued**, with **Remove from queue**), and the send button either adds it to the current turn (**Send now**) or, when the agent does not accept that, stops it first (**Stop the agent and send**). A message added to the current turn shows among its steps, at the point where you sent it. Type `/` to list the agent's own commands. You can attach files to a message; the agent receives them with it.
 
-When the window is not in front, a system notification tells you that the agent finished, stopped on an error, or is waiting for you. Click it to open the conversation on the Agents page.
+When minddy's window is not in front, the desktop app shows a system notification when an agent finishes, stops on an error, or is waiting for you, whichever computer runs the conversation. Click it to open the conversation on the Agents page. The notification goes away once you open the conversation, on this computer or on another device.
+
+When no desktop app is open on any of your computers, for example while a [runner](#code-agent-runner) works, the notification goes to your phone or tablet instead, or to your other registered devices if you have none. [Enable notifications on the device](/docs/applications#devices-and-notifications) first. While the desktop app is open, your phone gets nothing, even if the computer is locked.
 
 ### Open a side chat {#code-side-chat}
 

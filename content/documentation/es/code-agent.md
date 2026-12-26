@@ -221,7 +221,9 @@ Después de su último mensaje, el agente puede sugerir hasta tres respuestas en
 
 Usa **Detener** para interrumpir un turno. Mientras el agente trabaja, puedes seguir escribiendo: **Enviar cuando el agente termine** pone el mensaje en cola (**En cola**, con **Quitar de la cola**), y el botón de enviar lo añade al turno en curso (**Enviar ahora**) o, si el agente no lo admite, primero lo detiene (**Detener el agente y enviar**). Un mensaje añadido al turno en curso aparece entre sus pasos, en el punto en que lo enviaste. Escribe `/` para ver los comandos propios del agente. Puedes adjuntar archivos a un mensaje; el agente los recibe con él.
 
-Cuando la ventana no está en primer plano, una notificación del sistema te avisa de que el agente ha terminado, se ha detenido por un error o te está esperando. Haz clic en ella para abrir la conversación en la página Agentes.
+Cuando la ventana de minddy no está en primer plano, la aplicación de escritorio muestra una notificación del sistema si un agente ha terminado, se ha detenido por un error o te está esperando, sea cual sea el ordenador que ejecuta la conversación. Haz clic en ella para abrir la conversación en la página Agentes. La notificación desaparece en cuanto abres la conversación, en este ordenador o en otro dispositivo.
+
+Cuando la aplicación de escritorio no está abierta en ninguno de tus ordenadores, por ejemplo mientras trabaja un [runner](#code-agent-runner), la notificación llega a tu teléfono o tableta, o a tus otros dispositivos registrados si no tienes ninguno. [Activa antes las notificaciones en el dispositivo](/docs/applications#devices-and-notifications). Mientras la aplicación de escritorio está abierta, tu teléfono no recibe nada, aunque el ordenador esté bloqueado.
 
 ### Abrir una conversación paralela {#code-side-chat}
 

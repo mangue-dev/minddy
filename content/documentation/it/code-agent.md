@@ -221,7 +221,9 @@ Dopo il suo ultimo messaggio, l’agente può suggerire fino a tre risposte sopr
 
 Usa **Interrompi** per fermare un turno. Mentre l’agente lavora puoi continuare a scrivere: **Invia quando l'agente ha finito** mette il messaggio in coda (**In coda**, con **Rimuovi dalla coda**), e il pulsante di invio lo aggiunge al turno in corso (**Invia ora**) oppure, se l’agente non lo accetta, prima lo ferma (**Ferma l'agente e invia**). Un messaggio aggiunto al turno in corso compare tra i suoi passaggi, nel punto in cui l’hai inviato. Digita `/` per vedere i comandi propri dell’agente. Puoi allegare file a un messaggio; l’agente li riceve insieme al messaggio.
 
-Quando la finestra non è in primo piano, una notifica di sistema ti avvisa che l’agente ha finito, si è fermato per un errore o aspetta una tua risposta. Fai clic per aprire la conversazione nella pagina Agenti.
+Quando la finestra di minddy non è in primo piano, l’app desktop mostra una notifica di sistema se un agente ha finito, si è fermato per un errore o aspetta una tua risposta, qualunque sia il computer che esegue la conversazione. Fai clic per aprire la conversazione nella pagina Agenti. La notifica scompare appena apri la conversazione, su questo computer o su un altro dispositivo.
+
+Quando l’app desktop non è aperta su nessuno dei tuoi computer, per esempio mentre lavora un [runner](#code-agent-runner), la notifica arriva sul telefono o sul tablet, oppure sugli altri dispositivi registrati se non ne hai. [Attiva prima le notifiche sul dispositivo](/docs/applications#devices-and-notifications). Finché l’app desktop è aperta, il telefono non riceve nulla, anche se il computer è bloccato.
 
 ### Aprire una conversazione parallela {#code-side-chat}
 

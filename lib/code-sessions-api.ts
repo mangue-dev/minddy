@@ -12,6 +12,7 @@ import {
 import type { CodeMachinePatch } from "./code-agent/remote-schemas";
 import type { RunnerPairingCode } from "./code-agent/runner-protocol";
 import type { RunningCodeAgent } from "./code-agent/running-agents";
+import type { CodeNoticeEvent } from "./code-agent/session-notifications";
 import type { CodeWorktreeWork, CodeWorktreeWorkQuery } from "./code-agent/worktree-cleanup";
 import type {
   CodeSession, CodeSessionActivity, CodeSessionDetail, CodeSessionPage, CreateCodeSessionInput, UpdateCodeSessionInput,
@@ -72,6 +73,11 @@ export async function fetchCodeSideChats(mainId: string): Promise<CodeSession[]>
 export async function fetchCodeActivity(): Promise<CodeSessionActivity[]> {
   return (await parseJson<{ sessions: CodeSessionActivity[] }>(
     await fetchClientRead("/api/code-sessions/activity"))).sessions;
+}
+
+/** One of the caller's conversations and what its agent last said to them: it ended, or it asks something. */
+export async function fetchCodeNotice(id: string): Promise<{ session: CodeSession; notice: CodeNoticeEvent | null }> {
+  return parseJson(await fetchClientRead(`${sessionPath(id)}/notice`));
 }
 
 /** The caller saw how the conversation's last turn ended. */

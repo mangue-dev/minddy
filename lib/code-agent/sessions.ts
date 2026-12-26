@@ -137,6 +137,8 @@ export interface CodeSessionActivity {
   /** The status to show: a session its computer stopped reporting is idle. */
   status: CodeSessionStatus;
   unread: boolean;
+  /** When its agent handed it back, which tells one ending from the next. */
+  unreadSince: string | null;
   /** The main conversation of a side chat, which no list shows by itself (MIN-1279). */
   sideChatOf: string | null;
 }

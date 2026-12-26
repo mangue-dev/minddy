@@ -596,7 +596,7 @@ export async function listCodeActivity(actorId: string): Promise<CodeSessionActi
   return rows.filter((row) => !row.project_id || readable.has(row.project_id)).flatMap((row) => {
     const status = shownCodeStatus({ status: row.status, heartbeatAt: row.heartbeat_at, updatedAt: row.updated_at }, now);
     const unread = !!row.unread_since;
-    return unread || status === "running" || status === "waiting_input" ? [{ id: row.id, status, unread, sideChatOf: row.side_chat_of ?? null }] : [];
+    return unread || status === "running" || status === "waiting_input" ? [{ id: row.id, status, unread, unreadSince: row.unread_since, sideChatOf: row.side_chat_of ?? null }] : [];
   });
 }
 

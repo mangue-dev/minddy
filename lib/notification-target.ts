@@ -108,4 +108,5 @@ export const NOTIFICATION_TARGET_PARAMS = [
   "issue",
   "routine",
   "pr",
+  "session",
 ] as const;

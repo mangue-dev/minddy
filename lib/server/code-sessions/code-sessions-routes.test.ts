@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 import type { CodeSessionPullRequest } from "@/lib/code-agent/sessions";
@@ -170,6 +170,9 @@ const state = vi.hoisted(() => ({
   forgeWrite: true,
   /** The account's own metadata, where its preferences are. */
   preferences: {} as Record<string, unknown>,
+  /** Whether the instance can push, and what it pushed. */
+  canPush: false,
+  pushed: [] as Array<{ userId: string; payload: { title: string; body: string; url: string }; options: unknown }>,
   provider: "github",
   draft: false,
   author: "owner",
@@ -201,6 +204,13 @@ vi.mock("@/lib/server/code-sessions/runner-auth", async (original) => {
     getCodeActor: async () => runner() ?? { ok: true as const, actor: { kind: "person" as const, userId: state.actor } },
   };
 });
+vi.mock("@/lib/server/push/vapid", () => ({ isPushConfigured: () => state.canPush }));
+vi.mock("@/lib/server/push/apns", () => ({ isApnsConfigured: () => false }));
+vi.mock("@/lib/server/push/send", () => ({
+  sendPushToUser: async (_client: unknown, userId: string, payload: (typeof state.pushed)[number]["payload"], options: unknown) => {
+    state.pushed.push({ userId, payload, options });
+  },
+}));
 // The limiter counts a whole minute, which this file's tests share.
 vi.mock("@/lib/server/session-rate-limit", () => ({ rateLimitRefusal: () => null }));
 vi.mock("@/lib/server/issue-store", () => ({ issueStore: (client: { from: (table: string) => unknown }) => client.from("issues") }));
@@ -263,6 +273,7 @@ vi.mock("@/lib/server/agent/pull-requests", async (original) => ({
 const listRoute = await import("@/app/api/code-sessions/route");
 const runningRoute = await import("@/app/api/code-sessions/running/route");
 const activityRoute = await import("@/app/api/code-sessions/activity/route");
+const noticeRoute = await import("@/app/api/code-sessions/[id]/notice/route");
 const readRoute = await import("@/app/api/code-sessions/[id]/read/route");
 const worktreesRoute = await import("@/app/api/code-sessions/worktrees/route");
 const sessionRoute = await import("@/app/api/code-sessions/[id]/route");
@@ -318,6 +329,8 @@ beforeEach(() => {
   state.runner = null;
   state.issued = [];
   state.revoked = [];
+  state.canPush = false;
+  state.pushed = [];
   state.db.tables.issues.push(
     { id: ISSUE, project_id: PROJECT, deleted_at: null },
     { id: OTHER_ISSUE, project_id: OTHER_PROJECT, deleted_at: null },
@@ -694,7 +707,8 @@ describe("code session routes", () => {
     const listed = await activity(OWNER);
     expect(listed).toHaveLength(2);
     expect(listed).toEqual(expect.arrayContaining([
-      { id: finished, status: "idle", unread: true, sideChatOf: null }, { id: running, status: "running", unread: false, sideChatOf: null },
+      { id: finished, status: "idle", unread: true, unreadSince: now, sideChatOf: null },
+      { id: running, status: "running", unread: false, unreadSince: null, sideChatOf: null },
     ]));
     expect(await activity(MEMBER)).toEqual([]);
 
@@ -2025,7 +2039,7 @@ describe("a side chat (MIN-1279)", () => {
     const running = await as<{ agents: unknown[] }>(OWNER, () => runningRoute.GET(request(`/api/code-sessions/running?projectId=${PROJECT}`)));
     expect(running.body.agents).toEqual([]);
     const activity = await as<{ sessions: unknown[] }>(OWNER, () => activityRoute.GET(request("/api/code-sessions/activity")));
-    expect(activity.body.sessions).toEqual([{ id, status: "running", unread: false, sideChatOf: main }]);
+    expect(activity.body.sessions).toEqual([{ id, status: "running", unread: false, unreadSince: null, sideChatOf: main }]);
   });
 
   it("goes with its main conversation when that one is deleted", async () => {
@@ -2033,5 +2047,78 @@ describe("a side chat (MIN-1279)", () => {
     const { id } = (await open(OWNER, main)).body.session;
     await as(OWNER, () => sessionRoute.DELETE(request(`/api/code-sessions/${main}`, "DELETE"), context(main)));
     expect((await as(OWNER, () => sessionRoute.GET(request(`/api/code-sessions/${id}`), context(id)))).status).toBe(404);
+  });
+});
+
+describe("an agent that hands its conversation back (MIN-1304)", () => {
+  const RUNNER = "eeeeeeee-0000-4000-8000-0000000000aa";
+  const question = event(3, { type: "question", requestId: "q", questions: [{ question: "Which parser?", header: "", multiSelect: false, options: [] }] });
+
+  beforeEach(() => {
+    state.canPush = true;
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    state.preferences = {};
+  });
+
+  /** A working conversation, then the status its machine saves when the agent hands it back. */
+  async function handBack(events: unknown[], { status = "idle", meanwhile = () => {} }: { status?: string; meanwhile?: (row: Row) => void } = {}) {
+    const { id } = (await createSession(OWNER, { origin: "free", title: "Tidy the parser", deviceId: DEVICE })).body.session;
+    const row = state.db.tables.code_sessions.find((item) => item.id === id)!;
+    await as(OWNER, () => sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", { status: "running" }), context(id)));
+    await as(OWNER, () => eventsRoute.POST(request(`/api/code-sessions/${id}/events`, "POST", { events }), context(id)));
+    await as(OWNER, () => sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", { status }), context(id)));
+    // The database trigger does this.
+    row.unread_since = new Date().toISOString();
+    meanwhile(row);
+    await vi.advanceTimersByTimeAsync(5_000);
+    // The push reads and opens rows after its wait.
+    await new Promise((resolve) => setImmediate(resolve));
+    for (let turn = 0; turn < 20; turn += 1) await new Promise((resolve) => setImmediate(resolve));
+    return id;
+  }
+  const finished = [event(1, { type: "turn_started", turnId: "t" }), event(2, { type: "turn_finished", turnId: "t", reason: "done" })];
+  const desktop = (values: Row = {}) => state.db.tables.code_devices.push({
+    id: RUNNER, user_id: OWNER, kind: "desktop", clis: [], seen_at: new Date().toISOString(), offline_at: null, ...values,
+  });
+
+  it("reaches its owner's phone, in their language, when no desktop app is online", async () => {
+    state.preferences = { locale: "fr" };
+    desktop({ kind: "runner" });
+    desktop({ offline_at: new Date().toISOString() });
+    desktop({ seen_at: new Date(Date.now() - 3_600_000).toISOString() });
+    desktop({ user_id: MEMBER });
+    const id = await handBack(finished);
+    expect(state.pushed).toEqual([{ userId: OWNER, options: { mobileFirst: true }, payload: expect.objectContaining({
+      title: "Tidy the parser", body: "Claude Code a terminé.", url: `/agents?session=${id.slice(0, 8)}`,
+    }) }]);
+  });
+
+  it("carries the question it asks", async () => {
+    await handBack([finished[0], question], { status: "waiting_input" });
+    expect(state.pushed.map(({ payload }) => payload.body)).toEqual(["Which parser?"]);
+  });
+
+  it("leaves it to a desktop app that is online", async () => {
+    desktop();
+    await handBack(finished);
+    expect(state.pushed).toEqual([]);
+  });
+
+  it("says nothing once it was read, works again, or was interrupted", async () => {
+    await handBack(finished, { meanwhile: (row) => { row.unread_since = null; } });
+    await handBack(finished, { meanwhile: (row) => { row.status = "running"; } });
+    await handBack([finished[0], event(2, { type: "turn_finished", turnId: "t", reason: "interrupted" })]);
+    expect(state.pushed).toEqual([]);
+  });
+
+  it("tells only the owner what the agent last said", async () => {
+    const id = await handBack([finished[0], question], { status: "waiting_input" });
+    const read = (actor: string) => as<{ notice: { type: string } }>(actor, () =>
+      noticeRoute.GET(request(`/api/code-sessions/${id}/notice`), context(id)));
+    expect((await read(OWNER)).body.notice).toMatchObject({ type: "question", seq: 3 });
+    expect((await read(MEMBER)).status).toBe(404);
   });
 });

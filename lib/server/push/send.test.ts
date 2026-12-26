@@ -181,6 +181,27 @@ describe("sendPushToUser", () => {
     });
   });
 
+  it("reaches the phones first, and the other devices only when no phone took it (MIN-1304)", async () => {
+    const iphone = { id: "iphone", endpoint: "apns:ios", transport: "apns", apns_platform: "ios" };
+    const mac = { id: "mac", endpoint: "apns:mac", transport: "apns", apns_platform: "macos" };
+    const web = (id: string, user_agent: string) => ({ ...ONE_DEVICE[0], id, endpoint: `https://push.example/${id}`, user_agent });
+    const android = web("android", "Mozilla/5.0 (Linux; Android 16) Chrome/140 Mobile");
+    const laptop = web("laptop", "Mozilla/5.0 (Macintosh; Intel Mac OS X) Chrome/140");
+    const reached = () => [...H.sendApns.mock.calls.map(([endpoint]) => endpoint),
+      ...H.send.mock.calls.map(([sub]) => (sub as { endpoint: string }).endpoint)];
+    H.send.mockResolvedValue(undefined);
+    H.sendApns.mockResolvedValue({ status: 200, reason: null });
+
+    await sendPushToUser(stubService([mac, laptop, iphone, android]).service, "u1", PAYLOAD, { mobileFirst: true });
+    expect(reached()).toEqual(["apns:ios", "https://push.example/android"]);
+
+    H.send.mockClear();
+    H.sendApns.mockReset().mockImplementation(async (endpoint: string) =>
+      (endpoint === "apns:ios" ? { status: 410, reason: "Unregistered" } : { status: 200, reason: null }));
+    await sendPushToUser(stubService([mac, laptop, iphone]).service, "u1", PAYLOAD, { mobileFirst: true });
+    expect(reached()).toEqual(["apns:ios", "apns:mac", "https://push.example/laptop"]);
+  });
+
   it("purges a revoked APNs token", async () => {
     H.sendApns.mockResolvedValue({ status: 410, reason: "Unregistered" });
     const { service, ops } = stubService([
