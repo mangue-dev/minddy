@@ -180,3 +180,29 @@ describe("an action on a task carries its subtasks", () => {
     expect(md(e)).toBe("- [ ] parent\n  - [~] child");
   });
 });
+
+describe("the blocks a struck task strikes", () => {
+  const struck = (e: Editor) =>
+    [...e.view.dom.querySelectorAll("[data-struck]")].map((block) => block.textContent);
+
+  it("strikes the task's own text, not its subtasks", () => {
+    expect(struck(makeEditor("- [x] parent\n  - [ ] child\n  - [-] dropped"))).toEqual(["parent", "dropped"]);
+  });
+
+  it("strikes its other blocks, except one that holds subtasks", () => {
+    const e = makeEditor("- [x] parent\n\n  - point\n\n  > quote\n\n  > - [ ] nested");
+    expect(struck(e)).toContain("point");
+    expect(struck(e).join(" ")).not.toContain("nested");
+  });
+
+  it("follows the task's state", () => {
+    const e = makeEditor("- [ ] parent");
+    const setState = (state: string) =>
+      e.view.dispatch(e.state.tr.setNodeAttribute(taskAt(e, 0).pos, "state", state));
+    expect(struck(e)).toEqual([]);
+    setState("completed");
+    expect(struck(e)).toEqual(["parent"]);
+    setState("in_progress");
+    expect(struck(e)).toEqual([]);
+  });
+});

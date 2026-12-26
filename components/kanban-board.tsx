@@ -638,6 +638,7 @@ export const KanbanBoard = memo(function KanbanBoard({
                       buildMenuActions={cardMenuActions}
                       currentCycleId={currentCycleId}
                       selectedIds={selectedIds}
+                      activeId={activeId}
                       draggingIds={draggingIds}
                       dropPreview={
                         preview?.status === status.value ? preview : undefined

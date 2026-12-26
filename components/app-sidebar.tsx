@@ -1331,7 +1331,8 @@ function SidebarTopBand({ secondary = false, headerRef }: {
 }) {
   return (
       <div
-        data-secondary={secondary || undefined}
+        // Named for the :has() of app/globals.css that looks for this band.
+        data-primary={!secondary || undefined}
         className={cn(
           "sidebar-brand-row relative flex h-[var(--app-content-header-height)] shrink-0 items-center",
           // Level 2/3: the teleported filter strip carries its own gutter, so

@@ -7,9 +7,6 @@ import { BoardWindowedItems } from "./board-windowed-items";
 import { boardRowHeight } from "@/lib/board-windowing";
 import type { BoardLandingPreview } from "./board-drop-indicator";
 
-const drag = vi.hoisted(() => ({ active: null as { id: string } | null }));
-vi.mock("@dnd-kit/core", () => ({ useDndContext: () => drag }));
-
 class GeometryObserver {
   static observers = new Set<GeometryObserver>();
   nodes = new Set<Element>();
@@ -27,7 +24,6 @@ class GeometryObserver {
 }
 
 beforeEach(() => {
-  drag.active = null;
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("React", React);
   vi.stubGlobal("ResizeObserver", GeometryObserver);
@@ -77,8 +73,8 @@ async function setup(count = 100) {
   column.tabIndex = -1; column.append(host); document.body.append(column);
   const root = createRoot(host), scrollerRef = { current: column };
   const issues = Array.from({ length: count }, (_, id) => ({ id: String(id) }));
-  const render = (active = true, items = issues, landingPreview?: BoardLandingPreview) => root.render(<Activity mode={active ? "visible" : "hidden"}>
-    <BoardWindowedItems issues={items} status="todo" scrollerRef={scrollerRef} landingPreview={landingPreview}
+  const render = (active = true, items = issues, landingPreview?: BoardLandingPreview, activeId: string | null = null) => root.render(<Activity mode={active ? "visible" : "hidden"}>
+    <BoardWindowedItems issues={items} status="todo" scrollerRef={scrollerRef} activeId={activeId} landingPreview={landingPreview}
       renderIssue={(issue, changed) => <Card id={issue.id} onInteractionChange={changed} />} />
   </Activity>);
   await act(() => render());
@@ -164,12 +160,12 @@ describe("measured board windows", () => {
     try {
       const button = board.host.querySelector('[data-issue-id="0"] button') as HTMLElement;
       await act(() => button.focus());
-      drag.active = { id: "2" }; await act(() => board.render());
+      await act(() => board.render(true, board.issues, undefined, "2"));
       await board.scroll(18000);
       expect(board.host.querySelector('[data-issue-id="0"] button')).toBe(button);
       expect(board.host.querySelector('[data-issue-id="2"]')).not.toBeNull();
       await act(() => board.column.focus());
-      drag.active = null; await act(() => board.render());
+      await act(() => board.render());
       expect(board.host.querySelector('[data-issue-id="0"]')).toBeNull();
       expect(board.host.querySelector('[data-issue-id="2"]')).toBeNull();
     } finally { await board.close(); }

@@ -64,6 +64,7 @@ export const KanbanColumn = memo(function KanbanColumn({
   buildMenuActions,
   currentCycleId,
   selectedIds,
+  activeId,
   draggingIds,
   dropPreview,
   landingPreview,
@@ -98,6 +99,8 @@ export const KanbanColumn = memo(function KanbanColumn({
   /** My current cycle's id — its cards show the blue cycle icon. */
   currentCycleId?: string | null;
   selectedIds: Set<string>;
+  /** The card held at the pointer: its row stays mounted while it scrolls away. */
+  activeId?: string | null;
   /** The issues the current drag carries — dimmed like the dragged card, so
       the bundle's content shows. */
   draggingIds?: Set<string>;
@@ -171,6 +174,7 @@ export const KanbanColumn = memo(function KanbanColumn({
             issues={issues}
             status={status.value}
             scrollerRef={scrollerRef}
+            activeId={activeId}
             dropPreview={dropPreview}
             landingPreview={landingPreview}
             renderIssue={(issue, onInteractionChange) => {

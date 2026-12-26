@@ -522,6 +522,14 @@ describe("column widths", () => {
     expect(roundTrip(markdown)).toBe(markdown);
   });
 
+  // app/globals.css fixes the layout of a table with no such cell in its header.
+  it("mark the cells that have none", () => {
+    const marks = (markdown: string) =>
+      [...makeEditor(markdown).view.dom.querySelectorAll("th, td")].map((cell) => cell.hasAttribute("data-auto-width"));
+    expect(marks(SIZED)).toEqual([false, true, false, true]);
+    expect(marks(SIZED.replace("auto", "90"))).toEqual([false, false, false, false]);
+  });
+
   it("are bounded, and another comment is not one", () => {
     expect(widths(makeEditor(SIZED.replace("120", "5")))[0]).toEqual([60, null]);
     expect(widths(makeEditor(SIZED.replace("120", "99999")))[0]).toEqual([1200, null]);
