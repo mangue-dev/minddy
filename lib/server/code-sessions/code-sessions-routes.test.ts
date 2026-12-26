@@ -96,6 +96,11 @@ function createDatabase() {
           filters.push((row) => row.user_id === party[1] || row.device_user_id === party[2]);
           return builder;
         }
+        const alive = /^status\.in\.\((.*)\),heartbeat_at\.gte\.(.+)$/.exec(expression);
+        if (alive) {
+          filters.push((row) => alive[1].split(",").includes(row.status as string) || String(row.heartbeat_at ?? "") >= alive[2]);
+          return builder;
+        }
         if (expression === "branch.not.is.null,worked_branches.not.is.null") {
           filters.push((row) => (row.branch ?? null) !== null || (row.worked_branches ?? null) !== null);
           return builder;
@@ -1565,6 +1570,33 @@ describe("sharing a runner with a project's team (MIN-1215)", () => {
     })]);
     expect(await mayRun(theirs)).toBe(false);
     expect(await mayRun(own)).toBe(true);
+  });
+
+  it("stops a teammate's idle conversation that may have left a command in the background (MIN-1335)", async () => {
+    await share(OWNER, RUNNER, [PROJECT]);
+    const start = async (actor: string, heartbeatAt: string | null) => {
+      const { id } = (await createSession(actor, { origin: "free", deviceId: RUNNER })).body.session;
+      state.db.tables.code_sessions.find((row) => row.id === id)!.heartbeat_at = heartbeatAt;
+      return id;
+    };
+    const now = new Date().toISOString();
+    const alive = await start(MEMBER, now);
+    await start(MEMBER, new Date(Date.now() - 60 * 60_000).toISOString());
+    await start(MEMBER, null);
+    await start(OWNER, now);
+    const stopped = () => state.db.tables.code_session_commands.map((row) => [row.kind, row.session_id]);
+
+    await share(OWNER, RUNNER, []);
+    expect(stopped()).toEqual([["interrupt", alive]]);
+    // The machine takes the stop, and learns that the conversation is over.
+    expect((await claim()).body.commands.map((command) => command.kind)).toEqual(["interrupt"]);
+    expect(await mayRun(alive)).toBe(false);
+
+    // The same when it is the teammate who loses the project.
+    state.db.tables.code_session_commands.length = 0;
+    await share(OWNER, RUNNER, [PROJECT]);
+    await withRole(MEMBER, "reader", () => interruptGuestCodeSessions(PROJECT, { memberId: MEMBER }));
+    expect(stopped()).toEqual([["interrupt", alive]]);
   });
 
   it("stops serving a project its owner can only read, and lets them change the others (MIN-1275)", async () => {
