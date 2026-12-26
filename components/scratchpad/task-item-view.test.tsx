@@ -8,6 +8,7 @@ import { createRoot, type Root } from "react-dom/client";
 import type { Editor } from "@tiptap/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContextMenuAction } from "@/components/issue-context-menu";
+import type { CodeLaunchRequest } from "@/lib/code-launch-context";
 import { PageEditor } from "@/components/pages/page-editor";
 import { TaskSurfaceProvider, type TaskSurface } from "./task-surface";
 
@@ -17,6 +18,7 @@ const h = vi.hoisted(() => ({
   deliver: vi.fn(),
   announce: vi.fn(),
   toastError: vi.fn(),
+  request: vi.fn<(request: CodeLaunchRequest) => void>(),
   actions: [] as ContextMenuAction[],
 }));
 vi.mock("next-intl", () => ({ useTranslations: () => h.translate, useLocale: () => "en" }));
@@ -27,9 +29,7 @@ vi.mock("@/components/markdown-link-menu", () => ({ MarkdownLinkMenu: () => null
 vi.mock("@/components/agent/custom-prompt-dialog", () => ({ CustomPromptDialog: () => null }));
 vi.mock("@/components/mcp-agent-logo", () => ({ McpAgentLogo: () => null }));
 vi.mock("@/lib/use-ai-availability", () => ({ useNumoAvailable: () => false, useDictationAvailable: () => false }));
-vi.mock("@/lib/code-agent/use-code-machine-choice", () => ({
-  useCodeAgentMachines: () => ({ available: false, machines: [], localId: null }),
-}));
+vi.mock("@/lib/code-launch-context", () => ({ useRequestCodeLaunch: () => h.request }));
 vi.mock("@/lib/prompt-delivery-context", () => ({
   usePromptDelivery: () => ({ short: false, targets: h.targets, deliver: h.deliver }),
   usePromptAnnouncement: () => h.announce,
@@ -63,6 +63,7 @@ beforeEach(() => {
   h.deliver.mockReset().mockResolvedValue({ sent: null });
   h.announce.mockReset();
   h.toastError.mockReset();
+  h.request.mockReset();
   h.actions = [];
 });
 afterEach(async () => {
@@ -110,8 +111,8 @@ async function pressOverTask(key: string) {
 describe("a task's Agent submenu", () => {
   it("replaces the copy entry with the agent's destinations, ⇧A and ⇧P on the first of each", async () => {
     h.targets = ["claude"];
-    const agent = vi.fn();
-    await mount(agent);
+    const start = vi.fn();
+    await mount({ target: { projectId: "p1", origin: "free" }, start });
 
     expect(h.actions.some((action) => action.id === "copy")).toBe(false);
     const entry = agentEntry()!;
@@ -122,9 +123,12 @@ describe("a task's Agent submenu", () => {
       ["build-copy", undefined],
     ]);
 
-    // The agent gets the task once it has started (the account option is on by default).
+    // The launch dialog comes first. Confirmed, the agent gets the started task (the account option is on by default).
     await act(async () => entry.children![0].onSelect?.());
-    expect(agent).toHaveBeenCalledExactlyOnceWith("PROMPT - [~] Ship it", "implement");
+    const choice = { projectId: "p1", withoutFolder: false, instructions: "" };
+    expect(taskState()).toBe("pending");
+    await act(async () => h.request.mock.lastCall![0].launch(choice));
+    expect(start).toHaveBeenCalledExactlyOnceWith("PROMPT - [~] Ship it", "implement", choice);
     expect(taskState()).toBe("in_progress");
   });
 
@@ -139,15 +143,15 @@ describe("a task's Agent submenu", () => {
   });
 
   it("runs ⇧P and ⇧A over the hovered task", async () => {
-    const agent = vi.fn();
-    await mount(agent);
+    const start = vi.fn();
+    await mount({ target: { projectId: "p1", origin: "free" }, start });
 
     await pressOverTask("P");
     expect(h.deliver).toHaveBeenCalledOnce();
-    expect(agent).not.toHaveBeenCalled();
+    expect(h.request).not.toHaveBeenCalled();
 
     await pressOverTask("A");
-    expect(agent).toHaveBeenCalledOnce();
+    expect(h.request).toHaveBeenCalledOnce();
   });
 
   it("says no computer can run the agent on ⇧A without one", async () => {

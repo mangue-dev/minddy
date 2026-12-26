@@ -2212,8 +2212,7 @@
     "createTicket": "Créer le ticket",
     "createIdentifier": "Créer {identifier}",
     "createAndCopyIdentifier": "Créer et copier {identifier}",
-    "createAndLaunchAgent": "Créer et lancer l'agent",
-    "createAndLaunchAgentOn": "Créer et lancer l'agent sur {machine}",
+    "createAndLaunchAgent": "Créer et lancer un agent",
     "moreCreateOptions": "Autres options de création",
     "issueCreatedInProjectToast": "Ticket créé dans {project}.",
     "issueCreatedCopiedToast": "{identifier} créé et copié.",
@@ -2781,7 +2780,7 @@
       "askNumo": "Demander à Numo (carte ou sélection)",
       "askCodeAgent": "Ouvrir l'agent de code sur le ticket survolé",
       "copyPrompt": "Ouvrir dans votre app de code ou copier le prompt",
-      "launchAgent": "Lancer l'agent",
+      "launchAgent": "Lancer un agent",
       "comment": "Commenter l’élément survolé ou ouvert",
       "selectionCopyPrompt": "Copier le prompt combiné de la sélection",
       "dictate": "Dicter (panneau ou nouveau ticket)"
@@ -3960,6 +3959,8 @@
     "pullRequests": "{count, plural, one {# pull request} other {# pull requests}}",
     "readOnlyOtherMember": "{name} est la seule personne à pouvoir écrire dans cette conversation.",
     "noMachineHint": "Aucun de vos ordinateurs n’est en ligne : vos conversations sont en lecture seule ici.",
+    "launch": "Lancer",
+    "launchInstructionsPlaceholder": "Que doit faire l'agent ?",
     "noComputerToLaunch": "Aucun de vos ordinateurs ne peut lancer l’agent pour l’instant. Ouvrez l’app de bureau ou démarrez un runner.",
     "readOnlyDeviceOffline": "L’ordinateur qui fait tourner cette conversation est hors ligne. Vous pourrez la poursuivre d’ici dès qu’il sera de nouveau en ligne.",
     "remoteCliMissing": "{cli} n’est pas prêt sur l’ordinateur qui fait tourner cette conversation.",
@@ -8728,8 +8729,7 @@
   "PromptDelivery": {
     "sent": "Prompt ouvert dans {agent}. Il est aussi dans le presse-papiers.",
     "sentMoved": "Prompt ouvert dans {agent}. {count, plural, one {Le ticket est passé} other {# tickets sont passés}} à « En cours ».",
-    "launchAgent": "Lancer l'agent",
-    "launchAgentOn": "Lancer l'agent sur {machine}",
+    "launchAgent": "Lancer un agent",
     "openIn": "Ouvrir dans {agent}",
     "actionComments": "Traiter les nouveaux commentaires",
     "actionReviewPullRequest": "Relire la pull request"

@@ -78,6 +78,7 @@ import {
   SHORTCUT_KEYS,
   type ShortcutField,
 } from "@/components/issue-field-shortcuts";
+import { useStableCallback } from "@/lib/use-stable-callback";
 import { useNewIssueBuild, type NewIssueBuildKind } from "@/components/agent/use-new-issue-build";
 import { keepOverlayOpenForPopper } from "@/lib/overlay-dismiss";
 import { useAuth } from "@/lib/auth-context";
@@ -711,7 +712,7 @@ export function CreateIssueDialog({
     setActiveDraftId(null);
   };
 
-  // The menu's "Create and launch the agent" (MIN-1249).
+  // The menu's "Create and launch an agent" (MIN-1249).
   const agentBuild = useNewIssueBuild({ project: activeProject, enabled: open && !mobile });
 
   // `copyIdentifier`: the split menu's "Create and copy" — written while the
@@ -890,11 +891,16 @@ export function CreateIssueDialog({
     : t("createTicket");
   // ⌘/Ctrl + Enter creates the issue from anywhere in the form, the description
   // included, and ⌘/Ctrl + Shift + Enter also has the agent implement it.
-  const preferredBuild = agentBuild.entries.find((entry) => entry.preferred);
-  const createAndLaunch = (kind: NewIssueBuildKind, deviceId: string | null) =>
-    void submit(false, { launchAgent: (issue) => agentBuild.launch(issue, kind, deviceId) });
+  // The agent's settings are asked first, over the form (MIN-1331). Stable: the
+  // dialog submits the form as it is when it is confirmed.
+  const submitAndLaunch = useStableCallback((launchAgent: (issue: Issue) => void) => submit(false, { launchAgent }));
+  const createAndLaunch = (kind: NewIssueBuildKind) => {
+    // An image still uploading has no address yet (MIN-728).
+    if (imagesUploading) toast.info(tPages("waitForUploads"));
+    else agentBuild.ask(kind, title, (launch) => void submitAndLaunch(launch));
+  };
   const submitShortcut = useSubmitShortcut({
-    onAlternate: preferredBuild && (() => createAndLaunch("implement", preferredBuild.deviceId)),
+    onAlternate: agentBuild.available ? () => createAndLaunch("implement") : undefined,
   });
   const mod = useModKey();
   const launchKeys = <DropdownMenuShortcut><KbdShortcut shortcut={[mod, "⇧", "↵"]} /></DropdownMenuShortcut>;
@@ -1288,11 +1294,11 @@ export function CreateIssueDialog({
                             {t("createAndCopyIdentifier", { identifier: nextIdentifier })}
                           </DropdownMenuItem>
                         )}
-                        {agentBuild.entries.map((entry) => (
-                          <DropdownMenuSub key={entry.id}>
+                        {agentBuild.available && (
+                          <DropdownMenuSub>
                             <DropdownMenuSubTrigger disabled={createDisabled}>
-                              {entry.label}
-                              {entry.preferred && launchKeys}
+                              {t("createAndLaunchAgent")}
+                              {launchKeys}
                             </DropdownMenuSubTrigger>
                             <DropdownMenuSubContent>
                               {agentBuild.kinds.map(({ kind, label, icon }) => (
@@ -1300,16 +1306,16 @@ export function CreateIssueDialog({
                                   key={kind}
                                   // Closes the form even with "Create more" on:
                                   // the agent's conversation opens instead.
-                                  onSelect={() => createAndLaunch(kind, entry.deviceId)}
+                                  onSelect={() => createAndLaunch(kind)}
                                 >
                                   {icon}
                                   {label}
-                                  {entry.preferred && kind === "implement" && launchKeys}
+                                  {kind === "implement" && launchKeys}
                                 </DropdownMenuItem>
                               ))}
                             </DropdownMenuSubContent>
                           </DropdownMenuSub>
-                        ))}
+                        )}
                         <DropdownMenuItem
                           disabled={saveDraftDisabled}
                           onSelect={() => void saveDraftAndClose()}

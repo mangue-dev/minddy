@@ -3,12 +3,12 @@
 import { useMemo, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
-import { useCodeMachineName } from "@/components/code-agent/code-machine";
 import { useOptionalAssistantPanelActions } from "@/lib/assistant-panel-context";
 import { useAuth } from "@/lib/auth-context";
 import { issueCodeDraft } from "@/lib/code-agent/code-draft";
 import { turnKindOf } from "@/lib/code-agent/turn-kind";
-import { chooseCodeMachine, useCodeAgentMachines } from "@/lib/code-agent/use-code-machine-choice";
+import { useCodeAgentMachines } from "@/lib/code-agent/use-code-machine-choice";
+import { useRequestCodeLaunch } from "@/lib/code-launch-context";
 import { issueIdentifier } from "@/lib/issue-constants";
 import { issuePromptFor, suggestedBranchName } from "@/lib/issue-prompt";
 import { resolvePromptCopyAutoStart, shouldAutoStartOnPromptCopy } from "@/lib/prompt-copy-auto-start";
@@ -23,32 +23,26 @@ import { buildKindIcon } from "./build-actions";
  */
 export type NewIssueBuildKind = "plan" | "implement";
 
-export interface NewIssueBuildEntry {
-  id: string;
-  label: string;
-  /** The machine it runs on, when several are online. */
-  deviceId: string | null;
-  /** The one the shortcut launches: the machine last chosen for the project. */
-  preferred: boolean;
-}
-
 export interface NewIssueBuild {
-  /** One entry per machine online, or none where the agent cannot run. */
-  entries: NewIssueBuildEntry[];
+  /** A computer of the person's can run the agent on this project. */
+  available: boolean;
   kinds: { kind: NewIssueBuildKind; label: string; icon: ReactNode }[];
   /**
-   * Launches the agent on the created issue. Call it with the saved row: the
-   * agent reads the issue through minddy, so Smart Fill must be done with it.
-   * Safe after the form closed or unmounted.
+   * Opens the launch dialog over the form; `create` runs once it is
+   * confirmed, with what launches the agent on the saved row: the agent reads
+   * the issue through minddy, so Smart Fill must be done with it. That launch
+   * is safe after the form closed or unmounted. Cancelled, the form is left
+   * as it was and nothing is created.
    */
-  launch: (issue: Issue, kind: NewIssueBuildKind, deviceId: string | null) => void;
+  ask: (kind: NewIssueBuildKind, title: string, create: (launch: (issue: Issue) => void) => void) => void;
 }
 
 /**
- * "Create and launch the agent" of the creation form (MIN-1249): the Agent
+ * "Create and launch an agent" of the creation form (MIN-1249): the Agent
  * button (`useIssueBuild`) for an issue that does not exist yet. Only
  * minddy's own agent is offered: an app or the clipboard needs the click
- * itself, which is seconds old once Smart Fill has filled the issue.
+ * itself, which is seconds old once Smart Fill has filled the issue. For the
+ * same reason the agent's settings are asked before the issue is created.
  */
 export function useNewIssueBuild({ project, enabled }: {
   project: Project | null;
@@ -56,53 +50,37 @@ export function useNewIssueBuild({ project, enabled }: {
   enabled: boolean;
 }): NewIssueBuild {
   const t = useTranslations("IssueUI");
-  const tMachines = useTranslations("CodeMachines");
   const { user } = useAuth();
   const assistant = useOptionalAssistantPanelActions();
-  const machineName = useCodeMachineName();
+  const requestLaunch = useRequestCodeLaunch();
   const { updateIssue } = useIssueMutations("global");
-  const offered = enabled && assistant !== null && project !== null
+  const offered = enabled && assistant !== null && requestLaunch !== null && project !== null
     && capabilitiesForProject(project, user?.id).canWrite;
-  const { available, machines, localId, chosenId } = useCodeAgentMachines({ enabled: offered, projectId: project?.id ?? null });
-
-  const entries: NewIssueBuildEntry[] = !offered || !available ? []
-    : machines.length <= 1 ? [{
-      id: "agent",
-      label: t("createAndLaunchAgent"),
-      deviceId: machines[0]?.id ?? null,
-      preferred: true,
-    }] : machines.map((machine) => ({
-      id: `agent-${machine.id}`,
-      label: t("createAndLaunchAgentOn", {
-        machine: machine.id === localId
-          ? tMachines("thisComputer", { name: machineName(machine) })
-          : machineName(machine),
-      }),
-      deviceId: machine.id,
-      preferred: machine.id === chosenId,
-    }));
+  const { available } = useCodeAgentMachines({ enabled: offered, projectId: project?.id ?? null });
 
   const kinds = useMemo<NewIssueBuild["kinds"]>(() => [
     { kind: "plan", label: t("actionWritePlan"), icon: buildKindIcon("plan") },
     { kind: "implement", label: t("actionImplement"), icon: buildKindIcon("implement") },
   ], [t]);
 
-  const launch: NewIssueBuild["launch"] = (issue, kind, deviceId) => {
+  const launch = (issue: Issue, kind: NewIssueBuildKind, withoutFolder: boolean) => {
     if (!assistant || !project) return;
-    if (deviceId) chooseCodeMachine(project.id, deviceId);
     const identifier = issueIdentifier(project.key, issue.number);
     assistant.open({
-      codeDraft: issueCodeDraft(
-        {
-          issueId: issue.id,
-          projectId: project.id,
-          branch: suggestedBranchName(identifier, issue.title),
-          identifier,
-          title: issue.title,
-        },
-        issuePromptFor({ issue, projectId: project.id, projectKey: project.key }, kind, { short: true }),
-        turnKindOf(kind),
-      ),
+      codeDraft: {
+        ...issueCodeDraft(
+          {
+            issueId: issue.id,
+            projectId: project.id,
+            branch: suggestedBranchName(identifier, issue.title),
+            identifier,
+            title: issue.title,
+          },
+          issuePromptFor({ issue, projectId: project.id, projectKey: project.key }, kind, { short: true }),
+          turnKindOf(kind),
+        ),
+        withoutFolder,
+      },
     });
     // Implementing starts the issue, as the Agent button does (MIN-20).
     if (kind === "implement" && resolvePromptCopyAutoStart(user?.user_metadata)
@@ -111,5 +89,17 @@ export function useNewIssueBuild({ project, enabled }: {
     }
   };
 
-  return { entries, kinds, launch };
+  const ask: NewIssueBuild["ask"] = (kind, title, create) => {
+    if (!project) return;
+    const label = kinds.find((candidate) => candidate.kind === kind)?.label;
+    requestLaunch?.({
+      projectId: project.id,
+      origin: "issue",
+      action: label,
+      subject: title.trim(),
+      launch: ({ withoutFolder }) => create((issue) => launch(issue, kind, withoutFolder)),
+    });
+  };
+
+  return { available: offered && available, kinds, ask };
 }

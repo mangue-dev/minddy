@@ -14,7 +14,7 @@ import {
   useCommentComposerFocus,
   useCommentSurface,
 } from "@/lib/comment-focus";
-import { useBuildActions, type BuildKind } from "@/components/agent/build-actions";
+import { useBuildActions, type BuildAgent, type BuildKind } from "@/components/agent/build-actions";
 import { BuildButton } from "@/components/agent/build-button";
 import { useBuildShortcuts } from "@/components/agent/use-build-shortcuts";
 import { pullRequestCodeDraft } from "@/lib/code-agent/code-draft";
@@ -61,7 +61,7 @@ import {
 import { PrTimelineReview, PrTimelineRow } from "@/components/pull-requests/pr-timeline";
 import { PrStateControl } from "@/components/pull-requests/pr-state-badge";
 import { prStateTransitionActions, type EditablePrState } from "@/lib/pr-state-transition";
-import { chooseCodeMachine, useCodeAgentMachines } from "@/lib/code-agent/use-code-machine-choice";
+import { useCodeAgentMachines } from "@/lib/code-agent/use-code-machine-choice";
 import { issueIdentifier } from "@/lib/issue-constants";
 import { useProjectCapabilities } from "@/lib/use-project-capabilities";
 import { usePrStateChange } from "./use-pr-state-change";
@@ -1309,8 +1309,8 @@ export function PrDetail({
       (blocker) => blocker.kind === "conflicts" || blocker.kind === "branch",
     );
   // A conversation with the person's own CLI on this pull request, on any
-  // computer of theirs online (MIN-1132, MIN-1212). It opens in the assistant, where it stays listed,
-  // with what Build wrote in its composer (MIN-1206).
+  // computer of theirs online (MIN-1132, MIN-1212), settled in the launch dialog (MIN-1331).
+  // It opens in the assistant, where it stays listed.
   const codeProject = codeMachines.available && canWriteProject && !isTerminal ? item.project : null;
   const linkedCodeIssue = codeProject
     ? linkedIssues(item).find((issue) => issue.project_id === codeProject.id) ?? null : null;
@@ -1327,12 +1327,16 @@ export function PrDetail({
       : null,
   } : null, [codeProject, item.prId, item.pr_number, identifier, pr?.url, item.pr_url, pr?.head, item.head_branch,
     pr?.headFromBaseRepository, linkedCodeIssue]);
-  const prAgent = useMemo(() => codeTarget
-    ? (message: string, kind?: BuildKind, deviceId?: string) => {
-      if (deviceId) chooseCodeMachine(codeTarget.projectId, deviceId);
-      openAssistant({ codeDraft: pullRequestCodeDraft(codeTarget, message, kind ? turnKindOf(kind) : null) });
-    }
-    : null, [codeTarget, openAssistant]);
+  const prTitle = pr?.title ?? item.title;
+  const prAgent = useMemo<BuildAgent | null>(() => codeTarget ? {
+    target: {
+      projectId: codeTarget.projectId, origin: "pull_request", fromFork: codeTarget.fromFork,
+      subject: [codeTarget.reference, prTitle].filter(Boolean).join(" "),
+    },
+    start: (message, kind, { withoutFolder }) => openAssistant({
+      codeDraft: { ...pullRequestCodeDraft(codeTarget, message, turnKindOf(kind)), withoutFolder },
+    }),
+  } : null, [codeTarget, prTitle, openAssistant]);
 
   // The issue the agent reads the pull request through, with minddy's MCP.
   const readIssue = linkedCodeIssue ?? linkedIssues(item)[0] ?? null;
@@ -1342,7 +1346,7 @@ export function PrDetail({
   // Build (MIN-1206), the page's one way to hand the pull request to an
   // agent, failing or not: a review, its own instructions, and the fix
   // first while something stands in its way. Custom, at minddy's agent,
-  // opens a conversation on the branch with an empty composer.
+  // sends the instructions alone: the conversation is on the branch already.
   const prBuild = useBuildActions({
     prompt: (kind, { request }) => (
       kind === "fix" ? fixPrompt
@@ -1352,7 +1356,7 @@ export function PrDetail({
     ),
     kinds: prFailing ? PR_FAILING_KINDS : PR_KINDS,
     primaryKind: prFailing ? "fix" : "review",
-    customInAgent: true,
+    bareCustomInAgent: true,
     agent: prAgent,
     agentLabel: tCode("startOnPullRequest"),
     copiedMessage: (kind) => (kind === "fix" ? t("unresolvedPromptCopied") : undefined),

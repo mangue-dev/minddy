@@ -2212,8 +2212,7 @@
     "createTicket": "Crea ticket",
     "createIdentifier": "Crea {identifier}",
     "createAndCopyIdentifier": "Crea e copia {identifier}",
-    "createAndLaunchAgent": "Crea e avvia l'agente",
-    "createAndLaunchAgentOn": "Crea e avvia l'agente su {machine}",
+    "createAndLaunchAgent": "Crea e avvia un agente",
     "moreCreateOptions": "Altre opzioni di creazione",
     "issueCreatedInProjectToast": "Ticket creato in {project}.",
     "issueCreatedCopiedToast": "{identifier} creato e copiato.",
@@ -2781,7 +2780,7 @@
       "askNumo": "Chiedi a Numo (scheda o selezione)",
       "askCodeAgent": "Apri l'agente di codice sul ticket sotto il puntatore",
       "copyPrompt": "Apri nella tua app di codice o copia come prompt",
-      "launchAgent": "Avvia l'agente",
+      "launchAgent": "Avvia un agente",
       "comment": "Commenta l’elemento sotto il puntatore o aperto",
       "selectionCopyPrompt": "Copia il prompt combinato della selezione",
       "dictate": "Dettatura (pannello del ticket o nuovo ticket)"
@@ -3960,6 +3959,8 @@
     "pullRequests": "{count, plural, one {# pull request} other {# pull request}}",
     "readOnlyOtherMember": "Solo {name} può scrivere in questa conversazione.",
     "noMachineHint": "Nessuno dei tuoi computer è online, quindi qui le tue conversazioni sono di sola lettura.",
+    "launch": "Avvia",
+    "launchInstructionsPlaceholder": "Cosa deve fare l'agente?",
     "noComputerToLaunch": "Nessuno dei tuoi computer può eseguire l'agente ora. Apri l'app desktop o avvia un runner.",
     "readOnlyDeviceOffline": "Il computer che esegue questa conversazione è offline. Potrai continuarla da qui quando tornerà online.",
     "remoteCliMissing": "{cli} non è pronto sul computer che esegue questa conversazione.",
@@ -8728,8 +8729,7 @@
   "PromptDelivery": {
     "sent": "Prompt aperto in {agent}. È anche negli appunti.",
     "sentMoved": "Prompt aperto in {agent}. {count, plural, one {Il ticket è passato} other {# ticket sono passati}} a «In corso».",
-    "launchAgent": "Avvia l'agente",
-    "launchAgentOn": "Avvia l'agente su {machine}",
+    "launchAgent": "Avvia un agente",
     "openIn": "Apri in {agent}",
     "actionComments": "Gestisci i nuovi commenti",
     "actionReviewPullRequest": "Rivedi la pull request"

@@ -7,13 +7,13 @@ import { useAuth } from "@/lib/auth-context";
 import { issueCodeDraft } from "@/lib/code-agent/code-draft";
 import { resolveCodeAutoOpenPr } from "@/lib/code-agent/pull-request-preferences";
 import { turnKindOf } from "@/lib/code-agent/turn-kind";
-import { chooseCodeMachine, useCodeAgentMachines } from "@/lib/code-agent/use-code-machine-choice";
+import { useCodeAgentMachines } from "@/lib/code-agent/use-code-machine-choice";
 import type { CommentFollowUp } from "@/lib/comment-follow-up";
 import { issueIdentifier } from "@/lib/issue-constants";
 import { issuePromptFor, suggestedBranchName, type IssuePromptInput } from "@/lib/issue-prompt";
 import { resolvePromptCopyAutoStart, shouldAutoStartOnPromptCopy } from "@/lib/prompt-copy-auto-start";
 import type { Issue } from "@/lib/types";
-import { useBuildActions, type BuildKind } from "./build-actions";
+import { useBuildActions, type BuildAgent, type BuildKind } from "./build-actions";
 
 const ISSUE_KINDS: readonly BuildKind[] = ["plan", "implement", "verify", "custom"];
 const FOLLOW_UP_KINDS: readonly BuildKind[] = ["comments", ...ISSUE_KINDS];
@@ -22,7 +22,7 @@ const FOLLOW_UP_KINDS: readonly BuildKind[] = ["comments", ...ISSUE_KINDS];
  * The Build actions of one issue (MIN-1206), for its panel and its card:
  * plan, implement, verify, custom, and the new comments while its MCP agent
  * has some to answer (MIN-801). minddy's code agent opens on the issue in the
- * assistant's Code mode, with the prompt written in its composer.
+ * assistant's Code mode, once its launch dialog is confirmed.
  *
  * Implementing starts the issue, as copying its prompt always did (MIN-20):
  * a pre-work status moves to “In progress”, and the copied prompt already
@@ -87,15 +87,16 @@ export function useIssueBuild({
   const title = issue?.title ?? "";
   const identifier = issue ? issueIdentifier(projectKey, issue.number) : "";
   const branch = issue ? suggestedBranchName(identifier, title) : "";
-  const agent = useMemo(() => (
-    machines.available && assistant && canWrite && issueId && projectId
-      ? (message: string, kind: BuildKind, deviceId?: string) => {
-        if (deviceId) chooseCodeMachine(projectId, deviceId);
-        assistant.open({
-          codeDraft: issueCodeDraft({ issueId, projectId, branch, identifier, title }, message, turnKindOf(kind, { hasPlan })),
-        });
-      }
-      : null
+  const agent = useMemo<BuildAgent | null>(() => (
+    machines.available && assistant && canWrite && issueId && projectId ? {
+      target: { projectId, origin: "issue", subject: `${identifier} ${title}` },
+      start: (message, kind, { withoutFolder }) => assistant.open({
+        codeDraft: {
+          ...issueCodeDraft({ issueId, projectId, branch, identifier, title }, message, turnKindOf(kind, { hasPlan })),
+          withoutFolder,
+        },
+      }),
+    } : null
   ), [machines.available, assistant, canWrite, issueId, projectId, branch, identifier, title, hasPlan]);
 
   return useBuildActions({

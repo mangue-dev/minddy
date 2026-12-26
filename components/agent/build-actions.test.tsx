@@ -4,19 +4,17 @@ import { createRoot, type Root } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "@/messages/en.json";
-import { useBuildActions, type BuildActions, type BuildOptions } from "./build-actions";
+import type { CodeLaunchChoice, CodeLaunchRequest } from "@/lib/code-launch-context";
+import { useBuildActions, type BuildActions, type BuildAgent, type BuildOptions } from "./build-actions";
 
 const h = vi.hoisted(() => ({
   short: true,
   targets: [] as string[],
   deliver: vi.fn(),
   announce: vi.fn(),
-  machines: [] as { id: string; name: string | null; platform: string; icon: null }[],
-  localId: null as string | null,
+  request: vi.fn<(request: CodeLaunchRequest) => void>(),
 }));
-vi.mock("@/lib/code-agent/use-code-machine-choice", () => ({
-  useCodeAgentMachines: () => ({ available: h.machines.length > 0, machines: h.machines, localId: h.localId }),
-}));
+vi.mock("@/lib/code-launch-context", () => ({ useRequestCodeLaunch: () => h.request }));
 vi.mock("@/lib/prompt-delivery-context", () => ({
   usePromptDelivery: () => ({ short: h.short, targets: h.targets, deliver: h.deliver }),
   usePromptAnnouncement: () => h.announce,
@@ -24,6 +22,13 @@ vi.mock("@/lib/prompt-delivery-context", () => ({
 // The dialog's dictation button pulls in the AI availability client.
 vi.mock("./custom-prompt-dialog", () => ({ CustomPromptDialog: () => null }));
 vi.mock("@/components/mcp-agent-logo", () => ({ McpAgentLogo: () => null }));
+
+const start = vi.fn<BuildAgent["start"]>();
+const agent: BuildAgent = { target: { projectId: "p1", origin: "issue", subject: "MIN-42 Dark theme" }, start };
+/** The launch dialog, confirmed with these choices. */
+const confirm = (choice: Partial<CodeLaunchChoice> = {}) => act(async () => h.request.mock.lastCall![0].launch({
+  projectId: "p1", withoutFolder: false, instructions: "", ...choice,
+}));
 
 let root: Root;
 let current: BuildActions;
@@ -45,8 +50,8 @@ beforeEach(() => {
   h.targets = [];
   h.deliver.mockReset().mockResolvedValue({ sent: null });
   h.announce.mockReset();
-  h.machines = [];
-  h.localId = null;
+  h.request.mockReset();
+  start.mockReset();
   root = createRoot(document.createElement("div"));
 });
 afterEach(async () => {
@@ -57,7 +62,7 @@ afterEach(async () => {
 describe("useBuildActions", () => {
   it("offers the agent, then each connected app, then the clipboard", async () => {
     h.targets = ["claude", "cursor"];
-    await mount({ agent: vi.fn() });
+    await mount({ agent });
     expect(current.entries.map((entry) => entry.id)).toEqual(["agent", "app-claude", "app-cursor", "copy"]);
     expect(current.primary).toMatchObject({ id: "agent", label: messages.PromptDelivery.launchAgent });
     expect(current.label).toBe(messages.CodeAgent.build);
@@ -67,14 +72,14 @@ describe("useBuildActions", () => {
   it("shows ⇧A and ⇧P on what they run, where the record answers them", async () => {
     h.targets = ["claude"];
     const shown = () => current.menuActions.map((action) => action.shortcut);
-    await mount({ agent: vi.fn(), shortcuts: true });
+    await mount({ agent, shortcuts: true });
     expect(shown()).toEqual(["⇧A", "⇧P", undefined]);
-    await mount({ agent: vi.fn() });
+    await mount({ agent });
     expect(shown()).toEqual([undefined, undefined, undefined]);
   });
 
   it("shows the keys on the kind they run, not on the destination that holds it", async () => {
-    await mount({ agent: vi.fn(), shortcuts: true, kinds: ["plan", "implement", "custom"], primaryKind: "implement" });
+    await mount({ agent, shortcuts: true, kinds: ["plan", "implement", "custom"], primaryKind: "implement" });
     expect(current.menuActions.map((action) => action.shortcut)).toEqual([undefined, undefined]);
     expect(current.menuActions.map((action) => action.children?.map((child) => child.shortcut))).toEqual([
       [undefined, "⇧A", undefined],
@@ -89,12 +94,21 @@ describe("useBuildActions", () => {
     expect(current.label).toBe(messages.CodeAgent.build);
   });
 
-  it("hands the agent a short prompt, since it reads the record through minddy", async () => {
-    const agent = vi.fn();
+  it("asks for the agent's settings first, and builds a short prompt once they are confirmed (MIN-1331)", async () => {
     const onDelivered = vi.fn();
-    await mount({ agent, onDelivered });
+    const prompt = vi.fn(() => "Plan MIN-42.");
+    await mount({ agent, onDelivered, prompt, kinds: ["plan", "implement"] });
     await act(async () => current.run({ kind: "agent" }, "plan"));
-    expect(agent).toHaveBeenCalledExactlyOnceWith("plan:short", "plan");
+    expect(h.request).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      projectId: "p1", origin: "issue", action: messages.IssueUI.actionWritePlan, subject: "MIN-42 Dark theme", asksInstructions: false,
+    }));
+    // Cancelled there, nothing was read, moved or sent.
+    expect(prompt).not.toHaveBeenCalled();
+    expect(onDelivered).not.toHaveBeenCalled();
+
+    await confirm({ withoutFolder: true });
+    expect(prompt).toHaveBeenCalledExactlyOnceWith("plan", { short: true });
+    expect(start).toHaveBeenCalledExactlyOnceWith("Plan MIN-42.", "plan", expect.objectContaining({ withoutFolder: true }));
     expect(h.deliver).not.toHaveBeenCalled();
     expect(onDelivered).toHaveBeenCalledWith("plan", { kind: "agent" });
   });
@@ -125,7 +139,7 @@ describe("useBuildActions", () => {
   });
 
   it("offers a pull request's review and custom prompts, and its fix first while it fails (MIN-1206)", async () => {
-    await mount({ agent: vi.fn(), kinds: ["fix", "review", "custom"], primaryKind: "fix" });
+    await mount({ agent, kinds: ["fix", "review", "custom"], primaryKind: "fix" });
     expect(current.kindEntries?.map((kind) => kind.label)).toEqual([
       messages.PullRequests.cardFix, messages.PromptDelivery.actionReviewPullRequest, messages.IssueUI.actionCustomPrompt,
     ]);
@@ -133,30 +147,22 @@ describe("useBuildActions", () => {
     expect(current.primaryKind).toBe("fix");
   });
 
-  it("opens the agent's composer empty for a custom prompt when it takes the instructions", async () => {
-    const agent = vi.fn();
-    await mount({ agent, kinds: ["review", "custom"], primaryKind: "review", customInAgent: true });
+  it("asks for custom instructions in the launch dialog, and wraps them in the record's prompt", async () => {
+    await mount({ agent, kinds: ["implement", "custom"], prompt: (kind, { request }) => `${kind}: ${request}` });
     await act(async () => current.run({ kind: "agent" }, "custom"));
-    expect(agent).toHaveBeenCalledExactlyOnceWith("", "custom");
+    expect(h.request).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ asksInstructions: true }));
     expect(current.dialogOpen).toBe(false);
-    // Elsewhere, the instructions are still asked for first.
-    await act(async () => current.run({ kind: "copy" }, "custom"));
-    expect(current.dialogOpen).toBe(true);
-    expect(h.deliver).not.toHaveBeenCalled();
+    await confirm({ instructions: "Rename it." });
+    expect(start).toHaveBeenCalledExactlyOnceWith("custom: Rename it.", "custom", expect.anything());
   });
 
-  it("offers the agent once per computer online, this one first, and hands over the one picked (MIN-1212)", async () => {
-    h.machines = [
-      { id: "here", name: "Studio", platform: "darwin", icon: null },
-      { id: "vps", name: "VPS", platform: "linux", icon: null },
-    ];
-    h.localId = "here";
-    const agent = vi.fn();
-    await mount({ agent });
-    expect(current.entries.map((entry) => entry.id)).toEqual(["agent-here", "agent-vps", "copy"]);
-    expect(current.entries[0].label).toBe("Launch the agent on Studio (this computer)");
-    expect(current.entries[1].label).toBe("Launch the agent on VPS");
-    await act(async () => current.run(current.entries[1].destination, "plan"));
-    expect(agent).toHaveBeenCalledExactlyOnceWith("plan:short", "plan", "vps");
+  it("sends the custom instructions alone where the conversation has the record in context", async () => {
+    await mount({ agent, kinds: ["review", "custom"], primaryKind: "review", bareCustomInAgent: true });
+    await act(async () => current.run({ kind: "agent" }, "custom"));
+    await confirm({ instructions: "Rename it." });
+    expect(start).toHaveBeenCalledExactlyOnceWith("Rename it.", "custom", expect.anything());
+    // Elsewhere, the instructions are asked for in their own dialog.
+    await act(async () => current.run({ kind: "copy" }, "custom"));
+    expect(current.dialogOpen).toBe(true);
   });
 });

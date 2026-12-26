@@ -28,8 +28,8 @@ import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-
 import { buildKindIcon, useBuildDestinationLabels, type BuildKind } from "@/components/agent/build-actions";
 import { pullRequestCodeDraft } from "@/lib/code-agent/code-draft";
 import { turnKindOf } from "@/lib/code-agent/turn-kind";
-import { chooseCodeMachine, useCodeAgentMachines } from "@/lib/code-agent/use-code-machine-choice";
-import { CodeMachineGlyph, useCodeMachineName } from "@/components/code-agent/code-machine";
+import { useCodeAgentMachines } from "@/lib/code-agent/use-code-machine-choice";
+import { useRequestCodeLaunch } from "@/lib/code-launch-context";
 import { issueIdentifier } from "@/lib/issue-constants";
 import { projectCapabilities } from "@/lib/project-roles";
 import { ProjectRolesContext } from "@/lib/projects-context-store";
@@ -132,8 +132,7 @@ export function usePrContextActions({
   const { open: openAssistant, openIntent } = useAssistantPanelActions();
   // Any computer of the person's online runs the agent (MIN-1212).
   const codeMachines = useCodeAgentMachines();
-  const machineName = useCodeMachineName();
-  const tMachines = useTranslations("CodeMachines");
+  const requestLaunch = useRequestCodeLaunch();
   const projectRoles = useContext(ProjectRolesContext);
   const numoAvailable = useNumoAvailable();
   // The row whose menu is open, and when it opened: only reads answered
@@ -326,27 +325,31 @@ export function usePrContextActions({
             () => toast.error(kind === "fix" ? t("unresolvedPromptCopyFailed") : tCommon("copyFailed")),
           );
         };
-        // The agent once per computer online, or once when none is listed yet.
-        const agents: { deviceId?: string }[] = !codeTarget ? []
-          : codeMachines.machines.length === 0 ? [{}] : codeMachines.machines.map((machine) => ({ deviceId: machine.id }));
-        const destinations: (AgentTarget | null | { deviceId?: string })[] = [
-          ...agents, ...promptDelivery.targets, null,
+        // Custom at the agent sends the instructions alone, as on the page.
+        const askLaunch = (kind: PrBuildKind) => {
+          if (!codeTarget) return;
+          requestLaunch?.({
+            projectId: codeTarget.projectId,
+            origin: "pull_request",
+            fromFork: codeTarget.fromFork,
+            ...(kind === "custom" ? {} : { action: kindLabel(kind) }),
+            subject: `${codeTarget.reference} ${context.title}`,
+            asksInstructions: kind === "custom",
+            launch: ({ instructions, withoutFolder }) => openAssistant({
+              codeDraft: {
+                ...pullRequestCodeDraft(codeTarget, kind === "custom" ? instructions : promptFor(kind), turnKindOf(kind)),
+                withoutFolder,
+              },
+            }),
+          });
+        };
+        const destinations: (AgentTarget | "agent" | null)[] = [
+          ...(codeTarget && requestLaunch ? ["agent" as const] : []), ...promptDelivery.targets, null,
         ];
         destinations.forEach((destination, index) => {
-          const agentAt = destination !== null && typeof destination === "object" ? destination : null;
-          const machine = agentAt?.deviceId
-            ? codeMachines.machines.find((candidate) => candidate.id === agentAt.deviceId) ?? null : null;
-          const id = agentAt ? (agentAt.deviceId ? `agent-${agentAt.deviceId}` : "agent")
-            : (destination as AgentTarget | null) ?? "copy";
-          const entry = !agentAt ? destinationLabel(destination as AgentTarget | null)
-            : machine ? {
-              label: tDelivery("launchAgentOn", {
-                machine: machine.id === codeMachines.localId
-                  ? tMachines("thisComputer", { name: machineName(machine) }) : machineName(machine),
-              }),
-              icon: <CodeMachineGlyph device={machine} />,
-            }
-              : { label: tDelivery("launchAgent"), icon: icon(CodeSimpleIcon) };
+          const id = destination ?? "copy";
+          const entry = destination === "agent"
+            ? { label: tDelivery("launchAgent"), icon: icon(CodeSimpleIcon) } : destinationLabel(destination);
           actions.push({
             id: `pr-build-${id}`,
             ...entry,
@@ -356,21 +359,11 @@ export function usePrContextActions({
               label: kindLabel(kind),
               icon: buildKindIcon(kind),
               disabled: kind === "fix" && !ready,
-              transfersFocus: agentAt !== null || kind === "custom",
+              transfersFocus: destination === "agent" || kind === "custom",
               onSelect: () => {
-                if (agentAt) {
-                  // Custom at the agent: an empty composer takes the instructions.
-                  if (codeTarget) {
-                    if (agentAt.deviceId) chooseCodeMachine(codeTarget.projectId, agentAt.deviceId);
-                    openAssistant({
-                      codeDraft: pullRequestCodeDraft(codeTarget, kind === "custom" ? "" : promptFor(kind), turnKindOf(kind)),
-                    });
-                  }
-                } else if (kind === "custom") {
-                  setCustom({ context, source, target: destination as AgentTarget | null, label: entry.label });
-                } else {
-                  deliverTo(kind, destination as AgentTarget | null);
-                }
+                if (destination === "agent") askLaunch(kind);
+                else if (kind === "custom") setCustom({ context, source, target: destination, label: entry.label });
+                else deliverTo(kind, destination);
               },
             })),
           });
@@ -404,7 +397,7 @@ export function usePrContextActions({
       return actions;
     },
     [acting, menu, onMerge, openIntent, openAssistant, numoAvailable, pullRequests, settled, promptDelivery,
-      announcePrompt, destinationLabel, codeMachines, machineName, tMachines, projectRoles, t, tDelivery, tIssue, tCommon],
+      announcePrompt, destinationLabel, codeMachines, requestLaunch, projectRoles, t, tDelivery, tIssue, tCommon],
   );
 
   const customDialog = custom ? (

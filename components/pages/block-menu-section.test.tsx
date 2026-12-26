@@ -21,9 +21,6 @@ vi.mock("next-intl", () => ({ useTranslations: () => h.translate, useLocale: () 
 vi.mock("@/lib/use-ask-numo-about-selection", () => ({ useAskNumoAboutSelection: () => null }));
 vi.mock("@/components/agent/custom-prompt-dialog", () => ({ CustomPromptDialog: () => null }));
 vi.mock("@/components/mcp-agent-logo", () => ({ McpAgentLogo: () => null }));
-vi.mock("@/lib/code-agent/use-code-machine-choice", () => ({
-  useCodeAgentMachines: () => ({ available: false, machines: [], localId: null }),
-}));
 vi.mock("@/lib/prompt-delivery-context", () => ({
   usePromptDelivery: () => ({ short: false, targets: [], deliver: h.deliver }),
   usePromptAnnouncement: () => h.announce,

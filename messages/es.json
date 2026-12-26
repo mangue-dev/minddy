@@ -2212,8 +2212,7 @@
     "createTicket": "Crear incidencia",
     "createIdentifier": "Crear {identifier}",
     "createAndCopyIdentifier": "Crear y copiar {identifier}",
-    "createAndLaunchAgent": "Crear e iniciar el agente",
-    "createAndLaunchAgentOn": "Crear e iniciar el agente en {machine}",
+    "createAndLaunchAgent": "Crear e iniciar un agente",
     "moreCreateOptions": "Más opciones de creación",
     "issueCreatedInProjectToast": "Incidencia creada en {project}.",
     "issueCreatedCopiedToast": "{identifier} creada y copiada.",
@@ -2781,7 +2780,7 @@
       "askNumo": "Preguntar a Numo (tarjeta o selección)",
       "askCodeAgent": "Abrir el agente de código en la incidencia bajo el cursor",
       "copyPrompt": "Abrir en tu app de código o copiar como prompt",
-      "launchAgent": "Lanzar el agente",
+      "launchAgent": "Iniciar un agente",
       "comment": "Comentar el elemento bajo el puntero o abierto",
       "selectionCopyPrompt": "Copiar el prompt combinado de la selección",
       "dictate": "Dictar (panel de incidencia o incidencia nueva)"
@@ -3960,6 +3959,8 @@
     "pullRequests": "{count, plural, one {# pull request} other {# pull requests}}",
     "readOnlyOtherMember": "Solo {name} puede escribir en esta conversación.",
     "noMachineHint": "Ninguno de tus ordenadores está en línea, así que aquí tus conversaciones son de solo lectura.",
+    "launch": "Iniciar",
+    "launchInstructionsPlaceholder": "¿Qué debe hacer el agente?",
     "noComputerToLaunch": "Ninguno de tus ordenadores puede ejecutar el agente ahora. Abre la app de escritorio o inicia un runner.",
     "readOnlyDeviceOffline": "El ordenador que ejecuta esta conversación está desconectado. Podrás continuarla desde aquí cuando vuelva a estar conectado.",
     "remoteCliMissing": "{cli} no está listo en el ordenador que ejecuta esta conversación.",
@@ -8728,8 +8729,7 @@
   "PromptDelivery": {
     "sent": "Prompt abierto en {agent}. También está en el portapapeles.",
     "sentMoved": "Prompt abierto en {agent}. {count, plural, one {La incidencia pasó} other {# incidencias pasaron}} a «En curso».",
-    "launchAgent": "Iniciar el agente",
-    "launchAgentOn": "Iniciar el agente en {machine}",
+    "launchAgent": "Iniciar un agente",
     "openIn": "Abrir en {agent}",
     "actionComments": "Atender los comentarios nuevos",
     "actionReviewPullRequest": "Revisar la pull request"

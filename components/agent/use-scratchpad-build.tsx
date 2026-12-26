@@ -30,7 +30,7 @@ export function useScratchpadBuild({ read, section = false, close }: {
   close: () => void;
 }) {
   const t = useTranslations("Scratchpad");
-  const agent = useCodeAgentLauncher(useNotebookCodeProject(), close);
+  const agent = useCodeAgentLauncher(useNotebookCodeProject(), close, { chooseProject: true });
   const moved = useRef(0);
 
   return useBuildActions({

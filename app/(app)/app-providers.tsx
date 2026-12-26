@@ -11,6 +11,7 @@ import { ProjectsProvider } from "@/lib/projects-context";
 import { CreateProvider } from "@/lib/create-context";
 import { AssistantPanelProvider } from "@/lib/assistant-panel-context";
 import { AssistantChatProvider } from "@/lib/assistant-chat-context";
+import { CodeLaunchProvider, usePendingCodeLaunch } from "@/lib/code-launch-context";
 import { AssistantComposerProvider } from "@/lib/assistant-composer-context";
 import { ScratchpadProvider } from "@/lib/scratchpad-context";
 import {
@@ -76,6 +77,12 @@ const KeyboardCheatsheet = dynamic(
   { ssr: false },
 );
 
+// Its pickers read the code agent's catalogs: loaded when an agent is first launched.
+const CodeLaunchDialog = dynamic(
+  () => import("@/components/code-agent/code-launch-dialog").then((m) => m.CodeLaunchDialog),
+  { ssr: false }
+);
+
 /** Marks the page's first content: reads settled, no skeleton left (lib/first-content.ts). */
 function FirstContentWatch() {
   const client = useQueryClient();
@@ -107,6 +114,11 @@ function DeferredScratchpadModal() {
   const { isOpen } = useScratchpad();
   const ready = useAfterFirstContent();
   return useMountedOnce(ready || isOpen) ? <ScratchpadModal /> : null;
+}
+
+function DeferredCodeLaunchDialog() {
+  const { request } = usePendingCodeLaunch();
+  return useMountedOnce(request !== null) ? <CodeLaunchDialog /> : null;
 }
 
 // Loaded on first open, then kept mounted so the panel can animate out.
@@ -175,6 +187,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                             panel, the tabs, the notebook and both sidebars. */}
                         <KeyboardProvider>
                           <UndoProvider>
+                            {/* Above creation, the assistant and the notebook:
+                                each of them can launch an agent (MIN-1331). */}
+                            <CodeLaunchProvider>
                             {/* Below UndoProvider: creation writes through
                                 useIssueMutations, which records undo steps. */}
                             <CreateProvider>
@@ -197,6 +212,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                             </CreateProvider>
                             <DeferredAssistantPanel />
                             <DeferredScratchpadModal />
+                            <DeferredCodeLaunchDialog />
+                            </CodeLaunchProvider>
                             <DeferredKeyboardCheatsheet />
                             {/* ⇧C: an item's comment field (MIN-803). */}
                             <CommentShortcut />

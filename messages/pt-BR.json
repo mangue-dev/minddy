@@ -2212,8 +2212,7 @@
     "createTicket": "Criar ticket",
     "createIdentifier": "Criar {identifier}",
     "createAndCopyIdentifier": "Criar e copiar {identifier}",
-    "createAndLaunchAgent": "Criar e iniciar o agente",
-    "createAndLaunchAgentOn": "Criar e iniciar o agente em {machine}",
+    "createAndLaunchAgent": "Criar e iniciar um agente",
     "moreCreateOptions": "Mais opções de criação",
     "issueCreatedInProjectToast": "Ticket criado em {project}.",
     "issueCreatedCopiedToast": "{identifier} criado e copiado.",
@@ -2781,7 +2780,7 @@
       "askNumo": "Perguntar ao Numo (cartão ou seleção)",
       "askCodeAgent": "Abrir o agente de código no ticket sob o cursor",
       "copyPrompt": "Abrir no seu app de código ou copiar como prompt",
-      "launchAgent": "Iniciar o agente",
+      "launchAgent": "Iniciar um agente",
       "comment": "Comentar o item sob o ponteiro ou aberto",
       "selectionCopyPrompt": "Copiar o prompt combinado da seleção",
       "dictate": "Ditar (painel do ticket ou novo ticket)"
@@ -3960,6 +3959,8 @@
     "pullRequests": "{count, plural, =0 {# pull requests} one {# pull request} other {# pull requests}}",
     "readOnlyOtherMember": "Só {name} pode escrever nesta conversa.",
     "noMachineHint": "Nenhum dos seus computadores está online, então aqui suas conversas são só para leitura.",
+    "launch": "Iniciar",
+    "launchInstructionsPlaceholder": "O que o agente deve fazer?",
     "noComputerToLaunch": "Nenhum dos seus computadores pode executar o agente agora. Abra o app para desktop ou inicie um runner.",
     "readOnlyDeviceOffline": "O computador que executa esta conversa está offline. Você poderá continuar por aqui quando ele voltar a ficar online.",
     "remoteCliMissing": "{cli} não está pronto no computador que executa esta conversa.",
@@ -8728,8 +8729,7 @@
   "PromptDelivery": {
     "sent": "Prompt aberto em {agent}. Ele também está na área de transferência.",
     "sentMoved": "Prompt aberto em {agent}. {count, plural, =0 {# tickets foram movidos} one {O ticket foi movido} other {# tickets foram movidos}} para “Em andamento”.",
-    "launchAgent": "Iniciar o agente",
-    "launchAgentOn": "Iniciar o agente em {machine}",
+    "launchAgent": "Iniciar um agente",
     "openIn": "Abrir em {agent}",
     "actionComments": "Tratar os novos comentários",
     "actionReviewPullRequest": "Revisar o pull request"

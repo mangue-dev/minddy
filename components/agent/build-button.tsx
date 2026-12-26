@@ -40,7 +40,7 @@ export function BuildButton({ actions, variant = "outline", size = "sm", label, 
       <DropdownMenuContent align="end">
         {entries.map((entry, index) => (
           <Fragment key={entry.id}>
-            {/* minddy's own agent, on each machine, stands apart from the prompts that leave minddy. */}
+            {/* minddy's own agent stands apart from the prompts that leave minddy. */}
             {index > 0 && entry.destination.kind !== "agent" && entries[index - 1].destination.kind === "agent"
               ? <DropdownMenuSeparator /> : null}
             {kindEntries ? (

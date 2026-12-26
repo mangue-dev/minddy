@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAuthOptional } from "./auth-context";
@@ -10,11 +10,9 @@ import type { CodeDraft } from "./code-agent/code-draft";
 import { type CodePendingMessage, seedCodeSession } from "./code-agent/pending-message";
 import { workingCodeSession } from "./code-agent/quick-start";
 import type { CodeSession, CodeTurnKind } from "./code-agent/sessions";
-import { codeProjects } from "./code-agent/use-code-projects";
+import { useCodeProjectChoices } from "./code-agent/use-code-projects";
 import { fetchIssueCodeSessions, fetchMyCodeSessions } from "./code-sessions-api";
-import { applyProjectOrder, resolveProjectOrder } from "./project-order";
 import { useProjects } from "./projects-context";
-import { useOfferedProjects } from "./use-offered-projects";
 import { MY_CODE_SESSIONS_KEY, issueCodeSessionsQueryKey } from "./query-keys";
 
 /** What the assistant's Code mode shows. */
@@ -71,14 +69,7 @@ export function useMyCodeSessions({ open, initialSessionId = null }: { open: boo
     refetchInterval: (query) => workingSessionsPoll(query.state.data),
   });
   const sessions = useSeenCodeSessions(query.data);
-  const writableProjects = useMemo(
-    // In the order of the sidebar, as the person arranged it.
-    () => applyProjectOrder(codeProjects(allProjects, userId), resolveProjectOrder(user?.user_metadata)),
-    [allProjects, userId, user?.user_metadata],
-  );
-  // A project the person hid is not offered, unless nothing else is left to code in.
-  const offered = useOfferedProjects(writableProjects);
-  const projects = offered.length > 0 ? offered : writableProjects;
+  const { writable: writableProjects, offered: projects } = useCodeProjectChoices();
   // The composer itself says when no computer can run the agent (MIN-1214).
   // While the projects load, it would open without one and switch after.
   const canStart = userId !== null && (!projectsLoading || projects.length > 0);
@@ -143,6 +134,8 @@ export function useMyCodeSessions({ open, initialSessionId = null }: { open: boo
     // Asked again from the record: its message, not what was left in the composer.
     composerMemory.drafts.delete(`new:${draft.key}`);
     composerMemory.ignoredContext.delete(`new:${draft.key}`);
+    // Whether it works in the project's folder comes with the draft.
+    composerMemory.withoutFolder.delete(`new:${draft.key}`);
     if (draft.origin === "free") setNewProjectId(draft.projectId);
     setView({ kind: "new", draft: { draft, seed } });
     // Sent only once no agent of the person's is known to work on the

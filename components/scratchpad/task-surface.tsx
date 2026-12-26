@@ -20,7 +20,7 @@
 // business — this is exactly what allows it to be the same on both sides.
 
 import { createContext, useContext, type ReactNode } from "react";
-import type { BuildOptions } from "@/components/agent/build-actions";
+import type { BuildAgent } from "@/components/agent/build-actions";
 
 export interface TaskSurface {
   /**
@@ -39,12 +39,13 @@ export interface TaskSurface {
   promote: (note: string) => void;
 
   /**
-   * minddy's code agent for this surface's prompts: it leaves the surface,
-   * then opens the assistant on a new code session with the prompt. Null
+   * minddy's code agent for this surface's prompts: once its launch dialog is
+   * confirmed, it leaves the surface, then opens the assistant on a new code
+   * session with the prompt. Null
    * where no computer of the person's can run it in this project: the Agent
    * menus then offer the connected apps and the copy.
    */
-  agent: BuildOptions["agent"];
+  agent: BuildAgent | null;
 }
 
 const TaskSurfaceContext = createContext<TaskSurface | null>(null);
