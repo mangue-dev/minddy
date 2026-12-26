@@ -693,6 +693,33 @@ describe("CodeChat", () => {
     expect(h.respond).toHaveBeenCalledWith("a1", { kind: "approval", decision: "deny" });
   });
 
+  it("spins on the pressed permission button until the card leaves, and frees it when the answer fails (MIN-1347)", async () => {
+    const asked: Body[] = [
+      { type: "user_message", text: "Clean up" },
+      { type: "turn_started", turnId: "t1" },
+      { type: "approval", requestId: "a1", tool: "Bash", summary: "rm -rf build" },
+    ];
+    const live = { busy: true, agentLive: true };
+    const spins = (name: string) => button(name).querySelector("[role=status]") !== null;
+    h.controller = controller(events(...asked), live);
+    await render();
+
+    const refused = Promise.withResolvers<boolean>();
+    h.respond.mockReturnValueOnce(refused.promise);
+    await act(async () => button("Allow").click());
+    expect([spins("Allow"), spins("Deny"), button("Deny").disabled]).toEqual([true, false, true]);
+    await act(async () => refused.resolve(false));
+    expect([spins("Allow"), button("Allow").disabled]).toEqual([false, false]);
+
+    // Accepted, but not in the conversation yet.
+    await act(async () => button("Allow").click());
+    expect([spins("Allow"), button("Allow").disabled]).toEqual([true, true]);
+
+    h.controller = controller(events(...asked, { type: "approval_resolved", requestId: "a1", decision: "allow" }), live);
+    await render();
+    expect(text()).not.toContain("Allow Bash?");
+  });
+
   it("does not offer to answer a question once the CLI stopped", async () => {
     const list = events(
       { type: "user_message", text: "Pick" },

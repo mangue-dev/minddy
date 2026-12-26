@@ -332,11 +332,11 @@ export function CodeChat({
     [summaries, openers],
   );
 
-  const respondQuestion = useCallback((text: string | null) => {
-    if (!openQuestion) return;
+  const respondQuestion = useCallback(async (text: string | null) => {
+    if (!openQuestion) return false;
     const answers = text === null ? [] : matchAskUserAnswers(openQuestion.questions, text)
       .map((entry) => ({ question: entry.question, answer: entry.answer ?? "" }));
-    void controller.respond(openQuestion.requestId, { kind: "question", answers });
+    return controller.respond(openQuestion.requestId, { kind: "question", answers });
   }, [controller, openQuestion]);
 
   const queued = useSyncExternalStore(subscribeCodeQueue, () => queuedCodeMessages(sessionId), () => NO_QUEUE);

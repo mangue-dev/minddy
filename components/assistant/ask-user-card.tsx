@@ -8,6 +8,7 @@ import { SendShortcutTooltip } from "@/components/send-shortcut";
 import { Button } from "@/components/ui/button";
 import { GROUP_SURFACE } from "@/components/ui/card";
 import { IconButton } from "@/components/ui/icon-button";
+import { Spinner } from "@/components/ui/spinner";
 import { composeAskUserReply, type AskUserOption, type AskUserQuestion } from "@/lib/ask-user";
 import { isImeComposing } from "@/lib/keyboard/ime";
 import { useIsSendShortcut } from "@/lib/keyboard/use-send-mode";
@@ -19,7 +20,8 @@ import { cn } from "@/lib/utils";
  * and the code agent. The card takes the composer's place, and its surface:
  * same gray, same radius. It shows one question at a time, each option on its
  * own card. Choosing only selects; the main button moves to the next question
- * without an answer, then sends every answer at once.
+ * without an answer, then sends every answer at once. That button keeps its
+ * spinner until the conversation takes the answer, which removes the card.
  *
  * Past questions are not drawn here: the thread folds them into a summary line
  * (`AskUserSummaryRow` in tool-call-display.tsx).
@@ -27,10 +29,13 @@ import { cn } from "@/lib/utils";
 
 interface AskUserCardProps {
   questions: AskUserQuestion[];
-  /** Sends the composed answers as a user message. */
-  onAnswer: (text: string) => void;
-  /** Leaves the questions unanswered. */
-  onSkip: () => void;
+  /**
+   * Sends the composed answers as a user message. False, or a promise of it,
+   * when they could not be sent: the card then takes an answer again.
+   */
+  onAnswer: (text: string) => boolean | Promise<boolean>;
+  /** Leaves the questions unanswered; false like `onAnswer`. */
+  onSkip: () => boolean | Promise<boolean>;
 }
 
 /** The answer being prepared: the options chosen, and the person's own words. */
@@ -56,7 +61,8 @@ export function AskUserCard({ questions, onAnswer, onSkip }: AskUserCardProps) {
   const isSend = useIsSendShortcut();
   const [drafts, setDrafts] = useState<Record<number, Draft>>({});
   const [current, setCurrent] = useState(0);
-  const [submitted, setSubmitted] = useState(false);
+  const [pending, setPending] = useState<"answer" | "skip" | null>(null);
+  const submitted = pending !== null;
 
   // The main button is disabled again on the question it opens, which would
   // drop the keyboard focus: it goes to that question's first answer instead.
@@ -96,6 +102,17 @@ export function AskUserCard({ questions, onAnswer, onSkip }: AskUserCardProps) {
     setDraft({ ...draft, values });
   };
 
+  const submit = async (kind: "answer" | "skip", send: () => boolean | Promise<boolean>) => {
+    setPending(kind);
+    let accepted = false;
+    try {
+      accepted = await send();
+    } catch {
+      // Not sent: the card takes an answer again, below.
+    }
+    if (!accepted) setPending(null);
+  };
+
   const advance = () => {
     if (submitted || !answered) return;
     if (nextOpen !== undefined) {
@@ -103,13 +120,8 @@ export function AskUserCard({ questions, onAnswer, onSkip }: AskUserCardProps) {
       setCurrent(nextOpen);
       return;
     }
-    setSubmitted(true);
-    onAnswer(composeAskUserReply(questions.map((entry, index) => ({ question: entry.question, answer: answers[index] }))));
-  };
-
-  const skip = () => {
-    setSubmitted(true);
-    onSkip();
+    const reply = composeAskUserReply(questions.map((entry, index) => ({ question: entry.question, answer: answers[index] })));
+    void submit("answer", () => onAnswer(reply));
   };
 
   // Enter in a field submits the form by itself; this adds the send shortcut.
@@ -219,13 +231,15 @@ export function AskUserCard({ questions, onAnswer, onSkip }: AskUserCardProps) {
           size="sm"
           className="bg-transparent px-3 text-muted-foreground"
           disabled={submitted}
-          onClick={skip}
+          onClick={() => void submit("skip", onSkip)}
         >
+          {pending === "skip" && <Spinner />}
           {tCommon("skip")}
         </Button>
         {nextOpen === undefined ? (
           <SendShortcutTooltip label={t("answerSend")}>
             <Button type="submit" size="sm" className="px-3.5" disabled={submitted || !answered}>
+              {pending === "answer" && <Spinner />}
               {t("answerSend")}
             </Button>
           </SendShortcutTooltip>

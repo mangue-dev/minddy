@@ -547,7 +547,7 @@ export const AssistantShell = forwardRef<
       skills: AssistantSkillSelection[] = [],
       intent?: AssistantChatRequest["intent"],
     ) => {
-      if (!aiAvailability.loading && !aiAvailability.available) return;
+      if (!aiAvailability.loading && !aiAvailability.available) return false;
       const opening = blankRef.current ? openingBriefRef.current : null;
       if (blankRef.current) {
         setKept(keptIntroRef.current || keptHeaderRef.current
@@ -570,6 +570,7 @@ export const AssistantShell = forwardRef<
       // and Numo's history) but is not silently re-sent with unrelated
       // follow-ups. "Ask Numo" on a new selection attaches it again.
       if (sentContext?.selection) clearSelectionContext?.();
+      return true;
     },
     [aiAvailability.available, aiAvailability.loading, sendMessage, clearSelectionContext]
   );
@@ -583,10 +584,7 @@ export const AssistantShell = forwardRef<
   // user message: the tool result “awaiting_user_response” is already in the
   // history, and the loop resumes on the answer.
   const handleAnswer = useCallback(
-    (text: string) => {
-      if (!text.trim()) return;
-      handleSend(text);
-    },
+    (text: string) => (text.trim() ? handleSend(text) : false),
     [handleSend]
   );
 
@@ -702,9 +700,10 @@ export const AssistantShell = forwardRef<
   }, [state.messages, isBusy]);
 
   // Skip questions: Numo receives an explicit user message and resumes.
-  const handleSkipQuestions = useCallback(() => {
-    handleSend(tToolCall("skippedQuestions"));
-  }, [handleSend, tToolCall]);
+  const handleSkipQuestions = useCallback(
+    () => handleSend(tToolCall("skippedQuestions")),
+    [handleSend, tToolCall],
+  );
 
   // Active seed proposal (MIN-173): use the same rule as an open question.
   // The last visible message contains `propose_backlog` while Numo is idle
