@@ -113,6 +113,20 @@ describe("issueCodeAgentToken", () => {
     expect(state.tables.oauth_grants).toHaveLength(4);
   });
 
+  it("names the person's own computer to minddy's tools, never a teammate's (MIN-1292)", async () => {
+    const own = await issue();
+    expect(await verifyOAuthAccessToken(own!.token!)).toMatchObject({ machineId: LAPTOP });
+    const share = { deviceUserId: ALICE, deviceId: LAPTOP, projectId: PROJECT };
+    const guest = await issue({ userId: BOB, project: { projectId: PROJECT, limited: true, share } });
+    expect(await verifyOAuthAccessToken(guest!.token!)).toMatchObject({ userId: BOB, machineId: null });
+
+    // A grant made before grants named their computer learns it with its next token.
+    for (const grant of state.tables.oauth_grants) grant.machine_id = null;
+    const renewed = await issue();
+    expect(state.tables.oauth_grants).toHaveLength(2);
+    expect(await verifyOAuthAccessToken(renewed!.token!)).toMatchObject({ machineId: LAPTOP });
+  });
+
   it("limits a shared runner's grant to its project, apart from the person's own (MIN-1215)", async () => {
     const own = await issue({ userId: BOB });
     const share = { deviceUserId: ALICE, deviceId: LAPTOP, projectId: PROJECT };

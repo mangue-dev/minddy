@@ -8,13 +8,16 @@ import "server-only";
  * it carries only the parts that moved. The content of a pull request is read
  * at the forge with the token of the viewer (see lib/pr-live.ts).
  *
+ * `INSERT` tells a person's own devices (`user:{id}`) that a row waits for
+ * them, in the shape the database triggers broadcast.
+ *
  * The SQL RPC resolves the membership generation before the broadcast reaches
  * a durable Realtime partition. Everything is best-effort: a failed broadcast
  * only delays the screen until its next refresh.
  */
 export async function broadcastToTopic(
   topic: string,
-  event: "changed",
+  event: "changed" | "INSERT",
   payload: Record<string, unknown>,
 ): Promise<void> {
   const url = process.env.MINDDY_PUBLIC_SUPABASE_URL;

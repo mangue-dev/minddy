@@ -256,7 +256,9 @@ export function keysForUserEvent(change: BroadcastChange): Invalidation[] {
     case "code_devices":
       return [active(CODE_DEVICES_KEY)];
     // Another device of mine sent a command to a session this computer runs.
+    // Or an agent running here asked to link a project's folder (MIN-1292).
     case "code_session_commands":
+    case "code_machine_requests":
       return [active(CODE_COMMANDS_KEY)];
     default:
       return [];

@@ -1155,6 +1155,43 @@
     }
   },
   {
+    "name": "minddy_link_project_folder",
+    "title": "Link project folder",
+    "description": "Link a folder of the computer you run on to a project, so its next agent conversations there work in it; only for an agent minddy started, once the user named or confirmed the folder. Use it when the project has no folder yet: the user told you where its code is, or asked you to create it (make the folder, git init if they want a repository, then link it). Never guess: a folder with a similar name is a question to ask, not an answer. In a git repository, its top folder is linked. The current conversation keeps its own working folder. Fails with 'already_linked' when the project has another folder there, 'not_started_by_minddy' for any other MCP client or on a computer shared by a teammate.",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "Project UUID. Use minddy_list_projects to discover ids."
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "Absolute path of an existing folder on this computer. Not a worktree nor a folder minddy made for one conversation."
+        },
+        "replace": {
+          "description": "true: replaces the folder already linked on this computer. Only once the user agreed.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "project_id",
+        "path"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
     "name": "minddy_get_setup_guide",
     "title": "Get setup guide",
     "description": "Return the setup that makes minddy the shared memory of the user's projects for you: a `guide` to follow with them now, and a versioned `memory_block` of standing instructions to save in your persistent instructions, so you read and update their pages and issues as you work. Call it when a prompt asks you to set up minddy, or to check whether your saved block is current.",

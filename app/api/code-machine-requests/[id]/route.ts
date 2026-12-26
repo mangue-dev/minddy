@@ -4,12 +4,13 @@ import { z } from "zod";
 import { codeMachineRequestAnswerSchema } from "@/lib/code-agent/remote-schemas";
 import { getAuthedUser } from "@/lib/server/api-auth";
 import { finishCodeMachineRequest, readCodeMachineRequest } from "@/lib/server/code-sessions/machine-requests";
-import { getRunnerActor } from "@/lib/server/code-sessions/runner-auth";
+import { getCodeActor } from "@/lib/server/code-sessions/runner-auth";
 
 /**
- * One request to a runner (MIN-1212). GET tells its sender where it stands,
+ * One request to a machine (MIN-1212). GET tells its sender where it stands,
  * and returns the answer once, deleting the request; PATCH is the answer of
- * the runner that took it, which only answers its own requests.
+ * the machine that took it, which only answers its own requests: a runner by
+ * its token, the desktop app by the `device` it names (MIN-1292).
  */
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -30,17 +31,17 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
 }
 
 export async function PATCH(request: NextRequest, { params }: RouteContext) {
-  const runner = await getRunnerActor(request);
-  if (!runner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!runner.ok) return runner.response;
+  const result = await getCodeActor(request);
+  if (!result.ok) return result.response;
   const id = requestId.safeParse((await params).id);
   if (!id.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
   const answer = codeMachineRequestAnswerSchema.safeParse(await request.json().catch(() => null));
   if (!answer.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
 
-  const { actor } = runner;
-  if (actor.kind !== "runner" ||
-    !(await finishCodeMachineRequest(actor.userId, actor.deviceId, id.data.toLowerCase(), answer.data))) {
+  const { actor } = result;
+  const device = requestId.safeParse(actor.kind === "runner" ? actor.deviceId : request.nextUrl.searchParams.get("device"));
+  if (!device.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
+  if (!(await finishCodeMachineRequest(actor.userId, device.data.toLowerCase(), id.data.toLowerCase(), answer.data))) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
   return NextResponse.json({ ok: true });

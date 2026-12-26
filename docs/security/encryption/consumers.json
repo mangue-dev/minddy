@@ -3461,42 +3461,49 @@
     "file": "lib/server/code-sessions/machine-requests.ts",
     "operation": "from",
     "resource": "code_machine_requests",
-    "line": 46,
+    "line": 55,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/machine-requests.ts",
     "operation": "from",
     "resource": "code_machine_requests",
-    "line": 71,
+    "line": 80,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/machine-requests.ts",
     "operation": "from",
     "resource": "code_machine_requests",
-    "line": 88,
+    "line": 97,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/machine-requests.ts",
     "operation": "from",
     "resource": "code_machine_requests",
-    "line": 98,
+    "line": 107,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/machine-requests.ts",
     "operation": "from",
     "resource": "code_machine_requests",
-    "line": 122,
+    "line": 131,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/machine-requests.ts",
     "operation": "from",
     "resource": "code_machine_requests",
-    "line": 140,
+    "line": 149,
+    "storage": false
+  },
+  {
+    "file": "lib/server/code-sessions/machine-requests.ts",
+    "operation": "from",
+    "resource": "code_machine_requests",
+    "line": 208,
     "storage": false
   },
   {
@@ -9068,35 +9075,35 @@
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 883,
+    "line": 897,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 1375,
+    "line": 1390,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 1385,
+    "line": 1400,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "rpc",
     "resource": "objective_issue_tally",
-    "line": 2165,
+    "line": 2181,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 3631,
+    "line": 3647,
     "storage": false
   },
   {
@@ -10782,113 +10789,106 @@
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
+    "resource": "oauth_grants",
+    "line": 119,
+    "storage": false
+  },
+  {
+    "file": "lib/server/oauth/grants.ts",
+    "operation": "from",
     "resource": "api_keys",
-    "line": 125,
+    "line": 133,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 145,
+    "line": 153,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_clients",
-    "line": 167,
+    "line": 175,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 184,
+    "line": 192,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 222,
+    "line": 230,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 267,
+    "line": 275,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 286,
+    "line": 294,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 324,
+    "line": 332,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 359,
+    "line": 367,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 410,
+    "line": 420,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "rpc",
     "resource": "touch_oauth_grant_activity",
-    "line": 432,
+    "line": 442,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 448,
+    "line": 459,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 478,
+    "line": 489,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "api_keys",
-    "line": 483,
-    "storage": false
-  },
-  {
-    "file": "lib/server/oauth/grants.ts",
-    "operation": "from",
-    "resource": "oauth_grants",
-    "line": 503,
-    "storage": false
-  },
-  {
-    "file": "lib/server/oauth/grants.ts",
-    "operation": "from",
-    "resource": "oauth_grants",
-    "line": 505,
+    "line": 494,
     "storage": false
   },
   {
@@ -10901,15 +10901,29 @@
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
-    "resource": "api_keys",
-    "line": 518,
+    "resource": "oauth_grants",
+    "line": 516,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 535,
+    "line": 525,
+    "storage": false
+  },
+  {
+    "file": "lib/server/oauth/grants.ts",
+    "operation": "from",
+    "resource": "api_keys",
+    "line": 529,
+    "storage": false
+  },
+  {
+    "file": "lib/server/oauth/grants.ts",
+    "operation": "from",
+    "resource": "oauth_grants",
+    "line": 546,
     "storage": false
   },
   {

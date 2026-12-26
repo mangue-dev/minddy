@@ -114,6 +114,11 @@ describe("codeAgentContext", () => {
     // The agent made a repository there: still no pull request minddy could find.
     expect(inOwn(null, false, true)).not.toContain("When you open a pull request");
 
+    // It can give the project its folder, with minddy's tools only (MIN-1292).
+    expect(free).toContain("minddy_link_project_folder");
+    expect(codeAgentContext({ workspace: null, project: true, ownFolder: folder, worktree: true, git: false, branch: null, minddy: false }))
+      .not.toContain("minddy_link_project_folder");
+
     const issue = inOwn({ kind: "issue", issueId: ISSUE, branch: "min-42-dark-theme" }, true);
     expect(issue).toContain("started this conversation without the project's folder");
     expect(issue).toContain(`minddy issue ${ISSUE}`);

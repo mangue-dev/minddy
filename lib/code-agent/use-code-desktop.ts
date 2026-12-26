@@ -9,6 +9,7 @@ import {
   codeCapabilitiesKey, rememberCodeCapabilities, rememberedCodeCapabilities, storeCodeCapabilities, subscribeCodeCapabilities,
 } from "./capabilities-memory";
 import type { CodeCliStatus, CodeRepoChoice, CodeRepoState } from "./desktop";
+import type { CodeMachineRequestAnswer, CodeMachineRequestInput } from "./remote";
 
 /**
  * The code agent's half of the desktop bridge (MIN-1132), and the device
@@ -78,6 +79,13 @@ const repoWatchers = new Set<(projectId: string, repo: CodeRepoState | null) => 
 function announceRepo(projectId: string, repo: CodeRepoState | null): void {
   lastRepos.set(projectId, repo);
   for (const watcher of repoWatchers) watcher(projectId, repo);
+}
+
+/** Calls `watcher` each time a project's folder is linked or forgotten here; returns what stops it. */
+export function watchCodeRepos(watcher: () => void): () => void {
+  const own = () => watcher();
+  repoWatchers.add(own);
+  return () => void repoWatchers.delete(own);
 }
 
 /** A project's folder on this computer; without a project (`projectId` null), there is none to read. */
@@ -224,6 +232,20 @@ export async function linkCodeRepoHere(bridge: DesktopCodeBridge, projectId: str
   const choice = await bridge.linkRepo(projectId, path);
   if (choice.status === "chosen") announceRepo(projectId, chosenRepo(choice));
   return choice;
+}
+
+/**
+ * Answers a request an agent running on this computer made through minddy's
+ * MCP server (MIN-1292): the folder it links to a project. The folders of
+ * this computer are never listed to another device.
+ */
+export async function answerCodeRequestHere(bridge: DesktopCodeBridge,
+  request: CodeMachineRequestInput): Promise<CodeMachineRequestAnswer> {
+  if (request.kind !== "link_repo" || !bridge.linkRepo) return { status: "failed", reason: "unsupported" };
+  const choice = await linkCodeRepoHere(bridge, request.projectId, request.path).catch(() => null);
+  if (choice?.status === "chosen") return { status: "done", folderName: choice.folderName };
+  // Nothing linked with a path given: there is no such folder.
+  return { status: "failed", reason: choice === null ? "failed" : choice.status === "not_git" ? "not_git" : "not_found" };
 }
 
 /** This computer's desktop app lists folders for minddy's folder browser (MIN-1212). */

@@ -1470,7 +1470,27 @@ reads as offline after a minute, and retention deletes what is left after a
 day. On the computer that runs the desktop app, the same browser lists folders
 through `minddy:code:folders:list` and `minddy:code:repo:link` (§4.5) rather
 than through the server. The desktop app takes no requests from other devices:
-its folder is chosen on that computer. The heartbeat of both carries the name
+its folder is chosen on that computer.
+
+An agent links the project's folder itself (MIN-1292), once the person named or
+confirmed it, with the MCP tool `minddy_link_project_folder`
+([code-folder-tools.ts](../lib/server/mcp/code-folder-tools.ts)). The computer
+is the one its token was issued for (`oauth_grants.machine_id`), never a
+parameter: another MCP client has none, and a teammate's agent on a shared
+runner gets none, since those folders are the owner's. The server makes a
+`link_repo` request to that computer and waits up to 40 seconds for its answer,
+then withdraws it. A runner takes it as any other. The desktop app is woken by a
+`code_machine_requests` broadcast on its owner's topic, claims it with its
+commands (`POST /api/code-devices/<id>/commands?requests=1`), links the folder
+through the same bridge call as the folder browser and answers with
+`PATCH /api/code-machine-requests/<id>?device=<id>`; it refuses `browse`. The
+tool refuses a folder minddy made for one conversation (a worktree, or the
+folder of its own), and replaces another linked folder only with `replace`. It
+knows the linked folder from the heartbeat, which both machines therefore send
+as soon as a folder changes, wherever it was chosen. A running conversation
+keeps the folder it started in.
+
+The heartbeat of both carries the name
 of each linked folder (`repoFolders`) and its full path
 (`repoPaths`, MIN-1234), sealed together in `code_devices.repo_folders`, so the
 popover shows the name from any device and the path on hover

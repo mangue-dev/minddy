@@ -53,6 +53,7 @@ const EXPECTED_TOOL_NAMES = [
   "minddy_link_feedback",
   "minddy_link_feedback_objective",
   "minddy_link_issues",
+  "minddy_link_project_folder",
   "minddy_link_pull_request",
   "minddy_list_categories",
   "minddy_list_feedback",
@@ -260,20 +261,22 @@ describe("MCP cold-start discovery", () => {
       MCP_DISCOVERY_INSTRUCTIONS.length * EXPECTED_TOOL_NAMES.length;
 
     expect(MCP_DISCOVERY_INSTRUCTIONS.length).toBeLessThanOrEqual(400);
-    // 76 tools at about 350 characters each: the ceiling rose from 25,000
+    // 79 tools at about 350 characters each: the ceiling rose from 25,000
     // with minddy_upload_image (MIN-1030), from 25,500 with
     // minddy_delete_comment (MIN-1049), then from 25,800 with
     // minddy_link_commit, which carries the commit-or-pull-request rule, and
     // minddy_unlink_commit (MIN-1069), then from 26,300 with
     // minddy_get_setup_guide (MIN-1101), then from 26,600 with the two agent
-    // conversation reads (MIN-1253).
-    expect(descriptions).toBeLessThanOrEqual(27_200);
+    // conversation reads (MIN-1253), then from 27,200 with
+    // minddy_link_project_folder (MIN-1292).
+    expect(descriptions).toBeLessThanOrEqual(27_600);
     // Each new tool adds its description and one more copy of the
     // instructions; raised from 50,000 with minddy_delete_comment (MIN-1049),
     // then from 51,000 with the two commit tools (MIN-1069), then from
     // 52,200 with minddy_get_setup_guide (MIN-1101), then from 52,800 with
-    // the two agent conversation reads (MIN-1253).
-    expect(repeatedInitializationCost).toBeLessThanOrEqual(54_000);
+    // the two agent conversation reads (MIN-1253), then from 54,000 with
+    // minddy_link_project_folder (MIN-1292).
+    expect(repeatedInitializationCost).toBeLessThanOrEqual(54_900);
     expect(MCP_FULL_USAGE_GUIDE.length).toBeGreaterThan(10_000);
     expect(MCP_FULL_USAGE_GUIDE).toContain("minddy_update_plan_task");
   });

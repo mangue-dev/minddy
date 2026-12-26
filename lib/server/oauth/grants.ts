@@ -108,12 +108,20 @@ export async function ensureGrantWithActorKey({
 
   const { data: existing } = await service
     .from("oauth_grants")
-    .select("id")
+    .select("id, machine_id")
     .eq("user_id", userId)
     .eq("client_id", client.client_id)
     .is("revoked_at", null)
     .maybeSingle();
-  if (existing) return { grantId: existing.id as string };
+  if (existing) {
+    // Made before grants named their machine (MIN-1275): its client id belongs to that machine alone.
+    if (machine && !existing.machine_id) {
+      const { error } = await service.from("oauth_grants").update({ machine_id: machine.machineId })
+        .eq("id", existing.id).is("machine_id", null);
+      if (error) console.error("[oauth/grants] machine update failed:", error.message);
+    }
+    return { grantId: existing.id as string };
+  }
 
   // Actor line: key_hash of a secret never revealed (satisfied NOT NULL +
   // UNIQUE without ever being able to authenticate), hidden from settings via
@@ -398,18 +406,20 @@ export async function revokeGrantForReuse(grant: {
 }
 
 /**
- * Checks an access token mdyat_… → { userId, keyId, projectId } for AuthInfo.
- * `projectId` is the one project a limited grant reaches (MIN-1215), null for
- * a grant with the person's whole access.
+ * Checks an access token mdyat_… → { userId, keyId, projectId, machineId } for
+ * AuthInfo. `projectId` is the one project a limited grant reaches (MIN-1215),
+ * null for a grant with the person's whole access. `machineId` is the person's
+ * own computer whose CLI holds the token (MIN-1292): null for any other
+ * client, and on a computer a teammate shares, whose folders are not theirs.
  */
 export async function verifyOAuthAccessToken(
   token: string
-): Promise<{ userId: string; keyId: string; projectId: string | null } | null> {
+): Promise<{ userId: string; keyId: string; projectId: string | null; machineId: string | null } | null> {
   const service = getServiceClient();
   const now = new Date().toISOString();
   const { data } = await service
     .from("oauth_grants")
-    .select("id, user_id, api_key_id, project_id, access_token_expires_at, api_keys!inner(revoked_at, last_used_at)")
+    .select("id, user_id, api_key_id, project_id, machine_id, shared_device_id, access_token_expires_at, api_keys!inner(revoked_at, last_used_at)")
     .eq("access_token_hash", sha256Hex(token))
     .is("revoked_at", null)
     .maybeSingle();
@@ -439,6 +449,7 @@ export async function verifyOAuthAccessToken(
     userId: data.user_id as string,
     keyId: data.api_key_id as string,
     projectId: (data.project_id as string | null) ?? null,
+    machineId: data.shared_device_id ? null : (data.machine_id as string | null) ?? null,
   };
 }
 
