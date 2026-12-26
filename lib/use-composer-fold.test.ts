@@ -13,6 +13,10 @@ describe("composerWraps", () => {
     expect(composerWraps({ ...card, blocks: 2, lineWidth: 10 })).toBe(true);
   });
 
+  it("keeps the card while short lines are broken with Shift+Enter", () => {
+    expect(composerWraps({ ...card, multiLine: true, lineWidth: 10 })).toBe(true);
+  });
+
   it("folds back only when the line fits the row with room to spare", () => {
     expect(composerWraps({ ...card, lineWidth: 90 })).toBe(false);
     // At the edge of the row the card stays: folding there would wrap the

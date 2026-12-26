@@ -102,6 +102,17 @@ it("sends a message on Enter, except inside a list, a quote or code", async () =
   expect(onSubmit).toHaveBeenCalledTimes(2);
 });
 
+it("opens a code block with Enter after a typed fence, instead of sending", async () => {
+  const onSubmit = vi.fn();
+  const api = await mount({ value: "", onSubmit });
+  const editor = api().editor()!;
+  editor.commands.insertContent("```ts");
+
+  editor.view.dom.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(editor.getJSON().content?.[0]).toMatchObject({ type: "codeBlock", attrs: { language: "ts" } });
+});
+
 it("leaves plain Enter to the editor in a long text", async () => {
   const onSubmit = vi.fn();
   const api = await mount({ value: "", onSubmit, sendScope: "form" });

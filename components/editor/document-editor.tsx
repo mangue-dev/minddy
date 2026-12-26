@@ -146,10 +146,13 @@ export function suggestionMenuOpen(editor: Editor): boolean {
   });
 }
 
+/** A typed code fence, which Enter turns into a code block. */
+const CODE_FENCE = /^(?:```|~~~)[a-z]*$/;
+
 /** Is the caret in a block where Enter continues what is written: a list, a table, a quote, code? */
 function caretInStructure(editor: Editor): boolean {
   const { $from } = editor.state.selection;
-  return $from.depth > 1 || $from.parent.type.spec.code === true;
+  return $from.depth > 1 || $from.parent.type.spec.code === true || CODE_FENCE.test($from.parent.textContent);
 }
 
 export function DocumentEditor({
