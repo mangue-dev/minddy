@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Textarea } from "@/components/ui/textarea";
 import { FormDialog } from "@/components/form-dialog";
-import { useIsSendShortcut } from "@/lib/keyboard/use-send-mode";
+import { useIsSendShortcut } from "@/lib/keyboard/use-send-shortcut";
 import { AiBrain01Icon } from "@hugeicons/core-free-icons";
 
 /**
@@ -33,7 +33,7 @@ export function CustomPromptDialog({
   submitLabel: string;
 }) {
   const t = useTranslations("Agent");
-  const isSend = useIsSendShortcut();
+  const isSend = useIsSendShortcut("form");
   const [instructions, setInstructions] = useState("");
 
   // Each opening starts from an empty field: an instruction is written for ONE
@@ -73,9 +73,8 @@ export function CustomPromptDialog({
         autoFocus={allowInputAutoFocus()}
         value={instructions}
         onChange={(e) => setInstructions(e.target.value)}
-            // ⌘/Ctrl+Valid Enter; Enter only remains a newline,
-            // a deposit often holding on several — unless the account has
-            // set the send to Enter, where Shift+Enter takes over.
+            // Instructions often take several lines: Enter breaks the line,
+            // and ⌘/Ctrl+Enter submits.
             onKeyDown={(e) => {
               if (isSend(e)) {
                 e.preventDefault();

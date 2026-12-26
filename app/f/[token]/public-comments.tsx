@@ -11,7 +11,7 @@ import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { cn } from "@/lib/utils";
 import { AutoTextarea } from "@/components/auto-textarea";
 import { SendShortcutTooltip } from "@/components/send-shortcut";
-import { useIsSendShortcut } from "@/lib/keyboard/use-send-mode";
+import { useIsSendShortcut } from "@/lib/keyboard/use-send-shortcut";
 import { ProjectOrb } from "@/components/project-orb";
 import { orbSeedOr } from "@/lib/project-orb-colors";
 import { UserAvatar } from "@/components/user-avatar";
@@ -335,14 +335,12 @@ function Composer({
 }) {
   const t = useTranslations("PublicFeedback");
   const tCommon = useTranslations("Common");
-  // Public board: the visitor does not have an account, `useIsSendShortcut` falls back
-  // so on ⌘/Ctrl+Enter. The member who responds from his account keeps
-  // the setting he chose elsewhere in the app.
+  // Public board: no account here, so the default applies, and Enter sends.
   const isSend = useIsSendShortcut();
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  // Guards the keyboard shortcut as well as the button: a second ⌘/Ctrl+Enter
+  // Guards the keyboard shortcut as well as the button: a second Enter
   // while the first comment is in flight must not post it twice.
   const sending = useRef(false);
   const send = () => {

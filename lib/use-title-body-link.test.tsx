@@ -1,15 +1,13 @@
 // @vitest-environment jsdom
 //
 // A title and the description under it read as one text on the keyboard
-// (MIN-756): Enter and ↓ go down into the description, the account's send
-// shortcut creates, and the description gives the caret back to the title.
-import { act, createElement, type ReactNode } from "react";
+// (MIN-756): Enter and ↓ go down into the description, ⌘/Ctrl + Enter creates,
+// and the description gives the caret back to the title.
+import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { SendModeProvider } from "@/lib/keyboard/use-send-mode";
-import type { SendMode } from "@/lib/keyboard/send-shortcut";
 import { useTitleBodyLink } from "./use-title-body-link";
 
 let root: Root;
@@ -47,11 +45,10 @@ function Form() {
   );
 }
 
-async function mount({ mode = "mod-enter", editable = true }: { mode?: SendMode; editable?: boolean } = {}) {
+async function mount({ editable = true }: { editable?: boolean } = {}) {
   const host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
-  const tree: ReactNode = createElement(SendModeProvider, { mode, children: createElement(Form) });
-  await act(async () => root.render(tree));
+  await act(async () => root.render(createElement(Form)));
   const element = document.createElement("div");
   link.bodyRef.current!.append(element);
   editor = new Editor({ element, extensions: [StarterKit], content: "<p>Body</p>", editable });
@@ -69,23 +66,12 @@ function press(target: HTMLElement, key: string, modifiers: KeyboardEventInit = 
   return event;
 }
 
-it("jumps to the description's first line on Enter when the account sends with ⌘/Ctrl + Enter", async () => {
+it("jumps to the description's first line on Enter", async () => {
   const title = await mount();
   expect(press(title, "Enter").defaultPrevented).toBe(true);
   expect(submit).not.toHaveBeenCalled();
   expect(document.activeElement).toBe(editor.view.dom);
   expect(editor.state.selection.from).toBe(1);
-});
-
-it("creates on Enter when the account sends with Enter, and still jumps on Shift + Enter", async () => {
-  const title = await mount({ mode: "enter" });
-  press(title, "Enter", { shiftKey: true });
-  expect(submit).not.toHaveBeenCalled();
-  expect(document.activeElement).toBe(editor.view.dom);
-
-  title.focus();
-  press(title, "Enter");
-  expect(submit).toHaveBeenCalledOnce();
 });
 
 it("creates on ⌘/Ctrl + Enter", async () => {
@@ -101,7 +87,7 @@ it("goes down into the description on ↓ from the end of the title", async () =
 });
 
 it("leaves Enter and ↓ to an IME while it composes (MIN-706)", async () => {
-  const title = await mount({ mode: "enter" });
+  const title = await mount();
   expect(press(title, "Enter", { isComposing: true }).defaultPrevented).toBe(false);
   expect(press(title, "ArrowDown", { isComposing: true }).defaultPrevented).toBe(false);
   expect(press(title, "Enter", { keyCode: 229 }).defaultPrevented).toBe(false);

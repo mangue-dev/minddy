@@ -6,6 +6,7 @@
 import { Activity, StrictMode, act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { DocumentEditor, type DocumentEditorApi } from "./document-editor";
 
 const translate = vi.hoisted(() => (key: string) => key);
@@ -15,9 +16,6 @@ vi.mock("@/components/pages/block-gutter", () => ({
 }));
 vi.mock("@/components/pages/page-comment-bubble", () => ({ PageCommentBubble: () => null }));
 vi.mock("@/components/markdown-link-menu", () => ({ MarkdownLinkMenu: () => null }));
-vi.mock("@/lib/keyboard/use-send-mode", () => ({
-  useIsSendShortcut: () => (event: KeyboardEvent) => event.metaKey || event.ctrlKey,
-}));
 // The comment field loads the editor lazily; tests mount it directly.
 vi.mock("@/components/editor/document-editor-lazy", async () => {
   const real = await vi.importActual<typeof import("./document-editor")>("./document-editor");
@@ -44,7 +42,8 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
 async function mount(props: Parameters<typeof DocumentEditor>[0]) {
   let api: DocumentEditorApi | null = null;
   await act(async () => {
-    root.render(createElement(DocumentEditor, { ...props, apiRef: (next) => { api = next; } }));
+    root.render(createElement(TooltipProvider, null,
+      createElement(DocumentEditor, { ...props, apiRef: (next) => { api = next; } })));
     await settle();
   });
   return () => api!;
@@ -81,9 +80,42 @@ it("keeps the page-tree blocks out of a document", async () => {
   expect(schema.nodes.image).toBeDefined();
 });
 
-it("submits on the send shortcut and leaves plain Enter to the editor", async () => {
+it("sends a message on Enter, except inside a list, a quote or code", async () => {
+  const onSubmit = vi.fn();
+  const api = await mount({ value: "Hello\n\n- One\n\n```\nconst a = 1\n```\n\n> Quoted", onSubmit });
+  const editor = api().editor()!;
+  const enterAfter = (text: string, init: KeyboardEventInit = {}) => {
+    let end = -1;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isText && node.text === text) end = pos + text.length;
+    });
+    expect(end).toBeGreaterThan(0);
+    editor.commands.setTextSelection(end);
+    editor.view.dom.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, ...init }));
+  };
+
+  for (const text of ["One", "const a = 1", "Quoted"]) enterAfter(text);
+  expect(onSubmit).not.toHaveBeenCalled();
+  enterAfter("One", { metaKey: true });
+  expect(onSubmit).toHaveBeenCalledOnce();
+  enterAfter("Hello");
+  expect(onSubmit).toHaveBeenCalledTimes(2);
+});
+
+it("opens a code block with Enter after a typed fence, instead of sending", async () => {
   const onSubmit = vi.fn();
   const api = await mount({ value: "", onSubmit });
+  const editor = api().editor()!;
+  editor.commands.insertContent("```ts");
+
+  editor.view.dom.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(editor.getJSON().content?.[0]).toMatchObject({ type: "codeBlock", attrs: { language: "ts" } });
+});
+
+it("leaves plain Enter to the editor in a long text", async () => {
+  const onSubmit = vi.fn();
+  const api = await mount({ value: "", onSubmit, sendScope: "form" });
   const dom = api().editor()!.view.dom;
 
   dom.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));

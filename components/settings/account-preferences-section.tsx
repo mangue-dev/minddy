@@ -4,12 +4,10 @@ import {useEffect, useState} from "react";
 import {useLocale, useTranslations} from "next-intl";
 import {useRouter} from "next/navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { withTutorialsReset } from "@/lib/feature-tutorials";
 import { toast } from "sonner";
-import type { SegmentedControlOption } from "@/components/ui/segmented-control";
 
 import {useAuth} from "@/lib/auth-context";
 import {setLocaleCookie} from "@/lib/set-locale";
@@ -17,9 +15,6 @@ import {locales} from "@/i18n/config";
 import type {Locale} from "@/i18n/config";
 import {SettingsGroup, SettingsRow} from "@/components/settings/settings-ui";
 import {SETTINGS_SECTIONS} from "@/lib/settings-sections";
-import {SEND_MODE_META_KEY, resolveSendMode} from "@/lib/keyboard/send-shortcut";
-import type {SendMode} from "@/lib/keyboard/send-shortcut";
-import {useModKey} from "@/lib/keyboard/use-mod-shortcut";
 import {useAccountPreference} from "@/components/settings/use-account-preference";
 import {DICTATION_CLEANUP_META_KEY, resolveDictationCleanup} from "@/lib/dictation-context";
 import {DictationVocabularySection} from "@/components/settings/dictation-vocabulary-section";
@@ -64,7 +59,6 @@ export function AccountPreferencesSection() {
   const { theme, setTheme, appearance, setPreset, setTransparency } = useAccountTheme();
   // A DEVICE setting, unlike the theme: the blur depends on the machine.
   const desktopMaterial = useDesktopWindowMaterial();
-  const modKey = useModKey();
   const [switchingLocale, setSwitchingLocale] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -72,12 +66,6 @@ export function AccountPreferencesSection() {
   // active option doesn't mismatch during hydration.
   useEffect(() => setMounted(true), []);
 
-  // The sending shortcut (MIN-287): a mode rather than a Boolean, whose
-  // default is that of always.
-  const [sendMode, changeSendMode] = useAccountPreference<SendMode>(
-    SEND_MODE_META_KEY,
-    resolveSendMode,
-  );
   const [weekStart, changeWeekStart] = useAccountPreference<WeekStartPreference>(
     WEEK_START_META_KEY,
     resolveWeekStartPreference,
@@ -121,11 +109,6 @@ export function AccountPreferencesSection() {
       toast.error((e as Error).message);
     }
   };
-
-  const sendModeOptions: SegmentedControlOption<SendMode>[] = [
-    { value: "mod-enter", label: ta("sendShortcutModEnter", { mod: modKey }) },
-    { value: "enter", label: ta("sendShortcutEnter") },
-  ];
 
   return (
     <>
@@ -278,27 +261,6 @@ export function AccountPreferencesSection() {
             }
           />
         )}
-      </SettingsGroup>
-
-      {/* Keyboard — only one setting for now, but a subject of its own: the
-          send gesture is neither an appearance nor a ticket property. */}
-      <SettingsGroup
-        anchor={SETTINGS_SECTIONS.accountKeyboard}
-        title={ta("keyboardSectionTitle")}
-      >
-        <SettingsRow
-          label={ta("sendShortcutTitle")}
-          hint={ta("sendShortcutDesc", { mod: modKey })}
-          control={
-            <SegmentedControl
-              options={sendModeOptions}
-              value={sendMode}
-              onChange={(v) => void changeSendMode(v)}
-              ariaLabel={ta("sendShortcutTitle")}
-              className="w-60"
-            />
-          }
-        />
       </SettingsGroup>
 
       {/* Voice dictation (MIN-773): the cleanup pass after transcription is a

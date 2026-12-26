@@ -17,6 +17,7 @@ const h = vi.hoisted(() => ({
   reportClone: (_cloning: boolean) => {},
   onStarted: vi.fn(),
   toast: vi.fn(),
+  toastSuccess: vi.fn(),
   machine: null as unknown as Record<string, unknown>,
   bridge: {} as object | null,
   worktree: null as boolean | null,
@@ -43,7 +44,9 @@ vi.mock("@/lib/code-agent/use-code-desktop", () => ({
   useCodePreferences: () => ({ cli: "claude", models: {}, permission: null, worktree: h.worktree }),
   useCodeCapabilities: () => h.capabilities,
 }));
-vi.mock("sonner", () => ({ toast: { error: h.toast } }));
+vi.mock("sonner", () => ({
+  toast: { error: h.toast, success: h.toastSuccess, loading: () => "progress", dismiss: vi.fn() },
+}));
 vi.mock("@/lib/use-numo-mentionables", () => ({
   useNumoMentionables: () => ({ mentionables: [], links: {}, scan: () => [], onMentionQuery: () => {} }),
 }));
@@ -75,9 +78,10 @@ vi.mock("@/components/assistant/chat-message", () => ({
 // opens on `initialValue` or `draftHtml`, and publishes every change.
 vi.mock("@/components/assistant/chat-input", () => ({
   ChatInput: forwardRef(function ChatInput(
-    { initialValue, draftHtml, onDraftHtmlChange, onSend, disabled, sendDisabled, contextSlot }: {
+    { initialValue, draftHtml, onDraftHtmlChange, onEmptyChange, onSend, backgroundSend, disabled, sendDisabled, contextSlot }: {
       initialValue?: string; draftHtml?: string; onDraftHtmlChange?: (html: string) => void;
-      onSend: (text: string) => void; disabled?: boolean; sendDisabled?: boolean;
+      onEmptyChange?: (empty: boolean) => void;
+      onSend: (text: string) => void; backgroundSend?: { onSend: (text: string, attachments: []) => void }; disabled?: boolean; sendDisabled?: boolean;
       contextSlot?: (attachments: { resources: []; pending: [] }) => ReactNode;
     },
     ref,
@@ -96,9 +100,18 @@ vi.mock("@/components/assistant/chat-input", () => ({
           aria-label="composer"
           disabled={disabled}
           defaultValue={draftHtml ?? initialValue ?? ""}
-          onChange={(event) => onDraftHtmlChange?.(event.target.value)}
+          onChange={(event) => {
+            onDraftHtmlChange?.(event.target.value);
+            onEmptyChange?.(event.target.value === "");
+          }}
         />
         <button type="button" disabled={sendDisabled} onClick={() => onSend(field.current?.value ?? "")}>Send</button>
+        <button type="button" onClick={() => {
+          const text = field.current?.value ?? "";
+          if (field.current) field.current.value = "";
+          onEmptyChange?.(true);
+          backgroundSend?.onSend(text, []);
+        }}>Send behind</button>
       </div>
     );
   }),
@@ -141,8 +154,8 @@ async function type(text: string) {
   });
 }
 
-async function send() {
-  const button = [...host.querySelectorAll("button")].find((candidate) => candidate.textContent === "Send");
+async function send(label = "Send") {
+  const button = [...host.querySelectorAll("button")].find((candidate) => candidate.textContent === label);
   await act(async () => button?.click());
 }
 
@@ -254,6 +267,71 @@ describe("a new code conversation hidden by a switch to Chat (MIN-1132)", () => 
     expect(field().disabled).toBe(false);
     expect(host.textContent).toContain("spawn claude ENOENT");
     expect(h.toast).not.toHaveBeenCalled();
+  });
+});
+
+describe("a code conversation started in the background (MIN-1333)", () => {
+  const inBackground = () => {
+    let finish: (result: CodeSessionStartResult) => void = () => {};
+    h.start.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    return (result: CodeSessionStartResult) => act(async () => finish(result));
+  };
+
+  it("starts without opening, and leaves the composer free for the next message", async () => {
+    const finish = inBackground();
+    await render(true);
+    await type("Add a dark theme");
+    await send("Send behind");
+    expect(h.start).toHaveBeenCalledWith(expect.objectContaining({ message: "Add a dark theme" }));
+    expect(host.querySelector("[data-sent]")).toBeNull();
+    expect(field().disabled).toBe(false);
+    await type("Fix the lint");
+    await finish({ ok: true, sessionId: "s1", session: { id: "s1" } as never });
+    expect(h.onStarted).not.toHaveBeenCalled();
+    expect(field().value).toBe("Fix the lint");
+    expect(h.toastSuccess).toHaveBeenCalledExactlyOnceWith(messages.CodeAgent.backgroundStarted, { id: "progress" });
+  });
+
+  it("starts here even where a message is handed to the assistant", async () => {
+    inBackground();
+    const onSend = vi.fn();
+    await render(true, undefined, { onSend });
+    await type("Add a dark theme");
+    await send("Send behind");
+    expect(onSend).not.toHaveBeenCalled();
+    expect(h.start).toHaveBeenCalledOnce();
+  });
+
+  it("gives a failed message back to an empty composer, with the reason", async () => {
+    const finish = inBackground();
+    await render(true);
+    await type("Add a dark theme");
+    await send("Send behind");
+    await finish({ ok: false, reason: "clone_failed" });
+    expect(field().value).toBe("Add a dark theme");
+    expect(host.textContent).toContain(messages.CodeAgent.cloneFailed);
+    expect(h.toast).not.toHaveBeenCalled();
+  });
+
+  it("never replaces what was written since with a failed message", async () => {
+    const finish = inBackground();
+    await render(true);
+    await type("Add a dark theme");
+    await send("Send behind");
+    await type("Fix the lint");
+    await finish({ ok: false, reason: "clone_failed" });
+    expect(field().value).toBe("Fix the lint");
+    expect(h.toast).toHaveBeenCalledExactlyOnceWith(messages.CodeAgent.cloneFailedShort, expect.objectContaining({
+      action: expect.objectContaining({ label: messages.CodeAgent.copyMessage }) }));
+  });
+
+  it("asks Build's kind of the first message only", async () => {
+    h.start.mockReturnValue(new Promise(() => {}));
+    await render(true, "Plan it", { initialTurnKind: "plan" });
+    await send("Send behind");
+    await type("Fix the lint");
+    await send("Send behind");
+    expect(h.start.mock.calls.map(([start]) => start.turnKind)).toEqual(["plan", "work"]);
   });
 });
 

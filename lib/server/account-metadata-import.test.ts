@@ -78,7 +78,7 @@ describe("imported metadata, behavior frozen before MIN-1124", () => {
     smart_fill_created: true, smart_fill_triage: false, smart_fill_reevaluate: true, smart_fill_title: false,
     numo_memory: true, theme_transparency: true,
     theme: "system", locale: "fr", theme_light: "catppuccin-latte", theme_dark: "high-contrast-dark",
-    analytics_consent: "declined", cycle_intensity: "heavy", send_shortcut: "enter", numo_default_status: "todo",
+    analytics_consent: "declined", cycle_intensity: "heavy", numo_default_status: "todo",
     cycle_duration_weeks: 2, cycle_start_dow: 7, cycle_upcoming_count: 4, onboarding_version: 1,
     display_name: "Ada", full_name: "Ada L.", name: "Ada",
     onboarding_steps: ["numo", "key"],
@@ -91,7 +91,7 @@ describe("imported metadata, behavior frozen before MIN-1124", () => {
   it("drops out-of-range numbers, bad enums, blank or oversized names and wrong types", () => {
     expect(selectImportedAccountMetadata({
       cycle_duration_weeks: 3, cycle_start_dow: 0, cycle_upcoming_count: 5,
-      locale: "xx", send_shortcut: "space", numo_default_status: "done", analytics_consent: "maybe",
+      locale: "xx", numo_default_status: "done", analytics_consent: "maybe",
       display_name: "   ", full_name: "x".repeat(201), name: 4, smart_fill: "yes",
     })).toEqual({});
   });

@@ -63,7 +63,6 @@ describe("Numo tool contracts", () => {
   it("advertises every account preference the settings screen writes", () => {
     const settings = tool("update_account_settings")?.function.parameters.properties;
     for (const name of [
-      "send_shortcut",
       "dictation_cleanup",
       "week_start",
       "analytics_consent",

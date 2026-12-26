@@ -64,17 +64,6 @@ describe("updateAccountSettings — the settings Numo could not reach before", (
     expect(memoryOff.ok && memoryOff.settings.numo_background).toBe(false);
   });
 
-  it("writes the keyboard send shortcut", async () => {
-    const r = await updateAccountSettings({ userId: "user-1", input: { send_shortcut: "enter" } });
-    expect(r.ok).toBe(true);
-    if (r.ok) expect(r.settings.send_shortcut).toBe("enter");
-  });
-
-  it("refuses an unknown send shortcut", async () => {
-    const r = await updateAccountSettings({ userId: "user-1", input: { send_shortcut: "ctrl-s" } });
-    expect(r.ok).toBe(false);
-  });
-
   it("writes the first day of the week (MIN-881)", async () => {
     const r = await updateAccountSettings({ userId: "user-1", input: { week_start: "sunday" } });
     expect(r.ok).toBe(true);

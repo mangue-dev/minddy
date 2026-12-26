@@ -24,7 +24,8 @@ import type { MentionLinks } from "@/components/mention-links";
 import type { MentionScan } from "@/lib/mention-scan";
 import { insertMarkdownInCell, selectionInTable } from "@/components/pages/table-editing";
 import type { PageSlashItem } from "@/components/pages/page-slash-command";
-import { useIsSendShortcut } from "@/lib/keyboard/use-send-mode";
+import type { SendScope } from "@/lib/keyboard/send-shortcut";
+import { useIsSendShortcut } from "@/lib/keyboard/use-send-shortcut";
 import { documentForEditor } from "@/lib/pages-markdown";
 import type { BodyCollaboration } from "@/components/pages/page-collaboration";
 import { useAttachmentImageUploads } from "@/components/editor/document-uploads";
@@ -97,10 +98,12 @@ export interface DocumentEditorProps {
   onEdit?: () => void;
   /** Live Markdown, on every edit, with its document. */
   onChange?: (markdown: string, document: JSONContent) => void;
-  /** Send shortcut (⌘/Ctrl+Enter, or plain Enter when the account chose
-      that). Shift+Enter stays a newline, and an open menu (“@”, “/”)
-      consumes the key before this fires. */
+  /** Send shortcut (lib/keyboard/send-shortcut.ts). Shift+Enter stays a
+      newline, an open menu (“@”, “/”) consumes the key before this fires, and
+      plain Enter keeps its own meaning inside a list, a table, a quote or code. */
   onSubmit?: () => void;
+  /** `form`: a long text, which only ⌘/Ctrl+Enter sends. */
+  sendScope?: SendScope;
   /** Whether images are still being sent: a form waits for them before it
    submits, since their address arrives when the upload ends. */
   onUploadingChange?: (uploading: boolean) => void;
@@ -143,6 +146,15 @@ export function suggestionMenuOpen(editor: Editor): boolean {
   });
 }
 
+/** A typed code fence, which Enter turns into a code block. */
+const CODE_FENCE = /^(?:```|~~~)[a-z]*$/;
+
+/** Is the caret in a block where Enter continues what is written: a list, a table, a quote, code? */
+function caretInStructure(editor: Editor): boolean {
+  const { $from } = editor.state.selection;
+  return $from.depth > 1 || $from.parent.type.spec.code === true || CODE_FENCE.test($from.parent.textContent);
+}
+
 export function DocumentEditor({
   value,
   document,
@@ -153,6 +165,7 @@ export function DocumentEditor({
   onEdit,
   onChange,
   onSubmit,
+  sendScope,
   onUploadingChange,
   onEscape,
   onLeaveTop,
@@ -226,7 +239,7 @@ export function DocumentEditor({
   submitRef.current = onSubmit;
   const escapeRef = useRef(onEscape);
   escapeRef.current = onEscape;
-  const isSend = useIsSendShortcut();
+  const isSend = useIsSendShortcut(sendScope);
 
   // An edit is a change of what the document SAYS. Stamping block IDs when the
   // editor is created changes the ProseMirror document but not its Markdown,
@@ -288,8 +301,9 @@ export function DocumentEditor({
 
   // The send shortcut, on the DOM in the CAPTURE phase: ProseMirror's own
   // Enter (a new paragraph, a list item) would otherwise take the key first,
-  // and plain Enter never sent in the “Enter sends” mode. An open “@” or “/”
-  // menu keeps the key to pick its entry.
+  // and plain Enter never sent a comment. An open “@” or “/” menu keeps the
+  // key to pick its entry, and plain Enter inside a structure stays with it:
+  // the next list item, table row or line of code is still to be written.
   // Escape stays in the BUBBLE phase, after the menus that close on it.
   useEffect(() => {
     if (!editor || editor.isDestroyed) return;
@@ -297,6 +311,7 @@ export function DocumentEditor({
       const onSend = (event: KeyboardEvent) => {
         if (event.key !== "Enter" || event.shiftKey || isImeComposing(event) || !submitRef.current) return;
         if (!isSend(event) || suggestionMenuOpen(editor)) return;
+        if (!event.metaKey && !event.ctrlKey && caretInStructure(editor)) return;
         // The key lands on this very element, where ProseMirror listens too:
         // only an immediate stop keeps its Enter from running after the send.
         event.preventDefault();

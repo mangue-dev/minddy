@@ -4,7 +4,6 @@ import { readPlanUsageTool, readUserStatsTool } from "../stats-tools";
 import { NUMO_DEFAULT_STATUS_OPTIONS } from "@/lib/numo-default-status";
 import { ACCOUNT_THEMES } from "@/lib/account-theme";
 import { DARK_THEME_PRESETS, LIGHT_THEME_PRESETS } from "@/lib/theme-presets";
-import { SEND_MODES } from "@/lib/keyboard/send-shortcut";
 import { WEEK_START_OPTIONS } from "@/lib/week-start";
 import { MAX_VOCABULARY_ENTRIES } from "@/lib/dictation-vocabulary";
 import { CYCLE_INTENSITIES } from "@/lib/cycle-prefs";
@@ -74,12 +73,6 @@ export const ACCOUNT_NUMO_TOOLS = [
               type: ["boolean", "null"],
               description:
                 "Translucent, blurred popovers and menus (true by default). false paints them opaque. null resets it to the default.",
-            },
-            send_shortcut: {
-              type: "string",
-              enum: [...SEND_MODES],
-              description:
-                "The keyboard gesture that SENDS a composer (comments, Numo, issue fields). 'mod-enter' (default) sends on Cmd/Ctrl+Enter, Enter only inserts a line break; 'enter' sends on plain Enter, Shift+Enter still inserts a line break. Cmd/Ctrl+Enter sends in BOTH modes.",
             },
             week_start: {
               type: "string",

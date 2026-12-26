@@ -14,7 +14,6 @@ import {
 } from "@/lib/cycle-prefs";
 import { DICTATION_CLEANUP_META_KEY } from "@/lib/dictation-context";
 import { DICTATION_VOCABULARY_META_KEY } from "@/lib/dictation-vocabulary";
-import { SEND_MODE_META_KEY } from "@/lib/keyboard/send-shortcut";
 import { HAPTICS_META_KEY } from "@/lib/mobile/haptics";
 import { NOTIFICATION_CATEGORIES, NOTIFICATION_CATEGORY_META_KEYS } from "@/lib/notification-prefs";
 import { PRODUCT_EMAIL_CATEGORIES, PRODUCT_EMAIL_CATEGORY_META_KEYS } from "@/lib/product-email-prefs";
@@ -88,7 +87,6 @@ export const IMPORTABLE_ACCOUNT_SETTINGS: readonly ImportableSetting[] = [
   { key: THEME_PRESET_META_KEYS.dark, kind: "enum", values: DARK_THEME_PRESETS },
   { key: ANALYTICS_CONSENT_META_KEY, kind: "enum", values: ["accepted", "declined"] },
   { key: CYCLE_INTENSITY_META_KEY, kind: "enum", values: ["light", "medium", "heavy"] },
-  { key: SEND_MODE_META_KEY, kind: "enum", values: ["enter", "mod-enter"] },
   { key: "numo_default_status", kind: "enum", values: NUMO_DEFAULT_STATUS_OPTIONS },
   { key: WEEK_START_META_KEY, kind: "enum", values: WEEK_START_OPTIONS },
   { key: CYCLE_DURATION_WEEKS_META_KEY, kind: "integer", min: 1, max: 2 },

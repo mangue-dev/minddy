@@ -747,7 +747,7 @@ export function ObjectiveDialog({
                 }}
                 ref={titleBody.titleRef}
                 onKeyDown={(e) => {
-                  titleBody.onTitleKeyDown(e, { submit: () => void submit(), mobile });
+                  titleBody.onTitleKeyDown(e, { submit: () => void submit() });
                 }}
                 placeholder={t("namePlaceholder")}
                 className="creation-title w-full title-field bg-transparent text-lg leading-snug font-semibold outline-none placeholder:text-muted-foreground/50"

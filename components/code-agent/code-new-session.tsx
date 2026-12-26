@@ -22,6 +22,7 @@ import type { CodeSession, CodeSessionOrigin, CodeTurnKind } from "@/lib/code-ag
 import { codeMessageFiles } from "@/lib/code-agent/send-files";
 import { startCodeSession, startCodeSessionOn } from "@/lib/code-agent/start-session";
 import { useProjects } from "@/lib/projects-context";
+import { MY_CODE_SESSIONS_KEY, issueCodeSessionsQueryKey } from "@/lib/query-keys";
 import type { Project, ResourceInput } from "@/lib/types";
 import { writeClipboardText } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
@@ -73,7 +74,9 @@ export interface CodeStartProblemState {
  * folder for it, and one on an issue or a pull request only when asked to,
  * since it is about that code. What minddy tells the agent about what the person has open shows
  * as pills in the composer, as in Numo's (MIN-1290): each can be turned off,
- * and those left go with the first message. With no computer of the account able to run it, the composer
+ * and those left go with the first message. Sent in the background (MIN-1333),
+ * from the keyboard, the conversation starts without opening: the composer
+ * stays, empty, for the next one. With no computer of the account able to run it, the composer
  * gives way to what is missing and a way to add one (MIN-1214).
  */
 export function CodeNewSession({
@@ -125,7 +128,8 @@ export function CodeNewSession({
   initialWithoutFolder?: boolean;
   /**
    * Takes the message instead of starting it here: the issue's Code tab
-   * hands it to the assistant, where the conversation goes on.
+   * hands it to the assistant, where the conversation goes on. A message sent
+   * in the background starts here all the same.
    */
   onSend?: (text: string, resources: ResourceInput[], context: AssistantPageContext, withoutFolder: boolean) => void;
   /**
@@ -198,6 +202,14 @@ export function CodeNewSession({
     };
   }, [memory, memoryKey]);
   const inputRef = useRef<ChatInputHandle>(null);
+  // What the composer holds when a background start ends, long after the render that sent it.
+  const composerEmpty = useRef(true);
+  const startingNow = useRef(false);
+  useEffect(() => {
+    startingNow.current = pending !== null;
+  }, [pending]);
+  // Build's kind goes with the first message sent, not with those written after it.
+  const firstTurnKind = useRef(initialTurnKind);
   // Typed anywhere in the assistant, a burst goes to this composer.
   useShellComposerSlot(inputRef);
   useComposerFocusOnOpen(inputRef, focusOnOpen);
@@ -235,7 +247,7 @@ export function CodeNewSession({
     setProblem(null);
   } : undefined;
 
-  const start = async (text: string, resources: ResourceInput[] = []) => {
+  const start = async (text: string, resources: ResourceInput[] = [], background = false) => {
     if (!cli || !text.trim() || starting) return;
     const files = codeMessageFiles(resources);
     const attached = sentContext();
@@ -245,7 +257,15 @@ export function CodeNewSession({
       model: choice.model, effort: choice.effort ?? codeDefaultEffort(codeModelOf(capabilities, choice.model)), fast,
     };
     const starts = { ...sent, cli, choice: chosen, permissionMode };
-    setPending(starts);
+    const turnKind = firstTurnKind.current;
+    const progress = background ? toast.loading(t("backgroundStarting")) : undefined;
+    if (background) {
+      firstTurnKind.current = null;
+      // A quoted passage goes once, and the next message may leave before this one has started.
+      if (attached.selection) clearSelection?.();
+    } else {
+      setPending(starts);
+    }
     setProblem(null);
     const request = {
       projectId, origin, issueId, pullRequestId, branch, fromFork, worktree, withoutFolder, cli,
@@ -254,19 +274,26 @@ export function CodeNewSession({
       effort: chosen.effort,
       fastMode: chosen.fast,
       permissionMode,
-      turnKind: initialTurnKind ?? "work",
+      turnKind: turnKind ?? "work",
       message: sent.text,
       sentAt: sent.at,
       attachments: files,
       context: attached,
     };
     const result = local && bridge ? await startCodeSession(bridge, request)
-      : machine.chosenId ? await startCodeSessionOn(machine.chosenId, request, (cloning) => {
+      : machine.chosenId ? await startCodeSessionOn(machine.chosenId, request, background ? undefined : (cloning) => {
         setPending({ ...starts, cloning });
         // Another composer may show this start by now.
         for (const listener of memory?.listeners ?? []) listener();
       })
       : { ok: false as const, reason: "device_offline" as const };
+    if (result.ok && background) {
+      seedCodeSession(client, result.session);
+      void client.invalidateQueries({ queryKey: MY_CODE_SESSIONS_KEY });
+      if (issueId) void client.invalidateQueries({ queryKey: issueCodeSessionsQueryKey(issueId) });
+      toast.success(t("backgroundStarted"), { id: progress });
+      return;
+    }
     if (result.ok) {
       setPending(null);
       // The next conversation starts from the page's context again, and a quoted passage goes once.
@@ -278,6 +305,28 @@ export function CodeNewSession({
       return;
     }
     const failure = { reason: result.reason, ...(result.message ? { message: result.message } : {}) };
+    const sayFailed = () => toast.error(failure.reason === "clone_failed" ? t("cloneFailedShort") : t("startFailed", { cli: CODE_AGENT_CLI_LABELS[cli] }), {
+      id: progress,
+      duration: Infinity,
+      // The toaster gives a toast half its width, too little for this one and its action.
+      style: { width: "max-content" },
+      action: {
+        label: t("copyMessage"),
+        onClick: () => void writeClipboardText(sent.text).then((copied) => {
+          if (!copied) toast.error(tCommon("copyFailed"));
+        }),
+      },
+    });
+    if (background) {
+      // The composer went on to another message, or is gone: this one is offered where the person is.
+      if (!inputRef.current || !composerEmpty.current || startingNow.current) {
+        if (result.sessionId) onFailed?.(result.sessionId);
+        sayFailed();
+        return;
+      }
+      toast.dismiss(progress);
+      firstTurnKind.current = turnKind;
+    }
     setPending(null);
     setProblem(failure);
     inputRef.current?.fill(text);
@@ -291,17 +340,7 @@ export function CodeNewSession({
     // The person went elsewhere while it started, for minutes when the repository was cloned
     // (MIN-1344): they hear of it where they are, and can keep the message.
     if (heard || (result.sessionId && onFailed?.(result.sessionId))) return;
-    toast.error(failure.reason === "clone_failed" ? t("cloneFailedShort") : t("startFailed", { cli: CODE_AGENT_CLI_LABELS[cli] }), {
-      duration: Infinity,
-      // The toaster gives a toast half its width, too little for this one and its action.
-      style: { width: "max-content" },
-      action: {
-        label: t("copyMessage"),
-        onClick: () => void writeClipboardText(sent.text).then((copied) => {
-          if (!copied) toast.error(tCommon("copyFailed"));
-        }),
-      },
-    });
+    sayFailed();
   };
 
   // Sent on its own (`autoSend`), once this composer could send it: the CLI
@@ -385,6 +424,10 @@ export function CodeNewSession({
           placeholder={t("composerPlaceholder", { cli: CODE_AGENT_CLI_LABELS[cli] })}
           {...kept}
           onSend={(text, resources) => (onSend ? onSend(text, resources, sentContext(), withoutFolder) : void start(text, resources))}
+          backgroundSend={{ label: t("backgroundSend"), onSend: (text, resources) => void start(text, resources, true) }}
+          onEmptyChange={(empty) => {
+            composerEmpty.current = empty;
+          }}
           {...attachProps}
           contextSlot={(attachments: ChatInputContextAttachments) => (
             <AssistantContextBar

@@ -20,7 +20,7 @@ const FOLD_MARGIN = 6;
 /**
  * Whether the text needs its own row, from what was measured. In the row it
  * wraps as soon as it takes a second line. In the card it stays while it has
- * several blocks or its single line would not fit the row with a few pixels
+ * several blocks or lines, or its single line would not fit the row with a few pixels
  * to spare: without that margin a line at the very edge of the row folds,
  * wraps again in the row and unfolds, over and over.
  */
@@ -36,15 +36,16 @@ export function composerWraps({
   blocks: number;
   /** The text takes more than one line where it is now. */
   multiLine: boolean;
-  /** Width of the single line's inline content, measured in the card. */
+  /** Width of the single line's inline content, measured in the card; 0 without any (an image). */
   lineWidth: number;
   /** Room the text would get back in the row. */
   rowRoom: number;
 }): boolean {
   if (!expanded) return multiLine;
-  if (blocks !== 1) return true;
-  // No inline content to measure (an image, a rule): its height decides.
-  if (lineWidth === 0) return multiLine;
+  // Several lines here are several lines in the narrower row: a line broken
+  // with Shift + Enter has short lines that would each fit it, and folding
+  // would unfold again without end.
+  if (blocks !== 1 || multiLine) return true;
   return lineWidth > rowRoom - FOLD_MARGIN;
 }
 

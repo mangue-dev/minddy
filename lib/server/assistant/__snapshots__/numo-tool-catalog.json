@@ -4331,14 +4331,6 @@
             ],
             "description": "Translucent, blurred popovers and menus (true by default). false paints them opaque. null resets it to the default."
           },
-          "send_shortcut": {
-            "type": "string",
-            "enum": [
-              "mod-enter",
-              "enter"
-            ],
-            "description": "The keyboard gesture that SENDS a composer (comments, Numo, issue fields). 'mod-enter' (default) sends on Cmd/Ctrl+Enter, Enter only inserts a line break; 'enter' sends on plain Enter, Shift+Enter still inserts a line break. Cmd/Ctrl+Enter sends in BOTH modes."
-          },
           "week_start": {
             "type": "string",
             "enum": [

@@ -18,7 +18,6 @@ import {
   KeyboardProvider,
   useCheatsheet,
 } from "@/lib/keyboard/keyboard-context";
-import { SendModeBoundary } from "@/app/(app)/send-mode-boundary";
 import { SecondarySidebarProvider } from "@/lib/secondary-sidebar-context";
 import { SidebarVisibilityProvider } from "@/lib/sidebar-visibility-context";
 import { UndoProvider } from "@/lib/undo/undo-context";
@@ -148,109 +147,105 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       {/* The account's vibration switch, for the mobile app (MIN-959). */}
       <HapticsAccountSync />
       <RememberTimeZone />
-      {/* The account's send shortcut, high enough that every composer reads
-          it without querying Supabase (lib/keyboard/use-send-mode). */}
-      <SendModeBoundary>
-        <AccountQueryProvider>
-          {/* The mobile app asks before AI features send content to a model
-              provider (MIN-907), where the account has AI: it reads the AI
-              keys through this provider (MIN-1165). */}
-          <AiConsentGate />
-          {/* Mentions show their hover card in the signed-in app only (MIN-879). */}
-          <MentionHoverProvider card={MentionHoverCard}>
-          <FirstContentWatch />
-          <RealtimeProvider>
-            <ProjectsProvider>
-              <PromptDeliveryProvider>
-              <IssuePanelProvider>
-              <PagePanelProvider>
-              {/* Reopens the creation wizard after a git redirect (?setup=git):
-                  the project does not exist yet, so no project layout can. */}
-              <Suspense fallback={null}>
-                <ProjectDraftResume />
-              </Suspense>
-              {/* Navigation providers also scope keyboard chords and assistant links. */}
-              <CurrentViewProvider>
-              <AppTabsProvider>
-              <AssistantPanelProvider>
-                {/* The Numo conversation lives above both projections. Closing
-                    the panel or leaving the page dismantles a shell, not the
-                    current turn. */}
-                <AssistantChatProvider>
-                  {/* Draft text, mentions, skills, and uploads outlive either
-                      projection of the shared composer. */}
-                  <AssistantComposerProvider>
-                    <ScratchpadProvider>
-                    <SidebarVisibilityProvider>
-                      <SecondarySidebarProvider>
-                        {/* Below the providers its chords read: the assistant
-                            panel, the tabs, the notebook and both sidebars. */}
-                        <KeyboardProvider>
-                          <UndoProvider>
-                            {/* Above creation, the assistant and the notebook:
-                                each of them can launch an agent (MIN-1331). */}
-                            <CodeLaunchProvider>
-                            {/* Below UndoProvider: creation writes through
-                                useIssueMutations, which records undo steps. */}
-                            <CreateProvider>
-                              <BulkActionsProvider>
-                                <PrUnlinkConfirmationProvider>
-                                  <OnboardingProvider>
-                                    <AppShellChrome>{children}</AppShellChrome>
-                                    {/* A page of its own over the app for a new
-                                        account: profile, then the phone tour. */}
-                                    <FirstRunGate />
-                                    <ResourcePreviewHost />
-                                    {/* A board card's Merge, over the page. */}
-                                    <PrCardMergeHost />
-                                  </OnboardingProvider>
-                                </PrUnlinkConfirmationProvider>
-                              </BulkActionsProvider>
-                              {/* Inside creation: its drafts tray reopens a
-                                  draft in the creation dialogs (MIN-753). */}
-                              <AssistantFab />
-                            </CreateProvider>
-                            <DeferredAssistantPanel />
-                            <DeferredScratchpadModal />
-                            <DeferredCodeLaunchDialog />
-                            </CodeLaunchProvider>
-                            <DeferredKeyboardCheatsheet />
-                            {/* ⇧C: an item's comment field (MIN-803). */}
-                            <CommentShortcut />
-                            <AnalyticsProjectGroup />
-                            <PushServiceWorker />
-                            {/* The desktop app's native banners (MIN-291), fed by
-                                the realtime bridge (MIN-89). */}
-                            <DesktopNotifications />
-                            {/* The code agent conversations this computer runs,
-                                saved whether or not one is open (MIN-1132). */}
-                            <DesktopCodeSessions />
-                            {/* The desktop app asks once about analytics: the
-                                site's banner does not reach it (MIN-291). */}
-                            <DesktopAnalyticsPrompt />
-                            {/* Suspense: it reads `useSearchParams`, where a
-                                notification's target lives (`?issue=…`). */}
-                            <Suspense fallback={null}>
-                              <PushNotificationDismiss />
-                            </Suspense>
-                          </UndoProvider>
-                        </KeyboardProvider>
-                      </SecondarySidebarProvider>
-                    </SidebarVisibilityProvider>
-                    </ScratchpadProvider>
-                  </AssistantComposerProvider>
-                </AssistantChatProvider>
-              </AssistantPanelProvider>
-              </AppTabsProvider>
-              </CurrentViewProvider>
-              </PagePanelProvider>
-              </IssuePanelProvider>
-              </PromptDeliveryProvider>
-            </ProjectsProvider>
-          </RealtimeProvider>
-          </MentionHoverProvider>
-        </AccountQueryProvider>
-      </SendModeBoundary>
+      <AccountQueryProvider>
+        {/* The mobile app asks before AI features send content to a model
+            provider (MIN-907), where the account has AI: it reads the AI
+            keys through this provider (MIN-1165). */}
+        <AiConsentGate />
+        {/* Mentions show their hover card in the signed-in app only (MIN-879). */}
+        <MentionHoverProvider card={MentionHoverCard}>
+        <FirstContentWatch />
+        <RealtimeProvider>
+          <ProjectsProvider>
+            <PromptDeliveryProvider>
+            <IssuePanelProvider>
+            <PagePanelProvider>
+            {/* Reopens the creation wizard after a git redirect (?setup=git):
+                the project does not exist yet, so no project layout can. */}
+            <Suspense fallback={null}>
+              <ProjectDraftResume />
+            </Suspense>
+            {/* Navigation providers also scope keyboard chords and assistant links. */}
+            <CurrentViewProvider>
+            <AppTabsProvider>
+            <AssistantPanelProvider>
+              {/* The Numo conversation lives above both projections. Closing
+                  the panel or leaving the page dismantles a shell, not the
+                  current turn. */}
+              <AssistantChatProvider>
+                {/* Draft text, mentions, skills, and uploads outlive either
+                    projection of the shared composer. */}
+                <AssistantComposerProvider>
+                  <ScratchpadProvider>
+                  <SidebarVisibilityProvider>
+                    <SecondarySidebarProvider>
+                      {/* Below the providers its chords read: the assistant
+                          panel, the tabs, the notebook and both sidebars. */}
+                      <KeyboardProvider>
+                        <UndoProvider>
+                          {/* Above creation, the assistant and the notebook:
+                              each of them can launch an agent (MIN-1331). */}
+                          <CodeLaunchProvider>
+                          {/* Below UndoProvider: creation writes through
+                              useIssueMutations, which records undo steps. */}
+                          <CreateProvider>
+                            <BulkActionsProvider>
+                              <PrUnlinkConfirmationProvider>
+                                <OnboardingProvider>
+                                  <AppShellChrome>{children}</AppShellChrome>
+                                  {/* A page of its own over the app for a new
+                                      account: profile, then the phone tour. */}
+                                  <FirstRunGate />
+                                  <ResourcePreviewHost />
+                                  {/* A board card's Merge, over the page. */}
+                                  <PrCardMergeHost />
+                                </OnboardingProvider>
+                              </PrUnlinkConfirmationProvider>
+                            </BulkActionsProvider>
+                            {/* Inside creation: its drafts tray reopens a
+                                draft in the creation dialogs (MIN-753). */}
+                            <AssistantFab />
+                          </CreateProvider>
+                          <DeferredAssistantPanel />
+                          <DeferredScratchpadModal />
+                          <DeferredCodeLaunchDialog />
+                          </CodeLaunchProvider>
+                          <DeferredKeyboardCheatsheet />
+                          {/* ⇧C: an item's comment field (MIN-803). */}
+                          <CommentShortcut />
+                          <AnalyticsProjectGroup />
+                          <PushServiceWorker />
+                          {/* The desktop app's native banners (MIN-291), fed by
+                              the realtime bridge (MIN-89). */}
+                          <DesktopNotifications />
+                          {/* The code agent conversations this computer runs,
+                              saved whether or not one is open (MIN-1132). */}
+                          <DesktopCodeSessions />
+                          {/* The desktop app asks once about analytics: the
+                              site's banner does not reach it (MIN-291). */}
+                          <DesktopAnalyticsPrompt />
+                          {/* Suspense: it reads `useSearchParams`, where a
+                              notification's target lives (`?issue=…`). */}
+                          <Suspense fallback={null}>
+                            <PushNotificationDismiss />
+                          </Suspense>
+                        </UndoProvider>
+                      </KeyboardProvider>
+                    </SecondarySidebarProvider>
+                  </SidebarVisibilityProvider>
+                  </ScratchpadProvider>
+                </AssistantComposerProvider>
+              </AssistantChatProvider>
+            </AssistantPanelProvider>
+            </AppTabsProvider>
+            </CurrentViewProvider>
+            </PagePanelProvider>
+            </IssuePanelProvider>
+            </PromptDeliveryProvider>
+          </ProjectsProvider>
+        </RealtimeProvider>
+        </MentionHoverProvider>
+      </AccountQueryProvider>
     </AuthProvider>
     </MotionConfig>
   );

@@ -40,13 +40,12 @@ export const ACCOUNT_METADATA_COVERAGE: Readonly<Record<string, AccountKeyCovera
   // Profile
   display_name: { read: "display_name", sample: "Camille R." },
   full_name: { humanOnly: "Mirror of display_name, written with it." },
-  // Preferences → Appearance, keyboard, calendar
+  // Preferences → Appearance, calendar
   locale: { read: "locale", sample: "fr" },
   theme: { read: "theme", sample: "dark" },
   theme_light: { read: "theme_light", sample: "ink-light" },
   theme_dark: { read: "theme_dark", sample: "ink-dark" },
   theme_transparency: { read: "theme_transparency", sample: false },
-  send_shortcut: { read: "send_shortcut", sample: "enter" },
   week_start: { read: "week_start", sample: "saturday" },
   // Code → Coding agent (MIN-951)
   code_agent_preferences: {

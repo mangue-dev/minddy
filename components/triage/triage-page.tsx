@@ -926,6 +926,8 @@ export function TriagePage({ browse }: { browse?: SidebarBrowseTarget } = {}) {
             onUploadingChange={setMessageUploading}
             className="border-0 bg-control focus-within:bg-control-hover focus-within:ring-0"
             onSubmit={() => void runConfirm()}
+            // The key also accepts or declines the issue: never plain Enter.
+            sendScope="form"
           />
           <DialogFooter>
             <Button

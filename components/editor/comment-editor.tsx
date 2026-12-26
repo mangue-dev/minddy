@@ -21,6 +21,7 @@ import {
 } from "@/components/editor/document-editor-lazy";
 import type { DocumentEditorApi } from "@/components/editor/document-editor";
 import type { MentionOption } from "@/components/mention-suggest";
+import type { SendScope } from "@/lib/keyboard/send-shortcut";
 import { NUMO_MENTION_ID } from "@/lib/mention-attributes";
 import { memberLabel, mentionScanner } from "@/lib/mention-scan";
 import type { Member } from "@/lib/types";
@@ -44,6 +45,8 @@ export interface CommentEditorProps {
   /** Offer “@Numo” (the assistant): comment composers only. */
   includeNumo?: boolean;
   onSubmit?: () => void;
+  /** `form`: only ⌘/Ctrl+Enter submits (lib/keyboard/send-shortcut.ts). */
+  sendScope?: SendScope;
   /** Escape with no menu open. */
   onEscape?: () => void;
   /** Changing this value focuses the field, caret at the end: for a gesture
@@ -87,6 +90,7 @@ export function CommentEditor({
   mentions,
   includeNumo: includeNumoProp = false,
   onSubmit,
+  sendScope,
   onEscape,
   focusSignal,
   placeholder,
@@ -192,6 +196,7 @@ export function CommentEditor({
       apiRef={bindApi}
       mentions={editorMentions}
       onSubmit={onSubmit}
+      sendScope={sendScope}
       onEscape={onEscape}
       placeholder={placeholder}
       ariaLabel={ariaLabel}
