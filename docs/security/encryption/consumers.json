@@ -3678,14 +3678,21 @@
     "file": "lib/server/code-sessions/remote.ts",
     "operation": "from",
     "resource": "code_session_commands",
-    "line": 446,
+    "line": 453,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/remote.ts",
     "operation": "from",
     "resource": "code_session_commands",
-    "line": 464,
+    "line": 476,
+    "storage": false
+  },
+  {
+    "file": "lib/server/code-sessions/remote.ts",
+    "operation": "from",
+    "resource": "code_session_commands",
+    "line": 489,
     "storage": false
   },
   {
