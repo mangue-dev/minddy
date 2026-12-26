@@ -136,6 +136,7 @@ import { codeFolderSessionId } from "@/lib/code-agent/desktop";
 import { codeImagePreview } from "./code-agent/image-preview";
 import { updateHandlers } from "./update-handlers";
 import { notificationHandlers, pushHandlers } from "./notification-handlers";
+import { createPushBanners } from "./push-banners";
 import { windowHandlers } from "./window-handlers";
 import { localAccountName, localAccountSession, setLocalAccountPassword } from "./local-account";
 import {
@@ -1730,20 +1731,17 @@ if (!app.requestSingleInstanceLock()) {
     } else if (localSelected) {
       showServerChoice();
     }
-    // While the app runs, macOS hands the push to the process instead of
-    // showing the banner itself, so it is shown natively here. When the app
-    // is closed, APNs and macOS show it without any minddy process.
+    // macOS shows the banner of an APNs push itself, app running or not. The
+    // shell only makes its click open the right page (push-banners.ts).
     if (notificationCapabilities().backgroundTransport === "apns") {
+      const pushReceived = createPushBanners({
+        delivered: () => NativeNotification.getHistory(),
+        origin: () => origin,
+        revealTarget: revealLocalNotificationTarget,
+      });
       pushNotifications.on("received-apns-notification", (_event, payload) => {
         const content = nativePushContent(payload);
-        if (!content || !NativeNotification.isSupported()) return;
-        const notification = new NativeNotification({
-          title: content.title,
-          body: content.body,
-        });
-        const notificationOrigin = origin;
-        notification.on("click", () => revealLocalNotificationTarget(notificationOrigin === origin ? content.url : null));
-        notification.show();
+        if (content) void pushReceived(content);
       });
     }
     rebuildAppMenu();

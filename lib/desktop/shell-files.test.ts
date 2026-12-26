@@ -49,6 +49,9 @@ const SHELL_FILES: Record<string, string> = {
   "hide-window.ts": "wires the steps of @/lib/desktop/hide-window",
   "edit-context-menu.ts": "pops up the native edit menu; which items show lives in @/lib/desktop/edit-context-menu",
   "channel-store.ts": "rewrites a retired preview channel file to stable; the decision lives in @/lib/desktop/channel",
+  "push-banners.ts":
+    "attaches a click to the banners macOS shows for pushes; the payload is read in @/lib/desktop/native-push, with " +
+    "regressions in @/lib/desktop/push-banners.test",
   "push-installation-store.ts": "reads and writes the push identity; validation lives in @/lib/desktop/push-installation",
   "server-store.ts": "reads and writes the selected server; validation lives in @/lib/desktop/server-origin",
   "window-chrome-store.ts":

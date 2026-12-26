@@ -1120,9 +1120,11 @@ session ends.
 
 When inserting an inbox line, the server always constructs a single
 wording. `sendPushToUser` then chooses VAPID for a browser or APNs
-for the macOS app. APNs displays the alert when no minddy process is running; if
-the app runs, `received-apns-notification` transforms it into a native banner and
-its click opens the transported route. The real-time relay is disabled when the
+for the macOS app. macOS displays the APNs alert itself, whether the app is
+closed, in the background or in front. The shell must not create a banner on
+`received-apns-notification`: the person would see two (MIN-1303). It looks up
+the delivered banner instead, so that its click opens the transported route
+([push-banners.ts](../desktop/src/push-banners.ts)). The real-time relay is disabled when the
 selected server advertises configured APNs support so the same event cannot
 display twice. Without that server configuration, packaged macOS retains local
 native banners while the process runs, including while its window is hidden.
