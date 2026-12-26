@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 /**
@@ -25,6 +25,7 @@ vi.mock("@/lib/server/app-origin", () => ({ oauthAppOrigin: () => "https://app.e
 vi.mock("./config", () => ({
   productEmailEnabled: () => h.enabled,
   productEmailOrigin: () => "https://app.example.test",
+  productEmailTransport: () => ({ kind: "resend", apiKey: "test-key", from: "minddy <hello@example.test>" }),
 }));
 vi.mock("./send", () => ({ sendProductEmail: h.send }));
 vi.mock("./unsubscribe", () => ({ applyUnsubscribe: h.unsubscribe }));
@@ -118,6 +119,33 @@ describe("deliverOnce", () => {
     expect(await deliverOnce(service, claim, sending)).toBe("sent");
     expect(await deliverOnce(service, claim, sending)).toBe("skipped");
     expect(sending).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("sendProductEmail", async () => {
+  const { sendProductEmail } = await vi.importActual<typeof import("./send")>("./send");
+  const message = {
+    to: "camille@example.test",
+    subject: "subject",
+    text: "text",
+    html: "<p>text</p>",
+    oneClickUnsubscribeUrl: "https://app.example.test/api/email/unsubscribe?token=t",
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ["a documented error", JSON.stringify({ name: "validation_error", message: "refused for camille@example.test" }), "validation_error"],
+    ["an undocumented error", JSON.stringify({ name: "camille@example.test" }), "unknown"],
+    ["a body that is not JSON", "<html>camille@example.test</html>", "unknown"],
+  ])("logs why the provider refused, never the address: %s", async (_case, body, error) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(body, { status: 403 })));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await sendProductEmail(message)).toBe(false);
+    expect(log.mock.calls).toEqual([["[product-email] provider_request_refused", { status: 403, error }]]);
   });
 });
 
