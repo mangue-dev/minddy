@@ -329,8 +329,8 @@ export function PromptCard({ content, text }: { content: PromptCardContent; text
       className="chat-selectable w-full max-w-[27.5rem] min-w-0 rounded-[calc(var(--radius-md)+4px)] bg-control p-1 text-sm">
       <div className="flex min-h-8 items-center gap-2 pl-3 text-md">
         <HugeiconsIcon icon={icon} aria-hidden className={cn("size-4 shrink-0", failed && "text-destructive")} />
-        <p className={cn("min-w-0 flex-1 font-medium", failed && "text-destructive")}>{title}</p>
-        {meta ? <TruncatedText text={meta} className="max-w-1/2 shrink-0 truncate text-muted-foreground" /> : null}
+        <p className={cn("min-w-0 flex-1 py-1.5 leading-tight font-medium", failed && "text-destructive")}>{title}</p>
+        {meta ? <TruncatedText text={meta} className="-mr-2 max-w-1/2 shrink-0 truncate text-muted-foreground" /> : null}
         <IconButton
           type="button"
           variant="ghost"

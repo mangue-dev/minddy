@@ -405,7 +405,7 @@ const FEATURE_GLYPHS = {
  * (components/pull-requests/pr-state-styles.ts): draft gray, open green,
  * merged purple, closed red (MIN-906).
  */
-export const PULL_REQUEST_TONES: Record<PullRequestState, string> = {
+const PULL_REQUEST_TONES: Record<PullRequestState, string> = {
   draft: "var(--muted-foreground)",
   open: "var(--color-green-600)",
   merged: "var(--color-violet-600)",

@@ -7,14 +7,14 @@ import { Book02Icon, DatabaseIcon, LockIcon } from "@hugeicons/core-free-icons";
 import { isPlainNavigationClick } from "@/components/editor-node-link";
 import { AppIcon } from "@/components/icon";
 import { StatusIndicator } from "@/components/issue-indicators";
-import { PULL_REQUEST_TONES } from "@/components/mention-chip";
-import { MentionHover } from "@/components/mention-hover";
+import { MentionHover, useMentionHoverAvailable } from "@/components/mention-hover";
 import { mentionStatus, useMentionLinks } from "@/components/mention-links";
 import { PageIconGlyph } from "@/components/page-icon";
-import { PR_STATE_ICONS } from "@/components/pull-requests/pr-state-styles";
+import { PR_STATE_ICONS, PR_STATE_STYLES } from "@/components/pull-requests/pr-state-styles";
 import { useTypedMentionLabel } from "@/components/typed-mention-chip";
 import { TruncatedText } from "@/components/ui/truncated-text";
 import { useResolvedMentionDetails } from "@/lib/mention-resolution";
+import { cn } from "@/lib/utils";
 
 type MentionRowType = "issue" | "pull_request" | "page";
 
@@ -42,8 +42,8 @@ export function MentionRow({ type, id }: { type: MentionRowType; id: string }) {
   const icon = type === "issue"
     ? status ? <StatusIndicator status={status} className="size-4" /> : null
     : type === "pull_request"
-      ? <AppIcon icon={PR_STATE_ICONS[state ?? "open"]} className="size-4"
-          style={{ color: state ? PULL_REQUEST_TONES[state] : undefined }} />
+      ? <AppIcon icon={PR_STATE_ICONS[state ?? "open"]}
+          className={cn("size-4", state && PR_STATE_STYLES[state], "bg-transparent dark:bg-transparent")} />
       : <PageIconGlyph icon={details?.page?.icon} className="size-4"
           fallback={<HugeiconsIcon icon={details?.page?.database ? DatabaseIcon : Book02Icon} className="size-4" />} />;
   const href = label === undefined ? null : links?.href(type, id) ?? null;
@@ -67,7 +67,9 @@ export function RecordRow({ icon, title, reference, link, hover, muted = false }
   hover?: { type: MentionRowType; id: string; project: string | null };
   muted?: boolean;
 }) {
-  const name = <TruncatedText text={title} className="truncate" />;
+  // The hover card says the whole title: a cut one does not open a tooltip over it.
+  const cardSaysTitle = useMentionHoverAvailable() && hover !== undefined;
+  const name = cardSaysTitle ? <span className="block truncate">{title}</span> : <TruncatedText text={title} className="truncate" />;
   const words = link ? (
     <a
       href={link.href}
@@ -87,7 +89,7 @@ export function RecordRow({ icon, title, reference, link, hover, muted = false }
       <span className={muted ? "min-w-0 flex-1 text-muted-foreground" : "min-w-0 flex-1 font-medium"}>
         {hover ? <MentionHover {...hover} onOpen={link?.open}>{words}</MentionHover> : words}
       </span>
-      {reference ? <span className="shrink-0 text-md tabular-nums text-muted-foreground">{reference}</span> : null}
+      {reference ? <span className="shrink-0 text-md text-muted-foreground">{reference}</span> : null}
     </div>
   );
 }

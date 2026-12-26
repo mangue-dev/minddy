@@ -4,7 +4,9 @@ import { createRoot, type Root } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import messages from "@/messages/en.json";
+import { MentionHoverProvider } from "@/components/mention-hover";
 import { MentionLinksProvider, type MentionLinks } from "@/components/mention-links";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { primeMentionLabel, resetMentionResolution } from "@/lib/mention-resolution";
 import { MentionRow } from "./mention-row";
 
@@ -58,4 +60,19 @@ it("names nothing the reader cannot see", async () => {
     expect(host.textContent).toBe(messages.Common.mentionUnavailable);
   });
   expect(host.querySelector("a")).toBeNull();
+});
+
+it("leaves the whole title to the hover card where there is one", async () => {
+  const links = { href: () => null, issueStatus: () => null, navigate: () => {}, label: () => "MIN-42", issueTitle: () => "Fix the login" };
+  await act(async () => root.render(
+    <NextIntlClientProvider locale="en" timeZone="UTC" messages={messages}>
+      <TooltipProvider>
+        <MentionHoverProvider card={({ children }) => <div data-hover-card>{children}</div>}>
+          <MentionLinksProvider value={links}><MentionRow type="issue" id={ID} /></MentionLinksProvider>
+        </MentionHoverProvider>
+      </TooltipProvider>
+    </NextIntlClientProvider>,
+  ));
+  expect(host.querySelector("[data-hover-card]")?.textContent).toBe("Fix the login");
+  expect(host.querySelector("[data-slot=tooltip-trigger]")).toBeNull();
 });
