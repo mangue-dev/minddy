@@ -52,10 +52,10 @@ function cycleLabel(label: string, locale: string, word: string): string {
 
 /**
  * The current label of a typed mention for this reader: `undefined` while it
- * resolves, `null` when the reader may not see it. Shared by the pill and the
- * plain-text preview.
+ * resolves, `null` when the reader may not see it. Shared by the pill, the
+ * plain-text preview and the row of `mention-row.tsx`.
  */
-function useTypedMentionLabel(
+export function useTypedMentionLabel(
   type: MentionLinkType,
   id: string,
   meta: MentionMeta | undefined,

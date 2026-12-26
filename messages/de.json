@@ -8797,6 +8797,24 @@
     "actionComments": "Neue Kommentare bearbeiten",
     "actionReviewPullRequest": "Pull Request überprüfen"
   },
+  "PromptCard": {
+    "autoFixAttempt": "Versuch {attempt} von {max}",
+    "customRequest": "Eigene Anfrage",
+    "conversations": "{count, plural, one {# ungelöste Unterhaltung} other {# ungelöste Unterhaltungen}}",
+    "reviewComments": "Review-Kommentare bearbeiten",
+    "notebookSection": "Abschnitt aus dem Notizbuch",
+    "notebookTask": "Aufgabe aus dem Notizbuch",
+    "pagePassage": "Auszug aus einer Seite",
+    "pageTask": "Aufgabe aus einer Seite",
+    "integrationBoard": "Feedback-Board in eine App einbauen",
+    "integrationFeedback": "Feedback einer App an minddy senden",
+    "integrationIssues": "Tickets aus einer App erstellen",
+    "setUpView": "Ansicht einrichten",
+    "updateFilters": "Filter anpassen",
+    "more": "{count, plural, one {# weiteres} other {# weitere}}",
+    "showMessage": "Ganze Nachricht anzeigen",
+    "hideMessage": "Ganze Nachricht ausblenden"
+  },
   "MobileWelcome": {
     "slideLabel": "{current} von {total}",
     "issuesTitle": "Deine Tickets, wo du gerade bist",

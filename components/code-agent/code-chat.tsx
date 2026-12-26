@@ -7,6 +7,7 @@ import { Conversation, ConversationContent, ConversationScrollButton } from "@/c
 import { AskUserCard } from "@/components/assistant/ask-user-card";
 import { ChatInput, type ChatInputHandle } from "@/components/assistant/chat-input";
 import { ChatMessage } from "@/components/assistant/chat-message";
+import { PromptPullRequestsContext } from "@/components/assistant/prompt-card";
 import { ToolCallPresenterProvider } from "@/components/assistant/tool-call-presenter";
 import { TextLinesSkeleton } from "@/components/loading-skeletons";
 import { AppTooltip } from "@/components/ui/app-tooltip";
@@ -531,6 +532,7 @@ export function CodeChat({
 
   return (
     <MentionLinksProvider value={mentions.links}>
+      <PromptPullRequestsContext value={session.pullRequests}>
       <div className={cn("flex h-full min-h-0 flex-col", className)}>
         {header}
         {asksForPullRequest ? (
@@ -691,6 +693,7 @@ export function CodeChat({
           />}
         </div>
       </div>
+      </PromptPullRequestsContext>
     </MentionLinksProvider>
   );
 }

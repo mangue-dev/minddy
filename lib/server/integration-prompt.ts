@@ -2,6 +2,7 @@ import "server-only";
 
 import type { PublicReachability } from "@/lib/capabilities";
 import { SSO_ENV_VAR } from "@/lib/feedback/env-lines";
+import { INTEGRATION_PROMPT_TITLES } from "@/lib/integration-prompt-titles";
 import { INTEGRATION_ENV_VAR } from "@/lib/feedback/integration-contract";
 import type { Locale } from "@/i18n/config";
 import {
@@ -271,7 +272,7 @@ function boardPromptFr(
   placement: string,
 ): string {
   const sso = !!input.sso;
-  return `# Intégrer le feedback minddy dans cette application
+  return `# ${INTEGRATION_PROMPT_TITLES.fr.board}
 
 Objectif : ajouter un point d'entrée « Feedback » qui envoie nos utilisateurs vers le board de feedback minddy du projet « ${input.projectName} » — une page publique où ils postent, votent et précisent les besoins (les doublons sont fusionnés automatiquement).
 
@@ -320,7 +321,7 @@ function boardPromptEn(
   placement: string,
 ): string {
   const sso = !!input.sso;
-  return `# Integrate minddy feedback into this application
+  return `# ${INTEGRATION_PROMPT_TITLES.en.board}
 
 Goal: add a "Feedback" entry point that sends our users to the minddy feedback board of the "${input.projectName}" project — a public page where they post, vote and refine needs (duplicates are merged automatically).
 
@@ -367,7 +368,7 @@ ${
 // ── Server-to-server API ───────────────────────────────────────────────────────
 
 function apiPromptFr(input: IntegrationPromptInput, placement: string): string {
-  return `# Intégrer le feedback minddy dans cette application (API serveur-à-serveur)
+  return `# ${INTEGRATION_PROMPT_TITLES.fr.api}
 
 Objectif : collecter le feedback de nos utilisateurs dans l'app et le déposer dans minddy (projet « ${input.projectName} »), au nom de l'utilisateur. minddy déduplique les retours automatiquement (posts votables).
 
@@ -413,7 +414,7 @@ function issuesPromptFr(
   input: IntegrationPromptInput,
   placement: string,
 ): string {
-  return `# Envoyer des tickets à minddy depuis cette application
+  return `# ${INTEGRATION_PROMPT_TITLES.fr.issues}
 
 Objectif : créer des tickets dans le projet « ${input.projectName} » de minddy depuis notre app. Ils arrivent dans le TRIAGE, où un humain les valide — c'est voulu : rien ne rentre directement dans le backlog.
 
@@ -455,7 +456,7 @@ function issuesPromptEn(
   input: IntegrationPromptInput,
   placement: string,
 ): string {
-  return `# Send issues to minddy from this application
+  return `# ${INTEGRATION_PROMPT_TITLES.en.issues}
 
 Goal: create issues in the "${input.projectName}" minddy project from our app. They land in TRIAGE, where a human validates them — by design: nothing goes straight into the backlog.
 
@@ -494,7 +495,7 @@ ${placement || "From wherever it fits best: an unhandled error, a support escala
 }
 
 function apiPromptEn(input: IntegrationPromptInput, placement: string): string {
-  return `# Integrate minddy feedback into this application (server-to-server API)
+  return `# ${INTEGRATION_PROMPT_TITLES.en.api}
 
 Goal: collect our users' feedback inside the app and submit it to minddy (project "${input.projectName}") on the user's behalf. minddy deduplicates feedback automatically (votable posts).
 

@@ -1,3 +1,4 @@
+import { buildAutoFixMessage } from "@/lib/code-agent/auto-fix-message";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
@@ -304,7 +305,7 @@ const sharesRoute = await import("@/app/api/code-devices/[id]/shares/route");
 const runnerFilesRoute = await import("@/app/api/code-runners/files/route");
 const mcpTokenRoute = await import("@/app/api/code-sessions/mcp-token/route");
 const autoFixRoute = await import("@/app/api/code-sessions/[id]/auto-fix/route");
-const { buildAutoFixMessage, checkCodeAutoFix } = await import("@/lib/server/code-sessions/auto-fix");
+const { checkCodeAutoFix } = await import("@/lib/server/code-sessions/auto-fix");
 const { applyPullRequestDefaults, enablePendingAutoMerge } = await import("@/lib/server/code-sessions/pull-request-defaults");
 const { forgetPendingAutoMerge } = await import("@/lib/server/agent/merge-flow");
 const { findPullRequest } = await import("@/lib/server/agent/pull-requests");

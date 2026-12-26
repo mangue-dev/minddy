@@ -420,6 +420,12 @@ Exceptions, which need no dialog:
   - A conversation never follows an answer while it is written. Sending a
     message brings that message near the top of the view and keeps the rest of
     the view free for its answer (`components/ai-elements/conversation.tsx`).
+  - The accent bubble holds what the person wrote. A message minddy wrote for
+    an agent or for Numo shows as a `PromptCard`
+    (`components/assistant/prompt-card.tsx`): what it asks, the record it is
+    about, and its exact text on demand. A new prompt is recognized in
+    `lib/minddy-prompt.ts`, from its text alone, and tested against the
+    function that writes it.
   - A copy button uses `CopyStateIcon`, which cross-fades the two icons with
     a scale and a fade.
 - **Selection.** Interface text is not selectable by default; content is

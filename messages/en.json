@@ -8797,6 +8797,24 @@
     "actionComments": "Address the new comments",
     "actionReviewPullRequest": "Review the pull request"
   },
+  "PromptCard": {
+    "autoFixAttempt": "Attempt {attempt} of {max}",
+    "customRequest": "Custom request",
+    "conversations": "{count, plural, one {# unresolved conversation} other {# unresolved conversations}}",
+    "reviewComments": "Address the review comments",
+    "notebookSection": "Section of the notebook",
+    "notebookTask": "Task from the notebook",
+    "pagePassage": "Passage from a page",
+    "pageTask": "Task from a page",
+    "integrationBoard": "Add the feedback board to an app",
+    "integrationFeedback": "Send an app’s feedback to minddy",
+    "integrationIssues": "Create issues from an app",
+    "setUpView": "Set up the view",
+    "updateFilters": "Update the filters",
+    "more": "{count, plural, one {# more} other {# more}}",
+    "showMessage": "Show the full message",
+    "hideMessage": "Hide the full message"
+  },
   "MobileWelcome": {
     "slideLabel": "{current} of {total}",
     "issuesTitle": "Your issues, wherever you are",

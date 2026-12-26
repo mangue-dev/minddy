@@ -8797,6 +8797,24 @@
     "actionComments": "Atender los comentarios nuevos",
     "actionReviewPullRequest": "Revisar la pull request"
   },
+  "PromptCard": {
+    "autoFixAttempt": "Intento {attempt} de {max}",
+    "customRequest": "Petición personalizada",
+    "conversations": "{count, plural, one {# conversación sin resolver} other {# conversaciones sin resolver}}",
+    "reviewComments": "Atender los comentarios de la revisión",
+    "notebookSection": "Sección del cuaderno",
+    "notebookTask": "Tarea del cuaderno",
+    "pagePassage": "Fragmento de una página",
+    "pageTask": "Tarea de una página",
+    "integrationBoard": "Añadir el tablero de sugerencias a una app",
+    "integrationFeedback": "Enviar las sugerencias de una app a minddy",
+    "integrationIssues": "Crear incidencias desde una app",
+    "setUpView": "Configurar la vista",
+    "updateFilters": "Cambiar los filtros",
+    "more": "{count, plural, one {# más} other {# más}}",
+    "showMessage": "Mostrar el mensaje completo",
+    "hideMessage": "Ocultar el mensaje completo"
+  },
   "MobileWelcome": {
     "slideLabel": "{current} de {total}",
     "issuesTitle": "Tus incidencias, estés donde estés",
