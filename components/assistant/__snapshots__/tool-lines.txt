@@ -294,6 +294,11 @@ create_page_database — icon Book01Icon — summary "1 update"
   target args=b result=r2: /projects/11111111/pages/33333333
   target args=c result=r1: /projects/11111111/pages/33333333
 
+create_project — icon FolderAddIcon — summary "1 update"
+  running: Creating the project…
+  success: Project created
+  failure: Project not created
+
 create_routine — icon BubbleChatDelayIcon — summary "1 update"
   running: Creating the routine…
   success: Routine created
@@ -530,10 +535,20 @@ link_issues — icon Link02Icon — summary "1 update"
   failure args=a result=r1: Could not remove the link
   failure args=a result=r2: Could not remove the link
 
+link_project_folder — icon Folder01Icon — summary "1 update"
+  running: Linking a folder…
+  success: Folder linked
+  failure: Could not link the folder
+
 link_pull_request — icon GitPullRequestIcon — summary "1 update"
   running: Attaching the pull request…
   success: Pull request attached to the issue
   failure: Could not attach the pull request
+
+link_repository — icon GitBranchIcon — summary "1 update"
+  running: Linking the repository…
+  success: Repository linked
+  failure: Couldn't link the repository
 
 list_agent_conversations — icon AGENTS_ICON — summary "1 lookup"
   running: Looking for agent conversations…
@@ -706,6 +721,19 @@ list_pull_requests — icon GitPullRequestIcon — summary "1 lookup"
   success args=c result=r1: 3 pull requests found
   success args=c result=r2: No pull requests found
   failure: Couldn't list the pull requests
+
+list_repositories — icon GitBranchIcon — summary "1 lookup"
+  running: Loading repositories…
+  success: Done
+  success args=none result=r1: No repositories found
+  success args=none result=r2: No repositories found
+  success args=a result=r1: No repositories found
+  success args=a result=r2: No repositories found
+  success args=b result=r1: No repositories found
+  success args=b result=r2: No repositories found
+  success args=c result=r1: No repositories found
+  success args=c result=r2: No repositories found
+  failure: Couldn't read the repositories
 
 list_routine_runs — icon BubbleChatDelayIcon — summary "1 lookup"
   running: Reading the routine's runs…
@@ -1044,6 +1072,11 @@ unlink_feedback — icon Link02Icon — summary "1 update"
   running: Detaching the feedback…
   success: Feedback detached from its issue
   failure: Could not detach the feedback
+
+unlink_repository — icon GitBranchIcon — summary "1 update"
+  running: Unlinking the repository…
+  success: Repository unlinked
+  failure: Couldn't unlink the repository
 
 update_account_settings — icon UserSettings01Icon — summary "1 update"
   running: Updating your account settings…

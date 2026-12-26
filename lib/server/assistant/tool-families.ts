@@ -79,7 +79,7 @@ const FAMILY_META = {
     catalog: { name: "Pull request actions", summary: "merge, edit, comment on and resolve threads of a pull request" },
   },
   projectSettings: {
-    catalog: { name: "Project settings and members", summary: "project settings and statistics, invitations, roles and members" },
+    catalog: { name: "Projects, settings and members", summary: "create a project, link its GitHub or GitLab repository or its folder on a computer, project settings and statistics, invitations, roles and members" },
   },
   mcpConnections: {
     catalog: { name: "MCP connections", summary: "set up a connection to another service's MCP server" },

@@ -46,7 +46,7 @@ export const AGENT_SETUP_MEMORY_BLOCK = [
 export const AGENT_SETUP_GUIDE = [
   "Set yourself up to use minddy as the shared memory of this person's projects. Talk to them in their language, one short step at a time, and ask only what the steps below need.",
   "",
-  "1. Check the connection. Call minddy_list_projects and name the projects you can see, so the person knows you are connected to the right account. With no project, say that minddy needs one first (they create it in the app) and stop here.",
+  "1. Check the connection. Call minddy_list_projects and name the projects you can see, so the person knows you are connected to the right account. With no project, say that minddy needs one first and offer to create it with minddy_create_project, once you agree on its name and its key; stop here if they would rather do it in the app.",
   "",
   "2. Choose the projects. Ask which projects this agent works on, unless there is only one. When you work in a folder or repository, match it to a project and say which. Write the answer in place of " +
     `\`${AGENT_SETUP_PROJECTS_PLACEHOLDER}\` in the memory block, one entry per project: its name, its id, and the folder it matches if any (for example \`App (id …) for ~/code/app\`). Leave it as \`ask me which project when it is not clear\` if they prefer.`,

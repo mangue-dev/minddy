@@ -43,15 +43,14 @@ import {
   findReusableConnection,
   getUserConnection,
 } from "@/lib/server/git/connections";
+import { bindRepositoryToProject, reserveBackfill } from "@/lib/server/git/project-repository";
 import {
-  bindRepo,
   getProjectLink,
   listCandidateRepos,
   unlinkProject,
 } from "@/lib/server/git/repo-links";
 import { resolveLinkedRepository } from "@/lib/server/agent/repo-access";
 import { syncRepoPullRequests } from "@/lib/server/agent/pull-requests";
-import { syncDefaultBranchCommits } from "@/lib/server/git/commit-ingest";
 import type { ProjectGitLink } from "@/lib/types";
 import { isDemoConnectionSource, isDemoForgeEnabled } from "@/lib/server/git/demo-forge-flag";
 import { updateDemoRepository } from "@/lib/server/agent/demo-forge/state";
@@ -70,58 +69,14 @@ type RouteContext = { params: Promise<{ id: string }> };
 // 500) after the response — same budget as the CSV import route.
 export const maxDuration = 120;
 
+const BIND_ERRORS = {
+  connectionNotFound: "gitConnectionNotFound",
+  repoNotFound: "gitRepoNotFound",
+  repoNameConflict: "gitRepoNameConflict",
+} as const;
+
 function isProviderConfigured(provider: RepoProviderId): boolean {
   return provider === "github" ? isGithubAppConfigured() : isGitlabConfigured();
-}
-
-/**
- * Scans the pull requests from the repository we just linked (MIN-143). Best effort:
- * the connection was successful - and the lazy catching up of
- * `/api/pull-requests` will come back anyway.
- */
-async function backfillRepoPullRequests(projectId: string): Promise<void> {
-  try {
-    const target = await resolveLinkedRepository(projectId);
-    if (!target) return;
-    const { count, truncated } = await syncRepoPullRequests({
-      provider: target.provider,
-      repoFullName: target.repoFullName,
-      token: target.token,
-      connectionSource: target.connectionSource,
-    });
-    if (truncated) {
-      console.warn(
-        `[git-link] ${target.repoFullName}: ${count} pull requests ingested; pagination stopped`,
-      );
-    }
-    // Note where the default branch stands now, on the sweep row the scan
-    // just wrote: the first push after linking is then read as new work,
-    // even when no webhook brings it (MIN-1067).
-    await syncDefaultBranchCommits(target);
-  } catch (err) {
-    console.error("[git-link] pull request backfill failed:", (err as Error).message);
-  }
-}
-
-async function reserveBackfill(params: {
-  actorId: string;
-  provider: RepoProviderId;
-  projectId: string;
-  kind: "issues" | "pull_requests";
-}): Promise<boolean> {
-  const reservation = await reserveProviderOperation({
-    actorId: params.actorId,
-    provider: params.provider,
-    operation: `${params.kind}_backfill`,
-    resourceKey: `project:${params.projectId}:${params.kind}`,
-    limit: 10,
-    windowSeconds: 3600,
-    dedupeSeconds: 120,
-  });
-  if (reservation.state === "unavailable") {
-    console.error(`[git-link] ${params.kind} backfill admission unavailable`);
-  }
-  return reservation.state === "reserved";
 }
 
 /** The GitHub page where to grant permission to an installation. */
@@ -462,70 +417,25 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     ) {
       return NextResponse.json({ error: t("invalidRequest") }, { status: 400 });
     }
-    const connection = await getUserConnection(auth.user.id, connectionId);
-    if (!connection) {
-      return NextResponse.json({ error: t("gitConnectionNotFound") }, { status: 404 });
-    }
-    const bindLease = {
-      actorId: auth.user.id,
-      provider: connection.provider,
-      operation: "repository_bind",
-      resourceKey: `connection:${connection.id}:repo:${externalRepoId}`,
-    };
-    const bindReservation = await reserveProviderOperation({
-      ...bindLease,
-      limit: 30,
-      windowSeconds: 3600,
-      dedupeSeconds: 120,
+    const result = await bindRepositoryToProject({
+      projectId: id, userId: auth.user.id, connectionId, externalRepoId,
     });
-    if (bindReservation.state !== "reserved") {
-      const unavailable = bindReservation.state === "unavailable";
-      return NextResponse.json(
-        { error: unavailable ? t("databaseError") : "Too many requests" },
-        {
-          status: unavailable ? 503 : 429,
-          ...(bindReservation.retryAfter > 0
-            ? { headers: { "Retry-After": String(bindReservation.retryAfter) } }
-            : {}),
-        },
-      );
-    }
-    try {
-      const result = await bindRepo({
-        projectId: id,
-        userId: auth.user.id,
-        connectionId,
-        externalRepoId,
-      });
-      if (!result.ok) {
-        const key =
-          result.errorKey === "connectionNotFound"
-            ? "gitConnectionNotFound"
-            : result.errorKey === "repoNameConflict"
-              ? "gitRepoNameConflict"
-              : "gitRepoNotFound";
-        return NextResponse.json({ error: t(key) }, { status: result.status });
-      }
-      // Catching up pull requests from the repository (MIN-143): there needs to be a point
-      // start — the webhook only announces what moves AFTER the link, and
-      // without this scan the Pull Requests page would open empty on a repository which
-      // has dozens of them. Outside the critical path: the answer starts from
-      // continuation, and the list fills up behind.
-      if (
-        await reserveBackfill({
-          actorId: auth.user.id,
-          provider: result.link.provider,
-          projectId: id,
-          kind: "pull_requests",
-        })
-      ) {
-        after(() => backfillRepoPullRequests(id));
-      }
-      return NextResponse.json({ link: result.link });
-    } catch (err) {
-      return NextResponse.json({ error: (err as Error).message }, { status: 502 });
-    } finally {
-      await releaseProviderOperation(bindLease);
+    if (result.ok) return NextResponse.json({ link: result.link });
+    switch (result.reason) {
+      case "rate_limited":
+        return NextResponse.json(
+          { error: "Too many requests" },
+          {
+            status: 429,
+            ...(result.retryAfter > 0 ? { headers: { "Retry-After": String(result.retryAfter) } } : {}),
+          },
+        );
+      case "database":
+        return NextResponse.json({ error: t("databaseError") }, { status: 503 });
+      case "forge":
+        return NextResponse.json({ error: result.message }, { status: 502 });
+      default:
+        return NextResponse.json({ error: t(BIND_ERRORS[result.reason]) }, { status: result.status });
     }
   }
 

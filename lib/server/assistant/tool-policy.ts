@@ -119,9 +119,17 @@ interface PolicyTraits {
   /**
    * What it returns stays with the project's members: a turn whose reply is
    * posted on the forge is not offered it. An agent conversation holds what a
-   * member's computer printed (MIN-1253).
+   * member's computer printed (MIN-1253), and the list of repositories names
+   * private ones.
    */
   membersOnly?: true;
+  /**
+   * Offered and run only where the user talks to Numo. Every other turn reads
+   * other people's words, which must not create a project in the user's
+   * account, expose the repositories only they can see, or change what a
+   * project is linked to (MIN-1309).
+   */
+  conversationOnly?: true;
   /** Waits for the user (a question, a proposal to review): refused to an unattended turn. */
   waitsForUser?: true;
   /**
@@ -189,6 +197,14 @@ export const NUMO_TOOL_POLICY = {
   list_mcp_presets: { family: "mcpConnections", scope: "personal", capability: "personal", reads: true },
   configure_mcp_connection: { family: "mcpConnections", scope: "personal", capability: "personal_write", sensitive: "external" },
   list_projects: { scope: "personal", capability: "personal", replay: "retry", cancellableRead: true },
+  // A new project is the user's own; the repositories are those their GitHub
+  // and GitLab accounts let minddy link (MIN-1309).
+  create_project: {
+    family: "projectSettings", scope: "personal", capability: "personal_write", sensitive: "administration", conversationOnly: true,
+  },
+  list_repositories: {
+    family: "projectSettings", scope: "personal", capability: "personal", reads: true, membersOnly: true, conversationOnly: true,
+  },
   list_global_filter_options: { family: "savedViews", scope: "personal", capability: "personal", replay: "retry" },
   // A manual article runs to about 70,000 characters (the issues guide).
   get_help: {
@@ -423,6 +439,9 @@ export const NUMO_TOOL_POLICY = {
   invite_member: { family: "projectSettings", scope: "project", capability: "write", sensitive: "administration" },
   cancel_invitation: { family: "projectSettings", scope: "project", capability: "write", sensitive: "delete", notInRoutine: true },
 
+  // A folder of one of the user's own computers, for their conversations there.
+  link_project_folder: { family: "projectSettings", scope: "project", capability: "write", sensitive: "administration", conversationOnly: true },
+
   // ── Owner-only administration ───────────────────────────────────────
   // Writes nothing: the thread shows the proposal, which the user creates.
   propose_backlog: { family: "issueRelations", scope: "project", capability: "admin", replay: "retry", waitsForUser: true },
@@ -432,6 +451,8 @@ export const NUMO_TOOL_POLICY = {
   update_integration_webhook: { family: "integrations", scope: "project", capability: "admin" },
   revoke_integration: { family: "integrations", scope: "project", capability: "admin", sensitive: "delete" },
   update_project: { family: "projectSettings", scope: "project", capability: "admin" },
+  link_repository: { family: "projectSettings", scope: "project", capability: "admin", sensitive: "administration", conversationOnly: true },
+  unlink_repository: { family: "projectSettings", scope: "project", capability: "admin", sensitive: "administration", conversationOnly: true },
 
   remove_member: { family: "projectSettings", scope: "project", capability: "admin", sensitive: "delete" },
   update_member_role: { family: "projectSettings", scope: "project", capability: "admin" },
@@ -523,6 +544,9 @@ export const ADMIN_READ_TOOL_NAMES: ReadonlySet<string> = new Set([
 
 /** The reads a turn that replies on the forge must not have (`membersOnly`). */
 export const MEMBERS_ONLY_TOOLS = numoToolsWhere((policy) => policy.membersOnly === true);
+
+/** What Numo does only when the user asks it directly (`conversationOnly`). */
+export const CONVERSATION_ONLY_TOOLS = numoToolsWhere((policy) => policy.conversationOnly === true);
 
 /** The personal reads the policy marks with `reads`. */
 export const PERSONAL_READ_TOOL_NAMES = numoToolsWhere((policy) => policy.reads === true);

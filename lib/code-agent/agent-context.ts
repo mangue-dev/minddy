@@ -81,7 +81,7 @@ function plainFolderContext(workspace: CodeWorkspaceRequest | null): string {
 }
 
 /** How a project gets its folder from a conversation that has none (MIN-1292). */
-const LINK_FOLDER_INSTRUCTIONS = "To start a project's code, or once you know where it is on this computer, link its folder with minddy_link_project_folder so that the project's next conversations work there. For a new project, create the folder where the person wants it, not in your working folder, and make it a git repository if they want one. Link only a folder they named or confirmed.";
+const LINK_FOLDER_INSTRUCTIONS = "To start a project's code, or once you know where it is on this computer, link its folder with minddy_link_project_folder so that the project's next conversations work there. If the project itself does not exist yet, agree on its name and key and create it with minddy_create_project. For a new project, create the folder where the person wants it, not in your working folder, and make it a git repository if they want one. Link only a folder they named or confirmed.";
 
 /**
  * No project's folder (MIN-1308): the folder is there because a CLI needs

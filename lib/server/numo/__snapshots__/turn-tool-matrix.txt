@@ -1,6 +1,6 @@
 ## conversation
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: 97a734e5a86769df922a9f2631ee5c786d6a24383aad6ffa3d43b06c04ae39a2
+catalog sha256: 5049bbdd2d4eddb5ea4e57f9f4a9f09deaf94c539572db9b31e9a0ac047f9eb6
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -32,6 +32,7 @@ create_issue | offered | No explicit project target. Pass project_id (use list_p
 create_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+create_project | offered | name is required.
 create_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_view | offered | Specify project_id, or null for the cross-project My issues view.
 create_watch | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -62,7 +63,9 @@ link_commit | offered | No explicit project target. Pass project_id (use list_pr
 link_feedback_to_issue | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_feedback_to_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_project_folder | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_repository | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_agent_conversations | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_conversation_attachments | offered | Tool execution failed
@@ -79,6 +82,7 @@ list_page_database_views | offered | No explicit project target. Pass project_id
 list_pages | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_projects | offered | Unable to read the user's hidden projects.
 list_pull_requests | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_repositories | offered | Tool execution failed
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
@@ -113,6 +117,7 @@ set_scratchpad | offered | content must be a string — the FULL new notebook ma
 triage_decision | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+unlink_repository | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_account_settings | offered | Tool execution failed
 update_category | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -137,7 +142,7 @@ also offered: search_tools
 
 ## conversation with an admin session
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: eb0b3fae47b4817b08603c3e6bfce5b433a837881c62dcd97ce8f992cf4beeec
+catalog sha256: e9a2005098565c2190f1c97cff4840811ccba7b753da6494b4cc98bb85c5c88f
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -169,6 +174,7 @@ create_issue | offered | No explicit project target. Pass project_id (use list_p
 create_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+create_project | offered | name is required.
 create_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_view | offered | Specify project_id, or null for the cross-project My issues view.
 create_watch | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -199,7 +205,9 @@ link_commit | offered | No explicit project target. Pass project_id (use list_pr
 link_feedback_to_issue | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_feedback_to_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_project_folder | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_repository | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_agent_conversations | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_conversation_attachments | offered | Tool execution failed
@@ -216,6 +224,7 @@ list_page_database_views | offered | No explicit project target. Pass project_id
 list_pages | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_projects | offered | Unable to read the user's hidden projects.
 list_pull_requests | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_repositories | offered | Tool execution failed
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
@@ -250,6 +259,7 @@ set_scratchpad | offered | content must be a string — the FULL new notebook ma
 triage_decision | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+unlink_repository | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_account_settings | offered | Tool execution failed
 update_category | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -274,7 +284,7 @@ also offered: search_tools
 
 ## conversation with the memory switched off
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: 3d8cfed6bccc8ce7cef17cf7643d6779366511c5af5463473b54f83255df0a39
+catalog sha256: 2573dfadf3ce297ae3b06471689d178772573e5f879de32f8736b92ea92f98ff
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -306,6 +316,7 @@ create_issue | offered | No explicit project target. Pass project_id (use list_p
 create_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+create_project | offered | name is required.
 create_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_view | offered | Specify project_id, or null for the cross-project My issues view.
 create_watch | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -336,7 +347,9 @@ link_commit | offered | No explicit project target. Pass project_id (use list_pr
 link_feedback_to_issue | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_feedback_to_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_project_folder | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_repository | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_agent_conversations | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_conversation_attachments | offered | Tool execution failed
@@ -353,6 +366,7 @@ list_page_database_views | offered | No explicit project target. Pass project_id
 list_pages | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_projects | offered | Unable to read the user's hidden projects.
 list_pull_requests | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_repositories | offered | Tool execution failed
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
@@ -387,6 +401,7 @@ set_scratchpad | offered | content must be a string — the FULL new notebook ma
 triage_decision | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+unlink_repository | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_account_settings | offered | Tool execution failed
 update_category | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -411,7 +426,7 @@ also offered: search_tools
 
 ## conversation without web search
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: d9f2e6bee02570014ca8b920dafa53e9d8540d6337028f71d93b5c72a5e0de63
+catalog sha256: ae72d39161390a1ae01f247a19842597c918673466e1a9d959988ba63caada69
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -443,6 +458,7 @@ create_issue | offered | No explicit project target. Pass project_id (use list_p
 create_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+create_project | offered | name is required.
 create_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_view | offered | Specify project_id, or null for the cross-project My issues view.
 create_watch | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -473,7 +489,9 @@ link_commit | offered | No explicit project target. Pass project_id (use list_pr
 link_feedback_to_issue | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_feedback_to_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_project_folder | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_repository | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_agent_conversations | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_conversation_attachments | offered | Tool execution failed
@@ -490,6 +508,7 @@ list_page_database_views | offered | No explicit project target. Pass project_id
 list_pages | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_projects | offered | Unable to read the user's hidden projects.
 list_pull_requests | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_repositories | offered | Tool execution failed
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
@@ -524,6 +543,7 @@ set_scratchpad | offered | content must be a string — the FULL new notebook ma
 triage_decision | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+unlink_repository | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_account_settings | offered | Tool execution failed
 update_category | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -580,6 +600,7 @@ create_issue | hidden | Only public documentation help is available in this conv
 create_objective | hidden | Only public documentation help is available in this conversation.
 create_page | hidden | Only public documentation help is available in this conversation.
 create_page_database | hidden | Only public documentation help is available in this conversation.
+create_project | hidden | Only public documentation help is available in this conversation.
 create_routine | hidden | Only public documentation help is available in this conversation.
 create_view | hidden | Only public documentation help is available in this conversation.
 create_watch | hidden | create_watch is not available in this turn: reminders are set and cancelled only when the user asks in a conversation. Do not retry.
@@ -610,7 +631,9 @@ link_commit | hidden | Only public documentation help is available in this conve
 link_feedback_to_issue | hidden | Only public documentation help is available in this conversation.
 link_feedback_to_objective | hidden | Only public documentation help is available in this conversation.
 link_issues | hidden | Only public documentation help is available in this conversation.
+link_project_folder | hidden | Only public documentation help is available in this conversation.
 link_pull_request | hidden | Only public documentation help is available in this conversation.
+link_repository | hidden | Only public documentation help is available in this conversation.
 list_agent_conversations | hidden | Only public documentation help is available in this conversation.
 list_categories | hidden | Only public documentation help is available in this conversation.
 list_conversation_attachments | hidden | Only public documentation help is available in this conversation.
@@ -627,6 +650,7 @@ list_page_database_views | hidden | Only public documentation help is available 
 list_pages | hidden | Only public documentation help is available in this conversation.
 list_projects | hidden | Only public documentation help is available in this conversation.
 list_pull_requests | hidden | Only public documentation help is available in this conversation.
+list_repositories | hidden | Only public documentation help is available in this conversation.
 list_routine_runs | hidden | Only public documentation help is available in this conversation.
 list_routines | hidden | Only public documentation help is available in this conversation.
 list_trash | hidden | Only public documentation help is available in this conversation.
@@ -661,6 +685,7 @@ set_scratchpad | hidden | Only public documentation help is available in this co
 triage_decision | hidden | Only public documentation help is available in this conversation.
 unlink_commit | hidden | Only public documentation help is available in this conversation.
 unlink_feedback | hidden | Only public documentation help is available in this conversation.
+unlink_repository | hidden | Only public documentation help is available in this conversation.
 update_account_settings | hidden | Only public documentation help is available in this conversation.
 update_category | hidden | Only public documentation help is available in this conversation.
 update_feedback | hidden | Only public documentation help is available in this conversation.
@@ -716,6 +741,7 @@ create_issue | offered | No explicit project target. Pass project_id (use list_p
 create_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+create_project | hidden | create_project is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 create_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_view | offered | Specify project_id, or null for the cross-project My issues view.
 create_watch | hidden | create_watch is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
@@ -746,7 +772,9 @@ link_commit | offered | No explicit project target. Pass project_id (use list_pr
 link_feedback_to_issue | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_feedback_to_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_project_folder | hidden | link_project_folder is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 link_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_repository | hidden | link_repository is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 list_agent_conversations | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_conversation_attachments | offered | Tool execution failed
@@ -763,6 +791,7 @@ list_page_database_views | offered | No explicit project target. Pass project_id
 list_pages | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_projects | offered | Unable to read the user's hidden projects.
 list_pull_requests | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_repositories | hidden | list_repositories is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
@@ -797,6 +826,7 @@ set_scratchpad | offered | content must be a string — the FULL new notebook ma
 triage_decision | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+unlink_repository | hidden | unlink_repository is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 update_account_settings | offered | Tool execution failed
 update_category | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -853,6 +883,7 @@ create_issue | hidden | No explicit project target. Pass project_id (use list_pr
 create_objective | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+create_project | hidden | create_project is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 create_routine | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_view | hidden | Specify project_id, or null for the cross-project My issues view.
 create_watch | hidden | create_watch is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
@@ -883,7 +914,9 @@ link_commit | hidden | No explicit project target. Pass project_id (use list_pro
 link_feedback_to_issue | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_feedback_to_objective | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_issues | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_project_folder | hidden | link_project_folder is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 link_pull_request | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_repository | hidden | link_repository is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 list_agent_conversations | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_conversation_attachments | offered | Tool execution failed
@@ -900,6 +933,7 @@ list_page_database_views | offered | No explicit project target. Pass project_id
 list_pages | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_projects | offered | Unable to read the user's hidden projects.
 list_pull_requests | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_repositories | hidden | list_repositories is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
@@ -934,6 +968,7 @@ set_scratchpad | hidden | content must be a string — the FULL new notebook mar
 triage_decision | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_feedback | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+unlink_repository | hidden | unlink_repository is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 update_account_settings | hidden | Tool execution failed
 update_category | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_feedback | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -990,6 +1025,7 @@ create_issue | hidden | No explicit project target. Pass project_id (use list_pr
 create_objective | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+create_project | hidden | create_project is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 create_routine | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_view | hidden | Specify project_id, or null for the cross-project My issues view.
 create_watch | hidden | create_watch is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
@@ -1020,7 +1056,9 @@ link_commit | hidden | No explicit project target. Pass project_id (use list_pro
 link_feedback_to_issue | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_feedback_to_objective | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_issues | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_project_folder | hidden | link_project_folder is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 link_pull_request | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_repository | hidden | link_repository is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 list_agent_conversations | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_conversation_attachments | offered | Tool execution failed
@@ -1037,6 +1075,7 @@ list_page_database_views | offered | No explicit project target. Pass project_id
 list_pages | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_projects | offered | Unable to read the user's hidden projects.
 list_pull_requests | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_repositories | hidden | list_repositories is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
@@ -1071,6 +1110,7 @@ set_scratchpad | hidden | content must be a string — the FULL new notebook mar
 triage_decision | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_feedback | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+unlink_repository | hidden | unlink_repository is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 update_account_settings | hidden | Tool execution failed
 update_category | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_feedback | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1127,6 +1167,7 @@ create_issue | offered | No explicit project target. Pass project_id (use list_p
 create_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+create_project | hidden | create_project is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 create_routine | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
 create_view | offered | Specify project_id, or null for the cross-project My issues view.
 create_watch | hidden | create_watch is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
@@ -1157,7 +1198,9 @@ link_commit | hidden | A routine cannot do this: it runs unattended, so it does 
 link_feedback_to_issue | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_feedback_to_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_project_folder | hidden | link_project_folder is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 link_pull_request | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
+link_repository | hidden | link_repository is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 list_agent_conversations | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_conversation_attachments | offered | Tool execution failed
@@ -1174,6 +1217,7 @@ list_page_database_views | offered | No explicit project target. Pass project_id
 list_pages | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_projects | offered | Unable to read the user's hidden projects.
 list_pull_requests | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_repositories | hidden | list_repositories is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
@@ -1208,6 +1252,7 @@ set_scratchpad | offered | content must be a string — the FULL new notebook ma
 triage_decision | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+unlink_repository | hidden | unlink_repository is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 update_account_settings | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
 update_category | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1264,6 +1309,7 @@ create_issue | offered | No explicit project target. Pass project_id (use list_p
 create_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+create_project | hidden | create_project is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 create_routine | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
 create_view | offered | Specify project_id, or null for the cross-project My issues view.
 create_watch | hidden | create_watch is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
@@ -1294,7 +1340,9 @@ link_commit | hidden | A routine cannot do this: it runs unattended, so it does 
 link_feedback_to_issue | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_feedback_to_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_project_folder | hidden | link_project_folder is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 link_pull_request | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
+link_repository | hidden | link_repository is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 list_agent_conversations | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_conversation_attachments | offered | Tool execution failed
@@ -1311,6 +1359,7 @@ list_page_database_views | offered | No explicit project target. Pass project_id
 list_pages | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_projects | offered | Unable to read the user's hidden projects.
 list_pull_requests | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_repositories | hidden | list_repositories is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
@@ -1345,6 +1394,7 @@ set_scratchpad | offered | content must be a string — the FULL new notebook ma
 triage_decision | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+unlink_repository | hidden | unlink_repository is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 update_account_settings | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
 update_category | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1401,6 +1451,7 @@ create_issue | offered | No explicit project target. Pass project_id (use list_p
 create_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+create_project | hidden | create_project is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 create_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_view | offered | Specify project_id, or null for the cross-project My issues view.
 create_watch | hidden | create_watch is not available in this turn: reminders are set and cancelled only when the user asks in a conversation. Do not retry.
@@ -1431,7 +1482,9 @@ link_commit | offered | link_commit is refused in a reminder turn: it needs the 
 link_feedback_to_issue | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_feedback_to_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_project_folder | hidden | link_project_folder is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 link_pull_request | offered | link_pull_request is refused in a reminder turn: it needs the user. Say in your reply what you would do and leave it to them.
+link_repository | hidden | link_repository is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 list_agent_conversations | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_conversation_attachments | offered | Tool execution failed
@@ -1448,6 +1501,7 @@ list_page_database_views | offered | No explicit project target. Pass project_id
 list_pages | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_projects | offered | Unable to read the user's hidden projects.
 list_pull_requests | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_repositories | hidden | list_repositories is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
@@ -1482,6 +1536,7 @@ set_scratchpad | offered | content must be a string — the FULL new notebook ma
 triage_decision | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | offered | unlink_commit is refused in a reminder turn: it needs the user. Say in your reply what you would do and leave it to them.
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+unlink_repository | hidden | unlink_repository is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 update_account_settings | offered | update_account_settings is refused in a reminder turn: it needs the user. Say in your reply what you would do and leave it to them.
 update_category | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1538,6 +1593,7 @@ create_issue | offered | No explicit project target. Pass project_id (use list_p
 create_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+create_project | hidden | create_project is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 create_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_view | offered | Specify project_id, or null for the cross-project My issues view.
 create_watch | hidden | create_watch is not available in this turn: reminders are set and cancelled only when the user asks in a conversation. Do not retry.
@@ -1568,7 +1624,9 @@ link_commit | offered | link_commit refused: this action is sensitive (pull requ
 link_feedback_to_issue | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_feedback_to_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_project_folder | hidden | link_project_folder is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 link_pull_request | offered | link_pull_request refused: this action is sensitive (pull request) and the user did not allow it for this reminder. Do not retry and do not look for a workaround: say so in a journal entry. The user can ask you in a conversation to change this reminder's permissions.
+link_repository | hidden | link_repository is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 list_agent_conversations | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_conversation_attachments | offered | Tool execution failed
@@ -1585,6 +1643,7 @@ list_page_database_views | offered | No explicit project target. Pass project_id
 list_pages | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_projects | offered | Unable to read the user's hidden projects.
 list_pull_requests | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_repositories | hidden | list_repositories is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
@@ -1619,6 +1678,7 @@ set_scratchpad | offered | content must be a string — the FULL new notebook ma
 triage_decision | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | offered | unlink_commit refused: this action is sensitive (pull request) and the user did not allow it for this reminder. Do not retry and do not look for a workaround: say so in a journal entry. The user can ask you in a conversation to change this reminder's permissions.
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+unlink_repository | hidden | unlink_repository is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 update_account_settings | offered | update_account_settings refused: this action is sensitive (account) and the user did not allow it for this reminder. Do not retry and do not look for a workaround: say so in a journal entry. The user can ask you in a conversation to change this reminder's permissions.
 update_category | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1675,6 +1735,7 @@ create_issue | offered +authorized_by | No explicit project target. Pass project
 create_objective | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+create_project | hidden | create_project is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 create_routine | offered +authorized_by | create_routine refused: this action is sensitive (administration) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 create_view | offered +authorized_by | Specify project_id, or null for the cross-project My issues view.
 create_watch | hidden | create_watch is not available in this turn: reminders are set and cancelled only when the user asks in a conversation. Do not retry.
@@ -1705,7 +1766,9 @@ link_commit | offered +authorized_by | link_commit refused: this action is sensi
 link_feedback_to_issue | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_feedback_to_objective | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_issues | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_project_folder | hidden | link_project_folder is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 link_pull_request | offered +authorized_by | link_pull_request refused: this action is sensitive (pull request) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
+link_repository | hidden | link_repository is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 list_agent_conversations | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_conversation_attachments | offered | Tool execution failed
@@ -1722,6 +1785,7 @@ list_page_database_views | offered | No explicit project target. Pass project_id
 list_pages | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_projects | offered | Unable to read the user's hidden projects.
 list_pull_requests | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_repositories | hidden | list_repositories is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
@@ -1756,6 +1820,7 @@ set_scratchpad | offered | content must be a string — the FULL new notebook ma
 triage_decision | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | offered +authorized_by | unlink_commit refused: this action is sensitive (pull request) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 unlink_feedback | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+unlink_repository | hidden | unlink_repository is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 update_account_settings | offered +authorized_by | update_account_settings refused: this action is sensitive (account) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 update_category | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_feedback | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1812,6 +1877,7 @@ create_issue | offered +authorized_by | No explicit project target. Pass project
 create_objective | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+create_project | hidden | create_project is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 create_routine | offered +authorized_by | create_routine refused: this action is sensitive (administration) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 create_view | offered +authorized_by | Specify project_id, or null for the cross-project My issues view.
 create_watch | hidden | create_watch is not available in this turn: reminders are set and cancelled only when the user asks in a conversation. Do not retry.
@@ -1842,7 +1908,9 @@ link_commit | offered +authorized_by | link_commit refused: this action is sensi
 link_feedback_to_issue | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_feedback_to_objective | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_issues | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_project_folder | hidden | link_project_folder is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 link_pull_request | offered +authorized_by | link_pull_request refused: this action is sensitive (pull request) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
+link_repository | hidden | link_repository is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 list_agent_conversations | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_conversation_attachments | offered | Tool execution failed
@@ -1859,6 +1927,7 @@ list_page_database_views | offered | No explicit project target. Pass project_id
 list_pages | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_projects | offered | Unable to read the user's hidden projects.
 list_pull_requests | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_repositories | hidden | list_repositories is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
@@ -1893,6 +1962,7 @@ set_scratchpad | offered | content must be a string — the FULL new notebook ma
 triage_decision | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | offered +authorized_by | unlink_commit refused: this action is sensitive (pull request) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 unlink_feedback | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+unlink_repository | hidden | unlink_repository is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 update_account_settings | offered +authorized_by | update_account_settings refused: this action is sensitive (account) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 update_category | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_feedback | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1949,6 +2019,7 @@ create_issue | offered | No explicit project target. Pass project_id (use list_p
 create_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+create_project | hidden | create_project is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 create_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_view | offered | Specify project_id, or null for the cross-project My issues view.
 create_watch | hidden | create_watch is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
@@ -1979,7 +2050,9 @@ link_commit | offered | No explicit project target. Pass project_id (use list_pr
 link_feedback_to_issue | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_feedback_to_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_project_folder | hidden | link_project_folder is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 link_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_repository | hidden | link_repository is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 list_agent_conversations | hidden | Your answer is posted on the forge, outside minddy, so you cannot read what only the project's members see. Do not retry.
 list_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_conversation_attachments | offered | Tool execution failed
@@ -1996,6 +2069,7 @@ list_page_database_views | offered | No explicit project target. Pass project_id
 list_pages | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_projects | offered | Unable to read the user's hidden projects.
 list_pull_requests | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_repositories | hidden | list_repositories is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
@@ -2030,6 +2104,7 @@ set_scratchpad | offered | content must be a string — the FULL new notebook ma
 triage_decision | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+unlink_repository | hidden | unlink_repository is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 update_account_settings | offered | Tool execution failed
 update_category | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -2086,6 +2161,7 @@ create_issue | hidden | This review can only read the project it was asked in. A
 create_objective | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 create_page | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 create_page_database | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
+create_project | hidden | create_project is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 create_routine | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 create_view | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 create_watch | hidden | create_watch is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
@@ -2116,7 +2192,9 @@ link_commit | hidden | This review can only read the project it was asked in. An
 link_feedback_to_issue | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 link_feedback_to_objective | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 link_issues | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
+link_project_folder | hidden | link_project_folder is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 link_pull_request | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
+link_repository | hidden | link_repository is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 list_agent_conversations | hidden | Your answer is posted on the forge, outside minddy, so you cannot read what only the project's members see. Do not retry.
 list_categories | offered | Unable to access category content
 list_conversation_attachments | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
@@ -2133,6 +2211,7 @@ list_page_database_views | offered | page_id is required (use list_pages to find
 list_pages | offered | Tool execution failed
 list_projects | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 list_pull_requests | offered | Tool execution failed
+list_repositories | hidden | list_repositories is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 list_routine_runs | offered | routine_id is required (see list_routines).
 list_routines | offered | Tool execution failed
 list_trash | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
@@ -2167,6 +2246,7 @@ set_scratchpad | hidden | This review can only read the project it was asked in.
 triage_decision | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 unlink_commit | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 unlink_feedback | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
+unlink_repository | hidden | unlink_repository is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.
 update_account_settings | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 update_category | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 update_feedback | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
@@ -2191,7 +2271,7 @@ also offered: search_tools
 
 ## conversation held by a project Reader
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: 97a734e5a86769df922a9f2631ee5c786d6a24383aad6ffa3d43b06c04ae39a2
+catalog sha256: 5049bbdd2d4eddb5ea4e57f9f4a9f09deaf94c539572db9b31e9a0ac047f9eb6
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -2223,6 +2303,7 @@ create_issue | offered | No explicit project target. Pass project_id (use list_p
 create_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_page_database | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+create_project | offered | name is required.
 create_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 create_view | offered | Specify project_id, or null for the cross-project My issues view.
 create_watch | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -2253,7 +2334,9 @@ link_commit | offered | No explicit project target. Pass project_id (use list_pr
 link_feedback_to_issue | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_feedback_to_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_project_folder | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 link_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_repository | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_agent_conversations | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_conversation_attachments | offered | Tool execution failed
@@ -2270,6 +2353,7 @@ list_page_database_views | offered | No explicit project target. Pass project_id
 list_pages | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_projects | offered | Unable to read the user's hidden projects.
 list_pull_requests | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_repositories | offered | Tool execution failed
 list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 list_trash | offered | Tool execution failed
@@ -2304,6 +2388,7 @@ set_scratchpad | offered | content must be a string — the FULL new notebook ma
 triage_decision | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_commit | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+unlink_repository | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_account_settings | offered | Tool execution failed
 update_category | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.

@@ -78,6 +78,10 @@ describe("minddyCallLabel", () => {
       .toBe("Commit attached to WEB-1: “fix: it”");
     expect(said("minddy_link_project_folder", { path: "/code/site" }, { linked: true, folder_name: "site" }))
       .toBe("Folder linked in Website: “site”");
+    expect(said("minddy_link_repository", { repository: "https://github.com/acme/site" }, { linked: true, repository: { name: "acme/site" } }))
+      .toBe("Repository linked in Website: acme/site");
+    expect(said("minddy_create_project", { name: "Shop" }, { created: true, project: { id: PAGE, name: "Shop", key: "SHOP" } }))
+      .toBe("Project created: “Shop”");
   });
 
   it("says in French how many issues a project gave, and which list could not be read", () => {

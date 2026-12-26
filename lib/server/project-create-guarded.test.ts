@@ -26,7 +26,7 @@ vi.mock("@/lib/server/project-content", () => ({
   projectForClient: (project: unknown) => project,
 }));
 vi.mock("@/lib/server/categories", () => ({ seedDefaultCategories: vi.fn(async () => {}) }));
-vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
+vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key, getLocale: async () => "en" }));
 
 const { POST } = await import("@/app/api/projects/route");
 

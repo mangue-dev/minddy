@@ -52,6 +52,7 @@ export async function OAuthConsentCard({
         <ul className="flex flex-col gap-2.5 rounded-xl bg-muted/40 px-4 py-3.5 text-sm">
           {[
             t("scopeIssues"),
+            t("scopeProjects"),
             t("scopeActAs"),
             t("scopeIntegrations"),
             t("scopeAgents"),
