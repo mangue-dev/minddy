@@ -126,6 +126,11 @@ export const ACCOUNT_NUMO_TOOLS = [
               description:
                 "Turn on auto-merge for each pull request opened during the user's code agent conversations: it merges as soon as it is ready. Off by default. Applies to pull requests opened from now on.",
             },
+            code_auto_open_pr: {
+              type: "boolean",
+              description:
+                "Have the prompt that implements an issue ask the coding agent to open the pull request by itself when it is done. Off by default. The repository's own instructions keep priority.",
+            },
             dictation_cleanup: {
               type: "boolean",
               description:

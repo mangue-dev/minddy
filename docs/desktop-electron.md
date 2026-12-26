@@ -1582,6 +1582,13 @@ CLI and no machine needs code of its own
   owner, so it is set only on a pull request their own forge account opened,
   and another commit ends the wait; setting auto-merge by hand
   in minddy clears it.
+- **Opening.** A third preference, `code_auto_open_pr` (off until turned on),
+  adds a sentence to the implementation prompt of an issue, and to no other
+  prompt: open the pull request without asking, unless the repository's
+  instructions say otherwise ([issue-prompt.ts](../lib/issue-prompt.ts)). The
+  short prompt gets it from the `implement` brief of `minddy_get_issue`, which
+  reads the preference of the account that calls it. That brief cannot tell
+  minddy's agent from another one, so the preference covers both.
 - **Triggers.** A completed GitHub check suite, a final commit status, a
   finished GitLab pipeline, the option being turned on, and the first
   heartbeat of a machine after a silence of 75 seconds. Each one reads the

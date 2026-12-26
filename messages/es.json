@@ -3525,6 +3525,8 @@
     "codeTab": "Código",
     "codePullRequestsTitle": "Pull requests",
     "codePullRequestsHelp": "Se aplica a las pull requests que se abran a partir de ahora durante tus conversaciones. Para cambiar una sola, usa su menú en la parte superior de la conversación.",
+    "codeAutoOpenPr": "Apertura automática",
+    "codeAutoOpenPrHint": "Tras implementar una incidencia, el agente abre su pull request, salvo que las instrucciones del repositorio digan lo contrario.",
     "worktreesTitle": "Worktrees",
     "worktreesHelp": "Las conversaciones iniciadas con Worktree activado trabajan en su propia carpeta del repositorio, una por incidencia. minddy la quita por sí solo cuando su pull request se fusiona o se cierra, cuando su incidencia se cierra o tras 30 días sin uso. Conserva cualquier carpeta con cambios sin commit, y la rama siempre se queda.",
     "worktreesClean": "Limpiar ahora",

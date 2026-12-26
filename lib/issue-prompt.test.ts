@@ -514,6 +514,33 @@ describe("buildMultiIssuePrompt", () => {
   });
 });
 
+describe("opening the pull request (MIN-1346)", () => {
+  const sentence = "opening its pull request yourself";
+  const wanted = { ...input, openPullRequest: true };
+
+  it("is asked of every form of the implementation prompt, only when wanted", () => {
+    expect(buildIssueBrief(wanted, "implement")).toContain(sentence);
+    expect(buildIssuePrompt(wanted)).toContain(sentence);
+    expect(buildMultiIssuePrompt([wanted, wanted])).toContain(sentence);
+    expect(buildIssueBrief(input, "implement")).not.toContain(sentence);
+    expect(buildIssuePrompt(input)).not.toContain(sentence);
+    expect(buildMultiIssuePrompt([input, input])).not.toContain(sentence);
+  });
+
+  it("leaves the other prompts alone", () => {
+    for (const action of ["plan", "verify", "comments", "custom"] as const) {
+      expect(buildIssueBrief(wanted, action)).not.toContain(sentence);
+    }
+    for (const action of ["plan", "verify", "custom"] as const) {
+      expect(buildMultiIssuePrompt([wanted, wanted], action)).not.toContain(sentence);
+    }
+  });
+
+  it("lets the repository's instructions decide", () => {
+    expect(buildIssueBrief(wanted, "implement")).toContain("Unless the repository's instructions say otherwise");
+  });
+});
+
 describe("buildIssueBrief", () => {
   it("carries the procedure of the copied prompt without the issue data", () => {
     const brief = buildIssueBrief(planned, "implement");

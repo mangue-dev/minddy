@@ -80,6 +80,9 @@ export interface IssuePromptInput {
   pullRequests?: PromptPullRequest[] | null;
   /** The project's linked repository; absent when unknown or not linked. */
   repository?: PromptRepository | null;
+  /** The person wants a pull request opened at the end of an implementation
+      (MIN-1346). The other actions ignore it. */
+  openPullRequest?: boolean;
 }
 
 type CodeAction = "implement" | "plan" | "review" | "verify" | "custom" | "comments";
@@ -290,6 +293,11 @@ const ACTION_INSTRUCTIONS = {
     "The request above is the task, for the issues listed: follow its scope rather than assuming they all have to be implemented.",
 } as const;
 
+/** Added to an implementation when the person turned it on (MIN-1346). The
+ *  repository's own rules still decide how, and whether, one is opened. */
+const OPEN_PULL_REQUEST =
+  "Unless the repository's instructions say otherwise, finish by committing and pushing the work and opening its pull request yourself, without asking first. If a pull request is already open for this issue, push to it instead of opening another. If the work is unfinished or a check fails because of it, say so instead of opening one.";
+
 export type PromptInstructionKey = keyof typeof ACTION_INSTRUCTIONS;
 
 /** The shared block plus one action's instructions — the part of the prompt
@@ -410,12 +418,13 @@ ${mcpAppendix(
 
 function implementFraming(input: IssuePromptInput): IssueFraming {
   const hasPlan = parsePlan(input.issue.plan).tasks.length > 0;
+  const instructions = hasPlan
+    ? ACTION_INSTRUCTIONS.implementWithPlan
+    : ACTION_INSTRUCTIONS.implementWithoutPlan;
   return {
     action: "implement",
     opening: "Implement this minddy issue.",
-    instructions: hasPlan
-      ? ACTION_INSTRUCTIONS.implementWithPlan
-      : ACTION_INSTRUCTIONS.implementWithoutPlan,
+    instructions: input.openPullRequest ? `${instructions}\n\n${OPEN_PULL_REQUEST}` : instructions,
     steps: [
       hasPlan
         ? `Read the issue, its plan and its comments with \`minddy_get_issue\`, and ${TRACK_TASKS}.`
@@ -828,7 +837,9 @@ function multiIssueFraming(
   return {
     opening: "Work on these minddy issues.",
     notes: MULTI_BRANCH_NOTES,
-    instructions: ACTION_INSTRUCTIONS.multi,
+    instructions: inputs.some((input) => input.openPullRequest)
+      ? `${ACTION_INSTRUCTIONS.multi}\n\nFor each issue: ${OPEN_PULL_REQUEST}`
+      : ACTION_INSTRUCTIONS.multi,
     steps: [
       `Read each issue, its plan and its comments with \`minddy_get_issue\` (one call per issue), and ${TRACK_TASKS}.`,
       "An issue without a plan: save the plan you write to its `plan` field with `minddy_update_issues` before changing code.",
