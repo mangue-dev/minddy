@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SEND_MODE,
   SEND_MODE_META_KEY,
+  isBackgroundSendShortcut,
   isSendShortcut,
   resolveSendMode,
 } from "@/lib/keyboard/send-shortcut";
@@ -32,75 +33,83 @@ describe("isSendShortcut", () => {
     });
   });
 
-  describe("mode ⌘/Ctrl + Entrée (le défaut)", () => {
-    it("envoie sur ⌘Entrée comme sur Ctrl+Entrée", () => {
+  describe("a long text (no mode)", () => {
+    it("sends on ⌘Enter as on Ctrl+Enter", () => {
       expect(isSendShortcut(ev({ metaKey: true }))).toBe(true);
       expect(isSendShortcut(ev({ ctrlKey: true }))).toBe(true);
     });
 
-    it("laisse Entrée seule passer à la ligne", () => {
+    it("lets plain Enter break the line, whatever the default for messages", () => {
       expect(isSendShortcut(ev())).toBe(false);
     });
 
-    it("ignore une autre touche, modifiée ou non", () => {
+    it("ignores another key, modified or not", () => {
       expect(isSendShortcut(ev({ key: "k", metaKey: true }))).toBe(false);
       expect(isSendShortcut(ev({ key: "a" }))).toBe(false);
     });
   });
 
-  describe("mode Entrée", () => {
-    it("envoie sur Entrée nue", () => {
+  describe("a message sent with Enter", () => {
+    it("sends on plain Enter", () => {
       expect(isSendShortcut(ev(), "enter")).toBe(true);
     });
 
-    it("envoie AUSSI sur ⌘/Ctrl+Entrée — le réglage ajoute une touche", () => {
+    it("sends on ⌘/Ctrl+Enter too", () => {
       expect(isSendShortcut(ev({ metaKey: true }), "enter")).toBe(true);
       expect(isSendShortcut(ev({ ctrlKey: true }), "enter")).toBe(true);
     });
 
-    it("laisse ⌥Entrée à l'éditeur", () => {
+    it("leaves ⌥Enter to the editor", () => {
       expect(isSendShortcut(ev({ altKey: true }), "enter")).toBe(false);
     });
   });
 
-  // The contract which holds the two modes: it is the line break key, and
-  // this is the only one that remains when the send is switched to Enter.
-  it("n'envoie JAMAIS sur Maj+Entrée, dans aucun mode", () => {
+  it("never sends on Shift+Enter, in any mode", () => {
     expect(isSendShortcut(ev({ shiftKey: true }))).toBe(false);
     expect(isSendShortcut(ev({ shiftKey: true }), "enter")).toBe(false);
     expect(isSendShortcut(ev({ shiftKey: true, metaKey: true }))).toBe(false);
-    expect(isSendShortcut(ev({ shiftKey: true, ctrlKey: true }), "enter")).toBe(
-      false,
-    );
+    expect(isSendShortcut(ev({ shiftKey: true, ctrlKey: true }), "enter")).toBe(false);
   });
 
-  it("tolère un événement sans shiftKey/altKey (objets de test, événements natifs partiels)", () => {
-    expect(isSendShortcut({ key: "Enter", metaKey: true, ctrlKey: false })).toBe(
-      true,
-    );
+  it("accepts an event without shiftKey or altKey (partial native events)", () => {
+    expect(isSendShortcut({ key: "Enter", metaKey: true, ctrlKey: false })).toBe(true);
+  });
+});
+
+describe("isBackgroundSendShortcut", () => {
+  it("is ⌘/Ctrl+Enter where Enter sends", () => {
+    expect(isBackgroundSendShortcut(ev({ metaKey: true }), "enter")).toBe(true);
+    expect(isBackgroundSendShortcut(ev({ ctrlKey: true }), "enter")).toBe(true);
+    expect(isBackgroundSendShortcut(ev(), "enter")).toBe(false);
+    expect(isBackgroundSendShortcut(ev({ metaKey: true, shiftKey: true }), "enter")).toBe(false);
+  });
+
+  it("adds Shift where ⌘/Ctrl+Enter is already the send key", () => {
+    expect(isBackgroundSendShortcut(ev({ metaKey: true }), "mod-enter")).toBe(false);
+    expect(isBackgroundSendShortcut(ev({ metaKey: true, shiftKey: true }), "mod-enter")).toBe(true);
+    expect(isBackgroundSendShortcut(ev({ shiftKey: true }), "mod-enter")).toBe(false);
+  });
+
+  it("leaves an IME composition alone", () => {
+    expect(isBackgroundSendShortcut(ev({ metaKey: true, isComposing: true }), "enter")).toBe(false);
   });
 });
 
 describe("resolveSendMode", () => {
-  it("retombe sur le mode historique sans métadonnée", () => {
-    expect(resolveSendMode(undefined)).toBe(DEFAULT_SEND_MODE);
-    expect(resolveSendMode(null)).toBe(DEFAULT_SEND_MODE);
-    expect(resolveSendMode({})).toBe(DEFAULT_SEND_MODE);
+  it("sends messages with Enter for an account that chose nothing", () => {
+    expect(DEFAULT_SEND_MODE).toBe("enter");
+    expect(resolveSendMode(undefined)).toBe("enter");
+    expect(resolveSendMode(null)).toBe("enter");
+    expect(resolveSendMode({})).toBe("enter");
   });
 
-  it("lit le mode choisi", () => {
+  it("reads the chosen mode", () => {
     expect(resolveSendMode({ [SEND_MODE_META_KEY]: "enter" })).toBe("enter");
-    expect(resolveSendMode({ [SEND_MODE_META_KEY]: "mod-enter" })).toBe(
-      "mod-enter",
-    );
+    expect(resolveSendMode({ [SEND_MODE_META_KEY]: "mod-enter" })).toBe("mod-enter");
   });
 
-  it("ignore une valeur qui n'est pas un mode", () => {
-    expect(resolveSendMode({ [SEND_MODE_META_KEY]: "shift-enter" })).toBe(
-      DEFAULT_SEND_MODE,
-    );
-    expect(resolveSendMode({ [SEND_MODE_META_KEY]: true })).toBe(
-      DEFAULT_SEND_MODE,
-    );
+  it("ignores a value that is not a mode", () => {
+    expect(resolveSendMode({ [SEND_MODE_META_KEY]: "shift-enter" })).toBe(DEFAULT_SEND_MODE);
+    expect(resolveSendMode({ [SEND_MODE_META_KEY]: true })).toBe(DEFAULT_SEND_MODE);
   });
 });

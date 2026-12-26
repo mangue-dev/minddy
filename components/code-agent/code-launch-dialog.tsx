@@ -72,7 +72,7 @@ function CodeLaunchForm({ request, open, onClose }: { request: CodeLaunchRequest
   const [folderLeft, leaveFolder] = useWithoutFolderChoice(null, projectId);
   const { writable, offered } = useCodeProjectChoices();
   const machineName = useCodeMachineName();
-  const isSend = useIsSendShortcut();
+  const isSend = useIsSendShortcut("form");
   const submitShortcut = useSubmitShortcut();
   const content = useRef<HTMLDivElement>(null);
   const [opener] = useState(() => document.activeElement);

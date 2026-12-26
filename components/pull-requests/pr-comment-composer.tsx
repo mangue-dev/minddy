@@ -48,6 +48,7 @@ import {
 import { forgeMentionScanner } from "@/lib/mention-scan";
 import { NUMO_MENTION_ID } from "@/lib/mention-attributes";
 import { SendShortcutKeys, SendShortcutTooltip } from "@/components/send-shortcut";
+import type { SendScope } from "@/lib/keyboard/send-shortcut";
 import { SendButtonWithCost } from "@/components/ui/send-button-with-cost";
 import { usePrMembersQuery } from "@/lib/use-pr-members-query";
 import { useForgeUploads } from "@/lib/use-forge-uploads";
@@ -60,6 +61,7 @@ export function PrCommentComposer({
   value,
   onChange,
   onSubmit,
+  sendScope,
   onCancel,
   posting,
   placeholder,
@@ -73,6 +75,8 @@ export function PrCommentComposer({
   /** The draft lives with the caller: “Quote” also writes there (quoteReply). */
   onChange: (transform: (draft: string) => string) => void;
   onSubmit: () => void;
+  /** `form`: a long text, which only ⌘/Ctrl+Enter submits. */
+  sendScope?: SendScope;
   /** Present on a line remark: it opens and closes, where the
  dial of the thread is still there. Escape calls him. */
   onCancel?: () => void;
@@ -187,6 +191,7 @@ export function PrCommentComposer({
               onSubmit={() => {
                 if (canPost) onSubmit();
               }}
+              sendScope={sendScope}
               focusSignal={focusSignal}
               autoFocus={autoFocus}
               placeholder={placeholder}
@@ -229,7 +234,7 @@ export function PrCommentComposer({
                     {tCommon("cancel")}
                   </Button>
                 ) : null}
-                <SendShortcutTooltip label={submitLabel}>
+                <SendShortcutTooltip scope={sendScope} label={submitLabel}>
                   <Button size="sm" disabled={!canPost} onClick={onSubmit}>
                     {posting ? <Spinner /> : null}
                     {submitLabel}
@@ -246,7 +251,7 @@ export function PrCommentComposer({
                 tooltipLabel={
                   <span className="inline-flex items-center gap-1.5">
                     {submitLabel}
-                    <SendShortcutKeys />
+                    <SendShortcutKeys scope={sendScope} />
                   </span>
                 }
               />
@@ -271,6 +276,7 @@ export function ForgeMarkdownField({
   value,
   onChange,
   onSubmit,
+  sendScope,
   onEscape,
   focusSignal,
   autoFocus,
@@ -282,6 +288,7 @@ export function ForgeMarkdownField({
   value: string;
   onChange: (transform: (draft: string) => string) => void;
   onSubmit?: () => void;
+  sendScope?: SendScope;
   onEscape?: () => void;
   /** Incremented when text was written into the draft from outside and the
    caret must follow it (“Quote”). */
@@ -350,6 +357,7 @@ export function ForgeMarkdownField({
         }
       }}
       onSubmit={onSubmit}
+      sendScope={sendScope}
       onEscape={onEscape}
       mentions={mentions}
       autoFocus={autoFocus}

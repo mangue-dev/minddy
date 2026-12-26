@@ -444,7 +444,7 @@ export async function updateAccountSettings({
     if (!isSendMode(input.send_shortcut)) {
       return {
         ok: false,
-        error: "send_shortcut must be one of: mod-enter, enter.",
+        error: "send_shortcut must be one of: enter, mod-enter.",
       };
     }
     next[SEND_MODE_META_KEY] = input.send_shortcut;

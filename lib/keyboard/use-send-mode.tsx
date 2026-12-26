@@ -1,26 +1,26 @@
 "use client";
 
-import { createContext, useCallback, useContext, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useSyncExternalStore, type ReactNode } from "react";
 import {
   DEFAULT_SEND_MODE,
   isSendShortcut,
+  type SendKeyEvent,
   type SendMode,
+  type SendScope,
 } from "@/lib/keyboard/send-shortcut";
 
 /**
- * The method of sending the count, as read by composers.
+ * The account's send mode, as read by composers.
  *
- * A context, and NOT a `useAuth()` placed in each composer: these components
- * are mounted on both sides of the authentication — the public board (MIN-37)
- * renders the same comment field for an anonymous visitor. Go through the
- * account would make them all import `lib/auth-context`, so the Supabase client,
- * in the bundle of a public page which does not load any today.
+ * A context, and NOT a `useAuth()` in each composer: these components are
+ * mounted on both sides of authentication. The public board (MIN-37) renders
+ * the same comment field for an anonymous visitor, and going through the
+ * account would pull `lib/auth-context`, so the Supabase client, into the
+ * bundle of a public page that loads neither.
  *
- * The context therefore carries the value, and only one place fills it: the shell
- * application ([app/(app)/send-mode-boundary.tsx]), which already has the account under
- * hand. Everywhere else — public pages, authentication screens — the
- * default value applies, and this is the correct behavior: without an account, no
- * preferably, so ⌘/Ctrl + Enter.
+ * One place fills it: the application shell
+ * ([app/(app)/send-mode-boundary.tsx]), which has the account at hand.
+ * Everywhere else (public pages, authentication screens) the default applies.
  */
 const SendModeContext = createContext<SendMode>(DEFAULT_SEND_MODE);
 
@@ -36,32 +36,41 @@ export function SendModeProvider({
   );
 }
 
-/** The shipping method in effect here. */
+const TOUCH_SCREEN = "(pointer: coarse)";
+
+function subscribeTouchScreen(notify: () => void) {
+  const query = window.matchMedia?.(TOUCH_SCREEN);
+  query?.addEventListener?.("change", notify);
+  return () => query?.removeEventListener?.("change", notify);
+}
+
+const onTouchScreen = () => window.matchMedia?.(TOUCH_SCREEN)?.matches === true;
+
+/**
+ * The send mode in effect here. On a touch screen Enter always breaks the
+ * line: its keyboard has no handy Shift + Enter, and the send button sits
+ * right above it.
+ */
 export function useSendMode(): SendMode {
-  return useContext(SendModeContext);
+  const mode = useContext(SendModeContext);
+  const touch = useSyncExternalStore(subscribeTouchScreen, onTouchScreen, () => false);
+  return touch ? "mod-enter" : mode;
 }
 
 /**
- * The sending test, already linked to the mode - what the composers plug in:
+ * The send test, already bound to the mode, which composers plug in:
  *
  * ```tsx
  * const isSend = useIsSendShortcut();
  * onKeyDown={(e) => { if (isSend(e)) { e.preventDefault(); send(); } }}
  * ```
  *
- * Stable as long as the mode does not change, to remain poseable depending on a
- * `useCallback` de gestionnaire.
+ * A long text asks for the `form` scope: only ⌘/Ctrl + Enter sends it.
+ * Stable as long as the mode does not change, so a handler's `useCallback`
+ * can depend on it.
  */
-export function useIsSendShortcut() {
+export function useIsSendShortcut(scope: SendScope = "composer") {
   const mode = useSendMode();
-  return useCallback(
-    (e: {
-      key: string;
-      metaKey: boolean;
-      ctrlKey: boolean;
-      shiftKey?: boolean;
-      altKey?: boolean;
-    }) => isSendShortcut(e, mode),
-    [mode],
-  );
+  const effective = scope === "form" ? "mod-enter" : mode;
+  return useCallback((e: SendKeyEvent) => isSendShortcut(e, effective), [effective]);
 }

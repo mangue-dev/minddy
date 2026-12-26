@@ -79,7 +79,7 @@ export const ACCOUNT_NUMO_TOOLS = [
               type: "string",
               enum: [...SEND_MODES],
               description:
-                "The keyboard gesture that SENDS a composer (comments, Numo, issue fields). 'mod-enter' (default) sends on Cmd/Ctrl+Enter, Enter only inserts a line break; 'enter' sends on plain Enter, Shift+Enter still inserts a line break. Cmd/Ctrl+Enter sends in BOTH modes.",
+                "The keyboard gesture that SENDS a message or a comment. 'enter' (default) sends on plain Enter, Shift+Enter inserts a line break; 'mod-enter' sends on Cmd/Ctrl+Enter only, Enter inserts a line break. Cmd/Ctrl+Enter sends in BOTH modes. Long texts (descriptions, creation forms, wizard steps, agent instructions) always need Cmd/Ctrl+Enter, and Enter breaks the line on a touch screen.",
             },
             week_start: {
               type: "string",

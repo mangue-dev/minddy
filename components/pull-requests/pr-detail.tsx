@@ -491,6 +491,8 @@ export function ThreadComment({
             value={draft}
             onChange={(transform) => setDraft((current) => transform(current))}
             onSubmit={() => void save()}
+            // A description is a document: Enter starts its next paragraph.
+            sendScope={isDescription ? "form" : undefined}
             onCancel={() => {
               setEditing(false);
               setDraft("");
@@ -2268,6 +2270,7 @@ export function PrDetail({
               onSubmit={() => {
                 if (!reviewSubmitDisabled) void submitReview();
               }}
+              sendScope="form"
               placeholder={t(
                 reviewFromFiles
                   ? "reviewSummaryPlaceholder"

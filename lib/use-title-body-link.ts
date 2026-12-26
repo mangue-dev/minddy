@@ -4,7 +4,6 @@ import { useCallback, useRef, type KeyboardEvent, type RefObject } from "react";
 import type { Editor } from "@tiptap/core";
 import { isImeComposing } from "@/lib/keyboard/ime";
 import { planTitleEnter } from "@/lib/keyboard/title-enter";
-import { useSendMode } from "@/lib/keyboard/use-send-mode";
 import { caretLeft, caretOnLastLine, focusLastLine } from "@/lib/textarea-caret";
 
 /**
@@ -14,9 +13,8 @@ import { caretLeft, caretOnLastLine, focusLastLine } from "@/lib/textarea-caret"
  *
  * - ↓ on the title's last folded line lands on the description's first line,
  *   at about the same x; ↑ on that line comes back (title-bridge.ts);
- * - Enter jumps to the description, unless it is the account's send shortcut
- *   on a creation surface (lib/keyboard/title-enter.ts); Shift + Enter always
- *   jumps.
+ * - Enter jumps to the description; ⌘/Ctrl + Enter submits a creation surface
+ *   (lib/keyboard/title-enter.ts).
  *
  * ```tsx
  * const link = useTitleBodyLink();
@@ -39,7 +37,6 @@ export function useTitleBodyLink(
   const ownBody = useRef<HTMLDivElement | null>(null);
   const titleRef = title ?? ownTitle;
   const bodyRef = body ?? ownBody;
-  const mode = useSendMode();
 
   /** Into the description's first line, at about `x` (its start without
       one). `false` when there is no editable description to enter. */
@@ -76,7 +73,7 @@ export function useTitleBodyLink(
   const onTitleKeyDown = useCallback(
     (
       event: KeyboardEvent<HTMLTextAreaElement>,
-      options: { submit?: () => void; mobile?: boolean } = {}
+      options: { submit?: () => void } = {}
     ) => {
       // Enter and ↓ belong to an IME while it composes (MIN-706).
       if (event.defaultPrevented || isImeComposing(event)) return false;
@@ -96,7 +93,7 @@ export function useTitleBodyLink(
           shiftKey: event.shiftKey,
           altKey: event.altKey,
         },
-        { mode, canSubmit: !!options.submit, mobile: options.mobile }
+        { canSubmit: !!options.submit }
       );
       if (plan === "ignore") return false;
       event.preventDefault();
@@ -105,7 +102,7 @@ export function useTitleBodyLink(
       else if (plan === "blur" || !enterBody()) field.blur();
       return true;
     },
-    [enterBody, mode]
+    [enterBody]
   );
 
   return { titleRef, bodyRef, enterBody, leaveBody, onTitleKeyDown };

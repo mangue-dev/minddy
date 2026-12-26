@@ -1168,7 +1168,7 @@ export function CreateIssueDialog({
                   }
                 }}
                 onKeyDown={(e) => {
-                  titleBody.onTitleKeyDown(e, { submit: () => void submit(createMore), mobile });
+                  titleBody.onTitleKeyDown(e, { submit: () => void submit(createMore) });
                 }}
                 placeholder={t("titlePlaceholder")}
                 className="creation-title w-full title-field bg-transparent text-lg leading-snug font-semibold outline-none placeholder:text-muted-foreground/50"

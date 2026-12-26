@@ -75,12 +75,13 @@ import {
   type AdaptiveContextItem,
 } from "@/components/assistant/adaptive-context-row";
 import { SearchMenu } from "@/components/search-menu";
-import { SendShortcutKeys } from "@/components/send-shortcut";
+import { BackgroundSendShortcutKeys, SendShortcutKeys } from "@/components/send-shortcut";
 import { Kbd } from "@/components/ui/kbd";
 import { matchesModShiftCombo } from "@/lib/keyboard/mod-combo";
 import { deleteComposerTokenBeforeCaret } from "@/lib/composer-token-delete";
 import { useModKey } from "@/lib/keyboard/use-mod-shortcut";
-import { useIsSendShortcut } from "@/lib/keyboard/use-send-mode";
+import { isBackgroundSendShortcut } from "@/lib/keyboard/send-shortcut";
+import { useIsSendShortcut, useSendMode } from "@/lib/keyboard/use-send-mode";
 import {
   filterMentionItems,
   findActiveMentionQuery,
@@ -489,6 +490,12 @@ export interface ChatInputProps {
    * The code agent offers "send once it has finished" here.
    */
   alternateSends?: ReadonlyArray<{ key: string; label: string; onSend: (text: string, attachments: ResourceInput[]) => void }>;
+  /**
+   * Sends without leaving this composer, on ⌘/Ctrl + Enter (or with Shift where
+   * ⌘/Ctrl + Enter is already the send key): a new code agent conversation
+   * starts behind it (MIN-1333). The send button's tooltip shows it.
+   */
+  backgroundSend?: { label: string; onSend: (text: string, attachments: ResourceInput[]) => void };
   /** What the send button does during a response in progress, as its tooltip says; "Send" by default. */
   streamingSendLabel?: string;
   /**
@@ -544,6 +551,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       attachmentUploads,
       sendWhileStreaming,
       alternateSends,
+      backgroundSend,
       streamingSendLabel,
       sendDisabled,
       sendDisabledTooltip,
@@ -553,6 +561,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
   ) {
     const t = useTranslations("Assistant");
     const isSend = useIsSendShortcut();
+    const sendMode = useSendMode();
     const modKey = useModKey();
     const tAttach = useTranslations("Resources");
     const tPicker = useTranslations("Picker");
@@ -1436,14 +1445,15 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
             return;
           }
         }
-        // ⌘/Ctrl + Enter SEND; Input only moves to line. This compose
-        // is not a one-line chat field: we write an instruction
-        // several sentences, mentions tickets, and pastes part of a log —
-        // and Entree left in the middle of a thought. The contract is the same in
-        // the four surfaces that mount it (home, Numo panel, page
-        // agents, agent conversation), since they mount CE compose, and the
-        // same as in all other composers of the app (`send-shortcut`) —
-        // including when the account has set sending to Enter only.
+        // Before the send key: ⌘/Ctrl + Enter is one everywhere else.
+        if (backgroundSend && isBackgroundSendShortcut(e, sendMode)) {
+          e.preventDefault();
+          submitWith((text, attachments) => backgroundSend.onSend(text, attachments));
+          return;
+        }
+        // A message, like a comment: the key follows the account's choice
+        // (lib/keyboard/send-shortcut.ts), the same in every surface that
+        // mounts this composer.
         if (isSend(e)) {
           e.preventDefault();
           handleSubmit();
@@ -1451,6 +1461,9 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       },
       [
         isSend,
+        sendMode,
+        backgroundSend,
+        submitWith,
         handleSubmit,
         mentionOpen,
         mentionOptions,
@@ -2284,13 +2297,13 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                         disabled={(disabled ?? false) || (sendDisabled ?? false) || uploads.uploading}
                         onClick={handleSubmit}
                         ariaLabel={sendLabel}
-                        // Entrance no longer leaving, the shortcut which leaves must be
-                        // read somewhere: when hovering over the button, like on
-                        // all the send buttons in the app.
+                        // The key that sends is read when hovering over the
+                        // button, like on all the send buttons in the app.
                         tooltipLabel={
-                          <span className="inline-flex items-center gap-1.5">
+                          <span className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1">
                             {sendLabel}
                             <SendShortcutKeys />
+                            {backgroundSend ? <>{backgroundSend.label}<BackgroundSendShortcutKeys /></> : null}
                           </span>
                         }
                         menuLabel={t("sendOptions")}

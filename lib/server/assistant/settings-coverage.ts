@@ -46,7 +46,7 @@ export const ACCOUNT_METADATA_COVERAGE: Readonly<Record<string, AccountKeyCovera
   theme_light: { read: "theme_light", sample: "ink-light" },
   theme_dark: { read: "theme_dark", sample: "ink-dark" },
   theme_transparency: { read: "theme_transparency", sample: false },
-  send_shortcut: { read: "send_shortcut", sample: "enter" },
+  send_shortcut: { read: "send_shortcut", sample: "mod-enter" },
   week_start: { read: "week_start", sample: "saturday" },
   // Code → Coding agent (MIN-951)
   code_agent_preferences: {

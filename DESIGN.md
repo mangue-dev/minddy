@@ -375,7 +375,9 @@ Exceptions, which need no dialog:
   (the cheat sheet reads them) and use the `mod` token for ⌘ or Ctrl. Hover
   shortcuts act on the item under the pointer (`lib/keyboard/hover-keys.ts`).
   Single-letter shortcuts never fire while typing (`isTypingTarget`). Submit
-  and send keys go through `components/send-shortcut.tsx`.
+  and send keys go through `components/send-shortcut.tsx`: Enter sends a
+  message or a comment, and only ⌘/Ctrl + Enter sends a long text (the `form`
+  scope of `lib/keyboard/send-shortcut.ts`).
 - **Command palette.** ⌘K is the hub for navigation and actions, including
   bulk actions on a selection. A new object action belongs in the shared menu
   actions so the palette, the context menu and the `⋯` menu stay identical.

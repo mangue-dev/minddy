@@ -72,8 +72,7 @@ export function AccountPreferencesSection() {
   // active option doesn't mismatch during hydration.
   useEffect(() => setMounted(true), []);
 
-  // The sending shortcut (MIN-287): a mode rather than a Boolean, whose
-  // default is that of always.
+  // What sends a message or a comment; long texts keep ⌘/Ctrl + Enter (MIN-1333).
   const [sendMode, changeSendMode] = useAccountPreference<SendMode>(
     SEND_MODE_META_KEY,
     resolveSendMode,
@@ -123,8 +122,8 @@ export function AccountPreferencesSection() {
   };
 
   const sendModeOptions: SegmentedControlOption<SendMode>[] = [
-    { value: "mod-enter", label: ta("sendShortcutModEnter", { mod: modKey }) },
     { value: "enter", label: ta("sendShortcutEnter") },
+    { value: "mod-enter", label: ta("sendShortcutModEnter", { mod: modKey }) },
   ];
 
   return (
