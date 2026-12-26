@@ -10,9 +10,45 @@
 // see it, it's a round trip played in full.
 
 import { TaskItem, TaskList } from "@tiptap/extension-list";
-import type { PlanTaskState } from "@/lib/plan";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { taskStruck, type PlanTaskState } from "@/lib/plan";
 import { TASK_MARKER_BY_STATE } from "@/lib/scratchpad";
 import { scratchpadTaskMarkdownIt } from "@/components/scratchpad/task-markdown";
+
+function holdsTaskList(node: ProseMirrorNode): boolean {
+  if (node.type.name === "taskList") return true;
+  let found = false;
+  node.descendants((child) => {
+    if (child.type.name === "taskList") found = true;
+    return !found && !child.isTextblock;
+  });
+  return found;
+}
+
+/**
+ * Marks the blocks a struck task strikes: its own, never one that holds
+ * subtasks, which show their own state. The stylesheet could find them with
+ * `:not(:has([data-type=taskList]))`, but the browser then restyles the whole
+ * page whenever anything on it changes (MIN-1314).
+ */
+function struckBlocks(doc: ProseMirrorNode): DecorationSet {
+  const decorations: Decoration[] = [];
+  doc.descendants((node, pos) => {
+    if (node.isTextblock) return false;
+    if (node.type.name !== "taskItem" || !taskStruck(node.attrs.state as PlanTaskState)) return true;
+    node.forEach((block, offset) => {
+      if (holdsTaskList(block)) return;
+      const from = pos + 1 + offset;
+      decorations.push(Decoration.node(from, from + block.nodeSize, { "data-struck": "" }));
+    });
+    return true;
+  });
+  return DecorationSet.create(doc, decorations);
+}
+
+const struckBlocksKey = new PluginKey<DecorationSet>("taskStruckBlocks");
 
 /**
  * The notebook task: the FOUR states of the plan (instead of the binary `checked` of
@@ -41,6 +77,22 @@ export const ScratchpadTaskItemBase = TaskItem.extend({
         }),
       },
     };
+  },
+
+  addProseMirrorPlugins() {
+    // Without `this.parent`: TipTap's TaskItem has no plugin, and after the
+    // `configure` below the parent is this very method, so the plugin would be
+    // added twice.
+    return [
+      new Plugin<DecorationSet>({
+        key: struckBlocksKey,
+        state: {
+          init: (_config, { doc }) => struckBlocks(doc),
+          apply: (tr, blocks) => (tr.docChanged ? struckBlocks(tr.doc) : blocks),
+        },
+        props: { decorations: (state) => struckBlocksKey.getState(state) },
+      }),
+    ];
   },
 
   addStorage() {

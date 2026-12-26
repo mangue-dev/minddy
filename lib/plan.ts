@@ -150,6 +150,11 @@ const MARKER_BY_STATE: Record<PlanTaskState, string> = {
 export const isPlanTaskState = (v: unknown): v is PlanTaskState =>
   typeof v === "string" && (PLAN_TASK_STATES as readonly string[]).includes(v);
 
+/** Is the text of a task crossed out? Completed and canceled, not the others. */
+export function taskStruck(state: PlanTaskState): boolean {
+  return state === "completed" || state === "cancelled";
+}
+
 /** Indentation width with tabs counted as 4 columns. */
 const indentDepth = (ws: string): number => {
   let cols = 0;

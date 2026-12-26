@@ -4,7 +4,6 @@ import {
   startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState,
   type FocusEvent, type KeyboardEvent, type ReactNode, type RefObject,
 } from "react";
-import { useDndContext } from "@dnd-kit/core";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import type { DropPreview } from "@/lib/board-drag";
 import {
@@ -25,11 +24,15 @@ function sameIds(a: Set<string>, b: Set<string>) {
 
 /** Measured rows retain interaction owners while the full source stays in the board. */
 export function BoardWindowedItems<T extends { id: string }>({
-  issues, status, scrollerRef, dropPreview, landingPreview, renderIssue,
+  issues, status, scrollerRef, activeId = null, dropPreview, landingPreview, renderIssue,
 }: {
   issues: readonly T[];
   status: string;
   scrollerRef: RefObject<HTMLDivElement | null>;
+  /** The card held by the current drag, wherever it comes from. A prop, not
+      `useDndContext()`: that context changes on every pointer move, which
+      rendered every column of the board each time (MIN-1314). */
+  activeId?: string | null;
   dropPreview?: DropPreview;
   /** Only the destination column receives the placeholder; all columns hide sources. */
   landingPreview?: BoardLandingPreview;
@@ -40,7 +43,6 @@ export function BoardWindowedItems<T extends { id: string }>({
   const [owned, setOwned] = useState(new Set<string>());
   const [popovers, setPopovers] = useState(new Set<string>());
   const [focused, setFocused] = useState<string | null>(null);
-  const { active } = useDndContext();
   const landingHere = !!landingPreview && landingPreview.status === status;
   const rows = useMemo(() => {
     const result: Row<T>[] = [];
@@ -58,10 +60,10 @@ export function BoardWindowedItems<T extends { id: string }>({
   const keys = useMemo(() => rows.map((row) => row.key), [rows]);
   const pinned = useMemo(() => new Set([
     ...owned, ...popovers, ...(focused ? [focused] : []),
-    ...(active ? [String(active.id)] : []),
+    ...(activeId ? [activeId] : []),
     ...(dropPreview?.beforeIssueId ? [dropPreview.beforeIssueId] : []),
     ...(landingPreview ? [...landingPreview.activeIds, LANDING_KEY] : []),
-  ]), [owned, popovers, focused, active, dropPreview, landingPreview]);
+  ]), [owned, popovers, focused, activeId, dropPreview, landingPreview]);
   const windowed = issues.length > BOARD_WINDOW_THRESHOLD;
   // Rows below the fold would otherwise mount in the task that first paints
   // the board. Pinned interaction rows still extend either window.

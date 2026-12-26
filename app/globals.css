@@ -922,8 +922,9 @@ button[data-variant="ghost"]:is(:active, [data-pressed]):not(:disabled) {
      sidebar: a border with nothing painted under it, so it has the width, the
      color and the see-through of the one beside it. The sidebar gives up its
      single surface for two, the band's and the list's. The recalled panel
-     floats over the content and keeps its hairline. */
-  .sidebar-nav-panel[data-floating="false"] [data-sidebar-navigation]:has(> .sidebar-brand-row:not([data-secondary]), > .sidebar-brand-row .secondary-sidebar-header) {
+     floats over the content and keeps its hairline. The :has() names what it
+     looks for: a `:not([…])` in it would match any node added to the page. */
+  .sidebar-nav-panel[data-floating="false"] [data-sidebar-navigation]:has(> .sidebar-brand-row[data-primary], > .sidebar-brand-row .secondary-sidebar-header) {
     position: relative;
     isolation: isolate;
     background: transparent;
@@ -2977,10 +2978,12 @@ html.marquee-drawing * {
 }
 /* Every column has its own width (lib/table-column-widths.ts): the table is as
    wide as their sum, narrower or wider than the text. A column without one
-   takes at least the default and shares what is left. */
+   takes at least the default and shares what is left. Its cells say so
+   themselves (`data-auto-width`, components/pages/blocks/table.ts), because
+   `:not([colwidth])` in a :has() would match any node added to the page. */
 :is(
   .page-editor .page-table.is-sized > table,
-  .page-editor .page-table > table:not(:has(> tbody > tr:first-child > :not([colwidth]))),
+  .page-editor .page-table > table:not(:has(> tbody > tr:first-child > [data-auto-width])),
   .markdown-table.is-sized
 ) {
   table-layout: fixed;
@@ -5555,8 +5558,11 @@ html[data-integrated-caption-controls] {
 .ProseMirror code:has(.is-inline-selected) {
   background-image: linear-gradient(var(--selection-block), var(--selection-block));
 }
+/* A mention paints its own chip. Never look for that chip with
+   `:has([style…])`: every inline style change of the page would then run the
+   page's :has() rules, each frame of a drag included (MIN-1314). */
 .ProseMirror code .is-inline-selected,
-.ProseMirror .is-inline-selected:has([style*="--mention-tone"]) {
+.ProseMirror .is-inline-selected.mention-selected {
   background-color: transparent;
 }
 /* Inside a selected block, only the block's box is painted. */

@@ -46,11 +46,10 @@ import {
 } from "@/components/issue-context-menu";
 import { NumoIcon } from "@/components/numo-icon";
 import { taskSectionHeadings } from "@/lib/task-sections";
-import { isPlanTaskState, type PlanTaskState } from "@/lib/plan";
+import { isPlanTaskState, taskStruck, type PlanTaskState } from "@/lib/plan";
 import {
   TASK_LINE,
   TaskCheckbox,
-  taskStruck,
 } from "@/components/scratchpad/task-checkbox";
 import { taskLinesMarkdown } from "@/lib/scratchpad";
 import { resolvePromptCopyAutoStart } from "@/lib/prompt-copy-auto-start";
@@ -170,11 +169,12 @@ export function TaskItemView({
           // subtasks: each one shows its own state. The line has to sit on
           // those blocks rather than on this container, because a nested
           // list cannot remove a line-through drawn by an ancestor. `& > *`
-          // is the element TipTap mounts the content in.
+          // is the element TipTap mounts the content in; task-nodes.ts marks
+          // the blocks (`data-struck`).
           struck && [
-            "[&>*>:not([data-type=taskList],:has([data-type=taskList]))]:text-muted-foreground",
-            "[&>*>:not([data-type=taskList],:has([data-type=taskList]))]:line-through",
-            "[&>*>:not([data-type=taskList],:has([data-type=taskList]))_*]:text-muted-foreground",
+            "[&>*>[data-struck]]:text-muted-foreground",
+            "[&>*>[data-struck]]:line-through",
+            "[&>*>[data-struck]_*]:text-muted-foreground",
           ]
         )}
       />

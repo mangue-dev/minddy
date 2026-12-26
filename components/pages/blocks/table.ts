@@ -58,11 +58,12 @@ const PageTable = Table.extend({
   },
 }).configure({ resizable: false, View: null });
 
-/** The column's width, drawn by its cells: app/globals.css holds the default. */
+/** The column's width, drawn by its cells: app/globals.css holds the default,
+    and fixes the layout of a table with no `data-auto-width` in its first row. */
 const colwidth = {
   renderHTML: (attrs: Record<string, unknown>) => {
     const width = cellWidth(attrs);
-    return width === null ? {} : { colwidth: String(width), style: `width: ${width}px; min-width: ${width}px` };
+    return width === null ? { "data-auto-width": "" } : { colwidth: String(width), style: `width: ${width}px; min-width: ${width}px` };
   },
 };
 

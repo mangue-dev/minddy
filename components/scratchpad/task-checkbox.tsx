@@ -26,11 +26,6 @@ import type { PlanTaskState } from "@/lib/plan";
  */
 export const TASK_LINE = "flex h-[1lh] shrink-0 items-center";
 
-/** Is the text of a task crossed out? Completed and canceled, not the others. */
-export function taskStruck(state: PlanTaskState): boolean {
-  return state === "completed" || state === "cancelled";
-}
-
 export function TaskCheckbox({
   state,
   label,
