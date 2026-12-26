@@ -32,6 +32,9 @@ function destinationKey(href: string): string {
   return appTabDestinationKey(href) ?? href;
 }
 
+/** Errors the strip explains by themselves; any other code is a failed synchronization. */
+const EXPLAINED_ERRORS = new Set(["save_failed", "conflict", "last_tab", "destination_unavailable"]);
+
 /** The page an href opens, without what is selected on it. */
 const pageOf = (href: string) => href.split(/[?#]/)[0];
 
@@ -68,6 +71,10 @@ export class AppTabsSession {
   private observedHref: string | null = null;
   private activeHref: string | null = null;
   private target: string | null = null;
+  /** The last address the route sync reported, and the one a target was set from. */
+  private seen: { href: string; published: string | null } | null = null;
+  private origin: string | null = null;
+  private resuming = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private targetTimer: ReturnType<typeof setTimeout> | undefined;
   private localState = new Map<string, unknown>();
@@ -293,11 +300,14 @@ export class AppTabsSession {
 
   /** Called only for a committed route or view change, never for a refetch. */
   observe(href: string, published: string | null) {
-    if (!this.snapshot.activeId || this.disposed) return;
-    const activeId = this.snapshot.activeId;
+    if (this.disposed) return;
     const location = normalizeAppTabLocation(href);
+    if (location) this.seen = { href: location, published };
+    const activeId = this.snapshot.activeId;
+    if (!activeId || !location) return;
     const view = published ? normalizeAppTabLocation(published) : null;
-    if (!location) return;
+    // The destination was only late: its page is on screen after all.
+    if (this.snapshot.error === "destination_unavailable" && this.leftOrigin(location)) this.emit({ error: null });
     if (this.target) {
       // A consumed selection acknowledges restoration by publishing its target.
       // If there is no publication, the URL itself is the acknowledgement.
@@ -356,28 +366,36 @@ export class AppTabsSession {
   }
   private flushLocation() {
     clearTimeout(this.timer);
-    const ids = [...this.locations.keys()];
-    return this.persist(async () => {
-      for (const id of ids) {
-        if (this.closing.has(id) || this.closed.has(id)) continue;
-        const href = this.locations.get(id);
-        if (!href) continue;
-        await this.createOnServer(id);
-        const tab = this.snapshot.tabs.find((row) => row.id === id);
-        if (!tab) continue;
-        // Activation, restoration and a route that briefly drops its published
-        // selection all come back to the href the server row already holds.
-        // Writing it again would only bump the revision and echo to every window.
-        const known = this.confirmed.get(id);
-        if (known?.revision === tab.revision && known.href === href) {
-          if (this.locations.get(id) === href) this.locations.delete(id);
-          continue;
-        }
-        const saved = await this.transport.patch(tab, { href });
+    return this.persist(() => this.sendLocations([...this.locations.keys()]));
+  }
+  private async sendLocations(ids = [...this.locations.keys()]) {
+    for (const id of ids) {
+      if (this.closing.has(id) || this.closed.has(id)) continue;
+      const href = this.locations.get(id);
+      if (!href) continue;
+      await this.createOnServer(id);
+      const tab = this.snapshot.tabs.find((row) => row.id === id);
+      if (!tab) continue;
+      // Activation, restoration and a route that briefly drops its published
+      // selection all come back to the href the server row already holds.
+      // Writing it again would only bump the revision and echo to every window.
+      const known = this.confirmed.get(id);
+      if (known?.revision === tab.revision && known.href === href) {
         if (this.locations.get(id) === href) this.locations.delete(id);
-        this.adopt(saved);
+        continue;
       }
-    });
+      let saved: AppTab;
+      try { saved = await this.transport.patch(tab, { href }); }
+      catch (error) {
+        if (!(error instanceof AppTabRequestError) || error.code !== "not_found") throw error;
+        // Closed in another window: its location has nowhere to go, and the
+        // list read that follows a failed write removes the tab here.
+        this.locations.delete(id);
+        continue;
+      }
+      if (this.locations.get(id) === href) this.locations.delete(id);
+      this.adopt(saved);
+    }
   }
   /** Pending location writes leave WITH the page (a refresh hides it first):
       the debounced flush would never fire, and the next load would restore a
@@ -402,12 +420,33 @@ export class AppTabsSession {
     this.emit({ activeId: tab.id, recovering: false });
     this.remember(tab.id, tab.href);
     this.navigate(address);
+    if (previous === tab.id) this.acknowledgeCurrentAddress();
+  }
+  /** The route sync only reports changes: an address that already is the
+   *  destination would leave the target waiting for a report that never comes. */
+  private acknowledgeCurrentAddress() {
+    if (this.target && this.seen && destinationKey(this.seen.href) === destinationKey(this.target)) this.observe(this.seen.href, null);
+  }
+  /** Whether the address moved to another page since the target was set, or to
+   *  another item of the target's own page. The outgoing page rewriting its own
+   *  query while it waits to be replaced is not a move. */
+  private leftOrigin(href: string, target = this.activeHref): boolean {
+    if (this.origin === null) return false;
+    const from = destinationKey(this.origin);
+    const to = destinationKey(href);
+    return pageOf(to) !== pageOf(from) ||
+      (to !== from && target !== null && pageOf(destinationKey(target)) === pageOf(to));
   }
   private setTarget(href: string) {
     this.target = href;
+    this.origin = this.seen?.href ?? null;
     clearTimeout(this.targetTimer);
     this.targetTimer = setTimeout(() => {
       this.target = null;
+      // Another navigation replaced this one, or the page redirected: the tab
+      // is on that page now, and nothing is missing.
+      const seen = this.seen;
+      if (seen && this.leftOrigin(seen.href, href)) { this.observe(seen.href, seen.published); return; }
       this.emit({ error: "destination_unavailable" });
     }, 15_000);
   }
@@ -476,6 +515,7 @@ export class AppTabsSession {
       this.observedHref = null;
       this.emit({});
       this.navigate(href);
+      this.acknowledgeCurrentAddress();
     }, true);
     return true;
   };
@@ -588,6 +628,22 @@ export class AppTabsSession {
       await this.persist(async () => { for (const id of this.creating) await this.createOnServer(id); });
       await this.flushLocation();
     });
+  };
+  /** Whether the error on screen is a write that could not be synchronized. */
+  hasSyncError = () => this.snapshot.error !== null && !EXPLAINED_ERRORS.has(this.snapshot.error);
+  /** Sends what a failed write left pending, without the busy state of `retry`:
+   *  nobody asked for it, and it may run while the person uses the tabs. */
+  resumeWrites = async (): Promise<void> => {
+    if (this.resuming || this.disposed || !this.hasSyncError()) return;
+    this.resuming = true;
+    try {
+      if (!this.snapshot.activeId || this.snapshot.recovering) { await this.retry(); return; }
+      await this.persist(async () => {
+        for (const id of this.creating) await this.createOnServer(id);
+        await this.sendLocations();
+        if (this.hasSyncError()) this.emit({ error: null });
+      });
+    } finally { this.resuming = false; }
   };
   dispose() { this.disposed = true; this.onDispose(); clearTimeout(this.timer); clearTimeout(this.targetTimer); this.guards.clear(); this.listeners.clear(); this.localState.clear(); }
 }
