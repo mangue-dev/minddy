@@ -1,7 +1,7 @@
 "use client";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Activity01Icon, AiAutoRotateIcon, AiBrain01Icon, BotIcon, CalendarClockIcon, FileImportIcon, GiftIcon, ArrowRight01Icon, Book01Icon, Book02Icon, BookOpen01Icon, Cancel01Icon, DashboardSpeedIcon, Delete02Icon, FileAddIcon as FilePlus2, FileEditIcon as FilePen, FileSearchIcon, FileStackIcon as FileStack, FilterIcon, GitCommitIcon, GitMergeIcon, GitPullRequestIcon, GlobeIcon, Image01Icon, InboxIcon, LayoutGridIcon, Link02Icon, ListIcon, MailRemove01Icon, Message01Icon, MessageCircleQuestionMarkIcon as MessageCircleQuestion, MessageMultiple01Icon, Notebook01Icon, NotebookIcon, Plug01Icon, Search01Icon, Settings02Icon, SlidersHorizontalIcon, SparklesIcon, Tag01Icon, TagsIcon, Target01Icon, TaskDone01Icon, CheckIcon, Undo02Icon, UserAdd01Icon, UserGroupIcon, UserIcon, UserMinus01Icon, UserSettings01Icon } from "@hugeicons/core-free-icons";
+import { Activity01Icon, AiAutoRotateIcon, AiBrain01Icon, BotIcon, CalendarClockIcon, FileImportIcon, GiftIcon, ArrowRight01Icon, Book01Icon, Book02Icon, BookOpen01Icon, Cancel01Icon, DashboardSpeedIcon, Delete02Icon, FileAddIcon as FilePlus2, FileEditIcon as FilePen, FileSearchIcon, FileStackIcon as FileStack, FilterIcon, Folder01Icon, FolderAddIcon, GitBranchIcon, GitCommitIcon, GitMergeIcon, GitPullRequestIcon, GlobeIcon, Image01Icon, InboxIcon, LayoutGridIcon, Link02Icon, ListIcon, MailRemove01Icon, Message01Icon, MessageCircleQuestionMarkIcon as MessageCircleQuestion, MessageMultiple01Icon, Notebook01Icon, NotebookIcon, Plug01Icon, Search01Icon, Settings02Icon, SlidersHorizontalIcon, SparklesIcon, Tag01Icon, TagsIcon, Target01Icon, TaskDone01Icon, CheckIcon, Undo02Icon, UserAdd01Icon, UserGroupIcon, UserIcon, UserMinus01Icon, UserSettings01Icon } from "@hugeicons/core-free-icons";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -462,6 +462,11 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
     },
   },
   update_project: { icon: Settings02Icon, running: "updatingProject", success: "projectUpdated", failure: "updateProjectFailed" },
+  create_project: { icon: FolderAddIcon, running: "creatingProject", success: "projectCreated", failure: "createProjectFailed" },
+  list_repositories: { icon: GitBranchIcon, running: "loadingRepositories", success: "foundRepositories", failure: "loadRepositoriesFailed", count: { number: "total" } },
+  link_repository: { icon: GitBranchIcon, running: "linkingRepository", success: "repositoryLinked", failure: "linkRepositoryFailed" },
+  unlink_repository: { icon: GitBranchIcon, running: "unlinkingRepository", success: "repositoryUnlinked", failure: "unlinkRepositoryFailed" },
+  link_project_folder: { icon: Folder01Icon, running: "linkingFolder", success: "folderLinked", failure: "linkFolderFailed" },
   invite_member: { icon: UserAdd01Icon, running: "invitingMember", success: "memberInvited", failure: "inviteMemberFailed" },
   remove_member: { icon: UserMinus01Icon, running: "removingMember", success: "memberRemoved", failure: "removeMemberFailed" },
   update_member_role: { icon: UserSettings01Icon, running: "updatingMemberRole", success: "memberRoleUpdated", failure: "updateMemberRoleFailed" },

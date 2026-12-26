@@ -3,11 +3,8 @@ import { getTranslations } from "next-intl/server";
 import { getAuthedUser } from "@/lib/server/api-auth";
 import { checkSessionRateLimit } from "@/lib/server/session-rate-limit";
 import { getProjectAccess } from "@/lib/server/project-access";
-import { mapCsvToIssues } from "@/lib/import/parse";
-import { MAX_IMPORT_CSV_BYTES, MAX_IMPORT_ISSUES } from "@/lib/import/types";
-import { loadImportContext } from "@/lib/server/import-context";
-import { importIssuesIntoProject } from "@/lib/server/import-issues";
-import { ensureIssueLimit } from "@/lib/server/entitlements";
+import { MAX_IMPORT_ISSUES } from "@/lib/import/types";
+import { importCsvIntoProject } from "@/lib/server/import-csv";
 import { isPlanLimitError, planLimitResponse } from "@/lib/server/plan-limit-error";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -58,58 +55,30 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: t("invalidJson") }, { status: 400 });
   }
 
-  const csv = (body as { csv?: unknown } | null)?.csv;
-  if (typeof csv !== "string" || !csv.trim()) {
-    return NextResponse.json({ error: t("importInvalidCsv") }, { status: 400 });
-  }
-  if (csv.length > MAX_IMPORT_CSV_BYTES) {
-    return NextResponse.json({ error: t("importTooLarge") }, { status: 413 });
-  }
-
-  // Project members and categories, read NOW: it's against
-  // this list that the plan received from the browser is validated, therefore it cannot
-  // not come from it.
-  const context = await loadImportContext(id, auth.user.id);
-  const parsed = mapCsvToIssues(csv, (body as { mapping?: unknown }).mapping, context);
-  if (!parsed.ok) {
-    const error =
-      parsed.error === "tooManyIssues"
-        ? t("importTooManyIssues", { max: MAX_IMPORT_ISSUES })
-        : t(parsed.error === "empty" ? "importNoIssues" : "importInvalidCsv");
-    return NextResponse.json({ error }, { status: 400 });
-  }
-  if (parsed.issues.length === 0) {
-    return NextResponse.json({ error: t("importNoIssues") }, { status: 400 });
-  }
-
-  // The whole batch must fit in the owner's plan, as one created issue must
-  // (MIN-1106).
+  const { csv, mapping } = (body ?? {}) as { csv?: unknown; mapping?: unknown };
   try {
-    await ensureIssueLimit(id, parsed.issues.length);
+    const result = await importCsvIntoProject({
+      projectId: id, actorId: auth.user.id, csv: typeof csv === "string" ? csv : "", mapping,
+    });
+    if (!result.ok) {
+      return NextResponse.json(
+        { error: t(result.errorKey, { max: MAX_IMPORT_ISSUES }) },
+        { status: result.status },
+      );
+    }
+    return NextResponse.json(
+      {
+        source: result.source,
+        created: result.outcome.created,
+        categories_created: result.outcome.categoriesCreated,
+        sub_issues_linked: result.outcome.subIssuesLinked,
+        assigned: result.outcome.assigned,
+        warnings: result.warnings,
+      },
+      { status: 201 },
+    );
   } catch (error) {
     if (isPlanLimitError(error)) return planLimitResponse(error);
     throw error;
   }
-
-  const commit = await importIssuesIntoProject({
-    projectId: id,
-    actorId: auth.user.id,
-    issues: parsed.issues,
-    source: parsed.source,
-  });
-  if (!commit.ok) {
-    return NextResponse.json({ error: t(commit.errorKey) }, { status: commit.status });
-  }
-
-  return NextResponse.json(
-    {
-      source: parsed.source,
-      created: commit.result.created,
-      categories_created: commit.result.categoriesCreated,
-      sub_issues_linked: commit.result.subIssuesLinked,
-      assigned: commit.result.assigned,
-      warnings: parsed.warnings,
-    },
-    { status: 201 }
-  );
 }

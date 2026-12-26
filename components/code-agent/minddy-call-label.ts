@@ -138,12 +138,13 @@ const IN_PROJECT = new Set([
   "list_issues", "list_members", "list_categories", "reorder_categories", "list_objectives", "create_objective",
   "list_feedback", "get_feedback_board", "configure_feedback_board", "list_integrations", "create_integration",
   "list_routines", "create_routine", "list_pages", "search_pages", "create_page", "list_trash",
-  "list_agent_conversations", "upload_image", "link_project_folder",
+  "list_agent_conversations", "upload_image", "link_project_folder", "link_repository", "unlink_repository",
 ]);
 
 /** What a list says it read when its answer was cut before it could be counted. */
 const UNCOUNTED = {
   list_projects: "projectsRead",
+  list_repositories: "repositoriesRead",
   list_inbox: "inboxRead",
   list_issues: "issuesRead",
   list_members: "membersRead",
@@ -171,7 +172,6 @@ const MCP_ONLY = {
   get_project: ["readingProject", "projectRead", "readProjectFailed"],
   get_resource: ["readingResource", "resourceRead", "readResourceFailed"],
   upload_image: ["uploadingImage", "imageUploaded", "uploadImageFailed"],
-  link_project_folder: ["linkingFolder", "folderLinked", "linkFolderFailed"],
   delete_routine: ["deletingRoutine", "routineDeleted", "deleteRoutineFailed"],
 } as const;
 
@@ -401,6 +401,13 @@ export function minddyCallLabel(item: ToolCallItem, names: MinddyNames, locale: 
       const name = text(result.file_name);
       return compose(base, name && quoted(name));
     }
+    case "create_project": {
+      const name = text(args.name);
+      return compose(base, name && quoted(name));
+    }
+    case "link_repository":
+    case "unlink_repository":
+      return compose(base, text(record(result.repository).name) ?? (text(args.repository) && short(String(args.repository))));
     case "link_project_folder": {
       const name = text(result.folder_name);
       return compose(base, name && quoted(name));

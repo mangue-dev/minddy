@@ -6808,6 +6808,65 @@
   {
     "type": "function",
     "function": {
+      "name": "create_project",
+      "description": "Create a project the user owns, only when they asked for one. Agree on its name and key first; when they gave a name alone, propose a key rather than ask an open question. The same call can link its GitHub or GitLab repository, take its icon from a website, and import issues from a CSV file of this conversation. The repository and the file are checked before anything is created. A key already used by one of their projects, or one that is not 2 to 5 letters, is refused and nothing is created: ask for another. A step that fails once the project exists is listed in `incomplete`: say so and finish that step, never create the project again. It starts with minddy's default categories. To fill it from a description of the product, call propose_backlog on it next.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The project's name."
+          },
+          "key": {
+            "type": "string",
+            "description": "2 to 5 letters (A–Z) that prefix every issue (MIND in MIND-42). Made from the name when omitted."
+          },
+          "color": {
+            "type": "string",
+            "description": "Accent color as a hex string like #7c5cff."
+          },
+          "icon_site_url": {
+            "type": "string",
+            "description": "The product's website, whose icon becomes the project's. Omitted, minddy generates one."
+          },
+          "repository": {
+            "type": "string",
+            "description": "GitHub or GitLab repository to link: its address (https://github.com/owner/name) or its full name (owner/name). list_repositories gives those minddy can link."
+          },
+          "issues_attachment_id": {
+            "type": "string",
+            "description": "A CSV file of this conversation whose issues are imported (a Linear, Jira, Notion or GitHub export): its attachment_id from list_conversation_attachments."
+          },
+          "smart_assign": {
+            "type": "boolean",
+            "description": "Automatic assignment of new issues. Omitted, it is on when the user's account can use it."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_repositories",
+      "description": "List the GitHub and GitLab repositories the user's connected accounts let minddy link to a project. An empty `connected` means they connected no account: only they can, in Settings → Git (settings_url). A repository missing from the list is one minddy was not given access to. `total` counts the matches: narrow a long list with query.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Words the repository's full name must contain."
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
       "name": "list_agent_conversations",
       "description": "List conversations held with code agents (Claude Code, Codex, OpenCode) in a project, the most recently active first: the user's own, and other members' when they are on an issue or on a pull request linked to one. A conversation another member started outside an issue is personal: it is never listed and cannot be read. Each has its id, title, agent and model, status (idle, running, waiting_input, error), what the last turn was for (plan, review, work), owner, branch, the issue it works on, and its pull requests: pull_request is the one it leads with, pull_requests all of them. Pass issue_id for the conversations of one issue, those on its linked pull requests included. Use it when the user asks what an agent did, decided or is doing on an issue, or refers to an agent conversation that is not in the page context; then read it with read_agent_conversation. These are not your own past conversations with the user: search_conversations finds those. Read-only.",
       "parameters": {
@@ -6864,6 +6923,88 @@
         "required": [
           "project_id",
           "conversation_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "link_project_folder",
+      "description": "Link the folder of a project's code on one of the user's computers, so their coding agent conversations there work in it. You cannot see their folders: the user gives the full path, never guess one. The folder must exist and minddy must be open on that computer. It is not the GitHub or GitLab repository, which is link_repository. When another folder is linked there, the call is refused with its path: ask before passing replace.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project UUID from list_projects."
+          },
+          "path": {
+            "type": "string",
+            "description": "Full path of the folder, such as /Users/me/code/app or C:\\code\\app."
+          },
+          "computer": {
+            "type": "string",
+            "description": "Name or computer_id of the computer. Omit it when the user named none: the only one online is used, or the call returns the list."
+          },
+          "replace": {
+            "type": "boolean",
+            "description": "true replaces the folder already linked on that computer. Only once the user agreed."
+          }
+        },
+        "required": [
+          "project_id",
+          "project_id",
+          "path"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "link_repository",
+      "description": "Link a GitHub or GitLab repository to an existing project, once the user named or confirmed it. OWNER ONLY. Its pull requests and commits then attach to the issues they name. It goes through the accounts the user connected to minddy. When another repository is linked, the call is refused with its name: ask before passing replace.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project UUID from list_projects."
+          },
+          "repository": {
+            "type": "string",
+            "description": "The repository: its address (https://github.com/owner/name) or its full name (owner/name)."
+          },
+          "replace": {
+            "type": "boolean",
+            "description": "true replaces the repository already linked. Only once the user agreed."
+          }
+        },
+        "required": [
+          "project_id",
+          "project_id",
+          "repository"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "unlink_repository",
+      "description": "Unlink the GitHub or GitLab repository of a project, only when the user asks for it. OWNER ONLY. The repository itself and the project's issues are untouched; minddy stops following its pull requests, commits and issues until it is linked again. To change repository, use link_repository with replace.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project UUID from list_projects."
+          }
+        },
+        "required": [
+          "project_id",
+          "project_id"
         ]
       }
     }

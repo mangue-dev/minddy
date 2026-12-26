@@ -7,6 +7,7 @@ import {
 } from "@/lib/server/assistant/admin-tools";
 import { proactiveExclusion, proactiveToolSet } from "@/lib/server/assistant/proactive-guard";
 import {
+  CONVERSATION_ONLY_TOOLS,
   JOURNAL_TOOLS,
   MEMBERS_ONLY_TOOLS,
   MEMORY_TOOLS,
@@ -202,6 +203,7 @@ function attendedTools(mode: TurnToolMode, grants: Parameters<typeof offeredTool
   if (!mode.webSearch) tools = withoutWebSearch(tools);
   if (mode.memory !== "write") tools = tools.filter(without(MEMORY_TOOLS));
   if (!mode.journal) tools = tools.filter(without(JOURNAL_TOOLS));
+  if (kind !== "conversation") tools = tools.filter(without(CONVERSATION_ONLY_TOOLS));
   if (kind === "routine" || kind === "reminder" || kind === "recurring_reminder") {
     tools = tools.filter(without(WAITS_FOR_USER_TOOLS));
   }
@@ -274,6 +276,9 @@ function oneOffReminderRefusal(toolName: string): string | null {
 export function turnToolRefusal(mode: TurnToolMode, toolName: string): string | null {
   const reminder = reminderToolRefusal(mode, toolName);
   if (reminder) return reminder;
+  if (mode.kind !== "conversation" && mode.kind !== "documentation" && CONVERSATION_ONLY_TOOLS.has(toolName)) {
+    return `${toolName} is not available here: it runs only when the user asks in a conversation with you. Do not retry; say what is left for them to ask.`;
+  }
   if (mode.repliesOnForge && MEMBERS_ONLY_TOOLS.has(toolName)) return FORGE_REPLY_REFUSAL;
   switch (mode.kind) {
     case "documentation":

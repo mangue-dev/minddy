@@ -24,16 +24,22 @@ import type { ProjectCapability } from "@/lib/server/project-access";
  *
  * Surface gaps (MIN-1114): Numo and the MCP deliberately differ in what they
  * offer. MCP-only on purpose: `minddy_get_project`, `minddy_get_resource`,
- * `minddy_link_project_folder` (Numo sees no computer's folders),
  * `minddy_trash_page` and `minddy_delete_routine` (Numo trashes a page or a
- * routine through `move_to_trash`). `update_feedback` exists on both. Numo-only
- * tools, such as project settings, members and reminders, stay inside the app.
+ * routine through `move_to_trash`). `update_feedback` exists on both, and so do
+ * creating a project and linking its repository or folder (MIN-1309), except
+ * that an MCP client links a folder of the computer minddy started it on, and
+ * Numo one of the computers the user names. Numo-only tools, such as project
+ * settings, members and reminders, stay inside the app.
  */
 export type McpToolCapability = ProjectCapability | "user";
 
 export const MCP_TOOL_CAPABILITIES = {
   // Personal, cross-project.
   minddy_list_projects: "user",
+  // A new project belongs to the caller; the repositories are those of the
+  // accounts they connected (MIN-1309). A limited connection has neither.
+  minddy_create_project: "user",
+  minddy_list_repositories: "user",
   // Static text: the agent setup (MIN-1101), the same for every account.
   minddy_get_setup_guide: "user",
   minddy_list_inbox: "user",
@@ -135,6 +141,8 @@ export const MCP_TOOL_CAPABILITIES = {
   minddy_update_routine: "admin",
   minddy_delete_routine: "admin",
   minddy_revoke_integration: "admin",
+  minddy_link_repository: "admin",
+  minddy_unlink_repository: "admin",
 } as const satisfies Record<string, McpToolCapability>;
 
 type McpToolName = keyof typeof MCP_TOOL_CAPABILITIES;

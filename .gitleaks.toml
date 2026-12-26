@@ -307,9 +307,9 @@ regexTarget = "secret"
 regexes = ['''^[0-9a-f]{64}$''']
 
 [[allowlists]]
-description = "Git remote addresses in the runner's remote parsing and clone regressions: the SSH user of GitHub and GitLab, and a credential-bearing HTTPS remote the parser must read."
+description = "Git remote addresses in the runner's remote parsing and clone regressions and in the repository reference parser's test: the SSH user of GitHub and GitLab, and a credential-bearing HTTPS remote the parser must read."
 targetRules = ["minddy-personal-email-marker"]
 condition = "AND"
-paths = ['''(?:^|/)runner/src/runner\.test\.ts$''']
+paths = ['''(?:^|/)runner/src/runner\.test\.ts$''', '''(?:^|/)lib/repository-reference\.test\.ts$''']
 regexTarget = "secret"
 regexes = ['''^git@(?:github|gitlab)\.com$''', '''^secret@gitlab\.com$''']

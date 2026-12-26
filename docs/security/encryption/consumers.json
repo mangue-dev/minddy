@@ -864,14 +864,7 @@
     "file": "app/api/projects/route.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 38,
-    "storage": false
-  },
-  {
-    "file": "app/api/projects/route.ts",
-    "operation": "rpc",
-    "resource": "create_project_guarded",
-    "line": 153,
+    "line": 19,
     "storage": false
   },
   {
@@ -4316,6 +4309,13 @@
     "operation": "rpc",
     "resource": "next_issue_number",
     "line": 846,
+    "storage": false
+  },
+  {
+    "file": "lib/server/create-project.ts",
+    "operation": "rpc",
+    "resource": "create_project_guarded",
+    "line": 84,
     "storage": false
   },
   {
@@ -9075,35 +9075,35 @@
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 897,
+    "line": 898,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 1390,
+    "line": 1392,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 1400,
+    "line": 1402,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "rpc",
     "resource": "objective_issue_tally",
-    "line": 2181,
+    "line": 2183,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 3647,
+    "line": 3649,
     "storage": false
   },
   {

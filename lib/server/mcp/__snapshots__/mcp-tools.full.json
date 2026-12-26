@@ -1192,6 +1192,143 @@
     }
   },
   {
+    "name": "minddy_create_project",
+    "title": "Create project",
+    "description": "Create a project owned by the user, only when they asked for one: agree on its name and key first, and check minddy_list_projects for one that already covers it. One call can also link its GitHub or GitLab repository, take its icon from a website and import issues from a CSV. The key prefixes every issue (MIND in MIND-42). A key already used by one of the user's projects is refused with 'project_key_taken', and an invalid one with 'invalid_project_key': nothing is created, so ask for another. The repository and the CSV are checked before anything is created. A step that fails afterwards is listed in `incomplete`: the project exists, so finish that step instead of creating it again. The project starts with minddy's default categories, and its members are invited in the app. To link the folder of its code on this computer, use minddy_link_project_folder next. The user's plan may refuse one more project ('project_limit_reached').",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The project's name."
+        },
+        "key": {
+          "description": "2 to 5 letters (A–Z), unique among the user's projects. Made from the name when omitted; the answer gives it.",
+          "type": "string",
+          "maxLength": 20
+        },
+        "color": {
+          "description": "Accent color, such as #7c5cff.",
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "icon_site_url": {
+          "description": "The product's website, whose icon becomes the project's. Omitted, minddy generates one.",
+          "type": "string",
+          "maxLength": 2048
+        },
+        "repository": {
+          "description": "GitHub or GitLab repository to link: its address or its full name (owner/name). minddy_list_repositories lists those minddy can link.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "issues_csv": {
+          "description": "The full text of a CSV of issues to import, such as a Linear, Jira, Notion or GitHub export: a header row with a title column, 5000 issues at most.",
+          "type": "string",
+          "maxLength": 5242880
+        },
+        "smart_assign": {
+          "description": "Whether minddy assigns new issues by itself (automatic assignment). Omitted, it is on when the user's account can use it.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "minddy_list_repositories",
+    "title": "List repositories",
+    "description": "List the GitHub and GitLab repositories the user's connected accounts let minddy link to a project. An empty `connected` means no account is connected: only the user can connect one, at `settings_url`. A repository missing from the list is one minddy was not given access to. `total` counts the matches: narrow a long list with query.",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "query": {
+          "description": "Words the repository's full name must contain.",
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "minddy_link_repository",
+    "title": "Link repository",
+    "description": "Link a GitHub or GitLab repository to an existing project, once the user named or confirmed it. Owner only. Its pull requests and commits then attach to the issues they name. The repository is found through the accounts the user connected to minddy (minddy_list_repositories). Fails with 'git_not_connected' when there is none: give the user the settings_url; with 'repository_not_found' when minddy has no access to it; with 'already_linked' when the project has another repository. It links the repository on GitHub or GitLab, not a folder of this computer, which is minddy_link_project_folder.",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "Project UUID. Use minddy_list_projects to discover ids."
+        },
+        "repository": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "The repository's address (https://github.com/owner/name) or full name (owner/name)."
+        },
+        "replace": {
+          "description": "true: replaces the repository already linked. Only once the user agreed.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "project_id",
+        "repository"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "minddy_unlink_repository",
+    "title": "Unlink repository",
+    "description": "Unlink the GitHub or GitLab repository of a project, only at the user's request. Owner only. The repository itself is untouched, and so are the project's issues; minddy stops following its pull requests, commits and issues until it is linked again. To change repository, call minddy_link_repository with replace: true instead. Fails with 'not_linked' when there is none.",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "Project UUID. Use minddy_list_projects to discover ids."
+        }
+      },
+      "required": [
+        "project_id"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "minddy_get_setup_guide",
     "title": "Get setup guide",
     "description": "Return the setup that makes minddy the shared memory of the user's projects for you: a `guide` to follow with them now, and a versioned `memory_block` of standing instructions to save in your persistent instructions, so you read and update their pages and issues as you work. Call it when a prompt asks you to set up minddy, or to check whether your saved block is current.",

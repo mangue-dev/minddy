@@ -26,6 +26,7 @@ import { COMMITS_NUMO_TOOLS } from "./commits";
 import { PULL_REQUESTS_NUMO_TOOLS } from "./pull-requests";
 import { AGENT_CONVERSATIONS_NUMO_TOOLS } from "./agent-conversations";
 import { PROJECT_SETTINGS_NUMO_TOOLS } from "./project-settings";
+import { PROJECT_SETUP_NUMO_TOOLS } from "./project-setup";
 
 /**
  * The order the catalog has always sent its tools in, frozen by
@@ -88,6 +89,7 @@ export const NUMO_TOOL_REGISTRY = numoToolRegistry(
     ...PULL_REQUESTS_NUMO_TOOLS,
     ...AGENT_CONVERSATIONS_NUMO_TOOLS,
     ...PROJECT_SETTINGS_NUMO_TOOLS,
+    ...PROJECT_SETUP_NUMO_TOOLS,
   ],
   ASSISTANT_TOOL_ORDER,
 );
