@@ -22,7 +22,9 @@ import { NUMO_BACKGROUND_META_KEY } from "@/lib/numo-background";
 import { NUMO_DEFAULT_STATUS_OPTIONS } from "@/lib/numo-default-status";
 import { NUMO_MEMORY_META_KEY } from "@/lib/numo-memory";
 import { ONBOARDING_CURRENT_VERSION, ONBOARDING_STEPS, ONBOARDING_VERSION_META_KEY } from "@/lib/onboarding";
-import { CODE_AUTO_FIX_META_KEY, CODE_AUTO_MERGE_META_KEY } from "@/lib/code-agent/pull-request-preferences";
+import {
+  CODE_AUTO_FIX_META_KEY, CODE_AUTO_MERGE_META_KEY, CODE_AUTO_OPEN_PR_META_KEY,
+} from "@/lib/code-agent/pull-request-preferences";
 import { PROMPT_COPY_AUTO_START_META_KEY } from "@/lib/prompt-copy-auto-start";
 import {
   ISSUE_INDEXING_META_KEY,
@@ -67,7 +69,7 @@ const booleans = (...keys: readonly string[]): ImportableSetting[] =>
 export const IMPORTABLE_ACCOUNT_SETTINGS: readonly ImportableSetting[] = [
   ...booleans(
     "auto_assign_created", AUTO_ASSIGN_ON_START_META_KEY, PROMPT_COPY_AUTO_START_META_KEY,
-    CODE_AUTO_FIX_META_KEY, CODE_AUTO_MERGE_META_KEY,
+    CODE_AUTO_FIX_META_KEY, CODE_AUTO_MERGE_META_KEY, CODE_AUTO_OPEN_PR_META_KEY,
     SMART_FILL_META_KEY, SMART_FILL_CREATED_META_KEY, SMART_FILL_TRIAGE_META_KEY,
     SMART_FILL_REEVALUATE_META_KEY, SMART_FILL_TITLE_META_KEY, SMART_FILL_RELATIONS_META_KEY,
     SMART_FILL_OBJECTIVES_META_KEY, SMART_FILL_OBJECTIVE_NAME_META_KEY, ISSUE_INDEXING_META_KEY,

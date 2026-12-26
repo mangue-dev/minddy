@@ -21,6 +21,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { resolveCodeAutoOpenPr } from "@/lib/code-agent/pull-request-preferences";
 import { eventKey } from "@/lib/keyboard/event-key";
 import { isTypingTarget, useChordPrefixForEvents } from "@/lib/keyboard/keyboard-context";
 import {
@@ -140,6 +141,7 @@ export function useBulkSelectionActions({
           moved.has(issue.id) ? { ...issue, status: "in_progress" } : issue,
         ),
         ...(forge ? (forge.get(issue.id) ?? UNAVAILABLE_FORGE_CONTEXT) : {}),
+        openPullRequest: resolveCodeAutoOpenPr(userRef.current?.user_metadata),
       })),
       action,
       { short: delivery.short, request },

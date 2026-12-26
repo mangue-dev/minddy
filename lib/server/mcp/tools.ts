@@ -36,6 +36,7 @@ import { z } from "zod";
 
 import type { McpServer } from "@modelcontextprotocol/server";
 import { getServiceClient } from "@/lib/supabase-service";
+import { resolveCodeAutoOpenPr } from "@/lib/code-agent/pull-request-preferences";
 import { decodeProjectName } from "@/lib/server/project-content";
 import {
   getIssue,
@@ -724,6 +725,16 @@ async function prepareIssueUpdate(
   return { fields, categoryIds, unmatched, available };
 }
 
+/** Whether the caller wants implementations to end with a pull request (MIN-1346). Off when it cannot be read. */
+async function opensPullRequests(userId: string): Promise<boolean> {
+  try {
+    const { data, error } = await getServiceClient().auth.admin.getUserById(userId);
+    return !error && resolveCodeAutoOpenPr(data.user?.user_metadata);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The procedure returned with an issue read through a short prompt (MIN-951).
  * The caller has already resolved its access to the issue. Pull requests that
@@ -733,6 +744,7 @@ async function issueBriefFor(
   issue: Issue,
   project: { id: string; key: string },
   action: IssueBriefAction,
+  userId: string,
 ): Promise<string> {
   let pullRequests: PromptPullRequest[] | null = null;
   try {
@@ -747,8 +759,9 @@ async function issueBriefFor(
   } catch {
     pullRequests = null;
   }
+  const openPullRequest = action === "implement" && await opensPullRequests(userId);
   return buildIssueBrief(
-    { issue, projectId: project.id, projectKey: project.key, pullRequests },
+    { issue, projectId: project.id, projectKey: project.key, pullRequests, openPullRequest },
     action,
   );
 }
@@ -1657,6 +1670,7 @@ export function registerMinddyTools(
             r.issue as unknown as Issue,
             scope.access.project,
             args.brief,
+            scope.userId,
           )
         : null;
       const { description, plan: planText, ...fields } = r.issue;

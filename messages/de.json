@@ -3525,6 +3525,8 @@
     "codeTab": "Code",
     "codePullRequestsTitle": "Pull Requests",
     "codePullRequestsHelp": "Gilt für Pull Requests, die ab jetzt während deiner Unterhaltungen geöffnet werden. Einen einzelnen Pull Request änderst du in seinem Menü oben in der Unterhaltung.",
+    "codeAutoOpenPr": "Automatisch öffnen",
+    "codeAutoOpenPrHint": "Nach der Umsetzung eines Tickets öffnet der Agent dessen Pull Request, außer die Anweisungen des Repositorys sagen etwas anderes.",
     "worktreesTitle": "Worktrees",
     "worktreesHelp": "Unterhaltungen, die mit aktiviertem Worktree gestartet wurden, arbeiten in einem eigenen Ordner des Repositorys, einem pro Ticket. minddy entfernt ihn selbst, sobald sein Pull Request gemergt oder geschlossen ist, sein Ticket geschlossen ist oder er 30 Tage nicht benutzt wurde. Ordner mit nicht committeten Änderungen bleiben, und der Branch bleibt immer erhalten.",
     "worktreesClean": "Jetzt aufräumen",

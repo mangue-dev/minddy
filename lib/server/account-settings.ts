@@ -10,7 +10,8 @@ import {
   isNumoDefaultStatus,
 } from "@/lib/numo-default-status";
 import {
-  CODE_AUTO_FIX_META_KEY, CODE_AUTO_MERGE_META_KEY, resolveCodeAutoFix, resolveCodeAutoMerge,
+  CODE_AUTO_FIX_META_KEY, CODE_AUTO_MERGE_META_KEY, CODE_AUTO_OPEN_PR_META_KEY,
+  resolveCodeAutoFix, resolveCodeAutoMerge, resolveCodeAutoOpenPr,
 } from "@/lib/code-agent/pull-request-preferences";
 import {
   PROMPT_COPY_AUTO_START_META_KEY,
@@ -143,6 +144,7 @@ export interface AccountSettings {
   prompt_copy_auto_start: boolean;
   code_auto_fix: boolean;
   code_auto_merge: boolean;
+  code_auto_open_pr: boolean;
   /** Keyboard gesture that sends a composer (mod-enter | enter). */
   send_shortcut: SendMode;
   /** Voice dictation cleanup pass (MIN-773); off = raw transcription. */
@@ -222,6 +224,7 @@ function toSettings(
     prompt_copy_auto_start: resolvePromptCopyAutoStart(meta),
     code_auto_fix: resolveCodeAutoFix(meta),
     code_auto_merge: resolveCodeAutoMerge(meta),
+    code_auto_open_pr: resolveCodeAutoOpenPr(meta),
     send_shortcut: resolveSendMode(meta),
     dictation_cleanup: resolveDictationCleanup(meta),
     dictation_vocabulary: resolveDictationVocabulary(meta),
@@ -332,6 +335,7 @@ export const CHANGEABLE_ACCOUNT_SETTINGS: readonly string[] = [
   "prompt_copy_auto_start",
   CODE_AUTO_FIX_META_KEY,
   CODE_AUTO_MERGE_META_KEY,
+  CODE_AUTO_OPEN_PR_META_KEY,
   SMART_FILL_META_KEY,
   SMART_FILL_CREATED_META_KEY,
   SMART_FILL_TRIAGE_META_KEY,
@@ -471,6 +475,7 @@ export async function updateAccountSettings({
   }
   const copyError = copySwitches(input, next, [
     PROMPT_COPY_AUTO_START_META_KEY, CODE_AUTO_FIX_META_KEY, CODE_AUTO_MERGE_META_KEY,
+    CODE_AUTO_OPEN_PR_META_KEY,
   ]);
   if (copyError) return { ok: false, error: copyError };
   if (DICTATION_VOCABULARY_META_KEY in input) {

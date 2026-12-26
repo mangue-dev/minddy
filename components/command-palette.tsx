@@ -84,6 +84,7 @@ import {
   statusOptions,
   toggleCategory,
 } from "@/components/command-palette-options";
+import { resolveCodeAutoOpenPr } from "@/lib/code-agent/pull-request-preferences";
 import { issuePromptFor } from "@/lib/issue-prompt";
 import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
 import { loadOneIssuePromptContext } from "@/lib/issue-prompt-context";
@@ -854,6 +855,7 @@ export function CommandPalette({
                 categories: promptCategories,
                 // Unresolved relationships here (board data) — block omitted from prompt
                 resourceCount: full.resource_count,
+                openPullRequest: resolveCodeAutoOpenPr(user?.user_metadata),
                 ...(await forgeContext),
               },
               "implement",

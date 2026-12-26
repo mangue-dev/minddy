@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useOptionalAssistantPanelActions } from "@/lib/assistant-panel-context";
 import { useAuth } from "@/lib/auth-context";
 import { issueCodeDraft } from "@/lib/code-agent/code-draft";
+import { resolveCodeAutoOpenPr } from "@/lib/code-agent/pull-request-preferences";
 import { turnKindOf } from "@/lib/code-agent/turn-kind";
 import { chooseCodeMachine, useCodeAgentMachines } from "@/lib/code-agent/use-code-machine-choice";
 import type { CommentFollowUp } from "@/lib/comment-follow-up";
@@ -73,12 +74,12 @@ export function useIssueBuild({
     const promptIssue = autoStarts(kind) ? { ...issue, status: "in_progress" as const } : issue;
     const fields = await input(promptIssue, options.short);
     if (!fields) return null;
-    return issuePromptFor(fields, kind, {
+    return issuePromptFor({ ...fields, openPullRequest: resolveCodeAutoOpenPr(meta) }, kind, {
       short: options.short,
       ...(options.request !== undefined ? { request: options.request } : {}),
       ...(kind === "comments" && followUp ? { followUp } : {}),
     });
-  }, [issue, input, followUp, autoStarts]);
+  }, [issue, input, followUp, autoStarts, meta]);
 
   const issueId = issue?.id ?? null;
   const projectId = issue?.project_id ?? null;

@@ -3525,6 +3525,8 @@
     "codeTab": "Code",
     "codePullRequestsTitle": "Pull requests",
     "codePullRequestsHelp": "Applies to pull requests opened from now on during your conversations. To change a single one, use its menu at the top of the conversation.",
+    "codeAutoOpenPr": "Auto-open",
+    "codeAutoOpenPrHint": "After implementing an issue, the agent opens its pull request, unless the repository's instructions say otherwise.",
     "worktreesTitle": "Worktrees",
     "worktreesHelp": "Conversations started with Worktree on get their own folder of the repository, one per issue. minddy removes one by itself once its pull request is merged or closed, its issue is closed, or after 30 days without use. It keeps any folder with uncommitted changes, and the branch always stays.",
     "worktreesClean": "Clean up now",

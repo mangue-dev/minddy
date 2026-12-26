@@ -3,7 +3,8 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { registerMinddyTools } from "./tools";
 import type { ToolExtra, ToolResult } from "./tool-helpers";
 
-const { getIssue, listPullRequestsForIssues, readIssueEvents } = vi.hoisted(() => ({
+const { getIssue, getUserById, listPullRequestsForIssues, readIssueEvents } = vi.hoisted(() => ({
+  getUserById: vi.fn(),
   getIssue: vi.fn(),
   listPullRequestsForIssues: vi.fn(),
   readIssueEvents: vi.fn(),
@@ -18,6 +19,7 @@ vi.mock("@/lib/server/agent/pull-requests", async (importOriginal) => ({
 }));
 vi.mock("@/lib/server/posthog", () => ({ captureServerEventAfter: () => {}, captureServerEvent: vi.fn() }));
 vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({
+  auth: { admin: { getUserById } },
   from: () => ({ select: () => ({ in: async () => ({ data: [] }) }) }),
 }) }));
 vi.mock("@/lib/server/issue-event-store", () => ({ readIssueEvents }));
@@ -70,6 +72,7 @@ async function read(args: Record<string, unknown> = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   getIssue.mockResolvedValue({ issue, comments: [], sub_issues: [], relations: [] });
+  getUserById.mockResolvedValue({ data: { user: { user_metadata: {} } }, error: null });
   listPullRequestsForIssues.mockResolvedValue(new Map());
   readIssueEvents.mockResolvedValue({ data: [], error: null });
 });
@@ -96,6 +99,20 @@ describe("minddy_get_issue brief", () => {
       head_branch: "feature/keys", base_branch: "main",
     }]]]));
     expect((await read({ brief: "implement" })).brief).toContain("continue on its branch");
+  });
+
+  it("asks for the pull request when the caller turned it on", async () => {
+    const sentence = "opening its pull request yourself";
+    expect((await read({ brief: "implement" })).brief).not.toContain(sentence);
+    getUserById.mockResolvedValue({ data: { user: { user_metadata: { code_auto_open_pr: true } } }, error: null });
+    expect((await read({ brief: "implement" })).brief).toContain(sentence);
+    expect(getUserById).toHaveBeenLastCalledWith("user-1");
+    expect((await read({ brief: "verify" })).brief).not.toContain(sentence);
+  });
+
+  it("still returns the brief when the preference cannot be read", async () => {
+    getUserById.mockRejectedValue(new Error("down"));
+    expect((await read({ brief: "implement" })).brief).not.toContain("opening its pull request yourself");
   });
 
   it("reports unknown pull requests instead of failing the read", async () => {

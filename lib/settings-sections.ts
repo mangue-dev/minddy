@@ -577,6 +577,7 @@ export function useSettingsSections(): SettingsSection[] {
         keywords: [
           "pull request", "merge request", "pr", "mr", "auto-merge", "auto-fix", "merge", "fix", "ci",
           "fusion automatique", "correction automatique", "fusionner", "corriger",
+          "open", "implement", "ouvrir", "ouverture automatique", "implémentation",
         ],
       }),
       ...(codeAgentAvailable ? [account({
