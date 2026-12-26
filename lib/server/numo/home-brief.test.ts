@@ -91,6 +91,12 @@ vi.mock("./routine-latest-runs", () => ({
 vi.mock("@/lib/server/after-safe", () => ({ afterOrNow: (work: () => unknown) => void work() }));
 
 import { rewriteHomeBrief } from "./home-brief";
+import {
+  NUMO_HOME_BRIEF_MAX_LENGTH,
+  NUMO_HOME_SUGGESTION_LABEL_MAX,
+  NUMO_HOME_SUGGESTION_LIMIT,
+  NUMO_HOME_SUGGESTION_PROMPT_MAX,
+} from "./home-brief-content";
 import { homeBriefDigest } from "./home-brief-prompt";
 
 function entry(overrides: Partial<NumoJournalEntry>): NumoJournalEntry {
@@ -195,6 +201,21 @@ describe("rewriteHomeBrief", () => {
         null, [{ type: "issue", id: ISSUE, state: "in_review" }]),
       conversationId: "conv-new",
     });
+  });
+
+  it("leaves room for mandatory reasoning before the longest answer (MIN-1339)", async () => {
+    mocks.open = [entry({ id: "open-1" })];
+    mocks.answer = { text: "Une entrée vous attend.", suggestions: [] };
+    await rewriteHomeBrief("user-1", undefined, NOW);
+    const [, , , , , options] = mocks.forcedToolCall.mock.calls[0];
+    // Measured on the light tier's models, whose reasoning cannot be disabled.
+    const reasoningTokens = 2_645;
+    // Mention ids tokenize poorly: count two characters per token.
+    const longestAnswerTokens = (NUMO_HOME_BRIEF_MAX_LENGTH + NUMO_HOME_SUGGESTION_LIMIT *
+      (NUMO_HOME_SUGGESTION_LABEL_MAX + NUMO_HOME_SUGGESTION_PROMPT_MAX)) / 2;
+    expect(options.maxTokens).toBeGreaterThan(reasoningTokens + longestAnswerTokens);
+    // Slowest measured generation: about 150 tokens per second.
+    expect(options.timeoutMs).toBeGreaterThan(options.maxTokens / 150 * 1_000);
   });
 
   it("never lets the word point at a record the user may not see", async () => {
