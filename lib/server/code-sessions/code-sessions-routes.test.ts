@@ -1287,6 +1287,36 @@ describe("sharing a runner with a project's team (MIN-1215)", () => {
     expect(JSON.stringify(seen)).not.toContain("private");
   });
 
+  it("tells the sender their runner clones the repository, and that it went silent or failed (MIN-1344)", async () => {
+    await share(OWNER, RUNNER, [PROJECT]);
+    const id = (await createSession(MEMBER, { origin: "free", deviceId: RUNNER })).body.session.id;
+    const commandId = (await send(MEMBER, id, message)).body.command!.id;
+    const read = async () => (await as<{ command: Record<string, unknown> }>(MEMBER, () =>
+      commandRoute.GET(request(`/api/code-commands/${commandId}`), context(commandId)))).body.command;
+    const patch = (body: unknown) => () => commandRoute.PATCH(
+      request(`/api/code-commands/${commandId}`, "PATCH", body), context(commandId));
+    const cloning = patch({ status: "taken", cloning: true });
+    // Not taken yet, then another machine's, then a page's: none of them clones for it.
+    expect((await asRunner(RUNNER, cloning)).status).toBe(404);
+    await asRunner(RUNNER, () => inboxRoute.POST(request(`/api/code-devices/${RUNNER}/commands`, "POST"), context(RUNNER)));
+    expect((await asRunner(OLD_RUNNER, cloning)).status).toBe(404);
+    expect((await as(OWNER, cloning)).status).toBe(400);
+    expect(await read()).toEqual({ id: commandId, status: "taken", reason: null });
+
+    expect((await asRunner(RUNNER, cloning)).status).toBe(200);
+    expect(await read()).toEqual({ id: commandId, status: "taken", reason: null, cloning: true });
+    const row = state.db.tables.code_session_commands[0];
+    row.taken_at = new Date(Date.now() - 10 * 60_000).toISOString();
+    expect(await read()).toMatchObject({ status: "failed", reason: "device_offline" });
+    expect((await asRunner(RUNNER, patch({ status: "taken", cloning: false }))).status).toBe(200);
+    expect(await read()).toEqual({ id: commandId, status: "taken", reason: null });
+
+    // A runner that predates MIN-1344 sends git's words along: the failure counts, and they are not kept.
+    expect((await asRunner(RUNNER, patch({ status: "failed", reason: "clone_failed", message: "fatal: /home/lea/minddy" }))).status).toBe(200);
+    expect(await read()).toEqual({ id: commandId, status: "failed", reason: "clone_failed" });
+    expect(JSON.stringify(state.db.tables.code_session_commands)).not.toContain("/home/lea");
+  });
+
   it("refuses a project its owner cannot write in", async () => {
     state.db.tables.code_devices.push({ id: OLD_RUNNER, user_id: MEMBER, kind: "runner", version: "0.50.1", clis: [],
       capabilities: {}, repo_projects: [], clones: false, seen_at: new Date().toISOString(), offline_at: null });

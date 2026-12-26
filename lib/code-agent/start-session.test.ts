@@ -7,7 +7,7 @@ const api = vi.hoisted(() => ({
   create: vi.fn(),
   remove: vi.fn(async () => {}),
   send: vi.fn(async (_sessionId: string, _command: { worktree?: boolean }) => ({ id: "c1" })),
-  wait: vi.fn(async () => ({ status: "done" })),
+  wait: vi.fn(async (_id: string, _options?: { onCloning?: (cloning: boolean) => void }) => ({ status: "done" })),
 }));
 vi.mock("@/lib/code-sessions-api", () => ({ createCodeSessionApi: api.create, deleteCodeSessionApi: api.remove,
   sendCodeCommandApi: api.send, waitForCodeCommandApi: api.wait, CodeDeviceOfflineError: class extends Error {} }));
@@ -48,6 +48,21 @@ describe("startCodeSession", () => {
     // Its echo, saved by the other computer, may still be on its way.
     expect(codeStartMessage("s1")?.text).toBe("Fix it");
     forgetCodeStart("s1");
+  });
+
+  it("says the other computer clones the repository, to its composer and to a chat opened on it (MIN-1344)", async () => {
+    const request = { projectId: "p1", origin: "free" as const, cli: "claude" as const, cliVersion: null, model: null,
+      effort: null, message: "Fix it" };
+    const heard: Array<[boolean, boolean | undefined]> = [];
+    api.wait.mockImplementationOnce(async (_id, options) => {
+      options?.onCloning?.(true);
+      options?.onCloning?.(false);
+      return { status: "failed", reason: "clone_failed" };
+    });
+    expect(await startCodeSessionOn("mini", request, (cloning) => heard.push([cloning, codeStartMessage("s1")?.cloning])))
+      .toEqual({ ok: false, reason: "clone_failed", sessionId: "s1" });
+    expect(heard).toEqual([[true, true], [false, false]]);
+    expect(codeStartMessage("s1")).toBeNull();
   });
 
   it("starts the conversation in the permission mode picked for it", async () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAuthOptional } from "./auth-context";
@@ -87,14 +87,39 @@ export function useMyCodeSessions({ open, initialSessionId = null }: { open: boo
 
   const view: MyCodeView = chosen ?? { kind: "new" };
 
-  /** A conversation the composer started: the chat opens on it with its first message. */
+  /**
+   * A conversation the composer started: the chat opens on it with its first
+   * message, unless the person opened another one meanwhile. Its repository
+   * may have taken minutes to clone (MIN-1344).
+   */
   const started = useCallback((session: CodeSession, pending: CodePendingMessage) => {
     seedCodeSession(client, session);
-    setView({ kind: "chat", sessionId: session.id, pending });
+    setView((current) => (current?.kind === "chat" ? current : { kind: "chat", sessionId: session.id, pending }));
     void client.invalidateQueries({ queryKey: MY_CODE_SESSIONS_KEY });
     // Started on an issue, from its Code tab or Build: the tab lists it.
     if (session.issueId) void client.invalidateQueries({ queryKey: issueCodeSessionsQueryKey(session.issueId) });
   }, [client]);
+
+  // What the surface shows now, for a start that ends after its composer left; null once the surface is gone.
+  const shown = useRef<MyCodeView | null>(null);
+  useEffect(() => {
+    shown.current = chosen;
+    return () => {
+      shown.current = null;
+    };
+  }, [chosen]);
+  /**
+   * The conversation that could not start is gone (MIN-1344). Opened from the
+   * list meanwhile, it gives way to `composer`, the view it was sent from,
+   * which holds its message and says why. False when it is not on screen.
+   */
+  const startFailed = useCallback((sessionId: string, composer: MyCodeView): boolean => {
+    if (shown.current?.kind !== "chat" || shown.current.sessionId !== sessionId) return false;
+    setView(composer.kind === "new" && composer.draft
+      // Never sent a second time on its own.
+      ? { kind: "new", draft: { ...composer.draft, autoSend: false } } : { kind: "new" });
+    return true;
+  }, []);
 
   const openSideChats = useCallback((mainId: string, sideChatId: string | null = null) => {
     setView((current) => ({
@@ -170,6 +195,7 @@ export function useMyCodeSessions({ open, initialSessionId = null }: { open: boo
     setNewProjectId,
     composerMemory,
     started,
+    startFailed,
     openDraft,
     openSideChats,
     closeSideChats,

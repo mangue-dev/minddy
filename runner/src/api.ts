@@ -199,6 +199,13 @@ export class RunnerApi {
     });
   }
 
+  /** Says that a command waits for its repository's clone, or no longer does. An older instance refuses it. */
+  async reportClone(commandId: string, cloning: boolean): Promise<void> {
+    await this.json(`/api/code-commands/${encodeURIComponent(commandId)}`, {
+      method: "PATCH", body: JSON.stringify({ status: "taken", cloning }),
+    });
+  }
+
   /** A session and every saved event, page after page. */
   async session(id: string): Promise<CodeSessionDetail> {
     const page = (afterSeq: number) => this.json<CodeSessionPage>(

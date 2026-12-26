@@ -64,7 +64,8 @@ export interface CodeSessionStart {
 
 export type CodeSessionStartResult =
   | { ok: true; sessionId: string; session: CodeSession }
-  | { ok: false; reason: CodeStartFailure | CodeCommandFailure; message?: string };
+  /** `sessionId` is the conversation that was created for it and is gone since, when there was one. */
+  | { ok: false; reason: CodeStartFailure | CodeCommandFailure; message?: string; sessionId?: string };
 
 /** What every chat shows of the conversation until its CLI echoes the message. */
 function firstMessageOf(start: CodeSessionStart): CodePendingMessage {
@@ -89,7 +90,7 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
       void bridge.close(created).catch(() => {});
       void deleteCodeSessionApi(created).catch(() => {});
     }
-    return { ok: false, reason, ...(detail ? { message: detail } : {}) };
+    return { ok: false, reason, ...(detail ? { message: detail } : {}), ...(created ? { sessionId: created } : {}) };
   };
   // An older app would work in the project's folder all the same (MIN-1308).
   if (withoutFolder && !bridge.withoutFolder) return fail("unsupported");
@@ -133,10 +134,11 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
  * asks it, by a `start` command, to start its CLI and hand it the first
  * message. Waits until the machine reports; a machine that took the
  * command but is still starting its CLI after the wait counts as started.
- * When the machine refused or never took it, the empty conversation goes away.
+ * A runner that clones the project's repository first says so (MIN-1344):
+ * `onCloning` hears it, and so do the chats opened on the conversation. When the machine refused or never took it, the empty conversation goes away.
  */
-export async function startCodeSessionOn(deviceId: string,
-  start: CodeSessionStart): Promise<CodeSessionStartResult> {
+export async function startCodeSessionOn(deviceId: string, start: CodeSessionStart,
+  onCloning?: (cloning: boolean) => void): Promise<CodeSessionStartResult> {
   const { projectId, withoutFolder = false, origin, issueId = null, pullRequestId = null, cli, model, effort, fastMode = false,
     permissionMode = null, turnKind = null } = start;
   const message = start.message.trim();
@@ -146,7 +148,7 @@ export async function startCodeSessionOn(deviceId: string,
       forgetCodeStart(created);
       void deleteCodeSessionApi(created).catch(() => {});
     }
-    return { ok: false, reason, ...(detail ? { message: detail } : {}) };
+    return { ok: false, reason, ...(detail ? { message: detail } : {}), ...(created ? { sessionId: created } : {}) };
   };
   try {
     const session = await createCodeSessionApi({
@@ -168,7 +170,12 @@ export async function startCodeSessionOn(deviceId: string,
         })),
       } : {}),
     });
-    const outcome = await waitForCodeCommandApi(sent.id);
+    const outcome = await waitForCodeCommandApi(sent.id, {
+      onCloning: (cloning) => {
+        rememberCodeStart(session.id, { ...firstMessageOf(start), cloning });
+        onCloning?.(cloning);
+      },
+    });
     if (outcome.status === "failed") return fail(outcome.reason ?? "failed");
     writeCodeCliPreference(cli);
     writeCodeModelPreference(cli, { model, effort, fast: fastMode });

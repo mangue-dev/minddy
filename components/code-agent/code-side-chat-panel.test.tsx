@@ -88,7 +88,7 @@ it("starts one with its first message, on the main conversation's computer and s
   await render(null);
   await click("Send");
   expect(h.start).toHaveBeenCalledWith("d1", expect.objectContaining({ sideChatOf: "main", cli: "codex", model: "luna", effort: "high",
-    fastMode: true, permissionMode: "auto", message: "Why?" }));
+    fastMode: true, permissionMode: "auto", message: "Why?" }), expect.any(Function));
   expect(onShow).toHaveBeenCalledWith("main", "side");
 });
 

@@ -1440,7 +1440,14 @@ commands at once. A `start` or `send` for a project without a repository on
 the machine clones it first, into `~/minddy/<project short code>`, over HTTPS
 through the machine's credential helper and then over SSH in batch mode; git
 never prompts. `minddy-runner repo add <folder>` links a clone already there
-to the projects of the owner that link its remote.
+to the projects of the owner that link its remote. While it clones, the runner
+says so on the command every 30 seconds (`PATCH /api/code-commands/<id>` with
+`{ "status": "taken", "cloning": true }`, MIN-1344). The device that sent it
+shows it under the message and waits for as long as that lasts, instead of
+counting the conversation as started after 90 seconds. A clone not reported
+for 150 seconds reads as `device_offline`. A failed one is reported by its
+reason alone (`clone_failed`): git's output stays in the runner's log, since it
+can name the owner's folders and a teammate may have sent the command.
 
 **Folder requests.** A runner usually has nobody at its screen, so its owner
 chooses a project's folder on it from another device: the composer's computer

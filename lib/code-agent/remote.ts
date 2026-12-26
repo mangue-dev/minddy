@@ -26,6 +26,8 @@ export const CODE_DEVICE_SILENCE_MS = 75_000;
 export const CODE_DEVICE_FRESH_MS = 150_000;
 /** A command no computer took in this time expires: the sender is told, never surprised hours later. */
 export const CODE_COMMAND_TTL_MS = 60_000;
+/** How often a runner that clones a repository for a command says it still does (MIN-1344). */
+export const CODE_CLONE_REPORT_MS = 30_000;
 
 /** A desktop installation, or a runner without a window (MIN-1212). */
 export const CODE_MACHINE_KINDS = ["desktop", "runner"] as const;
@@ -210,6 +212,8 @@ export interface CodeCommandState {
   id: string;
   status: CodeCommandStatus;
   reason: CodeCommandFailure | null;
+  /** The machine took it and clones the project's repository first (MIN-1344), which can take minutes. */
+  cloning?: boolean;
 }
 
 /**

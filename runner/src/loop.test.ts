@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { shortCode } from "@/lib/app-urls";
 import type { CodeMachineCommand } from "@/lib/code-agent/remote";
 import { RunnerHttpError, RunnerRevokedError, type RunnerApi } from "./api";
 import type { RunnerMachine } from "./engine";
@@ -15,13 +16,14 @@ const at = "2026-12-18T10:00:00.000Z";
 
 function setup(live: { ids: string[] }, options: {
   config?: string; home?: string; interrupt?: (sessionId: string) => Promise<boolean>;
-  repository?: () => Promise<null>;
+  repository?: () => Promise<null>; clones?: string;
 } = {}) {
   const finish = vi.fn(async () => {});
   const api = {
     deviceId: "device",
     origin: "https://minddy.example.com",
     finish,
+    reportClone: vi.fn(async () => {}),
     leave: vi.fn(async () => {}),
     session: vi.fn(async (id: string) => ({ session: { id, projectId: PROJECT }, events: [] })),
     repository: vi.fn(options.repository ?? (async () => null)),
@@ -33,12 +35,13 @@ function setup(live: { ids: string[] }, options: {
   } as unknown as RunnerMachine;
   const update = vi.fn(async () => ({ ok: true }));
   const exit = vi.fn();
+  const log = vi.fn();
   const loop = new RunnerLoop({
-    api, machine, version: "0.50.0", platform: "linux", log: () => {},
-    repositories: { config: options.config ?? "/nonexistent/config", repositories: "/nonexistent/clones" },
+    api, machine, version: "0.50.0", platform: "linux", log,
+    repositories: { config: options.config ?? "/nonexistent/config", repositories: options.clones ?? "/nonexistent/clones" },
     update, exit, ...(options.home ? { home: options.home } : {}),
   });
-  return { loop, finish, update, exit, api };
+  return { loop, finish, update, exit, api, log };
 }
 
 function deferred<T>() {
@@ -139,6 +142,46 @@ describe("conversations side by side (MIN-1215)", () => {
     expect(await first).toEqual({ status: "failed", reason: "no_repo" });
     expect(await second).toEqual({ status: "failed", reason: "no_repo" });
     expect(api.repository).toHaveBeenCalledOnce();
+  });
+});
+
+describe("a first clone, told to whoever waits for it (MIN-1344)", () => {
+  const start = { kind: "start", id: "c1", sessionId: "s1", createdAt: at } as CodeMachineCommand;
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("says it clones for as long as it does, and stops with the command's own report", async () => {
+    const answer = deferred<null>();
+    const { loop, api } = setup({ ids: [] }, { repository: () => answer.promise });
+    const ran = loop.run(start);
+    await vi.advanceTimersByTimeAsync(65_000);
+    expect(vi.mocked(api.reportClone).mock.calls).toEqual([["c1", true], ["c1", true], ["c1", true]]);
+    answer.resolve(null);
+    expect(await ran).toEqual({ status: "failed", reason: "no_repo" });
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(api.reportClone).toHaveBeenCalledTimes(3);
+  });
+
+  it("clones all the same when the instance refuses the report", async () => {
+    const { loop, api } = setup({ ids: [] });
+    vi.mocked(api.reportClone).mockRejectedValue(new RunnerHttpError(400, "invalid"));
+    expect(await loop.run(start)).toEqual({ status: "failed", reason: "no_repo" });
+    expect(api.repository).toHaveBeenCalledOnce();
+  });
+
+  it("reports a failed clone by its reason alone, and keeps the details in its own log", async () => {
+    // The folder the clone would take is there already, and is not a clone.
+    const clones = mkdtempSync(path.join(tmpdir(), "minddy-runner-clones-"));
+    mkdirSync(path.join(clones, shortCode(PROJECT)));
+    try {
+      vi.useRealTimers();
+      const { loop, log } = setup({ ids: [] }, { clones });
+      // Exactly this: an instance refuses a report with a field it does not know.
+      expect(await loop.run(start)).toEqual({ status: "failed", reason: "clone_failed" });
+      expect(log).toHaveBeenCalledWith(expect.stringContaining("already exists"));
+    } finally {
+      rmSync(clones, { recursive: true, force: true });
+    }
   });
 });
 

@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { freeCodeDraft, issueCodeDraft, pullRequestCodeDraft } from "./code-agent/code-draft";
+import type { CodeSession } from "./code-agent/sessions";
 import type { CodePullRequestTarget } from "./code-agent/pull-request-target";
 import { useMyCodeSessions, type MyCodeSessionsState } from "./use-my-code-sessions";
 
@@ -112,6 +113,27 @@ describe("useMyCodeSessions", () => {
     expect(current.view).toEqual({ kind: "chat", sessionId: "other", sideChats: { sessionId: "side" } });
     await act(async () => current.closeSideChats());
     expect(current.view).toEqual({ kind: "chat", sessionId: "other" });
+  });
+
+  it("follows a start only where the person still is, and leaves a conversation that could not start (MIN-1344)", async () => {
+    await mount();
+    const composer = current.view;
+    const session = { id: "new" } as CodeSession;
+    const pending = { text: "Fix it", at: "2026-12-26T10:00:00.000Z" };
+    await act(async () => current.setView({ kind: "chat", sessionId: "other" }));
+    await act(async () => current.started(session, pending));
+    expect(current.view).toMatchObject({ kind: "chat", sessionId: "other" });
+    let left: boolean | undefined;
+    await act(async () => { left = current.startFailed("new", composer); });
+    expect(left).toBe(false);
+    expect(current.view).toMatchObject({ sessionId: "other" });
+
+    await act(async () => current.setView({ kind: "chat", sessionId: "new" }));
+    await act(async () => { left = current.startFailed("new", composer); });
+    expect(left).toBe(true);
+    expect(current.view).toEqual({ kind: "new" });
+    await act(async () => current.started(session, pending));
+    expect(current.view).toEqual({ kind: "chat", sessionId: "new", pending });
   });
 
   it("lets someone without a project to write in start one without any (MIN-1308)", async () => {

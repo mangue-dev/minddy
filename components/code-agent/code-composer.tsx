@@ -15,6 +15,7 @@ import type { CodePendingMessage } from "@/lib/code-agent/pending-message";
 import { projectOrbSeed } from "@/lib/project-orb-colors";
 import type { Project } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { CodeCloningStep } from "./code-cloning-step";
 import { CODE_COLUMN, CODE_THREAD_SPACING } from "./code-column";
 import { CODE_COMPOSER_PILL_CLASS } from "./code-model-picker";
 
@@ -49,7 +50,7 @@ export function pendingUserMessage(pending: CodePendingMessage, conversationId: 
 /**
  * The thread of a conversation that is still starting: the message just
  * sent, and the agent thinking under it, as the chat shows them once the CLI
- * answers.
+ * answers, or the repository being cloned before that (MIN-1344).
  */
 export function CodePendingThread({ pending }: { pending: CodePendingMessage }) {
   const message = useMemo(() => pendingUserMessage(pending, "pending"), [pending]);
@@ -59,7 +60,9 @@ export function CodePendingThread({ pending }: { pending: CodePendingMessage }) 
         <ChatMessage message={message} />
         <div className="flex flex-col gap-3">
           <WorkAccordion startedAt={pending.at} endedAt={null} active>
-            <WorkEvents events={[{ key: "thinking", kind: "action", active: true, content: <ThinkingStep /> }]} />
+            <WorkEvents events={[{
+              key: "thinking", kind: "action", active: true, content: pending.cloning ? <CodeCloningStep /> : <ThinkingStep />,
+            }]} />
           </WorkAccordion>
         </div>
       </ConversationContent>

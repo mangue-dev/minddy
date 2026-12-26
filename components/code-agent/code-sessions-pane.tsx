@@ -91,6 +91,7 @@ function CodeSessionsView({ state, projectId, pageContext, intro }: {
         initialWithoutFolder={draft.withoutFolder}
         memoryKey={`new:${draft.key}`}
         onStarted={state.started}
+        onFailed={(sessionId) => state.startFailed(sessionId, view)}
       />
     );
   }
@@ -143,6 +144,7 @@ function NewFreeSession({ state, projectId, pageContext, intro, initialMessage, 
       pageContext={pageContext}
       memoryKey="new:free"
       onStarted={started}
+      onFailed={(sessionId) => state.startFailed(sessionId, state.view)}
     />
   );
 }

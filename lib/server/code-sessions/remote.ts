@@ -441,18 +441,43 @@ export async function claimCodeCommands(userId: string, deviceId: string): Promi
   return commands;
 }
 
-/** Where a command the caller sent stands. Null when they did not send it. */
+/** The `reason` of a command taken by a runner that clones its repository; `taken_at` then dates its last report. */
+const CLONING = "cloning";
+
+/**
+ * Where a command the caller sent stands. Null when they did not send it. A
+ * clone its runner stopped reporting (MIN-1344) reads as a computer gone
+ * offline, or its sender would wait for good.
+ */
 export async function readCodeCommand(userId: string, commandId: string): Promise<CodeCommandState | null> {
   const { data, error } = await service().from("code_session_commands")
-    .select("id, status, reason, created_at").eq("id", commandId).eq("sender_id", userId).maybeSingle();
+    .select("id, status, reason, created_at, taken_at").eq("id", commandId).eq("sender_id", userId).maybeSingle();
   if (error) throw new Error("Unable to read the code command");
   if (!data) return null;
-  const row = data as { id: string; status: CodeCommandStatus; reason: string | null; created_at: string };
+  const row = data as { id: string; status: CodeCommandStatus; reason: string | null; created_at: string; taken_at: string | null };
   // Nobody took it in time: the computer is offline, and it never will be run.
   if (row.status === "pending" && Date.parse(row.created_at) < Date.now() - CODE_COMMAND_TTL_MS) {
     return { id: row.id, status: "failed", reason: "device_offline" };
   }
+  if (row.status === "taken" && row.reason === CLONING) {
+    return Date.parse(row.taken_at ?? row.created_at) < Date.now() - CODE_DEVICE_FRESH_MS
+      ? { id: row.id, status: "failed", reason: "device_offline" }
+      : { id: row.id, status: "taken", reason: null, cloning: true };
+  }
   return { id: row.id, status: row.status, reason: isCodeCommandFailure(row.reason) ? row.reason : null };
+}
+
+/**
+ * Records that the runner clones the repository a command it took needs, or
+ * that it is done cloning (MIN-1344). False when it holds no such command.
+ */
+export async function reportCodeCommandClone(userId: string, commandId: string, deviceId: string,
+  cloning: boolean): Promise<boolean> {
+  const { data, error } = await service().from("code_session_commands")
+    .update({ reason: cloning ? CLONING : null, taken_at: new Date().toISOString() })
+    .eq("id", commandId).eq("user_id", userId).eq("device_id", deviceId).eq("status", "taken").select("id");
+  if (error) throw new Error("Unable to record the clone of the code command");
+  return (data?.length ?? 0) > 0;
 }
 
 /**
