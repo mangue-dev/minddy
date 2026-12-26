@@ -86,6 +86,17 @@ export type HomeBriefOutcome =
 
 const DAY_MS = 86_400_000;
 
+/**
+ * Output ceiling of the call, reasoning included (MIN-1339). The light tier
+ * may be a model that cannot turn its reasoning off: on this prompt, at low
+ * effort, such models spend up to about 2,600 tokens reasoning before a 250 to
+ * 500 token answer. At 1,024 nearly every call was cut off, paid for and lost.
+ * Only generated tokens are billed, so the room left costs nothing.
+ */
+const HOME_BRIEF_MAX_TOKENS = 8_192;
+/** Goes with the ceiling: about 8,192 tokens at 150 tokens per second. Nobody waits on this call. */
+const HOME_BRIEF_TIMEOUT_MS = 60_000;
+
 function localeOf(metadata: Record<string, unknown>): Locale {
   return locales.includes(metadata.locale as Locale) ? metadata.locale as Locale : defaultLocale;
 }
@@ -266,10 +277,10 @@ export async function rewriteHomeBrief(userId: string,
       xTitle: "minddy Numo home brief",
       logPrefix: "[numo-home-brief]",
       modelKey: "home_brief_model",
-      maxTokens: 1_024,
+      maxTokens: HOME_BRIEF_MAX_TOKENS,
       reasoning: "low",
       preferNonReasoning: true,
-      timeoutMs: 30_000,
+      timeoutMs: HOME_BRIEF_TIMEOUT_MS,
       record: { feature: "numo_home_brief", billTo: { userId } },
     },
   );
