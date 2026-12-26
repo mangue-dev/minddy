@@ -7,7 +7,7 @@ import type { CodeLiveItem, CodeLivePublishResult } from "./code-agent/live-text
 import {
   CODE_COMMAND_TTL_MS,
   type CodeCommandInput, type CodeCommandResult, type CodeCommandState, type CodeDevice, type CodeHeartbeat,
-  type CodeMachineCommand, type CodeMachineRequestAnswer, type CodeMachineRequestInput, type CodeMachineRequestState,
+  type CodeMachineCommand, type CodeMachineRequest, type CodeMachineRequestAnswer, type CodeMachineRequestInput, type CodeMachineRequestState,
 } from "./code-agent/remote";
 import type { CodeMachinePatch } from "./code-agent/remote-schemas";
 import type { RunnerPairingCode } from "./code-agent/runner-protocol";
@@ -192,8 +192,16 @@ export function leaveCodeDeviceApi(deviceId: string): void {
 }
 
 /** Takes the commands other devices sent to this machine. */
-export async function claimCodeCommandsApi(deviceId: string): Promise<CodeMachineCommand[]> {
-  return (await parseJson<{ commands: CodeMachineCommand[] }>(await send(`${devicePath(deviceId)}/commands`, "POST"))).commands;
+export async function claimCodeCommandsApi(deviceId: string): Promise<{ commands: CodeMachineCommand[]; requests: CodeMachineRequest[] }> {
+  const { commands, requests = [] } = await parseJson<{ commands: CodeMachineCommand[]; requests?: CodeMachineRequest[] }>(
+    await send(`${devicePath(deviceId)}/commands?requests=1`, "POST"));
+  return { commands, requests };
+}
+
+/** This computer's answer to a request it took (MIN-1292). */
+export async function answerCodeMachineRequestApi(deviceId: string, requestId: string, answer: CodeMachineRequestAnswer): Promise<void> {
+  const path = `/api/code-machine-requests/${encodeURIComponent(requestId)}?device=${encodeURIComponent(deviceId)}`;
+  await parseJson(await send(path, "PATCH", answer));
 }
 
 /** Renames one of the caller's machines or changes its icon (MIN-1212). */

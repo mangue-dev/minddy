@@ -173,6 +173,8 @@ const state = vi.hoisted(() => ({
   /** Whether the instance can push, and what it pushed. */
   canPush: false,
   pushed: [] as Array<{ userId: string; payload: { title: string; body: string; url: string }; options: unknown }>,
+  /** What was sent to private realtime topics. */
+  broadcasts: [] as Array<{ topic: string; event: string; payload: unknown }>,
   provider: "github",
   draft: false,
   author: "owner",
@@ -204,6 +206,9 @@ vi.mock("@/lib/server/code-sessions/runner-auth", async (original) => {
     getCodeActor: async () => runner() ?? { ok: true as const, actor: { kind: "person" as const, userId: state.actor } },
   };
 });
+vi.mock("@/lib/server/agent/live", () => ({
+  broadcastToTopic: async (topic: string, event: string, payload: unknown) => { state.broadcasts.push({ topic, event, payload }); },
+}));
 vi.mock("@/lib/server/push/vapid", () => ({ isPushConfigured: () => state.canPush }));
 vi.mock("@/lib/server/push/apns", () => ({ isApnsConfigured: () => false }));
 vi.mock("@/lib/server/push/send", () => ({
@@ -288,6 +293,8 @@ const commandsRoute = await import("@/app/api/code-sessions/[id]/commands/route"
 const commandRoute = await import("@/app/api/code-commands/[id]/route");
 const machineRequestsRoute = await import("@/app/api/code-devices/[id]/requests/route");
 const machineRequestRoute = await import("@/app/api/code-machine-requests/[id]/route");
+const { encodeCodeRepoFolders } = await import("@/lib/server/code-sessions/code-session-content");
+const { linkFolderOnMachine } = await import("@/lib/server/code-sessions/machine-requests");
 const sharesRoute = await import("@/app/api/code-devices/[id]/shares/route");
 const runnerFilesRoute = await import("@/app/api/code-runners/files/route");
 const mcpTokenRoute = await import("@/app/api/code-sessions/mcp-token/route");
@@ -1097,6 +1104,85 @@ describe("choosing a runner's folder from another device (MIN-1212)", () => {
     expect((await answer(OWNER, DESKTOP, id, { status: "done", listing })).status).toBe(404);
     expect((await answer(OWNER, RUNNER, id, { status: "failed", reason: "not_git" })).status).toBe(200);
     expect((await read(OWNER, id)).body.request).toEqual({ id, status: "failed", reason: "not_git" });
+  });
+
+  describe("a folder linked by an agent running on the machine (MIN-1292)", () => {
+    const link = (path: string, over: { user?: string; device?: string; project?: string; replace?: boolean; waitMs?: number } = {}) =>
+      linkFolderOnMachine(over.user ?? OWNER, over.device ?? DESKTOP,
+        { projectId: over.project ?? PROJECT, path, replace: over.replace }, { pollMs: 1, waitMs: over.waitMs ?? 1_000 });
+    /** The desktop app's page: a person's session, which names its computer. */
+    const claimHere = (device: string) => {
+      state.runner = null;
+      return as<{ requests: Array<{ id: string }> }>(OWNER, () =>
+        inboxRoute.POST(request(`/api/code-devices/${device}/commands?requests=1`, "POST"), context(device)));
+    };
+    const answerHere = (id: string, device: string | null, body: unknown) => {
+      state.runner = null;
+      return as(OWNER, () => machineRequestRoute.PATCH(
+        request(`/api/code-machine-requests/${id}${device ? `?device=${device}` : ""}`, "PATCH", body), context(id)));
+    };
+    const requested = () => vi.waitFor(() => expect(state.db.tables.code_machine_requests).toHaveLength(1));
+
+    beforeEach(() => {
+      state.broadcasts = [];
+    });
+
+    it("wakes the desktop app, which links it and answers for its own computer only", async () => {
+      state.db.tables.code_devices.push(machine(DESKTOP, OWNER, "desktop"), machine(RUNNER, OWNER, "runner"));
+      const linked = link("/Users/camille/website");
+      await requested();
+      expect(state.broadcasts).toEqual([expect.objectContaining({
+        topic: `user:${OWNER}`, event: "INSERT", payload: expect.objectContaining({ table: "code_machine_requests" }),
+      })]);
+      expect(JSON.stringify([state.db.tables.code_machine_requests, state.broadcasts])).not.toContain("website");
+
+      const { requests } = (await claimHere(DESKTOP)).body;
+      expect(requests).toEqual([expect.objectContaining({ kind: "link_repo", projectId: PROJECT, path: "/Users/camille/website" })]);
+      const done = { status: "done", folderName: "website" };
+      expect((await answerHere(requests[0].id, null, done)).status).toBe(400);
+      expect((await answerHere(requests[0].id, RUNNER, done)).status).toBe(404);
+      expect((await answerHere(requests[0].id, DESKTOP, done)).status).toBe(200);
+      expect(await linked).toEqual({ ok: true, folderName: "website" });
+    });
+
+    it("asks a runner as its owner's other devices do", async () => {
+      state.db.tables.code_devices.push(machine(RUNNER, OWNER, "runner"));
+      const linked = link("/srv/website", { device: RUNNER });
+      await requested();
+      expect(state.broadcasts).toEqual([]);
+      const [{ id }] = (await take(OWNER, RUNNER)).body.requests as Array<{ id: string }>;
+      await answer(OWNER, RUNNER, id, { status: "failed", reason: "not_found" });
+      expect(await linked).toEqual({ ok: false, reason: "not_found" });
+    });
+
+    it("refuses a folder made for one conversation, a relative path, another's machine and a reader", async () => {
+      state.db.tables.code_devices.push(machine(DESKTOP, OWNER, "desktop"), machine(OTHER_DEVICE_OF_READER, READER, "desktop"));
+      for (const path of ["/code/site/.minddy/worktrees/min-42", "C:\\code\\site\\.minddy\\worktrees\\min-42\\src",
+        `/data/code-conversations/${PROJECT}`]) {
+        expect(await link(path)).toEqual({ ok: false, reason: "conversation_folder" });
+      }
+      expect(await link("website")).toEqual({ ok: false, reason: "relative" });
+      expect(await link("~/website")).toEqual({ ok: false, reason: "relative" });
+      expect(await link("/srv/website", { user: STRANGER })).toEqual({ ok: false, reason: "device_offline" });
+      expect(await link("/srv/website", { user: READER, device: OTHER_DEVICE_OF_READER })).toEqual({ ok: false, reason: "read_only" });
+      expect(state.db.tables.code_machine_requests).toEqual([]);
+    });
+
+    it("replaces another linked folder only when asked", async () => {
+      state.db.tables.code_devices.push({ ...machine(DESKTOP, OWNER, "desktop"), platform: "darwin", repo_projects: [PROJECT],
+        repo_folders: await encodeCodeRepoFolders(DESKTOP, OWNER, { names: { [PROJECT]: "old" }, paths: { [PROJECT]: "/code/old" } }) });
+      expect(await link("/code/new")).toEqual({ ok: false, reason: "already_linked", path: "/code/old" });
+      expect(state.db.tables.code_machine_requests).toEqual([]);
+      // The same folder again, or another one once the person agreed: the machine is asked.
+      expect(await link("/Code/old/", { waitMs: 0 })).toEqual({ ok: false, reason: "no_answer" });
+      expect(await link("/code/new", { replace: true, waitMs: 0 })).toEqual({ ok: false, reason: "no_answer" });
+    });
+
+    it("withdraws a request nobody answered, so it never runs later", async () => {
+      state.db.tables.code_devices.push(machine(DESKTOP, OWNER, "desktop"));
+      expect(await link("/code/site", { waitMs: 0 })).toEqual({ ok: false, reason: "no_answer" });
+      expect((await claimHere(DESKTOP)).body.requests).toEqual([]);
+    });
   });
 
   it("tells its sender a runner that never took the request is offline", async () => {

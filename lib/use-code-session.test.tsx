@@ -8,6 +8,7 @@ import type { CodeEventMessage } from "./code-agent/desktop";
 import type { CodeEvent } from "./code-agent/events";
 import type { CodeSession } from "./code-agent/sessions";
 import CodeSessionKeeper from "@/components/code-agent/code-session-keeper";
+import { CODE_COMMANDS_KEY } from "@/lib/query-keys";
 import type { DesktopCodeBridge } from "./desktop/bridge";
 import { codeRecordersFor, codeSessionQuery, useCodeSession, type CodeSessionController } from "./use-code-session";
 import { HttpResponseError } from "./backend-availability";
@@ -32,7 +33,8 @@ const h = vi.hoisted(() => ({
   command: vi.fn(),
   wait: vi.fn(),
   heartbeat: vi.fn(async () => {}),
-  claim: vi.fn(async () => [] as unknown[]),
+  claim: vi.fn(async () => ({ commands: [] as unknown[], requests: [] as unknown[] })),
+  answer: vi.fn(async () => {}),
   finish: vi.fn(async () => {}),
   liveKey: vi.fn(async () => null as null | { version: number; key: string }),
 }));
@@ -54,6 +56,7 @@ vi.mock("./code-sessions-api", async (original) => ({
   sendCodeHeartbeatApi: h.heartbeat,
   leaveCodeDeviceApi: vi.fn(),
   claimCodeCommandsApi: h.claim,
+  answerCodeMachineRequestApi: h.answer,
   finishCodeCommandApi: h.finish,
   publishCodeLiveApi: vi.fn(async () => "sent"),
   fetchCodeLiveKeyApi: h.liveKey,
@@ -590,6 +593,42 @@ describe("CodeSessionKeeper", () => {
       <CodeSessionKeeper bridge={h.bridge as unknown as DesktopCodeBridge} userId={h.userId} />
     </QueryClientProvider>,
   ));
+
+  it("links the folder an agent running here asked for, and lists none of this computer's (MIN-1292)", async () => {
+    const linkRepo = vi.fn(async (_projectId: string, path: string) => path === "/code/site"
+      ? { status: "chosen", folderName: "site", path, git: true } : { status: "cancelled" });
+    const listFolders = vi.fn();
+    Object.assign(h.bridge!, { deviceId: vi.fn(async () => "device-1"), linkRepo, listFolders });
+    h.claim.mockResolvedValueOnce({ commands: [], requests: [
+      { id: "r1", kind: "link_repo", projectId: "p1", path: "/code/site", createdAt: at(0) },
+      { id: "r2", kind: "link_repo", projectId: "p1", path: "/code/gone", createdAt: at(0) },
+      { id: "r3", kind: "browse", path: null, createdAt: at(0) },
+    ] });
+    await keep();
+    await vi.waitFor(() => expect(h.answer).toHaveBeenCalledTimes(3));
+    expect(h.answer).toHaveBeenCalledWith("device-1", "r1", { status: "done", folderName: "site" });
+    expect(h.answer).toHaveBeenCalledWith("device-1", "r2", { status: "failed", reason: "not_found" });
+    expect(h.answer).toHaveBeenCalledWith("device-1", "r3", { status: "failed", reason: "unsupported" });
+    expect(listFolders).not.toHaveBeenCalled();
+  });
+
+  it("tells the server of a folder as soon as it is linked, before the next heartbeat (MIN-1292)", async () => {
+    const linked: string[] = [];
+    const linkRepo = vi.fn(async (projectId: string, path: string) => {
+      linked.push(projectId);
+      return { status: "chosen", folderName: "site", path, git: true };
+    });
+    Object.assign(h.bridge!, { deviceId: vi.fn(async () => "device-1"), clis: vi.fn(async () => []), linkRepo,
+      repoProjects: vi.fn(async () => [...linked]), repo: vi.fn(async () => ({ folderName: "site", path: "/code/site", git: true })) });
+    h.heartbeat.mockClear();
+    await keep();
+    await vi.waitFor(() => expect(h.heartbeat).toHaveBeenCalledWith("device-1", expect.objectContaining({ repoProjects: [] })));
+    h.claim.mockResolvedValueOnce({ commands: [], requests: [
+      { id: "r4", kind: "link_repo", projectId: "p1", path: "/code/site", createdAt: at(0) },
+    ] });
+    await act(async () => client.invalidateQueries({ queryKey: CODE_COMMANDS_KEY }));
+    await vi.waitFor(() => expect(h.heartbeat).toHaveBeenLastCalledWith("device-1", expect.objectContaining({ repoProjects: ["p1"] })));
+  });
 
   it("records the sessions still running after the page reloads", async () => {
     h.bridge!.live.mockResolvedValue(["s1"]);

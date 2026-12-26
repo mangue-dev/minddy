@@ -11,8 +11,9 @@ import {
   CODE_DEVICE_HEARTBEAT_MS, CODE_MACHINE_PLATFORMS, readCodeRepoFolders, type CodeHeartbeat, type CodeMachineCommand,
 } from "@/lib/code-agent/remote";
 import { runCodeCommand } from "@/lib/code-agent/remote-commands";
+import { answerCodeRequestHere, watchCodeRepos } from "@/lib/code-agent/use-code-desktop";
 import {
-  claimCodeCommandsApi, fetchWorkingCodeSessions, finishCodeCommandApi, isCodeSessionLost, leaveCodeDeviceApi, sendCodeHeartbeatApi,
+  answerCodeMachineRequestApi, claimCodeCommandsApi, fetchWorkingCodeSessions, finishCodeCommandApi, isCodeSessionLost, leaveCodeDeviceApi, sendCodeHeartbeatApi,
 } from "@/lib/code-sessions-api";
 import { desktopBridgePlatform, getDesktopBridge, type DesktopCodeBridge } from "@/lib/desktop/bridge";
 import { CODE_COMMANDS_KEY } from "@/lib/query-keys";
@@ -47,8 +48,10 @@ function shellIdentity(): Pick<CodeHeartbeat, "platform" | "version"> {
  * Says that this computer is online while the app is open (MIN-1200): its
  * ready CLIs, and what they declare when that changed, so the account's other
  * devices can drive its conversations and show their model picker; its
- * platform, version and the projects whose folder is linked (MIN-1212). Says
- * it left when the page goes away: it stays listed, offline.
+ * platform, version and the projects whose folder is linked (MIN-1212), again
+ * as soon as one changes: an agent must not replace a folder the server does
+ * not know of yet (MIN-1292). Says it left when the page goes away: it stays
+ * listed, offline.
  */
 function useCodeDevicePresence(bridge: DesktopCodeBridge, deviceId: string | null) {
   useEffect(() => {
@@ -92,11 +95,13 @@ function useCodeDevicePresence(bridge: DesktopCodeBridge, deviceId: string | nul
     };
     void beat();
     const timer = setInterval(() => void beat(), CODE_DEVICE_HEARTBEAT_MS);
+    const unwatch = watchCodeRepos(() => void beat());
     const leave = () => leaveCodeDeviceApi(deviceId);
     window.addEventListener("pagehide", leave);
     return () => {
       stopped = true;
       clearInterval(timer);
+      unwatch();
       window.removeEventListener("pagehide", leave);
       // Signed out, or another account: this one no longer runs here.
       leave();
@@ -142,8 +147,9 @@ export default function CodeSessionKeeper({ bridge, userId }: { bridge: DesktopC
   });
   const commandQueue = useRef<Promise<void>>(Promise.resolve());
   const seenCommands = useRef(new Set<string>());
+  const seenRequests = useRef(new Set<string>());
   useEffect(() => {
-    const claimed: CodeMachineCommand[] = (inbox.data ?? []).filter((command) => !seenCommands.current.has(command.id));
+    const claimed: CodeMachineCommand[] = (inbox.data?.commands ?? []).filter((command) => !seenCommands.current.has(command.id));
     if (claimed.length === 0) return;
     for (const command of claimed) seenCommands.current.add(command.id);
     const recorders = codeRecordersFor(bridge);
@@ -158,6 +164,18 @@ export default function CodeSessionKeeper({ bridge, userId }: { bridge: DesktopC
       }
     });
   }, [inbox.data, bridge, client]);
+
+  // What an agent running here asked of this computer (MIN-1292): the project's folder, linked at once,
+  // while its own command may still be waiting for it.
+  useEffect(() => {
+    if (!deviceId) return;
+    for (const request of inbox.data?.requests ?? []) {
+      if (seenRequests.current.has(request.id)) continue;
+      seenRequests.current.add(request.id);
+      void answerCodeRequestHere(bridge, request)
+        .then((answer) => answerCodeMachineRequestApi(deviceId, request.id, answer)).catch(() => {});
+    }
+  }, [inbox.data, bridge, deviceId]);
 
   useCodeSessionNotices(bridge, userId);
 

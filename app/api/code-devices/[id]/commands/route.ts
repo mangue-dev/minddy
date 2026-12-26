@@ -12,7 +12,9 @@ import { rateLimitRefusal } from "@/lib/server/session-rate-limit";
  * runner's update (MIN-1212). Each command is returned once; the machine runs
  * it and reports through `/api/code-commands/[id]`. A runner also takes the
  * requests its owner sent it (its folders, a repository to link), and
- * answers them through `/api/code-machine-requests/[id]`.
+ * answers them through `/api/code-machine-requests/[id]`. The desktop app asks
+ * for its own with `?requests=1` (MIN-1292), which a page loaded before it
+ * could answer them leaves out: they are then not taken, rather than lost.
  *
  * The desktop app claims on each realtime broadcast. A runner has no realtime
  * session: it asks with `?wait=<seconds>` and the request waits, up to
@@ -39,12 +41,12 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   const waitS = result.actor.kind !== "runner" ? 0 : Math.min(MAX_WAIT_S, Math.max(0, Number(request.nextUrl.searchParams.get("wait") ?? 0) || 0));
   const deadline = Date.now() + waitS * 1000;
   const deviceId = id.data.toLowerCase();
-  const runner = result.actor.kind === "runner";
+  const takesRequests = result.actor.kind === "runner" || request.nextUrl.searchParams.get("requests") === "1";
   for (;;) {
     const commands = await claimCodeCommands(result.actor.userId, deviceId);
-    const requests = runner ? await claimCodeMachineRequests(result.actor.userId, deviceId) : [];
+    const requests = takesRequests ? await claimCodeMachineRequests(result.actor.userId, deviceId) : [];
     if (commands.length > 0 || requests.length > 0 || Date.now() + POLL_MS > deadline || request.signal.aborted) {
-      return NextResponse.json(runner ? { commands, requests } : { commands });
+      return NextResponse.json(takesRequests ? { commands, requests } : { commands });
     }
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }

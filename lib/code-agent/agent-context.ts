@@ -80,14 +80,18 @@ function plainFolderContext(workspace: CodeWorkspaceRequest | null): string {
   ].join(" ");
 }
 
+/** How a project gets its folder from a conversation that has none (MIN-1292). */
+const LINK_FOLDER_INSTRUCTIONS = "To start a project's code, or once you know where it is on this computer, link its folder with minddy_link_project_folder so that the project's next conversations work there. For a new project, create the folder where the person wants it, not in your working folder, and make it a git repository if they want one. Link only a folder they named or confirmed.";
+
 /**
  * No project's folder (MIN-1308): the folder is there because a CLI needs
  * one, and the person neither chose it nor sees it.
  */
-function ownFolderContext(folder: string, project: boolean, workspace: CodeWorkspaceRequest | null): string {
+function ownFolderContext(folder: string, project: boolean, workspace: CodeWorkspaceRequest | null, minddy: boolean): string {
   return [
     `${project ? "The person started this conversation without the project's folder" : "This conversation belongs to no project"}: it may be a question, some research or a personal task, with no code to look at. Your working folder, ${folder}, was empty at first and is this conversation's alone. minddy made it, and the person does not have it open.`,
     "When you write a file they will want, give its full path, or save it where they ask. When the request is about code or files you do not have, ask where they are.",
+    ...(minddy ? [LINK_FOLDER_INSTRUCTIONS] : []),
     ...(workspace?.branch && isAboutPullRequest(workspace) ? pullRequestContext(workspace) : []),
   ].join(" ");
 }
@@ -111,7 +115,7 @@ function repositoryContext(workspace: CodeWorkspaceRequest | null, branch: strin
 export function codeAgentContext({ workspace, project, ownFolder, worktree, git, branch, minddy, sideChat = false }: CodeAgentContextInput): string {
   const lines = [
     "You are running inside minddy, an issue tracker. The person reads this conversation and answers you in minddy's app, sometimes from another device than this computer: write in your messages what they need to know rather than expecting them to look at this computer.",
-    ownFolder !== null ? ownFolderContext(ownFolder, project, workspace)
+    ownFolder !== null ? ownFolderContext(ownFolder, project, workspace, minddy)
       : worktree ? worktreeContext(workspace, branch) : git ? repositoryContext(workspace, branch) : plainFolderContext(workspace),
   ];
   if (workspace?.issueId && !workspace.issueHidden) {

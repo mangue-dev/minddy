@@ -24,6 +24,7 @@ import type { ProjectCapability } from "@/lib/server/project-access";
  *
  * Surface gaps (MIN-1114): Numo and the MCP deliberately differ in what they
  * offer. MCP-only on purpose: `minddy_get_project`, `minddy_get_resource`,
+ * `minddy_link_project_folder` (Numo sees no computer's folders),
  * `minddy_trash_page` and `minddy_delete_routine` (Numo trashes a page or a
  * routine through `move_to_trash`). `update_feedback` exists on both. Numo-only
  * tools, such as project settings, members and reminders, stay inside the app.
@@ -99,6 +100,8 @@ export const MCP_TOOL_CAPABILITIES = {
   minddy_edit_issue_text: "write",
   minddy_add_resource: "write",
   minddy_link_issues: "write",
+  // Only for an agent minddy runs on the caller's own computer (MIN-1292).
+  minddy_link_project_folder: "write",
   minddy_create_objective: "write",
   minddy_update_objective: "write",
   minddy_reorder_categories: "write",
