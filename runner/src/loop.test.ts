@@ -28,6 +28,7 @@ function setup(live: { ids: string[] }, options: {
     session: vi.fn(async (id: string) => ({ session: { id, projectId: PROJECT }, events: [] })),
     repository: vi.fn(options.repository ?? (async () => null)),
     files: vi.fn(async () => []),
+    sessionSummary: vi.fn(async (id: string) => ({ session: { id }, mayRun: true })),
   } as unknown as RunnerApi;
   const machine = {
     bridge: { onEvent: () => () => {}, clis: async () => [], interrupt: options.interrupt ?? (async () => true) },
@@ -244,6 +245,70 @@ describe("queued messages on a runner (MIN-1275)", () => {
     await vi.waitFor(() => expect(send).toHaveBeenCalled());
     expect(updateSession).toHaveBeenCalled();
     expect(close).not.toHaveBeenCalled();
+  });
+});
+
+describe("a stop on a machine no longer shared (MIN-1335)", () => {
+  const SESSION = "s-background";
+  const stop = { kind: "interrupt", id: "c1", sessionId: SESSION, createdAt: at } as CodeMachineCommand;
+
+  function stopping(options: Parameters<typeof setup>[1] = {}) {
+    const runner = setup({ ids: [SESSION] }, options);
+    const close = vi.fn(async () => {});
+    Object.assign((runner.loop as unknown as { deps: { machine: RunnerMachine } }).deps.machine.bridge, { close });
+    return { ...runner, close };
+  }
+
+  it("closes the conversation, with the commands it left in the background", async () => {
+    const { loop, api, finish, close } = stopping();
+    vi.mocked(api.sessionSummary).mockResolvedValue({ session: {} as never, mayRun: false });
+    loop.take(stop);
+    await vi.waitFor(() => expect(close).toHaveBeenCalledExactlyOnceWith(SESSION));
+    expect(finish).toHaveBeenCalledWith("c1", { status: "done" });
+  });
+
+  it("closes it even when its CLI did not take the stop", async () => {
+    const { loop, api, finish, close } = stopping({ interrupt: async () => { throw new Error("no answer"); } });
+    vi.mocked(api.sessionSummary).mockResolvedValue({ session: {} as never, mayRun: false });
+    loop.take(stop);
+    await vi.waitFor(() => expect(close).toHaveBeenCalledExactlyOnceWith(SESSION));
+    expect(finish).toHaveBeenCalledWith("c1", { status: "failed", reason: "failed" });
+  });
+
+  it.each([
+    ["may still run", async () => ({ session: {} as never, mayRun: true })],
+    ["cannot be asked about", async () => { throw new RunnerHttpError(503, null); }],
+  ])("keeps a conversation that %s", async (_case, summary) => {
+    const { loop, api, close } = stopping();
+    vi.mocked(api.sessionSummary).mockImplementation(summary);
+    loop.take(stop);
+    await vi.waitFor(() => expect(api.sessionSummary).toHaveBeenCalledWith(SESSION));
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  it("closes an idle one at its next heartbeat when the stop never came", async () => {
+    vi.useFakeTimers();
+    try {
+      const { loop, api, close } = stopping();
+      const session = { id: SESSION, projectId: PROJECT, status: "idle", heartbeatAt: at };
+      const updateSession = vi.fn(async (_id: string, change: { heartbeat?: true }) => ({ session, mayRun: !change.heartbeat }));
+      Object.assign(api, { updateSession, appendEvents: vi.fn(async () => 0), publishLive: vi.fn(async () => "off") });
+      const recorders = loop.recorders as unknown as { deps: { bridge: { attach?: unknown } } };
+      recorders.deps.bridge.attach = async () => ({ running: true, events: [] });
+      await loop.recorders.adopt({ session, events: [] } as never);
+      loop.recorders.peek(SESSION)!.receive({ sessionId: SESSION, ended: false, events: [
+        { seq: 1, at, type: "tool_started", toolId: "t1", name: "shell", tool: { kind: "command", command: "npm run dev" } },
+        { seq: 2, at, type: "background_command", toolId: "t1", state: "running" },
+      ] } as never);
+      await vi.advanceTimersByTimeAsync(59_000);
+      expect(close).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(updateSession).toHaveBeenCalledWith(SESSION, expect.objectContaining({ heartbeat: true }));
+      expect(close).toHaveBeenCalledExactlyOnceWith(SESSION);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

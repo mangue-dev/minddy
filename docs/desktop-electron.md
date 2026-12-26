@@ -1508,9 +1508,15 @@ share on, the machine gets an MCP token for one conversation's project at a
 time, for its owner too, and the access it held for the whole account is
 revoked (`code_runner_credentials.shared_at`). Only a new pairing lifts the
 limit. A share counts while its owner can write in the project and ends with
-that right; ending it, or removing or demoting a member, stops the turns that
-depended on it, and each turn asks again before it starts
-([sharing.ts](../lib/server/code-sessions/sharing.ts)). The owner's own MCP
+that right; ending it, or removing or demoting a member, stops the
+conversations that depended on it, and each turn asks again before it starts
+([sharing.ts](../lib/server/code-sessions/sharing.ts)). An `interrupt` goes to
+those at work and to the idle ones heard from in the last five minutes, which
+may have left a command in the background. After an `interrupt`, the runner
+asks whether the conversation may still run there (`mayRun`) and otherwise
+closes its CLI, which ends that command. A heartbeat is answered with `mayRun`
+too, so a conversation that missed the `interrupt` ends within a minute of the
+machine reaching the instance. The owner's own MCP
 servers stay out of a member's conversation.
 
 **Service.** A systemd user unit with lingering on Linux (`loginctl` turns it

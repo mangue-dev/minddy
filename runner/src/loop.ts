@@ -157,6 +157,20 @@ export class RunnerLoop {
   }
 
   /**
+   * After a stop: one sent because its starter lost the project or this
+   * machine ends the whole conversation, with the commands it left in the
+   * background (MIN-1335), which stopping its turn leaves running.
+   */
+  private async endIfLost(sessionId: string): Promise<void> {
+    try {
+      const { mayRun } = await this.deps.api.sessionSummary(sessionId);
+      if (!mayRun) await this.endLost(sessionId);
+    } catch {
+      // The next heartbeat of a conversation still alive is answered the same.
+    }
+  }
+
+  /**
    * Sends a conversation's next queued message, with the settings its owner
    * has chosen by now: they may have picked a stricter permission mode since,
    * or lost their access to this machine, and then nothing more is sent.
@@ -306,6 +320,7 @@ export class RunnerLoop {
       if (result === null) return;
       this.deps.log(`${command.kind} ${command.id}: ${result.status === "done" ? "done" : `failed (${result.reason ?? "failed"})`}`);
       await this.deps.api.finish(command.id, result).catch(() => {});
+      if (command.kind === "interrupt") await this.endIfLost(command.sessionId);
     });
     this.queues.set(line, queued);
     void queued.finally(() => {

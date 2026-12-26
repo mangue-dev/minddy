@@ -3,6 +3,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 
 import { canShareCodeMachine } from "@/lib/code-agent/remote";
+import { CODE_AGENT_FRESH_MS } from "@/lib/code-agent/running-agents";
 import type { CodeSessionOwner } from "@/lib/code-agent/sessions";
 import { displayName } from "@/lib/display-name";
 import { fetchAuthUsersById, toNamed } from "@/lib/server/auth-users";
@@ -125,22 +126,27 @@ export async function wasCodeDeviceShared(ownerId: string, deviceId: string): Pr
 }
 
 /**
- * Stops the turns running in a project on someone else's machine, once what
- * allowed them ended: the machine is no longer shared there (`machine`), or a
- * member lost their access (`memberId`: their conversations on the others'
- * machines, and the others' on theirs). The machine starts no other turn: it
- * asks whether it may before each one. Best effort: the access is already
- * gone, and a turn that is not stopped here ends by itself.
+ * Stops the conversations alive in a project on someone else's machine, once
+ * what allowed them ended: the machine is no longer shared there (`machine`),
+ * or a member lost their access (`memberId`: their conversations on the
+ * others' machines, and the others' on theirs). One with no turn running may
+ * have left a command in the background, which keeps its heartbeat going
+ * (MIN-1335): it is told to stop too, and the machine then closes its CLI,
+ * with what it started. The machine starts no other turn: it asks whether it
+ * may before each one. Best effort: the access is already gone, and the
+ * answer to the next heartbeat closes a conversation that is not stopped here.
  */
 export async function interruptGuestCodeSessions(projectId: string,
   scope: { machine: { ownerId: string; deviceId: string } } | { memberId: string }): Promise<void> {
   try {
+    const heardSince = new Date(Date.now() - CODE_AGENT_FRESH_MS).toISOString();
     const query = service().from("code_sessions").select("id, user_id, device_id, device_user_id")
-      .eq("project_id", projectId).in("status", ["running", "waiting_input"]).is("archived_at", null);
+      .eq("project_id", projectId).is("archived_at", null)
+      .or(`status.in.(running,waiting_input),heartbeat_at.gte.${heardSince}`);
     const { data, error } = await ("machine" in scope
       ? query.eq("device_user_id", scope.machine.ownerId).eq("device_id", scope.machine.deviceId)
       : query.or(`user_id.eq.${scope.memberId},device_user_id.eq.${scope.memberId}`));
-    if (error) throw new Error("Unable to read the running conversations");
+    if (error) throw new Error("Unable to read the live conversations");
     const guests = ((data ?? []) as Array<{ id: string; user_id: string; device_id: string; device_user_id: string }>)
       .filter((row) => row.user_id !== row.device_user_id);
     if (guests.length === 0) return;
