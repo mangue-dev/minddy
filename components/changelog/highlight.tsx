@@ -34,6 +34,8 @@ const TONES: Record<ChangelogFigureName, BandTone> = {
   "code-agent": "lavender",
   computers: "sky",
   "self-host": "sage",
+  "side-chat": "peach",
+  "sub-agents": "sky",
 };
 
 /**

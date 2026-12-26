@@ -31,7 +31,7 @@
   "owner": "@mangue-dev",
   "updatedAt": "2026-11-17",
   "compatibility": {
-    "version": "0.60.1 (release review)",
+    "version": "0.60.2 (release review)",
     "editions": [
       "self-hosted"
     ],

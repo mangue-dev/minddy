@@ -9,7 +9,8 @@ export type ChangelogFigureName =
   | "live-page" | "search" | "routine"
   | "review" | "usage" | "objective"
   | "tabs" | "connections" | "relations"
-  | "code-agent" | "computers" | "self-host";
+  | "code-agent" | "computers" | "self-host"
+  | "side-chat" | "sub-agents";
 
 /** The groups of a release's other changes, in display order. */
 export type ChangelogCategory =
