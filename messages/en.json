@@ -8798,7 +8798,7 @@
     "actionReviewPullRequest": "Review the pull request"
   },
   "PromptCard": {
-    "autoFixAttempt": "Auto-fix, attempt {attempt} of {max}",
+    "autoFixAttempt": "Attempt {attempt} of {max}",
     "customRequest": "Custom request",
     "conversations": "{count, plural, one {# unresolved conversation} other {# unresolved conversations}}",
     "reviewComments": "Address the review comments",

@@ -4,13 +4,13 @@ import { createContext, useContext, useId, useMemo, useState, type ReactNode } f
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  ArrowDown01Icon, CancelCircleIcon, Comment01Icon, FilterIcon, GitBranchIcon, HierarchyIcon,
+  ArrowDown01Icon, Book02Icon, CancelCircleIcon, Comment01Icon, FilterIcon, GitBranchIcon, HierarchyIcon,
 } from "@hugeicons/core-free-icons";
 import { BUILD_KIND_ICONS } from "@/components/agent/build-kind-icons";
 import { BOARD_ICON, MCP_ICON, PULL_REQUEST_ICON, SCRATCHPAD_ICON } from "@/components/feature-icons";
 import { Markdown } from "@/components/markdown";
+import { MentionRow, RecordRow } from "@/components/mention-row";
 import { TaskCheckbox } from "@/components/scratchpad/task-checkbox";
-import { TypedMentionChip } from "@/components/typed-mention-chip";
 import { GROUP_SURFACE } from "@/components/ui/card";
 import { IconButton } from "@/components/ui/icon-button";
 import { TruncatedText } from "@/components/ui/truncated-text";
@@ -26,6 +26,8 @@ type Icon = typeof CancelCircleIcon;
 
 /** The rows of a list the card shows; the full message has the others. */
 const ROWS_MAX = 6;
+/** Every line of the card, the record's included, keeps the same step. */
+const LINES = "flex flex-col gap-2";
 
 /** A pull request the conversation knows, by the reference its forge gives it: `#12` or `!12`. */
 export interface PromptPullRequest {
@@ -46,7 +48,9 @@ interface PromptCardContent {
   title: string;
   /** Something failed: the card's one color. */
   failed?: boolean;
-  /** The issue, pull request or page it is about, and a fact beside it. */
+  /** A fact about the whole request, at the end of the title's line. */
+  meta?: string | null;
+  /** The issue, pull request or pages it is about, a line each. */
   record?: ReactNode;
   /** The chips of the message's context (lib/assistant-context.ts) that `record` already says. */
   recordChips?: readonly string[];
@@ -80,12 +84,8 @@ function usePromptContent(prompt: MinddyPrompt | null, context: AssistantPageCon
         failed: true,
         title: tPr("cardChecksFailed", { count: prompt.failed }),
         recordChips: PULL_REQUEST_CHIPS,
-        record: (
-          <>
-            <PullRequestRecord reference={prompt.reference} context={context} />
-            <span className="text-muted-foreground">{t("autoFixAttempt", { attempt: prompt.attempt, max: prompt.max })}</span>
-          </>
-        ),
+        meta: t("autoFixAttempt", { attempt: prompt.attempt, max: prompt.max }),
+        record: <PullRequestRecord reference={prompt.reference} context={context} />,
       };
     case "issue": {
       const titles = {
@@ -99,7 +99,7 @@ function usePromptContent(prompt: MinddyPrompt | null, context: AssistantPageCon
         icon: BUILD_KIND_ICONS[prompt.action === "review_plan" ? "plan" : prompt.action],
         title: titles[prompt.action],
         recordChips: ISSUE_CHIPS,
-        record: <IssueRecord identifier={prompt.identifier} context={context} />,
+        ...issueRecord(prompt.identifier, context),
       };
     }
     case "issue_request":
@@ -107,7 +107,7 @@ function usePromptContent(prompt: MinddyPrompt | null, context: AssistantPageCon
         icon: BUILD_KIND_ICONS.custom,
         title: t("customRequest"),
         recordChips: ISSUE_CHIPS,
-        record: <IssueRecord identifier={prompt.identifier} context={context} />,
+        ...issueRecord(prompt.identifier, context),
         details: <Words text={prompt.request} />,
       };
     case "pull_request_fix": {
@@ -153,12 +153,8 @@ function usePromptContent(prompt: MinddyPrompt | null, context: AssistantPageCon
         icon: SCRATCHPAD_ICON,
         title: titles[prompt.from],
         recordChips: fromPage ? PAGE_CHIPS : undefined,
-        record: prompt.page || prompt.section ? (
-          <>
-            {prompt.page ? <PagesRecord title={prompt.page} context={context} /> : null}
-            {prompt.section ? <PlaceRecord text={prompt.section} /> : null}
-          </>
-        ) : null,
+        meta: prompt.section,
+        record: prompt.page ? <PagesRecord title={prompt.page} context={context} /> : null,
         details: <Notes notes={prompt.notes} />,
       };
     }
@@ -208,7 +204,7 @@ function useAskedContent(text: string | null, context: AssistantPageContext | nu
       return {
         icon: HierarchyIcon, title: tStarters("starters.issue.s3.title"),
         recordChips: ISSUE_CHIPS,
-        record: <IssueRecord identifier={split.identifier} context={context} />,
+        ...issueRecord(split.identifier, context),
       };
     }
     const view = templateValues(["name", "description"], (values) => tBoard("aiBuildViewPrompt", values), text);
@@ -216,7 +212,7 @@ function useAskedContent(text: string | null, context: AssistantPageContext | nu
       return {
         icon: BOARD_ICON, title: t("setUpView"),
         recordChips: ["view"],
-        record: <PlaceRecord text={view.name} />, details: <Words text={view.description} />,
+        meta: view.name, details: <Words text={view.description} />,
       };
     }
     const filters = templateValues(["wish"], (values) => tBoard("aiFilterPrompt", values), text);
@@ -225,15 +221,17 @@ function useAskedContent(text: string | null, context: AssistantPageContext | nu
   }, [text, context, t, tNotebook, tPages, tIssue, tBoard, tCode, tStarters]);
 }
 
-/** The issue as a pill, or its identifier alone when the message came without its context. */
-function IssueRecord({ identifier, context }: { identifier: string; context: AssistantPageContext | null | undefined }) {
+/** The issue on its line, or its identifier beside the title when the message came without its context. */
+function issueRecord(
+  identifier: string, context: AssistantPageContext | null | undefined,
+): Pick<PromptCardContent, "meta" | "record"> {
   // Splitting an issue sends it as a board's selection of one.
   const selected = context?.issueIdentifiers?.indexOf(identifier) ?? -1;
   const id = context?.issueId && context.issueIdentifier === identifier ? context.issueId : context?.issueIds?.[selected];
-  return id ? <TypedMentionChip type="issue" id={id} /> : <span className="text-muted-foreground">{identifier}</span>;
+  return id ? { record: <MentionRow type="issue" id={id} /> } : { meta: identifier };
 }
 
-/** The pull request as a pill, or its number and title when the conversation does not know it. */
+/** The pull request on its line, or its number and title when the conversation does not know it. */
 function PullRequestRecord({ context, ...named }: {
   context: AssistantPageContext | null | undefined;
   reference?: string;
@@ -244,19 +242,25 @@ function PullRequestRecord({ context, ...named }: {
   const number = named.number ?? Number(named.reference?.slice(1));
   const id = context?.pullRequestId && context.prNumber === number ? context.pullRequestId
     : known.find((pullRequest) => pullRequest.ref.slice(1) === String(number))?.id;
-  return id ? <TypedMentionChip type="pull_request" id={id} />
-    : <PlaceRecord text={[named.reference ?? `#${number}`, named.title].filter(Boolean).join(" ")} />;
+  if (id) return <MentionRow type="pull_request" id={id} />;
+  const reference = named.reference ?? `#${number}`;
+  return (
+    <RecordRow icon={<HugeiconsIcon icon={PULL_REQUEST_ICON} className="size-4" />}
+      title={named.title ?? reference} reference={named.title ? reference : null} />
+  );
 }
 
-/** The pages as pills, or the titles the message gives when it came without them. */
+/** The pages, a line each, or the titles the message gives when it came without them. */
 function PagesRecord({ title, context }: { title: string; context: AssistantPageContext | null | undefined }) {
   const ids = context?.pageId ? [context.pageId]
     : context?.selectedItems?.filter((item) => item.kind === "page").map((item) => item.id) ?? [];
-  return ids.length > 0 ? ids.map((id) => <TypedMentionChip key={id} type="page" id={id} />) : <PlaceRecord text={title} />;
-}
-
-function PlaceRecord({ text }: { text: string }) {
-  return <TruncatedText text={text} className="max-w-full truncate text-muted-foreground" />;
+  if (ids.length === 0) return <RecordRow icon={<HugeiconsIcon icon={Book02Icon} className="size-4" />} title={title} />;
+  return (
+    <ul className={LINES}>
+      {ids.slice(0, ROWS_MAX).map((id) => <li key={id}><MentionRow type="page" id={id} /></li>)}
+      <MoreRows count={ids.length - ROWS_MAX} />
+    </ul>
+  );
 }
 
 /** The person's own words, among those minddy wrote around them. */
@@ -267,12 +271,12 @@ function Words({ text }: { text: string }) {
 function Rows({ rows }: { rows: { icon: Icon; text: string; failed?: boolean }[] }) {
   if (rows.length === 0) return null;
   return (
-    <ul className="flex flex-col gap-1">
+    <ul className={LINES}>
       {rows.slice(0, ROWS_MAX).map((row, index) => (
         <li key={index} className="flex min-w-0 items-center gap-2">
           <HugeiconsIcon icon={row.icon} aria-hidden
-            className={cn("size-3.5 shrink-0", row.failed ? "text-destructive" : "text-muted-foreground")} />
-          <TruncatedText text={row.text} className="truncate" />
+            className={cn("size-4 shrink-0", row.failed ? "text-destructive" : "text-muted-foreground")} />
+          <TruncatedText text={row.text} className="truncate text-muted-foreground" />
         </li>
       ))}
       <MoreRows count={rows.length - ROWS_MAX} />
@@ -282,7 +286,7 @@ function Rows({ rows }: { rows: { icon: Icon; text: string; failed?: boolean }[]
 
 function MoreRows({ count }: { count: number }) {
   const t = useTranslations("PromptCard");
-  return count > 0 ? <li className="pl-5.5 text-muted-foreground">{t("more", { count })}</li> : null;
+  return count > 0 ? <li className="pl-6 text-muted-foreground">{t("more", { count })}</li> : null;
 }
 
 /** Notes as they were sent: their tasks when they hold some, else their text. */
@@ -291,7 +295,7 @@ function Notes({ notes }: { notes: string }) {
   const { tasks } = useMemo(() => parsePlan(notes), [notes]);
   if (tasks.length === 0) return <Words text={notes} />;
   return (
-    <ul className="flex flex-col gap-1">
+    <ul className={LINES}>
       {tasks.slice(0, ROWS_MAX).map((task) => (
         <li key={task.line} className="flex min-w-0 items-start gap-2" style={{ paddingInlineStart: `${task.depth * 1.25}rem` }}>
           <span aria-hidden className="flex h-[1lh] shrink-0 items-center">
@@ -310,46 +314,53 @@ function Notes({ notes }: { notes: string }) {
 
 /**
  * A message minddy wrote for an agent or for Numo, in place of the person's
- * bubble (MIN-1359): what it asks, on what, and the exact text on demand. On
- * the gray of the thread's other cards, not the bubble's tint, which stays
- * the mark of what the person wrote.
+ * bubble (MIN-1359): a gray shell with what it asks, and set in it, on the
+ * page's background, what it is about and the exact text on demand. The
+ * bubble's tint stays the mark of what the person wrote.
  */
 export function PromptCard({ content, text }: { content: PromptCardContent; text: string }) {
   const t = useTranslations("PromptCard");
   const [open, setOpen] = useState(false);
   const messageId = useId();
-  const { icon, title, failed = false, record, details } = content;
+  const { icon, title, failed = false, meta, record, details } = content;
+  const filled = Boolean(record || details);
   return (
-    <div {...GROUP_SURFACE} data-prompt-card className="chat-selectable w-full max-w-[30rem] min-w-0 rounded-3xl bg-control text-sm">
-      <div className="flex items-start gap-3 p-3.5">
-        <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl",
-          failed ? "bg-destructive-surface text-destructive" : "bg-control-hover text-foreground")}>
-          <HugeiconsIcon icon={icon} aria-hidden className="size-4.5" />
-        </span>
-        <div className={cn("flex min-w-0 flex-1 flex-col gap-1", !record && !details && "self-center")}>
-          <p className="font-semibold">{title}</p>
-          {record ? <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">{record}</div> : null}
-          {details ? <div className="mt-1.5 max-h-72 min-w-0 overflow-y-auto empty:hidden">{details}</div> : null}
-        </div>
+    <div {...GROUP_SURFACE} data-prompt-card
+      className="chat-selectable w-full max-w-[27.5rem] min-w-0 rounded-[calc(var(--radius-md)+4px)] bg-control p-1 text-sm">
+      <div className="flex min-h-8 items-center gap-2 pl-3 text-md">
+        <HugeiconsIcon icon={icon} aria-hidden className={cn("size-4 shrink-0", failed && "text-destructive")} />
+        <p className={cn("min-w-0 flex-1 font-medium", failed && "text-destructive")}>{title}</p>
+        {meta ? <TruncatedText text={meta} className="max-w-1/2 shrink-0 truncate text-muted-foreground" /> : null}
         <IconButton
           type="button"
           variant="ghost"
           size="sm"
-          className="-mt-1 -mr-1 shrink-0 text-muted-foreground"
+          className="shrink-0 text-muted-foreground"
           aria-label={t(open ? "hideMessage" : "showMessage")}
           aria-expanded={open}
           aria-controls={open ? messageId : undefined}
           onClick={() => setOpen((shown) => !shown)}
         >
           <HugeiconsIcon icon={ArrowDown01Icon} aria-hidden
-            className={cn("size-4 transition-transform motion-reduce:transition-none", open && "rotate-180")} />
+            className={cn("size-3.5 transition-transform motion-reduce:transition-none", open && "rotate-180")} />
         </IconButton>
       </div>
-      <Unfold open={open}>
-        <p id={messageId} className="max-h-80 overflow-y-auto border-t border-border px-4 py-3 leading-relaxed whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">
-          {text}
-        </p>
-      </Unfold>
+      <div className="overflow-hidden rounded-md bg-background empty:hidden shadow-sm">
+        {filled ? (
+          <div className={cn(LINES, "max-h-80 overflow-y-auto px-3 py-2.5")}>
+            {record}
+            {details}
+          </div>
+        ) : null}
+        <Unfold open={open}>
+          <p id={messageId} className={cn(
+            "max-h-80 overflow-y-auto p-3 text-md leading-relaxed whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]",
+            filled && "border-t border-border",
+          )}>
+            {text}
+          </p>
+        </Unfold>
+      </div>
     </div>
   );
 }

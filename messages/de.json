@@ -8798,7 +8798,7 @@
     "actionReviewPullRequest": "Pull Request überprüfen"
   },
   "PromptCard": {
-    "autoFixAttempt": "Automatische Korrektur, Versuch {attempt} von {max}",
+    "autoFixAttempt": "Versuch {attempt} von {max}",
     "customRequest": "Eigene Anfrage",
     "conversations": "{count, plural, one {# ungelöste Unterhaltung} other {# ungelöste Unterhaltungen}}",
     "reviewComments": "Review-Kommentare bearbeiten",

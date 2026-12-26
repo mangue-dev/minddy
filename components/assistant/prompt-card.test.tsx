@@ -18,9 +18,10 @@ import { PromptPullRequestsContext, type PromptPullRequest } from "./prompt-card
 vi.mock("@/lib/projects-context", () => ({
   useProjects: () => ({ projects: [] }), useOptionalProjects: () => ({ projects: [] }),
 }));
-// The pill asks the server for its label: here it says which record it opens.
-vi.mock("@/components/typed-mention-chip", () => ({
-  TypedMentionChip: ({ type, id }: { type: string; id: string }) => <span data-pill={`${type}/${id}`} />,
+// The row asks the server for its label: here it says which record it opens.
+vi.mock("@/components/mention-row", async (original) => ({
+  ...await original<object>(),
+  MentionRow: ({ type, id }: { type: string; id: string }) => <span data-record={`${type}/${id}`} />,
 }));
 vi.mock("./tool-call-display", () => ({ ToolCallList: () => null }));
 
@@ -51,7 +52,7 @@ const show = (content: string, context: AssistantPageContext | null = null, know
   </NextIntlClientProvider>,
 ));
 const card = () => host.querySelector("[data-prompt-card]");
-const pills = () => [...host.querySelectorAll("[data-pill]")].map((pill) => pill.getAttribute("data-pill"));
+const records = () => [...host.querySelectorAll("[data-record]")].map((row) => row.getAttribute("data-record"));
 
 const autoFix = buildAutoFixMessage({ reference: "#12", headSha: "0123456789abcdef", failed: 2, attempt: 1 });
 const t = createTranslator({ locale: "en", messages });
@@ -60,8 +61,8 @@ describe("a message minddy wrote", () => {
   it("shows auto-fix as a card linking the conversation's pull request, its text on demand", async () => {
     await show(autoFix, null, [{ id: "pr-9", ref: "#9" }, { id: "pr-12", ref: "#12" }]);
     expect(card()?.textContent).toContain("2 checks failed");
-    expect(card()?.textContent).toContain("Auto-fix, attempt 1 of 3");
-    expect(pills()).toEqual(["pull_request/pr-12"]);
+    expect(card()?.textContent).toContain("Attempt 1 of 3");
+    expect(records()).toEqual(["pull_request/pr-12"]);
     expect(host.textContent).not.toContain("End with the cause");
 
     const toggle = host.querySelector<HTMLButtonElement>("button[aria-expanded]")!;
@@ -73,7 +74,7 @@ describe("a message minddy wrote", () => {
 
   it("names the pull request in text when the conversation does not have it", async () => {
     await show(autoFix);
-    expect(pills()).toEqual([]);
+    expect(records()).toEqual([]);
     expect(card()?.textContent).toContain("#12");
   });
 
@@ -81,7 +82,7 @@ describe("a message minddy wrote", () => {
     const text = buildShortIssuePrompt({ identifier: "MIN-42" }, "implement");
     await show(text, { projectId: "p1", issueId: "i42", issueIdentifier: "MIN-42", issueTitle: "Fix the login" });
     expect(card()?.textContent).toContain("Implement the issue");
-    expect(pills()).toEqual(["issue/i42"]);
+    expect(records()).toEqual(["issue/i42"]);
     expect(host.textContent).not.toContain("Fix the login");
   });
 
@@ -97,7 +98,7 @@ describe("a message minddy wrote", () => {
     await show(buildPullRequestFixPrompt({ number: 12, title: "Faster board", url: "https://example.com", base: "main", head: "b" }, checks));
     expect(card()?.querySelectorAll("li")).toHaveLength(7);
     expect(card()?.textContent).toContain("2 more");
-    expect(card()?.textContent).toContain("#12 Faster board");
+    expect(card()?.textContent).toMatch(/Faster board.*#12/);
   });
 
   it("shows the notebook's tasks", async () => {

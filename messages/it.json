@@ -8798,7 +8798,7 @@
     "actionReviewPullRequest": "Rivedi la pull request"
   },
   "PromptCard": {
-    "autoFixAttempt": "Correzione automatica, tentativo {attempt} di {max}",
+    "autoFixAttempt": "Tentativo {attempt} di {max}",
     "customRequest": "Richiesta personalizzata",
     "conversations": "{count, plural, one {# conversazione non risolta} other {# conversazioni non risolte}}",
     "reviewComments": "Gestisci i commenti della revisione",

@@ -48,6 +48,7 @@
       "components/code-agent/code-cloning-step.tsx",
       "components/code-agent/code-chat.tsx",
       "components/assistant/prompt-card.tsx",
+      "components/mention-row.tsx",
       "lib/minddy-prompt.ts",
       "components/code-agent/code-new-session.tsx",
       "components/code-agent/code-no-machine.tsx",
