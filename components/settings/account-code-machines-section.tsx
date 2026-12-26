@@ -25,7 +25,8 @@ import {
 import { isMachineBehind } from "@/lib/code-agent/runner-version";
 import { useCodeDeviceId } from "@/lib/code-agent/use-code-desktop";
 import { useCodeMachines } from "@/lib/code-agent/use-code-machines";
-import { removeCodeDeviceApi, updateCodeDeviceApi, updateCodeRunnerApi } from "@/lib/code-sessions-api";
+import { requestRunnerUpdate } from "@/lib/code-agent/use-runner-update";
+import { removeCodeDeviceApi, updateCodeDeviceApi } from "@/lib/code-sessions-api";
 import { CODE_DEVICES_KEY } from "@/lib/query-keys";
 import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
 
@@ -60,7 +61,7 @@ export function AccountCodeMachinesSection() {
   const update = async (device: CodeDevice) => {
     setUpdating(device.id);
     try {
-      await updateCodeRunnerApi(device.id);
+      await requestRunnerUpdate(client, device.id);
       toast.success(t("updateSent", { name: name(device) }));
     } catch {
       toast.error(t("updateFailed"));
