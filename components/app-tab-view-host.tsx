@@ -21,6 +21,7 @@ import { refreshRetainedBoard, retainedBoardReadFailure, retainedBoardReadState,
 import { readFailureKind } from "@/lib/read-failure";
 import { ReadFailureNotice } from "./read-failure-notice";
 import { useTranslations } from "next-intl";
+import { ViewCrashBoundary } from "./app-crash-boundary";
 import { QueryReadBoundary } from "./query-read-boundary";
 import { retainPageDocuments, retainedPageDocumentCost } from "@/lib/retained-page-documents";
 import { isDraftPage } from "@/lib/pages-draft";
@@ -87,6 +88,7 @@ const RetainedBoard = memo(function RetainedBoard({ view, active, roots }: { vie
     inert={!active} aria-hidden={!active || undefined} style={{ display: active ? undefined : "none" }}>
     <Activity mode={active ? "visible" : "hidden"}>
     <RetainedBoardTitle view={view} />
+    <ViewCrashBoundary pathname={view.route.pathname}>
     <QueryReadBoundary phase={readState} keepContentWhileRefreshing={isBoard} className="h-full min-h-0" contentClassName="h-full min-h-0" fallback={
       readState === "error" ? (
         <BoardReadFailure error={retainedBoardReadFailure(client, view)} onRetry={() => void refreshRetainedBoard(client, view)} />
@@ -107,6 +109,7 @@ const RetainedBoard = memo(function RetainedBoard({ view, active, roots }: { vie
       </AppTabRouteProvider>
     </AppTabNavigationScope>
     </QueryReadBoundary>
+    </ViewCrashBoundary>
     </Activity>
   </div>;
 });
@@ -119,9 +122,11 @@ const RetainedHome = memo(function RetainedHome({ tabId, active }: { tabId: stri
   const view = useMemo<RetainedAppView>(() => ({ key: "home", kind: "home", tabId, route: HOME_ROUTE }), [tabId]);
   return <Activity mode={active ? "visible" : "hidden"}>
     <RetainedBoardTitle view={view} />
-    <AppTabNavigationScope activeId={tabId}>
-      <AppTabRouteProvider route={HOME_ROUTE} active={active}><Home /></AppTabRouteProvider>
-    </AppTabNavigationScope>
+    <ViewCrashBoundary pathname={HOME_ROUTE.pathname}>
+      <AppTabNavigationScope activeId={tabId}>
+        <AppTabRouteProvider route={HOME_ROUTE} active={active}><Home /></AppTabRouteProvider>
+      </AppTabNavigationScope>
+    </ViewCrashBoundary>
   </Activity>;
 });
 
@@ -201,7 +206,7 @@ export function AppTabViewHost({ children }: { children: ReactNode }) {
     {tabs ? <DesktopTabViews homeWeight={current.seen ? 1 : 0} route={route}
       ahead={ahead ? { pathname: ahead.pathname, retained: aheadRetained } : null} /> : null}
     {ahead ? !home && !aheadRetained && <RouteLoadingSkeleton pathname={ahead.pathname} />
-      : !retained && !home && children}
+      : !retained && !home && <ViewCrashBoundary pathname={pathname}>{children}</ViewCrashBoundary>}
   </>;
 }
 

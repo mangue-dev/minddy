@@ -215,6 +215,7 @@ one; a variant with different behavior gets its own name.
 | Tooltip | `AppTooltip` (see below) |
 | Key cap | `Kbd`, `KbdSequence` |
 | Empty screen | `EmptyState`; illustrated: `EmptyScene` (`page` or `compact`), whose `IsoIcon` draws any icon on a field of dots in the accent color (`destructive` for deletion) |
+| Page that crashed, server out of reach | `RecoveryScreen` (`components/recovery-screen.tsx`), in the content pane or the whole window; a crash fills it with `CrashReport` |
 | Loading screen | the matching skeleton in `components/route-skeletons.tsx` |
 | Notification | `toast` from `sonner` |
 

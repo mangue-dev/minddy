@@ -57,7 +57,7 @@ independent gates:
 | Surface | Mechanism | Content |
 | --- | --- | --- |
 | Browser (unhandled) | `posthog-js` exception autocapture, enabled by the flag in `components/posthog-init.tsx` | Window errors and unhandled promise rejections |
-| Browser (React boundary) | `captureClientException` from `app/error.tsx` via `lib/analytics.ts` | Render errors, which React swallows before the window listener |
+| Browser (React boundary) | `captureClientException` from the crash screen (`components/crash-report.tsx`) via `lib/analytics.ts`, rendered by the view and app boundaries of `components/app-crash-boundary.tsx` and by `app/error.tsx` | Render errors, which React swallows before the window listener |
 | Server (request context) | `onRequestError` hook in `instrumentation.ts` → `lib/server/error-tracking.ts` | Route handlers, server actions, RSC rendering errors |
 | Server (handled preference read) | `captureServerException` from `/api/assistant/models` | Personal Numo preference read failures; the model catalog remains available with an unknown default |
 | Server (handled preference read, settings) | `captureServerException` from `GET /api/account/numo-preferences` | The same read failure behind the AI settings alert, answered with a 503 |

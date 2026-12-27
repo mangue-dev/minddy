@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { FullCatalogMessages } from "@/components/full-catalog-messages";
 import { LAUNCH_COVER_META } from "@/lib/mobile/bridge";
+import { AppCrashBoundary } from "@/components/app-crash-boundary";
 import { AppProviders } from "./app-providers";
 import { ServerSeed } from "./server-seed";
 
@@ -33,7 +34,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Outside the providers and the tab host: delivery reaches a module
           store, whichever view ends up rendering the page (MIN-880). */}
       <ServerSeed />
-      <AppProviders>{children}</AppProviders>
+      <AppCrashBoundary>
+        <AppProviders>{children}</AppProviders>
+      </AppCrashBoundary>
     </FullCatalogMessages>
   );
 }

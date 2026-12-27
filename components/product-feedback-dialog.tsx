@@ -20,22 +20,27 @@ export function ProductFeedbackDialog({
   onOpenChange,
   source = "product",
   documentationContext,
+  initialTitle = "",
+  initialDescription = "",
   Body,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   source?: "product" | "documentation";
   documentationContext?: DocumentationFeedbackContext;
+  /** What the form opens with, for a report the app wrote (a crash). */
+  initialTitle?: string;
+  initialDescription?: string;
   /** The rich description, where the app provides it (feedback-rich-body). */
   Body?: ComponentProps<typeof FeedbackComposerDialog>["Body"];
 }) {
   const t = useTranslations("Nav");
   const tDictate = useTranslations("Dictate");
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(initialTitle);
   // The rich editor commits on blur: the ref carries the last committed
   // Markdown, and `submit` forces the blur before reading it.
-  const bodyRef = useRef("");
-  const [initialBody, setInitialBody] = useState("");
+  const bodyRef = useRef(initialDescription);
+  const [initialBody, setInitialBody] = useState(initialDescription);
   const [editorKey, setEditorKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
@@ -49,10 +54,10 @@ export function ProductFeedbackDialog({
     setEditorKey((key) => key + 1);
   };
 
-  // The fields stay filled while the dialog fades out, then clear.
+  // The fields stay filled while the dialog fades out, then start over.
   const { scheduleReset } = useResetAfterClose(open, () => {
-    setTitle("");
-    loadBody("");
+    setTitle(initialTitle);
+    loadBody(initialDescription);
   });
   const close = () => {
     scheduleReset();
@@ -68,7 +73,7 @@ export function ProductFeedbackDialog({
     }
     // The rich description commits on blur: commit it before weighing it.
     (document.activeElement as HTMLElement | null)?.blur();
-    if (title.trim() || bodyRef.current.trim()) {
+    if (title.trim() !== initialTitle.trim() || bodyRef.current.trim() !== initialDescription.trim()) {
       setConfirmingClose(true);
       return;
     }
