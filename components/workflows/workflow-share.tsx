@@ -80,7 +80,7 @@ export function WorkflowShare({ workflow }: { workflow: ProjectWorkflow }) {
                   {t("createLink")}
                 </Button>
               )}
-            {isError ? <p className="text-md text-destructive">{t("shareFailed")}</p> : null}
+            {isError ? <p role="alert" className="text-md text-destructive">{t("shareFailed")}</p> : null}
             <div className="flex flex-col gap-1">
               <div className="flex gap-3 px-2 py-1.5">
                 <Row icon={ViewIcon} title={t("onlyMethod")}>{t("onlyMethodHint")}</Row>
