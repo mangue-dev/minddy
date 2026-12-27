@@ -27,7 +27,7 @@ import { HelpHint } from "@/components/settings/help-hint";
 import { cn } from "@/lib/utils";
 import { CodeFolderBrowser, useHereRepoFolderChooser } from "./code-folder-browser";
 import { CodeMachineGlyph, CodeMachineStatusDot, useCodeMachineName } from "./code-machine";
-import { CODE_COMPOSER_PILL_CLASS, CODE_INLINE_PICKER_CLASS, CODE_INLINE_PICKER_LABEL_CLASS, CodePickerRow, PICKER_SELECT_CLASS } from "./code-model-picker";
+import { CODE_COMPOSER_PILL_CLASS, CODE_INLINE_PICKER_CLASS, CODE_INLINE_PICKER_LABEL_CLASS, CODE_PILL_DETAIL_CLASS, CODE_PILL_ICON_CLASS, CodePickerRow, PICKER_SELECT_CLASS } from "./code-model-picker";
 
 /** The computer list's last entry, which adds a computer rather than choosing one. */
 const ADD_MACHINE = "__add_machine__";
@@ -124,12 +124,14 @@ export function CodePlacePicker({ inline, ...place }: CodePlaceProps & {
   const pill = (
     <>
       {inline === "machine" ? null
-        : <PlaceProjectGlyph project={project} />}
-      {chosen && inline !== "project" ? <CodeMachineGlyph device={chosen} className={inline ? "size-4" : "size-3.5"} /> : null}
-      <span className={cn("min-w-0 truncate", inline && CODE_INLINE_PICKER_LABEL_CLASS)}>{inline === "project" ? projectText : machineText}</span>
+        : <PlaceProjectGlyph project={project} className={inline ? undefined : CODE_PILL_ICON_CLASS} />}
+      {chosen && inline !== "project" ? <CodeMachineGlyph device={chosen} className={inline ? "size-4" : cn("size-3.5", CODE_PILL_ICON_CLASS)} /> : null}
+      <span className={cn("min-w-0 truncate", inline ? CODE_INLINE_PICKER_LABEL_CLASS
+        // Without a computer yet, these words are all the pill has to say.
+        : chosen && CODE_PILL_DETAIL_CLASS)}>{inline === "project" ? projectText : machineText}</span>
       {mark ? (
         <AppTooltip label={mark.label}>
-          <span className="flex shrink-0">
+          <span className={cn("flex shrink-0", CODE_PILL_DETAIL_CLASS)}>
             <HugeiconsIcon icon={mark.icon} aria-hidden className="size-3.5 text-muted-foreground" />
           </span>
         </AppTooltip>
@@ -147,7 +149,7 @@ export function CodePlacePicker({ inline, ...place }: CodePlaceProps & {
           <Button ref={trigger} type="button" variant={inline ? "outline" : "ghost"} role="combobox" aria-expanded={open}
             aria-label={ariaLabel} className={triggerClass}>
             {pill}
-            <HugeiconsIcon icon={ArrowDown01Icon} className="size-3.5 shrink-0 text-muted-foreground" />
+            <HugeiconsIcon icon={ArrowDown01Icon} className={cn("size-3.5 shrink-0 text-muted-foreground", !inline && CODE_PILL_DETAIL_CLASS)} />
           </Button>
         </ResponsivePopoverTrigger>
         <ResponsivePopoverContent
@@ -327,10 +329,10 @@ function CodeMachineSelect({ machines, chosenId, localId, offlineToo = false, on
 }
 
 /** The project's icon, or the one that stands for none (MIN-1308). */
-function PlaceProjectGlyph({ project }: { project: Project | null }) {
+function PlaceProjectGlyph({ project, className }: { project: Project | null; className?: string }) {
   return project
-    ? <ProjectOrb seed={projectOrbSeed(project)} iconUrl={project.icon_url} className="size-4 shrink-0" />
-    : <HugeiconsIcon icon={CircleDashedIcon} aria-hidden className="size-4 shrink-0 text-muted-foreground" />;
+    ? <ProjectOrb seed={projectOrbSeed(project)} iconUrl={project.icon_url} className={cn("size-4 shrink-0", className)} />
+    : <HugeiconsIcon icon={CircleDashedIcon} aria-hidden className={cn("size-4 shrink-0 text-muted-foreground", className)} />;
 }
 
 /**

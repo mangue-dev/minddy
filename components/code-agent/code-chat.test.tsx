@@ -452,7 +452,7 @@ describe("CodeChat", () => {
       { type: "turn_finished", turnId: "t1", reason: "done", context: { usedTokens: 84_000, windowTokens: 200_000 } },
     ));
     await render();
-    const meter = host.querySelector("[role=img][aria-label^=Context]")!;
+    const meter = host.querySelector("button[aria-label^=Context]")!;
     expect(meter.getAttribute("aria-label")).toBe("Context 42% full: 84K of 200K tokens");
     // A bar on the right of the model, without a figure.
     expect(meter.textContent).toBe("");
@@ -463,13 +463,13 @@ describe("CodeChat", () => {
       { type: "turn_finished", turnId: "t1", reason: "done", context: { usedTokens: 84_000 } },
     ));
     await render();
-    const tokens = host.querySelector("[role=img][aria-label^=Context]")!;
+    const tokens = host.querySelector("button[aria-label^=Context]")!;
     expect(tokens.getAttribute("aria-label")).toBe("Context: 84K tokens used");
     expect(tokens.textContent).toBe("84K");
 
     h.controller = controller(events({ type: "user_message", text: "Go" }));
     await render();
-    expect(host.querySelector("[role=img][aria-label^=Context]")).toBeNull();
+    expect(host.querySelector("button[aria-label^=Context]")).toBeNull();
   });
 
   describe("the replies the agent offers (MIN-1302)", () => {

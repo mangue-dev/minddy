@@ -6,7 +6,7 @@ import { useAppRouter } from "@/lib/use-app-router";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Copy01Icon, Delete02Icon, GitBranchIcon, GitCommitIcon, LinkSquare01Icon, GitMergeIcon, GitPullRequestIcon, Link02Icon, Target01Icon, Unlink01Icon } from "@hugeicons/core-free-icons";
+import { CodeSimpleIcon, Copy01Icon, Delete02Icon, GitBranchIcon, GitCommitIcon, LinkSquare01Icon, GitMergeIcon, GitPullRequestIcon, Link02Icon, Target01Icon, Unlink01Icon } from "@hugeicons/core-free-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { RelationIcon } from "@/components/issue-indicators";
 import { KEY_FOR_FIELD, RELATION_SHORTCUT_HINT, type ShortcutField } from "@/components/issue-field-shortcuts";
@@ -36,6 +36,8 @@ export interface IssueMenuSelection {
   planned: number;
   /** Copies the selection's prompt, or opens it in `target`. */
   onCopyPrompt: (action: Exclude<MultiIssueAction, "custom">, target: AgentTarget | null) => void;
+  /** Launches minddy's code agent on the selection; absent where none can run. */
+  onLaunchAgent?: (action: MultiIssueAction) => void;
   /** Opens the custom request dialog, whose prompt covers the selection and goes to `target`. */
   onCustomPrompt: (target: AgentTarget | null) => void;
   onCopyIdentifiers: () => void;
@@ -85,6 +87,7 @@ export function useIssueMenuActionsWithNavigation(navigate: (href: string) => vo
   const tAction = useTranslations("CommandPaletteActions");
   const tPr = useTranslations("PullRequests");
   const tBulk = useTranslations("BulkActions");
+  const tDelivery = useTranslations("PromptDelivery");
   const destinationLabel = useBuildDestinationLabels();
   const { targets: promptTargets } = usePromptDelivery();
   const queryClient = useQueryClient();
@@ -189,7 +192,16 @@ export function useIssueMenuActionsWithNavigation(navigate: (href: string) => vo
         verify: tBulk("actionVerifyImplementations"),
         custom: t("actionCustomPrompt"),
       };
-      // Each connected app, then the clipboard, each with the kinds (MIN-1206).
+      // minddy's agent, each connected app, then the clipboard, each with the kinds (MIN-1206).
+      const agent = selection.onLaunchAgent ? [selectionPromptSubmenu({
+        id: "selection-agent",
+        label: tDelivery("launchAgent"),
+        icon: <HugeiconsIcon icon={CodeSimpleIcon} className="size-4" />,
+        labels,
+        shortcuts: { implement: "⇧A" },
+        transfersFocus: true,
+        onSelect: selection.onLaunchAgent,
+      })] : [];
       const prompts = [...promptTargets, null].map((target) => selectionPromptSubmenu({
         id: `selection-prompt-${target ?? "copy"}`,
         ...destinationLabel(target),
@@ -213,6 +225,7 @@ export function useIssueMenuActionsWithNavigation(navigate: (href: string) => vo
         onSelect: target.onLink,
       }));
       return [
+        ...agent,
         ...prompts,
         // The prompt destinations, copy included, form one group above it.
         { ...copyIdentifiers, separatorBefore: true },
@@ -343,6 +356,6 @@ export function useIssueMenuActionsWithNavigation(navigate: (href: string) => vo
       ...extraActions,
       ...trashAction(onDelete),
     ];
-  }, [t, tAgent, tRel, tCommon, tAction, tPr, tBulk, destinationLabel, promptTargets, isPending, requestUnlink,
+  }, [t, tAgent, tRel, tCommon, tAction, tPr, tBulk, tDelivery, destinationLabel, promptTargets, isPending, requestUnlink,
     openPullRequest, setAutoMerge]);
 }

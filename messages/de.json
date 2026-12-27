@@ -1071,6 +1071,7 @@
     "citedImageUnavailable": "Keine Vorschau von {name}"
   },
   "Auth": {
+    "downloadDesktopApp": "Desktop-App herunterladen",
     "callbackFailed": "Dieser Anmeldelink ist nicht mehr gültig. Versuche erneut, dich anzumelden.",
     "confirmationFailed": "Dieser Bestätigungslink ist abgelaufen oder wurde bereits verwendet. Erstelle erneut ein Konto mit derselben Adresse, um einen neuen zu erhalten.",
     "oauthDenied": "Anmeldung abgebrochen. Versuche es erneut oder verwende deine E-Mail-Adresse.",
@@ -2000,6 +2001,8 @@
     "cycleProgress": "{done} von {total, plural, one {# Ticket} other {# Tickets}} erledigt",
     "welcomeNoName": "Willkommen",
     "welcomeBody": "minddy bringt deine Tickets, deine Seiten und die Arbeit deiner Coding-Agenten an einem Ort zusammen.",
+    "board": "Board",
+    "boardVisited": "{time} angesehen",
     "resumeTitle": "Weitermachen",
     "startTitle": "Als Nächstes",
     "nothingAssigned": "Dir ist kein offenes Ticket zugewiesen.",
@@ -2751,7 +2754,9 @@
     "showProject": "Projekt einblenden",
     "skipToContent": "Zum Inhalt springen",
     "mainNavigation": "Hauptnavigation",
-    "railNavigation": "Bereiche"
+    "railNavigation": "Bereiche",
+    "codeAgentSettings": "Code-Agent-Einstellungen",
+    "gitSettings": "Git-Einstellungen"
   },
   "CommandPaletteActions": {
     "linkCopied": "Link kopiert",
@@ -2823,6 +2828,7 @@
       "accountSettings": "Kontoeinstellungen",
       "undo": "Letzte Aktion rückgängig machen",
       "redo": "Letzte Aktion wiederholen",
+      "sideChat": "Nebenunterhaltungen der Code-Unterhaltung öffnen",
       "findInDocument": "Auf einer Seite oder im Notizbuch suchen und ersetzen",
       "cheatsheet": "Tastaturkürzel anzeigen",
       "createIssue": "Neues Ticket",
@@ -2847,6 +2853,7 @@
       "launchAgent": "Agent starten",
       "comment": "Element unter dem Zeiger oder geöffnetes Element kommentieren",
       "selectionCopyPrompt": "Kombinierten Prompt der Auswahl kopieren",
+      "selectionAskCodeAgent": "Code-Agent für die Auswahl öffnen",
       "dictate": "Diktieren (Ticket-Panel oder neues Ticket)"
     }
   },
@@ -3938,9 +3945,7 @@
     "turnWork": "Arbeitet",
     "build": "Agent",
     "listLoadFailed": "Die Unterhaltungen konnten nicht geladen werden.",
-    "statusFailed": "Fehlgeschlagen",
     "statusWaiting": "Wartet auf eine Antwort",
-    "statusWaitingShort": "Wartet",
     "statusWorking": "Arbeitet",
     "tab": "Code",
     "approvalAllow": "Erlauben",
@@ -5631,7 +5636,7 @@
     "convertedToDraftToast": "Pull Request in einen Entwurf umgewandelt.",
     "review": "Überprüfen",
     "moreActions": "Pull-Request-Aktionen",
-    "viewDeployment": "Bereitstellung anzeigen",
+    "viewDeployment": "Bereitstellung öffnen",
     "cardCopyLink": "Link kopieren",
     "cardFeedbackCopied": "Kopiert",
     "cardFeedbackOpened": "Geöffnet",

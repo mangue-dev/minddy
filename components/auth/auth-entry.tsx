@@ -22,6 +22,7 @@ import {
   AuthBackButton,
   AuthColumn,
   AuthMethodsSkeleton,
+  DesktopAppLink,
   MailGlyph,
   OAuthButtons,
   PasswordRules,
@@ -587,6 +588,7 @@ export function AuthEntry({ invite, joinLink = null }: {
             server (MIN-849). */}
         <div className="flex flex-wrap items-center justify-center gap-x-2">
           <SelfHostButton />
+          <DesktopAppLink />
           <ServerBadge />
         </div>
       </div>

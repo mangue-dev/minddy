@@ -14,8 +14,12 @@ import {
 import {
   CODE_APPROVAL_TOOL, CODE_SUBAGENT_TOOL, CODE_WORKFLOW_TOOL, isCodeCompactionCall,
 } from "@/lib/code-agent/to-assistant-messages";
-import { toolCallIcon } from "@/components/assistant/tool-call-display";
+import { TOOL_ICON_CLASS, toolCallIcon } from "@/components/assistant/tool-call-display";
+import { McpServiceLogo } from "@/components/mcp-service-logo";
+import { MinddyLogo } from "@/components/minddy-logo";
 import { MetaList } from "@/components/ui/meta-list";
+import { mcpServiceForServerName } from "@/lib/mcp-catalog";
+import { cn } from "@/lib/utils";
 import type { ToolCallItem } from "@/lib/tool-call-view";
 import { CodeBackgroundCommand } from "./code-background-command";
 import { CommandDetails } from "./code-command-details";
@@ -98,6 +102,14 @@ export function useCodeToolPresenter(thread: CodeThread): ToolCallPresenter {
       const minddy = minddyToolCall(item, codeToolOf(item));
       if (minddy) return toolCallIcon(minddy.name);
       return KIND_ICONS[codeToolWork(item) ?? "other"] ?? Wrench01Icon;
+    },
+    // An MCP call shows where it went, as Numo's do: minddy, or a service of the catalog.
+    figure: (item) => {
+      const tool = codeToolOf(item);
+      if (tool?.kind !== "mcp" || thread.subagents.has(item.id)) return null;
+      if (minddyToolCall(item, tool)) return <MinddyLogo className={cn(TOOL_ICON_CLASS, "h-4")} />;
+      const service = mcpServiceForServerName(tool.server);
+      return service ? <McpServiceLogo service={service} className={TOOL_ICON_CLASS} /> : null;
     },
     orb: (item) => {
       // A permission waits for the person: nothing runs until the answer.

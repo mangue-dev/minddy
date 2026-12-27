@@ -61,9 +61,15 @@ export const COARSE_BUTTON_TOUCH_ACTION = "data-[slot=button]:pointer-coarse:tou
  * on every side of a control smaller than 48 px. Used by inline-link buttons,
  * select triggers and dialog-close controls; the button form is keyed on
  * `data-slot="button"` like the ones above.
+ *
+ * `coarse-inset-target` makes the control the containing block of its target
+ * (base layer of app/tokens.css). It is a class rather than a `data-slot`
+ * because another trigger's `asChild` replaces the slot: without a containing
+ * block, the target of a single select covered its whole sheet, and every tap
+ * in it opened that select.
  */
 export const COARSE_INSET_HIT_AREA =
-  "pointer-coarse:after:absolute pointer-coarse:after:inset-[min(0px,calc((100%_-_48px)*0.5))]"
+  "coarse-inset-target pointer-coarse:after:absolute pointer-coarse:after:inset-[min(0px,calc((100%_-_48px)*0.5))]"
 export const COARSE_BUTTON_INSET_HIT_AREA =
   "data-[slot=button]:pointer-coarse:after:absolute data-[slot=button]:pointer-coarse:after:inset-[min(0px,calc((100%_-_48px)*0.5))]"
 

@@ -20,6 +20,14 @@ export function hasVisibleOpenDialog(): boolean {
   return hasVisibleOverlay('[role="dialog"][data-state="open"]');
 }
 
+/**
+ * An open dialog in front of the page. The assistant is a dialog too, but it
+ * sits beside the page: the navigation chords keep working from its composer.
+ */
+export function hasVisibleBlockingDialog(): boolean {
+  return hasVisibleOverlay('[role="dialog"][data-state="open"]:not([data-assistant-panel])');
+}
+
 /** Search keyboard navigation must stay inside its own portaled action menu. */
 export function actionMenuItems(input: Element | null): HTMLElement[] {
   const menu = input?.closest('[data-slot="dropdown-menu-content"]');

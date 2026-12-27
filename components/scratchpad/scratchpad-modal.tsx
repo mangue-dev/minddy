@@ -1,5 +1,6 @@
 "use client";
 
+import { useLastingFlag } from "@/lib/use-lasting-flag";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -185,8 +186,9 @@ function ScratchpadBody() {
   };
 
   const saveFailed = saveRetrying || saveRefused;
-  const showSaveState = !isLoading && (isSaving || saveFailed || content.trim() !== "");
-  const saveLabel = isSaving
+  const showSaving = useLastingFlag(isSaving);
+  const showSaveState = !isLoading && (showSaving || saveFailed || content.trim() !== "");
+  const saveLabel = showSaving
     ? t("saving")
     : saveRetrying
       ? t("saveRetrying")
@@ -212,7 +214,7 @@ function ScratchpadBody() {
                     : "text-muted-foreground/60 hover:text-muted-foreground"
                 )}
               >
-                {isSaving ? (
+                {showSaving ? (
                   <Spinner className="size-3.5" />
                 ) : saveFailed ? (
                   <HugeiconsIcon icon={AlertCircleIcon} className="size-3.5" />
@@ -222,7 +224,7 @@ function ScratchpadBody() {
               </span>
             </TooltipTrigger>
             <TooltipContent>
-              {isSaving || saveFailed ? saveLabel : <SavedAgo updatedAt={updatedAt} />}
+              {showSaving || saveFailed ? saveLabel : <SavedAgo updatedAt={updatedAt} />}
             </TooltipContent>
           </Tooltip>
         </div>

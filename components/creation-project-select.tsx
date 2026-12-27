@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
@@ -12,7 +12,9 @@ import { captureWritingSpot, restoreWritingSpot, type WritingSpot } from "@/lib/
 import { ProjectOrb } from "@/components/project-orb";
 import { projectOrbSeed } from "@/lib/project-orb-colors";
 import { cn } from "@/lib/utils";
+import { applyProjectOrder } from "@/lib/project-order";
 import type { Project } from "@/lib/types";
+import { useProjectOrder } from "@/lib/use-project-order";
 
 // Desktop: a pill mirroring the dialog's close button (top-4, 28px high,
 // `bg-control`), on the opposite corner. Mobile: a filled capsule heading the
@@ -49,6 +51,9 @@ export function CreationProjectSelect({
   const t = useTranslations("Creation");
   const mod = useModKey();
   const current = projects.find((p) => p.id === value) ?? null;
+  // In the order of the sidebar, which each person sets.
+  const { order } = useProjectOrder();
+  const listed = useMemo(() => applyProjectOrder(projects, order), [projects, order]);
   const selectable = projects.length > 1 && !disabled;
   const sheet = placement === "sheet";
   const [open, setOpen] = useState(false);
@@ -121,7 +126,7 @@ export function CreationProjectSelect({
           onChange={(next) => {
             if (next && next !== value) onChange(next);
           }}
-          options={projects.map((p) => ({
+          options={listed.map((p) => ({
             value: p.id,
             label: p.name,
             keywords: [p.key],

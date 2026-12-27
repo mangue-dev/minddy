@@ -5,14 +5,18 @@ import { useFormatter, useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Note01Icon } from "@hugeicons/core-free-icons";
 import Link from "@/components/app-link";
+import { BOARD_ICON } from "@/components/feature-icons";
 import { AppIcon } from "@/components/icon";
 import { IssueCardStatus } from "@/components/issue-card-face";
+import { ProjectOrb } from "@/components/project-orb";
 import { McpAgentLogo } from "@/components/mcp-agent-logo";
 import { PageIconGlyph } from "@/components/page-icon";
 import { PR_STATE_ICONS } from "@/components/pull-requests/pr-state-styles";
 import { GROUP_SURFACE } from "@/components/ui/card";
 import { TruncatedText } from "@/components/ui/truncated-text";
-import { agentSessionHref, issueHref, pagePath, pullRequestHref } from "@/lib/app-urls";
+import { agentSessionHref, issueHref, pagePath, projectPath, pullRequestHref } from "@/lib/app-urls";
+import { useOptionalAppTabSession } from "@/lib/app-tab-session-context";
+import { projectOrbSeed } from "@/lib/project-orb-colors";
 import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
 import { parseDueDate } from "@/lib/due-date";
 import { calendarDayInTz, daysUntilDue } from "@/lib/due-soon";
@@ -26,7 +30,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * One piece of work to pick up again (MIN-1354): what it is, where it stands,
- * its title, and when it last moved. The whole card is the link. On a narrow
+ * its title, and when it last moved. The whole card is the link, which opens
+ * in its own tab: Home stays where it is. On a narrow
  * column the last line leaves and the cards stack.
  */
 export function HomeCard({ href, onOpen, lead, reference, state, attention = false, title, foot }: {
@@ -41,14 +46,16 @@ export function HomeCard({ href, onOpen, lead, reference, state, attention = fal
   title: string;
   foot: string | null;
 }) {
+  const openBeside = useOpenBesideHome();
   return (
     <Link
       {...GROUP_SURFACE}
       href={href}
-      onNavigate={onOpen && ((event) => {
+      onNavigate={(event) => {
+        if (onOpen) onOpen();
+        else if (!openBeside(href)) return;
         event.preventDefault();
-        onOpen();
-      })}
+      }}
       className="flex min-w-0 flex-col gap-2 rounded-lg bg-control px-3.5 py-3 outline-none transition-colors hover:bg-control-hover focus-visible:bg-control-hover active:bg-control-hover @md/home:min-h-31 @md/home:gap-2.5 @md/home:px-4 @md/home:py-3.5"
     >
       <span className="flex min-w-0 items-center gap-2 text-xs">
@@ -61,6 +68,33 @@ export function HomeCard({ href, onOpen, lead, reference, state, attention = fal
       <TruncatedText text={title} className="line-clamp-2 text-sm leading-[1.35] font-medium wrap-break-word" />
       {foot && <span className="mt-auto hidden truncate text-xs text-muted-foreground @md/home:block">{foot}</span>}
     </Link>
+  );
+}
+
+/**
+ * Opens a card's destination in the tab that shows it, or in a new one.
+ * False without tabs (a phone), where it opens in place.
+ */
+function useOpenBesideHome(): (href: string) => boolean {
+  const session = useOptionalAppTabSession();
+  return (href) => session?.openBeside(href) ?? false;
+}
+
+/** The way back to the board the reader was on. */
+export function HomeBoardCard({ project, at }: { project: Project | null; at: number }) {
+  const t = useTranslations("Home");
+  const tNav = useTranslations("Nav");
+  const timeAgo = useTimeAgo();
+  return (
+    <HomeCard
+      href={project ? projectPath(project) : "/all"}
+      lead={project
+        ? <ProjectOrb seed={projectOrbSeed(project)} iconUrl={project.icon_url} className="size-4" />
+        : <AppIcon icon={BOARD_ICON} aria-hidden className="size-4 text-muted-foreground" />}
+      reference={t("board")}
+      title={project?.name ?? tNav("myIssues")}
+      foot={t("boardVisited", { time: timeAgo(new Date(at).toISOString()) ?? "" })}
+    />
   );
 }
 
@@ -98,7 +132,7 @@ export function HomeResumeCard({ item, projectsById }: { item: ResumeItem; proje
       const reference = session.issueRef ?? session.pullRequestRef;
       const when = timeAgo(session.updatedAt);
       const labels = {
-        waiting: t("stateWaiting"), failed: t("stateFailed"), finished: t("stateFinished"), in_progress: tStatus("in_progress"),
+        waiting: t("stateWaiting"), failed: t("stateFailed"), finished: t("stateFinished"),
       } as const;
       return (
         <HomeCard

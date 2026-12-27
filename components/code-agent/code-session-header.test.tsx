@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import messages from "@/messages/en.json";
+import type { ContextMenuAction } from "@/components/issue-context-menu";
 import type { CodeSession } from "@/lib/code-agent/sessions";
 import { CodeSessionHeader } from "./code-session-header";
 
@@ -35,12 +36,13 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function render(id: string | null, title: string | null = null, overrides: Partial<CodeSession> = {}) {
+async function render(id: string | null, title: string | null = null, overrides: Partial<CodeSession> = {},
+  actions: ContextMenuAction[] = []) {
   const session = id ? { id, title, cli: "claude", pullRequests: [], ...overrides } as unknown as CodeSession : null;
   await act(async () => root.render(
     <QueryClientProvider client={client}>
       <NextIntlClientProvider locale="en" messages={messages}>
-        <TooltipProvider><CodeSessionHeader session={session} actions={[]} pullRequestSlotRef={slot} /></TooltipProvider>
+        <TooltipProvider><CodeSessionHeader session={session} actions={actions} pullRequestSlotRef={slot} /></TooltipProvider>
       </NextIntlClientProvider>
     </QueryClientProvider>,
   ));
@@ -104,4 +106,16 @@ it("marks the menu that leads to a side chat which ended or asks something unsee
   expect(dot()).not.toBeNull();
   await render("b", "Add a dark theme");
   expect(dot()).toBeNull();
+});
+
+it("renames the conversation on a double click on its title, where renaming is offered", async () => {
+  const onSelect = vi.fn();
+  const doubleClick = () => act(async () => {
+    host.querySelector("h1 span span")!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+  });
+  await render("a", "Fix the login page");
+  await doubleClick();
+  await render("a", "Fix the login page", {}, [{ id: "code-session-rename", label: "Rename", icon: null, onSelect }]);
+  await doubleClick();
+  expect(onSelect).toHaveBeenCalledTimes(1);
 });

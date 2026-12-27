@@ -12,7 +12,7 @@ import { CodePullRequestButton } from "./code-pull-request-button";
 import { CodePullRequestsButton } from "./code-pull-requests-button";
 
 const calls = vi.hoisted(() => ({
-  autoFix: vi.fn(), maintain: vi.fn(async () => {}), read: [] as string[][],
+  autoFix: vi.fn(), maintain: vi.fn(async () => {}), showAutoMerge: vi.fn(async () => {}), read: [] as string[][],
   merge: {} as Record<string, unknown>,
 }));
 vi.mock("@/components/app-link", () => ({ default: (props: React.ComponentProps<"a">) => <a {...props} /> }));
@@ -24,6 +24,7 @@ vi.mock("@/lib/agent-api", async (original) => ({
   ...(await original<typeof import("@/lib/agent-api")>()), maintainPullRequestApi: calls.maintain,
 }));
 vi.mock("@/lib/use-pull-request-queries", () => ({
+  showAutoMerge: calls.showAutoMerge,
   usePullRequestReadinessBatchQuery: (ids: string[]) => { calls.read.push(ids); return calls.merge; },
 }));
 
@@ -35,7 +36,8 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   calls.read.length = 0;
   calls.autoFix.mockReset();
-  calls.maintain.mockClear();
+  calls.maintain.mockReset().mockResolvedValue(undefined);
+  calls.showAutoMerge.mockClear();
   calls.merge = { readinessByPrId: { pr: { mergeAllowed: false, state: "checks_running" }, second: { mergeAllowed: false, state: "checks_running" } },
     loading: false, error: false, unavailablePrIds: new Set(),
     mergeFlowByPrId: { pr: { active: false, autoMergeAllowed: true, canWrite: true }, second: { active: true, autoMergeAllowed: true, canWrite: true } } };
@@ -76,14 +78,12 @@ it("keeps the pull request a link, alone once it is merged or for someone else's
   expect(chevron()).toBeNull();
 });
 
-it("shows the readiness of an open pull request after its number, and reads a draft's only for its menu", async () => {
+it("shows the readiness of an open pull request after its number, and reads a draft's before its menu opens", async () => {
   await render();
   expect(host.querySelector("a [aria-label]")!.getAttribute("aria-label")).toBe(messages.PullRequests.readinessChecksRunning);
   calls.read.length = 0;
   await render({ state: "draft" });
   expect(host.querySelector("a [aria-label]")).toBeNull();
-  expect(calls.read.every((ids) => ids.length === 0)).toBe(true);
-  await openMenu();
   expect(calls.read.at(-1)).toEqual(["pr"]);
 });
 
@@ -98,6 +98,22 @@ it("turns both options on from the menu, which stays open", async () => {
   expect(client.getQueryData(MY_CODE_SESSIONS_KEY)).toEqual([{ id: "s", pullRequests }]);
   await act(async () => option("Auto-merge").click());
   expect(calls.maintain).toHaveBeenCalledWith("pr", "enable_auto_merge");
+});
+
+it("shows both options as chosen before the answer, and takes them back when it fails", async () => {
+  let fail = (_error: Error) => {};
+  calls.autoFix.mockReturnValue(new Promise((_, reject) => { fail = reject; }));
+  calls.maintain.mockRejectedValue(new Error("refused"));
+  client.setQueryData(MY_CODE_SESSIONS_KEY, [{ id: "s", pullRequests: [pr] }]);
+  const shown = () => client.getQueryData<{ pullRequests: CodeSessionPullRequest[] }[]>(MY_CODE_SESSIONS_KEY)![0].pullRequests[0].autoFix;
+  await render();
+  await openMenu();
+  await act(async () => option("Auto-fix").click());
+  expect(shown()).toBe("on");
+  await act(async () => fail(new Error("down")));
+  expect(shown()).toBe("off");
+  await act(async () => option("Auto-merge").click());
+  expect(calls.showAutoMerge.mock.calls.map((call) => (call as unknown[]).slice(1))).toEqual([["pr", true], ["pr", false]]);
 });
 
 it("says why auto-merge can't be set, and that auto-fix stopped", async () => {
@@ -124,9 +140,9 @@ const openList = async (owner?: string) => {
 };
 const options = (ref: string) => document.querySelector<HTMLButtonElement>(`button[aria-label='Options for ${ref}']`);
 
-it("lists several pull requests under their count, and asks the forge about the open ones once the list shows", async () => {
+it("lists several pull requests under their count, where the open ones stand read beforehand", async () => {
   await show(<CodePullRequestsButton session={{ ...session(), pullRequests: several }} />);
-  expect(calls.read.at(-1)).toEqual([]);
+  expect(calls.read.at(-1)).toEqual(["pr", "second"]);
   await openList();
   expect(calls.read.at(-1)).toEqual(["pr", "second"]);
   const links = [...document.querySelectorAll<HTMLAnchorElement>("li a")];

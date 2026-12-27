@@ -63,18 +63,17 @@ export default function IssueCodeSessions({ state, projectId, issueId, identifie
   const list = (folderMissing = false) => sessions ? (
     sessions.length > 0 ? (
       <div className={PANEL_COLUMN}>
-        <ul className="flex flex-col gap-1.5 py-1">
+        <ul className="flex flex-col gap-0.5 py-1">
           {sessions.map((session) => (
-            <li key={session.id} className="group/session relative">
+            <li key={session.id} className="group/session flex items-center gap-1">
               <CodeSessionRow session={session} onOpen={() => openSession(session.id)} />
               {canWrite && session.owner.id === userId ? (
-                // On the row's last line, whose left holds the model alone.
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-sm"
                   aria-label={tAgents("unlinkIssue")}
-                  className="absolute right-2 bottom-1.5 size-6 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover/session:opacity-100 touch:opacity-100"
+                  className="shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover/session:opacity-100 touch:opacity-100"
                   onClick={() => requestUnlink(session, issue)}
                 >
                   <HugeiconsIcon icon={Unlink01Icon} className="size-3.5" />
@@ -94,7 +93,7 @@ export default function IssueCodeSessions({ state, projectId, issueId, identifie
   ) : state.failed ? (
     <div className={PANEL_COLUMN}><CodeErrorMessage text={t("listLoadFailed")} /></div>
   ) : (
-    <RowsSkeleton rows={2} leading="avatar-sm" secondLine className={`${PANEL_COLUMN} gap-3 py-1`} />
+    <RowsSkeleton rows={2} leading="avatar-sm" className={`${PANEL_COLUMN} gap-3 py-1`} />
   );
 
   const linking = (

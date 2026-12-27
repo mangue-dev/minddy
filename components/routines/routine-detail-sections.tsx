@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { GROUP_SURFACE } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -316,7 +317,7 @@ export function RoutineSettings({
     : <RoutineTriggerSummary trigger={trigger} projectId={routine.project_id} />;
 
   return (
-    <div className="divide-y divide-border rounded-xl border border-border">
+    <div {...GROUP_SURFACE} className="divide-y divide-border rounded-xl bg-control">
       {isOwner ? (
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
           <span className="text-sm font-medium">{t("modeLabel")}</span>

@@ -14,6 +14,8 @@ import type { ToolCallItem, ToolCallLabelResolver } from "@/lib/tool-call-view";
  */
 export interface ToolCallPresenter extends ToolCallLabelResolver {
   icon?(item: ToolCallItem): AppIcon | null;
+  /** Drawn in place of the icon, such as the logo of the service an MCP call reached. */
+  figure?(item: ToolCallItem): ReactNode | null;
   /** The orb of a running call: `undefined` lets its family choose, `null` keeps the call's icon. */
   orb?(item: ToolCallItem): AgentOrbState | null | undefined;
   /** Content folded under the call's line, such as a command's output. */

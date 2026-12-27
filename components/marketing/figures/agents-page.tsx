@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon, BubbleChatAddIcon, GitPullRequestIcon, ListFilterIcon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
-import { McpAgentLogo } from "@/components/mcp-agent-logo";
-import { MetaList } from "@/components/ui/meta-list";
+import { AppIcon } from "@/components/icon";
+import { PR_STATE_ICONS, PR_STATE_STYLES } from "@/components/pull-requests/pr-state-styles";
 import { cn } from "@/lib/utils";
 import { BarButton, Orb, PaneSidebar, SidebarFilter, SidebarTitle } from "./app-window";
 import { PULL_REQUEST } from "./figure-data";
@@ -13,20 +13,16 @@ import { PULL_REQUEST } from "./figure-data";
  * conversations, then the one on screen under its header.
  */
 
-type Row = { title: string; state: ReactNode; agent: string; name: string; about: string; model: string; effort: string; waiting?: boolean; selected?: boolean };
+type Row = { title: string; running?: boolean; waiting?: boolean; pullRequest?: "open" | "merged"; selected?: boolean };
 
 function AgentsSidebar({ working }: { working?: boolean }) {
   const t = useTranslations("LandingPage");
   const tAgents = useTranslations("AgentsPage");
   const tAssistant = useTranslations("Assistant");
-  const tCode = useTranslations("CodeAgent");
-  const tAgent = useTranslations("Agent");
-  const running = <span className="text-shimmer motion-reduce:animate-none">{tCode("statusWorking")}</span>;
-  const claude = { agent: "claude", name: "Claude Code", model: "Claude Opus 5.6", effort: tAgent("reasoningHigh") };
-  const waiting: Row = { title: t("fig_issueTaxes"), state: tCode("statusWaitingShort"), waiting: true, agent: "opencode", name: "OpenCode", about: "AUR-39", model: "Claude Sonnet 5.6", effort: tAgent("reasoningMedium") };
-  const webhooks: Row = { title: t("fig_issueWebhooks"), state: running, agent: "codex", name: "Codex", about: "AUR-35", model: "GPT 5.5 Codex", effort: tAgent("reasoningHigh") };
-  const expired: Row = { ...claude, title: t("fig_issueExpired"), state: working ? running : "1 min", selected: true, about: working ? "AUR-42" : `#${PULL_REQUEST}` };
-  const applePay: Row = { ...claude, title: t("fig_issueApplePay"), state: "2 h", about: "#124" };
+  const waiting: Row = { title: t("fig_issueTaxes"), waiting: true };
+  const webhooks: Row = { title: t("fig_issueWebhooks"), running: true };
+  const expired: Row = { title: t("fig_issueExpired"), selected: true, ...(working ? { running: true } : { pullRequest: "open" }) };
+  const applePay: Row = { title: t("fig_issueApplePay"), pullRequest: "merged" };
   const groups: { title: string; rows: Row[] }[] = [
     { title: tAgents("groupWaiting"), rows: [waiting] },
     { title: tAgents("groupRunning"), rows: working ? [expired, webhooks] : [webhooks] },
@@ -56,21 +52,18 @@ function AgentsSidebar({ working }: { working?: boolean }) {
 }
 
 /** One conversation (`code-session-row.tsx`). */
-function AgentRow({ title, state, agent, name, about, model, effort, waiting, selected }: Row) {
+function AgentRow({ title, running, waiting, pullRequest, selected }: Row) {
   return (
-    <div className={cn("flex min-w-0 items-start gap-3 rounded-lg px-2.5 py-2", selected && "bg-sidebar-accent text-sidebar-accent-foreground")}>
-      <Orb className="mt-0.5 size-6 rounded-[5px]" />
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex min-w-0 items-baseline gap-3">
-          <span className="line-clamp-2 min-w-0 flex-1 font-medium">{title}</span>
-          <span className={cn("shrink-0 text-xs", waiting ? "text-warning-strong" : "text-muted-foreground")}>{state}</span>
-        </span>
-        <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-          <McpAgentLogo agent={agent} size={12} />
-          <MetaList items={[name, about]} />
-        </span>
-        <MetaList className="text-xs text-muted-foreground" items={[model, effort]} />
+    <div className={cn("flex min-w-0 items-center gap-2.5 rounded-lg px-2.5 py-2", selected && "bg-sidebar-accent text-sidebar-accent-foreground")}>
+      <Orb className="size-5 rounded-[5px]" />
+      <span className="min-w-0 flex-1 font-medium">
+        <span className={cn("block w-fit max-w-full truncate", running && "text-shimmer motion-reduce:animate-none")}>{title}</span>
       </span>
+      {pullRequest ? (
+        <AppIcon icon={PR_STATE_ICONS[pullRequest]}
+          className={cn("size-3.5 shrink-0", PR_STATE_STYLES[pullRequest], "bg-transparent dark:bg-transparent")} />
+      ) : null}
+      {waiting ? <span className="size-2 shrink-0 rounded-full bg-orange-500 dark:bg-orange-400" /> : null}
     </div>
   );
 }

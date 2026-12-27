@@ -8,7 +8,7 @@ import { Add01Icon, ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { AppContentHeader } from "@/components/app-content-header";
 import { Button } from "@/components/ui/button";
 import { GROUP_SURFACE } from "@/components/ui/card";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CategoryPills } from "@/components/ui/category-pills";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { AssistantShell, type AssistantShellHandle } from "@/components/assistant/assistant-shell";
 import { AssistantChatProvider, useAssistantChatContext } from "@/lib/assistant-chat-context";
@@ -166,21 +166,17 @@ function RoutineExamples({ onPick }: { onPick: (example: RoutineExample) => void
   const tabsFade = useScrollFade<HTMLDivElement>("x");
   return (
     <div className="flex flex-col gap-4">
-      {/* The tabs scroll sideways on a narrow screen, faded on the side that
-          still hides some; the bottom padding keeps the active tab's
-          underline, drawn below the list, inside the scroller, or it would
-          also scroll vertically. */}
-      <Tabs value={category} onValueChange={(value) => setCategory(value as RoutineExampleCategory)}>
-        <div ref={tabsFade.ref} {...tabsFade.scrollProps} className="overflow-x-auto overflow-y-hidden pb-1.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <TabsList variant="line" aria-label={t("homeExamples")} className="justify-start">
-            {ROUTINE_EXAMPLE_CATEGORIES.map((id) => (
-              <TabsTrigger key={id} value={id}>
-                {t(`homeCategory_${id}` as "homeCategory_featured")}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </div>
-      </Tabs>
+      {/* The categories scroll sideways on a narrow screen, faded on the side
+          that still hides some. */}
+      <div ref={tabsFade.ref} {...tabsFade.scrollProps} className="overflow-x-auto overflow-y-hidden [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <CategoryPills
+          label={t("homeExamples")}
+          value={category}
+          onChange={setCategory}
+          options={ROUTINE_EXAMPLE_CATEGORIES.map((id) => ({ value: id, label: t(`homeCategory_${id}` as "homeCategory_featured") }))}
+          className="w-max"
+        />
+      </div>
       <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {routineExamplesIn(category).map((example) => (
           <li key={example.id} className="flex">

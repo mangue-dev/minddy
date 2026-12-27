@@ -1,11 +1,14 @@
 "use client";
 
+import type { SyntheticEvent } from "react";
 import { useTranslations } from "next-intl";
 import { McpAgentLogo } from "@/components/mcp-agent-logo";
 import { useMentionHoverAvailable } from "@/components/mention-hover";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { MetaList } from "@/components/ui/meta-list";
+import { COARSE_HIT_AREA } from "@/components/ui/touch-target";
 import { UserAvatar } from "@/components/user-avatar";
+import { useOptionalAssistantPanelActions } from "@/lib/assistant-panel-context";
 import { useAuthOptional } from "@/lib/auth-context";
 import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
 import { codeModelFullName } from "@/lib/code-agent/model-options";
@@ -30,12 +33,14 @@ const logoOf = (agent: RunningCodeAgent) => (agent.cli === "claude" ? "claude-de
  * started it when that is someone else, its CLI's logo, and what its turn was
  * asked to do, shimmering while it works. An agent that waits for an answer
  * keeps its label, still. With several agents, the pill shows a working one
- * first; its card lays them all out.
+ * first; its card lays them all out. A click opens the conversation of the
+ * agent shown in the assistant.
  */
 export function RunningAgentPill({ agents }: { agents: readonly RunningCodeAgent[] }) {
   const t = useTranslations("CodeAgent");
   const hoverable = useMentionHoverAvailable();
   const viewerId = useAuthOptional()?.user?.id ?? null;
+  const assistant = useOptionalAssistantPanelActions();
   const shown = agents.find((agent) => agent.status === "running") ?? agents[0];
   if (!shown) return null;
 
@@ -45,13 +50,26 @@ export function RunningAgentPill({ agents }: { agents: readonly RunningCodeAgent
   // My own agent needs no portrait: its logo says enough.
   const startedByOther = shown.owner.id !== viewerId;
 
+  // Outside the app (a shared board), there is no conversation to open.
+  const openable = assistant !== null;
+  const Pill = openable ? "button" : "span";
   // 24px high, the line's height: 3px around the 18px circles keeps them
   // concentric with the pill's ends.
   const pill = (
-    <span
-      role="img"
+    <Pill
+      {...(openable ? {
+        type: "button" as const,
+        // The board card must neither open nor start a drag.
+        onPointerDown: (event: SyntheticEvent) => event.stopPropagation(),
+        onClick: (event: SyntheticEvent) => {
+          event.stopPropagation();
+          assistant.open({ codeSessionId: shown.sessionId });
+        },
+      } : { role: "img" })}
       aria-label={agents.map(sentence).join(", ")}
-      className="flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-control pr-2.5 pl-[3px]"
+      className={cn("flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-control pr-2.5 pl-[3px]",
+        openable && "relative cursor-pointer outline-none transition-colors hover:bg-control-hover focus-visible:ring-2 focus-visible:ring-ring",
+        openable && COARSE_HIT_AREA)}
     >
       <span className="flex items-center">
         {startedByOther && (
@@ -76,7 +94,7 @@ export function RunningAgentPill({ agents }: { agents: readonly RunningCodeAgent
       >
         {t(TURN_LABELS[shown.turnKind ?? "work"])}
       </span>
-    </span>
+    </Pill>
   );
   if (!hoverable) return pill;
   return (

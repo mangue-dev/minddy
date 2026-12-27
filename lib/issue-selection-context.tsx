@@ -27,6 +27,8 @@ export interface IssueSelection {
   copyPrompt: (action: MultiIssueAction, request?: string, target?: AgentTarget | null) => void;
   /** Copies the selection's identifiers, comma-separated, smallest first. */
   copyIdentifiers: () => void;
+  /** Launches minddy's code agent on the selection, in one conversation; null where none can run. */
+  getLaunchAgent: () => ((action: MultiIssueAction) => void) | null;
   /** Asks to move the selection to the trash, through the selection pill's
    *  confirmation; null while no pill offers it (readers, no delete). */
   getRequestDelete: () => (() => void) | null;
@@ -38,6 +40,7 @@ export interface IssueSelection {
 export interface IssueSelectionCopyActions {
   copyPrompt: (action: MultiIssueAction, request?: string, target?: AgentTarget | null) => Promise<void>;
   copyIdentifiers: () => Promise<void>;
+  launchAgent: ((action?: MultiIssueAction) => void) | null;
 }
 
 const NO_SELECTION: IssueSelection = {
@@ -45,6 +48,7 @@ const NO_SELECTION: IssueSelection = {
   getRelations: () => undefined,
   copyPrompt: () => {},
   copyIdentifiers: () => {},
+  getLaunchAgent: () => null,
   getRequestDelete: () => null,
   registerRequestDelete: () => {},
 };
@@ -75,6 +79,7 @@ export function IssueSelectionProvider({
       getRelations: (issueId) => relationsRef.current.get(issueId),
       copyPrompt: (action, request, target) => void copyRef.current.copyPrompt(action, request, target),
       copyIdentifiers: () => void copyRef.current.copyIdentifiers(),
+      getLaunchAgent: () => copyRef.current.launchAgent,
       getRequestDelete: () => deleteRef.current,
       registerRequestDelete: (request) => {
         deleteRef.current = request;

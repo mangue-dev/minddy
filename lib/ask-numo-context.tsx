@@ -32,7 +32,7 @@ import { innermostHovered } from "@/lib/keyboard/hover-keys";
 import { hasVisibleOpenDialog } from "@/lib/visible-overlays";
 import { useOptionalAssistantPanelActions } from "@/lib/assistant-panel-context";
 import { useAuthOptional } from "@/lib/auth-context";
-import { issueCodeDraft } from "@/lib/code-agent/code-draft";
+import { issueCodeDraft, issuesCodeDraft } from "@/lib/code-agent/code-draft";
 import { codeProjects } from "@/lib/code-agent/use-code-projects";
 import { issueIdentifier } from "@/lib/issue-constants";
 import { suggestedBranchName } from "@/lib/issue-prompt";
@@ -92,8 +92,8 @@ function createAskNumo<T>() {
  * does not have multi-select. */
     selection: readonly T[];
     onAsk: (targets: T[]) => void;
-    /** “⇧@” on the thing under the pointer, which the code agent takes one at a time; null where it cannot. */
-    onCode?: ((target: T) => void) | null;
+    /** “⇧@”: the same targets as “@”, for the code agent; null where it cannot take them. */
+    onCode?: ((targets: T[]) => void) | null;
     children: ReactNode;
   }) {
     // The assembled elements, each knowing how to make their own fresh version of the thing
@@ -122,24 +122,27 @@ function createAskNumo<T>() {
     useEffect(() => {
       if (!numoAvailable && !codeAvailable) return;
       const onKey = (e: KeyboardEvent) => {
+        // The selection outranks the pointer: it is the current mode.
+        const targetsNow = () => {
+          const selected = selectionRef.current;
+          if (selected.length > 0) return [...selected];
+          const hovered = innermostHovered(targetsRef.current)?.();
+          return hovered ? [hovered] : [];
+        };
         if (codeAvailable && isShiftAt(e)) {
           if (e.repeat || isTypingTarget(e.target) || hasVisibleOpenDialog()) return;
-          const selected = selectionRef.current;
-          const target = innermostHovered(targetsRef.current)?.() ?? (selected.length === 1 ? selected[0] : undefined);
-          if (!target) return;
+          const targets = targetsNow();
+          if (targets.length === 0) return;
           e.preventDefault();
           e.stopImmediatePropagation();
-          codeRef.current?.(target);
+          codeRef.current?.(targets);
           return;
         }
         if (!numoAvailable || !isAtSign(e)) return;
         // Never during an entry: “@” is a character (a mention, a
         // adresse e-mail), pas un raccourci.
         if (isTypingTarget(e.target)) return;
-        const selected = selectionRef.current;
-        const hovered = innermostHovered(targetsRef.current)?.();
-        const targets =
-          selected.length > 0 ? [...selected] : hovered ? [hovered] : [];
+        const targets = targetsNow();
         if (targets.length === 0) return;
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -185,25 +188,34 @@ function createAskNumo<T>() {
 const issueAsk = createAskNumo<Issue>();
 
 /**
- * Opens the assistant's Code tab on an issue, its composer empty and focused.
+ * Opens the assistant's Code tab on an issue or a selection, its composer
+ * focused, and empty unless the issues are of several projects: it then names
+ * them, since no context can carry them.
  * Null outside the app (a shared board) and without a project to code in.
  */
-function useOpenIssueInCode(): ((issue: Issue) => void) | null {
+function useOpenIssuesInCode(): ((issues: Issue[]) => void) | null {
   const assistant = useOptionalAssistantPanelActions();
   const projects = useOptionalProjects()?.projects;
   const userId = useAuthOptional()?.user?.id ?? null;
   return useMemo(() => {
     const writable = codeProjects(projects ?? [], userId);
     if (!assistant || writable.length === 0) return null;
-    return (issue) => {
-      const project = writable.find((candidate) => candidate.id === issue.project_id);
-      if (!project) return;
-      const identifier = issueIdentifier(project.key, issue.number);
+    return (issues) => {
+      const targets = issues.flatMap((issue) => {
+        const project = writable.find((candidate) => candidate.id === issue.project_id);
+        if (!project) return [];
+        const identifier = issueIdentifier(project.key, issue.number);
+        return [{ issueId: issue.id, projectId: issue.project_id, branch: suggestedBranchName(identifier, issue.title),
+          identifier, title: issue.title }];
+      });
+      const [first] = targets;
+      if (!first) return;
+      const severalProjects = targets.some((target) => target.projectId !== first.projectId);
       assistant.open({
-        codeDraft: issueCodeDraft({
-          issueId: issue.id, projectId: issue.project_id, branch: suggestedBranchName(identifier, issue.title),
-          identifier, title: issue.title,
-        }, ""),
+        codeDraft: targets.length === 1 ? issueCodeDraft(first, "") : {
+          ...issuesCodeDraft(targets, first.projectId, severalProjects ? `${targets.map((target) => target.identifier).join(", ")} ` : ""),
+          autoSend: false,
+        },
       });
     };
   }, [assistant, projects, userId]);
@@ -224,7 +236,7 @@ export function AskNumoProvider({
   children: ReactNode;
 }) {
   return (
-    <issueAsk.AskProvider selection={selectedIssues} onAsk={onAskNumo} onCode={useOpenIssueInCode()}>
+    <issueAsk.AskProvider selection={selectedIssues} onAsk={onAskNumo} onCode={useOpenIssuesInCode()}>
       {children}
     </issueAsk.AskProvider>
   );

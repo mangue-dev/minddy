@@ -1071,6 +1071,7 @@
     "citedImageUnavailable": "No preview of {name}"
   },
   "Auth": {
+    "downloadDesktopApp": "Download the desktop app",
     "callbackFailed": "This sign-in link is no longer valid. Try signing in again.",
     "confirmationFailed": "This confirmation link has expired or has already been used. Create an account again with the same address to receive a new one.",
     "oauthDenied": "Sign-in canceled. Try again or use your email.",
@@ -2000,6 +2001,8 @@
     "cycleProgress": "{done} of {total, plural, one {# issue} other {# issues}} done",
     "welcomeNoName": "Welcome",
     "welcomeBody": "minddy keeps your issues, your pages and your coding agents' work in one place.",
+    "board": "Board",
+    "boardVisited": "Seen {time}",
     "resumeTitle": "Pick up where you left off",
     "startTitle": "Up next",
     "nothingAssigned": "You have no open issues assigned to you.",
@@ -2751,7 +2754,9 @@
     "showProject": "Show project",
     "skipToContent": "Skip to content",
     "mainNavigation": "Main navigation",
-    "railNavigation": "Sections"
+    "railNavigation": "Sections",
+    "codeAgentSettings": "Code agent settings",
+    "gitSettings": "Git settings"
   },
   "CommandPaletteActions": {
     "linkCopied": "Link copied",
@@ -2823,6 +2828,7 @@
       "accountSettings": "Account settings",
       "undo": "Undo last action",
       "redo": "Redo last action",
+      "sideChat": "Open the side chats of the code conversation",
       "findInDocument": "Find and replace in a page or the notebook",
       "cheatsheet": "Show keyboard shortcuts",
       "createIssue": "New issue",
@@ -2847,6 +2853,7 @@
       "launchAgent": "Launch an agent",
       "comment": "Comment on the hovered or open item",
       "selectionCopyPrompt": "Copy the combined prompt of the selection",
+      "selectionAskCodeAgent": "Open the code agent on the selection",
       "dictate": "Dictate (issue panel or new issue)"
     }
   },
@@ -3938,9 +3945,7 @@
     "turnWork": "Working",
     "build": "Agent",
     "listLoadFailed": "Couldn't load the conversations.",
-    "statusFailed": "Failed",
     "statusWaiting": "Waiting for an answer",
-    "statusWaitingShort": "Waiting",
     "statusWorking": "Working",
     "tab": "Code",
     "approvalAllow": "Allow",
@@ -5631,7 +5636,7 @@
     "convertedToDraftToast": "Pull request converted to draft.",
     "review": "Review",
     "moreActions": "Pull request actions",
-    "viewDeployment": "View deployment",
+    "viewDeployment": "Open deployment",
     "cardCopyLink": "Copy the link",
     "cardFeedbackCopied": "Copied",
     "cardFeedbackOpened": "Opened",

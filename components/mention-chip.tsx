@@ -138,7 +138,7 @@ function MentionChipBody({
   type,
   id,
   label,
-  title,
+  title: givenTitle,
   avatarSeed,
   avatarUrl,
   iconUrl,
@@ -162,7 +162,8 @@ function MentionChipBody({
  `NUMO_MENTION_ID` does the trick. */
   id: string;
   label: string;
-  /** An issue's title: its start follows the identifier, quieter. */
+  /** An issue's title: its start follows the identifier, quieter. A pull
+      request's is read from its label ("#12 Fix the login"). */
   title?: string | null;
   /** Seed of the figure — the portrait of a member, the orb of a project. She
  is NOT always the id (a restarted draw, in fact). */
@@ -307,9 +308,12 @@ function MentionChipBody({
   // shorter than Inter's ascenders and descenders: the tails of g, y and p
   // were cut. The padding widens the clip box over them, and the negative
   // margin takes it back, so the pill keeps its height.
+  const pullRequest = type === "pull_request" ? pullRequestLabel(label) : null;
+  const shownLabel = pullRequest?.number ?? label;
+  const title = pullRequest?.title ?? givenTitle;
   const text = (
     <span className="-my-[0.15em] min-w-0 overflow-hidden text-ellipsis whitespace-nowrap py-[0.15em]">
-      {label}
+      {shownLabel}
       {title ? <span className="font-normal opacity-75"> {titleStart(title)}</span> : null}
     </span>
   );
@@ -373,11 +377,17 @@ function MentionChipBody({
   );
 }
 
-/** Characters of an issue title a pill keeps: enough to say what it is. */
+/** A pull request's number and title, as its mentions store them in one label: "#12 Fix the login". */
+export function pullRequestLabel(label: string): { number: string; title: string } | null {
+  const match = /^([#!]\d+)\s+(\S.*)$/s.exec(label);
+  return match ? { number: match[1], title: match[2] } : null;
+}
+
+/** Characters of a title a pill keeps: enough to say what it is. */
 const TITLE_START_LENGTH = 32;
 
 /**
- * The start of an issue title for its pill, cut on a word with an ellipsis.
+ * The start of an issue or pull request title for its pill, cut on a word with an ellipsis.
  * Counted in characters, not UTF-16 units, so an emoji is never split.
  */
 export function titleStart(title: string): string {

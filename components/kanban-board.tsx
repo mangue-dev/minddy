@@ -597,6 +597,7 @@ export const KanbanBoard = memo(function KanbanBoard({
                     onClear={clearSelection}
                     onAskNumo={() => onAskNumo(selectedIssues)}
                     onCopyPrompt={() => void bulkPromptActions.copyPrompt()}
+            onLaunchAgent={bulkPromptActions.launchAgent ? () => bulkPromptActions.launchAgent?.() : undefined}
                     cycle={bulkCycle}
                     objectives={bulkObjectives}
                     onLink={bulkLink}

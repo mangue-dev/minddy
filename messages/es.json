@@ -1071,6 +1071,7 @@
     "citedImageUnavailable": "Sin vista previa de {name}"
   },
   "Auth": {
+    "downloadDesktopApp": "Descargar la aplicación de escritorio",
     "callbackFailed": "Este enlace de inicio de sesión ya no es válido. Intenta iniciar sesión de nuevo.",
     "confirmationFailed": "Este enlace de confirmación ha caducado o ya se ha utilizado. Vuelve a crear una cuenta con la misma dirección para recibir otro.",
     "oauthDenied": "Inicio de sesión cancelado. Inténtalo de nuevo o usa tu correo electrónico.",
@@ -2000,6 +2001,8 @@
     "cycleProgress": "{total, plural, one {{done} de # incidencia terminada} other {{done} de # incidencias terminadas}}",
     "welcomeNoName": "Te damos la bienvenida",
     "welcomeBody": "minddy reúne tus incidencias, tus páginas y el trabajo de tus agentes de programación en un solo lugar.",
+    "board": "Tablero",
+    "boardVisited": "Visto {time}",
     "resumeTitle": "Retomar",
     "startTitle": "Por empezar",
     "nothingAssigned": "No tienes ninguna incidencia abierta asignada.",
@@ -2751,7 +2754,9 @@
     "showProject": "Mostrar proyecto",
     "skipToContent": "Ir al contenido",
     "mainNavigation": "Navegación principal",
-    "railNavigation": "Secciones"
+    "railNavigation": "Secciones",
+    "codeAgentSettings": "Ajustes del agente de código",
+    "gitSettings": "Ajustes de Git"
   },
   "CommandPaletteActions": {
     "linkCopied": "Enlace copiado",
@@ -2823,6 +2828,7 @@
       "accountSettings": "Ajustes de la cuenta",
       "undo": "Deshacer la última acción",
       "redo": "Rehacer la última acción",
+      "sideChat": "Abrir las conversaciones paralelas del agente de código",
       "findInDocument": "Buscar y reemplazar en una página o en el cuaderno",
       "cheatsheet": "Mostrar atajos de teclado",
       "createIssue": "Nueva incidencia",
@@ -2847,6 +2853,7 @@
       "launchAgent": "Iniciar un agente",
       "comment": "Comentar el elemento bajo el puntero o abierto",
       "selectionCopyPrompt": "Copiar el prompt combinado de la selección",
+      "selectionAskCodeAgent": "Abrir el agente de código en la selección",
       "dictate": "Dictar (panel de incidencia o incidencia nueva)"
     }
   },
@@ -3938,9 +3945,7 @@
     "turnWork": "Trabaja",
     "build": "Agente",
     "listLoadFailed": "No se han podido cargar las conversaciones.",
-    "statusFailed": "Error",
     "statusWaiting": "A la espera de una respuesta",
-    "statusWaitingShort": "En espera",
     "statusWorking": "En curso",
     "tab": "Code",
     "approvalAllow": "Permitir",
@@ -5631,7 +5636,7 @@
     "convertedToDraftToast": "Pull request convertida en borrador.",
     "review": "Revisión",
     "moreActions": "Acciones de la pull request",
-    "viewDeployment": "Ver despliegue",
+    "viewDeployment": "Abrir despliegue",
     "cardCopyLink": "Copiar el enlace",
     "cardFeedbackCopied": "Copiado",
     "cardFeedbackOpened": "Abierto",

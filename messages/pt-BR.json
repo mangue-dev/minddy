@@ -1071,6 +1071,7 @@
     "citedImageUnavailable": "Sem prévia de {name}"
   },
   "Auth": {
+    "downloadDesktopApp": "Baixar o aplicativo de desktop",
     "callbackFailed": "Este link de login não é mais válido. Tente fazer login novamente.",
     "confirmationFailed": "Este link de confirmação expirou ou já foi usado. Crie uma conta novamente com o mesmo endereço para receber um novo.",
     "oauthDenied": "Login cancelado. Tente novamente ou use seu e-mail.",
@@ -2000,6 +2001,8 @@
     "cycleProgress": "{total, plural, =0 {{done} de # tickets concluídos} one {{done} de # ticket concluído} other {{done} de # tickets concluídos}}",
     "welcomeNoName": "Boas-vindas",
     "welcomeBody": "O minddy reúne seus tickets, suas páginas e o trabalho dos seus agentes de código em um só lugar.",
+    "board": "Quadro",
+    "boardVisited": "Visto {time}",
     "resumeTitle": "Retomar",
     "startTitle": "Para começar",
     "nothingAssigned": "Você não tem tickets abertos atribuídos.",
@@ -2751,7 +2754,9 @@
     "showProject": "Mostrar projeto",
     "skipToContent": "Pular para o conteúdo",
     "mainNavigation": "Navegação principal",
-    "railNavigation": "Seções"
+    "railNavigation": "Seções",
+    "codeAgentSettings": "Configurações do agente de código",
+    "gitSettings": "Configurações do Git"
   },
   "CommandPaletteActions": {
     "linkCopied": "Link copiado",
@@ -2823,6 +2828,7 @@
       "accountSettings": "Configurações da conta",
       "undo": "Desfazer última ação",
       "redo": "Refazer última ação",
+      "sideChat": "Abrir as conversas paralelas do agente de código",
       "findInDocument": "Localizar e substituir em uma página ou no caderno",
       "cheatsheet": "Mostrar atalhos de teclado",
       "createIssue": "Novo ticket",
@@ -2847,6 +2853,7 @@
       "launchAgent": "Iniciar um agente",
       "comment": "Comentar o item sob o ponteiro ou aberto",
       "selectionCopyPrompt": "Copiar o prompt combinado da seleção",
+      "selectionAskCodeAgent": "Abrir o agente de código na seleção",
       "dictate": "Ditar (painel do ticket ou novo ticket)"
     }
   },
@@ -3938,9 +3945,7 @@
     "turnWork": "Trabalha",
     "build": "Agente",
     "listLoadFailed": "Não foi possível carregar as conversas.",
-    "statusFailed": "Falhou",
     "statusWaiting": "Aguardando uma resposta",
-    "statusWaitingShort": "Aguardando",
     "statusWorking": "Em andamento",
     "tab": "Code",
     "approvalAllow": "Permitir",
@@ -5631,7 +5636,7 @@
     "convertedToDraftToast": "Pull request convertido em rascunho.",
     "review": "Revisar",
     "moreActions": "Ações do pull request",
-    "viewDeployment": "Ver deploy",
+    "viewDeployment": "Abrir deploy",
     "cardCopyLink": "Copiar o link",
     "cardFeedbackCopied": "Copiado",
     "cardFeedbackOpened": "Aberto",

@@ -1,19 +1,24 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RowsSkeleton, TextLinesSkeleton } from "@/components/loading-skeletons";
 import { matchesFilter } from "@/components/sidebar-filter-field";
 import { isUuid } from "@/lib/app-urls";
 import type { AssistantPageContext } from "@/lib/assistant-types";
+import { useAuthOptional } from "@/lib/auth-context";
 import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
 import { splitPinnedCodeSessions } from "@/lib/code-agent/session-groups";
 import type { CodeSession, CodeSessionDetail } from "@/lib/code-agent/sessions";
 import { withCodeProject } from "@/lib/code-agent/use-code-projects";
 import { codeSessionQueryKey, fetchCodeSessionSince } from "@/lib/code-sessions-api";
+import { matchesModCombo } from "@/lib/keyboard/mod-combo";
+import { SIDE_CHAT_SHORTCUT_KEY } from "@/lib/keyboard/shortcuts";
 import type { Project } from "@/lib/types";
 import type { MyCodeSessionsState } from "@/lib/use-my-code-sessions";
+import { useStableCallback } from "@/lib/use-stable-callback";
+import { isVisibleOverlay } from "@/lib/visible-overlays";
 import { CodeChat } from "./code-chat";
 import { CodeComposerMemoryProvider } from "./code-composer-memory";
 import { CodeErrorMessage } from "./code-messages";
@@ -57,6 +62,10 @@ function CodeSessionsView({ state, projectId, pageContext, intro }: {
     return (<>
       <CodeSideChatPanel mainId={view.sessionId} shown={view.sideChats ?? null} onShow={state.openSideChats}
         onClose={state.closeSideChats} />
+      <SideChatShortcut open={Boolean(view.sideChats)} onToggle={() => {
+        if (view.sideChats) state.closeSideChats();
+        else state.openSideChats(view.sessionId);
+      }} sessionId={view.sessionId} />
       <CodeChat
         // Build's message for a conversation already shown is written in a fresh composer.
         key={view.draft ? `${view.sessionId}:${view.draft.seed}` : view.sessionId}
@@ -94,7 +103,7 @@ function CodeSessionsView({ state, projectId, pageContext, intro }: {
         pageContext={draft.context}
         initialWithoutFolder={draft.withoutFolder}
         memoryKey={`new:${draft.key}`}
-        onStarted={state.started}
+        onStarted={(session, pending) => state.started(session, pending, seed)}
         onFailed={(sessionId) => state.startFailed(sessionId, view)}
       />
     );
@@ -103,6 +112,7 @@ function CodeSessionsView({ state, projectId, pageContext, intro }: {
     return (
       <NewFreeSession
         key={prepared ? prepared.seed : undefined}
+        seed={prepared?.seed}
         state={state}
         projectId={projectId}
         // A prompt handed over from elsewhere brings its own: the page behind has no say in it.
@@ -117,8 +127,38 @@ function CodeSessionsView({ state, projectId, pageContext, intro }: {
   return null;
 }
 
+/**
+ * ⌘; opens the side chats of the conversation on screen and closes them, from
+ * its composer too. It does nothing where the menu's option is missing or
+ * unavailable: someone else's conversation, or one whose CLI has not started.
+ */
+function SideChatShortcut({ sessionId, open, onToggle }: { sessionId: string; open: boolean; onToggle: () => void }) {
+  const client = useQueryClient();
+  const userId = useAuthOptional()?.user?.id ?? null;
+  const anchor = useRef<HTMLSpanElement>(null);
+  const onKeyDown = useStableCallback((event: KeyboardEvent) => {
+    if (event.defaultPrevented || !matchesModCombo(event, SIDE_CHAT_SHORTCUT_KEY)) return;
+    const pane = anchor.current?.parentElement;
+    // Kept hidden behind another tab, or under a dialog that has the keyboard.
+    if (!pane || !isVisibleOverlay(pane)) return;
+    if (!open && [...document.querySelectorAll('[role="dialog"][data-state="open"]')]
+      .some((dialog) => !dialog.contains(pane) && isVisibleOverlay(dialog))) return;
+    const session = client.getQueryData<CodeSessionDetail>(codeSessionQueryKey(sessionId))?.session;
+    if (!session || session.owner.id !== userId || session.nativeSessionId === null) return;
+    event.preventDefault();
+    onToggle();
+  });
+  useEffect(() => {
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [onKeyDown]);
+  return <span ref={anchor} hidden />;
+}
+
 /** A conversation on a project's code alone, or on no project (MIN-1308). */
-function NewFreeSession({ state, projectId, pageContext, intro, initialMessage, autoSend, initialWithoutFolder }: {
+function NewFreeSession({ seed, state, projectId, pageContext, intro, initialMessage, autoSend, initialWithoutFolder }: {
+  /** The composer it is, for a conversation prepared elsewhere. */
+  seed?: number;
   state: MyCodeSessionsState;
   projectId: string | null;
   pageContext: AssistantPageContext | null;
@@ -145,13 +185,13 @@ function NewFreeSession({ state, projectId, pageContext, intro, initialMessage, 
       initialWithoutFolder={initialWithoutFolder}
       pageContext={pageContext}
       memoryKey="new:free"
-      onStarted={started}
+      onStarted={(session, pending) => started(session, pending, seed)}
       onFailed={(sessionId) => state.startFailed(sessionId, state.view)}
     />
   );
 }
 
-/** The conversations a text matches, on what their rows show: title, project, CLI and issue, and on any of their pull requests. */
+/** The conversations a text matches: by title and project, as their rows show them, and by CLI, issue and any of their pull requests. */
 export function filterCodeSessions(sessions: readonly CodeSession[], projects: readonly Project[], query: string): CodeSession[] {
   return sessions.filter((session) => {
     const cli = CODE_AGENT_CLI_LABELS[session.cli];
@@ -185,7 +225,7 @@ export function CodeSessionList({ state, onOpen, query = "", onVisibleCountChang
   if (!sessions) {
     return state.failed
       ? <div className="p-2"><CodeErrorMessage text={t("listLoadFailed")} /></div>
-      : <RowsSkeleton rows={3} leading="avatar-sm" secondLine className="gap-3 p-2" />;
+      : <RowsSkeleton rows={3} leading="avatar-sm" className="gap-3 p-2" />;
   }
   if (sessions.length === 0) {
     return <p className="px-3 py-6 text-center text-sm text-muted-foreground">{tAssistant("noConversations")}</p>;
@@ -194,7 +234,7 @@ export function CodeSessionList({ state, onOpen, query = "", onVisibleCountChang
     return <p className="px-3 py-4 text-center text-sm text-muted-foreground">{tc("noFilterMatch")}</p>;
   }
   return (
-    <ul className="flex flex-col gap-1.5">
+    <ul className="flex flex-col gap-0.5">
       {shown.map((session) => (
         <li key={session.id}>
           <CodeSessionRow

@@ -4,14 +4,15 @@
 // ticket, copied to the clipboard for the user's own coding agent — never one
 // prompt per ticket. The boards mount this hook once per surface; the same
 // callback is handed to the selection pill, which exposes it as a
-// command-palette bulk row.
+// command-palette bulk row. ⇧A launches minddy's code agent on the selection,
+// in one conversation, through the same dialog as on one ticket.
 //
 // Keyboard arbitration follows “@” (lib/ask-numo-context.tsx): while a
 // selection is up, the pill is the current mode and the selection outranks
 // the hovered card. The per-card handlers (lib/keyboard/hover-keys.ts via
 // components/issue-field-shortcuts.tsx) consult selectionKeysActive() at
 // keystroke time and stand down WITHOUT consuming, so this file's single
-// window listener owns ⇧P wherever the pointer rests; with no selection
+// window listener owns ⇧P and ⇧A wherever the pointer rests; with no selection
 // nothing changes.
 //
 // Like the “@” listener, the listener is mounted ONCE per surface and reads
@@ -21,7 +22,14 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { useOptionalAssistantPanelActions } from "@/lib/assistant-panel-context";
+import { issueCodeDraft, issuesCodeDraft } from "@/lib/code-agent/code-draft";
 import { resolveCodeAutoOpenPr } from "@/lib/code-agent/pull-request-preferences";
+import { turnKindOf } from "@/lib/code-agent/turn-kind";
+import { useCodeAgentMachines } from "@/lib/code-agent/use-code-machine-choice";
+import { useRequestCodeLaunch } from "@/lib/code-launch-context";
+import { useStableCallback } from "@/lib/use-stable-callback";
+import { hasVisibleOpenDialog } from "@/lib/visible-overlays";
 import { eventKey } from "@/lib/keyboard/event-key";
 import { isTypingTarget, useChordPrefixForEvents } from "@/lib/keyboard/keyboard-context";
 import {
@@ -29,13 +37,15 @@ import {
   selectionKeysActive,
 } from "@/lib/keyboard/selection-keys";
 import {
+  issuePromptFor,
   multiIssuePromptFor,
+  suggestedBranchName,
   type IssuePromptInput,
   type MultiIssueAction,
 } from "@/lib/issue-prompt";
 import type { AgentTarget } from "@/lib/prompt-delivery";
 import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
-import { sortedIdentifierList } from "@/lib/issue-constants";
+import { issueIdentifier, sortedIdentifierList } from "@/lib/issue-constants";
 import {
   loadIssuePromptContext,
   prefetchIssuePromptContext,
@@ -66,6 +76,9 @@ export function useBulkSelectionActions({
   const tBulk = useTranslations("BulkActions");
   // The single-ticket “Copy identifier” says the same on a failed copy.
   const tCommon = useTranslations("Common");
+  const tCode = useTranslations("CodeAgent");
+  const tCodeRef = useRef(tCode);
+  tCodeRef.current = tCode;
   const { user } = useAuth();
 
   // Mirror refs — the listener subscribes once and always reads the current
@@ -89,7 +102,7 @@ export function useBulkSelectionActions({
   const announcePromptRef = useRef(announcePrompt);
   announcePromptRef.current = announcePrompt;
 
-  // A selection owns ⇧P for as long as it exists: the gate the per-card
+  // A selection owns ⇧P and ⇧A for as long as it exists: the gate the per-card
   // handlers stand down on. Acquire/release on the boolean only, so editing
   // the selection (2 → 3 tickets) never leaks a count.
   const hasSelection = selectedIssues.length > 0;
@@ -179,7 +192,62 @@ export function useBulkSelectionActions({
     }
   }, []);
 
-  // THE listener: ⇧P acts on the selection when there is one. Everything
+  // minddy's code agent on the selection: one conversation for all of it. It
+  // needs a computer online, and a project of the selection to work in.
+  const projectIds = new Set(selectedIssues.map((issue) => issue.project_id));
+  const machines = useCodeAgentMachines({
+    enabled: hasSelection, projectId: projectIds.size === 1 ? selectedIssues[0].project_id : undefined,
+  });
+  const assistant = useOptionalAssistantPanelActions();
+  const requestLaunch = useRequestCodeLaunch();
+  const agentReady = machines.available && assistant !== null && requestLaunch !== null;
+  const agentReadyRef = useRef(agentReady);
+  agentReadyRef.current = agentReady;
+
+  /**
+   * Opens the launch dialog on the selection (⇧A, its menu), as for one issue
+   * (MIN-1331): the combined prompt is built, and the issues it implements
+   * move, once it is confirmed.
+   */
+  const launchAgent = useStableCallback((action: MultiIssueAction = "implement") => {
+    const issues = selectionRef.current;
+    const [first] = issues;
+    if (!first || !requestLaunch || !assistant) return;
+    const targets = issues.map((issue) => {
+      const identifier = issueIdentifier(buildInputRef.current(issue).projectKey, issue.number);
+      return { issueId: issue.id, projectId: issue.project_id, identifier, title: issue.title, branch: suggestedBranchName(identifier, issue.title) };
+    });
+    const alone = targets.length === 1;
+    requestLaunch({
+      projectId: first.project_id,
+      // Issues of several projects: the agent works in the one the person picks.
+      chooseProject: issues.some((issue) => issue.project_id !== first.project_id),
+      origin: alone ? "issue" : "free",
+      subject: alone ? `${targets[0].identifier} ${first.title}` : targets.map((target) => target.identifier).join(", "),
+      action: action === "custom" ? undefined
+        : tBulkRef.current(action === "plan" ? "actionWriteOrReviewPlans" : action === "verify" ? "actionVerifyImplementations" : "actionImplement"),
+      asksInstructions: action === "custom",
+      launch: (choice) => {
+        const moved = action === "implement" && resolvePromptCopyAutoStart(userRef.current?.user_metadata)
+          ? issues.filter((issue) => shouldAutoStartOnPromptCopy(issue.status)) : [];
+        const inputs = issues.map((issue) => ({
+          ...buildInputRef.current(moved.includes(issue) ? { ...issue, status: "in_progress" } : issue),
+          openPullRequest: resolveCodeAutoOpenPr(userRef.current?.user_metadata),
+        }));
+        // The agent reads the issues itself, through minddy's MCP.
+        const options = { short: true, ...(action === "custom" ? { request: choice.instructions } : {}) };
+        const kind = turnKindOf(action, { hasPlan: issues.every((issue) => !!issue.plan?.trim()) });
+        assistant.open({ codeDraft: {
+          ...(alone ? issueCodeDraft(targets[0], issuePromptFor(inputs[0], action, options), kind)
+            : issuesCodeDraft(targets, choice.projectId, multiIssuePromptFor(inputs, action, options), kind)),
+          withoutFolder: choice.withoutFolder,
+        } });
+        for (const issue of moved) onUpdateIssueRef.current?.(issue, { status: "in_progress" });
+      },
+    });
+  });
+
+  // THE listener: ⇧P and ⇧A act on the selection when there is one. Everything
   // else — typing targets, an armed G-chord, modified combos — is left alone.
   const chordPrefixRef = useChordPrefixForEvents();
   useEffect(() => {
@@ -189,14 +257,18 @@ export function useBulkSelectionActions({
       if (isTypingTarget(e.target)) return;
       if (chordPrefixRef.current !== null) return;
       const key = eventKey(e);
-      if (key !== "p") return;
+      if (key !== "p" && key !== "a") return;
+      // Launching asks for the settings in a dialog: not over another one.
+      if (key === "a" && (e.repeat || hasVisibleOpenDialog())) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      void copyPrompt();
+      if (key === "p") void copyPrompt();
+      else if (agentReadyRef.current) launchAgent();
+      else toast.error(tCodeRef.current("noComputerToLaunch"));
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [copyPrompt]);
+  }, [copyPrompt, launchAgent]);
 
-  return { copyPrompt, copyIdentifiers };
+  return { copyPrompt, copyIdentifiers, launchAgent: agentReady ? launchAgent : null };
 }

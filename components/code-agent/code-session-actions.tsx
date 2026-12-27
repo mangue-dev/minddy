@@ -19,11 +19,16 @@ import { useSideChatsAtWork } from "@/lib/code-agent/code-activity";
 import { useAuthOptional } from "@/lib/auth-context";
 import { useCodeSideChats } from "@/lib/code-agent/use-code-side-chats";
 import { useIssuePanelActions } from "@/lib/issue-panel-context";
+import { SIDE_CHAT_SHORTCUT_KEY } from "@/lib/keyboard/shortcuts";
+import { useModShortcut } from "@/lib/keyboard/use-mod-shortcut";
 import { MY_CODE_SESSIONS_KEY, issueCodeSessionsQueryKey, sideChatsQueryKey } from "@/lib/query-keys";
 import { useCodeSessionIssueLink } from "./code-session-issue-link";
 
 /** Characters a conversation's title holds (`updateCodeSessionSchema`). */
 const TITLE_MAX_CHARS = 200;
+
+/** Also run by a double click on the title in the conversation's header. */
+export const CODE_SESSION_RENAME_ACTION = "code-session-rename";
 
 /**
  * What can be done with a code conversation (MIN-1234), the same from its
@@ -56,6 +61,7 @@ export function useCodeSessionActions({ onDeleted, onSideChats }: {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<CodeSession | null>(null);
   const sideChatsAtWork = useSideChatsAtWork();
+  const sideChatShortcut = useModShortcut(SIDE_CHAT_SHORTCUT_KEY);
   const sideChats = useCodeSideChats(deleting && !deleting.sideChatOf ? deleting.id : null).data?.length ?? 0;
 
   const refreshLists = (session: CodeSession) => Promise.all([
@@ -122,6 +128,7 @@ export function useCodeSessionActions({ onDeleted, onSideChats }: {
       ...(own && onSideChats ? [{
         id: "code-session-side-chats",
         label: tCode("sideChat"),
+        shortcut: sideChatShortcut,
         icon: <HugeiconsIcon icon={SidebarRight01Icon} className="size-4" />,
         // A side chat starts from the CLI's session.
         disabled: session.nativeSessionId === null,
@@ -134,7 +141,7 @@ export function useCodeSessionActions({ onDeleted, onSideChats }: {
         icon: <HugeiconsIcon icon={session.pinnedAt ? PinOffIcon : PinIcon} className="size-4" />,
         onSelect: () => void togglePin(session),
       }, {
-        id: "code-session-rename",
+        id: CODE_SESSION_RENAME_ACTION,
         label: t("rename"),
         icon: <HugeiconsIcon icon={PencilEdit02Icon} className="size-4" />,
         transfersFocus: true,
@@ -175,7 +182,7 @@ export function useCodeSessionActions({ onDeleted, onSideChats }: {
         onSelect: () => setDeleting(session),
       }] : []),
     ];
-  }, [userId, openIssue, requestLink, requestUnlink, togglePin, onSideChats, sideChatsAtWork, t, tAssistant, tCommon, tCode]);
+  }, [userId, openIssue, requestLink, requestUnlink, togglePin, onSideChats, sideChatsAtWork, sideChatShortcut, t, tAssistant, tCommon, tCode]);
 
   const deletingCli = deleting ? CODE_AGENT_CLI_LABELS[deleting.cli] : "";
   const deleteDescription = t("deleteDescription", { cli: deletingCli });

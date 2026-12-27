@@ -36,7 +36,7 @@ const CodeSessionsPane = dynamic(() => import("@/components/code-agent/code-sess
 });
 const CodeSessionList = dynamic(
   () => import("@/components/code-agent/code-sessions-pane").then((module) => module.CodeSessionList),
-  { loading: () => <RowsSkeleton rows={3} leading="avatar-sm" secondLine className="gap-3 p-2" /> },
+  { loading: () => <RowsSkeleton rows={3} leading="avatar-sm" className="gap-3 p-2" /> },
 );
 
 /**
@@ -85,7 +85,7 @@ export function AssistantPanel() {
   }, [pendingOptions]);
   // Code mode (MIN-1132) keeps its conversation and the panel its mode until
   // an opening asks for another. Without AI for Numo, Code is all there is.
-  const code = useMyCodeSessions({ open: isOpen });
+  const code = useMyCodeSessions({ open: isOpen, resumeWorking: true });
   const { setView: setCodeView, openDraft } = code;
   const [codeChosen, setCodeChosen] = useState(false);
   const ai = useAiAvailability();
@@ -217,6 +217,7 @@ export function AssistantPanel() {
   return (
     <Sheet open={isOpen} onOpenChange={(open) => !open && close()}>
       <MobileSheetContent
+        data-assistant-panel=""
         side={mobile ? "bottom" : "right"}
         showCloseButton={mobile}
         // On a phone the sheet opens on its composer, keyboard up: it is

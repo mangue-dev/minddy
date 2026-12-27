@@ -22,11 +22,11 @@ export function AgentsWorkflowsTab({ active, onOpen }: { active: boolean; onOpen
         aria-current={active ? "page" : undefined}
         onClick={onOpen}
         className={cn(
-          "flex h-9 w-full min-w-0 items-center gap-3 rounded-lg px-2.5 text-left text-sm font-medium outline-hidden transition-colors touch:h-11",
+          "flex h-9 w-full min-w-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-sm font-medium outline-hidden transition-colors touch:h-11",
           active ? SIDEBAR_ROW_SELECTED_CLASS : SIDEBAR_ROW_HOVER_CLASS,
         )}
       >
-        <span className="flex size-6 shrink-0 items-center justify-center">
+        <span className="flex size-5 shrink-0 items-center justify-center">
           <AppIcon icon={WORKFLOW_ICON} aria-hidden className="size-[18px]" />
         </span>
         <span className="truncate">{t("title")}</span>

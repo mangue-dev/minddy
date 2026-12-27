@@ -8,13 +8,15 @@ import { AppContentHeader, APP_CONTENT_HEADER_LEADING_INSET } from "@/components
 import { CodeUnreadDot } from "@/components/code-agent/code-activity-signal";
 import { CodePullRequestButton } from "@/components/code-agent/code-pull-request-button";
 import { CodePullRequestsButton } from "@/components/code-agent/code-pull-requests-button";
+import { CODE_SESSION_RENAME_ACTION } from "@/components/code-agent/code-session-actions";
 import type { ContextMenuAction } from "@/components/issue-context-menu";
 import { useNavigationContextActions } from "@/components/navigation-context-actions";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 import { Button } from "@/components/ui/button";
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { KbdShortcut } from "@/components/ui/kbd";
 import { TruncatedText } from "@/components/ui/truncated-text";
 import { agentSessionHref } from "@/lib/app-urls";
 import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
@@ -41,7 +43,8 @@ function useTitleArrival(sessionId: string | null, title: string | null): boolea
  * title, its pull requests, and the actions its row offers on a right click.
  * It is always there, empty on the start screen and while a conversation
  * loads, so nothing under it moves when the title comes; the title then
- * writes itself from left to right. Without a pull request, the chat puts the
+ * writes itself from left to right. Double-clicking it renames the
+ * conversation, as the menu does. Without a pull request, the chat puts the
  * button that asks for one in its place (`CodeCreatePullRequest`).
  */
 export function CodeSessionHeader({ session, actions, pullRequestSlotRef }: {
@@ -57,12 +60,18 @@ export function CodeSessionHeader({ session, actions, pullRequestSlotRef }: {
   const sideChat = useUnreadSideChat(session?.id ?? null);
   const transferringFocus = useRef(false);
   const arrives = useTitleArrival(session?.id ?? null, title);
+  // Its owner's alone, as in the menu.
+  const rename = actions.find((action) => action.id === CODE_SESSION_RENAME_ACTION);
   if (!session || title === null) return <AppContentHeader />;
   return (
     <AppContentHeader contentClassName="gap-1.5">
       <h1 className={cn(APP_CONTENT_HEADER_LEADING_INSET, "min-w-0 flex-1 text-sm font-semibold")}>
         {/* As wide as its text, so the writing covers the title and not the bar. */}
-        <TruncatedText key={title} text={title} className={cn("w-fit max-w-full truncate", arrives && "title-write")} />
+        <span className={cn("block w-fit max-w-full", rename && "select-none")}
+          // The desktop app's header drags the window, and would keep the double click for itself.
+          data-window-no-drag={rename ? "" : undefined} onDoubleClick={rename?.onSelect}>
+          <TruncatedText key={title} text={title} className={cn("w-fit max-w-full truncate", arrives && "title-write")} />
+        </span>
       </h1>
       {session.pullRequests.length > 1 ? <CodePullRequestsButton session={session} />
         : session.pullRequests[0] ? <CodePullRequestButton session={session} pullRequest={session.pullRequests[0]} />
@@ -90,6 +99,7 @@ export function CodeSessionHeader({ session, actions, pullRequestSlotRef }: {
               }}>
                 {action.icon}
                 {action.label}
+                {action.shortcut ? <DropdownMenuShortcut><KbdShortcut shortcut={action.shortcut} /></DropdownMenuShortcut> : null}
               </DropdownMenuItem>
             </Fragment>
           ))}

@@ -468,6 +468,19 @@ export class AppTabsSession {
     return true;
   };
   /**
+   * Opens a destination from Home, which keeps its tab: in the one that shows
+   * it, or a new one. A bare board comes back in the tab it is in, whatever
+   * its view.
+   */
+  openBeside = (href: string): boolean => {
+    if (this.disposed || !this.snapshot.activeId || !normalizeAppTabLocation(href)) return false;
+    if (this.reuseDestination(href)) return true;
+    const board = href === pageOf(href) && /^\/(?:all|projects\/[^/]+)$/.test(href);
+    const tab = board ? this.snapshot.tabs.find((row) => pageOf(row.href) === href) : undefined;
+    void (tab ? this.activate(tab.id) : this.create(href));
+    return true;
+  };
+  /**
    * A conversation or a pull request opens in the tab that already shows its
    * page, whatever item it is on: the one showing this very item, else the
    * tab in use, else the first of the strip.
@@ -521,7 +534,10 @@ export class AppTabsSession {
   };
   create = (href: string = "/home") => {
     if (this.disposed) return Promise.resolve();
-    const destination = normalizeAppTabLocation(href) ?? "/home";
+    const kept = normalizeAppTabLocation(href);
+    const destination = kept ?? "/home";
+    // The tab keeps its page; what the address opens once on it (an issue's panel) still opens.
+    const address = kept ? href : destination;
     const position = this.snapshot.tabs.reduce((maximum, row) => Math.max(maximum, row.position), -1) + 1;
     const tab = { ...createHomeTab(this.owner, createUuid(), position), href: destination };
     this.creating.add(tab.id);
@@ -532,7 +548,7 @@ export class AppTabsSession {
     return this.run(async () => {
       if (!(await this.saveEditors())) return;
       if (!this.snapshot.recovering) void this.flushLocation();
-      this.select(tab);
+      this.select(tab, address);
     }, true);
   };
   goHome = () => this.run(async () => {

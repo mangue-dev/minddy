@@ -995,6 +995,7 @@ const IssueCardContent = memo(function IssueCardContent({
       count: issues.length,
       planned: issues.filter((selectedIssue) => hasPlanTasks(selectedIssue.plan)).length,
       onCopyPrompt: (action, target) => selection.copyPrompt(action, undefined, target),
+      onLaunchAgent: selection.getLaunchAgent() ?? undefined,
       onCustomPrompt: (target) => {
         setCustomPromptTarget(target);
         setCustomPromptOpen(true);

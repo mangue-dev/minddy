@@ -40,7 +40,6 @@ describe("the order of the cards", () => {
     const due = issue("due", { status: "todo", due_date: "2026-12-23" });
     expect(cards({
       sessions: [
-        session("runs", { status: "running", updatedAt: ago(60_000) }),
         session("done", { unread: true }),
         session("asks", { status: "waiting_input", updatedAt: ago(2 * 60_000) }),
       ],
@@ -50,7 +49,7 @@ describe("the order of the cards", () => {
       dueSoon: [due],
     })).toEqual([
       ["asks", "waiting"], ["changes", "changes_requested"], ["done", "finished"], ["due", "due"],
-      ["runs", "in_progress"], ["started", "in_progress"],
+      ["started", "in_progress"],
     ]);
   });
 
@@ -75,27 +74,31 @@ describe("the order of the cards", () => {
 });
 
 describe("a piece of work appears once", () => {
-  it("shows the agent instead of the issue and the pull request it works on", () => {
+  it("shows the agent that waits instead of the issue and the pull request it works on", () => {
     const linked = pull("pr", { issue: { id: "i1", number: 1, title: "" } });
     expect(cards({
-      sessions: [session("agent", { status: "running", issueId: "i1", pullRequests: [onPullRequest("pr")] })],
+      sessions: [session("agent", { status: "waiting_input", issueId: "i1", pullRequests: [onPullRequest("pr")] })],
       pullRequests: [linked],
       assigned: [issue("i1")],
-    })).toEqual([["agent", "in_progress"]]);
+    })).toEqual([["agent", "waiting"]]);
   });
 
   it("shows, of two agents on one issue, the one that asks something", () => {
     expect(cards({ sessions: [
-      session("runs", { status: "running", issueId: "i1" }),
+      session("done", { unread: true, issueId: "i1" }),
       session("asks", { status: "waiting_input", issueId: "i1", updatedAt: ago(60_000) }),
     ] })).toEqual([["asks", "waiting"]]);
   });
 
-  it("shows the open pull request rather than the quiet conversation that made it", () => {
+  it("shows the work rather than a conversation that waits for nobody", () => {
     expect(cards({
-      sessions: [session("quiet", { pullRequests: [onPullRequest("pr")] })],
+      sessions: [
+        session("quiet", { pullRequests: [onPullRequest("pr")] }),
+        session("runs", { status: "running", issueId: "i1" }),
+      ],
       pullRequests: [pull("pr")],
-    })).toEqual([["pr", "in_progress"]]);
+      assigned: [issue("i1")],
+    }).sort()).toEqual([["i1", "in_progress"], ["pr", "in_progress"]]);
   });
 
   it("keeps a pull request that can be merged, and its issue, in the review panel", () => {
@@ -113,7 +116,7 @@ describe("what is left out", () => {
   it("drops side chats, finished conversations, old ones and old pages", () => {
     expect(cards({
       sessions: [
-        session("side", { status: "running", sideChatOf: { sessionId: "main", nativeSessionId: null, deleted: false } }),
+        session("side", { status: "waiting_input", sideChatOf: { sessionId: "main", nativeSessionId: null, deleted: false } }),
         session("merged", { pullRequests: [onPullRequest("pr", "merged")] }),
         session("old", { updatedAt: ago(8 * DAY), heartbeatAt: null }),
       ],
@@ -124,7 +127,7 @@ describe("what is left out", () => {
   it("drops everything of a hidden project, and keeps a conversation without a project", () => {
     const result = work({
       shown: () => false,
-      sessions: [session("hidden", { status: "running" }), session("free", { status: "running", projectId: null })],
+      sessions: [session("hidden", { unread: true }), session("free", { unread: true, projectId: null })],
       pullRequests: [pull("pr"), pull("review", { createdByMe: false, reviewRequestedForMe: true })],
       assigned: [issue("i1"), issue("next", { status: "todo" })],
       pages: [page("page")],

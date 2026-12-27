@@ -284,6 +284,13 @@ describe("touch targets", () => {
     expect(menu).toContain("max-[1199px]:min-h-10");
     expect(menu.split("${COARSE_ROW} app-desktop:py-1.5!").length - 1).toBe(4);
   });
+
+  it("keeps an inset target on its own control", () => {
+    // Without a containing block, the 48 px target of a select stretches over
+    // the whole sheet that holds it, and every tap there opens that select.
+    expect(read(TOUCH)).toMatch(/COARSE_INSET_HIT_AREA =\s*"coarse-inset-target /);
+    expect(read(TOKENS)).toMatch(/\.coarse-inset-target \{\s*position: relative;/);
+  });
 });
 
 describe("touch feedback", () => {

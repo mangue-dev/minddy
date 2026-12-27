@@ -25,7 +25,7 @@ export function RoutineDetailSkeleton() {
             <Skeleton className="h-4 w-2/3 rounded-md" />
           </div>
           {/* Settings: the trigger and spending cap rows of their card. */}
-          <div className="flex flex-col divide-y divide-border rounded-xl border border-border">
+          <div className="flex flex-col divide-y divide-border rounded-xl bg-control">
             {[0, 1].map((row) => (
               <div key={row} className="flex items-center justify-between gap-4 p-4">
                 <div className="flex flex-col gap-2">

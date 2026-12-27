@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useId, type ReactNode } from "react";
+import { memo, useId, useState, type MouseEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { AnimatePresence, motion } from "framer-motion";
 import { GitPullRequestIcon, Home01Icon, Search01Icon } from "@hugeicons/core-free-icons";
@@ -10,7 +10,10 @@ import { AppRailFooter, BACK_BADGE_ALERT_CLASS, type AppNavItem, type SidebarBac
 import { LauncherUnreadDot } from "@/components/assistant/numo-launcher-icon";
 import { AGENTS_ICON } from "@/components/feature-icons";
 import { AppIcon } from "@/components/icon";
+import { IssueContextMenu, type ContextMenuAction } from "@/components/issue-context-menu";
 import { countLabel } from "@/components/nav-badge";
+import { useNavigationContextActions } from "@/components/navigation-context-actions";
+import type { RailContextActions } from "@/components/rail-context-actions";
 import { Kbd, KbdSequence } from "@/components/ui/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useCodeActivitySignals } from "@/lib/code-agent/code-activity";
@@ -78,6 +81,8 @@ function RailButton({
   chordKey,
   badge,
   popup,
+  menuHref,
+  menu,
 }: {
   icon: AppNavItem["icon"];
   /** Something behind the button runs now: its icon shimmers. */
@@ -96,7 +101,18 @@ function RailButton({
   badge?: ReactNode;
   /** The button opens a dialog (the inbox). */
   popup?: boolean;
+  /** What a right click opens in a new tab, or copies, when it differs from `href`. */
+  menuHref?: string;
+  /** What a right click offers first. */
+  menu?: ContextMenuAction[];
 }) {
+  const linkActions = useNavigationContextActions(disabled ? null : menuHref ?? href);
+  const menuActions = disabled || !menu ? linkActions : [...menu, ...linkActions];
+  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
+  const onContextMenu = menuActions.length ? (event: MouseEvent) => {
+    event.preventDefault();
+    setMenuPosition({ x: event.clientX, y: event.clientY });
+  } : undefined;
   const className = cn(
     RAIL_BUTTON_CLASS,
     active && cn(SIDEBAR_ROW_SELECTED_CLASS, "text-sidebar-foreground"),
@@ -135,6 +151,7 @@ function RailButton({
       aria-current={active ? "page" : undefined}
       className={className}
       onClick={onClick}
+      onContextMenu={onContextMenu}
       onPointerEnter={onWarm}
       onFocus={onWarm}
     >
@@ -149,6 +166,7 @@ function RailButton({
       data-inbox-trigger={popup || undefined}
       className={className}
       onClick={disabled || !onClick ? undefined : oncePerPress(() => onClick())}
+      onContextMenu={onContextMenu}
       onPointerEnter={onWarm}
       onFocus={onWarm}
     >
@@ -156,13 +174,18 @@ function RailButton({
     </button>
   );
   return (
-    <Tooltip delayDuration={SIDEBAR_TOOLTIP_DELAY_MS} disableHoverableContent>
-      <TooltipTrigger asChild>{control}</TooltipTrigger>
-      <TooltipContent side="right" className="flex items-center gap-2">
-        <span>{tooltip ?? label}</span>
-        {disabled ? null : shortcut}
-      </TooltipContent>
-    </Tooltip>
+    <>
+      <Tooltip delayDuration={SIDEBAR_TOOLTIP_DELAY_MS} disableHoverableContent>
+        <TooltipTrigger asChild>{control}</TooltipTrigger>
+        <TooltipContent side="right" className="flex items-center gap-2">
+          <span>{tooltip ?? label}</span>
+          {disabled ? null : shortcut}
+        </TooltipContent>
+      </Tooltip>
+      {menuActions.length ? (
+        <IssueContextMenu position={menuPosition} onClose={() => setMenuPosition(null)} actions={menuActions} searchable={false} />
+      ) : null}
+    </>
   );
 }
 
@@ -173,7 +196,12 @@ function RailButton({
  * while another has finished. Its name says it too, for the hover, a screen
  * reader and reduced motion.
  */
-function AgentsRailButton({ active, onClick, shortcut }: { active: boolean; onClick: () => void; shortcut: ReactNode }) {
+function AgentsRailButton({ active, onClick, shortcut, menu }: {
+  active: boolean;
+  onClick: () => void;
+  shortcut: ReactNode;
+  menu?: ContextMenuAction[];
+}) {
   const t = useTranslations("Nav");
   const tAssistant = useTranslations("Assistant");
   const tCode = useTranslations("CodeAgent");
@@ -190,6 +218,7 @@ function AgentsRailButton({ active, onClick, shortcut }: { active: boolean; onCl
       onClick={onClick}
       shortcut={shortcut}
       chordKey="C"
+      menu={menu}
       // In the corner the other buttons' badges take.
       badge={unreadSessionId
         ? <LauncherUnreadDot question={awaitsAnswer} className="top-1.5 right-auto left-[22px] size-2.5" /> : undefined}
@@ -214,6 +243,7 @@ export const AppRail = memo(function AppRail({
   onSearch,
   onSearchWarm,
   onLayerOpenChange,
+  menus,
 }: {
   inbox: AppNavItem;
   /** The Code review entry: its route, plan lock and open count. */
@@ -223,6 +253,8 @@ export const AppRail = memo(function AppRail({
   onSearch: () => void;
   onSearchWarm?: () => void;
   onLayerOpenChange?: (open: boolean) => void;
+  /** Each button's own right-click actions. */
+  menus?: RailContextActions;
 }) {
   const t = useTranslations("Nav");
   const tk = useTranslations("Keyboard");
@@ -252,6 +284,7 @@ export const AppRail = memo(function AppRail({
             onClick={() => resetBack("/home")}
             shortcut={chord("H")}
             chordKey="H"
+            menu={menus?.home}
             badge={homeBadge ? <RailBadge badge={homeBadge} /> : undefined}
           />
         </li>
@@ -261,6 +294,8 @@ export const AppRail = memo(function AppRail({
             label={inbox.label}
             onClick={inbox.onClick}
             popup
+            menuHref="/inbox"
+            menu={menus?.inbox}
             shortcut={inbox.shortcut ? chord(inbox.shortcut) : null}
             chordKey={inbox.shortcut}
             badge={inbox.badge ? <span className="absolute top-0.5 left-[19px] flex rounded-full ring-2 ring-sidebar">{inbox.badge}</span> : undefined}
@@ -277,11 +312,12 @@ export const AppRail = memo(function AppRail({
             onClick={() => resetBack("/pull-requests")}
             shortcut={chord("R")}
             chordKey="R"
+            menu={menus?.codeReview}
             badge={codeReview.badge ? <RailBadge badge={codeReview.badge} /> : undefined}
           />
         </li>
         <li>
-          <AgentsRailButton active={section === "agents"} onClick={() => resetBack("/agents")} shortcut={chord("C")} />
+          <AgentsRailButton active={section === "agents"} onClick={() => resetBack("/agents")} shortcut={chord("C")} menu={menus?.agents} />
         </li>
         <li>
           <RailButton

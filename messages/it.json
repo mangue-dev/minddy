@@ -1071,6 +1071,7 @@
     "citedImageUnavailable": "Nessuna anteprima di {name}"
   },
   "Auth": {
+    "downloadDesktopApp": "Scarica l'app desktop",
     "callbackFailed": "Questo link di accesso non è più valido. Prova ad accedere di nuovo.",
     "confirmationFailed": "Questo link di conferma è scaduto o è già stato utilizzato. Crea di nuovo un account con lo stesso indirizzo per riceverne uno nuovo.",
     "oauthDenied": "Accesso annullato. Riprova o usa la tua email.",
@@ -2000,6 +2001,8 @@
     "cycleProgress": "{total, plural, one {{done} di # ticket completato} other {{done} di # ticket completati}}",
     "welcomeNoName": "Ti diamo il benvenuto",
     "welcomeBody": "minddy riunisce i tuoi ticket, le tue pagine e il lavoro dei tuoi agenti di codice in un solo posto.",
+    "board": "Bacheca",
+    "boardVisited": "Vista {time}",
     "resumeTitle": "Riprendi",
     "startTitle": "Da iniziare",
     "nothingAssigned": "Non hai ticket aperti assegnati.",
@@ -2751,7 +2754,9 @@
     "showProject": "Mostra progetto",
     "skipToContent": "Vai al contenuto",
     "mainNavigation": "Navigazione principale",
-    "railNavigation": "Sezioni"
+    "railNavigation": "Sezioni",
+    "codeAgentSettings": "Impostazioni dell'agente di codice",
+    "gitSettings": "Impostazioni Git"
   },
   "CommandPaletteActions": {
     "linkCopied": "Link copiato",
@@ -2823,6 +2828,7 @@
       "accountSettings": "Impostazioni account",
       "undo": "Annulla l'ultima azione",
       "redo": "Ripeti l'ultima azione",
+      "sideChat": "Apri le conversazioni parallele dell'agente di codice",
       "findInDocument": "Trova e sostituisci in una pagina o nel taccuino",
       "cheatsheet": "Mostra le scorciatoie da tastiera",
       "createIssue": "Nuovo ticket",
@@ -2847,6 +2853,7 @@
       "launchAgent": "Avvia un agente",
       "comment": "Commenta l’elemento sotto il puntatore o aperto",
       "selectionCopyPrompt": "Copia il prompt combinato della selezione",
+      "selectionAskCodeAgent": "Apri l'agente di codice sulla selezione",
       "dictate": "Dettatura (pannello del ticket o nuovo ticket)"
     }
   },
@@ -3938,9 +3945,7 @@
     "turnWork": "Lavora",
     "build": "Agente",
     "listLoadFailed": "Impossibile caricare le conversazioni.",
-    "statusFailed": "Non riuscita",
     "statusWaiting": "In attesa di una risposta",
-    "statusWaitingShort": "In attesa",
     "statusWorking": "In corso",
     "tab": "Code",
     "approvalAllow": "Consenti",
@@ -5631,7 +5636,7 @@
     "convertedToDraftToast": "Pull request convertita in bozza.",
     "review": "Revisione",
     "moreActions": "Azioni della pull request",
-    "viewDeployment": "Visualizza deployment",
+    "viewDeployment": "Apri deployment",
     "cardCopyLink": "Copia il link",
     "cardFeedbackCopied": "Copiato",
     "cardFeedbackOpened": "Aperto",

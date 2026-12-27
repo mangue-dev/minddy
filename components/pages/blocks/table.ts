@@ -1,6 +1,6 @@
 import type { Editor, Extensions, Range } from "@tiptap/core";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
-import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { DOMSerializer, type Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin } from "@tiptap/pm/state";
 import { tableEditingKey } from "@tiptap/pm/tables";
 import { TableIcon } from "@hugeicons/core-free-icons";
@@ -55,6 +55,20 @@ const PageTable = Table.extend({
   // The wrapper scrolls a wide table inside its block, never the page.
   renderHTML({ HTMLAttributes }) {
     return ["div", { class: "page-table" }, ["table", HTMLAttributes, ["tbody", 0]]];
+  },
+
+  // Same markup, but an attribute the app writes on the wrapper is not an
+  // edit: the scrollbar's mark (lib/scrollbar-activity.ts) had the editor draw
+  // the table again at each scroll, back at its left edge.
+  addNodeView() {
+    return ({ node }) => {
+      const { dom, contentDOM } = DOMSerializer.renderSpec(document, node.type.spec.toDOM!(node));
+      return {
+        dom: dom as HTMLElement,
+        contentDOM,
+        ignoreMutation: (mutation) => mutation.type === "attributes" && mutation.target === dom,
+      };
+    };
   },
 }).configure({ resizable: false, View: null });
 

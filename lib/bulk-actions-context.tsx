@@ -62,6 +62,8 @@ export interface BulkActionsRequest {
   /** Copies ONE combined prompt of the whole selection to the clipboard
    *  (⇧P, MIN-539). */
   onCopyPrompt?: () => void;
+  /** Launches minddy's code agent on the whole selection (⇧A). */
+  onLaunchAgent?: () => void;
   /** Cycle moves — absent when the user has no current cycle, or when nothing
    *  in the selection can move either way. */
   cycle?: BulkCycleActions;
