@@ -235,7 +235,7 @@ export class DevServerAddresses {
     for (const url of urls) {
       const running = this.running();
       const server = running.find((candidate) => candidate.url && portOf(candidate.url) === portOf(url))
-        ?? running.findLast((candidate) => !candidate.announced);
+        ?? running.filter((candidate) => !candidate.announced).at(-1);
       if (!server || server.announced) continue;
       server.url = url;
       server.announced = true;
