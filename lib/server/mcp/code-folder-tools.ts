@@ -5,7 +5,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { CODE_FOLDER_PATH_MAX } from "@/lib/code-agent/desktop";
 import { linkFolderForAgent } from "@/lib/server/agent/project-operations";
 import {
-  fail, failWith, ok, requireProject, WRITE_IDEMPOTENT, type ToolExtra,
+  fail, failWith, machineIdOf, ok, requireProject, WRITE_IDEMPOTENT,
 } from "@/lib/server/mcp/tool-helpers";
 
 /**
@@ -14,11 +14,6 @@ import {
  * (`machineId`, lib/server/oauth/grants.ts). Any other client is refused, and
  * so is an agent on a computer a teammate shares, whose folders are theirs.
  */
-
-function machineIdOf(extra: ToolExtra): string | null {
-  const machineId = extra.http?.authInfo?.extra?.machineId;
-  return typeof machineId === "string" && machineId ? machineId : null;
-}
 
 export function registerCodeFolderTools(server: McpServer): void {
   server.registerTool(

@@ -8367,6 +8367,7 @@
     "title": "MCP pour Numo",
     "description": "Connectez des services que Numo utilisera dans vos projets.",
     "routines": "Vos connexions sont personnelles. Les routines utilisent celles du propriétaire du projet.",
+    "codeAgents": "Les agents de code que minddy lance sur vos propres ordinateurs peuvent aussi les utiliser.",
     "loading": "Chargement des connexions…",
     "retry": "Réessayer",
     "empty": "Aucun serveur MCP connecté. Ajoutez un serveur pour que Numo accède à ses outils.",

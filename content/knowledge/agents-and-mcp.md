@@ -97,7 +97,11 @@ connected, even from a local instance.
 Use the connection's menu to edit, test, disable or remove it. **Minddy MCP** is
 the separate account tab for connecting external assistants such as Claude or
 Codex to Minddy. Connections for Numo belong to your account and work across
-projects in Numo conversations and scheduled requests.
+projects in Numo conversations and scheduled requests. The code agents (Claude
+Code, Codex, OpenCode) that minddy runs on your own computers can use them too,
+through minddy: ask for the service, or mention the connection with `@`. A
+computer that has been shared, a teammate's agent and external MCP clients do
+not get them. Disabling a connection turns it off for Numo and the code agents.
 Only connect servers you trust with the information and actions you ask Numo to
 send. Remote descriptions and results cannot authorize additional actions.
 

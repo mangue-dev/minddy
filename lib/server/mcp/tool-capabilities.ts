@@ -42,6 +42,11 @@ export const MCP_TOOL_CAPABILITIES = {
   minddy_list_repositories: "user",
   // Static text: the agent setup (MIN-1101), the same for every account.
   minddy_get_setup_guide: "user",
+  // The caller's own connections to other services (MIN-1365), for an agent
+  // minddy runs on their own computer. Personal, so a limited connection has
+  // neither.
+  minddy_list_mcp_tools: "user",
+  minddy_call_mcp_tool: "user",
   minddy_list_inbox: "user",
   minddy_get_scratchpad: "user",
   minddy_set_scratchpad: "user",

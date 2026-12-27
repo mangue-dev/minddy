@@ -72,6 +72,7 @@ export async function getMcpConnection(
 export async function withMcpClient<T>(
   connection: McpConnectionRow,
   action: (client: Client) => Promise<T>,
+  maxResultBytes = MCP_MAX_RESULT_BYTES,
 ): Promise<T> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), MCP_TIMEOUT_MS);
@@ -130,7 +131,7 @@ export async function withMcpClient<T>(
       }
       return value;
     });
-    if (Buffer.byteLength(serialized) > MCP_MAX_RESULT_BYTES)
+    if (Buffer.byteLength(serialized) > maxResultBytes)
       throw new Error("MCP result too large");
     return JSON.parse(serialized) as T;
   } finally {
@@ -192,6 +193,8 @@ export async function executeMcpTool(
   userId: string,
   name: string,
   args: Record<string, unknown>,
+  /** The longest answer a tool call may return: Numo's limit, unless the caller handles more. */
+  maxResultBytes = MCP_MAX_RESULT_BYTES,
 ) {
   try {
     if (!checkSessionRateLimit(userId, "mcp-tools", { limit: 60 }).allowed) {
@@ -294,6 +297,7 @@ export async function executeMcpTool(
         },
         { timeout: MCP_TIMEOUT_MS },
       ),
+      maxResultBytes,
     );
     return { success: !result.isError, result };
   } catch {

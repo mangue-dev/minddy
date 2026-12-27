@@ -188,6 +188,9 @@ export const MCP_FULL_USAGE_GUIDE =
       "When minddy started you on one of the user's computers, " +
       "minddy_link_project_folder links a folder of that computer to a project, for its next " +
       "conversations there: only a folder the user named, confirmed or asked you to create. " +
+      "There too, minddy_list_mcp_tools and minddy_call_mcp_tool reach the services the user " +
+      "connected in minddy (Settings → MCP → MCP for Numo), signed in as them: use one when the " +
+      "request needs it, and prefer your own server for a service you already have. " +
       "A WORKFLOW is a method a code agent follows with the user up to a result card: " +
       "minddy_list_workflows lists the project's and minddy's, minddy_get_workflow returns the " +
       "brief to follow, and minddy_publish_result ends it with the card. A project's own are " +

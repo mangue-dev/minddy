@@ -304,6 +304,15 @@ describe("personal MCP client", () => {
     expect(sentHeaders.get(auth === "bearer" ? "authorization" : "x-api-key"))
       .toBe(auth === "bearer" ? `Bearer ${secret}` : secret);
   });
+  it("refuses an answer over Numo's limit, unless the caller takes longer ones", async () => {
+    const text = "a".repeat(70_000);
+    const call = (maxResultBytes?: number) => {
+      server({ content: [{ type: "text", text }] });
+      return executeMcpTool("alice", "call_mcp_tool", { connection_id: ID, tool: "echo", arguments: {} }, maxResultBytes);
+    };
+    expect(await call()).toMatchObject({ success: false });
+    expect(await call(100_000)).toMatchObject({ success: true, result: { content: [{ text }] } });
+  });
   it("redacts embedded short credentials from discovered tool descriptions", async () => {
     mocks.rows[0].auth_mode = "bearer";
     mocks.rows[0].token_encrypted = encryptMcpToken("abc123");
