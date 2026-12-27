@@ -233,7 +233,9 @@ turn, `workedBranches` in
 since the turn started, in the conversation's folder and in the worktrees its
 agent made or named in a command. The default branch and fast-forward updates
 count for nothing. While another conversation runs a turn in the same folder,
-nothing is attributed, since the reflog does not say who committed. The result
+nothing is attributed, since the reflog does not say who committed, and the
+folder's branch is the conversation's only when a command of its turn named it.
+The result
 travels as `worked`, an optional field of the `branch` event: an older server
 drops it, and an older app or runner never sends it.
 
@@ -409,7 +411,14 @@ holds every pull request whose head is a branch its agent wrote to, in
 `code_session_pull_requests`. Both sides look for them, because either can be
 stored first: the session when it saves its branches (`recordWorkedBranches`,
 `findPullRequestByHeadBranch`), and the webhook and the repository sweep when
-they store a pull request (`followPullRequests`). A branch without a pull
+they store a pull request (`followPullRequests`). A third way does not wait for
+the end of the turn: when a `gh pr create` or `glab mr create` prints the
+address of a pull request, `appendCodeEvents` marks the conversation as the one
+that `opened` it (MIN-1363). The output is only text, so the server accepts the
+project's own repository, a pull request opened since the command started, and
+one conversation for each
+([opened-pull-requests.ts](../lib/server/code-sessions/opened-pull-requests.ts)).
+A branch without a pull
 request is kept, sealed, in `code_sessions.worked_branches` and shown nowhere.
 
 `code_sessions.pull_request_id` is the one the conversation leads with: it
@@ -1626,8 +1635,11 @@ CLI and no machine needs code of its own
 - **Default.** Two account preferences (`code_auto_fix`, on until turned off,
   and `code_auto_merge`, off until turned on)
   turn on auto-fix and auto-merge once for each pull request opened after the
-  conversation started, in the first conversation linked to it
+  conversation started, in the conversation that `opened` it, or else in the
+  first one linked to it
   ([pull-request-defaults.ts](../lib/server/code-sessions/pull-request-defaults.ts)).
+  When the opener is found second, the defaults move to it, except what a person
+  set (`auto_fix_by_hand`, `auto_merge_by_hand`).
   `auto_merge_head_sha` keeps the merge waiting while the pull request is a
   draft or, on GitLab, which would merge at once, while no pipeline runs. Later
   events of the pull request and its CI try again. The merge is signed by the

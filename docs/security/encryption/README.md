@@ -3328,6 +3328,14 @@ the commit for which the owner's account preference asks for auto-merge, while
 the pull request is not ready for it yet. No function, trigger, policy or grant changes, and the previous
 release neither reads nor writes it.
 
+Migration `20270109200266` adds three clear flags: `opened`, for the
+conversation whose agent opened the pull request, and `auto_fix_by_hand` and
+`auto_merge_by_hand`, for what a person set. The conversation is found from a
+command and its output, which `lib/server/code-sessions/repository.ts` reads
+before they are sealed and keeps nowhere else. A unique index allows one
+`opened` conversation per pull request. No function, trigger, policy or grant
+changes, and the previous release neither reads nor writes these columns.
+
 ## Code agent runs of routines
 
 Migration `20270109200265` lets a routine start a code agent on one of its

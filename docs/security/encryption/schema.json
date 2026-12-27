@@ -13178,6 +13178,21 @@
         "type": "text",
         "nullable": true,
         "generated": false
+      },
+      "opened": {
+        "type": "boolean",
+        "nullable": false,
+        "generated": false
+      },
+      "auto_fix_by_hand": {
+        "type": "boolean",
+        "nullable": false,
+        "generated": false
+      },
+      "auto_merge_by_hand": {
+        "type": "boolean",
+        "nullable": false,
+        "generated": false
       }
     },
     "primaryKey": [

@@ -78,13 +78,15 @@ async function holdsPullRequest(row: Pick<CodeSessionRow, "id" | "pull_request_i
  * is the session's owner (`authorizeCodeSession` with "write"). One
  * conversation fixes a pull request: turning it on takes it from the one that
  * had it, so the owner must be able to write in a project that links its
- * repository.
+ * repository. `byHand`: a person set it, rather than their account's default,
+ * so no default changes it afterwards.
  */
 export async function setCodeAutoFix(row: Pick<CodeSessionRow, "id" | "user_id" | "pull_request_id">,
-  pullRequestId: string, enabled: boolean): Promise<SetCodeAutoFixResult> {
+  pullRequestId: string, enabled: boolean, byHand: boolean): Promise<SetCodeAutoFixResult> {
+  const mark = byHand ? { auto_fix_by_hand: true } : {};
   const links = () => getServiceClient().from("code_session_pull_requests");
   if (!enabled) {
-    const { error } = await links().update({ auto_fix: false }).eq("session_id", row.id).eq("pull_request_id", pullRequestId);
+    const { error } = await links().update({ auto_fix: false, ...mark }).eq("session_id", row.id).eq("pull_request_id", pullRequestId);
     if (error) throw new Error("Unable to change the session's auto-fix");
     await broadcast([row.id]);
     return { ok: true };
@@ -94,16 +96,27 @@ export async function setCodeAutoFix(row: Pick<CodeSessionRow, "id" | "user_id" 
   const scope = await resolvePrScope(row.user_id, pullRequest);
   if (!scope?.canWrite) return { ok: false, status: 403, reason: "forbidden" };
   if (!(await readOwnBranch(scope))) return { ok: false, status: 409, reason: "fork" };
-  const released = await links().update({ auto_fix: false })
-    .eq("pull_request_id", pullRequestId).eq("auto_fix", true).select("session_id");
-  if (released.error) throw new Error("Unable to release the pull request's auto-fix");
+  const released = await endAutoFix(pullRequestId);
   const { error } = await links().upsert([{
     session_id: row.id, pull_request_id: pullRequestId,
-    auto_fix: true, auto_fix_attempts: 0, auto_fix_head_sha: null, auto_fix_command_id: null,
+    auto_fix: true, auto_fix_attempts: 0, auto_fix_head_sha: null, auto_fix_command_id: null, ...mark,
   }], { onConflict: "session_id,pull_request_id" });
   if (error) throw new Error("Unable to change the session's auto-fix");
-  await broadcast([...new Set([row.id, ...((released.data ?? []) as Array<{ session_id: string }>).map((link) => link.session_id)])]);
+  await broadcast([...new Set([row.id, ...released])]);
   return { ok: true };
+}
+
+/** Turns off the auto-fix of a pull request wherever it is on. Returns those conversations. */
+async function endAutoFix(pullRequestId: string): Promise<string[]> {
+  const { data, error } = await getServiceClient().from("code_session_pull_requests").update({ auto_fix: false })
+    .eq("pull_request_id", pullRequestId).eq("auto_fix", true).select("session_id");
+  if (error) throw new Error("Unable to release the pull request's auto-fix");
+  return ((data ?? []) as Array<{ session_id: string }>).map((link) => link.session_id);
+}
+
+/** The same, announced: the conversations that had it only by default lose it to the one that opened the pull request. */
+export async function releaseCodeAutoFix(pullRequestId: string): Promise<void> {
+  await broadcast(await endAutoFix(pullRequestId));
 }
 
 /** Whether the last message never reached the machine: it went offline before taking it. */

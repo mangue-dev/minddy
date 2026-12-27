@@ -26,7 +26,8 @@ function createDatabase() {
       pinned_at: null, unread_since: null,
       created_at: new Date().toISOString(), updated_at: new Date().toISOString() }),
     code_session_pull_requests: () => ({ created_at: new Date().toISOString(), auto_fix: false, auto_fix_attempts: 0,
-      auto_fix_head_sha: null, auto_fix_command_id: null, auto_merge_head_sha: null }),
+      auto_fix_head_sha: null, auto_fix_command_id: null, auto_merge_head_sha: null, opened: false,
+      auto_fix_by_hand: false, auto_merge_by_hand: false }),
     code_routine_runs: () => ({ id: crypto.randomUUID(), status: "waiting", attempted_at: null, session_id: null,
       command_id: null, error_code: null, created_at: new Date().toISOString() }),
     code_session_events: () => ({ created_at: new Date().toISOString() }),
@@ -196,6 +197,8 @@ const state = vi.hoisted(() => ({
   mergeAllowed: true,
   /** The numbers of the pull requests the forge was asked to merge once ready. */
   autoMerged: [] as number[],
+  /** The pull requests read at the forge and stored before their webhook. */
+  upserted: [] as Array<Record<string, unknown>>,
   /** The routines whose owner was told a run failed. */
   routineFailures: [] as string[],
   /** What the forge answers about the pull request's CI. */
@@ -296,6 +299,21 @@ vi.mock("@/lib/server/agent/pull-requests", async (original) => ({
   ...(await original<typeof import("@/lib/server/agent/pull-requests")>()),
   findPullRequestsWithProjects: async (ids: string[]) =>
     ids.includes(PULL_REQUEST) ? [{ pullRequest: { id: PULL_REQUEST }, projectIds: [PROJECT] }] : [],
+  upsertPullRequest: async (input: Record<string, unknown>) => {
+    state.upserted.push(input);
+    const row = { id: PULL_REQUEST, provider: input.provider, repo_full_name: input.repoFullName, number: input.number,
+      state: input.state, head_sha: input.headSha, head_branch: input.headBranch, base_branch: input.baseBranch,
+      opened_at: input.openedAt, merged_at: null, updated_at: input.updatedAt };
+    state.db.tables.pull_requests.push(row);
+    return row;
+  },
+}));
+vi.mock("@/lib/server/agent/repo-access", () => ({
+  resolveLinkedRepository: async () => ({ provider: "github", repoFullName: "acme/app", token: "t", connectionSource: "local" }),
+}));
+vi.mock("@/lib/server/agent/forge", () => ({
+  forgeFor: () => ({ getPullRequest: async ({ number }: { number: number }) => ({ number, url: "", state: "open", draft: false,
+    head: `fix-${number}`, base: "main", headSha: "sha-1", createdAt: "2999-01-01T00:00:00.000Z", updatedAt: "2999-01-01T00:00:00.000Z" }) }),
 }));
 
 const listRoute = await import("@/app/api/code-sessions/route");
@@ -1876,7 +1894,7 @@ describe("the account's preferences for the pull requests its agents open (MIN-1
   };
 
   beforeEach(() => {
-    Object.assign(state, { fromFork: false, forgeWrite: true, provider: "github", draft: false, author: "owner", mergeAllowed: true, autoMerged: [],
+    Object.assign(state, { fromFork: false, forgeWrite: true, provider: "github", draft: false, author: "owner", mergeAllowed: true, autoMerged: [], upserted: [],
       checks: { state: "pending", checks: [] }, preferences: { code_auto_fix: true, code_auto_merge: true } });
     state.db.tables.project_git_links.push({ project_id: PROJECT, provider: "github",
       repo_full_name: "acme/app", project: { id: PROJECT, key: "MIN", deleted_at: null } });
@@ -1965,6 +1983,141 @@ describe("the account's preferences for the pull requests its agents open (MIN-1
     state.checks = { state: "pending", checks: [] };
     await enablePendingAutoMerge([(await findPullRequest(PULL_REQUEST))!]);
     expect(state.autoMerged).toEqual([7]);
+  });
+
+  describe("two conversations in the same folder (MIN-1363)", () => {
+    const REPO = { provider: "github", repoFullName: "acme/app" } as const;
+    const URL_OF = (number: number) => `https://github.com/acme/app/pull/${number}`;
+    const CREATE = "git push -u origin HEAD && gh pr create --base main --title Fix --body-file body.md";
+    const conversation = async (input: Row = {}) => (await createSession(OWNER, { origin: "free", ...input })).body.session.id;
+    const send = async (id: string, events: unknown[]) => expect((await as(OWNER, () =>
+      eventsRoute.POST(request(`/api/code-sessions/${id}/events`, "POST", { events }), context(id)))).status).toBe(200);
+    const started = (seq: number, command = CREATE) =>
+      event(seq, { type: "tool_started", toolId: `c${seq}`, name: "Bash", tool: { kind: "command", command } });
+    const finished = (seq: number, of: number, output = URL_OF(7), over: Row = {}) =>
+      event(seq, { type: "tool_finished", toolId: `c${of}`, ok: true, output, ...over });
+    const row = (over: Row = {}) => ({ id: PULL_REQUEST, provider: "github", repo_full_name: "acme/app", number: 7, state: "open",
+      head_sha: "sha-1", head_branch: "fix", base_branch: "main", opened_at: LATER, merged_at: null, updated_at: LATER, ...over });
+    /** The webhook: the pull request exists, and the conversations known to be on its branch are linked. */
+    const webhook = async (over: Row = {}) => {
+      state.db.tables.pull_requests.push(row(over));
+      await followPullRequests(REPO, [(await findPullRequest(PULL_REQUEST))!]);
+    };
+    /** One that was only in the folder, and was given the branch. */
+    const bystander = async () => {
+      const id = await conversation();
+      await as(OWNER, () => sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", { branch: "fix" }), context(id)));
+      return id;
+    };
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+    const setAutoFix = (id: string, enabled: boolean) => as(OWNER, () =>
+      autoFixRoute.PUT(request(`/api/code-sessions/${id}/auto-fix`, "PUT", { pullRequestId: PULL_REQUEST, enabled }), context(id)));
+
+    it("gives both options to the one whose agent opened the pull request, though the other was linked first", async () => {
+      const other = await bystander();
+      const opener = await conversation();
+      await send(opener, [started(0)]);
+      await webhook();
+      await vi.waitFor(() => expect(link(other)).toMatchObject({ auto_fix: true }));
+
+      // The command and its result come in two batches, before the end of the turn.
+      await send(opener, [finished(1, 0)]);
+      await vi.waitFor(() => expect(link(opener)).toMatchObject({ opened: true, auto_fix: true }));
+      expect(link(other)).toMatchObject({ opened: false, auto_fix: false, auto_merge_head_sha: null });
+      expect(state.db.tables.code_sessions.find((item) => item.id === opener)!.pull_request_id).toBe(PULL_REQUEST);
+      await settle();
+      expect(state.autoMerged).toEqual([7]);
+    });
+
+    it("gives nothing to the other when the pull request reaches minddy after its opening was seen", async () => {
+      const other = await bystander();
+      const opener = await conversation();
+      state.db.tables.pull_requests.push(row());
+      await send(opener, [started(0), finished(1, 0)]);
+      await vi.waitFor(() => expect(link(opener)).toMatchObject({ opened: true, auto_fix: true }));
+      await followPullRequests(REPO, [(await findPullRequest(PULL_REQUEST))!]);
+      await applyPullRequestDefaults(other, [PULL_REQUEST]);
+      expect(link(other)).toMatchObject({ auto_fix: false, auto_merge_head_sha: null });
+      expect(link(opener).auto_fix).toBe(true);
+    });
+
+    it("moves the auto-merge a draft waits for, asked for once", async () => {
+      state.draft = true;
+      const other = await bystander();
+      const opener = await conversation();
+      await webhook({ state: "draft" });
+      await vi.waitFor(() => expect(link(other)).toMatchObject({ auto_merge_head_sha: "sha-1", auto_fix: true }));
+      await send(opener, [started(0), finished(1, 0)]);
+      await vi.waitFor(() => expect(link(opener)).toMatchObject({ auto_merge_head_sha: "sha-1", auto_fix: true }));
+      expect(link(other)).toMatchObject({ auto_merge_head_sha: null, auto_fix: false });
+      state.draft = false;
+      state.db.tables.pull_requests[0].state = "open";
+      await enablePendingAutoMerge([(await findPullRequest(PULL_REQUEST))!]);
+      expect(state.autoMerged).toEqual([7]);
+    });
+
+    it("changes nothing a person set meanwhile, on auto-fix or on auto-merge", async () => {
+      for (const byHand of ["fix off", "fix on", "merge"]) {
+        for (const table of ["pull_requests", "code_session_pull_requests", "code_sessions", "code_session_events"]) state.db.tables[table] = [];
+        state.autoMerged = [];
+        const other = await bystander();
+        const opener = await conversation();
+        await webhook();
+        await vi.waitFor(() => expect(link(other).auto_fix).toBe(true));
+        await settle();
+        if (byHand === "merge") await forgetPendingAutoMerge(PULL_REQUEST);
+        else await setAutoFix(other, byHand === "fix on");
+        await settle();
+        state.autoMerged = [];
+        await send(opener, [started(0), finished(1, 0)]);
+        await vi.waitFor(() => expect(link(opener)).toMatchObject({ opened: true }));
+        await settle();
+        // Only what the person left alone moves.
+        expect([byHand, link(other).auto_fix, link(opener).auto_fix]).toEqual([byHand, byHand === "fix on", byHand === "merge"]);
+        expect(state.autoMerged).toEqual(byHand === "merge" ? [] : [7]);
+      }
+    });
+
+    it("applies the options once, whatever is sent again after the person changed them", async () => {
+      const opener = await conversation();
+      await webhook();
+      await send(opener, [started(0), finished(1, 0)]);
+      await vi.waitFor(() => expect(link(opener).auto_fix).toBe(true));
+      await setAutoFix(opener, false);
+      await send(opener, [started(0), finished(1, 0)]);
+      await settle();
+      expect(link(opener)).toMatchObject({ opened: true, auto_fix: false });
+    });
+
+    it("takes no other repository's, no older one, no mere mention, and nothing without the project's folder", async () => {
+      await webhook();
+      const claims = async (id: string, events: unknown[]) => {
+        await send(id, events);
+        await settle();
+        return link(id)?.opened === true;
+      };
+      expect(await claims(await conversation(), [started(0), finished(1, 0, "https://github.com/acme/other/pull/7")])).toBe(false);
+      expect(await claims(await conversation(), [started(0, "gh pr view 7 --json url -q .url"), finished(1, 0)])).toBe(false);
+      expect(await claims(await conversation({ withoutFolder: true }), [started(0), finished(1, 0)])).toBe(false);
+      state.db.tables.pull_requests[0].opened_at = "2026-12-17T09:00:00.000Z";
+      expect(await claims(await conversation(), [started(0, "gh pr create 2>/dev/null || gh pr view --json url -q .url"), finished(1, 0)])).toBe(false);
+      state.db.tables.pull_requests[0].opened_at = LATER;
+      // One conversation opened it: a second claim is refused.
+      const opener = await conversation();
+      expect(await claims(opener, [started(0), finished(1, 0)])).toBe(true);
+      expect(await claims(await conversation(), [started(0), finished(1, 0)])).toBe(false);
+      expect(link(opener).auto_fix).toBe(true);
+    });
+
+    it("reads at the forge a pull request no webhook told yet, and leaves the webhook the first word on it", async () => {
+      const opener = await conversation();
+      await send(opener, [started(0), finished(1, 0, URL_OF(9))]);
+      await vi.waitFor(() => expect(link(opener)).toMatchObject({ opened: true, auto_fix: true }));
+      expect(state.upserted).toHaveLength(1);
+      expect(state.upserted[0]).toMatchObject({ provider: "github", repoFullName: "acme/app", number: 9, headBranch: "fix-9", state: "open" });
+      // The delivery that follows is newer: its notifications and issue updates still run.
+      expect(Date.parse(state.upserted[0].updatedAt as string)).toBeLessThan(Date.parse(LATER));
+    });
   });
 
   it("gives up in a repository that does not allow auto-merge", async () => {

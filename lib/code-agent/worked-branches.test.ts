@@ -41,6 +41,13 @@ describe("branchesOfReflog", () => {
 });
 
 describe("CodeWorktreeTraces", () => {
+  it("tells the branches a turn's commands named from the paths that end like them", () => {
+    const traces = new CodeWorktreeTraces();
+    traces.add("git switch -c fix-login origin/main && git push origin HEAD:refs/heads/fix-logout", "/repo/.minddy/worktrees/docs");
+    expect(["fix-login", "fix-logout", "main"].filter((branch) => !traces.names(branch))).toEqual([]);
+    expect(["fix", "login", "docs", "fix-login-2"].filter((branch) => traces.names(branch))).toEqual([]);
+  });
+
   it("keeps a worktree the agent made for the next turns, and one it only named for that turn", () => {
     const first = new CodeWorktreeTraces();
     first.add("git worktree add -b fix ../app-fix origin/main && cd ../app-fix", "/work/other/src/a.ts");

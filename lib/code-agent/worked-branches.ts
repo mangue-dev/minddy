@@ -115,17 +115,25 @@ export class CodeWorktreeTraces {
     }
   }
 
+  names(branch: string): boolean {
+    // The branch itself, rather than a path that ends like it.
+    return this.match(`(?:^|[\\s"'=:(]|origin/|refs/heads/)${escaped(branch)}(?:$|[\\s"';:&|)])`);
+  }
+
+  private match(pattern: string): boolean {
+    const whole = new RegExp(pattern, "m");
+    return this.texts.some((text) => whole.test(text));
+  }
+
   /** Whether the agent made this worktree, or named its folder during the turn. */
   holds(folder: string): boolean {
     if (this.made.has(folder)) return true;
     const path = folder.replaceAll("\\", "/");
     const name = escaped(path.slice(path.lastIndexOf("/") + 1));
-    const adds = new RegExp(`\\bworktree\\s+add\\b[^\\n]*[\\s/"'=]${name}(?:$|[\\s/"';&|)])`, "m");
-    if (this.texts.some((text) => adds.test(text))) {
+    if (this.match(`\\bworktree\\s+add\\b[^\\n]*[\\s/"'=]${name}(?:$|[\\s/"';&|)])`)) {
       this.made.add(folder);
       return true;
     }
-    const whole = new RegExp(`${escaped(path)}(?:$|[^\\w.-])`, "m");
-    return !MINDDY_WORKTREE.test(path) && this.texts.some((text) => whole.test(text));
+    return !MINDDY_WORKTREE.test(path) && this.match(`${escaped(path)}(?:$|[^\\w.-])`);
   }
 }

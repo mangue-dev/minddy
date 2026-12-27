@@ -5072,7 +5072,10 @@
     "clear": {
       "operational_configuration": [
         "auto_fix",
-        "auto_fix_attempts"
+        "auto_fix_attempts",
+        "auto_fix_by_hand",
+        "auto_merge_by_hand",
+        "opened"
       ],
       "routing_identity": [
         "auto_fix_command_id",

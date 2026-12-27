@@ -6,13 +6,18 @@ import { broadcastPrChanged } from "@/lib/server/agent/pr-live";
 import { actorCall, resolvePrScope } from "@/lib/server/agent/pr-scope";
 import { findPullRequest, isLivePullRequest, rowProvider, type PullRequestRow } from "@/lib/server/agent/pull-requests";
 import { getServiceClient } from "@/lib/supabase-service";
-import { checkCodeAutoFix, setCodeAutoFix } from "./auto-fix";
+import { checkCodeAutoFix, releaseCodeAutoFix, setCodeAutoFix } from "./auto-fix";
 
 /**
  * The owner's preferences for the pull requests of their conversations
  * (MIN-1315): auto-fix and auto-merge, turned on once for each pull request
  * opened during the conversation. What they set on a pull request afterwards
  * stands.
+ *
+ * One conversation receives them: the one whose agent opened the pull request
+ * (MIN-1363), or the first one linked to it while none is known to have, as
+ * for one opened outside minddy. The opener may be found second: what the
+ * other was given then moves to it, unless a person set it.
  *
  * Auto-merge may have to wait, for a draft to be ready or for a pipeline to
  * start: `auto_merge_head_sha` keeps it until a later event of the pull request,
@@ -40,15 +45,52 @@ async function moveWish(sessionId: string, pullRequestId: string, from: string |
   return (data?.length ?? 0) > 0;
 }
 
-/** Whether the session is the first one linked to the pull request: two conversations on a branch would both claim it. */
-async function linkedFirst(sessionId: string, pullRequestId: string): Promise<boolean> {
-  const { data, error } = await getServiceClient().from("code_session_pull_requests").select("session_id")
-    .eq("pull_request_id", pullRequestId).order("created_at").order("session_id").limit(1);
-  if (error) throw new Error("Unable to read the pull request's sessions");
-  return (data?.[0] as { session_id: string } | undefined)?.session_id === sessionId;
+interface PullRequestLink {
+  session_id: string;
+  opened: boolean;
+  auto_fix: boolean;
+  auto_merge_head_sha: string | null;
+  auto_fix_by_hand: boolean;
+  auto_merge_by_hand: boolean;
 }
 
-/** Applies the preferences to the pull requests just linked to a session. Best effort. */
+/** The conversations of a pull request, the first one linked first. */
+async function linksOf(pullRequestId: string): Promise<PullRequestLink[]> {
+  const { data, error } = await getServiceClient().from("code_session_pull_requests")
+    .select("session_id, opened, auto_fix, auto_merge_head_sha, auto_fix_by_hand, auto_merge_by_hand")
+    .eq("pull_request_id", pullRequestId).order("created_at").order("session_id");
+  if (error) throw new Error("Unable to read the pull request's sessions");
+  return (data ?? []) as PullRequestLink[];
+}
+
+async function applyDefaults(session: SessionRow, preferences: Awaited<ReturnType<typeof preferencesOf>>,
+  pullRequest: PullRequestRow): Promise<void> {
+  const { id } = pullRequest;
+  const links = await linksOf(id);
+  const own = links.find((link) => link.opened) ?? links[0];
+  if (own?.session_id !== session.id) return;
+  const fix = !links.some((link) => link.auto_fix_by_hand);
+  const merge = !links.some((link) => link.auto_merge_by_hand);
+  if (own.opened) {
+    // Whatever the opener's owner prefers, the others keep nothing.
+    if (fix && links.some((link) => link !== own && link.auto_fix)) await releaseCodeAutoFix(id);
+    for (const link of links) {
+      if (link !== own && link.auto_merge_head_sha) await moveWish(link.session_id, id, link.auto_merge_head_sha, null);
+    }
+  }
+  if (preferences.autoMerge && merge && pullRequest.head_sha && await moveWish(session.id, id, null, pullRequest.head_sha)) {
+    await enablePendingAutoMerge([pullRequest]);
+  }
+  if (preferences.autoFix && fix && !own.auto_fix && (await setCodeAutoFix(session, id, true, false)).ok) {
+    await checkCodeAutoFix([pullRequest]);
+  }
+  if (own.opened) return;
+  // Its opener may have been found while this one was given them.
+  const opener = (await linksOf(id)).find((link) => link.opened);
+  if (opener && opener.session_id !== session.id) await applyPullRequestDefaults(opener.session_id, [id]);
+}
+
+/** Applies the preferences to the pull requests just linked to a session, or found to be opened by it. Best effort. */
 export async function applyPullRequestDefaults(sessionId: string, pullRequestIds: readonly string[]): Promise<void> {
   try {
     const { data, error } = await getServiceClient().from("code_sessions").select("id, user_id, pull_request_id, created_at")
@@ -56,16 +98,13 @@ export async function applyPullRequestDefaults(sessionId: string, pullRequestIds
     if (error) throw new Error("Unable to read the code session");
     if (!data) return;
     const session = data as unknown as SessionRow;
-    const { autoFix, autoMerge } = await preferencesOf(session.user_id);
-    if (!autoFix && !autoMerge) return;
+    const preferences = await preferencesOf(session.user_id);
     for (const id of pullRequestIds) {
       const pullRequest = await findPullRequest(id);
       if (!pullRequest || !isLivePullRequest(pullRequest)) continue;
       // One that was there before is somebody's already: only its own menu changes it.
       if (!pullRequest.opened_at || Date.parse(pullRequest.opened_at) < Date.parse(session.created_at)) continue;
-      if (!(await linkedFirst(session.id, id))) continue;
-      if (autoMerge && pullRequest.head_sha && await moveWish(session.id, id, null, pullRequest.head_sha)) await enablePendingAutoMerge([pullRequest]);
-      if (autoFix && (await setCodeAutoFix(session, id, true)).ok) await checkCodeAutoFix([pullRequest]);
+      await applyDefaults(session, preferences, pullRequest);
     }
   } catch {
     console.error("[code-sessions] pull_request_defaults_failed");
