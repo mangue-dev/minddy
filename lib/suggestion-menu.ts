@@ -41,6 +41,16 @@ export function groupBySection<T>(
   return { ordered, sections };
 }
 
+/** The sections cut after their first `limit` items, for a list that mounts
+    its rows in batches. */
+export function takeSections<T>(sections: readonly SuggestionSection<T>[], limit: number): SuggestionSection<T>[] {
+  return sections.flatMap((section) => {
+    const room = limit - section.start;
+    if (room <= 0) return [];
+    return [room >= section.items.length ? section : { ...section, items: section.items.slice(0, room) }];
+  });
+}
+
 /**
  * The next highlighted row. Rows `0 … count - 1` are the items and `count`
  * is the "Close menu" row under them: the walk is one cycle through all of

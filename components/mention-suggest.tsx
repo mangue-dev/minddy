@@ -21,7 +21,7 @@ import {
   SCRATCHPAD_ICON,
 } from "@/components/feature-icons";
 import { ResourceTypeIcon } from "@/components/resource-type-icon";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { ObjectiveIconBadge } from "@/components/objective-icon";
@@ -116,7 +116,7 @@ export function sectionedMentions(options: readonly MentionOption[]) {
     inflects. */
 export function useMentionSectionLabel(): (id: string, count?: number) => string | null {
   const t = useTranslations("Picker");
-  return (id, count = 1) => {
+  return useCallback((id, count = 1) => {
     switch (id as MentionSectionId) {
       case "fromNumo":
         return t("mentionSectionFromNumo", { count });
@@ -157,7 +157,7 @@ export function useMentionSectionLabel(): (id: string, count?: number) => string
       default:
         return null;
     }
-  };
+  }, [t]);
 }
 
 /** The options that match the query typed after the “@”. */
@@ -300,11 +300,17 @@ export function MentionFigure({
 export function MentionOptionRow({
   option,
   active,
+  index,
+  count,
   onPick,
   onHover,
 }: {
   option: MentionOption;
   active: boolean;
+  /** Its place among the `count` options: a long list mounts only the rows on
+      screen, so the DOM alone does not tell it. */
+  index: number;
+  count: number;
   onPick: () => void;
   onHover: () => void;
 }) {
@@ -313,6 +319,8 @@ export function MentionOptionRow({
       type="button"
       role="option"
       aria-selected={active}
+      aria-posinset={index + 1}
+      aria-setsize={count}
       onMouseDown={(e) => {
         e.preventDefault();
         // A chosen suggestion ticks in the mobile app (MIN-959).
@@ -375,7 +383,7 @@ export function MentionSuggestions({
 }) {
   const listRef = useRef<HTMLDivElement>(null);
   const sectionLabel = useMentionSectionLabel();
-  const { sections } = sectionedMentions(options);
+  const { sections } = useMemo(() => sectionedMentions(options), [options]);
 
   useEffect(() => {
     const list = listRef.current;
@@ -394,6 +402,7 @@ export function MentionSuggestions({
         sectionLabel={sectionLabel}
         listRef={listRef}
         listClassName="max-h-56"
+        activeIndex={activeIndex}
         closeActive={activeIndex === options.length}
         onClose={onClose}
         onCloseHover={() => onHover(options.length)}
@@ -403,6 +412,8 @@ export function MentionSuggestions({
             key={`${option.type}:${option.id}:${option.meta ? JSON.stringify(option.meta) : ""}`}
             option={option}
             active={index === activeIndex}
+            index={index}
+            count={options.length}
             onPick={() => onPick(option)}
             onHover={() => onHover(index)}
           />
