@@ -1,3 +1,5 @@
+import type { AppIcon } from "@/components/icon";
+
 import { foldSearchText } from "./search-fold";
 
 export interface SlashSearchOption {
@@ -59,7 +61,7 @@ export function findActiveComposerMenuQuery(
 
 /**
  * A command the "/" menu offers at the start of a message: a code agent's
- * CLI command, written as is into the message.
+ * CLI command, written as is into the message, or a workflow, attached to it.
  */
 export interface ComposerCommand {
   name: string;
@@ -67,6 +69,12 @@ export interface ComposerCommand {
   description: string;
   /** What the command takes after its name (`[instructions]`). */
   argumentHint?: string;
+  /**
+   * What choosing it does, for an entry that is no command of the CLI: the
+   * typed query is removed from the message and nothing is written.
+   */
+  onSelect?: () => void;
+  icon?: AppIcon;
 }
 
 /**

@@ -28,6 +28,8 @@ import {
 import { ToolCallList } from "./tool-call-display";
 import { toolCallItemsOf, type ToolCallItem, type ToolCallResult } from "@/lib/tool-call-view";
 import { ContextPill } from "./context-pill";
+import { WorkflowPill } from "@/components/workflows/workflow-pill";
+import { readMinddyPrompt } from "@/lib/minddy-prompt";
 import { PromptCard, usePromptCard } from "./prompt-card";
 import { contextChips } from "@/lib/assistant-context";
 import { useProjects } from "@/lib/projects-context";
@@ -491,6 +493,12 @@ const EMPTY_KEYS: readonly string[] = [];
 /** What the person sent: their words in a bubble, or the card of a message minddy wrote (MIN-1359). */
 function UserMessage({ message }: { message: AssistantMessage }) {
   const card = usePromptCard(message.content, message.context);
+  // A workflow leaves the message the person's own: its pill, then their words (MIN-1284).
+  const workflow = useMemo(() => {
+    const prompt = message.content ? readMinddyPrompt(message.content) : null;
+    return prompt?.kind === "workflow" ? prompt : null;
+  }, [message.content]);
+  const text = workflow ? workflow.request : message.content;
   return (
     // The full 85% column, not the bubble's width: the context row
     // measures this room, and a short follow-up's bubble left it only
@@ -512,8 +520,9 @@ function UserMessage({ message }: { message: AssistantMessage }) {
                documentation's Numo uses the same one (MessageContent).
                Its pills sit on the page's background, not on the tint. */
             <div className="chat-selectable mention-on-tint relative min-w-0 max-w-full break-words rounded-xl bg-[color-mix(in_oklab,var(--primary)_14%,var(--background))] px-4 py-2 text-sm leading-relaxed text-foreground [overflow-wrap:anywhere]">
-              <UserText
-                content={message.content}
+              {workflow ? <WorkflowPill use={workflow.use} className={cn("bg-background", text ? "mt-1 mb-2 -ml-1" : "-mx-2")} /> : null}
+              {text ? <UserText
+                content={text}
                 mentions={
                   Array.isArray(message.metadata?.mentions)
                     ? (message.metadata.mentions as AssistantMention[])
@@ -524,11 +533,11 @@ function UserMessage({ message }: { message: AssistantMessage }) {
                     ? (message.metadata.skills as AssistantSkillSelection[])
                     : []
                 }
-              />
+              /> : null}
             </div>
           )}
           <div className="-mt-0.5">
-            <MessageActions text={message.content} sentAt={message.created_at} side="end" />
+            <MessageActions text={text || message.content} sentAt={message.created_at} side="end" />
           </div>
         </>
       )}

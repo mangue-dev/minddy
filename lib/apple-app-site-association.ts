@@ -17,7 +17,7 @@ import { PROTECTED_PREFIXES } from "@/lib/protected-prefixes";
  * - the public site, the manual, the legal pages and `/api` match no
  *   component: they are reading material or machine endpoints, not screens of
  *   the app;
- * - the public links (`/share/`, `/f/`, `/p/`) are read by people who often
+ * - the public links (`/share/`, `/f/`, `/p/`, `/w/`) are read by people who often
  *   have no account, and need none;
  * - the product prefixes listed in `EXCLUDED_PREFIXES`, each for its reason.
  *

@@ -5299,5 +5299,85 @@
         "updated_at"
       ]
     }
+  },
+  "project_workflows": {
+    "scope": {
+      "kind": "project",
+      "column": "project_id"
+    },
+    "encrypted": [
+      "content",
+      "previous_content"
+    ],
+    "clear": {
+      "routing_identity": [
+        "created_by",
+        "deleted_by",
+        "id",
+        "project_id"
+      ],
+      "timestamp": [
+        "created_at",
+        "deleted_at",
+        "encryption_checked_at",
+        "updated_at"
+      ],
+      "encryption_metadata": [
+        "encrypted_content",
+        "encryption_version"
+      ],
+      "bounded_metadata": [
+        "version"
+      ]
+    }
+  },
+  "project_workflow_shares": {
+    "scope": {
+      "kind": "system"
+    },
+    "encrypted": [
+      "token"
+    ],
+    "clear": {
+      "routing_identity": [
+        "created_by",
+        "id",
+        "workflow_id"
+      ],
+      "timestamp": [
+        "created_at"
+      ],
+      "token_digest": [
+        "token_lookup"
+      ]
+    }
+  },
+  "routine_workflows": {
+    "scope": {
+      "kind": "project",
+      "column": "project_id"
+    },
+    "encrypted": [
+      "content"
+    ],
+    "clear": {
+      "routing_identity": [
+        "builtin_id",
+        "project_id",
+        "routine_id",
+        "workflow_id"
+      ],
+      "timestamp": [
+        "encryption_checked_at",
+        "updated_at"
+      ],
+      "encryption_metadata": [
+        "encrypted_content",
+        "encryption_version"
+      ],
+      "bounded_metadata": [
+        "workflow_version"
+      ]
+    }
   }
 }

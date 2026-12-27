@@ -223,6 +223,16 @@ export function agentSessionHref(sessionId: string): string {
   return withQuery("/agents", { session: recordRef(sessionId) });
 }
 
+/** The Agents page on the collection of workflows (MIN-1284). */
+export const WORKFLOWS_HREF = "/agents?view=workflows";
+
+/** What asks the collection to add a shared workflow; the address keeps it only until it is answered. */
+export const WORKFLOW_IMPORT_PARAM = "import";
+
+export function workflowImportHref(token: string): string {
+  return withQuery("/agents", { view: "workflows", [WORKFLOW_IMPORT_PARAM]: token });
+}
+
 /**
  * A code agent conversation (MIN-1132). One started from an issue goes
  * through the issue's panel, which opens it in the assistant:

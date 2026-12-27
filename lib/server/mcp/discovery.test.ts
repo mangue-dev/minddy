@@ -29,6 +29,7 @@ const EXPECTED_TOOL_NAMES = [
   "minddy_create_page",
   "minddy_create_project",
   "minddy_create_routine",
+  "minddy_create_workflow",
   "minddy_delete_comment",
   "minddy_delete_routine",
   "minddy_edit_issue_text",
@@ -50,6 +51,7 @@ const EXPECTED_TOOL_NAMES = [
   "minddy_get_resource",
   "minddy_get_scratchpad",
   "minddy_get_setup_guide",
+  "minddy_get_workflow",
   "minddy_link_commit",
   "minddy_link_feedback",
   "minddy_link_feedback_objective",
@@ -70,8 +72,10 @@ const EXPECTED_TOOL_NAMES = [
   "minddy_list_repositories",
   "minddy_list_routines",
   "minddy_list_trash",
+  "minddy_list_workflows",
   "minddy_move_to_cycle",
   "minddy_promote_feedback",
+  "minddy_publish_result",
   "minddy_regenerate_integration_key",
   "minddy_remove_from_cycle",
   "minddy_reorder_categories",
@@ -95,6 +99,7 @@ const EXPECTED_TOOL_NAMES = [
   "minddy_update_plan_task",
   "minddy_update_routine",
   "minddy_update_scratchpad_task",
+  "minddy_update_workflow",
   "minddy_upload_image",
 ] as const;
 
@@ -275,8 +280,9 @@ describe("MCP cold-start discovery", () => {
     // conversation reads (MIN-1253), then from 27,200 with
     // minddy_link_project_folder (MIN-1292), then from 27,600 with creating a
     // project and listing, linking and unlinking its repository (MIN-1309),
-    // then from 29,000 with minddy_regenerate_integration_key (MIN-1238).
-    expect(descriptions).toBeLessThanOrEqual(29_400);
+    // then from 29,000 with minddy_regenerate_integration_key (MIN-1238),
+    // then from 29,400 with the five workflow tools (MIN-1284).
+    expect(descriptions).toBeLessThanOrEqual(31_200);
     // Each new tool adds its description and one more copy of the
     // instructions; raised from 50,000 with minddy_delete_comment (MIN-1049),
     // then from 51,000 with the two commit tools (MIN-1069), then from
@@ -284,8 +290,9 @@ describe("MCP cold-start discovery", () => {
     // the two agent conversation reads (MIN-1253), then from 54,000 with
     // minddy_link_project_folder (MIN-1292), then from 54,900 with the four
     // project setup tools (MIN-1309), then from 57,800 with
-    // minddy_regenerate_integration_key (MIN-1238).
-    expect(repeatedInitializationCost).toBeLessThanOrEqual(58_600);
+    // minddy_regenerate_integration_key (MIN-1238), then from 58,600 with the
+    // five workflow tools (MIN-1284).
+    expect(repeatedInitializationCost).toBeLessThanOrEqual(62_200);
     expect(MCP_FULL_USAGE_GUIDE.length).toBeGreaterThan(10_000);
     expect(MCP_FULL_USAGE_GUIDE).toContain("minddy_update_plan_task");
   });

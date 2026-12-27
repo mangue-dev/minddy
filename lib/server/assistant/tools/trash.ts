@@ -85,7 +85,7 @@ export const TRASH_NUMO_TOOLS = [
       function: {
         name: "list_trash",
         description:
-          "List what the user can still recover: the issues, objectives, feedback posts, wiki pages, routines and projects deleted from their projects, newest first, with who deleted them and when. Deleted items stay here for a limited number of days (the result carries `retention_days`) and then go for good. Routines only show up for projects the user OWNS — nobody else can restore one. Call it to answer 'what did I delete?' and to get the ids restore_from_trash takes.",
+          "List what the user can still recover: the issues, objectives, feedback posts, wiki pages, routines, workflows and projects deleted from their projects, newest first, with who deleted them and when. Deleted items stay here for a limited number of days (the result carries `retention_days`) and then go for good. Routines only show up for projects the user OWNS — nobody else can restore one. Call it to answer 'what did I delete?' and to get the ids restore_from_trash takes.",
         parameters: {
           type: "object",
           properties: {
@@ -111,7 +111,7 @@ export const TRASH_NUMO_TOOLS = [
       function: {
         name: "move_to_trash",
         description:
-          "Move an issue, objective, feedback post, wiki page, routine or project to the trash — the app's own delete. It is REVERSIBLE (restore_from_trash brings it back exactly as it was, comments, attachments, sub-issues, links and a routine's past runs included) but it takes the item out of every board and list, so confirm with ask_user first. Deleting is NOT the same as canceling: 'canceled' is a status that stays on the board and says the work was dropped, the trash says the item should not have existed. Do what the user actually asked for. A project and a routine can only be trashed by the project's OWNER; trashing a project leaves its issues attached, so restoring it brings everything back. A trashed routine stops running — to merely pause one, use update_routine with enabled: false. Nothing cascades and nothing is detached.",
+          "Move an issue, objective, feedback post, wiki page, routine, workflow or project to the trash — the app's own delete. It is REVERSIBLE (restore_from_trash brings it back exactly as it was, comments, attachments, sub-issues, links and a routine's past runs included) but it takes the item out of every board and list, so confirm with ask_user first. Deleting is NOT the same as canceling: 'canceled' is a status that stays on the board and says the work was dropped, the trash says the item should not have existed. Do what the user actually asked for. A project and a routine can only be trashed by the project's OWNER; trashing a project leaves its issues attached, so restoring it brings everything back. A trashed routine stops running — to merely pause one, use update_routine with enabled: false. Nothing cascades and nothing is detached.",
         parameters: {
           type: "object",
           properties: {

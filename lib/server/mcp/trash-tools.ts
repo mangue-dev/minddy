@@ -52,6 +52,7 @@ const TRASH_ERROR_CODES: Record<TrashErrorKey, string> = {
   objectiveNotFound: "not_found",
   feedbackNotFound: "not_found",
   routineNotFound: "not_found",
+  workflowNotFound: "not_found",
   projectNotFound: "not_found",
   ownerOnly: "forbidden",
   readOnlyProject: "forbidden",
@@ -119,8 +120,8 @@ export function registerTrashTools(server: McpServer): void {
         "List what you can still recover from the trash of your projects, newest " +
         "first, with the type and id minddy_restore_from_trash takes. " +
         "It covers issues, objectives, feedback posts, wiki pages (a page once: " +
-        "its subpages come back with it), routines (only in projects you own) and " +
-        "projects, with who deleted each one and when; items stay for " +
+        "its subpages come back with it), routines (only in projects you own), " +
+        "workflows and projects, with who deleted each one and when; items stay for " +
         "`retention_days` and are then deleted for good.",
       inputSchema: z.object({
         project_id: z

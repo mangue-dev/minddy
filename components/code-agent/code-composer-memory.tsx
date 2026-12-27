@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useState } from "react";
 import type { CodeComposerMemory } from "@/lib/code-agent/composer-memory";
+import type { WorkflowUse } from "@/lib/workflow-prompt";
 
 const CodeComposerMemoryContext = createContext<CodeComposerMemory | null>(null);
 
@@ -58,6 +59,25 @@ export function useWithoutFolderChoice(key: string | null, projectId: string | n
     setChosenFor(withoutFolder ? projectId : null);
   }, [memory, key, projectId]);
   return [chosenFor !== null && chosenFor === projectId, choose];
+}
+
+/**
+ * The workflow attached to the message of the composer `key`, and what
+ * attaches another or none (MIN-1284). `initially` comes with a prepared
+ * message, until the person changes it.
+ */
+export function useAttachedWorkflow(key: string | null, initially: WorkflowUse | null = null): [WorkflowUse | null, (use: WorkflowUse | null) => void] {
+  const memory = useCodeComposerMemory();
+  const [attached, setAttached] = useState<WorkflowUse | null>(
+    () => (key === null ? undefined : memory?.workflows.get(key)) ?? initially);
+  const attach = useCallback((use: WorkflowUse | null) => {
+    if (key !== null) {
+      if (use) memory?.workflows.set(key, use);
+      else memory?.workflows.delete(key);
+    }
+    setAttached(use);
+  }, [memory, key]);
+  return [attached, attach];
 }
 
 const NONE_IGNORED: ReadonlySet<string> = new Set();

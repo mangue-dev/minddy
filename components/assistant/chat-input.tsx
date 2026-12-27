@@ -471,6 +471,8 @@ export interface ChatInputProps {
   /** In-memory HTML snapshot used to move one draft between Numo surfaces. */
   draftHtml?: string;
   onDraftHtmlChange?: (html: string) => void;
+  /** The message says enough without a word: an attached workflow (MIN-1284). */
+  allowEmpty?: boolean;
   /** Reports whether the composer holds no text, e.g. to hide suggestions. */
   onEmptyChange?: (empty: boolean) => void;
   /** Focus a restored draft at its end, ready to continue writing. */
@@ -542,6 +544,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       onAddContext,
       skills,
       commands,
+      allowEmpty = false,
       loadSkill,
       initialValue,
       draftHtml,
@@ -1304,12 +1307,20 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
           placeSkill(option.skill, activeQuery);
           return;
         }
-        if (!option.command) return;
-        // Plain text: the CLI reads the command where it was typed.
+        if (!option.command && !option.onSelect) return;
         const range = document.createRange();
         range.setStart(activeQuery.node, activeQuery.start);
         range.setEnd(activeQuery.node, activeQuery.end);
         range.deleteContents();
+        if (option.onSelect) {
+          editorRef.current?.focus();
+          setIsEmpty(!editorRef.current?.textContent?.trim());
+          setSlashQuery(null);
+          publishDraft();
+          option.onSelect();
+          return;
+        }
+        // Plain text: the CLI reads the command where it was typed.
         const typed = document.createTextNode(`/${option.command} `);
         range.insertNode(typed);
         const selection = window.getSelection();
@@ -1330,7 +1341,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
 
     const submitWith = useCallback((send: typeof onSend) => {
       const value = serializeContent();
-      if (!value || disabled || sendDisabled || uploads.uploading) return;
+      if ((!value && !allowEmpty) || disabled || sendDisabled || uploads.uploading) return;
       // Read before the editor empties, which drops its focus.
       const editor = editorRef.current;
       const hadFocus = !!editor && editor.contains(document.activeElement);
@@ -1360,6 +1371,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       setMentionQuery(null);
     }, [
       serializeContent,
+      allowEmpty,
       disabled,
       sendDisabled,
       clearEditor,
@@ -2269,7 +2281,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
                 </Tooltip>
               ) : (
                 <>
-                  {!isEmpty &&
+                  {(!isEmpty || allowEmpty) &&
                     (sendDisabled && sendDisabledTooltip ? (
                       // Sending blocked with explanation: a native <button disabled>
                       // no longer emits pointer events (the Radix tooltip no longer emits

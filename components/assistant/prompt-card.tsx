@@ -162,6 +162,9 @@ function usePromptContent(prompt: MinddyPrompt | null, context: AssistantPageCon
       const titles = { board: t("integrationBoard"), api: t("integrationFeedback"), issues: t("integrationIssues") };
       return { icon: MCP_ICON, title: titles[prompt.mode] };
     }
+    // The person's own words, with what they do with them: a bubble (chat-message.tsx).
+    case "workflow":
+      return null;
   }
 }
 

@@ -1,3 +1,4 @@
+import { readMinddyPrompt } from "@/lib/minddy-prompt";
 import { buildAutoFixMessage } from "@/lib/code-agent/auto-fix-message";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
@@ -19,7 +20,7 @@ function createDatabase() {
     code_sessions: [], code_session_events: [], pull_request_issues: [], pull_requests: [], issues: [],
     projects: [], project_git_links: [], code_devices: [], code_session_commands: [], code_runner_credentials: [],
     code_machine_requests: [], code_device_shares: [], code_session_pull_requests: [],
-    agent_routines: [], code_routine_runs: [],
+    agent_routines: [], routine_workflows: [], code_routine_runs: [],
   };
   const defaults: Record<string, () => Row> = {
     code_sessions: () => ({ without_folder: false, status: "idle", heartbeat_at: null, archived_at: null, native_session_id: null,
@@ -2705,6 +2706,16 @@ describe("a routine's code agent (MIN-1362)", () => {
     runs()[0].created_at = new Date(Date.now() - 8 * 24 * 60 * 60_000).toISOString();
     await routineRuns.sweepCodeRoutineRuns(Date.now() + 1_000);
     expect(runs()[0].status).toBe("missed");
+  });
+
+  it("starts its agent on the workflow it follows, in the version its owner accepted (MIN-1284)", async () => {
+    await heartbeat();
+    state.db.tables.routine_workflows.push({ routine_id: ROUTINE, project_id: PROJECT, builtin_id: "security-review",
+      workflow_id: null, workflow_version: null, content: null, encrypted_content: null, encryption_version: 0 });
+    await routineRuns.startScheduledCodeRun(routine({}, { prompt: "The public routes" }), DUE);
+    const [command] = await claim();
+    expect(readMinddyPrompt(command.text as string)).toEqual({ kind: "workflow", request: "The public routes",
+      use: { kind: "follow", id: "security-review", title: "Security review", routineId: ROUTINE } });
   });
 
   it("goes back to waiting when its computer left before taking it, without an empty conversation", async () => {

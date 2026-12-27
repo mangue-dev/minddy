@@ -1,3 +1,5 @@
+import type { WorkflowUse } from "@/lib/workflow-prompt";
+
 import type { CodeAgentCli } from "./capabilities";
 import type { CodeCommandFailure } from "./remote";
 import type { CodePendingMessage } from "./pending-message";
@@ -18,6 +20,7 @@ import type { CodePendingMessage } from "./pending-message";
  *   conversation's composer (MIN-1290), until it starts.
  * - `withoutFolder`: the new conversations asked to start without their
  *   project's folder (MIN-1308), by the project it was asked for.
+ * - `workflows`: the workflow attached to a message being written (MIN-1284).
  *
  * It lives in memory with the surface's other state, like Numo's draft: a
  * reload starts over.
@@ -26,6 +29,7 @@ export interface CodeComposerMemory {
   drafts: Map<string, string>;
   ignoredContext: Map<string, ReadonlySet<string>>;
   withoutFolder: Map<string, string>;
+  workflows: Map<string, WorkflowUse>;
   starting: Map<string, CodeStartingMemory>;
   /** Why a start ended while its composer was hidden, for the composer to say on return. */
   failures: Map<string, { reason: CodeCommandFailure; message?: string }>;
@@ -42,7 +46,7 @@ export interface CodeStartingMemory extends CodePendingMessage {
 
 export function createCodeComposerMemory(): CodeComposerMemory {
   return {
-    drafts: new Map(), ignoredContext: new Map(), withoutFolder: new Map(), starting: new Map(), failures: new Map(),
+    drafts: new Map(), ignoredContext: new Map(), withoutFolder: new Map(), workflows: new Map(), starting: new Map(), failures: new Map(),
     listeners: new Set(),
   };
 }

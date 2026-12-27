@@ -7,12 +7,16 @@ import {
 } from "@/lib/code-agent/routine-settings";
 import { shownCodeStatus } from "@/lib/code-agent/running-agents";
 import { promptToMarkdown } from "@/lib/prompt-document";
+import { buildWorkflowPrompt } from "@/lib/workflow-prompt";
+import { isBuiltinWorkflowId } from "@/lib/workflows/schema";
 import { afterOrNow } from "@/lib/server/after-safe";
 import { markdownForReader } from "@/lib/server/mention-access";
 import { getProjectAccess } from "@/lib/server/project-access";
 import { decodeRoutine } from "@/lib/server/routine-content";
 import { notifyRoutineLaunchFailure } from "@/lib/server/routine-hooks";
+import { builtinWorkflowContent } from "@/lib/server/builtin-workflows";
 import { withLatestInstruction } from "@/lib/server/routine-occurrences";
+import { routineWorkflows } from "@/lib/server/routine-workflows";
 import { stampRoutineError, type Routine } from "@/lib/server/routines";
 import { getServiceClient } from "@/lib/supabase-service";
 import { createCodeCommand, readCodeCommand, readCodeDevice } from "./remote";
@@ -114,9 +118,14 @@ async function deferRun(run: CodeRoutineRunRow, routine: CodeRoutine): Promise<v
 /** The instruction as its owner reads it: every mention named, and the typing still pending included. */
 async function instructionOf(routine: Routine): Promise<Pick<Routine, "title"> & { text: string }> {
   const latest = await withLatestInstruction(routine);
+  const text = await markdownForReader(routine.owner_id, promptToMarkdown(latest.prompt, latest.prompt_mentions ?? []));
+  const workflow = (await routineWorkflows([routine.id], routine.owner_id)).get(routine.id);
+  if (!workflow) return { title: latest.title, text };
+  const title = workflow.title ?? (isBuiltinWorkflowId(workflow.id) ? builtinWorkflowContent(workflow.id).title : latest.title);
   return {
     title: latest.title,
-    text: await markdownForReader(routine.owner_id, promptToMarkdown(latest.prompt, latest.prompt_mentions ?? [])),
+    // The routine gives its agent the version its owner accepted, whatever the project's is now.
+    text: buildWorkflowPrompt({ kind: "follow", id: workflow.id ?? routine.id, title, routineId: routine.id }, text),
   };
 }
 

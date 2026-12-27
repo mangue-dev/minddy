@@ -162,6 +162,7 @@ describe("PostHog consent with the installed SDK", () => {
       $current_url: "https://minddy.app/join/secret-invite-token",
       $pathname: "/share/secret-share-token",
       $referrer: "https://minddy.app/invitations/secret-invitation-token?x=1",
+      $prev_pageview_pathname: "/w/secret-workflow-token/SKILL.md",
       $set_once: { $initial_pathname: "/join/secret-invite-token" },
     });
     expect(JSON.stringify(result?.properties)).not.toMatch(/secret-/);

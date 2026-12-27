@@ -270,6 +270,7 @@ import { registerPageTools } from "@/lib/server/mcp/page-tools";
 import { registerTrashTools } from "@/lib/server/mcp/trash-tools";
 import { registerAgentConversationTools } from "@/lib/server/mcp/agent-conversation-tools";
 import { registerCodeFolderTools } from "@/lib/server/mcp/code-folder-tools";
+import { registerWorkflowTools } from "@/lib/server/mcp/workflow-tools";
 import { registerProjectSetupTools } from "@/lib/server/mcp/project-setup-tools";
 import { agentSetupGuide } from "@/lib/server/mcp/setup-guide";
 import { captureServerEventAfter } from "@/lib/server/posthog";
@@ -549,6 +550,7 @@ const ROUTINE_FAILURE_CODES: Record<RoutineErrorKey, string> = {
   invalidCode: "invalid_params",
   codeScheduleOnly: "invalid_params",
   codeInstructionLocked: "forbidden",
+  invalidWorkflow: "invalid_params",
   schedulerUnavailable: CAPABILITY_UNAVAILABLE,
   databaseError: "database_error",
 };
@@ -1351,6 +1353,7 @@ export function registerMinddyTools(
   registerTrashTools(server);
   registerAgentConversationTools(server);
   registerCodeFolderTools(server);
+  registerWorkflowTools(server);
   registerProjectSetupTools(server);
 
   // ── Reads ─────────────────────────────────────────────────────────────

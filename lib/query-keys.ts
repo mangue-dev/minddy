@@ -31,6 +31,9 @@ export const GLOBAL_VIEWS_KEY = viewsKey("global");
 
 export const PROJECTS_KEY = ["projects"] as const;
 
+/** A project's workflows (MIN-1284). */
+export const projectWorkflowsKey = (projectId: string) => ["project-workflows", projectId] as const;
+
 /** The aggregate cross-project board (MIN-29). */
 export const GLOBAL_BOARD_KEY = ["me", "board"] as const;
 export const HOME_SUMMARY_KEY = ["me", "summary"] as const;

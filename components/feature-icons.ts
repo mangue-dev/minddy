@@ -8,6 +8,7 @@ import {
   Layout3ColumnIcon,
   PlugIcon,
   StickyNote02Icon,
+  WorkflowSquare01Icon,
 } from "@hugeicons/core-free-icons";
 import { AgentsIcon } from "@/components/agents-icon";
 
@@ -18,6 +19,8 @@ import { AgentsIcon } from "@/components/agents-icon";
  */
 export const BOARD_ICON = Layout3ColumnIcon;
 export const ROUTINE_ICON = BubbleChatDelayIcon;
+/** A method the code agent follows. */
+export const WORKFLOW_ICON = WorkflowSquare01Icon;
 export const STATISTICS_ICON = Analytics01Icon;
 export const PULL_REQUEST_ICON = GitPullRequestIcon;
 /** The code agents: their page, the assistant's Code mode. */

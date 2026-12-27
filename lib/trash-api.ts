@@ -4,8 +4,8 @@ import { trackEvent } from "./analytics";
 import { apiErrorCode, HttpResponseError } from "./backend-availability";
 
 /**
- * The six types that the recycle bin collects (MIN-133; routines: MIN-201;
- * pages: MIN-266, whose line represents the page AND its subpages).
+ * The types that the recycle bin collects (MIN-133; routines: MIN-201;
+ * pages: MIN-266, whose line represents the page AND its subpages; workflows: MIN-1284).
  */
 export type TrashType =
   | "issue"
@@ -13,7 +13,8 @@ export type TrashType =
   | "objective"
   | "feedback"
   | "routine"
-  | "page";
+  | "page"
+  | "workflow";
 
 export interface TrashActor {
   user_id: string;

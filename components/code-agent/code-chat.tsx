@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation";
 import { AskUserCard } from "@/components/assistant/ask-user-card";
-import { ChatInput, type ChatInputHandle } from "@/components/assistant/chat-input";
+import { AssistantContextBar } from "@/components/assistant/assistant-context-bar";
+import { ChatInput, type ChatInputContextAttachments, type ChatInputHandle } from "@/components/assistant/chat-input";
 import { ChatMessage } from "@/components/assistant/chat-message";
 import { PromptPullRequestsContext } from "@/components/assistant/prompt-card";
 import { ToolCallPresenterProvider } from "@/components/assistant/tool-call-presenter";
@@ -52,7 +53,10 @@ import { useLingeringCalls, useSteadyResults } from "@/lib/use-steady-actions";
 import { cn } from "@/lib/utils";
 import { AppIcon } from "@/components/icon";
 import { useComposerFocusOnOpen, useShellComposerSlot } from "@/components/assistant/shell-composer-slot";
-import { useKeptCodeDraft } from "./code-composer-memory";
+import { workflowContextItems, useWorkflowUseLabel } from "@/components/workflows/workflow-pill";
+import { openWorkflowMessage } from "@/lib/minddy-prompt";
+import { buildWorkflowPrompt, type WorkflowUse } from "@/lib/workflow-prompt";
+import { useAttachedWorkflow, useKeptCodeDraft } from "./code-composer-memory";
 import { CodeApprovalCard } from "./code-approval-card";
 import { CodeFileChanges } from "./code-file-changes";
 import { CODE_COLUMN, CODE_THREAD_SPACING } from "./code-column";
@@ -81,6 +85,7 @@ import { useResolvedMentionLabels } from "@/lib/mention-resolution";
  */
 const sentTimes = new Map<string, Map<number, number>>();
 const NO_QUEUE: readonly QueuedCodeMessage[] = [];
+const NO_KEYS: ReadonlySet<string> = new Set();
 /** Messages shown before their echo that the CLI has echoed since: a chat opened again shows them as saved. */
 const echoedPending = new Set<string>();
 
@@ -97,6 +102,13 @@ function codeWorksInWorktree(events: readonly CodeEvent[]): boolean {
     if (event.type === "session" && event.worktree !== undefined) return event.worktree;
   }
   return false;
+}
+
+/** A held message as the person wrote it, or the workflow it is about when it has no words. */
+function QueuedText({ text }: { text: string }) {
+  const { use, request } = openWorkflowMessage(text);
+  const label = useWorkflowUseLabel(use);
+  return request.trim() || label;
 }
 
 /** The events with each echoed message dated no later than its send. */
@@ -132,7 +144,7 @@ function allMessages(messages: readonly AssistantMessage[]): AssistantMessage[] 
  * reads as finished rather than running forever.
  */
 function codeThreadOf(messages: readonly AssistantMessage[], events: readonly CodeEvent[],
-  open: ReadonlySet<string>): Omit<CodeThread, "cli" | "minddyNames" | "openSubagent" | "commands" | "stopCommand" | "runsHere" | "deviceName" | "serverPages"> {
+  open: ReadonlySet<string>): Omit<CodeThread, "cli" | "conversation" | "minddyNames" | "openSubagent" | "commands" | "stopCommand" | "runsHere" | "deviceName" | "serverPages"> {
   const every = allMessages(messages);
   const results = buildToolCallResultsFromMessages(every) as Map<string, ToolCallResult>;
   const subagents = new Map<string, CodeSubagentView>();
@@ -198,7 +210,7 @@ function changedFiles(turns: readonly CodeTurnSummary[]): CodeFileChange[] {
  * was started with.
  */
 export function CodeChat({
-  sessionId, pendingMessage = null, initialMessage, initialTurnKind = null, focusOnOpen = false, headerStart, main, onSideChat, className,
+  sessionId, pendingMessage = null, initialMessage, initialTurnKind = null, focusOnOpen = false, headerStart, main, onSideChat, onStartWorkflow, className,
 }: {
   sessionId: string;
   pendingMessage?: CodePendingMessage | null;
@@ -214,6 +226,8 @@ export function CodeChat({
   main?: CodeSession;
   /** A link led to a side chat, which only shows in its main conversation's panel. */
   onSideChat?: (mainId: string, sideChatId: string) => void;
+  /** Opens a new conversation with a workflow attached, where this surface has one. */
+  onStartWorkflow?: (use: WorkflowUse, projectId: string | null) => void;
   className?: string;
 }) {
   const t = useTranslations("CodeAgent");
@@ -280,7 +294,12 @@ export function CodeChat({
   const waitingNotes = useMemo(() => waitingCodeNotes(events), [events]);
   const nextReplies = useMemo(() => codeNextReplies(events), [events]);
   const worktree = useMemo(() => codeWorksInWorktree(events), [events]);
-  const commands = useComposerCommands(capabilities);
+  const [workflow, attachWorkflow] = useAttachedWorkflow(`session:${sessionId}`);
+  const pickWorkflow = useCallback((use: WorkflowUse) => {
+    attachWorkflow(use);
+    chatInputRef.current?.focus();
+  }, [attachWorkflow]);
+  const commands = useComposerCommands(capabilities, session?.projectId ?? null, pickWorkflow);
   const sessionModel = session?.model ?? null;
   const context = useMemo(() => codeContextUsage(events, capabilities?.models, sessionModel),
     [events, capabilities?.models, sessionModel]);
@@ -303,9 +322,18 @@ export function CodeChat({
   const openSubagent = subagentPanel.open;
   const cli = session?.cli ?? "claude";
   const { backgroundCommands, stopCommand, runsHere, deviceName, serverPages } = controller;
+  const threadProjectId = session?.projectId ?? null;
+  const routineId = session?.routineId ?? null;
+  const request = useMemo(() => {
+    const asked = events.findLast((event) => event.type === "user_message" && !event.parent && openWorkflowMessage(event.text).use);
+    return asked?.type === "user_message" ? openWorkflowMessage(asked.text).request : "";
+  }, [events]);
+  const conversation = useMemo(() => ({
+    sessionId, projectId: threadProjectId, routineId, request, startWorkflow: onStartWorkflow ?? null,
+  }), [sessionId, threadProjectId, routineId, request, onStartWorkflow]);
   const thread = useMemo(() => ({
-    ...recordedThread, cli, results, minddyNames: names, openSubagent, commands: backgroundCommands, stopCommand, runsHere, deviceName, serverPages,
-  }), [recordedThread, cli, results, names, openSubagent, backgroundCommands, stopCommand, runsHere, deviceName, serverPages]);
+    ...recordedThread, conversation, cli, results, minddyNames: names, openSubagent, commands: backgroundCommands, stopCommand, runsHere, deviceName, serverPages,
+  }), [recordedThread, conversation, cli, results, names, openSubagent, backgroundCommands, stopCommand, runsHere, deviceName, serverPages]);
   const presenter = useCodeToolPresenter(thread);
 
   const canAnswer = readOnly === null && agentLive;
@@ -375,9 +403,18 @@ export function CodeChat({
       setPending(null);
       // What a button sent can be sent again from it; the draft stays as it was.
       if (options.offered) return;
-      chatInputRef.current?.fill(text);
+      const { use, request } = openWorkflowMessage(text);
+      if (use) attachWorkflow(use);
+      chatInputRef.current?.fill(request);
     });
-  }, [controller, echoed, sessionId, working, busy, capabilities]);
+  }, [controller, echoed, sessionId, working, busy, capabilities, attachWorkflow]);
+
+  /** The message with the workflow attached to it, which goes with this one alone. */
+  const withWorkflow = (text: string) => {
+    if (!workflow) return text;
+    attachWorkflow(null);
+    return buildWorkflowPrompt(workflow, text);
+  };
 
   /** Holds a message until the running turn ends; with no turn running, sends it. */
   const sendLater = useCallback((text: string, attachments: readonly AttachmentInput[] = []) => {
@@ -606,7 +643,7 @@ export function CodeChat({
                     {queued.map((message) => (
                       <li key={message.id} className="flex min-w-0 items-center gap-2 rounded-lg bg-surface-sunken py-1 pr-1 pl-3 text-sm">
                         <span className="shrink-0 text-xs text-muted-foreground">{t("queuedLabel")}</span>
-                        <span className="min-w-0 flex-1 truncate">{message.text}</span>
+                        <span className="min-w-0 flex-1 truncate"><QueuedText text={message.text} /></span>
                         {message.attachments?.length ? (
                           <span className="shrink-0 text-xs text-muted-foreground">
                             {t("queuedFiles", { count: message.attachments.length })}
@@ -641,7 +678,23 @@ export function CodeChat({
                   className="px-0 py-0 pb-0"
                   {...keptDraft}
                   placeholder={t("composerPlaceholder", { cli: cliName })}
-                  onSend={(text, resources) => send(text, codeMessageFiles(resources))}
+                  onSend={(text, resources) => send(withWorkflow(text), codeMessageFiles(resources))}
+                  allowEmpty={workflow !== null}
+                  contextSlot={workflow ? (attachments: ChatInputContextAttachments) => (
+                    <AssistantContextBar
+                      lead={workflowContextItems(workflow, () => attachWorkflow(null))}
+                      chips={[]}
+                      resources={attachments.resources}
+                      pending={attachments.pending}
+                      disabledKeys={NO_KEYS}
+                      onToggle={() => {}}
+                      onRemove={() => {}}
+                      onRemoveResource={attachments.onRemove}
+                      onRemovePending={attachments.onRemovePending}
+                      scopeProjectId={session.projectId}
+                      showAddButton={false}
+                    />
+                  ) : undefined}
                   {...attachProps}
                   mentionables={mentions.mentionables}
                   onMentionQuery={mentions.onMentionQuery}
@@ -652,7 +705,7 @@ export function CodeChat({
                   sendWhileStreaming
                   alternateSends={[{
                     key: "queue", label: t("sendWhenDone"),
-                    onSend: (text, resources) => sendLater(text, codeMessageFiles(resources)),
+                    onSend: (text, resources) => sendLater(withWorkflow(text), codeMessageFiles(resources)),
                   }]}
                 streamingSendLabel={capabilities?.steer === true ? t("sendSteer") : t("sendInterrupt")}
                 />

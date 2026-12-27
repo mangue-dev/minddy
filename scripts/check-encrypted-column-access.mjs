@@ -361,8 +361,8 @@ const INVENTORY_GOVERNED_TABLES = [
   "git_connections", "git_user_identities", "issue_branches", "issue_commits",
   "numo_assistant_turns", "numo_notes", "numo_routine_occurrences", "numo_surface_events",
   "numo_tool_operations", "numo_turn_events", "page_files", "pages", "pr_comment_edits",
-  "project_git_links", "project_invite_links", "projects", "pull_requests",
-  "rich_document_batches", "share_guests", "user_ai_keys", "user_mcp_connections",
+  "project_git_links", "project_invite_links", "project_workflow_shares", "project_workflows",
+  "projects", "pull_requests", "rich_document_batches", "routine_workflows", "share_guests", "user_ai_keys", "user_mcp_connections",
   "user_mcp_oauth_attempts", "view_shares", "views",
 ];
 

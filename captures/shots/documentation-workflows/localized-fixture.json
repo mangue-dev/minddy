@@ -1,0 +1,206 @@
+{
+  "en": {
+    "workflow": {
+      "title": "Review a migration",
+      "summary": "Checks that a migration applies without blocking the database or breaking the previous version.",
+      "result": "An opinion: merge, fix or split"
+    },
+    "idea": {
+      "request": "Add an offline mode to Aurora",
+      "type": "Opinion",
+      "conclusion": "Start with read-only: editing offline would cost too much today",
+      "items": [
+        {
+          "sign": "for",
+          "title": "Twelve people asked to read their issues on the train",
+          "detail": "They want to read. Only one mentions editing."
+        },
+        {
+          "sign": "for",
+          "title": "The cache already exists",
+          "detail": "`lib/cache.ts` keeps the lists; reading them at startup is missing."
+        },
+        {
+          "sign": "against",
+          "title": "Editing offline means merging conflicts",
+          "detail": "Nothing handles them: two people changing the same issue would lose an edit."
+        },
+        {
+          "sign": "proposal",
+          "title": "Ship read-only, then measure",
+          "detail": "One week of work, with no database change."
+        }
+      ]
+    }
+  },
+  "fr": {
+    "workflow": {
+      "title": "Relire une migration",
+      "summary": "Vérifie qu’une migration s’applique sans bloquer la base ni casser la version précédente.",
+      "result": "Un avis : fusionner, corriger ou découper"
+    },
+    "idea": {
+      "request": "Ajouter un mode hors ligne à Aurora",
+      "type": "Avis",
+      "conclusion": "Commencer par la lecture seule : modifier hors ligne coûterait trop cher aujourd’hui",
+      "items": [
+        {
+          "sign": "for",
+          "title": "Douze personnes demandent à lire leurs tickets dans le train",
+          "detail": "Elles veulent lire. Une seule parle de modifier."
+        },
+        {
+          "sign": "for",
+          "title": "Le cache existe déjà",
+          "detail": "`lib/cache.ts` garde les listes ; il manque leur lecture au démarrage."
+        },
+        {
+          "sign": "against",
+          "title": "Modifier hors ligne oblige à fusionner les conflits",
+          "detail": "Rien ne le prévoit : deux personnes qui changent le même ticket perdraient une modification."
+        },
+        {
+          "sign": "proposal",
+          "title": "Livrer la lecture seule, puis mesurer",
+          "detail": "Une semaine de travail, sans changement de base."
+        }
+      ]
+    }
+  },
+  "de": {
+    "workflow": {
+      "title": "Migration prüfen",
+      "summary": "Prüft, ob sich eine Migration anwenden lässt, ohne die Datenbank zu blockieren oder die vorherige Version zu stören.",
+      "result": "Ein Urteil: mergen, korrigieren oder aufteilen"
+    },
+    "idea": {
+      "request": "Aurora um einen Offline-Modus erweitern",
+      "type": "Einschätzung",
+      "conclusion": "Zuerst nur lesen: Offline zu bearbeiten wäre heute zu aufwendig",
+      "items": [
+        {
+          "sign": "for",
+          "title": "Zwölf Personen möchten ihre Tickets im Zug lesen",
+          "detail": "Sie wollen lesen. Nur eine spricht vom Bearbeiten."
+        },
+        {
+          "sign": "for",
+          "title": "Der Cache ist schon da",
+          "detail": "`lib/cache.ts` behält die Listen; beim Start werden sie noch nicht gelesen."
+        },
+        {
+          "sign": "against",
+          "title": "Offline bearbeiten heißt Konflikte zusammenführen",
+          "detail": "Dafür gibt es nichts: Ändern zwei Personen dasselbe Ticket, geht eine Änderung verloren."
+        },
+        {
+          "sign": "proposal",
+          "title": "Nur Lesen ausliefern, dann messen",
+          "detail": "Eine Woche Arbeit, ohne Änderung an der Datenbank."
+        }
+      ]
+    }
+  },
+  "es": {
+    "workflow": {
+      "title": "Revisar una migración",
+      "summary": "Comprueba que una migración se aplica sin bloquear la base de datos ni romper la versión anterior.",
+      "result": "Una opinión: fusionar, corregir o dividir"
+    },
+    "idea": {
+      "request": "Añadir un modo sin conexión a Aurora",
+      "type": "Opinión",
+      "conclusion": "Empezar solo con lectura: editar sin conexión costaría demasiado hoy",
+      "items": [
+        {
+          "sign": "for",
+          "title": "Doce personas piden leer sus incidencias en el tren",
+          "detail": "Quieren leer. Solo una habla de editar."
+        },
+        {
+          "sign": "for",
+          "title": "La caché ya existe",
+          "detail": "`lib/cache.ts` guarda las listas; falta leerlas al arrancar."
+        },
+        {
+          "sign": "against",
+          "title": "Editar sin conexión obliga a fusionar conflictos",
+          "detail": "Nada lo prevé: si dos personas cambian la misma incidencia, se pierde un cambio."
+        },
+        {
+          "sign": "proposal",
+          "title": "Publicar la lectura y después medir",
+          "detail": "Una semana de trabajo, sin cambios en la base de datos."
+        }
+      ]
+    }
+  },
+  "it": {
+    "workflow": {
+      "title": "Rileggere una migrazione",
+      "summary": "Verifica che una migrazione si applichi senza bloccare il database né rompere la versione precedente.",
+      "result": "Un parere: unire, correggere o dividere"
+    },
+    "idea": {
+      "request": "Aggiungere una modalità offline ad Aurora",
+      "type": "Parere",
+      "conclusion": "Iniziare dalla sola lettura: modificare offline costerebbe troppo oggi",
+      "items": [
+        {
+          "sign": "for",
+          "title": "Dodici persone chiedono di leggere i ticket in treno",
+          "detail": "Vogliono leggere. Solo una parla di modificare."
+        },
+        {
+          "sign": "for",
+          "title": "La cache esiste già",
+          "detail": "`lib/cache.ts` conserva gli elenchi; manca la loro lettura all’avvio."
+        },
+        {
+          "sign": "against",
+          "title": "Modificare offline significa unire i conflitti",
+          "detail": "Nulla lo prevede: se due persone cambiano lo stesso ticket, una modifica va persa."
+        },
+        {
+          "sign": "proposal",
+          "title": "Rilasciare la sola lettura, poi misurare",
+          "detail": "Una settimana di lavoro, senza modifiche al database."
+        }
+      ]
+    }
+  },
+  "pt-BR": {
+    "workflow": {
+      "title": "Revisar uma migração",
+      "summary": "Verifica se uma migração é aplicada sem bloquear o banco de dados nem quebrar a versão anterior.",
+      "result": "Uma opinião: mesclar, corrigir ou dividir"
+    },
+    "idea": {
+      "request": "Adicionar um modo offline ao Aurora",
+      "type": "Opinião",
+      "conclusion": "Começar só com leitura: editar offline custaria caro demais hoje",
+      "items": [
+        {
+          "sign": "for",
+          "title": "Doze pessoas pedem para ler seus tickets no trem",
+          "detail": "Elas querem ler. Só uma fala em editar."
+        },
+        {
+          "sign": "for",
+          "title": "O cache já existe",
+          "detail": "`lib/cache.ts` guarda as listas; falta lê-las ao iniciar."
+        },
+        {
+          "sign": "against",
+          "title": "Editar offline exige mesclar conflitos",
+          "detail": "Nada prevê isso: se duas pessoas mudam o mesmo ticket, uma alteração se perde."
+        },
+        {
+          "sign": "proposal",
+          "title": "Lançar a leitura e depois medir",
+          "detail": "Uma semana de trabalho, sem mudança no banco de dados."
+        }
+      ]
+    }
+  }
+}

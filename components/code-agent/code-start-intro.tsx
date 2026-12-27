@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { CODE_COLUMN } from "./code-column";
@@ -14,9 +14,11 @@ import { CodePlacePicker } from "./code-place-picker";
  * the computer and the project alike, that of the place. Without a project
  * (MIN-1308), the sentence says so in the project's place.
  */
-export function CodeStartIntro({ agent, place }: {
+export function CodeStartIntro({ agent, place, children }: {
   agent: ComponentProps<typeof CodeModelPicker>;
   place: ComponentProps<typeof CodePlacePicker>;
+  /** Other ways to start, under the sentence. */
+  children?: ReactNode;
 }) {
   const t = useTranslations("AgentsPage");
   const pickers = {
@@ -34,6 +36,7 @@ export function CodeStartIntro({ agent, place }: {
           {t.rich(place.project === null ? "startPlaceNoProject" : place.worktree ? "startPlaceWorktree" : "startPlace", pickers)}
         </p>
       ) : null}
+      {children}
     </div>
   );
 }

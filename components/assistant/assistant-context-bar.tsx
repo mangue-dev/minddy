@@ -376,6 +376,7 @@ function AddContextButton({
 // ── The row ──────────────────────────── ─────────────────────────────
 
 export function AssistantContextBar({
+  lead = [],
   chips,
   resources = [],
   pending = [],
@@ -389,6 +390,8 @@ export function AssistantContextBar({
   inputDisabled,
   showAddButton = true,
 }: {
+  /** What comes before the context, such as the workflow of a message. */
+  lead?: readonly AdaptiveContextItem[];
   chips: AssistantContextChip[];
   resources?: ResourceLike[];
   pending?: PendingResource[];
@@ -406,6 +409,7 @@ export function AssistantContextBar({
   showAddButton?: boolean;
 }) {
   const items: AdaptiveContextItem[] = [
+    ...lead,
     ...chips.map((chip) => ({
       key: `context:${chip.key}`,
       render: () => (

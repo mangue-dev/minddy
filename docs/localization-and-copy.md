@@ -88,6 +88,10 @@ follows the same register as the UI.
 | Dismiss | Ignorer | Verwerfen | Descartar | Ignora | Dispensar |
 | Filter {items}… | Filtrer {items}… | {items} filtern… | Filtrar {items}… | Filtra {items}… | Filtrar {items}… |
 
+"Workflow" stays in English in every locale, for the methods the code agent
+follows (`Workflows` namespace). It is masculine in French, Spanish, Italian and
+Portuguese ("un workflow"), and "der Workflow" in German.
+
 Forge objects keep their own names: a GitHub or GitLab "issue", a GitLab
 "merge request", "Issues" as a permission. Developer terms stay in English:
 pull request, commit, branch, prompt, webhook, token, API, backlog.
@@ -166,6 +170,7 @@ the existing scripts rather than leaving the old image:
 | Pull request review, forge sync, repository skills, push devices | `captures/shots/documentation-forge/` |
 | Instance administration | `captures/shots/documentation-admin/` |
 | Routine trigger editor | `captures/shots/routine-triggers/` |
+| Workflow collection and result card | `captures/shots/documentation-workflows/` |
 
 Lessons that keep captures correct:
 

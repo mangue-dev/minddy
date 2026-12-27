@@ -139,9 +139,9 @@ describe("attachmentPaths", () => {
   it("covers every trash type without a silent exception", async () => {
     // A type added to the trash without going here would be purged leaving its
     // files behind it: each type must query one of the two tables,
-    // or have explicitly said that he does not carry any (`routine`, which has no
+    // or have explicitly said that it carries none (`routine` and `workflow`, which have
     // no surface to place a file on).
-    const withoutFiles: string[] = ["routine"];
+    const withoutFiles: string[] = ["routine", "workflow"];
     for (const type of TRASH_TYPES) {
       const { client, calls } = serviceSpy();
       await attachmentPaths(client, type, ["a"]);

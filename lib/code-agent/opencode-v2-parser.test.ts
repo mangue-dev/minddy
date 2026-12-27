@@ -251,6 +251,30 @@ describe("OpenCodeV2Translator on recorded sessions", () => {
     ]);
   });
 
+  it("reports the result card a code-mode script publishes, with its real arguments", () => {
+    const translator = new OpenCodeV2Translator("/repo");
+    translator.setRoot("ses_root");
+    translator.startTurn("t", null, null);
+    const send = (type: string, data: Record<string, unknown>) =>
+      translator.handle({ type, data: { sessionID: "ses_root", id: "call_1", ...data } });
+    send("session.tool.input.started", { assistantMessageID: "msg_1", name: "execute" });
+    send("session.tool.called", { input: { code: "const card = build();\nreturn tools.minddy.minddy_publish_result(card);" } });
+    const card = { type: "Opinion", conclusion: "Reduce", blocks: [] };
+    const events = send("session.tool.success", {
+      content: [{ type: "text", text: '{"published":true,"records":[]}' }],
+      metadata: { toolCalls: [
+        { tool: "minddy.minddy_publish_result", status: "error", input: { type: "Refused" } },
+        { tool: "minddy.minddy_get_issue", status: "completed", input: { issue: "MIN-1" } },
+        { tool: "minddy.minddy_publish_result", status: "completed", input: card },
+      ] },
+    });
+    expect(events.slice(1)).toEqual([
+      { type: "tool_started", toolId: "call_1:2", name: "minddy.minddy_publish_result",
+        tool: { kind: "mcp", server: "minddy", tool: "minddy_publish_result", arguments: card } },
+      { type: "tool_finished", toolId: "call_1:2", ok: true, output: '{"published":true,"records":[]}' },
+    ]);
+  });
+
   it("ends the turn with the error when OpenCode cannot run the model", () => {
     const { events } = replay("variant-unavailable");
     expect(ofType(events, "error")).toEqual([{ type: "error", code: "provider.no-route",

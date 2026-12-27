@@ -26,13 +26,13 @@ import {
   UserGroupIcon, SlidersHorizontalIcon } from "@hugeicons/core-free-icons";
 import type { AppIcon } from "@/components/icon";
 import type { PaletteGroup, PaletteItem } from "@/components/header-search-pill";
-import { AGENTS_ICON, BOARD_ICON, ROUTINE_ICON } from "@/components/feature-icons";
+import { AGENTS_ICON, BOARD_ICON, ROUTINE_ICON, WORKFLOW_ICON } from "@/components/feature-icons";
 import { NumoIcon } from "@/components/numo-icon";
 import { openProjectSharePanel } from "@/lib/project-share-panel";
 import { ProjectOrb, projectOrbIcon } from "@/components/project-orb";
 import { ADMIN_SECTION_PARAM, useAdminSections } from "@/lib/admin-sections";
 import { adminSectionVisible, visibleAdminTabs, type AdminTabId } from "@/lib/admin-tabs";
-import { projectPath } from "@/lib/app-urls";
+import { projectPath, WORKFLOWS_HREF } from "@/lib/app-urls";
 import { useAssistantPanelActions } from "@/lib/assistant-panel-context";
 import { useCodeBridge } from "@/lib/code-agent/use-code-desktop";
 import { useCodeOffered } from "@/lib/code-agent/use-code-projects";
@@ -101,6 +101,7 @@ export function useShellCommandGroups({
   const ti = useTranslations("Issue");
   const tk = useTranslations("Keyboard");
   const tScratch = useTranslations("Scratchpad");
+  const tWorkflows = useTranslations("Workflows");
   const tDrafts = useTranslations("Drafts");
   const tRoutines = useTranslations("Routines");
   const tExport = useTranslations("Export");
@@ -289,6 +290,9 @@ export function useShellCommandGroups({
         { key: "go-agents-page", label: t("agentsPage"), icon: AGENTS_ICON, href: "/agents", keys: ["G", "C"], entityType: "navigation",
           keywords: ["code", "agent", "claude code", "codex", "opencode"],
           onSelect: () => router.push("/agents") },
+        { key: "go-workflows", label: tWorkflows("title"), icon: WORKFLOW_ICON, href: WORKFLOWS_HREF, entityType: "navigation",
+          keywords: ["workflow", "method", "agent", "review"],
+          onSelect: () => router.push(WORKFLOWS_HREF) },
         ...(agentsAllowed
           ? [
               {
@@ -537,7 +541,7 @@ export function useShellCommandGroups({
     }
 
     return groups;
-  }, [projects, switcherProjects, projectById, projectDrafts, openProjectDraft, creationDrafts, tDrafts, currentProject, createPageFromPalette, createPageInNewTab, router, openCreateProject, openCreateIssue, openCreateObjective, openScratchpad, openAssistant, toggleCodeAgent, codeAvailable, numoAvailable, canInvite, agentsAllowed, projectLimitReached, openExport, documentationHref, t, ti, tk, tPages, tScratch, tExport, tProjects, tMembers, user?.id, setCheatsheetOpen]);
+  }, [projects, switcherProjects, projectById, projectDrafts, openProjectDraft, creationDrafts, tDrafts, currentProject, createPageFromPalette, createPageInNewTab, router, openCreateProject, openCreateIssue, openCreateObjective, openScratchpad, openAssistant, toggleCodeAgent, codeAvailable, numoAvailable, canInvite, agentsAllowed, projectLimitReached, openExport, documentationHref, t, ti, tk, tPages, tScratch, tWorkflows, tExport, tProjects, tMembers, user?.id, setCheatsheetOpen]);
 
   // ── Settings: one line per CARD, not per tab ───────────────────────
   // A settings tab is a column of cards, and people type the card's words

@@ -1599,161 +1599,161 @@
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 199,
+    "line": 200,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 222,
+    "line": 223,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "hidden_projects",
-    "line": 228,
+    "line": 229,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "user_numo_preferences",
-    "line": 265,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-export.ts",
-    "operation": "from",
-    "resource": "user_ai_decision_preferences",
     "line": 266,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
+    "resource": "user_ai_decision_preferences",
+    "line": 267,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-export.ts",
+    "operation": "from",
     "resource": "attachments",
-    "line": 283,
+    "line": 284,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "page_files",
-    "line": 293,
+    "line": 294,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 303,
+    "line": 304,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "views",
-    "line": 318,
+    "line": 319,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 320,
+    "line": 321,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "cycles",
-    "line": 322,
+    "line": 323,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 324,
+    "line": 325,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "notifications",
-    "line": 329,
+    "line": 330,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "push_subscriptions",
-    "line": 340,
+    "line": 341,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "billing_accounts",
-    "line": 346,
+    "line": 347,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "ai_usage",
-    "line": 357,
+    "line": 358,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "api_keys",
-    "line": 365,
+    "line": 366,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 370,
+    "line": 371,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "git_connections",
-    "line": 375,
+    "line": 376,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "git_user_identities",
-    "line": 382,
+    "line": 383,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "user_ai_keys",
-    "line": 387,
+    "line": 388,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 401,
+    "line": 402,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "issue_categories",
-    "line": 431,
+    "line": 432,
     "storage": false
   },
   {
@@ -3951,105 +3951,105 @@
     "file": "lib/server/code-sessions/routine-runs.ts",
     "operation": "from",
     "resource": "code_routine_runs",
-    "line": 85,
+    "line": 89,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/routine-runs.ts",
     "operation": "from",
     "resource": "code_routine_runs",
-    "line": 143,
+    "line": 152,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/routine-runs.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 194,
+    "line": 203,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/routine-runs.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 204,
+    "line": 213,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/routine-runs.ts",
     "operation": "from",
     "resource": "code_routine_runs",
-    "line": 215,
+    "line": 224,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/routine-runs.ts",
     "operation": "from",
     "resource": "code_routine_runs",
-    "line": 234,
+    "line": 243,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/routine-runs.ts",
     "operation": "from",
     "resource": "code_routine_runs",
-    "line": 240,
+    "line": 249,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/routine-runs.ts",
     "operation": "from",
     "resource": "code_routine_runs",
-    "line": 247,
+    "line": 256,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/routine-runs.ts",
     "operation": "from",
     "resource": "code_routine_runs",
-    "line": 272,
+    "line": 281,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/routine-runs.ts",
     "operation": "from",
     "resource": "code_devices",
-    "line": 311,
+    "line": 320,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/routine-runs.ts",
     "operation": "from",
     "resource": "code_routine_runs",
-    "line": 329,
+    "line": 338,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/routine-runs.ts",
     "operation": "from",
     "resource": "code_routine_runs",
-    "line": 337,
+    "line": 346,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/routine-runs.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 356,
+    "line": 365,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/routine-runs.ts",
     "operation": "from",
     "resource": "code_routine_runs",
-    "line": 380,
+    "line": 389,
     "storage": false
   },
   {
     "file": "lib/server/code-sessions/routine-runs.ts",
     "operation": "from",
     "resource": "code_sessions",
-    "line": 386,
+    "line": 395,
     "storage": false
   },
   {
@@ -6317,7 +6317,7 @@
     "file": "lib/server/encryption/share-token-content.ts",
     "operation": "from",
     "resource": "view_share_token_encryption_scope",
-    "line": 24,
+    "line": 26,
     "storage": false
   },
   {
@@ -9222,42 +9222,42 @@
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 905,
+    "line": 907,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 1399,
+    "line": 1402,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 1409,
+    "line": 1412,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "rpc",
     "resource": "objective_issue_tally",
-    "line": 2190,
+    "line": 2193,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 3656,
+    "line": 3659,
     "storage": false
   },
   {
     "file": "lib/server/mcp/trash-tools.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 96,
+    "line": 97,
     "storage": false
   },
   {
@@ -12005,6 +12005,41 @@
     "storage": true
   },
   {
+    "file": "lib/server/project-workflows.ts",
+    "operation": "from",
+    "resource": "project_workflows",
+    "line": 77,
+    "storage": false
+  },
+  {
+    "file": "lib/server/project-workflows.ts",
+    "operation": "from",
+    "resource": "project_workflows",
+    "line": 97,
+    "storage": false
+  },
+  {
+    "file": "lib/server/project-workflows.ts",
+    "operation": "from",
+    "resource": "project_workflows",
+    "line": 138,
+    "storage": false
+  },
+  {
+    "file": "lib/server/project-workflows.ts",
+    "operation": "from",
+    "resource": "project_workflows",
+    "line": 142,
+    "storage": false
+  },
+  {
+    "file": "lib/server/project-workflows.ts",
+    "operation": "from",
+    "resource": "project_workflows",
+    "line": 154,
+    "storage": false
+  },
+  {
     "file": "lib/server/project-working-set-readers.ts",
     "operation": "rpc",
     "resource": "issue_resource_counts",
@@ -12344,14 +12379,14 @@
     "file": "lib/server/retention.ts",
     "operation": "from",
     "resource": null,
-    "line": 454,
+    "line": 455,
     "storage": false
   },
   {
     "file": "lib/server/retention.ts",
     "operation": "from",
     "resource": null,
-    "line": 482,
+    "line": 483,
     "storage": false
   },
   {
@@ -12817,66 +12852,101 @@
     "storage": false
   },
   {
-    "file": "lib/server/routines.ts",
+    "file": "lib/server/routine-workflows.ts",
+    "operation": "from",
+    "resource": "routine_workflows",
+    "line": 34,
+    "storage": false
+  },
+  {
+    "file": "lib/server/routine-workflows.ts",
+    "operation": "from",
+    "resource": "project_workflows",
+    "line": 39,
+    "storage": false
+  },
+  {
+    "file": "lib/server/routine-workflows.ts",
+    "operation": "from",
+    "resource": "routine_workflows",
+    "line": 63,
+    "storage": false
+  },
+  {
+    "file": "lib/server/routine-workflows.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 337,
+    "line": 94,
+    "storage": false
+  },
+  {
+    "file": "lib/server/routine-workflows.ts",
+    "operation": "from",
+    "resource": "routine_workflows",
+    "line": 98,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 400,
+    "line": 346,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 520,
+    "line": 360,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 571,
+    "line": 442,
+    "storage": false
+  },
+  {
+    "file": "lib/server/routines.ts",
+    "operation": "from",
+    "resource": "agent_routines",
+    "line": 572,
+    "storage": false
+  },
+  {
+    "file": "lib/server/routines.ts",
+    "operation": "from",
+    "resource": "agent_routines",
+    "line": 623,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "routine_armings",
-    "line": 593,
+    "line": 645,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 617,
+    "line": 669,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 651,
+    "line": 703,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 656,
-    "storage": false
-  },
-  {
-    "file": "lib/server/routines.ts",
-    "operation": "from",
-    "resource": "agent_routines",
-    "line": 667,
+    "line": 708,
     "storage": false
   },
   {
@@ -12890,21 +12960,28 @@
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 762,
+    "line": 776,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 790,
+    "line": 819,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 806,
+    "line": 847,
+    "storage": false
+  },
+  {
+    "file": "lib/server/routines.ts",
+    "operation": "from",
+    "resource": "agent_routines",
+    "line": 863,
     "storage": false
   },
   {
@@ -13415,112 +13492,112 @@
     "file": "lib/server/trash.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 194,
+    "line": 200,
     "storage": false
   },
   {
     "file": "lib/server/trash.ts",
     "operation": "rpc",
     "resource": "soft_delete_objective_guarded",
-    "line": 266,
+    "line": 272,
     "storage": false
   },
   {
     "file": "lib/server/trash.ts",
     "operation": "from",
     "resource": null,
-    "line": 286,
+    "line": 292,
     "storage": false
   },
   {
     "file": "lib/server/trash.ts",
     "operation": "from",
     "resource": null,
-    "line": 312,
+    "line": 318,
     "storage": false
   },
   {
     "file": "lib/server/trash.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 342,
+    "line": 348,
     "storage": false
   },
   {
     "file": "lib/server/trash.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 357,
-    "storage": false
-  },
-  {
-    "file": "lib/server/trash.ts",
-    "operation": "from",
-    "resource": "projects",
     "line": 363,
     "storage": false
   },
   {
     "file": "lib/server/trash.ts",
     "operation": "from",
+    "resource": "projects",
+    "line": 369,
+    "storage": false
+  },
+  {
+    "file": "lib/server/trash.ts",
+    "operation": "from",
     "resource": null,
-    "line": 438,
+    "line": 444,
     "storage": false
   },
   {
     "file": "lib/server/trash.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 469,
+    "line": 476,
     "storage": false
   },
   {
     "file": "lib/server/trash.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 485,
+    "line": 492,
     "storage": false
   },
   {
     "file": "lib/server/trash.ts",
     "operation": "from",
     "resource": null,
-    "line": 673,
+    "line": 689,
     "storage": false
   },
   {
     "file": "lib/server/trash.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 710,
+    "line": 726,
     "storage": false
   },
   {
     "file": "lib/server/trash.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 771,
+    "line": 787,
     "storage": false
   },
   {
     "file": "lib/server/trash.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 778,
+    "line": 794,
     "storage": false
   },
   {
     "file": "lib/server/trash.ts",
     "operation": "from",
     "resource": null,
-    "line": 795,
+    "line": 811,
     "storage": false
   },
   {
     "file": "lib/server/trash.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 868,
+    "line": 885,
     "storage": false
   },
   {
@@ -13871,6 +13948,41 @@
     "operation": "from",
     "resource": "projects",
     "line": 199,
+    "storage": false
+  },
+  {
+    "file": "lib/server/workflow-shares.ts",
+    "operation": "from",
+    "resource": null,
+    "line": 42,
+    "storage": false
+  },
+  {
+    "file": "lib/server/workflow-shares.ts",
+    "operation": "from",
+    "resource": null,
+    "line": 56,
+    "storage": false
+  },
+  {
+    "file": "lib/server/workflow-shares.ts",
+    "operation": "from",
+    "resource": null,
+    "line": 73,
+    "storage": false
+  },
+  {
+    "file": "lib/server/workflow-shares.ts",
+    "operation": "from",
+    "resource": null,
+    "line": 87,
+    "storage": false
+  },
+  {
+    "file": "lib/server/workflow-shares.ts",
+    "operation": "from",
+    "resource": "project_workflows",
+    "line": 91,
     "storage": false
   }
 ]

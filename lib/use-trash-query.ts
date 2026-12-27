@@ -12,7 +12,7 @@ import {
   type TrashItem,
   type TrashType,
 } from "./trash-api";
-import { ALL_STATS_KEY, GLOBAL_BOARD_KEY, HOME_SUMMARY_KEY, PROJECTS_KEY, SEARCH_INDEX_KEY, TRIAGE_COUNTS_KEY, issuesKey, objectivesKey } from "./query-keys";
+import { ALL_STATS_KEY, GLOBAL_BOARD_KEY, HOME_SUMMARY_KEY, PROJECTS_KEY, SEARCH_INDEX_KEY, TRIAGE_COUNTS_KEY, issuesKey, objectivesKey, projectWorkflowsKey } from "./query-keys";
 
 const TRASH_KEY = ["me", "trash"] as const;
 
@@ -64,7 +64,8 @@ export function useTrashQuery(): UseTrashResult {
           // The wiki tree: restoring a page brings back a whole sub-tree,
           // that no realtime event would signal (MIN-266).
           ["pages", item.project_id],
-          ["feedback", item.project_id]
+          ["feedback", item.project_id],
+          projectWorkflowsKey(item.project_id)
         );
       }
       keys.push(
@@ -125,5 +126,6 @@ export const TRASH_TYPE_ORDER: TrashType[] = [
   "page",
   "feedback",
   "routine",
+  "workflow",
   "project",
 ];

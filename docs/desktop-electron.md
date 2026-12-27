@@ -657,6 +657,25 @@ readings agree because a server that just started finds the repository's
 skills in the background, and runs `/api/session/{id}/compact`, `/api/session/{id}/command` or a prompt
 with the skill attached. A command typed during a turn waits for its end.
 
+A workflow (MIN-1284) is a method the agent follows up to a result: minddy's
+own are in [builtin-workflows.ts](../lib/server/builtin-workflows.ts), a
+project's in `project_workflows`. The message that starts one holds the
+person's words and a single instruction
+([workflow-prompt.ts](../lib/workflow-prompt.ts)): call `minddy_get_workflow`,
+whose `brief` is the method followed by the rules every workflow shares
+([conduct.ts](../lib/workflows/conduct.ts)). The agent ends with
+`minddy_publish_result`; the chat draws its arguments as a result card
+([result-of-call.ts](../components/workflows/result-of-call.ts)), so the card
+lives in the recorded tool call and has no table. OpenCode 2 can call the tool
+from a script: its parser turns each such call into an event of its own. A
+workflow is written the same way, by the `write-workflow` method and the
+`minddy_create_workflow` and `minddy_update_workflow` tools. A routine follows
+the copy its owner accepted (`routine_workflows`), never a member's later
+change. An imported workflow is untrusted text:
+[workflow-import.ts](../lib/server/workflow-import.ts) reads a minddy link or
+a public GitHub file through `safeFetch`, and the person sees it whole before
+anything is saved.
+
 Every conversation opens in the assistant's Code mode. An issue's Code tab
 lists every member's conversations on that issue, over the composer that
 starts a new one; a click, a link or a start from that composer opens the

@@ -44,7 +44,7 @@ export type DesktopRouteDisposition = "allow" | "external" | "home";
  * URL is not a page but an authorization — and they are therefore recognized as
  * by their prefix. Without them, it was enough to paste the link of a feedback board to open the public site IN the app.
  */
-const TOKEN_PREFIXES = ["/f/", "/p/", "/share/"] as const;
+const TOKEN_PREFIXES = ["/f/", "/p/", "/share/", "/w/"] as const;
 
 /**
  * The landing, in both languages. The only public path that we bring back to

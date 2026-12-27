@@ -52,7 +52,8 @@ function CodeSessionsView({ state, projectId, pageContext, intro }: {
   const { view, canStart } = state;
 
   if (view.kind === "chat") {
-    if (!isUuid(view.sessionId)) return <LinkedCodeChat key={view.sessionId} code={view.sessionId} onSideChat={state.openSideChats} />;
+    if (!isUuid(view.sessionId)) return <LinkedCodeChat key={view.sessionId} code={view.sessionId} onSideChat={state.openSideChats}
+      onStartWorkflow={state.startWorkflow} />;
     return (<>
       <CodeSideChatPanel mainId={view.sessionId} shown={view.sideChats ?? null} onShow={state.openSideChats}
         onClose={state.closeSideChats} />
@@ -65,10 +66,12 @@ function CodeSessionsView({ state, projectId, pageContext, intro }: {
         initialTurnKind={view.draft?.turnKind ?? null}
         focusOnOpen={view.focus}
         onSideChat={state.openSideChats}
+        onStartWorkflow={state.startWorkflow}
         className="min-h-0 flex-1"
       />
     </>);
   }
+  if (view.kind !== "new") return null;
   const prepared = view.draft;
   if (prepared && prepared.draft.origin !== "free") {
     const { draft, seed } = prepared;
@@ -127,12 +130,8 @@ function NewFreeSession({ state, projectId, pageContext, intro, initialMessage, 
   /** Opens without the project's folder, as settled in the launch dialog. */
   initialWithoutFolder?: boolean;
 }) {
-  const { projects: offered, writableProjects, sessions, started, newProjectId, setNewProjectId } = state;
-  // The project picked here, none included, else the one on screen, else the latest conversation's.
-  const project = (newProjectId === null ? null : [newProjectId, projectId]
-    .flatMap((id) => writableProjects.find((candidate) => candidate.id === id) ?? [])[0])
-    ?? (newProjectId === null || sessions?.[0]?.projectId === null ? null
-      : offered.find((candidate) => candidate.id === sessions?.[0]?.projectId) ?? offered[0] ?? null);
+  const { projects: offered, started, setNewProjectId } = state;
+  const project = state.projectForNew(projectId);
   return (
     <CodeNewSession
       className="min-h-0 flex-1"
@@ -146,6 +145,7 @@ function NewFreeSession({ state, projectId, pageContext, intro, initialMessage, 
       initialWithoutFolder={initialWithoutFolder}
       pageContext={pageContext}
       memoryKey="new:free"
+      onSeeWorkflows={intro ? () => state.setView({ kind: "workflows" }) : undefined}
       onStarted={started}
       onFailed={(sessionId) => state.startFailed(sessionId, state.view)}
     />
@@ -214,7 +214,11 @@ export function CodeSessionList({ state, onOpen, query = "", onVisibleCountChang
 }
 
 /** The conversation a link names by its short code: the chat needs its id. */
-function LinkedCodeChat({ code, onSideChat }: { code: string; onSideChat: MyCodeSessionsState["openSideChats"] }) {
+function LinkedCodeChat({ code, onSideChat, onStartWorkflow }: {
+  code: string;
+  onSideChat: MyCodeSessionsState["openSideChats"];
+  onStartWorkflow: MyCodeSessionsState["startWorkflow"];
+}) {
   const t = useTranslations("CodeAgent");
   const client = useQueryClient();
   const query = useQuery({
@@ -227,7 +231,7 @@ function LinkedCodeChat({ code, onSideChat }: { code: string; onSideChat: MyCode
     },
     staleTime: Infinity,
   });
-  if (query.data) return <CodeChat sessionId={query.data} onSideChat={onSideChat} className="min-h-0 flex-1" />;
+  if (query.data) return <CodeChat sessionId={query.data} onSideChat={onSideChat} onStartWorkflow={onStartWorkflow} className="min-h-0 flex-1" />;
   return (
     <div className="p-4">
       {query.isError ? <CodeErrorMessage text={t("loadFailed")} /> : <TextLinesSkeleton lines={5} />}

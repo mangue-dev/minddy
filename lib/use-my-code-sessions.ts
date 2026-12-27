@@ -13,6 +13,7 @@ import type { CodeSession, CodeTurnKind } from "./code-agent/sessions";
 import { useCodeProjectChoices } from "./code-agent/use-code-projects";
 import { fetchIssueCodeSessions, fetchMyCodeSessions } from "./code-sessions-api";
 import { useProjects } from "./projects-context";
+import type { WorkflowUse } from "./workflow-prompt";
 import { MY_CODE_SESSIONS_KEY, issueCodeSessionsQueryKey } from "./query-keys";
 
 /** What the assistant's Code mode shows. */
@@ -35,26 +36,33 @@ export type MyCodeView =
   | { kind: "chat"; sessionId: string; pending?: CodePendingMessage; focus?: boolean;
     draft?: { message: string; seed: number; turnKind: CodeTurnKind | null };
     /** The panel of its side chats is open (MIN-1279), on one of them or on their list. */
-    sideChats?: { sessionId: string | null } };
+    sideChats?: { sessionId: string | null } }
+  /** The collection of workflows, on the Agents page alone (MIN-1284). */
+  | { kind: "workflows" };
 
 /**
  * The assistant's Code mode (MIN-1132) and the Agents page (MIN-1234): the
  * viewer's own conversations across projects, each surface with its own view.
  * A link also opens another member's conversation here, without listing it;
- * `initialSessionId` is the one the surface opens on.
+ * `initialSessionId` is the one the surface opens on, `initialView` what it
+ * opens on without one.
  *
  * The mode shows for anyone signed in, with or without a project they can
  * write to (MIN-1308), and whether or not a computer can run the agent now
  * (MIN-1214): its composer then says that none is connected or online, and
  * offers to add one. The list itself lives in the header's conversations popover.
  */
-export function useMyCodeSessions({ open, initialSessionId = null }: { open: boolean; initialSessionId?: string | null }) {
+export function useMyCodeSessions({ open, initialSessionId = null, initialView = null }: {
+  open: boolean;
+  initialSessionId?: string | null;
+  initialView?: MyCodeView | null;
+}) {
   const user = useAuthOptional()?.user ?? null;
   const userId = user?.id ?? null;
   const client = useQueryClient();
   const { projects: allProjects, loading: projectsLoading } = useProjects();
   const [chosen, setView] = useState<MyCodeView | null>(
-    () => (initialSessionId ? { kind: "chat", sessionId: initialSessionId } : null),
+    () => (initialSessionId ? { kind: "chat", sessionId: initialSessionId } : initialView),
   );
   // What the mode keeps while Chat shows (MIN-1132): the project picked for a
   // new conversation (null for none, undefined until one is picked), and each
@@ -136,6 +144,7 @@ export function useMyCodeSessions({ open, initialSessionId = null }: { open: boo
     composerMemory.ignoredContext.delete(`new:${draft.key}`);
     // Whether it works in the project's folder comes with the draft.
     composerMemory.withoutFolder.delete(`new:${draft.key}`);
+    composerMemory.workflows.delete(`new:${draft.key}`);
     if (draft.origin === "free") setNewProjectId(draft.projectId);
     setView({ kind: "new", draft: { draft, seed } });
     // Sent only once no agent of the person's is known to work on the
@@ -168,6 +177,22 @@ export function useMyCodeSessions({ open, initialSessionId = null }: { open: boo
       : current));
   }, [userId, composerMemory]);
 
+  /** A new conversation with a workflow attached, its text left as the person was writing it (MIN-1284). */
+  const startWorkflow = useCallback((use: WorkflowUse, projectId: string | null) => {
+    composerMemory.workflows.set("new:free", use);
+    setNewProjectId(projectId);
+    setView({ kind: "new" });
+  }, [composerMemory]);
+
+  /**
+   * The project a new conversation starts in, among those written to: the one
+   * picked, none included, else the one on screen, else the latest conversation's.
+   */
+  const projectForNew = (onScreen: string | null) => (newProjectId === null ? null : [newProjectId, onScreen]
+    .flatMap((id) => writableProjects.find((candidate) => candidate.id === id) ?? [])[0])
+    ?? (newProjectId === null || sessions?.[0]?.projectId === null ? null
+      : projects.find((candidate) => candidate.id === sessions?.[0]?.projectId) ?? projects[0] ?? null);
+
   return {
     sessions,
     failed: query.isError,
@@ -186,10 +211,12 @@ export function useMyCodeSessions({ open, initialSessionId = null }: { open: boo
     /** The project picked for a new conversation, null for none, kept while the mode is hidden. */
     newProjectId,
     setNewProjectId,
+    projectForNew,
     composerMemory,
     started,
     startFailed,
     openDraft,
+    startWorkflow,
     openSideChats,
     closeSideChats,
   };
