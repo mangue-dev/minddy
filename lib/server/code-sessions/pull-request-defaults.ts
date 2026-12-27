@@ -73,7 +73,6 @@ async function applyDefaults(session: SessionRow, preferences: Awaited<ReturnTyp
   const merge = !links.some((link) => link.auto_merge_by_hand);
   if (own.opened) {
     // Whatever the opener's owner prefers, the others keep nothing.
-    if (fix && links.some((link) => link !== own && link.auto_fix)) await releaseCodeAutoFix(id);
     for (const link of links) {
       if (link !== own && link.auto_merge_head_sha) await moveWish(link.session_id, id, link.auto_merge_head_sha, null);
     }
@@ -83,6 +82,9 @@ async function applyDefaults(session: SessionRow, preferences: Awaited<ReturnTyp
   }
   if (preferences.autoFix && fix && !own.auto_fix && (await setCodeAutoFix(session, id, true, false)).ok) {
     await checkCodeAutoFix([pullRequest]);
+  } else if (own.opened && fix && links.some((link) => link !== own && link.auto_fix)) {
+    // Only once the opener is known not to take it: if the forge did not answer, the other keeps it.
+    await releaseCodeAutoFix(id);
   }
   if (own.opened) return;
   // Its opener may have been found while this one was given them.

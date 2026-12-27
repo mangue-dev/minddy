@@ -183,6 +183,7 @@ const state = vi.hoisted(() => ({
   revoked: [] as Array<{ userId: string; deviceId: string; accountWide: boolean }>,
   /** Where the pull request's branch lives, and whether its reader may write there. */
   fromFork: false,
+  forgeDown: false,
   forgeWrite: true,
   /** The account's own metadata, where its preferences are. */
   preferences: {} as Record<string, unknown>,
@@ -288,8 +289,11 @@ vi.mock("@/lib/server/agent/pr-scope", () => ({
     actor: async () => ({ kind: "actor", capability: "write", token: "t", login: "Owner" }),
     forge: {
       listChecks: async () => state.checks,
-      getPullRequest: async () => ({ headFromBaseRepository: !state.fromFork, headSha: pullRequest.head_sha, base: "main",
-        user: { login: state.author }, draft: state.draft, mergeFlowActive: state.autoMerged.includes(pullRequest.number) }),
+      getPullRequest: async () => {
+        if (state.forgeDown) throw new Error("unavailable");
+        return { headFromBaseRepository: !state.fromFork, headSha: pullRequest.head_sha, base: "main",
+          user: { login: state.author }, draft: state.draft, mergeFlowActive: state.autoMerged.includes(pullRequest.number) };
+      },
       getRepositoryMergePolicy: async () => ({ available: true, autoMergeAllowed: state.mergeAllowed, preferredMethod: "squash" }),
       enablePullRequestMergeFlow: async () => { state.autoMerged.push(pullRequest.number); },
     },
@@ -1894,7 +1898,7 @@ describe("the account's preferences for the pull requests its agents open (MIN-1
   };
 
   beforeEach(() => {
-    Object.assign(state, { fromFork: false, forgeWrite: true, provider: "github", draft: false, author: "owner", mergeAllowed: true, autoMerged: [], upserted: [],
+    Object.assign(state, { fromFork: false, forgeDown: false, forgeWrite: true, provider: "github", draft: false, author: "owner", mergeAllowed: true, autoMerged: [], upserted: [],
       checks: { state: "pending", checks: [] }, preferences: { code_auto_fix: true, code_auto_merge: true } });
     state.db.tables.project_git_links.push({ project_id: PROJECT, provider: "github",
       repo_full_name: "acme/app", project: { id: PROJECT, key: "MIN", deleted_at: null } });
@@ -2054,6 +2058,25 @@ describe("the account's preferences for the pull requests its agents open (MIN-1
       state.db.tables.pull_requests[0].state = "open";
       await enablePendingAutoMerge([(await findPullRequest(PULL_REQUEST))!]);
       expect(state.autoMerged).toEqual([7]);
+    });
+
+    it("leaves auto-fix where it is while the forge does not answer, and nowhere once the account wants none", async () => {
+      const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+      const other = await bystander();
+      const opener = await conversation();
+      await webhook();
+      await vi.waitFor(() => expect(link(other).auto_fix).toBe(true));
+      await settle();
+      state.forgeDown = true;
+      await send(opener, [started(0), finished(1, 0)]);
+      await vi.waitFor(() => expect(link(opener)).toMatchObject({ opened: true }));
+      await settle();
+      expect([link(other).auto_fix, link(opener).auto_fix]).toEqual([true, false]);
+      state.forgeDown = false;
+      state.preferences = { code_auto_fix: false };
+      await applyPullRequestDefaults(opener, [PULL_REQUEST]);
+      expect([link(other).auto_fix, link(opener).auto_fix]).toEqual([false, false]);
+      errors.mockRestore();
     });
 
     it("changes nothing a person set meanwhile, on auto-fix or on auto-merge", async () => {
