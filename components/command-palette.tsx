@@ -27,7 +27,7 @@
 // share it); this component is controlled via `open` / `onOpenChange`.
 
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
-import { AiAutoRotateIcon as CycleIcon, Cancel01Icon, CircleIcon, ComputerIcon, Copy01Icon, Delete02Icon, GitPullRequestIcon, Link02Icon, MoonIcon, SignalFull01Icon, StickyNote02Icon, Sun01Icon, Tag01Icon, Target01Icon, TriangleIcon, UserCircleIcon } from "@hugeicons/core-free-icons";
+import { AiAutoRotateIcon as CycleIcon, Cancel01Icon, CircleIcon, CodeSimpleIcon, ComputerIcon, Copy01Icon, Delete02Icon, GitPullRequestIcon, Link02Icon, MoonIcon, SignalFull01Icon, StickyNote02Icon, Sun01Icon, Tag01Icon, Target01Icon, TriangleIcon, UserCircleIcon } from "@hugeicons/core-free-icons";
 import {
   isValidElement,
   useCallback,
@@ -280,6 +280,7 @@ export function CommandPalette({
   const tPriority = useTranslations("Priority");
   const tField = useTranslations("Field");
   const tBulk = useTranslations("BulkActions");
+  const tDelivery = useTranslations("PromptDelivery");
   const tPr = useTranslations("PullRequests");
   const tCycles = useTranslations("Cycles");
   const tNav = useTranslations("Nav");
@@ -1038,6 +1039,7 @@ export function CommandPalette({
       onDelete,
       onAskNumo,
       onCopyPrompt,
+      onLaunchAgent,
       cycle,
       objectives,
       onLink,
@@ -1061,6 +1063,21 @@ export function CommandPalette({
               onAskNumo();
             },
           }]
+        : []),
+      ...(onLaunchAgent
+        ? [
+            {
+              id: "bulk-launch-agent",
+              title: tDelivery("launchAgent"),
+              icon: <HugeiconsIcon icon={CodeSimpleIcon} className="size-4" />,
+              keywords: ["agent", "code", "launch", "lancer", "implement"],
+              shortcut: ["⇧", "A"],
+              filterCategory: "bulk",
+              execute: () => {
+                onLaunchAgent();
+              },
+            } as CpPaletteItem,
+          ]
         : []),
       // ⇧P on the selection (MIN-539): one combined prompt, copied as a whole.
       ...(onCopyPrompt
@@ -1210,7 +1227,7 @@ export function CommandPalette({
     }
 
     return list;
-  }, [bulkRequest, numoAvailable, tBulk, tCycles, tIssueUI, tPr]);
+  }, [bulkRequest, numoAvailable, tBulk, tDelivery, tCycles, tIssueUI, tPr]);
 
   // A single group, titled with the number of tickets selected.
   const bulkCategories = useMemo<CategoryDefinition[]>(

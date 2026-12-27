@@ -1,5 +1,6 @@
 "use client";
 
+import { ClampedBubble } from "@/components/assistant/clamped-bubble";
 import {
   memo,
   useCallback,
@@ -521,7 +522,7 @@ function UserMessage({ message }: { message: AssistantMessage }) {
                Its pills sit on the page's background, not on the tint. */
             <div className="chat-selectable mention-on-tint relative min-w-0 max-w-full break-words rounded-xl bg-[color-mix(in_oklab,var(--primary)_14%,var(--background))] px-4 py-2 text-sm leading-relaxed text-foreground [overflow-wrap:anywhere]">
               {workflow ? <WorkflowPill use={workflow.use} className={cn("bg-background", text ? "mt-1 mb-2 -ml-1" : "-mx-2")} /> : null}
-              {text ? <UserText
+              {text ? <ClampedBubble><UserText
                 content={text}
                 mentions={
                   Array.isArray(message.metadata?.mentions)
@@ -533,7 +534,7 @@ function UserMessage({ message }: { message: AssistantMessage }) {
                     ? (message.metadata.skills as AssistantSkillSelection[])
                     : []
                 }
-              /> : null}
+              /></ClampedBubble> : null}
             </div>
           )}
           <div className="-mt-0.5">

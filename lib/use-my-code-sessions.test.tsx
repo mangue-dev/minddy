@@ -32,8 +32,9 @@ vi.mock("./use-project-capabilities", () => ({
 
 let root: Root;
 let current: MyCodeSessionsState;
+let resumeWorking = false;
 function Probe() {
-  current = useMyCodeSessions({ open: true });
+  current = useMyCodeSessions({ open: true, resumeWorking });
   return null;
 }
 async function mount() {
@@ -48,6 +49,7 @@ beforeEach(() => {
   h.projects = [{ id: "p1", role: "owner" }, { id: "p2", role: "reader" }];
   h.hidden = new Set();
   h.loading = false;
+  resumeWorking = false;
   h.list.mockReset().mockResolvedValue([]);
   h.issueList.mockReset().mockResolvedValue([]);
   h.start.mockReset().mockResolvedValue({ ok: true, sessionId: "new", session: { id: "new" } });
@@ -134,6 +136,31 @@ describe("useMyCodeSessions", () => {
     expect(current.view).toEqual({ kind: "new" });
     await act(async () => current.started(session, pending));
     expect(current.view).toEqual({ kind: "chat", sessionId: "new", pending });
+  });
+
+  it("shows the latest of two launches, whichever starts first", async () => {
+    await mount();
+    const launch = (issueId: string) => act(() => current.openDraft(
+      issueCodeDraft({ issueId, projectId: "p1", branch: issueId, identifier: issueId, title: issueId }, `Implement ${issueId}.`)));
+    const seedOf = () => (current.view.kind === "new" ? current.view.draft?.seed : undefined);
+    const pending = { text: "Fix it", at: "2026-12-26T10:00:00.000Z" };
+    await launch("i1");
+    const first = seedOf();
+    await launch("i2");
+    const second = seedOf();
+    await act(async () => current.started({ id: "one" } as CodeSession, pending, first));
+    expect(current.view).toMatchObject({ kind: "new", draft: { seed: second } });
+    await act(async () => current.started({ id: "two" } as CodeSession, pending, second));
+    expect(current.view).toMatchObject({ kind: "chat", sessionId: "two" });
+  });
+
+  it("opens on the conversation at work when asked to, and never takes over later", async () => {
+    resumeWorking = true;
+    h.list.mockResolvedValue([{ id: "s1", status: "running", owner: { id: "me" }, updatedAt: new Date().toISOString(), heartbeatAt: new Date().toISOString() }]);
+    await mount();
+    expect(current.view).toEqual({ kind: "chat", sessionId: "s1" });
+    await act(async () => current.setView({ kind: "new" }));
+    expect(current.view).toEqual({ kind: "new" });
   });
 
   it("lets someone without a project to write in start one without any (MIN-1308)", async () => {

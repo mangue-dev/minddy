@@ -11,7 +11,7 @@ import { useAppTabActive, useAppTabActivation } from "./app-tab-route-context";
 import { cachedPullRequestItem, cachedPullRequestListForPin } from "./pull-request-list-cache";
 import { prCommentsQueryOptions, prCommitsQueryOptions, prReviewCommentsQueryOptions } from "./pr-activity-query";
 
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
 import { assertPullRequestReadBudget, pullRequestAccountRetryAt, pullRequestReadRetryAt, pullRequestReadRetry, pullRequestQueryOptions, pullRequestDeploymentQueryOptions, pullRequestReadState, pullRequestDisplayReadState, pullRequestReadPrecedesActivation } from "./pull-request-query";
 import { nextReadActivationSequence } from "./read-activation-sequence";
@@ -173,6 +173,39 @@ export function usePullRequestDeploymentQuery(prId: string, headSha: string | nu
 const NO_MERGE_FLOW: Readonly<Record<string, PullRequestMergeFlow>> = Object.freeze({});
 const NO_READINESS: Readonly<Awaited<ReturnType<typeof fetchPullRequestReadinessBatchApi>>["readiness"]> = Object.freeze({});
 
+type ReadinessBatch = Awaited<ReturnType<typeof fetchPullRequestReadinessBatchApi>>;
+
+/** The prefix of every readiness batch, whatever pull requests it asked about. */
+const READINESS_BATCH_KEY = ["pull-request-readiness", "batch"] as const;
+
+/**
+ * What the batches already read know of these pull requests, to show while a
+ * new one is on its way: a list, a board and a menu ask for different sets of
+ * the same ones. Nothing unless every one of them is known.
+ */
+function heldReadinessBatch(client: QueryClient, prIds: readonly string[]): ReadinessBatch | undefined {
+  const held = client.getQueriesData<ReadinessBatch>({ queryKey: READINESS_BATCH_KEY });
+  const known: ReadinessBatch = { readiness: {}, mergeFlow: {}, unavailablePrIds: [] };
+  for (const prId of prIds) {
+    const batch = held.find(([, data]) => data?.readiness[prId])?.[1];
+    if (!batch) return undefined;
+    known.readiness[prId] = batch.readiness[prId];
+    const flow = batch.mergeFlow?.[prId];
+    if (flow && known.mergeFlow) known.mergeFlow[prId] = flow;
+  }
+  return known;
+}
+
+/** Shows a pull request's auto-merge as just chosen, before the forge confirms it. */
+export async function showAutoMerge(client: QueryClient, prId: string, active: boolean): Promise<void> {
+  // A batch read before the write would bring the former state back.
+  await client.cancelQueries({ queryKey: READINESS_BATCH_KEY });
+  client.setQueriesData<ReadinessBatch>({ queryKey: READINESS_BATCH_KEY }, (held) => {
+    const flow = held?.mergeFlow?.[prId];
+    return held && flow ? { ...held, mergeFlow: { ...held.mergeFlow, [prId]: { ...flow, active } } } : held;
+  });
+}
+
 export function usePullRequestReadinessBatchQuery(
   prIds: readonly string[],
   /** Lower bound on polling: boards read readiness as a hint and rely on
@@ -183,10 +216,11 @@ export function usePullRequestReadinessBatchQuery(
   const sortedPrIds = [...new Set(prIds)].sort();
   const enabled = sortedPrIds.length > 0;
   const { data, isPending, isError } = useQuery({
-    queryKey: ["pull-request-readiness", "batch", sortedPrIds],
+    queryKey: [...READINESS_BATCH_KEY, sortedPrIds],
     queryFn: ({ client }) => { assertPullRequestReadBudget(client); return fetchPullRequestReadinessBatchApi(sortedPrIds); },
     retry: pullRequestReadRetry,
     enabled,
+    placeholderData: () => (enabled ? heldReadinessBatch(client, sortedPrIds) : undefined),
     refetchOnMount: "always",
     refetchInterval: (query) => {
       const delay = Math.max(pullRequestReadRetryAt(query.state), pullRequestAccountRetryAt(client)) - Date.now();

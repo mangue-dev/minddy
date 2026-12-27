@@ -143,6 +143,22 @@ describe("application tab sessions", () => {
     expect(session.reuseDestination("/agents?session=a")).toBe(false);
     session.dispose();
   });
+  it("opens a card of Home beside it: in the tab that shows it, or a new one", async () => {
+    const home = createHomeTab("owner");
+    const board = { ...createHomeTab("owner", undefined, 1), href: "/all?view=mine" };
+    const { session, navigate } = setup([home, board]);
+    await session.initialize("/home");
+    // The board, whatever its view.
+    expect(session.openBeside("/all")).toBe(true);
+    await vi.waitFor(() => expect(session.getSnapshot().activeId).toBe(board.id));
+    expect(session.getSnapshot().tabs).toHaveLength(2);
+    await session.activate(home.id);
+    // An issue on a board nobody has open: a new tab, its panel included.
+    expect(session.openBeside("/projects/min-3f2a9c81?issue=MIN-42")).toBe(true);
+    await vi.waitFor(() => expect(navigate).toHaveBeenLastCalledWith("/projects/min-3f2a9c81?issue=MIN-42"));
+    expect(session.getSnapshot().tabs.map((tab) => tab.href)).toEqual(["/home", "/all?view=mine", "/projects/min-3f2a9c81"]);
+    session.dispose();
+  });
   it("comes back to the open tab of Code review or Agents rather than starting a second one", async () => {
     const home = createHomeTab("owner");
     const [pr, agents] = ["/pull-requests?pr=a", "/agents?session=b"]

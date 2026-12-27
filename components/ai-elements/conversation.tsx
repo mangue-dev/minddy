@@ -29,7 +29,8 @@ import {
  * single pixel, so the reader reads what they read, and the scroll-to-bottom
  * button says there is more below. The thread only moves on a user gesture:
  *
- * - opening a conversation shows its end;
+ * - opening a conversation shows its end, and keeps it in view while the
+ *   thread finishes laying out;
  * - sending a message brings that message near the top of the view, with the
  *   rest of the view kept free under it (MIN-1323). The answer is written in
  *   that space, and can be read from its start without scrolling;
@@ -44,8 +45,14 @@ import {
  * rarely stops at the pixel level, and the button would blink for half a pixel. */
 const BOTTOM_SLACK = 24;
 
-/** What stays visible above the message sent (px): clear of the 2rem edge fade. */
-const SENT_PEEK = 40;
+/** The space left above the message sent (px). Less than the gap between two
+ *  messages plus the inner margin of a Copy button, so the one under the
+ *  previous answer is out of view; enough to clear most of the 2rem edge fade. */
+const SENT_PEEK = 28;
+
+/** How long (ms) an opened thread is held on its end: its Markdown, images and
+ *  file lists take their height after the first paint. */
+const OPENING_MS = 1500;
 
 /** The share of the view a sent message may take. A longer one shows its end,
  *  so its answer always has room under it. */
@@ -105,6 +112,8 @@ type ConversationContextValue = {
   contentRef: RefObject<HTMLDivElement | null>;
   /** Recalculates `isAtBottom` — plugged into scrolling AND content size. */
   measure: () => void;
+  /** The same after the thread changed size, which one just opened follows. */
+  settle: () => void;
   isAtBottom: boolean;
   scrollToBottom: () => void;
   /** Keeps the space reserved under the message sent right after a reflow.
@@ -150,12 +159,20 @@ export const Conversation = ({
   const sent = useRef<{ top: number; first: boolean; held: boolean } | null>(null);
   const glide = useRef<{ stop: () => void } | null>(null);
   const blocksObserver = useRef<ResizeObserver | null>(null);
+  /** The thread was just opened: `until` starts once it has something to show,
+   *  `height` is the one it was last held on. */
+  const opening = useRef<{ until: number | null; height: number } | null>(null);
 
   const measure = useCallback(() => {
     const node = scrollRef.current;
     // On its way to the message sent, the view is not “above the bottom”: the
     // button would flash.
     if (!node || glide.current) return;
+    // Away from the end with nothing that grew: the reader left it.
+    if (opening.current?.until != null && opening.current.height === node.scrollHeight &&
+      node.scrollHeight - node.scrollTop - node.clientHeight > BOTTOM_SLACK) {
+      opening.current = null;
+    }
     if (sent.current && Math.abs(node.scrollTop - sent.current.top) > BOTTOM_SLACK) {
       sent.current.held = false;
     }
@@ -167,6 +184,7 @@ export const Conversation = ({
   const release = useCallback(() => {
     glide.current?.stop();
     glide.current = null;
+    opening.current = null;
     if (sent.current) sent.current.held = false;
   }, []);
 
@@ -205,6 +223,24 @@ export const Conversation = ({
     if (node) node.scrollTop = node.scrollHeight;
   }, [release]);
 
+  /** Holds a thread that was just opened on its end. A hidden or empty one waits. */
+  const holdEnd = useCallback(() => {
+    const node = scrollRef.current;
+    if (!node || !opening.current) return;
+    if (opening.current.until !== null && Date.now() > opening.current.until) {
+      opening.current = null;
+      return;
+    }
+    if (!node.clientHeight || !contentRef.current?.childElementCount) return;
+    opening.current = { until: opening.current.until ?? Date.now() + OPENING_MS, height: node.scrollHeight };
+    node.scrollTop = node.scrollHeight;
+  }, []);
+
+  const settle = useCallback(() => {
+    holdEnd();
+    measure();
+  }, [holdEnd, measure]);
+
   const showSent = useCallback((first: boolean) => {
     const scroller = scrollRef.current;
     const content = contentRef.current;
@@ -238,6 +274,22 @@ export const Conversation = ({
       },
     });
   }, [measure, release, reserve, settleSent, showEnd]);
+
+  /** Shows the end of the thread that opens. The first message of a turn that
+   *  just started keeps its room, as long as the end shows from there too. */
+  const open = useCallback((starting: boolean) => {
+    showEnd();
+    const scroller = scrollRef.current;
+    const content = contentRef.current;
+    const message = starting && content ? lastSentMessage(content) : null;
+    if (scroller && content && message && scroller.clientHeight) {
+      const bottom = message.node.getBoundingClientRect().bottom - content.getBoundingClientRect().top;
+      const top = sentMessageTop({ top: 0, bottom }, scroller.clientHeight, true);
+      if (scroller.scrollHeight <= top + scroller.clientHeight) return showSent(true);
+    }
+    opening.current = { until: null, height: 0 };
+    holdEnd();
+  }, [holdEnd, showEnd, showSent]);
 
   const scrollToBottom = useCallback(() => {
     const node = scrollRef.current;
@@ -274,8 +326,10 @@ export const Conversation = ({
     const same = before !== null &&
       (before.conversationId === conversationId || before.conversationId === null);
     if (!same) {
-      if (sentCount === 1 && busy) showSent(true);
-      else showEnd();
+      open(sentCount === 1 && busy);
+    } else if (opening.current && before.sentCount === 0 && sentCount > 0) {
+      // The messages of the conversation that opens, read after it.
+      open(sentCount === 1 && busy);
     } else if (sentCount === before.sentCount + 1) {
       showSent(sentCount === 1);
     } else if (sentCount > before.sentCount) {
@@ -298,7 +352,7 @@ export const Conversation = ({
 
   return (
     <ConversationContext.Provider
-      value={{ scrollRef, contentRef, measure, isAtBottom, scrollToBottom, settleSent, release }}
+      value={{ scrollRef, contentRef, measure, settle, isAtBottom, scrollToBottom, settleSent, release }}
     >
       <div
         ref={rootRef}
@@ -318,7 +372,7 @@ export const ConversationContent = ({
   className,
   ...props
 }: ConversationContentProps) => {
-  const { scrollRef, contentRef, measure, settleSent, release } = useConversationContext();
+  const { scrollRef, contentRef, measure, settle, settleSent, release } = useConversationContext();
   const {
     ref: fadeRef,
     scrollProps: { onScroll: updateFade, style: fadeStyle },
@@ -373,6 +427,7 @@ export const ConversationContent = ({
     if (!scroller) return;
     let width = scroller.clientWidth;
     const observer = new ResizeObserver(() => {
+      settle();
       if (scroller.clientWidth === width) return;
       width = scroller.clientWidth;
       const { atBottom, node, offset } = reading.current;
@@ -384,7 +439,7 @@ export const ConversationContent = ({
     });
     observer.observe(scroller);
     return () => observer.disconnect();
-  }, [scrollRef, settleSent]);
+  }, [scrollRef, settle, settleSent]);
 
   const handleScroll = useCallback(() => {
     measure();
@@ -398,10 +453,10 @@ export const ConversationContent = ({
   useEffect(() => {
     const content = contentRef.current;
     if (!content) return;
-    const observer = new ResizeObserver(measure);
+    const observer = new ResizeObserver(settle);
     observer.observe(content);
     return () => observer.disconnect();
-  }, [contentRef, measure]);
+  }, [contentRef, settle]);
 
   return (
     <div

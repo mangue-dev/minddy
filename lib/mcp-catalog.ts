@@ -79,6 +79,19 @@ export function mcpServiceForUrl(raw: string): string | undefined {
 }
 
 /**
+ * The catalog service an MCP server's name points to, for a server known by
+ * its name alone, such as those of a coding CLI: `claude_ai_Google_Drive`,
+ * `plugin_stripe_stripe`, `linear-server`. `undefined` when it names none.
+ */
+export function mcpServiceForServerName(name: string): string | undefined {
+  const words = (text: string) => ` ${text.replace(/[^a-z0-9]+/g, " ").trim()} `;
+  const server = words(name.toLowerCase());
+  return MCP_PRESETS.find((preset) => server.includes(words(preset.id))
+    || server.includes(words(preset.id.replace(/^google-(?=gmail)/, ""))))?.id
+    ?? (server.includes(" cloudflare ") ? "cloudflare-bindings" : undefined);
+}
+
+/**
  * The same-origin favicon of a `site:` service, or `null` for a catalog id.
  * The proxy answers 404 instead of its globe (`fallback=none`), so the figure
  * falls back to the plug glyph like any connection without a logo.

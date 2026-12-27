@@ -24,6 +24,9 @@ export interface CheatsheetSection {
   shortcuts: CheatsheetShortcut[];
 }
 
+/** With ⌘/Ctrl, the side chats of the code conversation on screen. */
+export const SIDE_CHAT_SHORTCUT_KEY = ";";
+
 export const CHEATSHEET: CheatsheetSection[] = [
   {
     id: "navigation",
@@ -122,6 +125,9 @@ export const CHEATSHEET: CheatsheetSection[] = [
       // Only where a page or the notebook is on screen (components/editor/
       // find-bar.tsx); everywhere else the browser keeps its own find.
       { id: "gen.find", labelKey: "findInDocument", keys: [["mod", "F"]] },
+      // The side chats of the code conversation on screen, the Agents page's
+      // or the assistant's (components/code-agent/code-sessions-pane.tsx).
+      { id: "gen.sideChat", labelKey: "sideChat", keys: [["mod", SIDE_CHAT_SHORTCUT_KEY]] },
       { id: "gen.cheatsheet", labelKey: "cheatsheet", keys: [["?"]] },
       // The comment field, ready to type, with the thread at its latest
       // message (MIN-803): of the hovered issue card or sidebar row
@@ -195,9 +201,9 @@ export const CHEATSHEET: CheatsheetSection[] = [
     ],
   },
   {
-    // The same combo as the card section, but on a multi-selection: while the
-    // selection pill is up, it acts on EVERY checked ticket with one combined
-    // prompt (MIN-539) — and outrank the hovered card, the same
+    // The same combos as the card section, but on a multi-selection: while the
+    // selection pill is up, they act on EVERY checked ticket with one combined
+    // prompt (MIN-539), and outrank the hovered card, the same
     // precedence “@” follows.
     id: "selection",
     titleKey: "selection",
@@ -207,6 +213,8 @@ export const CHEATSHEET: CheatsheetSection[] = [
         labelKey: "selectionCopyPrompt",
         keys: [["⇧", "P"]],
       },
+      { id: "selection.launchAgent", labelKey: "launchAgent", keys: [["⇧", "A"]] },
+      { id: "selection.askCodeAgent", labelKey: "selectionAskCodeAgent", keys: [["⇧", "@"]] },
     ],
   },
 ];

@@ -870,6 +870,8 @@ export function ToolCallFigure({ item }: { item: ToolCallItem }) {
   if (orb) return <AgentOrb state={orb} />;
   const connectionId = toolCallMcpConnectionId(item);
   if (connectionId) return <McpToolCallFigure connectionId={connectionId} />;
+  const figure = presenter?.figure?.(item);
+  if (figure) return figure;
   return <AppIcon icon={toolCallItemIcon(item, presenter)} className={TOOL_ICON_CLASS} />;
 }
 

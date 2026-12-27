@@ -19,13 +19,13 @@ import type { CodeSession } from "@/lib/code-agent/sessions";
 import { isTerminalPrState } from "@/lib/pull-request-contract";
 import { usePullRequestReadinessBatchQuery } from "@/lib/use-pull-request-queries";
 import { cn } from "@/lib/utils";
-import { CodePullRequestOptions } from "./code-pull-request-options";
+import { CodePullRequestOptions, READINESS_POLL_MS } from "./code-pull-request-options";
 
 /**
  * The pull requests of a conversation that has several (MIN-1307): their
  * count, and in its list each one's number, branch and state, with its own
- * options for the conversation's owner while it is open. The forge is asked
- * where they stand only once the list opens.
+ * options for the conversation's owner while it is open. Where they stand is
+ * read before the list opens, which then shows it at once.
  */
 export function CodePullRequestsButton({ session }: { session: Pick<CodeSession, "id" | "owner" | "pullRequests"> }) {
   const t = useTranslations("CodeAgent");
@@ -34,7 +34,8 @@ export function CodePullRequestsButton({ session }: { session: Pick<CodeSession,
   const [open, setOpen] = useState(false);
   const { pullRequests } = session;
   const merge = usePullRequestReadinessBatchQuery(
-    open ? pullRequests.filter(({ state }) => !isTerminalPrState(state)).map(({ id }) => id) : []);
+    pullRequests.filter(({ state }) => !isTerminalPrState(state)).map(({ id }) => id),
+    { minPollMs: open ? 0 : READINESS_POLL_MS });
   const own = session.owner.id === userId;
   return (
     <Popover open={open} onOpenChange={setOpen}>

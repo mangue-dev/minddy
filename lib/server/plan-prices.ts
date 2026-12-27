@@ -44,6 +44,9 @@ function displayAmountEur(price: StripePrice, interval: BillingInterval): number
   return price.unit_amount / 100;
 }
 
+/** A configured price the interface cannot display: another currency, interval or tax mode. */
+class UndisplayablePriceError extends Error {}
+
 async function readStripePrices(): Promise<PlanPrices> {
   const prices = defaultPlanPrices();
   const reads: Promise<void>[] = [];
@@ -55,7 +58,7 @@ async function readStripePrices(): Promise<PlanPrices> {
         fetchStripePrice(priceId).then((price) => {
           const amount = displayAmountEur(price, interval);
           if (amount === null) {
-            throw new Error(
+            throw new UndisplayablePriceError(
               `Stripe price ${price.id} is not a ${interval}ly EUR price with a fixed, tax-inclusive amount.`,
             );
           }
@@ -80,7 +83,12 @@ export async function getPlanPrices(): Promise<PlanPrices> {
       return prices;
     })
     .catch((error: unknown) => {
-      console.error("[billing] plan prices unavailable:", (error as Error).message);
+      // A development server often runs on test prices that were never meant for
+      // display. The defaults stand in for them, and an error that nobody will
+      // fix there would only cover the page with the Next.js overlay.
+      if (!(process.env.NODE_ENV === "development" && error instanceof UndisplayablePriceError)) {
+        console.error("[billing] plan prices unavailable:", (error as Error).message);
+      }
       // The last prices Stripe gave stay closer to the truth than the defaults.
       const prices = cached?.prices ?? defaultPlanPrices();
       cached = { prices, expiresAt: Date.now() + RETRY_MS };

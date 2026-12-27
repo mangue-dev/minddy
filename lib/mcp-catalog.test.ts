@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LISTED_MCP_PRESETS, MCP_PRESETS, mcpPresetForUrl, mcpServiceForUrl, mcpSiteIconUrl } from "./mcp-catalog";
+import { LISTED_MCP_PRESETS, MCP_PRESETS, mcpPresetForUrl, mcpServiceForServerName, mcpServiceForUrl, mcpSiteIconUrl } from "./mcp-catalog";
 
 describe("the MCP preset catalog", () => {
   it("stays a curated list with unique ids and endpoints", () => {
@@ -107,5 +107,13 @@ describe("the figure of an MCP connection", () => {
     expect(mcpSiteIconUrl("site:acme.io/private?token=1")).toBeNull();
     expect(mcpSiteIconUrl("site:localhost")).toBeNull();
     expect(mcpSiteIconUrl(null)).toBeNull();
+  });
+
+  it("recognizes a service by the name a coding CLI gives its server", () => {
+    expect(mcpServiceForServerName("claude_ai_Google_Drive")).toBe("google-drive");
+    expect(mcpServiceForServerName("claude.ai Gmail")).toBe("google-gmail");
+    expect(mcpServiceForServerName("plugin_stripe_stripe")).toBe("stripe");
+    expect(mcpServiceForServerName("linear-server")).toBe("linear");
+    expect(mcpServiceForServerName("sandbox")).toBeUndefined();
   });
 });

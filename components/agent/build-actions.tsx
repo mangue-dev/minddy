@@ -314,8 +314,8 @@ export type BuildActions = ReturnType<typeof useBuildActions>;
 
 /**
  * A selection's prompts at one destination (MIN-833, MIN-1206): plan,
- * implement, verify, custom, as on one issue. minddy's code agent works on
- * one issue at a time, so a selection goes to an app or the clipboard.
+ * implement, verify, custom, as on one issue. minddy's code agent takes the
+ * whole selection in one conversation.
  */
 export function selectionPromptSubmenu({
   id,
@@ -323,6 +323,7 @@ export function selectionPromptSubmenu({
   icon,
   labels,
   shortcuts,
+  transfersFocus = false,
   onSelect,
 }: {
   id: string;
@@ -330,6 +331,8 @@ export function selectionPromptSubmenu({
   icon: ReactNode;
   labels: Record<SelectionBuildKind, string>;
   shortcuts?: Partial<Record<SelectionBuildKind, string>>;
+  /** Every kind opens a dialog, not Custom alone. */
+  transfersFocus?: boolean;
   onSelect: (kind: SelectionBuildKind) => void;
 }): ContextMenuAction {
   const kinds = ["plan", "implement", "verify", "custom"] as const;
@@ -343,7 +346,7 @@ export function selectionPromptSubmenu({
       label: labels[kind],
       keywords: KIND_KEYWORDS[kind],
       icon: <HugeiconsIcon icon={BUILD_KIND_ICONS[kind]} className="size-4" />,
-      transfersFocus: kind === "custom",
+      transfersFocus: transfersFocus || kind === "custom",
       ...(shortcuts?.[kind] ? { shortcut: shortcuts[kind] } : {}),
       onSelect: () => onSelect(kind),
     })),

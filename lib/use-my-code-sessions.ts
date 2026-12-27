@@ -52,10 +52,12 @@ export type MyCodeView =
  * (MIN-1214): its composer then says that none is connected or online, and
  * offers to add one. The list itself lives in the header's conversations popover.
  */
-export function useMyCodeSessions({ open, initialSessionId = null, initialView = null }: {
+export function useMyCodeSessions({ open, initialSessionId = null, initialView = null, resumeWorking = false }: {
   open: boolean;
   initialSessionId?: string | null;
   initialView?: MyCodeView | null;
+  /** With nothing chosen yet on this page, opens on the person's latest conversation at work. */
+  resumeWorking?: boolean;
 }) {
   const user = useAuthOptional()?.user ?? null;
   const userId = user?.id ?? null;
@@ -84,16 +86,30 @@ export function useMyCodeSessions({ open, initialSessionId = null, initialView =
 
   const listed = canStart || (sessions?.length ?? 0) > 0;
 
-  const view: MyCodeView = chosen ?? { kind: "new" };
+  // Decided once, on the first list read: a conversation that starts working
+  // later never takes the place of the composer. A page reloaded after a
+  // launch opens on what was launched.
+  const [resumed, setResumed] = useState<string | null | undefined>(undefined);
+  if (resumeWorking && resumed === undefined && sessions) {
+    setResumed((composerMemory.drafts.get("new:free") ? null : workingCodeSession(sessions, userId)?.id) ?? null);
+  }
+
+  const view: MyCodeView = chosen ?? (resumed ? { kind: "chat", sessionId: resumed } : { kind: "new" });
 
   /**
    * A conversation the composer started: the chat opens on it with its first
-   * message, unless the person opened another one meanwhile. Its repository
+   * message, unless the person went to another one meanwhile, or to another
+   * composer: a second launch made while the first starts is the one to show.
+   * `seed` tells which composer sent it, none for the free one. Its repository
    * may have taken minutes to clone (MIN-1344).
    */
-  const started = useCallback((session: CodeSession, pending: CodePendingMessage) => {
+  const started = useCallback((session: CodeSession, pending: CodePendingMessage, seed?: number) => {
     seedCodeSession(client, session);
-    setView((current) => (current?.kind === "chat" ? current : { kind: "chat", sessionId: session.id, pending }));
+    setView((current) => {
+      const composer = current ?? { kind: "new" as const };
+      if (composer.kind !== "new" || composer.draft?.seed !== seed) return current;
+      return { kind: "chat", sessionId: session.id, pending };
+    });
     void client.invalidateQueries({ queryKey: MY_CODE_SESSIONS_KEY });
     // Started on an issue, from its Code tab or Build: the tab lists it.
     if (session.issueId) void client.invalidateQueries({ queryKey: issueCodeSessionsQueryKey(session.issueId) });

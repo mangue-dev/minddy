@@ -2,7 +2,7 @@
 
 import { projectPath } from "@/lib/app-urls";
 import { openInbox } from "@/lib/inbox-launcher";
-import { hasVisibleOpenDialog } from "@/lib/visible-overlays";
+import { hasVisibleBlockingDialog, hasVisibleOpenDialog } from "@/lib/visible-overlays";
 
 // Global navigation keyboard chords, a la AutoKap. A leader key **G** (Go) arms
 // a chord; the next key picks the destination. While a chord is armed, the
@@ -289,10 +289,11 @@ export function KeyboardProvider({ children }: { children: ReactNode }) {
       if (typeahead(e)) return;
       const navigation = navigationShortcut(e);
       if (navigation) {
-        // Arrow chords select words/paragraphs in editors. Keep those native
-        // gestures while allowing numbered tab switches during editing.
-        if (isDialogOpen() ||
-            (navigation.kind !== "tab-index" && isTypingTarget(e.target))) return;
+        // They work from a field and from a composer (MIN-1330). A rich text
+        // document keeps its arrow chords, which select lines and paragraphs;
+        // the numbered tab switches still answer there.
+        if (hasVisibleBlockingDialog() ||
+            (navigation.kind !== "tab-index" && isRichTextTarget(e.target))) return;
         const handled = navigation.kind === "sidebar-step"
           ? activateSidebarOption(navigation.direction)
           : activateShortcutTab(tabSessionRef.current, navigation);
@@ -304,11 +305,11 @@ export function KeyboardProvider({ children }: { children: ReactNode }) {
         return;
       }
       if (matchesModShiftCombo(e, "k")) {
-        // Always consume the shortcut, even when an existing dialog or text
-        // field means that the notebook should stay closed.
+        // Always consume the shortcut, even when an existing dialog means that
+        // the notebook should stay closed. It opens from any text field.
         e.preventDefault();
         e.stopImmediatePropagation();
-        if (isTypingTarget(e.target) || isDialogOpen()) return;
+        if (hasVisibleBlockingDialog()) return;
         openScratchpadRef.current("shortcut");
         disarm();
         return;

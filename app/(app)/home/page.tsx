@@ -12,7 +12,7 @@ import { HomeCycleLine } from "@/components/home/home-cycle-line";
 import { HomeInvitations } from "@/components/home/home-invitations";
 import { HomeNewcomer } from "@/components/home/home-newcomer";
 import { HomeInboxPanel, HomeReviewPanel, SEE_ALL } from "@/components/home/home-panel";
-import { HomeResumeCard, HomeStartCard } from "@/components/home/home-resume-card";
+import { HomeBoardCard, HomeResumeCard, HomeStartCard } from "@/components/home/home-resume-card";
 import { MobileInstallHint } from "@/components/home/mobile-install-hint";
 import { PAGE_SCROLL, PAGE_TITLE } from "@/components/page-heading";
 import { PageScroll } from "@/components/page-scroll";
@@ -22,12 +22,14 @@ import { useAuth } from "@/lib/auth-context";
 import { useCreate } from "@/lib/create-context";
 import { displayName } from "@/lib/display-name";
 import { pickGreeting } from "@/lib/home-greeting";
-import type { ResumeItem } from "@/lib/home-resume";
+import { RESUME_SHOWN, TO_START_SHOWN, type ResumeItem } from "@/lib/home-resume";
+import { useLastBoard } from "@/lib/last-board";
 import { mediaSettled } from "@/lib/media-settled";
 import { markPageContentShown } from "@/lib/mobile/launch-cover";
 import { useProjects } from "@/lib/projects-context";
 import { useAiSurfaceAvailability } from "@/lib/use-ai-surface-availability";
 import { useHomeWork, type HomeWorkState } from "@/lib/use-home-work";
+import { useLiveNow } from "@/lib/use-live-now";
 import { useMyInvitations } from "@/lib/use-invitations-query";
 import { useNotifications } from "@/lib/use-notifications";
 import { capabilitiesForProject } from "@/lib/use-project-capabilities";
@@ -218,12 +220,29 @@ function HomeWorkSection({ work }: { work: HomeWorkState }) {
   const { projects } = useProjects();
   const projectsById = useMemo(() => new Map(projects.map((project) => [project.id, project])), [projects]);
 
+  // First, the board they were on: the way back to it, whatever else waits.
+  const lastBoard = useLastBoard(useLiveNow().getTime());
+  const boardProject = lastBoard?.projectId ? projectsById.get(lastBoard.projectId) ?? null : null;
+  const board = lastBoard && (lastBoard.projectId === null || boardProject) ? (
+    <li key="board" className="flex min-w-0 flex-col *:flex-1">
+      <HomeBoardCard project={boardProject} at={lastBoard.at} />
+    </li>
+  ) : null;
+
   // A failed or late read must not tell someone they have nothing to do.
-  if (work.resume.length === 0 && work.toStart.length === 0) return work.loading || work.failed ? null : <NothingAssigned />;
+  if (work.resume.length === 0 && work.toStart.length === 0) {
+    return (
+      <>
+        {board && <CardSection title={t("resumeTitle")} testId="home-resume">{board}</CardSection>}
+        {work.loading || work.failed ? null : <NothingAssigned />}
+      </>
+    );
+  }
   if (work.resume.length > 0) {
     return (
       <CardSection title={t("resumeTitle")} testId="home-resume">
-        {work.resume.map((item) => (
+        {board}
+        {work.resume.slice(0, board ? RESUME_SHOWN - 1 : RESUME_SHOWN).map((item) => (
           <li key={resumeKey(item)} className="flex min-w-0 flex-col *:flex-1">
             <HomeResumeCard item={item} projectsById={projectsById} />
           </li>
@@ -237,7 +256,8 @@ function HomeWorkSection({ work }: { work: HomeWorkState }) {
       action={<Link href="/all" className={SEE_ALL}>{tNav("myIssues")}</Link>}
       testId="home-start"
     >
-      {work.toStart.map(({ issue, due }) => (
+      {board}
+      {work.toStart.slice(0, board ? TO_START_SHOWN - 1 : TO_START_SHOWN).map(({ issue, due }) => (
         <li key={issue.id} className="flex min-w-0 flex-col *:flex-1">
           <HomeStartCard issue={issue} project={projectsById.get(issue.project_id)} due={due} />
         </li>

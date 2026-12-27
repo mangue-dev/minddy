@@ -99,7 +99,7 @@ afterEach(() => {
 
 describe("sentMessageTop", () => {
   it("leaves a peek of what precedes the message", () => {
-    expect(sentMessageTop({ top: 1000, bottom: 1060 }, VIEW, false)).toBe(960);
+    expect(sentMessageTop({ top: 1000, bottom: 1060 }, VIEW, false)).toBe(972);
   });
 
   it("shows the end of a message too long to leave room for its answer", () => {
@@ -118,14 +118,47 @@ describe("Conversation", () => {
     expect(scroller().scrollTop).toBe(1060);
   });
 
+  it("opens a running conversation of one message on its end, not on that message", () => {
+    render(thread(past, { busy: true }));
+    expect(scroller().scrollTop).toBe(1060);
+  });
+
+  it("opens on the end of messages read after the conversation", () => {
+    const { rerender } = render(thread([]));
+    rerender(thread(past));
+    expect(scroller().scrollTop).toBe(1060);
+  });
+
+  it("stays on the end while an opened thread finishes laying out, then lets it grow", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const { rerender } = render(thread(past));
+    rerender(thread([question("q1"), answer("a1", 1400)]));
+    act(() => resized.forEach((notify) => notify()));
+    expect(scroller().scrollTop).toBe(1460);
+    vi.setSystemTime(Date.now() + 5000);
+    rerender(thread([question("q1"), answer("a1", 2000)]));
+    act(() => resized.forEach((notify) => notify()));
+    expect(scroller().scrollTop).toBe(1460);
+    vi.useRealTimers();
+  });
+
+  it("lets go of the end as soon as the reader scrolls an opened thread", () => {
+    const { rerender } = render(thread(past));
+    scroller().scrollTop = 200;
+    act(() => { scroller().dispatchEvent(new Event("scroll", { bubbles: true })); });
+    rerender(thread([question("q1"), answer("a1", 1400)]));
+    act(() => resized.forEach((notify) => notify()));
+    expect(scroller().scrollTop).toBe(200);
+  });
+
   it("brings the message sent near the top, and stays there while the answer is written", () => {
     const { rerender } = render(thread(past));
     rerender(thread([...past, question("q2")], { busy: true }));
-    expect(scroller().scrollTop).toBe(1020);
+    expect(scroller().scrollTop).toBe(1032);
     rerender(thread([...past, question("q2"), answer("a2", 300)], { busy: true }));
     rerender(thread([...past, question("q2"), answer("a2", 2000)]));
     act(() => resized.forEach((notify) => notify()));
-    expect(scroller().scrollTop).toBe(1020);
+    expect(scroller().scrollTop).toBe(1032);
   });
 
   it("keeps the message in place when the work above it folds", () => {
@@ -133,16 +166,16 @@ describe("Conversation", () => {
     rerender(thread([...past, question("q2")], { busy: true }));
     rerender(thread([question("q1"), answer("a1", 200), question("q2")], { busy: true }));
     act(() => resized.forEach((notify) => notify()));
-    expect(scroller().scrollTop).toBe(220);
+    expect(scroller().scrollTop).toBe(232);
   });
 
   it("follows a message that joined the running turn, then returns to its question once the work folds", () => {
     const { rerender } = render(thread([...past, question("q2"), answer("w2", 2000)], { busy: true }));
     rerender(thread([...past, question("q2"), { ...answer("w2", 2060), joinedAt: 2000 }], { busy: true }));
-    expect(scroller().scrollTop).toBe(3080);
+    expect(scroller().scrollTop).toBe(3092);
     rerender(thread([...past, question("q2"), { ...answer("w2", 40), joinedAt: 2000 }]));
     act(() => resized.forEach((notify) => notify()));
-    expect(scroller().scrollTop).toBe(1020);
+    expect(scroller().scrollTop).toBe(1032);
   });
 
   it("does not take the reader back to the message once they have scrolled", () => {
@@ -218,10 +251,10 @@ describe("a wheel gesture around the thread", () => {
 
   it("stops the thread from returning to the message sent", () => {
     act(() => root.render(<div data-column="">{thread([...past, question("q2")], { busy: true })}</div>));
-    expect(scroller().scrollTop).toBe(1020);
+    expect(scroller().scrollTop).toBe(1032);
     // Within the slack under which the thread would count as still on the message.
-    expect(wheel("[data-column]", { deltaY: -10 })).toBe(1010);
+    expect(wheel("[data-column]", { deltaY: -10 })).toBe(1022);
     act(() => resized.forEach((notify) => notify()));
-    expect(scroller().scrollTop).toBe(1010);
+    expect(scroller().scrollTop).toBe(1022);
   });
 });

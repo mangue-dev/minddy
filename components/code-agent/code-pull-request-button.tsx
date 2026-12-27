@@ -18,8 +18,8 @@ import { CodePullRequestOptions, READINESS_POLL_MS } from "./code-pull-request-o
 /**
  * A conversation's only pull request in its header: a link to it, and its
  * options (`CodePullRequestOptions`) for the conversation's owner while it is
- * open. Its readiness follows its state icon; a draft's
- * is asked of the forge only once the menu opens. Several show in
+ * open. Its readiness follows its state icon, and is read before the menu
+ * opens, which then shows its options at once. Several show in
  * `CodePullRequestsButton` instead.
  */
 export function CodePullRequestButton({ session, pullRequest }: {
@@ -31,7 +31,7 @@ export function CodePullRequestButton({ session, pullRequest }: {
   const [menuOpen, setMenuOpen] = useState(false);
   const { id: prId, ref, state } = pullRequest;
   const merge = usePullRequestReadinessBatchQuery(
-    state === "open" || menuOpen ? [prId] : [], { minPollMs: menuOpen ? 0 : READINESS_POLL_MS });
+    isTerminalPrState(state) ? [] : [prId], { minPollMs: menuOpen ? 0 : READINESS_POLL_MS });
 
   const link = (
     <PullRequestLink prId={prId}>

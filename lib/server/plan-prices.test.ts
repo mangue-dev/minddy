@@ -116,6 +116,30 @@ describe("getPlanPrices", () => {
     }
   });
 
+  it.each([
+    ["production", 1],
+    ["development", 0],
+  ])("reports a price it cannot display in %s %i time(s)", async (environment, reports) => {
+    vi.stubEnv("NODE_ENV", environment);
+    STRIPE_PRICES.price_cloud_month.currency = "usd";
+    answerFromStripe();
+
+    try {
+      expect(await getPlanPrices()).toEqual(defaultPlanPrices());
+      expect(console.error).toHaveBeenCalledTimes(reports);
+    } finally {
+      delete STRIPE_PRICES.price_cloud_month.currency;
+    }
+  });
+
+  it("still reports an unreachable Stripe in development", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    fetchMock.mockRejectedValue(new Error("network down"));
+
+    await getPlanPrices();
+    expect(console.error).toHaveBeenCalledTimes(1);
+  });
+
   it("does not call Stripe on an instance without managed billing", async () => {
     vi.stubEnv("MINDDY_MANAGED_BILLING", "");
 

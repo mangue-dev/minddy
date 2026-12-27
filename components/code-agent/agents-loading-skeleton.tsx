@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 /** The conversation rows of the Agents page while they load. */
 export function AgentsListSkeleton() {
-  return <RowsSkeleton rows={5} leading="avatar-sm" secondLine className="gap-5 px-2.5 pt-4" />;
+  return <RowsSkeleton rows={6} leading="avatar-sm" className="gap-3.5 px-2.5 pt-4" />;
 }
 
 /** The Agents page before its code or its projects arrive: its list, its empty header, and its composer. */
@@ -16,8 +16,8 @@ export function AgentsSkeleton() {
     <div className="flex h-full min-h-0">
       <SecondarySidebar hiddenOnMobile>
         {/* The workflows' tab. */}
-        <div className="mt-2 mb-4 flex h-9 items-center gap-3 px-2.5 touch:h-11">
-          <Skeleton className="size-6 shrink-0" />
+        <div className="mt-2 mb-4 flex h-9 items-center gap-2.5 px-2.5 touch:h-11">
+          <Skeleton className="size-5 shrink-0" />
           <Skeleton className="h-4 w-24" />
         </div>
         <AgentsListSkeleton />

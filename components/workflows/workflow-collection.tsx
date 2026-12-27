@@ -1,5 +1,6 @@
 "use client";
 
+import { CategoryPills } from "@/components/ui/category-pills";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -83,25 +84,16 @@ export function WorkflowCollection({ project, projects, onProjectChange, shareTo
       <motion.div layoutScroll className={cn("min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]", PAGE_SCROLL)}>
         <h1 className="sr-only">{t("title")}</h1>
         <div className="mx-auto flex w-full max-w-content flex-col gap-6">
-          <div role="group" aria-label={t("categories")} className={cn("-mx-3 flex flex-wrap gap-1", ENTER)}>
-            {CATEGORIES.map((name) => (
-              <button
-                key={name}
-                type="button"
-                aria-pressed={category === name}
-                onClick={() => {
-                  setFiltered(true);
-                  setCategory(name);
-                }}
-                className={cn(
-                  "h-8 rounded-full px-3 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring touch:h-10",
-                  category === name ? "bg-control text-foreground" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {t(`category_${name}`)}
-              </button>
-            ))}
-          </div>
+          <CategoryPills
+            label={t("categories")}
+            value={category}
+            onChange={(name) => {
+              setFiltered(true);
+              setCategory(name);
+            }}
+            options={CATEGORIES.map((name) => ({ value: name, label: t(`category_${name}`) }))}
+            className={cn("flex-wrap", ENTER)}
+          />
           {project && (loading || failed || own.length > 0 || projects.length > 1) ? (
             <section className="flex flex-col gap-3">
               <h2 className={cn("flex min-w-0 text-sm font-medium text-muted-foreground", ENTER)}

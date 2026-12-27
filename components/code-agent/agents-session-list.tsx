@@ -85,7 +85,7 @@ export function AgentsSessionList({ sessions, arrangement, failed, filtered, pro
             <h2 id={`agents-group-${group.key}`} className={cn("pl-2.5", SIDEBAR_SECTION_LABEL_CLASS)}>
               {group.label}
             </h2>
-            <ul className="flex flex-col gap-1.5">
+            <ul className="flex flex-col gap-0.5">
               {shown.map((session) => (
                 <li key={session.id}>
                   <CodeSessionRow

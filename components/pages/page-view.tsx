@@ -1,5 +1,6 @@
 "use client";
 
+import { useLastingFlag } from "@/lib/use-lasting-flag";
 import { PageMentionScope } from "@/lib/page-mention-scope";
 import { PAGE_COLUMN } from "@/components/pages/page-column";
 import { useOptionalPagePanelActions } from "@/lib/page-panel-context";
@@ -149,7 +150,7 @@ const SAVE_DELAY_MS = 1_000;
 
 /** Save state and last editor, exposed as the header shortcut to versions. */
 function PageStatus({
-  state,
+  state: saveState,
   updatedAt,
   lastEdit,
   onOpenHistory,
@@ -163,6 +164,9 @@ function PageStatus({
 }) {
   const t = useTranslations("Pages");
   const format = useFormatter();
+  // A save that ends in a moment, as each keystroke starts one, stays quiet.
+  const saving = useLastingFlag(saveState === "saving");
+  const state: PageSaveState = saveState === "saving" && !saving ? "saved" : saveState;
   const [tick, setTick] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setTick(Date.now()), 15_000);

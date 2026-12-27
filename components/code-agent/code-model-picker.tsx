@@ -33,6 +33,14 @@ export const CODE_COMPOSER_PILL_CLASS =
   "h-8 max-w-full shrink gap-1.5 rounded-full border border-transparent bg-transparent px-2 text-xs font-medium text-foreground/80 hover:bg-muted/50";
 
 /**
+ * What a composer pill leaves out on a phone, where both pills share a narrow
+ * row: names cut to three letters say nothing. The icons stay, a little
+ * larger, and the sheet they open says the rest.
+ */
+export const CODE_PILL_DETAIL_CLASS = "app-mobile:hidden";
+export const CODE_PILL_ICON_CLASS = "app-mobile:size-5";
+
+/**
  * A picker written into a sentence of the start screen: a filled pill at the
  * text's own size. Its label (`CODE_INLINE_PICKER_LABEL_CLASS`) sets the
  * pill's baseline, so its words sit on the sentence's line. A phone keeps
@@ -44,8 +52,12 @@ export const CODE_INLINE_PICKER_CLASS =
 
 export const CODE_INLINE_PICKER_LABEL_CLASS = "self-baseline";
 
-/** The popover's selects: pills, like the composer's. */
-export const PICKER_SELECT_CLASS = "max-w-48 rounded-full px-3 data-[size=sm]:rounded-full";
+/** The popover's selects: pills, like the composer's. In a phone's sheet, they are as tall as its other controls. */
+export const PICKER_SELECT_CLASS =
+  "max-w-48 rounded-full px-3 data-[size=sm]:rounded-full app-mobile:max-w-[60vw] app-mobile:px-4 app-mobile:data-[size=sm]:h-11";
+
+/** A row of a composer popover; a phone's sheet gives it a finger's height and its text size. */
+const CODE_PICKER_ROW_CLASS = "flex min-h-9 items-center justify-between gap-3 pl-1 text-sm app-mobile:min-h-12 app-mobile:text-base";
 
 /** The name of each kind of permission mode: a mode is shown by its kind, never by the CLI's id. */
 const PERMISSION_KINDS: Record<CodePermissionKind, {
@@ -137,11 +149,13 @@ export function CodeModelPicker({
           disabled={disabled}
           className={inline ? cn(CODE_INLINE_PICKER_CLASS, "gap-2 px-3 py-1 text-[length:inherit] leading-snug font-semibold app-mobile:not-data-[variant=link]:px-3") : CODE_COMPOSER_PILL_CLASS}
         >
-          <McpAgentLogo agent={cli} size={14} className={inline ? "size-[1em]" : undefined} />
-          <span className={cn("min-w-0 truncate", inline && CODE_INLINE_PICKER_LABEL_CLASS)}>{modelText}</span>
-          {inline ? null : fastOn ? <HugeiconsIcon icon={FlashIcon} aria-hidden className="size-3.5 shrink-0 text-muted-foreground" /> : null}
-          {reasoning && !inline ? <span className="shrink-0 text-muted-foreground">{reasoning}</span> : null}
-          <HugeiconsIcon icon={ArrowDown01Icon} className="size-3.5 shrink-0 text-muted-foreground" />
+          <McpAgentLogo agent={cli} size={14} className={inline ? "size-[1em]" : CODE_PILL_ICON_CLASS} />
+          <span className={cn("min-w-0 truncate", inline ? CODE_INLINE_PICKER_LABEL_CLASS : CODE_PILL_DETAIL_CLASS)}>{modelText}</span>
+          {inline ? null : fastOn ? (
+            <HugeiconsIcon icon={FlashIcon} aria-hidden className={cn("size-3.5 shrink-0 text-muted-foreground", CODE_PILL_DETAIL_CLASS)} />
+          ) : null}
+          {reasoning && !inline ? <span className={cn("shrink-0 text-muted-foreground", CODE_PILL_DETAIL_CLASS)}>{reasoning}</span> : null}
+          <HugeiconsIcon icon={ArrowDown01Icon} className={cn("size-3.5 shrink-0 text-muted-foreground", !inline && CODE_PILL_DETAIL_CLASS)} />
         </Button>
       </ResponsivePopoverTrigger>
       <ResponsivePopoverContent
@@ -208,7 +222,7 @@ export function CodeModelRows(agent: CodeAgentPickerProps) {
         </CodePickerRow>
       ) : null}
       {offersFast && onFastChange ? (
-        <label className="flex min-h-9 items-center justify-between gap-3 pl-1 text-sm">
+        <label className={CODE_PICKER_ROW_CLASS}>
           <span className="min-w-0 truncate text-muted-foreground">{t("fastModeLabel")}</span>
           <Switch
             checked={fast}
@@ -355,7 +369,7 @@ export function CodePickerRow({ label, htmlFor, hint, children }: {
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-h-9 items-center justify-between gap-3 pl-1 text-sm">
+    <div className={CODE_PICKER_ROW_CLASS}>
       <span className="flex shrink-0 items-center gap-1.5 text-muted-foreground">
         {htmlFor ? <label htmlFor={htmlFor}>{label}</label> : label}{hint}
       </span>

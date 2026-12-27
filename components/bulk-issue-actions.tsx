@@ -73,6 +73,7 @@ export function BulkIssueActions({
   onClear,
   onAskNumo,
   onCopyPrompt,
+  onLaunchAgent,
   cycle,
   objectives,
   onLink,
@@ -88,6 +89,8 @@ export function BulkIssueActions({
   /** Combined prompt of the selection — copied (⇧P) and offered as a palette
       row (MIN-539). */
   onCopyPrompt?: () => void;
+  /** Launches minddy's code agent on the selection (⇧A); absent where none can run. */
+  onLaunchAgent?: () => void;
   cycle?: BulkCycleActions;
   objectives?: Objective[];
   onLink?: () => void;
@@ -194,6 +197,7 @@ export function BulkIssueActions({
       onDelete: requestDelete,
       onAskNumo,
       onCopyPrompt,
+      onLaunchAgent,
       cycle: cycle && {
         ...cycle,
         onAdd: () => linked(cycle.onAdd),

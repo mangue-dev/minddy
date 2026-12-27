@@ -1,5 +1,6 @@
 "use client";
 
+import { useRecordLastBoard } from "@/lib/last-board";
 import { useAiRoleAvailable } from "@/lib/use-ai-availability";
 import { expandParam } from "@/lib/ref-registry";
 import { useCanonicalProjectUrl } from "@/lib/use-canonical-project-url";
@@ -99,6 +100,7 @@ import {
   type ProjectNavLocation,
 } from "@/components/project-nav-model";
 import { projectChip, useShellCommandGroups } from "@/components/app-shell-palette-commands";
+import { useRailContextActions } from "@/components/rail-context-actions";
 import { SecondarySidebarDock } from "@/components/secondary-sidebar-dock";
 import { AppRail } from "@/components/app-rail";
 import { AgentsNavDot, AgentsNavIcon } from "@/components/code-agent/code-activity-signal";
@@ -354,8 +356,9 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
     openProjectDraft,
     deleteProjectDraft,
   } = useProjects();
+  useRecordLastBoard(projects.length > 0);
   const { openCreateIssue } = useCreate();
-  const { notifications, unreadCount } = useNotifications();
+  const { notifications, unreadCount, markAllRead } = useNotifications();
   const {
     openIssue: openIssuePanel,
     closeIssue: closeIssuePanel,
@@ -873,6 +876,16 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
       : undefined,
   }), [inboxCount, t]);
 
+  const openNewIssue = useCallback(() => openCreateIssue(), [openCreateIssue]);
+  const openHref = useCallback((href: string) => router.push(href), [router]);
+  const railMenus = useRailContextActions({
+    navigate: openHref,
+    unread: unreadCount > 0,
+    markAllRead,
+    createIssue: projects.length > 0 ? openNewIssue : null,
+    createProject: projectLimitReached ? null : openCreateProject,
+  });
+
   // The installed PWA's icon carries the same count (Badging API). The desktop
   // shell sets its own dock badge (lib/use-desktop-notifications.ts).
   useEffect(() => {
@@ -1222,6 +1235,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
           homeBadge={homeBackBadge}
           onSearch={openPalette}
           onSearchWarm={warmPalette}
+          menus={railMenus}
         />
       }
       // The secondary sidebar, inside the content pane: one fixed-width

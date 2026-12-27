@@ -21,7 +21,7 @@ vi.mock("@/lib/scratchpad-context", () => ({ useScratchpad: () => ({ open: vi.fn
 vi.mock("@/lib/secondary-sidebar-context", () => ({ useSecondarySidebar: () => ({ present: false }) }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/visible-overlays", () => ({
-  hasVisibleOpenDialog: () => state.dialog, isVisibleOverlay: () => true,
+  hasVisibleOpenDialog: () => state.dialog, hasVisibleBlockingDialog: () => state.dialog, isVisibleOverlay: () => true,
 }));
 
 let root: Root;
@@ -67,10 +67,19 @@ describe("global navigation shortcut routing", () => {
     } finally { window.removeEventListener("keydown", otherListener); }
   });
 
-  it("preserves arrow selection inside text fields", async () => {
+  it("navigates from a text field", async () => {
     const input = document.querySelector("input")!;
+    await act(() => { expect(press({ key: "ArrowRight" }, input).defaultPrevented).toBe(true); });
+    expect(state.activate).toHaveBeenCalled();
+  });
+
+  it("preserves arrow selection inside a rich text document", async () => {
+    const editor = document.createElement("div");
+    editor.className = "ProseMirror";
+    Object.defineProperty(editor, "isContentEditable", { value: true });
+    document.body.append(editor);
     for (const key of ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]) {
-      await act(() => { expect(press({ key }, input).defaultPrevented).toBe(false); });
+      await act(() => { expect(press({ key }, editor).defaultPrevented).toBe(false); });
     }
     expect(state.activate).not.toHaveBeenCalled();
   });

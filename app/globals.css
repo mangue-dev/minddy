@@ -3839,7 +3839,7 @@ html:not([data-desktop-app]) .app-workspace {
 }
 html[data-desktop-app] .app-top-bar,
 html[data-desktop-app] .app-content-header { -webkit-app-region: drag; }
-html[data-desktop-app] :is(button, a, input, textarea, select, [role="tab"], [role="tablist"], [role="menu"], [role="menuitem"], [role="tooltip"], [role="dialog"], [contenteditable="true"], [tabindex]) {
+html[data-desktop-app] :is(button, a, input, textarea, select, [role="tab"], [role="tablist"], [role="menu"], [role="menuitem"], [role="tooltip"], [role="dialog"], [contenteditable="true"], [tabindex], [data-window-no-drag]) {
   -webkit-app-region: no-drag;
 }
 /* Chromium collects these regions without clipping them to their scroll

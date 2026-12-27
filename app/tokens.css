@@ -790,7 +790,7 @@ html.dark {
     position: relative;
   }
   @media (pointer: coarse) {
-    :is([data-slot="select-trigger"], [data-slot="dialog-close"]) {
+    .coarse-inset-target {
       position: relative;
     }
   }

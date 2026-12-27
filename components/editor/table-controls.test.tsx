@@ -293,6 +293,14 @@ describe("dragging the bars", () => {
   });
 });
 
+it("keeps the table where it is scrolled when its scrollbar is marked", async () => {
+  const frame = editor.view.dom.querySelector(".page-table")!;
+  // What lib/scrollbar-activity.ts does as the table scrolls: read as an edit, it had the editor draw a new table.
+  frame.setAttribute("data-scrollbar", "active");
+  await act(async () => { await new Promise(requestAnimationFrame); });
+  expect(editor.view.dom.querySelector(".page-table")).toBe(frame);
+});
+
 describe("resizing a column", () => {
   const edge = (name: string) => host.querySelector<HTMLElement>(`[role="separator"][aria-label="Resize ${name}"]`)!;
   const start = { clientX: 100, clientY: 60, button: 0, buttons: 1 };

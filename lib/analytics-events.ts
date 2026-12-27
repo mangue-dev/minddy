@@ -518,7 +518,7 @@ export interface AnalyticsEventProps {
  * who is eligible (a Mac, outside the app, never rejected). This is the
  * denominator of the next two events. */
   desktop_install_prompt_shown: NoProps;
-  desktop_install_prompt_clicked: { surface: "home_banner" | "settings" };
+  desktop_install_prompt_clicked: { surface: "home_banner" | "settings" | "auth" };
   /** "No thanks", and it's forever (see lib/desktop/install-prompt.ts).
  * The report to `shown` says if the proposal bothers more than it helps. */
   desktop_install_prompt_dismissed: NoProps;

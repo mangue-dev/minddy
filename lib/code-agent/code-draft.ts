@@ -62,6 +62,24 @@ export function issueCodeDraft(
   };
 }
 
+/**
+ * On several issues at once: a conversation belongs to one issue at most, so
+ * this one is free, in their project, with the issues in its context. Issues
+ * of several projects are only named by the message: what is in one project
+ * stays out of a conversation the members of another can read.
+ */
+export function issuesCodeDraft(
+  issues: readonly { issueId: string; projectId: string; identifier: string; title: string }[],
+  projectId: string | null, message: string, turnKind: CodeTurnKind | null = null,
+): CodeDraft {
+  const draft = { ...freeCodeDraft(projectId, message), turnKind };
+  if (projectId === null || issues.some((issue) => issue.projectId !== projectId)) return draft;
+  return { ...draft, context: {
+    projectId, issueIds: issues.map((issue) => issue.issueId), issueIdentifiers: issues.map((issue) => issue.identifier),
+    issueTitles: issues.map((issue) => issue.title),
+  } };
+}
+
 /** On a pull request, and its issue when it has one. */
 export function pullRequestCodeDraft(target: CodePullRequestTarget, message: string,
   turnKind: CodeTurnKind | null = null): CodeDraft {

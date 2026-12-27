@@ -1,7 +1,7 @@
 "use client";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Mail01Icon, CheckIcon, ServerStack01Icon } from "@hugeicons/core-free-icons";
+import { ComputerIcon, Mail01Icon, CheckIcon, ServerStack01Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -21,6 +21,7 @@ import { getDesktopBridge, isDesktop } from "@/lib/desktop/bridge";
 import { getMobileBridge } from "@/lib/mobile/bridge";
 import type { OAuthProvider } from "@/lib/auth-context";
 import { keyboardFrameStyle, useKeyboardFrame } from "@/lib/mobile/use-keyboard-frame";
+import { useAnalytics } from "@/lib/use-analytics";
 import { useMediaQuery } from "@/lib/use-media-query";
 
 /** A tablet: both sides at least an iPad mini's short side. */
@@ -436,6 +437,36 @@ export function AuthColumn({
   );
 }
 
+/** A quiet way out under the form. */
+const FOOTER_LINK_CLASS =
+  "inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+/**
+ * On the web, under the sign-in form of minddy Cloud: the desktop app, for
+ * whoever came to sign up and would rather install it. Not in an app, nor on
+ * a phone or a tablet, where there is nothing to install from here; hidden by
+ * CSS from the first paint, like `SelfHostButton`.
+ */
+export function DesktopAppLink() {
+  const t = useTranslations("Auth");
+  const locale = useLocale() as Locale;
+  const { track } = useAnalytics();
+  const edition = useOptionalRuntimeConfig()?.edition ?? "cloud";
+  if (edition === "self-hosted") return null;
+  return (
+    <div className="hidden justify-center md:pointer-fine:flex [html[data-desktop-app]_&]:hidden! [html[data-native-mobile]_&]:hidden!">
+      <Link
+        href={localizedHref("/download", locale)}
+        onClick={() => track("desktop_install_prompt_clicked", { surface: "auth" })}
+        className={FOOTER_LINK_CLASS}
+      >
+        <HugeiconsIcon icon={ComputerIcon} className="size-4" />
+        {t("downloadDesktopApp")}
+      </Link>
+    </div>
+  );
+}
+
 /**
  * The way into self-hosting from the desktop app (MIN-781). The app starts on
  * minddy Cloud's sign-up, like the web; this button, under every auth form,
@@ -459,7 +490,7 @@ export function SelfHostButton() {
           getDesktopBridge()?.openServerPicker?.();
           void getMobileBridge()?.shell?.openServerPicker();
         }}
-        className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className={FOOTER_LINK_CLASS}
       >
         <HugeiconsIcon icon={ServerStack01Icon} className="size-4" />
         {t("selfHostHeading")}

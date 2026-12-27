@@ -965,6 +965,7 @@ export function TriagePage({ browse }: { browse?: SidebarBrowseTarget } = {}) {
             onClear={clearBulk}
             onAskNumo={() => handleAskNumo(bulkIssues)}
             onCopyPrompt={() => void bulkPromptActions.copyPrompt()}
+            onLaunchAgent={bulkPromptActions.launchAgent ? () => bulkPromptActions.launchAgent?.() : undefined}
             // Single-project screening: all of its objectives are possible. No
             // cycle line on the other hand — a triage ticket is not there
             // eligible (see CYCLE_INELIGIBLE_STATUSES).

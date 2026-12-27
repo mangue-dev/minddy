@@ -11,8 +11,8 @@ import type { HomeSummaryIssue, HomeSummaryPage } from "./types";
  * then what is in progress, the last moved first. No model is involved, so
  * the order is plain and predictable.
  *
- * A piece of work appears once on the page. The agent working on an issue
- * stands for that issue and for its pull request; a pull request stands for
+ * A piece of work appears once on the page. An agent that waits for
+ * the reader stands for its issue and its pull request; a pull request stands for
  * its issues; a review asked of the reader, or a pull request of theirs that
  * can be merged, stays in the code review panel.
  */
@@ -27,8 +27,6 @@ export const PANEL_ROWS = 3;
 const PAGES_SHOWN = 2;
 /** Late issues nobody started, at most: a neglected backlog never hides the work under way. */
 const NOT_STARTED_SHOWN = 2;
-/** A conversation its owner has already read counts as open work this long. */
-const QUIET_SESSION_MS = 7 * 86_400_000;
 /** A page not touched for longer than this is no longer work in progress. */
 const PAGE_MS = 14 * 86_400_000;
 
@@ -40,7 +38,7 @@ export type ResumeState =
   | "finished" // an agent handed the work back, unread
   | "due" // an issue whose deadline is close or past
   | "in_progress"
-  | "recent"; // open work with nothing to say about it: a page, a quiet conversation
+  | "recent"; // open work with nothing to say about it: a page
 
 export type ResumeItem = { state: ResumeState; at: string } & (
   | { kind: "session"; session: CodeSession }
@@ -92,12 +90,9 @@ export function ownPullRequests(pullRequests: readonly PullRequestListItem[]): P
 function sessionState(session: CodeSession, now: number): ResumeState | null {
   const status = shownCodeStatus(session, now);
   if (status === "waiting_input") return "waiting";
-  if (status === "running") return "in_progress";
-  if (session.unread) return status === "error" ? "failed" : "finished";
-  // Read and quiet: still open work for a while, unless its pull requests all ended.
-  const ended = session.pullRequests.length > 0 &&
-    session.pullRequests.every((pr) => pr.state === "merged" || pr.state === "closed");
-  return !ended && now - Date.parse(session.updatedAt) < QUIET_SESSION_MS ? "recent" : null;
+  // At work, or read already: the Agents page lists it, nothing here waits for the reader.
+  if (status === "running" || !session.unread) return null;
+  return status === "error" ? "failed" : "finished";
 }
 
 const linkedIssueIds = (pr: PullRequestListItem): string[] =>
@@ -120,10 +115,8 @@ export function homeWork({
 
   const listedPullRequests = pullRequests.filter((pr) => visible(pr.project?.id));
   const own = ownPullRequests(listedPullRequests);
-  const ownIds = new Set(own.map((pr) => pr.prId));
 
-  // The conversations that ask for something come before the quiet ones, so an
-  // issue or a pull request two of them share shows the one that matters.
+  // Of two conversations on one issue, the one that asks for something shows.
   const conversations = sessions
     .filter((session) => !session.sideChatOf && visible(session.projectId))
     .flatMap((session): Extract<ResumeItem, { kind: "session" }>[] => {
@@ -132,10 +125,8 @@ export function homeWork({
     })
     .sort(compareResume);
   for (const item of conversations) {
-    const { session, state } = item;
+    const { session } = item;
     if (session.issueId && takenIssues.has(session.issueId)) continue;
-    // Nothing new in it: its open pull request says more about where the work stands.
-    if (state === "recent" && session.pullRequests.some((pr) => ownIds.has(pr.id))) continue;
     items.push(item);
     if (session.issueId) takenIssues.add(session.issueId);
     for (const pr of session.pullRequests) takenPullRequests.add(pr.id);
