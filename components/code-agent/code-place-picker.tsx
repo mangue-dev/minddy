@@ -58,6 +58,8 @@ export interface CodePlaceProps {
   withoutFolder?: boolean;
   /** Absent, the folder cannot be left out: the conversation started, or the computer's minddy is too old. */
   onWithoutFolderChange?: (withoutFolder: boolean) => void;
+  /** A routine's agent (MIN-1362): its project is set elsewhere, and its computer may be off for now. */
+  forRoutine?: boolean;
   disabled?: boolean;
 }
 
@@ -181,6 +183,7 @@ export function useCodePlaceRows({
   onWorktreeChange,
   withoutFolder = false,
   onWithoutFolderChange,
+  forRoutine = false,
   disabled = false,
 }: CodePlaceProps, leave?: () => void): { rows: ReactNode; dialogs: ReactNode } {
   const t = useTranslations("CodeMachines");
@@ -207,18 +210,21 @@ export function useCodePlaceRows({
               chosenId={chosenId}
               localId={localId}
               onChange={interactive ? onMachineChange : undefined}
+              offlineToo={forRoutine}
               onAddMachine={interactive && onAddMachine ? () => {
                 leave?.();
                 onAddMachine();
               } : undefined}
             />
           </CodePickerRow>
-          <CodePickerRow label={t("placeProject")}>
-            <CodeProjectSelect project={project ?? null} projects={projects} onChange={interactive ? onProjectChange : undefined} />
-          </CodePickerRow>
+          {forRoutine ? null : (
+            <CodePickerRow label={t("placeProject")}>
+              <CodeProjectSelect project={project ?? null} projects={projects} onChange={interactive ? onProjectChange : undefined} />
+            </CodePickerRow>
+          )}
         </div>
         {chosen && project ? (
-          <div className="mt-3 flex flex-col gap-1 border-t border-border pt-3">
+          <div className={cn("flex flex-col gap-1", forRoutine ? "mt-1" : "mt-3 border-t border-border pt-3")}>
             <PlaceFolderRow
               device={chosen}
               machineName={label(chosen)}
@@ -263,11 +269,13 @@ export function useCodePlaceRows({
 }
 
 /** The computer a conversation starts on: those of the account, then the way to add one. */
-function CodeMachineSelect({ machines, chosenId, localId, onChange, onAddMachine }: {
+function CodeMachineSelect({ machines, chosenId, localId, offlineToo = false, onChange, onAddMachine }: {
   machines: readonly CodeDevice[];
   chosenId: string | null;
   /** This computer's installation, named as such. */
   localId: string | null;
+  /** What starts later can wait for a computer that is off now. */
+  offlineToo?: boolean;
   onChange?: (deviceId: string) => void;
   onAddMachine?: () => void;
 }) {
@@ -299,7 +307,7 @@ function CodeMachineSelect({ machines, chosenId, localId, onChange, onAddMachine
       <SelectContent align="end">
         {machines.map((device) => (
           <SelectItem key={device.id} value={device.id}
-            disabled={device.id !== localId && !isCodeMachineAvailable(device, now)}>
+            disabled={!offlineToo && device.id !== localId && !isCodeMachineAvailable(device, now)}>
             {label(device)}
             <CodeMachineStatusDot device={device} now={now} />
           </SelectItem>

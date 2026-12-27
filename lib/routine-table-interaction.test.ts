@@ -17,7 +17,7 @@ describe("routine run table interactions", () => {
     // A cell without pointer events hands its clicks to the table body, which
     // sits above the row: the row's click handler would never see them.
     expect(tableBody).not.toContain("pointer-events-none");
-    expect(tableBody).toMatch(/<tr[^>]*onClick=\{\(\) => openRoutineRun\(run\)\}/);
+    expect(tableBody).toMatch(/<tr[^>]*onClick=\{opens \? \(\) => openRoutineRun\(run\)/);
   });
 
   it("keeps pull request clicks out of the run row handler", () => {

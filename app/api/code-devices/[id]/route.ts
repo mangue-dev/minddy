@@ -56,6 +56,11 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   if (back === null) return NextResponse.json({ error: "too_many_devices" }, { status: 409 });
   // A CI that failed while it was away still waits for its fix (MIN-1252).
   if (back) afterOrNow(() => catchUpCodeAutoFix(userId, machine));
+  // So does a routine's run (MIN-1362). Loaded then: few heartbeats are a return.
+  if (back) afterOrNow(async () => {
+    const { catchUpCodeRoutines } = await import("@/lib/server/code-sessions/routine-runs");
+    await catchUpCodeRoutines(userId, machine);
+  });
   // The runner learns from it whether a newer version is out.
   return NextResponse.json({ ok: true, latest: latestRunnerVersion() });
 }

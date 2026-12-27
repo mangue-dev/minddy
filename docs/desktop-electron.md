@@ -478,6 +478,18 @@ settings of its own to change: its chat applies the model, effort, fast mode and
 permissions of the main conversation. The bridge declares `code.sideChat`, and
 another machine needs the version `canRunCodeSideChat` reads.
 
+A run of a routine (MIN-1362) is a conversation nobody follows, whose
+`code_sessions.routine_id` names its routine. The clock of
+`/api/cron/routines`, or the computer's return, sends it the same `start`
+command another device sends, and `code_routine_runs` holds the run before it
+has a conversation: it waits there for its computer
+([routine-runs.ts](../lib/server/code-sessions/routine-runs.ts)). It starts in
+the CLI's full access mode and with `neverAsks`: the session manager answers
+what the CLI still asks, allows its approvals and tells it so in its context,
+so no run waits for a person. Only its routine's history shows it, to its owner
+alone. The bridge declares `code.neverAsks`, and another machine needs the
+version `canRunCodeRoutine` reads.
+
 The two agents write to each other in `<minddy-note>` blocks
 ([side-chat.ts](../lib/code-agent/side-chat.ts)), for the reason the replies
 use one: every CLI can. The session manager takes them out of the text, keeps

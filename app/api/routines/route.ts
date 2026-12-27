@@ -33,6 +33,9 @@ export const ROUTINE_ERROR_STATUS: Record<RoutineErrorKey, number> = {
   promptRequired: 400,
   invalidSchedule: 400,
   invalidTrigger: 400,
+  invalidCode: 400,
+  codeScheduleOnly: 400,
+  codeInstructionLocked: 403,
   unknownTimezone: 400,
   noFieldsToUpdate: 400,
   schedulerUnavailable: 503,
@@ -109,6 +112,7 @@ export async function POST(request: NextRequest) {
     // so every creation surface follows one rule.
     maxSpendPercent: num(body.maxSpendPercent),
     trigger: body.trigger,
+    code: body.code,
     ...(body.frequency !== undefined ? { frequency: str(body.frequency, 32) } : {}),
     ...(body.hour !== undefined ? { hour: num(body.hour) ?? 9 } : {}),
     ...(body.minute !== undefined ? { minute: num(body.minute) ?? 0 } : {}),

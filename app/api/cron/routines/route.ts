@@ -10,6 +10,7 @@ import {
   type Routine,
   type RoutineErrorCode,
 } from "@/lib/server/routines";
+import { isCodeRoutine, startScheduledCodeRun, sweepCodeRoutineRuns } from "@/lib/server/code-sessions/routine-runs";
 import { startRoutineOccurrence } from "@/lib/server/routine-occurrences";
 import { notifyRoutineLaunchFailure } from "@/lib/server/routine-hooks";
 import { drainNumoEventBatches } from "@/lib/server/numo/event-batches";
@@ -49,6 +50,8 @@ const MAX_BATCHES_PER_TICK = 20;
 const EVENT_BUDGET_MS = 120_000;
 /** Numo's reminders get this long, so the schedules after them still run. */
 const WATCH_BUDGET_MS = 45_000;
+/** The runs of code routines get this long; a computer's own return starts them too. */
+const CODE_RUNS_BUDGET_MS = 30_000;
 
 /** Translates a launch refusal into a `last_error` code. */
 function launchErrorCode(error: string): RoutineErrorCode {
@@ -68,6 +71,12 @@ async function runRoutine(routine: Routine): Promise<{ id: string; outcome: stri
   const scheduledFor = routine.next_run_at;
   const claim = await claimRoutine(routine);
   if (!claim.claimed) return { id: routine.id, outcome: "raced" };
+  // A code agent on the owner's computer (MIN-1362): no AI of minddy's. The run
+  // keeps its own state, and says itself why it could not start.
+  if (isCodeRoutine(routine)) {
+    await startScheduledCodeRun(routine, scheduledFor ?? new Date().toISOString());
+    return { id: routine.id, outcome: "code" };
+  }
   // The owner declined AI in the mobile app (MIN-907): this passage is
   // skipped, with no error to show; the next one runs if they allow it.
   if (await aiDeclinedInBackground(routine.owner_id)) return { id: routine.id, outcome: "aiDeclined" };
@@ -121,6 +130,11 @@ async function handle(request: NextRequest) {
       results.push({ id: routine.id, outcome: "threw" });
     }
   }
+  // The runs that wait for their computer, or that it was just handed (MIN-1362).
+  const codeRuns = await sweepCodeRoutineRuns(Date.now() + CODE_RUNS_BUDGET_MS).catch((error: Error) => {
+    console.error("[cron/routines] code runs:", error.message);
+    return 0;
+  });
   // Last: a batch is minutes old by design and can wait for the schedules.
   // Routing ran above, so a batch that fell due during this tick goes out now.
   const batchWork = await drainNumoEventBatches(MAX_BATCHES_PER_TICK, triageNumoEventBatch, {
@@ -135,7 +149,7 @@ async function handle(request: NextRequest) {
   await cleanupRoutineEvents().catch((error: Error) => {
     console.error("[cron/routines] journal cleanup:", error.message);
   });
-  return NextResponse.json({ ok: true, due: due.length, results, eventWork, watchWork, batchWork: { claimed: batchWork.claimed } });
+  return NextResponse.json({ ok: true, due: due.length, results, eventWork, watchWork, codeRuns, batchWork: { claimed: batchWork.claimed } });
 }
 
 const handleAsBackgroundAiWork = (request: NextRequest) => runAsBackgroundAiWork(() => handle(request));

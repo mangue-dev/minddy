@@ -27,6 +27,9 @@ const world = vi.hoisted(() => ({
   spend: [] as Array<{ conversation_id: string; total_cost: number; platform_cost: number }>,
 }));
 
+// A code agent's runs have their own tests (MIN-1362).
+vi.mock("@/lib/server/code-sessions/routine-runs", () => ({ codeRunsOf: async () => [] }));
+
 type TableRow = Record<string, unknown>;
 function occurrenceRow(overrides: Partial<NumoRoutineOccurrence> = {}): TableRow {
   return occurrence(overrides) as unknown as TableRow;

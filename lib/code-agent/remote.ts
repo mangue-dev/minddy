@@ -124,6 +124,17 @@ export function canRunCodeSideChat(device: Pick<CodeDevice, "version">): boolean
   return device.version !== null && compareVersions(device.version, CODE_SIDE_CHAT_VERSION) >= 0;
 }
 
+/**
+ * The oldest machine that runs a routine's agent (MIN-1362): from it on, what
+ * the agent asks is answered on the spot. An older one would leave the run
+ * waiting for someone.
+ */
+export const CODE_ROUTINE_VERSION = "0.60.3";
+
+export function canRunCodeRoutine(device: Pick<CodeDevice, "version">): boolean {
+  return device.version !== null && compareVersions(device.version, CODE_ROUTINE_VERSION) >= 0;
+}
+
 /** Someone else's machine, shared with some of the caller's projects. */
 export function isSharedCodeMachine(device: Pick<CodeDevice, "owner">): boolean {
   return device.owner !== null;

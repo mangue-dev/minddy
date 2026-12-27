@@ -6,6 +6,7 @@ export type RoutineToolSource = {
   trigger_error?: string | null;
   legacy_source_key?: string | null;
   prompt: string;
+  code_settings?: import("@/lib/code-agent/routine-settings").CodeRoutineSettings | null;
   max_spend_percent: number;
   frequency: string;
   hour: number;
@@ -40,6 +41,8 @@ export function routineForAssistantTool(
   return {
     id: routine.id,
     title: routine.title,
+    /** "code": a code agent on the owner's computer, set by the owner alone (MIN-1362). */
+    mode: routine.code_settings ? "code" : "chat",
     trigger: routine.trigger ?? { type: "schedule" },
     waiting_count: routine.waiting_count ?? 0,
     trigger_error: routine.trigger_error ?? null,

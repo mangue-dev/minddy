@@ -18,6 +18,16 @@ import { useAuth } from "@/lib/auth-context";
 import { useDescriptionCollaboration } from "@/lib/use-description-collaboration";
 import { useMembersQuery } from "@/lib/use-members-query";
 import { DEFAULT_MAX_SPEND_PERCENT } from "@/lib/routine-budget";
+import {
+  RoutineCatchUpRow, RoutineCodeFields, RoutineModeTabs, useRoutineCode, type RoutineMode,
+} from "@/components/routines/routine-code-fields";
+import { McpAgentLogo } from "@/components/mcp-agent-logo";
+import { useCodeMachineName } from "@/components/code-agent/code-machine";
+import { MetaList } from "@/components/ui/meta-list";
+import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
+import { codeModelFullName } from "@/lib/code-agent/model-options";
+import { codeRoutineMissing } from "@/lib/code-agent/routine-choice";
+import type { CodeRoutineSettings } from "@/lib/code-agent/routine-settings";
 import { SpendCapSelect } from "@/components/routines/spend-cap-select";
 import { useRoutineSpendCapAvailable } from "@/lib/use-routine-spend-cap-available";
 import { parseRoutineTrigger, type RoutineTrigger } from "@/lib/routine-triggers";
@@ -52,6 +62,7 @@ export function RoutineInstruction({
   onSave: (patch: RoutinePatch) => Promise<void>;
 }) {
   const t = useTranslations("Routines");
+  const inCode = !!routine.code_settings;
   const tPages = useTranslations("Pages");
   const { user } = useAuth();
   const { members } = useMembersQuery(routine.project_id, true);
@@ -97,14 +108,14 @@ export function RoutineInstruction({
           <TooltipTrigger asChild>
             <button
               type="button"
-              aria-label={t("sectionAgent")}
+              aria-label={t(inCode ? "sectionAgentCode" : "sectionAgent")}
               className={cn("relative flex size-5 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", MIN_HIT_AREA)}
             >
               <HugeiconsIcon icon={InformationCircleIcon} className="size-3.5" />
             </button>
           </TooltipTrigger>
           <TooltipContent className="max-w-72">
-            {t("workerModelHint")} {t("executionEnvironment")}
+            {inCode ? t("stepAgentDesc") : <>{t("workerModelHint")} {t("executionEnvironment")}</>}
           </TooltipContent>
         </Tooltip>
       </div>
@@ -131,9 +142,11 @@ export function RoutineInstruction({
 }
 
 /**
- * The routine's settings, in one compact block: the trigger folds behind its
- * summary, the spending cap is a plain select. Each change is saved on its
- * own; there is no form to submit.
+ * The routine's settings, in one compact block: what runs it, the trigger
+ * folded behind its summary, the spending cap as a plain select. Each change
+ * is saved on its own; there is no form to submit. Run by a code agent
+ * (MIN-1362), it has the agent's settings instead of the cap, a schedule as
+ * its only trigger, and whether a missed run is caught up.
  */
 export function RoutineSettings({
   routine,
@@ -156,10 +169,18 @@ export function RoutineSettings({
   const saving = useRef(0);
   const [spendCap, setSpendCap] = useState(routine.max_spend_percent ?? DEFAULT_MAX_SPEND_PERCENT);
   const spendCapAvailable = useRoutineSpendCapAvailable();
+  const savedCode = routine.code_settings ?? null;
+  const [codeDraft, setCodeDraft] = useState<CodeRoutineSettings | null>(savedCode);
+  const [mode, setMode] = useState<RoutineMode>(savedCode ? "code" : "chat");
+  const codeMode = mode === "code";
+  /** Whether the agent already runs the routine, a save on its way included. */
+  const [codeSent, setCodeSent] = useState(savedCode !== null);
+  const [agentOpen, setAgentOpen] = useState(false);
+  const code = useRoutineCode(routine.project_id, codeDraft);
   // The saved values are adopted only when they CHANGE, and never while a
   // local change waits or writes: a refresh carrying the previous values
   // made the fields jump back before the save landed.
-  const remote = JSON.stringify([routine.trigger ?? null, schedule, routine.max_spend_percent ?? null]);
+  const remote = JSON.stringify([routine.trigger ?? null, schedule, routine.max_spend_percent ?? null, savedCode]);
   const lastRemote = useRef(remote);
   // The saved values as of this render, read when a failed save settles.
   const saved = useRef({ routine, schedule });
@@ -171,10 +192,16 @@ export function RoutineSettings({
     setTrigger(routine.trigger ?? { type: "schedule" });
     setDraftSchedule(schedule);
     setSpendCap(routine.max_spend_percent ?? DEFAULT_MAX_SPEND_PERCENT);
+    showCode(savedCode);
   }, [remote]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Fields whose last save failed. A later save of the same field clears
       its entry: that value supersedes the one that failed. */
-  const failed = useRef(new Set<"trigger" | "spendCap">());
+  const failed = useRef(new Set<"trigger" | "spendCap" | "code">());
+  const showCode = (settings: CodeRoutineSettings | null) => {
+    setMode(settings ? "code" : "chat");
+    setCodeSent(settings !== null);
+    setCodeDraft(settings);
+  };
   /**
    * A failed save would leave its field showing a value that was never
    * saved. Once nothing else waits or writes (a pending change still owns the
@@ -183,17 +210,19 @@ export function RoutineSettings({
   const revertFailed = () => {
     if (pending.current !== null || saving.current > 0 || failed.current.size === 0) return;
     const { routine: current, schedule: currentSchedule } = saved.current;
-    if (failed.current.has("trigger")) {
+    // Switching to the agent also sets the trigger.
+    if (failed.current.has("trigger") || failed.current.has("code")) {
       setTrigger(current.trigger ?? { type: "schedule" });
       setDraftSchedule(currentSchedule);
     }
     if (failed.current.has("spendCap")) {
       setSpendCap(current.max_spend_percent ?? DEFAULT_MAX_SPEND_PERCENT);
     }
+    if (failed.current.has("code")) showCode(current.code_settings ?? null);
     failed.current.clear();
   };
   const write = (patch: RoutinePatch) => {
-    const field = "maxSpendPercent" in patch ? "spendCap" : "trigger";
+    const field = "maxSpendPercent" in patch ? "spendCap" : "code" in patch ? "code" : "trigger";
     failed.current.delete(field);
     saving.current += 1;
     void onSave(patch)
@@ -239,6 +268,8 @@ export function RoutineSettings({
   const saveTrigger = (nextTrigger: RoutineTrigger, nextSchedule: RoutineSchedule) => {
     setTrigger(nextTrigger);
     setDraftSchedule(nextSchedule);
+    // Saved with the agent's settings, once they are chosen.
+    if (codeMode && !codeSent) return;
     if (pending.current !== null) window.clearTimeout(pending.current);
     pending.current = window.setTimeout(() => {
       pending.current = null;
@@ -246,52 +277,86 @@ export function RoutineSettings({
       if (nextTrigger.type === "schedule" && cadence(nextSchedule) === null) return;
       write({
         trigger: nextTrigger,
-        ...(nextTrigger.type === "schedule" ? {
-          frequency: nextSchedule.frequency,
-          hour: nextSchedule.hour,
-          minute: nextSchedule.minute,
-          weekdays: nextSchedule.frequency === "weekly" ? nextSchedule.weekdays : [],
-          daysOfMonth: nextSchedule.frequency === "monthly" ? nextSchedule.daysOfMonth : [],
-        } : {}),
-        timezone: nextSchedule.timezone,
+        ...(nextTrigger.type === "schedule" ? cadenceFields(nextSchedule) : { timezone: nextSchedule.timezone }),
       });
     }, TRIGGER_SAVE_DELAY_MS);
   };
 
-  const summary: ReactNode = trigger.type === "schedule"
+  const changeCode = (settings: CodeRoutineSettings) => {
+    setCodeDraft(settings);
+    const device = code.machines.find((candidate) => candidate.id === settings.deviceId) ?? null;
+    if (codeSent && codeRoutineMissing(settings, device) === null) write({ code: settings });
+  };
+  const changeMode = (next: RoutineMode) => {
+    setMode(next);
+    if (next === "code") {
+      setAgentOpen(true);
+      return;
+    }
+    if (codeSent) write({ code: null });
+    else setDraftSchedule(schedule);
+    showCode(null);
+  };
+  // The agent takes over once nothing is left to choose, which may be right
+  // away or after a computer was added; until then the routine runs as before.
+  useEffect(() => {
+    if (!codeMode || codeSent || !code.settings || code.missing || cadence(draftSchedule) === null) return;
+    if (pending.current !== null) window.clearTimeout(pending.current);
+    pending.current = null;
+    setCodeSent(true);
+    setCodeDraft(code.settings);
+    // An event trigger ends here: the agent runs on a schedule only.
+    setTrigger({ type: "schedule" });
+    write({ code: code.settings, trigger: { type: "schedule" }, ...cadenceFields(draftSchedule) });
+  }, [codeMode, codeSent, code.settings, code.missing, draftSchedule]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const summary: ReactNode = codeMode || trigger.type === "schedule"
     ? <span className="text-xs text-muted-foreground">{cadence(draftSchedule)}</span>
     : <RoutineTriggerSummary trigger={trigger} projectId={routine.project_id} />;
 
   return (
     <div className="divide-y divide-border rounded-xl border border-border">
+      {isOwner ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <span className="text-sm font-medium">{t("modeLabel")}</span>
+          <RoutineModeTabs mode={mode} onChange={changeMode} />
+        </div>
+      ) : null}
+      {codeMode ? (
+        <Collapsible open={isOwner && agentOpen} onOpenChange={setAgentOpen}>
+          <SettingTrigger label={t("codeAgentLabel")} open={agentOpen} disabled={!isOwner}>
+            <RoutineAgentSummary settings={codeDraft ?? code.settings} code={code} isOwner={isOwner} />
+          </SettingTrigger>
+          <CollapsibleContent>
+            <div className="px-4 pb-4">
+              <RoutineCodeFields
+                projectId={routine.project_id}
+                state={code}
+                onChange={changeCode}
+              />
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      ) : null}
       <Collapsible open={isOwner && open} onOpenChange={setOpen}>
-        <CollapsibleTrigger
-          disabled={!isOwner}
-          className="flex w-full items-center gap-3 px-4 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
-        >
-          <span className="text-sm font-medium">{t("triggerLabel")}</span>
-          <span className="ml-auto min-w-0 truncate text-right [&_p]:truncate">{summary}</span>
-          {isOwner ? (
-            <HugeiconsIcon
-              icon={ArrowDown01Icon}
-              className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")}
-            />
-          ) : null}
-        </CollapsibleTrigger>
+        <SettingTrigger label={t("triggerLabel")} open={open} disabled={!isOwner}>{summary}</SettingTrigger>
         <CollapsibleContent>
           <div className="flex flex-col gap-3 px-4 pb-4">
-            {incomplete ? (
+            {incomplete && !codeMode ? (
               <p className="text-xs text-warning-strong">{t("triggerIncompleteHint")}</p>
             ) : null}
-            <RoutineTriggerFields
-              hideLegend
-              highlightMissing={incomplete}
-              projectId={routine.project_id}
-              value={trigger}
-              onChange={(value) => saveTrigger(value, draftSchedule)}
-            />
-            {trigger.type === "schedule" ? (
+            {codeMode ? null : (
+              <RoutineTriggerFields
+                hideLegend
+                highlightMissing={incomplete}
+                projectId={routine.project_id}
+                value={trigger}
+                onChange={(value) => saveTrigger(value, draftSchedule)}
+              />
+            )}
+            {codeMode || trigger.type === "schedule" ? (
               <RoutineScheduleFields
+                onComputer={codeMode}
                 value={draftSchedule}
                 onChange={(value) => saveTrigger(trigger, value)}
               />
@@ -299,7 +364,16 @@ export function RoutineSettings({
           </div>
         </CollapsibleContent>
       </Collapsible>
-      {spendCapAvailable && <div className="flex items-center gap-3 px-4 py-3">
+      {codeMode && code.settings ? (
+        <div className="px-4 py-3">
+          <RoutineCatchUpRow
+            checked={code.settings.catchUp}
+            onChange={(catchUp) => code.settings && changeCode({ ...code.settings, catchUp })}
+            disabled={!isOwner}
+          />
+        </div>
+      ) : null}
+      {spendCapAvailable && !codeMode && <div className="flex items-center gap-3 px-4 py-3">
         <div className="min-w-0 flex-1">
           <label htmlFor={`routine-spend-cap-${routine.id}`} className="text-sm font-medium">
             {t("spendCapLabel")}
@@ -317,6 +391,64 @@ export function RoutineSettings({
         />
       </div>}
     </div>
+  );
+}
+
+/** A cadence as the API takes it. */
+function cadenceFields(schedule: RoutineSchedule) {
+  return {
+    frequency: schedule.frequency,
+    hour: schedule.hour,
+    minute: schedule.minute,
+    weekdays: schedule.frequency === "weekly" ? schedule.weekdays : [],
+    daysOfMonth: schedule.frequency === "monthly" ? schedule.daysOfMonth : [],
+    timezone: schedule.timezone,
+  };
+}
+
+/** A setting folded behind its summary; a reader sees the summary alone. */
+function SettingTrigger({ label, open, disabled, children }: {
+  label: string; open: boolean; disabled: boolean; children: ReactNode;
+}) {
+  return (
+    <CollapsibleTrigger
+      disabled={disabled}
+      className="flex w-full items-center gap-3 px-4 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
+    >
+      <span className="text-sm font-medium">{label}</span>
+      <span className="ml-auto min-w-0 truncate text-right [&_p]:truncate">{children}</span>
+      {disabled ? null : (
+        <HugeiconsIcon
+          icon={ArrowDown01Icon}
+          className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")}
+        />
+      )}
+    </CollapsibleTrigger>
+  );
+}
+
+/** The agent, its model and its computer in a line. The computer is its owner's: nobody else sees its name. */
+function RoutineAgentSummary({ settings, code, isOwner }: {
+  settings: CodeRoutineSettings | null; code: ReturnType<typeof useRoutineCode>; isOwner: boolean;
+}) {
+  const t = useTranslations("Routines");
+  const machineName = useCodeMachineName();
+  if (!settings || (isOwner && code.loaded && code.missing)) {
+    return <span className="text-xs text-warning-strong">{t("codeAgentIncomplete")}</span>;
+  }
+  const device = isOwner ? code.device : null;
+  return (
+    <MetaList
+      className="items-center justify-end text-xs text-muted-foreground"
+      items={[
+        <span key="cli" className="flex items-center gap-1.5">
+          <McpAgentLogo agent={settings.cli} size={14} />
+          {CODE_AGENT_CLI_LABELS[settings.cli]}
+        </span>,
+        codeModelFullName(device?.capabilities[settings.cli] ?? null, settings.model),
+        device ? machineName(device) : null,
+      ]}
+    />
   );
 }
 

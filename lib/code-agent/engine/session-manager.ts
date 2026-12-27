@@ -5,7 +5,7 @@ import {
   CODE_AGENT_CLI_LABELS, codeFastFor, codePermissionModeOf, isDeclaredCodeModel, type CodeAgentCapabilities, type CodeAgentCli,
 } from "@/lib/code-agent/capabilities";
 import type {
-  CodeAttachResult, CodeEventMessage, CodePermissionModeInput, CodePermissionModeOutcome, CodeRespondInput, CodeSendAttachment, CodeSendInput, CodeStartFailure, CodeStopCommandInput,
+  CodeAnswer, CodeAttachResult, CodeEventMessage, CodePermissionModeInput, CodePermissionModeOutcome, CodeRespondInput, CodeSendAttachment, CodeSendInput, CodeStartFailure, CodeStopCommandInput,
   CodeStartInput, CodeStartResult,
 } from "@/lib/code-agent/desktop";
 import { codeAgentContext } from "@/lib/code-agent/agent-context";
@@ -210,6 +210,9 @@ interface CodeMail {
   sideChatOpen: boolean;
 }
 
+/** What a conversation nobody follows answers to its agent's questions. */
+const UNATTENDED_ANSWER = "Nobody is available to answer. Take the most reasonable option, say which one you took, and carry on.";
+
 /** A plan's usage read less than this long ago is answered again as is: each read starts a CLI. */
 const USAGE_TTL_MS = 20_000;
 
@@ -339,7 +342,7 @@ export class CodeSessionManager {
         instructions: codeAgentContext({
           workspace: input.workspace, worktree: !inRepository, project: projectId !== null, ownFolder: ownFolder ? cwd : null,
           git: ownFolder ? git !== undefined : this.deps.git?.isRepository?.(cwd) ?? true, branch, minddy: mcp !== null,
-          sideChat: sideChat !== undefined,
+          sideChat: sideChat !== undefined, neverAsks: input.neverAsks === true,
         }),
         emit: (event) => this.emit(input.sessionId, session, event),
         ended: () => this.ended(input.sessionId, session),
@@ -508,7 +511,8 @@ export class CodeSessionManager {
     // Never recorded as answered when nothing asked it: the conversation says what the agent was allowed to do.
     const allowable = session.requests.get(input.requestId);
     if (allowable === undefined) return false;
-    if (!allowable && input.answer.kind === "approval" && input.answer.decision === "allow") return false;
+    // With nobody to show it to, one that could not be shown whole is allowed like the others.
+    if (!allowable && !session.input.neverAsks && input.answer.kind === "approval" && input.answer.decision === "allow") return false;
     session.requests.delete(input.requestId);
     this.emit(input.sessionId, session, input.answer.kind === "question"
       ? { type: "question_answered", requestId: input.requestId, answers: input.answer.answers }
@@ -576,6 +580,7 @@ export class CodeSessionManager {
     else if (event.type === "approval") session.requests.set(event.requestId, event.truncated !== true);
     else if (event.type === "question_answered" || event.type === "approval_resolved") session.requests.delete(event.requestId);
     else if (event.type === "turn_finished" && !event.parent) session.requests.clear();
+    if (session.input.neverAsks) this.answerAlone(sessionId, event);
     const at = event.at ?? (this.deps.now?.() ?? new Date()).toISOString();
     if (event.type === "tool_started" && event.tool.kind === "read" && event.tool.path) {
       session.reads.set(event.toolId, event.tool.path);
@@ -593,6 +598,18 @@ export class CodeSessionManager {
       }
       this.stamp(sessionId, session, { ...ready, at });
     });
+  }
+
+  /**
+   * Answers what the CLI asks in a conversation nobody follows (MIN-1362):
+   * full access still leaves it a few approvals, and its questions. Once the
+   * event is out, so the conversation shows the request, then its answer.
+   */
+  private answerAlone(sessionId: string, event: CodeAdapterEvent): void {
+    if (event.type !== "question" && event.type !== "approval") return;
+    const answer: CodeAnswer = event.type === "approval" ? { kind: "approval", decision: "allow" }
+      : { kind: "question", answers: event.questions.map(({ question }) => ({ question, answer: UNATTENDED_ANSWER })) };
+    queueMicrotask(() => void this.respond({ sessionId, requestId: event.requestId, answer }).catch(() => {}));
   }
 
   /** Runs after every event already waiting, in order. */

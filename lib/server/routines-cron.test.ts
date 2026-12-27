@@ -9,6 +9,8 @@ const state = vi.hoisted(() => ({
   execute: vi.fn(),
   cleanup: vi.fn(),
   hasAi: vi.fn(),
+  startCode: vi.fn(),
+  sweepCode: vi.fn(),
 }));
 
 vi.mock("@/lib/server/routine-event-processing", () => ({
@@ -21,6 +23,11 @@ vi.mock("@/lib/server/routines", () => ({
   stampRoutineError: state.stamp,
 }));
 vi.mock("@/lib/server/routine-occurrences", () => ({ startRoutineOccurrence: state.start }));
+vi.mock("@/lib/server/code-sessions/routine-runs", () => ({
+  isCodeRoutine: (routine: { code_settings?: unknown }) => !!routine.code_settings,
+  startScheduledCodeRun: state.startCode,
+  sweepCodeRoutineRuns: state.sweepCode,
+}));
 vi.mock("@/lib/server/numo/turns", () => ({ executeNumoTurn: state.execute }));
 vi.mock("@/lib/server/routine-hooks", () => ({ notifyRoutineLaunchFailure: vi.fn() }));
 vi.mock("@/lib/server/numo/event-batches", () => ({
@@ -57,6 +64,8 @@ beforeEach(() => {
   state.execute.mockReset();
   state.cleanup.mockReset().mockResolvedValue(undefined);
   state.hasAi.mockReset().mockResolvedValue(true);
+  state.startCode.mockReset().mockResolvedValue(undefined);
+  state.sweepCode.mockReset().mockResolvedValue(0);
 });
 
 // MIN-1008: two weekly routines due at the same time ran one after the other
@@ -89,6 +98,19 @@ it("skips the routine of an owner without AI, with no error to show", async () =
   expect(body.results).toEqual([{ id: "posthog", outcome: "noAi" }]);
   expect(state.start).not.toHaveBeenCalled();
   expect(state.stamp).not.toHaveBeenCalled();
+});
+
+// MIN-1362: it runs on the owner's own computer and subscription.
+it("starts a code routine without minddy's AI, and moves the waiting runs even when it fails", async () => {
+  state.hasAi.mockResolvedValue(false);
+  state.startCode.mockRejectedValueOnce(new Error("boom"));
+  const code = { ...routine("nightly"), owner_id: "owner-without-ai", code_settings: { cli: "claude" } };
+  state.due.mockResolvedValue([code, { ...code, id: "weekly" }]);
+  const body = await (await GET(request())).json();
+  expect(body.results).toEqual([{ id: "nightly", outcome: "threw" }, { id: "weekly", outcome: "code" }]);
+  expect(state.startCode).toHaveBeenLastCalledWith(expect.objectContaining({ id: "weekly" }), "2026-11-16T09:00:00.000Z");
+  expect(state.start).not.toHaveBeenCalled();
+  expect(state.sweepCode).toHaveBeenCalledOnce();
 });
 
 // MIN-910: the journal cleanup moved here from the end of every write.

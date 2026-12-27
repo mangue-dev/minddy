@@ -19,6 +19,7 @@ function createDatabase() {
     code_sessions: [], code_session_events: [], pull_request_issues: [], pull_requests: [], issues: [],
     projects: [], project_git_links: [], code_devices: [], code_session_commands: [], code_runner_credentials: [],
     code_machine_requests: [], code_device_shares: [], code_session_pull_requests: [],
+    agent_routines: [], code_routine_runs: [],
   };
   const defaults: Record<string, () => Row> = {
     code_sessions: () => ({ without_folder: false, status: "idle", heartbeat_at: null, archived_at: null, native_session_id: null,
@@ -26,6 +27,8 @@ function createDatabase() {
       created_at: new Date().toISOString(), updated_at: new Date().toISOString() }),
     code_session_pull_requests: () => ({ created_at: new Date().toISOString(), auto_fix: false, auto_fix_attempts: 0,
       auto_fix_head_sha: null, auto_fix_command_id: null, auto_merge_head_sha: null }),
+    code_routine_runs: () => ({ id: crypto.randomUUID(), status: "waiting", attempted_at: null, session_id: null,
+      command_id: null, error_code: null, created_at: new Date().toISOString() }),
     code_session_events: () => ({ created_at: new Date().toISOString() }),
     code_devices: () => ({ capabilities: {}, created_at: new Date().toISOString() }),
     code_session_commands: () => ({ status: "pending", reason: null, taken_at: null, finished_at: null,
@@ -41,8 +44,14 @@ function createDatabase() {
     let limit = Infinity;
     let mutation: { kind: "insert" | "upsert" | "update" | "delete"; values: Row | Row[]; options?: Row } | null = null;
 
-    const run = (): { data: Row[]; error: null } => {
+    const run = (): { data: Row[]; error: { code: string } | null } => {
       const rows = tables[table];
+      if (table === "code_routine_runs" && mutation?.kind === "insert") {
+        const added = mutation.values as Row;
+        const taken = rows.some((row) => row.routine_id === added.routine_id &&
+          (row.status === "waiting" || (added.scheduled_for && row.scheduled_for === added.scheduled_for)));
+        if (taken) return { data: [], error: { code: "23505" } };
+      }
       if (mutation?.kind === "insert" || mutation?.kind === "upsert") {
         const added: Row[] = [];
         for (const value of [mutation.values].flat()) {
@@ -127,8 +136,8 @@ function createDatabase() {
       upsert: (values: Row[], options: Row) => { mutation = { kind: "upsert", values, options }; return builder; },
       update: (values: Row) => { mutation = { kind: "update", values }; return builder; },
       delete: () => { mutation = { kind: "delete", values: [] }; return builder; },
-      single: async () => ({ data: run().data[0] ?? null, error: null }),
-      maybeSingle: async () => ({ data: run().data[0] ?? null, error: null }),
+      single: async () => { const { data, error } = run(); return { data: data[0] ?? null, error }; },
+      maybeSingle: async () => { const { data, error } = run(); return { data: data[0] ?? null, error }; },
       then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
         Promise.resolve().then(run).then(resolve, reject),
     };
@@ -187,6 +196,8 @@ const state = vi.hoisted(() => ({
   mergeAllowed: true,
   /** The numbers of the pull requests the forge was asked to merge once ready. */
   autoMerged: [] as number[],
+  /** The routines whose owner was told a run failed. */
+  routineFailures: [] as string[],
   /** What the forge answers about the pull request's CI. */
   checks: { state: null, checks: [] } as { state: string | null; checks: Array<Record<string, unknown>> },
 }));
@@ -236,6 +247,12 @@ vi.mock("@/lib/server/project-access", () => ({
     new Set(projectIds.filter((projectId) => writes(userId, projectId))),
   listWritableProjectIds: async (userId: string) => Object.keys(roles).filter((projectId) => writes(userId, projectId)),
 }));
+// A routine's instruction is read as saved, and its owner's inbox is a list.
+vi.mock("@/lib/server/routine-occurrences", () => ({ withLatestInstruction: async (routine: unknown) => routine }));
+vi.mock("@/lib/server/routine-hooks", () => ({
+  notifyRoutineLaunchFailure: (routine: { id: string }) => { state.routineFailures.push(routine.id); },
+}));
+vi.mock("@/lib/server/mention-access", () => ({ markdownForReader: async (_userId: string, markdown: string) => markdown }));
 vi.mock("@/lib/server/attachments", () => ({ downloadAttachment: async () => Buffer.from("file") }));
 vi.mock("@/lib/server/oauth/code-agent", () => ({
   issueCodeAgentToken: async ({ userId, project }: { userId: string; project: unknown }) => {
@@ -294,6 +311,7 @@ const { interruptGuestCodeSessions } = await import("@/lib/server/code-sessions/
 const devicesRoute = await import("@/app/api/code-devices/route");
 const deviceRoute = await import("@/app/api/code-devices/[id]/route");
 const leaveRoute = await import("@/app/api/code-devices/[id]/leave/route");
+const routineRuns = await import("@/lib/server/code-sessions/routine-runs");
 const inboxRoute = await import("@/app/api/code-devices/[id]/commands/route");
 const commandsRoute = await import("@/app/api/code-sessions/[id]/commands/route");
 const commandRoute = await import("@/app/api/code-commands/[id]/route");
@@ -344,6 +362,7 @@ beforeEach(() => {
   state.revoked = [];
   state.canPush = false;
   state.pushed = [];
+  state.routineFailures = [];
   state.db.tables.issues.push(
     { id: ISSUE, project_id: PROJECT, deleted_at: null },
     { id: OTHER_ISSUE, project_id: OTHER_PROJECT, deleted_at: null },
@@ -2269,5 +2288,164 @@ describe("an agent that hands its conversation back (MIN-1304)", () => {
       noticeRoute.GET(request(`/api/code-sessions/${id}/notice`), context(id)));
     expect((await read(OWNER)).body.notice).toMatchObject({ type: "question", seq: 3 });
     expect((await read(MEMBER)).status).toBe(404);
+  });
+});
+
+describe("a routine's code agent (MIN-1362)", () => {
+  const ROUTINE = "99999999-0000-4000-8000-000000000001";
+  const DUE = "2026-12-20T09:00:00.000Z";
+  const NEXT_DUE = "2026-12-21T09:00:00.000Z";
+  const CAPABILITIES = { models: [{ id: "opus", label: "Opus", efforts: ["high"] }], defaultModel: "opus",
+    interrupt: true, resume: true, questions: true, approvals: true, subagents: true, workflows: false,
+    permissionModes: [{ id: "default", label: "Ask", kind: "ask" }, { id: "bypassPermissions", label: "Full", kind: "full_access" }] };
+  type Routine = import("@/lib/server/routines").Routine & {
+    code_settings: import("@/lib/code-agent/routine-settings").CodeRoutineSettings;
+  };
+
+  const heartbeat = (body: Record<string, unknown> = {}) => as(OWNER, () => deviceRoute.PUT(
+    request(`/api/code-devices/${DEVICE}`, "PUT", { clis: ["claude"], version: "0.60.3",
+      capabilities: { claude: CAPABILITIES }, ...body }), context(DEVICE)));
+  const leave = () => as(OWNER, () => leaveRoute.POST(request(`/api/code-devices/${DEVICE}/leave`, "POST"), context(DEVICE)));
+  const claim = async () => (await as<{ commands: Array<Record<string, unknown>> }>(OWNER, () =>
+    inboxRoute.POST(request(`/api/code-devices/${DEVICE}/commands`, "POST"), context(DEVICE)))).body.commands;
+  const finish = (id: unknown, body: unknown) => as(OWNER, () =>
+    commandRoute.PATCH(request(`/api/code-commands/${id}`, "PATCH", body), context(String(id))));
+  const patch = (id: string, body: unknown) => as(OWNER, () =>
+    sessionRoute.PATCH(request(`/api/code-sessions/${id}`, "PATCH", body), context(id)));
+  const runs = () => state.db.tables.code_routine_runs;
+  const settled = (check: () => void) => vi.waitFor(check, { interval: 1 });
+
+  function routine(code: Record<string, unknown> = {}, row: Record<string, unknown> = {}): Routine {
+    const added = { id: ROUTINE, owner_id: OWNER, project_id: PROJECT, title: "Update the dependencies",
+      prompt: "Update the dependencies and open a pull request", prompt_mentions: [], enabled: true, last_error: null,
+      deleted_at: null, code_settings: { cli: "claude", deviceId: DEVICE, model: "opus", effort: "high", fastMode: false,
+        worktree: true, catchUp: true, ...code }, ...row };
+    state.db.tables.agent_routines.push(added);
+    return added as unknown as Routine;
+  }
+
+  it("starts on its computer with full access, in a conversation its history alone shows", async () => {
+    await heartbeat();
+    await routineRuns.startScheduledCodeRun(routine(), DUE);
+    const [command] = await claim();
+    expect(command).toMatchObject({ kind: "start", text: "Update the dependencies and open a pull request", model: "opus",
+      effort: "high", permissionMode: "bypassPermissions", worktree: true });
+    expect(await routineRuns.codeRunsOf(ROUTINE)).toEqual([expect.objectContaining({ status: "starting", scheduledFor: DUE })]);
+
+    const id = command.sessionId as string;
+    await patch(id, { status: "running", heartbeat: true });
+    await finish(command.id, { status: "done" });
+    await settled(() => expect(runs()[0].status).toBe("started"));
+    expect(await routineRuns.codeRunsOf(ROUTINE)).toEqual([expect.objectContaining({ status: "running", sessionId: id })]);
+
+    // Even once its agent's pull request is linked to an issue.
+    Object.assign(state.db.tables.code_sessions[0], { issue_id: ISSUE });
+    const read = (actor: string) => as<{ session: { routineId: string } }>(actor, () =>
+      sessionRoute.GET(request(`/api/code-sessions/${id}`), context(id)));
+    expect((await read(OWNER)).body.session.routineId).toBe(ROUTINE);
+    expect((await read(MEMBER)).status).toBe(404);
+    const listed = (actor: string, query: string) => as<{ sessions: unknown[] }>(actor, () =>
+      listRoute.GET(request(`/api/code-sessions?${query}`)));
+    expect((await listed(OWNER, "mine=1")).body.sessions).toEqual([]);
+    expect((await listed(OWNER, `issueId=${ISSUE}`)).body.sessions).toEqual([]);
+
+    await patch(id, { status: "idle" });
+    expect((await routineRuns.codeRunsOf(ROUTINE))[0].status).toBe("completed");
+    expect(state.routineFailures).toEqual([]);
+  });
+
+  it("waits for its computer, then runs once for all the runs it missed", async () => {
+    const waiting = routine();
+    await heartbeat();
+    await leave();
+    await routineRuns.startScheduledCodeRun(waiting, DUE);
+    await routineRuns.startScheduledCodeRun(waiting, NEXT_DUE);
+    expect(runs().map((run) => [run.scheduled_for, run.status])).toEqual([[DUE, "missed"], [NEXT_DUE, "waiting"]]);
+    expect(state.db.tables.code_sessions).toEqual([]);
+    expect(await routineRuns.sweepCodeRoutineRuns(Date.now() + 1_000)).toBe(0);
+
+    await heartbeat();
+    await settled(() => expect(state.db.tables.code_session_commands).toHaveLength(1));
+    expect(await claim()).toHaveLength(1);
+    expect(state.routineFailures).toEqual([]);
+  });
+
+  it("misses the run at once when it does not catch up, and drops one that waited a week", async () => {
+    await routineRuns.startScheduledCodeRun(routine({ catchUp: false }), DUE);
+    state.db.tables.code_devices.push({ id: DEVICE, user_id: OWNER, clis: ["claude"], seen_at: "2026-01-01T00:00:00.000Z" });
+    await routineRuns.startScheduledCodeRun({ ...routine({ catchUp: false }), id: ROUTINE }, NEXT_DUE);
+    expect(runs().map((run) => [run.status, run.error_code])).toEqual([["failed", "machineMissing"], ["missed", null]]);
+
+    state.db.tables.code_routine_runs = [];
+    state.db.tables.agent_routines = [];
+    await routineRuns.startScheduledCodeRun(routine(), DUE);
+    expect(runs()[0].status).toBe("waiting");
+    runs()[0].created_at = new Date(Date.now() - 8 * 24 * 60 * 60_000).toISOString();
+    await routineRuns.sweepCodeRoutineRuns(Date.now() + 1_000);
+    expect(runs()[0].status).toBe("missed");
+  });
+
+  it("goes back to waiting when its computer left before taking it, without an empty conversation", async () => {
+    await heartbeat();
+    await routineRuns.startScheduledCodeRun(routine(), DUE);
+    await leave();
+    state.db.tables.code_session_commands[0].created_at = new Date(Date.now() - 5 * 60_000).toISOString();
+    await routineRuns.sweepCodeRoutineRuns(Date.now() + 1_000);
+    expect(runs()[0]).toMatchObject({ status: "waiting", command_id: null, session_id: null });
+    expect(state.db.tables.code_sessions.every((session) => session.archived_at)).toBe(true);
+  });
+
+  it("says why it could not start, and tells its owner once", async () => {
+    const failing = routine();
+    await heartbeat();
+    await routineRuns.startScheduledCodeRun(failing, DUE);
+    await finish((await claim())[0].id, { status: "failed", reason: "no_repo" });
+    await settled(() => expect(runs()[0]).toMatchObject({ status: "failed", error_code: "folderMissing", session_id: null }));
+    expect(state.db.tables.agent_routines[0].last_error).toBe("launchFailed");
+    await routineRuns.startScheduledCodeRun({ ...failing, last_error: "launchFailed" }, NEXT_DUE);
+    await finish((await claim())[0].id, { status: "failed", reason: "no_repo" });
+    await settled(() => expect(runs()[1].status).toBe("failed"));
+    expect(state.routineFailures).toEqual([ROUTINE]);
+  });
+
+  it("tells its owner when its agent stops on an error", async () => {
+    await heartbeat();
+    await routineRuns.startScheduledCodeRun(routine(), DUE);
+    const [command] = await claim();
+    await patch(command.sessionId as string, { status: "running" });
+    await finish(command.id, { status: "done" });
+    await settled(() => expect(runs()[0].status).toBe("started"));
+    await patch(command.sessionId as string, { status: "error" });
+    await settled(() => expect(state.routineFailures).toEqual([ROUTINE]));
+    expect((await routineRuns.codeRunsOf(ROUTINE))[0].status).toBe("failed");
+  });
+
+  it("refuses a manual run its computer cannot take, and leaves nothing behind", async () => {
+    const manual = routine();
+    expect(await routineRuns.startManualCodeRun(manual)).toEqual({ ok: false, reason: "machineMissing" });
+    // Too old to answer its agent alone: the run would wait for someone forever.
+    await heartbeat({ version: "0.60.2" });
+    expect(await routineRuns.startManualCodeRun(manual)).toEqual({ ok: false, reason: "machineOutdated" });
+    await leave();
+    expect(await routineRuns.startManualCodeRun(manual)).toEqual({ ok: false, reason: "machineOffline" });
+    expect(runs()).toEqual([]);
+    await heartbeat();
+    expect(await routineRuns.startManualCodeRun(manual)).toMatchObject({ ok: true });
+    expect(await routineRuns.startManualCodeRun(manual)).toEqual({ ok: false, reason: "alreadyStarting" });
+  });
+
+  it("no longer runs once its owner lost the project, or paused it while it waited", async () => {
+    await heartbeat();
+    await routineRuns.startScheduledCodeRun(routine({}, { project_id: THIRD_PROJECT, owner_id: MEMBER }), DUE);
+    expect(runs()[0]).toMatchObject({ status: "failed", error_code: "noAccess" });
+
+    state.db.tables.code_routine_runs = [];
+    state.db.tables.agent_routines = [];
+    await leave();
+    await routineRuns.startScheduledCodeRun(routine(), DUE);
+    state.db.tables.agent_routines[0].enabled = false;
+    await routineRuns.sweepCodeRoutineRuns(Date.now() + 1_000);
+    expect(runs()[0].status).toBe("missed");
+    expect(state.db.tables.code_session_commands).toEqual([]);
   });
 });

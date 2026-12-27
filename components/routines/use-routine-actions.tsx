@@ -6,6 +6,7 @@ import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import {
+  RoutineApiError,
   deleteRoutineApi,
   runRoutineNowApi,
   updateRoutineApi,
@@ -16,6 +17,7 @@ import {
   routineRunsQueryKey,
   routinesQueryKey,
 } from "@/lib/use-routines-query";
+import { isCodeRoutineError } from "@/lib/code-agent/routine-settings";
 import { nextRunAt } from "@/lib/routine-schedule";
 
 /**
@@ -96,7 +98,7 @@ export function useRoutineActions({
           });
           toast.success(t("runStarted"));
         } catch (err) {
-          toast.error((err as Error).message);
+          toast.error(routineRunErrorText(err, t));
         }
       }),
     [queryClient, t, track],
@@ -121,6 +123,13 @@ export function useRoutineActions({
   const isPending = useCallback((routineId: string) => pending.has(routineId), [pending]);
 
   return { toggleEnabled, runNow, remove, isPending };
+}
+
+/** Why "Run now" was refused: a code routine's computer answers with a code (MIN-1362), Numo in words. */
+export function routineRunErrorText(error: unknown, t: ReturnType<typeof useTranslations<"Routines">>): string {
+  const code = error instanceof RoutineApiError ? error.code : undefined;
+  if (isCodeRoutineError(code) || code === "alreadyStarting") return t(`codeError_${code}`);
+  return (error as Error).message;
 }
 
 /** The confirmation before a routine goes to the trash, shared by pane and list. */

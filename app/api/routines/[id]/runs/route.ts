@@ -8,14 +8,16 @@ import { routineRanLate } from "@/lib/routine-schedule";
 import { occurrencesForRoutine } from "@/lib/server/routine-occurrences";
 import { routineOccurrenceSpend } from "@/lib/server/routine-spend";
 import { routineRunStatus } from "@/lib/server/routine-runs";
+import { codeRunsOf } from "@/lib/server/code-sessions/routine-runs";
 import { getServiceClient } from "@/lib/supabase-service";
 import type { NumoTurnStatus } from "@/lib/assistant-types";
 import { decodeNumoError } from "@/lib/server/numo/error-content";
 import { decodeNumoTurnOutcome } from "@/lib/server/numo/final-content";
 
 /**
- * Routine execution history: one row per Numo occurrence. Project members may
- * read outcomes, while exact usage percentages remain owner-only.
+ * Routine execution history: one row per Numo occurrence, and one per run of
+ * a code agent (MIN-1362). Project members may read outcomes, while exact
+ * usage percentages and a code agent's conversation remain owner-only.
  */
 
 export const runtime = "nodejs";
@@ -30,8 +32,9 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
   const found = await getRoutineForUser(id, auth.user.id);
   if (!found) return NextResponse.json({ error: "routineNotFound" }, { status: 404 });
 
-  const [occurrences, billing] = await Promise.all([
+  const [occurrences, codeRuns, billing] = await Promise.all([
     occurrencesForRoutine(id),
+    codeRunsOf(id),
     found.isOwner
       ? getResolvedBilling(found.routine.owner_id)
       : Promise.resolve(null),
@@ -109,7 +112,40 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
     };
   }));
 
-  const runs = numoRuns.sort(
+  const codeRows = codeRuns.map((run) => ({
+    id: run.id,
+    kind: "code",
+    project_id: found.routine.project_id,
+    issue_id: null,
+    status: run.status === "starting" ? "queued" : run.status,
+    numo_status: null,
+    model: run.model,
+    model_forced: false,
+    reasoning_level: null,
+    key_mode: null,
+    triggered_by: "routine",
+    prompt: null,
+    title: found.routine.title,
+    // It runs on the owner's own subscription: minddy measures nothing.
+    cost_usd: null,
+    usage_percent: null,
+    outcome: null,
+    error_message: null,
+    error_code: run.errorCode,
+    started_at: run.startedAt,
+    completed_at: run.endedAt,
+    created_at: run.createdAt,
+    updated_at: run.endedAt ?? run.startedAt ?? run.createdAt,
+    awaiting_input: false,
+    origin: run.origin,
+    scheduled_for: run.scheduledFor,
+    ran_late: run.startedAt !== null && routineRanLate(run.origin, run.scheduledFor, run.startedAt),
+    conversation_id: null,
+    numo_conversation_id: null,
+    code_session_id: found.isOwner ? run.sessionId : null,
+  }));
+
+  const runs = [...numoRuns, ...codeRows].sort(
     (left, right) => Date.parse(String(right.created_at)) - Date.parse(String(left.created_at)),
   );
   return NextResponse.json({ runs });

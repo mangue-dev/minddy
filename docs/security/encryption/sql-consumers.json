@@ -8387,7 +8387,7 @@
       "functionReferences": []
     },
     "code_sessions_mark_unread()": {
-      "sha256": "b2e0dfbf381a8cbdc6cccdfe5d8131fb7573ff17f8c14bed6726e6b63c431514",
+      "sha256": "bf5165a30ae4a5b74bfbe9878569e262edde48472c1f5859ce38928299e91f69",
       "securityDefiner": false,
       "configuration": [
         "search_path=\"\""
@@ -9997,6 +9997,10 @@
     "code_sessions.code_sessions_read_broadcast": {
       "function": "broadcast_code_session_read()",
       "definition": "CREATE TRIGGER code_sessions_read_broadcast AFTER UPDATE OF unread_since ON code_sessions FOR EACH ROW WHEN (old.unread_since IS NOT NULL AND new.unread_since IS NULL) EXECUTE FUNCTION broadcast_code_session_read()"
+    },
+    "code_routine_runs.code_routine_runs_set_updated_at": {
+      "function": "set_updated_at()",
+      "definition": "CREATE TRIGGER code_routine_runs_set_updated_at BEFORE UPDATE ON code_routine_runs FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
     }
   }
 }

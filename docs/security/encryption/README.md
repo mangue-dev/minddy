@@ -3327,3 +3327,21 @@ Migration `20270109200262` adds `auto_merge_head_sha`, a clear routing identity:
 the commit for which the owner's account preference asks for auto-merge, while
 the pull request is not ready for it yet. No function, trigger, policy or grant changes, and the previous
 release neither reads nor writes it.
+
+## Code agent runs of routines
+
+Migration `20270109200265` lets a routine start a code agent on one of its
+owner's computers. `agent_routines.code_settings` is clear operational
+configuration: the CLI, the computer's id, the model and its options, like the
+columns of the same meaning on `code_sessions`. The instruction stays sealed on
+the routine, and reaches the computer inside a sealed `start` command.
+
+The new table `code_routine_runs` holds one row per run: identifiers, dates, a
+status and an error code from a closed list, all clear. Row level security is on
+without a policy and only the service role is granted it.
+
+`code_sessions.routine_id` is a clear routing identity. `code_sessions_select`
+no longer shares a conversation that has one with the project's members, whatever
+issue or pull request it is linked to, and `code_sessions_mark_unread()` never
+marks it unread. The migration is additive: the previous release neither reads
+nor writes the columns or the table.
