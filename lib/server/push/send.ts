@@ -9,7 +9,6 @@ import { sendWnsNotification } from "./wns";
 import type { PushPayload } from "./payload";
 import { sendPinnedWebPushNotification } from "./web";
 import { openPush } from "./content";
-import { deviceFromUserAgent } from "@/lib/device-label";
 
 /**
  * Web Push delivery and the related subscription maintenance (MIN-183).
@@ -34,11 +33,10 @@ import { deviceFromUserAgent } from "@/lib/device-label";
  * - 413 means the payload is too large, which is a construction bug, not a device issue.
  * - 429 and 5xx are transient. Count the failure and keep the subscription.
  *
- * ## Bounded concurrency
+ * ## One device at a time
  *
- * A person can have ten devices and a notification insert can concern ten people.
- * One unbounded `Promise.all` could open a hundred outbound requests from a single
- * serverless invocation. Five at a time keeps the tail controlled.
+ * A notification reaches one device (`routing.ts`), so its devices are tried
+ * in order and the first one that takes it ends the delivery.
  */
 
 /** The device fields needed for delivery. */
@@ -52,17 +50,10 @@ export interface PushSubscriptionRow {
   apns_platform?: string | null;
   apns_environment?: string | null;
   user_agent?: string | null;
+  /** The session that registered it, the same as its report in `notification_devices`. */
+  auth_session_id?: string | null;
+  last_seen_at?: string | null;
 }
-
-const MOBILE_PLATFORMS: ReadonlySet<string | null> = new Set(["iPhone", "iPad", "Android"]);
-
-/** The iOS app, or the browser of a phone or tablet. */
-function isMobileSubscription(sub: PushSubscriptionRow): boolean {
-  if (sub.transport === "apns") return sub.apns_platform === "ios";
-  return sub.transport !== "wns" && MOBILE_PLATFORMS.has(deviceFromUserAgent(sub.user_agent).platform);
-}
-
-const CONCURRENCY = 5;
 
 /**
  * After 24 hours an inbox notification is stale. A device returning three days
@@ -191,18 +182,6 @@ async function incrementFailureCount(service: SupabaseClient, id: string): Promi
     .eq("id", id);
 }
 
-/** Runs tasks in waves of `CONCURRENCY`. */
-async function inBatches<T>(
-  tasks: readonly (() => Promise<T>)[],
-  size = CONCURRENCY
-): Promise<T[]> {
-  const out: T[] = [];
-  for (let i = 0; i < tasks.length; i += size) {
-    out.push(...(await Promise.all(tasks.slice(i, i + size).map((task) => task()))));
-  }
-  return out;
-}
-
 /**
  * An account's active devices. The service client reads on another user's behalf,
  * outside any authenticated request.
@@ -213,7 +192,7 @@ export async function activeSubscriptionsOf(
 ): Promise<PushSubscriptionRow[]> {
   const { data, error } = await service
     .from("push_subscriptions")
-    .select("id, user_id, endpoint, endpoint_digest, transport, apns_platform, apns_environment, p256dh, auth, native_installation_id, device_label, user_agent, encrypted_content")
+    .select("id, user_id, endpoint, endpoint_digest, transport, apns_platform, apns_environment, p256dh, auth, native_installation_id, device_label, user_agent, encrypted_content, auth_session_id, last_seen_at")
     .eq("user_id", userId)
     .eq("enabled", true);
   if (error) {
@@ -224,39 +203,25 @@ export async function activeSubscriptionsOf(
 }
 
 /**
- * Pushes to all active devices in an account.
+ * Pushes to the first of these devices that takes it, in the order given. A
+ * device that shows its own banners has no subscription and is passed over.
  *
  * The payload is already localized from the account's interface preference by
- * the caller. Every active device receives those same words, so an old locale
- * captured when a device subscribed cannot make notifications drift from the UI.
- *
- * `mobileFirst` pushes to the phones and tablets, and to the other devices
- * only when none of them took it (MIN-1304).
+ * the caller, so an old locale captured when a device subscribed cannot make
+ * notifications drift from the UI.
  */
-export async function sendPushToUser(
+export async function sendPushToDevices(
   service: SupabaseClient,
-  userId: string,
+  devices: readonly { subscription: PushSubscriptionRow | null }[],
   payload: PushPayload | null,
-  opts: { onlyDeviceId?: string; mobileFirst?: boolean } = {}
 ): Promise<{ sent: number; gone: number; failed: number }> {
   const tally = { sent: 0, gone: 0, failed: 0 };
-  let subs = await activeSubscriptionsOf(service, userId);
-  if (opts.onlyDeviceId) {
-    subs = subs.filter((subscription) => subscription.id === opts.onlyDeviceId);
-  }
-  if (subs.length === 0) return tally;
   if (!payload) return tally;
-
-  const rounds = opts.mobileFirst
-    ? [subs.filter(isMobileSubscription), subs.filter((sub) => !isMobileSubscription(sub))]
-    : [subs];
-  for (const round of rounds) {
-    for (const outcome of await inBatches(round.map((sub) => () => sendToSubscription(service, sub, payload)))) {
-      if (outcome === "sent") tally.sent++;
-      else if (outcome === "gone") tally.gone++;
-      else if (outcome === "failed") tally.failed++;
-    }
-    if (tally.sent > 0) break;
+  for (const { subscription } of devices) {
+    if (!subscription) continue;
+    const outcome = await sendToSubscription(service, subscription, payload);
+    if (outcome !== "skipped") tally[outcome]++;
+    if (outcome === "sent") break;
   }
   return tally;
 }

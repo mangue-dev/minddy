@@ -16,7 +16,8 @@ import { getMemberLimit } from "@/lib/server/entitlements";
 import { afterOrNow } from "@/lib/server/after-safe";
 import { isPushConfigured } from "@/lib/server/push/vapid";
 import { isApnsConfigured } from "@/lib/server/push/apns";
-import { sendPushToUser } from "@/lib/server/push/send";
+import { notificationDevicesOf } from "@/lib/server/push/routing";
+import { sendPushToDevices } from "@/lib/server/push/send";
 import { sendInvitationEmail } from "@/lib/server/invitation-email";
 import { loadInvitationProjectIcon } from "@/lib/server/invitation-email-icon";
 import { findAvatarSeed } from "@/lib/server/avatar-seeds";
@@ -475,7 +476,7 @@ function pushInvitation(inviteeId: string, inviterId: string, projectId: string)
     // pushed: “Invited you to join” alone says nothing.
     const projectName = projectNames.get(projectId);
     if (!projectName) return;
-    await sendPushToUser(service, inviteeId, {
+    await sendPushToDevices(service, await notificationDevicesOf(service, inviteeId, "inbox"), {
       title: inviterName || t("someone"),
       body: t("titleInvitation", { target: projectName }),
       lang: intlLocaleByLocale[locale],

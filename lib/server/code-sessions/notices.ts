@@ -12,18 +12,19 @@ import { resolveNotificationPrefs } from "@/lib/notification-prefs";
 import { afterOrNow } from "@/lib/server/after-safe";
 import { isApnsConfigured } from "@/lib/server/push/apns";
 import { pushMessages, toPushLocale } from "@/lib/server/push/payload";
-import { sendPushToUser } from "@/lib/server/push/send";
+import { notificationDevicesOf } from "@/lib/server/push/routing";
+import { sendPushToDevices } from "@/lib/server/push/send";
 import { isPushConfigured } from "@/lib/server/push/vapid";
 import { getServiceClient } from "@/lib/supabase-service";
 import { decodeCodeSessionRow } from "./code-session-content";
-import { desktopAppOnline } from "./remote";
 import { authorizeCodeSession, readCodeEventsBackward, type CodeSessionRow } from "./repository";
 
 /**
- * The push of a code agent that handed its conversation back (MIN-1304), for
- * an owner with no desktop app open: a runner has no window, and the desktop
- * app shows the banners of all its owner's conversations itself while it is
- * online. The phone comes second, never at the same time.
+ * The push of a code agent that handed its conversation back (MIN-1304), to
+ * the one device its owner has in front of them (MIN-1341). An open desktop
+ * app shows the banners of all its owner's conversations itself, after asking
+ * the same question (`lib/code-agent/use-code-session-notices.ts`): when it is
+ * the one, there is nothing to push.
  */
 
 /**
@@ -62,11 +63,12 @@ async function pushCodeNotice({ id, status, user_id: ownerId }: HandedBack & Pic
   // Read again: its owner may have opened it, sent a message, deleted it or lost the project.
   const access = await authorizeCodeSession(ownerId, id, "read");
   if (!access.ok || !access.row.unread_since || access.row.status !== status) return;
-  if (await desktopAppOnline(ownerId)) return;
+  const service = getServiceClient();
+  const devices = await notificationDevicesOf(service, ownerId, "agents");
+  if (devices.length === 0 || devices[0].showsItself) return;
   const [notice, row] = await Promise.all([readCodeNotice(access.row), decodeCodeSessionRow(access.row, ownerId)]);
   if (!notice || !isCodeAgentCli(row.cli)) return;
 
-  const service = getServiceClient();
   const { data } = await service.auth.admin.getUserById(ownerId);
   if (!resolveNotificationPrefs(data?.user?.user_metadata).codeAgent) return;
   const preferred: unknown = data?.user?.user_metadata?.locale;
@@ -77,6 +79,5 @@ async function pushCodeNotice({ id, status, user_id: ownerId }: HandedBack & Pic
     failed: (cli) => t("noticeFailed", { cli }),
     approval: (tool) => t("approvalTitle", { tool }),
   });
-  await sendPushToUser(service, ownerId, { title, body, lang: intlLocaleByLocale[locale], url: target, tag: target },
-    { mobileFirst: true });
+  await sendPushToDevices(service, devices, { title, body, lang: intlLocaleByLocale[locale], url: target, tag: target });
 }

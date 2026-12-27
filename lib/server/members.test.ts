@@ -296,7 +296,8 @@ vi.mock("@/lib/server/entitlements", () => ({
 
 // Push notification is off topic here: cut, `pushInvitation` does nothing.
 vi.mock("@/lib/server/push/vapid", () => ({ isPushConfigured: () => false }));
-vi.mock("@/lib/server/push/send", () => ({ sendPushToUser: async () => undefined }));
+vi.mock("@/lib/server/push/send", () => ({ sendPushToDevices: async () => undefined }));
+vi.mock("@/lib/server/push/routing", () => ({ notificationDevicesOf: async () => [] }));
 
 const sendInvitationEmail = vi.fn(async (_params: Record<string, unknown>) => true);
 vi.mock("@/lib/server/invitation-email", () => ({

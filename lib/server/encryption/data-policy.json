@@ -2020,7 +2020,8 @@
         "pull_request_id",
         "routine_id",
         "user_id",
-        "guest_id"
+        "guest_id",
+        "banner_device_id"
       ],
       "timestamp": [
         "created_at",
@@ -5396,6 +5397,29 @@
         "last_seen_at",
         "alerted_at",
         "cleared_at"
+      ]
+    }
+  },
+  "notification_devices": {
+    "scope": {
+      "kind": "user",
+      "column": "user_id"
+    },
+    "encrypted": [],
+    "clear": {
+      "routing_identity": [
+        "id",
+        "session_id",
+        "user_id"
+      ],
+      "bounded_metadata": [
+        "kind",
+        "shows_inbox",
+        "shows_agents"
+      ],
+      "timestamp": [
+        "active_at",
+        "seen_at"
       ]
     }
   }

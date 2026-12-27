@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const H = vi.hoisted(() => ({
   device: null as Record<string, unknown> | null,
   eq: vi.fn(),
-  sendPushToUser: vi.fn(),
+  sendPushToDevices: vi.fn(),
 }));
 
 vi.mock("@/lib/server/api-auth", () => ({
@@ -46,7 +46,10 @@ vi.mock("@/lib/supabase-service", () => ({
 vi.mock("@/lib/server/push/vapid", () => ({ isPushConfigured: () => true }));
 vi.mock("@/lib/server/push/apns", () => ({ isApnsConfigured: () => true }));
 vi.mock("@/lib/server/push/wns", () => ({ isWnsConfigured: () => true }));
-vi.mock("@/lib/server/push/send", () => ({ sendPushToUser: H.sendPushToUser }));
+vi.mock("@/lib/server/push/send", () => ({
+  activeSubscriptionsOf: async () => [{ id: "device-1" }, { id: "device-2" }],
+  sendPushToDevices: H.sendPushToDevices,
+}));
 
 const { POST } = await import("@/app/api/account/push-subscriptions/test/route");
 
@@ -67,8 +70,8 @@ beforeEach(() => {
     enabled: true,
   };
   H.eq.mockReset();
-  H.sendPushToUser.mockReset();
-  H.sendPushToUser.mockResolvedValue({ sent: 1, gone: 0, failed: 0 });
+  H.sendPushToDevices.mockReset();
+  H.sendPushToDevices.mockResolvedValue({ sent: 1, gone: 0, failed: 0 });
 });
 
 describe("POST /api/account/push-subscriptions/test", () => {
@@ -78,9 +81,9 @@ describe("POST /api/account/push-subscriptions/test", () => {
     expect(response.status).toBe(200);
     expect(H.eq).toHaveBeenCalledWith("id", "device-1");
     expect(H.eq).toHaveBeenCalledWith("user_id", "user-1");
-    expect(H.sendPushToUser).toHaveBeenCalledWith(
+    expect(H.sendPushToDevices).toHaveBeenCalledWith(
       expect.objectContaining({ service: true }),
-      "user-1",
+      [{ subscription: { id: "device-1" } }],
       {
         title: "minddy",
         body: "Les notifications fonctionnent sur cet appareil.",
@@ -88,7 +91,6 @@ describe("POST /api/account/push-subscriptions/test", () => {
         url: "/inbox",
         tag: "minddy-test",
       },
-      { onlyDeviceId: "device-1" },
     );
   });
 
@@ -99,6 +101,6 @@ describe("POST /api/account/push-subscriptions/test", () => {
 
     expect(response.status).toBe(400);
     expect(H.eq).not.toHaveBeenCalled();
-    expect(H.sendPushToUser).not.toHaveBeenCalled();
+    expect(H.sendPushToDevices).not.toHaveBeenCalled();
   });
 });

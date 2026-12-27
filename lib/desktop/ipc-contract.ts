@@ -20,7 +20,7 @@
  */
 
 import type { DesktopAuthLink } from "./auth-link";
-import type { DesktopNativePushRegistration } from "./bridge";
+import type { DesktopComputerUse, DesktopNativePushRegistration } from "./bridge";
 import type { LinuxBackgroundNotificationState } from "./linux-background";
 import type { LocalAccountSession } from "./local-account";
 import { MIN_PASSWORD_LENGTH } from "@/lib/password-policy";
@@ -104,6 +104,8 @@ export type LocalDockerFix = (typeof LOCAL_DOCKER_FIXES)[number];
 interface InvokeChannels {
   "minddy:push:register": { args: [options: { activate: boolean }]; result: DesktopNativePushRegistration | null };
   "minddy:push:unregister": { args: []; result: void };
+  /** When the person last used this computer: a duration and a lock, never what they did. */
+  "minddy:computer-use:get": { args: []; result: DesktopComputerUse };
   "minddy:local-account:session": { args: []; result: LocalAccountSession | null };
   /** `null` when the value cannot be a password. */
   "minddy:local-account:set-password": { args: [password: string | null]; result: boolean };
@@ -212,6 +214,8 @@ interface StateChannels {
 /** Main to renderer, not replayed. */
 interface EventChannels {
   "minddy:notification:wake": void;
+  /** Locked, unlocked, asleep or awake: the page asks for the computer's use again. */
+  "minddy:computer-use:changed": void;
   "minddy:server-choice:progress": LocalInstallProgress;
   "minddy:server-choice:runtime": LocalRuntimeStatus | null;
   /** Events of the code agent sessions this app runs, for the main window only. */
@@ -299,6 +303,8 @@ export const DESKTOP_IPC: Contract = {
     { activate: typeof options === "object" && options !== null && (options as { activate?: unknown }).activate === true },
   ]),
   "minddy:push:unregister": invoke("app", undefined, noArgs),
+  // A refused page learns nothing: the computer reads as in use.
+  "minddy:computer-use:get": invoke("app", { idleMs: 0, away: false }, noArgs),
   "minddy:local-account:session": invoke("local", null, noArgs),
   "minddy:local-account:set-password": invoke("local", false, ([raw]) => [
     typeof raw === "string" && raw.length >= MIN_PASSWORD_LENGTH && raw.length <= 1024 ? raw : null,
@@ -435,6 +441,7 @@ export const DESKTOP_IPC: Contract = {
   },
 
   "minddy:notification:wake": { kind: "event" },
+  "minddy:computer-use:changed": { kind: "event" },
   "minddy:server-choice:progress": { kind: "event" },
   "minddy:server-choice:runtime": { kind: "event" },
   "minddy:code:event": { kind: "event", valid: isCodeEventMessage },

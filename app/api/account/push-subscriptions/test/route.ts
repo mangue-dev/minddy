@@ -8,7 +8,7 @@ import { isPushConfigured } from "@/lib/server/push/vapid";
 import { isApnsConfigured } from "@/lib/server/push/apns";
 import { isWnsConfigured } from "@/lib/server/push/wns";
 import { pushMessages, toPushLocale } from "@/lib/server/push/payload";
-import { sendPushToUser } from "@/lib/server/push/send";
+import { activeSubscriptionsOf, sendPushToDevices } from "@/lib/server/push/send";
 import { intlLocaleByLocale } from "@/i18n/config";
 
 /**
@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
   if (!configured) {
     return NextResponse.json({ error: t("pushNotConfigured") }, { status: 503 });
   }
-  // `sendPushToUser` only targets active devices. A disabled device would not
+  // `activeSubscriptionsOf` only lists active devices. A disabled device would not
   // ring, and the silence would look like a delivery failure.
   if (!device.enabled) {
     return NextResponse.json({ error: t("pushDeviceDisabled") }, { status: 409 });
@@ -79,9 +79,11 @@ export async function POST(request: NextRequest) {
 
   // The service client owns delivery maintenance, including 410 purges and
   // resetting the failure counter; those writes do not go through RLS.
-  const tally = await sendPushToUser(
-    getServiceClient(),
-    auth.user.id,
+  const service = getServiceClient();
+  const subscriptions = await activeSubscriptionsOf(service, auth.user.id);
+  const tally = await sendPushToDevices(
+    service,
+    subscriptions.filter(({ id }) => id === device.id).map((subscription) => ({ subscription })),
     {
       title: tPush("testTitle"),
       body: tPush("testBody"),
@@ -89,7 +91,6 @@ export async function POST(request: NextRequest) {
       url: "/inbox",
       tag: "minddy-test",
     },
-    { onlyDeviceId: device.id as string }
   );
 
   if (tally.sent > 0) return NextResponse.json({ ok: true });

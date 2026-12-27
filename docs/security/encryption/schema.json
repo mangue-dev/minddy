@@ -2971,6 +2971,11 @@
         "type": "text",
         "nullable": true,
         "generated": false
+      },
+      "banner_device_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
       }
     },
     "primaryKey": [
@@ -13545,5 +13550,64 @@
       "alert"
     ],
     "foreignKeys": []
+  },
+  "notification_devices": {
+    "columns": {
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "session_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "user_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "kind": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "active_at": {
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "generated": false
+      },
+      "seen_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      },
+      "shows_inbox": {
+        "type": "boolean",
+        "nullable": false,
+        "generated": false
+      },
+      "shows_agents": {
+        "type": "boolean",
+        "nullable": false,
+        "generated": false
+      }
+    },
+    "primaryKey": [
+      "id"
+    ],
+    "foreignKeys": [
+      {
+        "table": "sessions",
+        "column": "session_id",
+        "targetColumn": "id"
+      },
+      {
+        "table": "users",
+        "column": "user_id",
+        "targetColumn": "id"
+      }
+    ]
   }
 }

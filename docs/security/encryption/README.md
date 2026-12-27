@@ -277,7 +277,7 @@ in [the closure matrix](closure-matrix.md).
   forge mention and provider-operation resource identities
   now use purpose-separated one-way equality digests. This is a target
   policy, not evidence that those columns are encrypted.
-- `consumers.json` records 2,003 TypeScript/JavaScript table, view, RPC and object-store
+- `consumers.json` records 2,004 TypeScript/JavaScript table, view, RPC and object-store
   access candidates. Dynamic table names remain explicit `null` entries requiring
   caller review. Array and Buffer constructors are excluded.
 - `sql-consumers.json` records 529 functions, six views and 403 application triggers. Function
@@ -3413,3 +3413,13 @@ one of a closed list of measures or `service:` and a Docker Compose service
 name, enforced by check constraints on the table, and dates. Neither holds
 content, a host name or a measured value, so both stay clear. The previous
 release neither reads nor writes them.
+
+## Notification devices
+
+Migration `20270109200272` adds `notification_devices`, a service-only table
+with one row per signed-in session, and `notifications.banner_device_id`, the
+id of a row of it. A row holds the kind of device, when the person last used it
+and which banners its desktop app shows itself: no device name, user agent,
+address or content, so all of it stays clear. Each report overwrites the last
+one, so no history of use exists, and the row is deleted with its session. The
+previous release neither reads nor writes them.

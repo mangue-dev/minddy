@@ -790,13 +790,12 @@ banner goes away once a chat shows its conversation in the focused window, or
 once it is read on another device. A chat behind another window marks its
 conversation read, but keeps its banner.
 
-The server pushes only when no desktop app of the owner is online: a
-`code_devices` row of kind `desktop`, seen in the last two and a half minutes
-and not left ([notices.ts](../lib/server/code-sessions/notices.ts)). It waits
-five seconds, drops the push if the conversation was read or works again, then
-tries the phones and tablets first and the other registered devices only when
-none of them took it. An app that is open counts as online even when the
-computer is locked.
+A notice reaches one device (MIN-1341, [section 3](#3-notifications-web-push-apns-and-wns)).
+Before showing a banner, the window asks the server whether this computer is
+the one to notify. On its side the server waits five seconds, drops the push if
+the conversation was read or works again, then pushes unless the first device is
+an open desktop app, which shows the banner itself
+([notices.ts](../lib/server/code-sessions/notices.ts)).
 
 Each session gets minddy's MCP server without any setup. The main process asks
 the selected server for an access token (`POST /api/code-sessions/mcp-token`)
@@ -1238,15 +1237,33 @@ picker reloads that server, which registers the computer again. The app menu's
 server entries do not do this yet: the old server keeps pushing until its
 session ends.
 
+Each notification goes to one device (MIN-1341), chosen by
+[routing.ts](../lib/server/push/routing.ts). Every signed-in device reports when
+it was last used ([presence.ts](../lib/push/presence.ts)) into
+`notification_devices`, one row per session. Among the devices used in the last
+five minutes, the desktop app comes first, then the phone, then the browser; one
+left more than two minutes before another was used falls behind it. With none in
+use, the phone comes first, then the desktop app, then the browser. A device
+that refuses the push passes it to the next. The desktop shell answers
+`computerUse()` from Electron's `powerMonitor`: idle time in any app, and
+whether the session is locked or going to sleep. A shell without it counts as
+used while it is open.
+
+The choice is made once, before the inbox line is inserted. When it falls on a
+desktop app that shows its own banners, `notifications.banner_device_id` names
+it, nothing is pushed, and only that app shows the line. A code agent's notice
+has no line: the open desktop apps ask the server whether it belongs on them
+before showing it.
+
 When inserting an inbox line, the server always constructs a single
-wording. `sendPushToUser` then chooses VAPID for a browser or APNs
+wording. `sendPushToDevices` then uses VAPID for a browser or APNs
 for the macOS app. macOS displays the APNs alert itself, whether the app is
 closed, in the background or in front. The shell must not create a banner on
 `received-apns-notification`: the person would see two (MIN-1303). It looks up
 the delivered banner instead, so that its click opens the transported route
-([push-banners.ts](../desktop/src/push-banners.ts)). The real-time relay is disabled when the
-selected server advertises configured APNs support so the same event cannot
-display twice. Without that server configuration, packaged macOS retains local
+([push-banners.ts](../desktop/src/push-banners.ts)). The app reports that it shows no
+inbox banner itself when the selected server advertises configured APNs
+support, so the same event cannot display twice. Without that server configuration, packaged macOS retains local
 native banners while the process runs, including while its window is hidden.
 This fallback ends when the process quits. The macOS Dock badge remains
 powered by the real-time list: it represents an exact state, not an APNs event.
