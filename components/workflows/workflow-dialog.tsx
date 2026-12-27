@@ -64,7 +64,7 @@ export function WorkflowDialog({ workflow, projectId, onClose, onStart }: {
   const origin = own === null ? t("originMinddy") : author ? t("originAuthor", { name: displayName(author) }) : t("originProject");
   if (routine) {
     return (
-      <CreateRoutineWizard open initialProjectId={projectId} workflow={workflow}
+      <CreateRoutineWizard open initialProjectId={projectId} start={{ workflow }}
         onOpenChange={(open) => {
           if (!open) onClose();
         }}

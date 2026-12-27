@@ -31,6 +31,7 @@ import { orderRoutinesWithinWeek } from "@/lib/routine-week-order";
 import { SIDEBAR_HEADER_ACTION_CLASS, SIDEBAR_ROW_HOVER_CLASS, SIDEBAR_ROW_SELECTED_CLASS } from "@/lib/sidebar-control-styles";
 import type { Routine } from "@/lib/routines-api";
 import type { ContextMenuAction } from "@/components/issue-context-menu";
+import type { RoutineStart } from "@/components/routines/create-routine-wizard";
 import type { RoutineDetailIntent } from "@/components/routines/routine-detail";
 import { RoutineTrashDialog, useRoutineActions } from "@/components/routines/use-routine-actions";
 import { ROUTINE_ICON } from "@/components/feature-icons";
@@ -119,8 +120,8 @@ export function RoutinesPanel({
 
   const actions = useRoutineActions({ schedulingConfigured: routineSchedulingConfigured });
   const [trashTarget, setTrashTarget] = useState<Routine | null>(null);
-  const [wizardPrompt, setWizardPrompt] = useState<string | undefined>(undefined);
-  // A fresh wizard per opening: its draft starts from the prompt given then.
+  const [wizardStart, setWizardStart] = useState<RoutineStart | undefined>(undefined);
+  // A fresh wizard per opening: its draft starts from what was given then.
   const [wizardSession, setWizardSession] = useState(0);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardMounted, setWizardMounted] = useState(false);
@@ -230,9 +231,9 @@ export function RoutinesPanel({
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: routinesQueryKey() });
 
-  /** "Start from scratch" on the home: the manual wizard, in this project. */
-  const openWizard = (prompt?: string) => {
-    setWizardPrompt(prompt);
+  /** The manual wizard, in this project: blank, or filled in from an example of the home. */
+  const openWizard = (start?: RoutineStart) => {
+    setWizardStart(start);
     setWizardSession((n) => n + 1);
     setWizardMounted(true);
     setWizardOpen(true);
@@ -513,7 +514,7 @@ export function RoutinesPanel({
           open={wizardOpen}
           onOpenChange={setWizardOpen}
           initialProjectId={projectId}
-          initialPrompt={wizardPrompt}
+          start={wizardStart}
           onCreated={(routine) => {
             void refresh();
             onSelect(routine.id);
@@ -558,7 +559,7 @@ export function RoutinesPanel({
           <RoutinesHome
             projectId={projectId}
             focusRequest={homeFocusRequest}
-            onStartFresh={(prompt) => openWizard(prompt)}
+            onStartFresh={openWizard}
           />
         ) : routines.length === 0 ? (
           /* NO routine and no way to create one: the pane says WHY, in large,

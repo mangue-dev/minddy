@@ -50,6 +50,15 @@ export interface RoutineSchedule {
   timezone: string;
 }
 
+/** When a routine runs, before anyone says in which timezone. */
+export type RoutineCadence = Omit<RoutineSchedule, "timezone">;
+
+/** Morning on the first day of the week: what a new routine starts with. */
+export const WEEKLY_CADENCE: RoutineCadence = { frequency: "weekly", hour: 9, minute: 0, weekdays: [1], daysOfMonth: [] };
+
+/** Morning on the first day of the month. */
+export const MONTHLY_CADENCE: RoutineCadence = { frequency: "monthly", hour: 9, minute: 0, weekdays: [], daysOfMonth: [1] };
+
 /** Lifted by `nextRunAt` and `assertSchedule` — refusal, never silent fallback. */
 export class RoutineScheduleError extends Error {
   constructor(readonly code: RoutineScheduleErrorCode) {
