@@ -28,6 +28,7 @@ import { CODE_AGENT_CLI_LABELS } from "@/lib/code-agent/capabilities";
 import { codeModelFullName } from "@/lib/code-agent/model-options";
 import { codeRoutineMissing } from "@/lib/code-agent/routine-choice";
 import type { CodeRoutineSettings } from "@/lib/code-agent/routine-settings";
+import { RoutineWorkflowSetting } from "@/components/workflows/routine-workflow";
 import { SpendCapSelect } from "@/components/routines/spend-cap-select";
 import { useRoutineSpendCapAvailable } from "@/lib/use-routine-spend-cap-available";
 import { parseRoutineTrigger, type RoutineTrigger } from "@/lib/routine-triggers";
@@ -337,6 +338,9 @@ export function RoutineSettings({
             </div>
           </CollapsibleContent>
         </Collapsible>
+      ) : null}
+      {codeMode && routine.workflow ? (
+        <RoutineWorkflowSetting routine={routine} workflow={routine.workflow} isOwner={isOwner} onSave={onSave} />
       ) : null}
       <Collapsible open={isOwner && open} onOpenChange={setOpen}>
         <SettingTrigger label={t("triggerLabel")} open={open} disabled={!isOwner}>{summary}</SettingTrigger>

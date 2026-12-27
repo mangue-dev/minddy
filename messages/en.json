@@ -273,6 +273,15 @@
     "cycleAssignmentChanged": "This issue's assignment changed. Refresh and try again.",
     "feedbackNotFound": "Feedback not found.",
     "routineNotFound": "Routine not found.",
+    "workflowNotFound": "Workflow not found.",
+    "workflowInvalid": "This workflow is not valid.",
+    "workflowStale": "This workflow changed in the meantime. Open it again to see its latest version.",
+    "workflowNothingToUndo": "There is no change to undo.",
+    "workflowLimitReached": "This project has reached 100 workflows. Delete one before adding another.",
+    "workflowImportLink": "This link does not lead to a workflow. Paste a minddy link, or the address of a SKILL.md on GitHub.",
+    "workflowImportUnreachable": "The file could not be read. Check the link, and that the repository is public.",
+    "workflowImportTooLarge": "This file is too large for a workflow.",
+    "workflowImportEmpty": "This file has no instructions, or more than a workflow can hold.",
     "feedbackMergeFailed": "Merge failed because the feedback changed in the meantime. Refresh and try again.",
     "feedbackUndoFailed": "Can't undo this merge: undo the most recent one first.",
     "feedbackUserRequired": "Enter the user's email.",
@@ -2616,6 +2625,7 @@
     "pages": "Pages",
     "feedback": "Feedback",
     "routines": "Routines",
+    "workflows": "Workflows",
     "projects": "Projects",
     "restore": "Restore",
     "restored": "“{title}” is back.",
@@ -4976,6 +4986,21 @@
     "deletingRoutine": "Deleting the routine…",
     "routineDeleted": "Routine deleted",
     "deleteRoutineFailed": "Could not delete the routine",
+    "loadingWorkflows": "Loading the workflows…",
+    "workflowsRead": "Workflows read",
+    "readWorkflowsFailed": "Could not read the workflows",
+    "readingWorkflow": "Reading the workflow…",
+    "workflowRead": "Workflow read",
+    "readWorkflowFailed": "Could not read the workflow",
+    "publishingResult": "Writing the result…",
+    "resultPublished": "Result ready",
+    "publishResultFailed": "Could not show the result",
+    "creatingWorkflow": "Creating the workflow…",
+    "workflowCreated": "Workflow created",
+    "createWorkflowFailed": "Could not create the workflow",
+    "updatingWorkflow": "Changing the workflow…",
+    "workflowUpdated": "Workflow changed",
+    "updateWorkflowFailed": "Could not change the workflow",
     "objectiveRead": "Objective read",
     "projectsRead": "Projects read",
     "inboxRead": "Inbox read",
@@ -8275,6 +8300,7 @@
     "example_backlog_prompt": "On the first day of every month at 9:00, review the backlog. List the issues that are outdated, already done elsewhere or duplicated, and say for each whether to close it or merge it. Change nothing.",
     "modeLabel": "What runs this routine",
     "stepJobDescCode": "This starts a code agent on your computer every time. Say what to check, change or fix.",
+    "stepJobDescWorkflow": "The code agent follows this workflow on your computer every time. Say what it should look at.",
     "notifyHintCode": "A run never asks you questions. It notifies you only if it fails.",
     "stepAgentTitle": "Which agent, on which computer?",
     "stepAgentDesc": "Each run uses your own subscription to the agent, not minddy's AI.",
@@ -8305,6 +8331,7 @@
     "runStatusMissed": "Missed: the computer was off",
     "runOriginCodeLate": "Ran late: the computer was off at the scheduled time",
     "error_invalidCode": "This agent or computer can't be used. Choose another one.",
+    "error_invalidWorkflow": "This workflow changed or is no longer in the project. Reload the page and try again.",
     "error_codeScheduleOnly": "A code agent runs on a schedule only. Choose the Scheduled trigger."
   },
   "McpClients": {
@@ -9245,5 +9272,278 @@
     "subagentIntro": "I'll fix the form while a sub-agent checks the tests.",
     "subagentFindTask": "Find where the card expires",
     "subagentTestTask": "Check the payment tests"
+  },
+  "WorkflowCatalog": {
+    "challenge-idea": {
+      "title": "Challenge an idea",
+      "summary": "Critiques your idea and says whether it is worth it, before any code is written.",
+      "result": "A reasoned opinion",
+      "steps": {
+        "1": {
+          "title": "Understand",
+          "detail": "The agent reads the project, the issues and the feedback related to your idea."
+        },
+        "2": {
+          "title": "Question",
+          "detail": "It asks you up to three questions, one at a time."
+        },
+        "3": {
+          "title": "Contradict",
+          "detail": "It looks for what already exists and argues the opposite case."
+        },
+        "4": {
+          "title": "Decide",
+          "detail": "It concludes: go ahead, reduce or drop."
+        }
+      }
+    },
+    "security-review": {
+      "title": "Security review",
+      "summary": "Looks for flaws and checks each one before fixing it.",
+      "result": "Report and pull request",
+      "steps": {
+        "1": {
+          "title": "Choose the scope",
+          "detail": "The agent takes the area you give, or picks the most exposed one."
+        },
+        "2": {
+          "title": "Search",
+          "detail": "It follows the data from the outside in and notes each lead."
+        },
+        "3": {
+          "title": "Check",
+          "detail": "It tries to prove itself wrong and drops what does not hold."
+        },
+        "4": {
+          "title": "Fix",
+          "detail": "It fixes what is safe, with a test, and leaves you the other decisions."
+        }
+      }
+    },
+    "interface-pass": {
+      "title": "Interface pass",
+      "summary": "Finds what gets in the way on a screen, then fixes it.",
+      "result": "Pull request",
+      "steps": {
+        "1": {
+          "title": "Look",
+          "detail": "The agent opens the screen you name, empty, full and on a phone."
+        },
+        "2": {
+          "title": "Note",
+          "detail": "It lists what gets in the way: texts, order, states, accessibility."
+        },
+        "3": {
+          "title": "Fix",
+          "detail": "It fixes it with the project’s components, without redesigning the screen."
+        }
+      }
+    },
+    "break-it": {
+      "title": "Try to break it",
+      "summary": "Tries the cases nobody planned for.",
+      "result": "Reproducible bugs",
+      "steps": {
+        "1": {
+          "title": "Learn the rules",
+          "detail": "The agent reads what the feature must guarantee."
+        },
+        "2": {
+          "title": "List the cases",
+          "detail": "It looks for odd values, double clicks, cut connections, deleted items."
+        },
+        "3": {
+          "title": "Reproduce",
+          "detail": "It tries each case and keeps the bugs it can cause again."
+        }
+      }
+    },
+    "explore-redesign": {
+      "title": "Explore a redesign",
+      "summary": "Compares several approaches before the code is touched.",
+      "result": "Options compared",
+      "steps": {
+        "1": {
+          "title": "Understand",
+          "detail": "The agent reads the code, its history and what depends on it."
+        },
+        "2": {
+          "title": "Question",
+          "detail": "It asks what the code cannot tell: what is coming, how much time you have."
+        },
+        "3": {
+          "title": "Compare",
+          "detail": "It draws two to four options and checks each against the real code."
+        },
+        "4": {
+          "title": "Recommend",
+          "detail": "It recommends one and says what you give up."
+        }
+      }
+    },
+    "explain-project": {
+      "title": "Explain the project",
+      "summary": "Tells a newcomer how the code is organized.",
+      "result": "Project guide",
+      "steps": {
+        "1": {
+          "title": "Explore",
+          "detail": "The agent reads the documentation, then checks it against the code."
+        },
+        "2": {
+          "title": "Sort",
+          "detail": "It keeps what a newcomer cannot guess: names, limits, traps."
+        },
+        "3": {
+          "title": "Write",
+          "detail": "It writes a ten-minute read, from the first command to the first change."
+        }
+      }
+    },
+    "find-slow-spots": {
+      "title": "Find what is slow",
+      "summary": "Measures first, then fixes what costs the most.",
+      "result": "Measurements and pull request",
+      "steps": {
+        "1": {
+          "title": "Measure",
+          "detail": "The agent times the screen or action you name, several times, before changing anything."
+        },
+        "2": {
+          "title": "Explain",
+          "detail": "It finds where the time goes and sets aside what hardly counts."
+        },
+        "3": {
+          "title": "Fix",
+          "detail": "It fixes the costliest causes and measures again in the same conditions."
+        }
+      }
+    },
+    "test-what-matters": {
+      "title": "Test what matters",
+      "summary": "Adds tests for the riskiest parts.",
+      "result": "Pull request",
+      "steps": {
+        "1": {
+          "title": "Choose",
+          "detail": "The agent looks for what would do the most harm if it broke and has no test."
+        },
+        "2": {
+          "title": "Write",
+          "detail": "It writes a few tests of what the user gets, in the project’s style."
+        },
+        "3": {
+          "title": "Prove",
+          "detail": "It breaks the code on purpose to see each test fail, then puts it back."
+        }
+      }
+    },
+    "review-copy": {
+      "title": "Review the wording",
+      "summary": "Makes the interface’s texts clearer and shorter.",
+      "result": "Pull request",
+      "steps": {
+        "1": {
+          "title": "Read",
+          "detail": "The agent reads the texts of the screen you name, where they appear."
+        },
+        "2": {
+          "title": "Sort",
+          "detail": "It notes what is vague, too long, repeated or inconsistent."
+        },
+        "3": {
+          "title": "Rewrite",
+          "detail": "It rewrites without changing the meaning, in every language of the project."
+        }
+      }
+    }
+  },
+  "Workflows": {
+    "title": "Workflows",
+    "new": "New workflow",
+    "import": "Import",
+    "categories": "Categories",
+    "category_all": "All",
+    "category_think": "Think",
+    "category_check": "Check",
+    "category_improve": "Improve",
+    "category_understand": "Understand",
+    "ownSection": "{project} workflows",
+    "builtinSection": "Provided by minddy",
+    "loadFailed": "The project’s workflows could not be loaded.",
+    "noneInProject": "This project has no workflow of its own yet.",
+    "noneInCategory": "None in this category.",
+    "youGet": "You get",
+    "changesCode": "Changes the code",
+    "changesCodeNo": "No",
+    "changesCodeYes": "Yes, in a pull request",
+    "origin": "Origin",
+    "originMinddy": "Provided by minddy",
+    "originAuthor": "Created by {name}",
+    "originProject": "Created in this project",
+    "use": "Use",
+    "useOptions": "More ways to use it",
+    "makeRoutine": "Make it a routine",
+    "routineLabel": "Workflow followed",
+    "routineOutdated": "A newer version is waiting for your approval",
+    "routineDeleted": "Deleted from the project. The routine keeps its copy.",
+    "routineReview": "Review",
+    "routineView": "View",
+    "routineAccept": "Use this version",
+    "routineDetach": "Stop following it",
+    "deleteTitle": "Delete “{title}”?",
+    "deleteDescription": "It moves to the trash, where you can restore it. Its sharing link stops working. Routines that follow it keep running with their copy.",
+    "deleteFailed": "The workflow could not be deleted.",
+    "detach": "Remove the workflow",
+    "editNamed": "Edit “{title}”",
+    "createQuestion": "What method should the agent follow?",
+    "createHint": "Describe it in your own words. The agent asks for what is missing, then saves the workflow in {project}.",
+    "editQuestion": "What should change in “{title}”?",
+    "editHint": "The agent changes the workflow in {project}, then shows you what is different. You can undo it.",
+    "followPlaceholder": "What should the agent look at?",
+    "shareTitle": "Share “{title}”",
+    "shareHint": "Anyone with the link can read this workflow and add a copy to their project.",
+    "createLink": "Create a link",
+    "disableLink": "Disable the link",
+    "disableLinkTitle": "Disable this link?",
+    "disableLinkDescription": "It stops opening the workflow, for good. Copies already added to other projects stay there.",
+    "shareFailed": "The link could not be updated.",
+    "onlyMethod": "Only the method is shared",
+    "onlyMethodHint": "Your conversations, your results and your project stay with you. The page shows your name.",
+    "download": "Download the file",
+    "downloadHint": "A SKILL.md to keep in a repository or send.",
+    "importTitle": "Import a workflow",
+    "importHint": "From a minddy link, a public GitHub repository or a SKILL.md file.",
+    "importUrl": "Link",
+    "importUrlPlaceholder": "Where is the workflow?",
+    "dropFile": "Or drop a file here",
+    "chooseFile": "Choose a file",
+    "viewWorkflow": "View the workflow",
+    "importFailed": "The workflow could not be read. Try again.",
+    "addFailed": "The workflow could not be added. Try again.",
+    "instructions": "What the agent will follow",
+    "missingSkills": "Missing skills",
+    "missingFrom": "{skills}: not in {project}",
+    "sharedBy": "Shared by {name}",
+    "addTo": "Add to {project}",
+    "addToMinddy": "Add to minddy",
+    "addedTo": "Workflow added to {project}",
+    "createIssue": "Create the issue",
+    "savePage": "Save as a page",
+    "reviewPullRequest": "Review the pull request",
+    "tryIt": "Try it",
+    "undoChanges": "Undo the changes",
+    "changesUndone": "Changes undone",
+    "repeatMonthly": "Repeat every month",
+    "actionFailed": "That did not work. Try again.",
+    "recommended": "Recommended",
+    "argument_for": "In favor",
+    "argument_against": "Against",
+    "argument_proposal": "Suggestion",
+    "argument_added": "Added",
+    "argument_changed": "Changed",
+    "argument_removed": "Removed",
+    "measureFrom": "Before",
+    "measureTo": "After"
   }
 }

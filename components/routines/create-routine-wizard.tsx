@@ -46,6 +46,8 @@ import {
 import type { AssistantMention } from "@/lib/assistant-types";
 import { useWeekStart } from "@/lib/use-week-start";
 import { TruncatedText } from "@/components/ui/truncated-text";
+import { WorkflowGlyph } from "@/components/workflows/workflow-icon";
+import type { ShownWorkflow } from "@/lib/workflows/use-workflows";
 
 /**
  * Set up a ROUTINE (MIN-185), by hand: where, what, and on what schedule.
@@ -79,6 +81,8 @@ export function CreateRoutineWizard({
   onOpenChange,
   initialProjectId,
   initialPrompt,
+  initialFrequency = "weekly",
+  workflow = null,
   onCreated,
 }: {
   open: boolean;
@@ -88,6 +92,9 @@ export function CreateRoutineWizard({
   initialProjectId?: string | null;
   /** An example's instruction from the routines home, to start the `job` step with. */
   initialPrompt?: string;
+  initialFrequency?: "weekly" | "monthly";
+  /** The workflow the routine follows (MIN-1284): a code agent runs it, and nothing else can. */
+  workflow?: ShownWorkflow | null;
   /** The created routine — the caller selects it and refreshes its list. */
   onCreated: (routine: Routine) => void;
 }) {
@@ -110,9 +117,11 @@ export function CreateRoutineWizard({
   const [chosenProjectId, setChosenProjectId] = useState(
     initialProjectId ?? "",
   );
-  const [prompt, setPrompt] = useState(initialPrompt ?? "");
+  // What a workflow does is an instruction already: the person makes it narrower.
+  const firstPrompt = initialPrompt?.trim() || workflow?.summary || "";
+  const [prompt, setPrompt] = useState(firstPrompt);
   const [promptMentions, setPromptMentions] = useState<AssistantMention[]>([]);
-  const [mode, setMode] = useState<RoutineMode>("chat");
+  const [mode, setMode] = useState<RoutineMode>(workflow ? "code" : "chat");
   /** The agent's settings once touched; until then, those the person last used. */
   const [chosenCode, setChosenCode] = useState<CodeRoutineSettings | null>(null);
   /** What a passage is allowed to spend, as a % of the monthly budget. */
@@ -121,14 +130,7 @@ export function CreateRoutineWizard({
   // The cadence holds in ONE state, the same as the calculation and the sentence
   // readable wait: nothing to recompose between the screen and the server.
   const [trigger, setTrigger] = useState<RoutineTrigger>({ type: "schedule" });
-  const [schedule, setSchedule] = useState<RoutineSchedule>(() => ({
-    frequency: "weekly",
-    hour: 9,
-    minute: 0,
-    weekdays: [1],
-    daysOfMonth: [],
-    timezone: browserTimezone(),
-  }));
+  const [schedule, setSchedule] = useState<RoutineSchedule>(() => firstSchedule(initialFrequency));
   const [stepIndex, setStepIndex] = useState(0);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -175,20 +177,13 @@ export function CreateRoutineWizard({
     sessionRef.current += 1;
     setCreating(false);
     setChosenProjectId(initialProjectId ?? "");
-    setPrompt(initialPrompt ?? "");
+    setPrompt(firstPrompt);
     setPromptMentions([]);
-    setMode("chat");
+    setMode(workflow ? "code" : "chat");
     setChosenCode(null);
     setSpendCap(DEFAULT_MAX_SPEND_PERCENT);
     setTrigger({ type: "schedule" });
-    setSchedule({
-      frequency: "weekly",
-      hour: 9,
-      minute: 0,
-      weekdays: [1],
-      daysOfMonth: [],
-      timezone: browserTimezone(),
-    });
+    setSchedule(firstSchedule(initialFrequency));
     setStepIndex(0);
     setError(null);
     setCreated(null);
@@ -251,7 +246,7 @@ export function CreateRoutineWizard({
         projectId,
         prompt: prompt.trim(),
         promptMentions,
-        ...(codeMode ? { code: code.settings } : { maxSpendPercent: spendCap }),
+        ...(codeMode ? { code: code.settings, ...(workflow ? { workflow: workflow.id } : {}) } : { maxSpendPercent: spendCap }),
         trigger,
         ...(trigger.type === "schedule" ? {
         frequency: schedule.frequency,
@@ -352,18 +347,25 @@ export function CreateRoutineWizard({
     job: {
       id: "job",
       title: t("stepJobTitle"),
-      subtitle: t(codeMode ? "stepJobDescCode" : "stepJobDesc"),
+      subtitle: t(workflow ? "stepJobDescWorkflow" : codeMode ? "stepJobDescCode" : "stepJobDesc"),
       submitDisabled: !prompt.trim(),
       content: (
         <div className="flex flex-col gap-4">
-          <RoutineModeTabs
-            mode={mode}
-            onChange={(next) => {
-              setMode(next);
-              // The agent runs on a schedule only.
-              if (next === "code") setTrigger({ type: "schedule" });
-            }}
-          />
+          {workflow ? (
+            <p className="flex min-w-0 items-center gap-3 rounded-xl bg-control px-4 py-3">
+              <WorkflowGlyph icon={workflow.icon} />
+              <TruncatedText text={workflow.title} className="min-w-0 flex-1 truncate text-sm font-medium" />
+            </p>
+          ) : (
+            <RoutineModeTabs
+              mode={mode}
+              onChange={(next) => {
+                setMode(next);
+                // The agent runs on a schedule only.
+                if (next === "code") setTrigger({ type: "schedule" });
+              }}
+            />
+          )}
           {/* The SAME field as modifying a routine (detail pane):
               same dictation, same input ceiling, same limited height. */}
           <RoutinePromptField
@@ -542,10 +544,21 @@ export function CreateRoutineWizard({
   );
 }
 
+/** Morning on the first day of the week, or of the month. */
+function firstSchedule(frequency: "weekly" | "monthly"): RoutineSchedule {
+  return {
+    frequency, hour: 9, minute: 0,
+    weekdays: frequency === "weekly" ? [1] : [],
+    daysOfMonth: frequency === "monthly" ? [1] : [],
+    timezone: browserTimezone(),
+  };
+}
+
 /** The refusals that the screen knows how to name. The rest is displayed as is. */
 const ROUTINE_ERROR_KEYS = new Set([
   "invalidTrigger",
   "invalidCode",
+  "invalidWorkflow",
   "codeScheduleOnly",
   "ownerOnly",
   "unknownTimezone",

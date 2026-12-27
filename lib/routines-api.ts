@@ -6,6 +6,7 @@ import type { ReasoningLevel } from "./agent-reasoning";
 import { DEFAULT_MAX_SPEND_PERCENT } from "./routine-budget";
 import type { RoutineFrequency } from "./routine-schedule";
 import { fetchSeeded } from "./server-seed";
+import type { RoutineWorkflow } from "./workflows/routine";
 
 /**
  * ROUTINES client (MIN-185) — the HTTP gate, browser side.
@@ -56,6 +57,8 @@ export interface Routine {
   prompt_mentions: AssistantMention[];
   /** What its code agent runs with (MIN-1362); null when Numo runs it. */
   code_settings?: CodeRoutineSettings | null;
+  /** The workflow that agent follows (MIN-1284). */
+  workflow?: RoutineWorkflow | null;
   base_branch: string | null;
   /** Share of the monthly budget that ONE passage can spend (1–100; 100 = without
  * own ceiling, only the account quota limits). */
@@ -89,6 +92,8 @@ export interface RoutineInput {
   promptMentions?: AssistantMention[];
   /** Runs a code agent on the owner's computer instead of Numo; null goes back to Numo. */
   code?: CodeRoutineSettings | null;
+  /** The workflow that agent follows (MIN-1284): one of minddy's by its name, or the project's by its id. */
+  workflow?: string | null;
   /** Per-occurrence cap as a percentage of monthly usage. Default: 15. */
   maxSpendPercent?: number;
   trigger?: import("./routine-triggers").RoutineTrigger;
@@ -172,7 +177,11 @@ export async function createRoutineApi(
 
 export async function updateRoutineApi(
   routineId: string,
-  patch: Partial<Omit<RoutineInput, "projectId">> & { enabled?: boolean },
+  patch: Partial<Omit<RoutineInput, "projectId">> & {
+    enabled?: boolean;
+    /** The version of the project's workflow the owner read and accepts. */
+    workflowVersion?: number;
+  },
 ): Promise<{ routine: Routine }> {
   return parseJson(
     await fetch(`/api/routines/${routineId}`, {

@@ -6,6 +6,7 @@ import type { CodeImage } from "@/lib/code-agent/events";
 import type { CodeBackgroundCommand } from "@/lib/code-agent/background-commands";
 import type { CodeSubagentView } from "@/lib/code-agent/to-assistant-messages";
 import type { ToolCallResult } from "@/lib/tool-call-view";
+import type { WorkflowUse } from "@/lib/workflow-prompt";
 import type { MinddyNames } from "./minddy-call-label";
 
 /**
@@ -37,6 +38,17 @@ export interface CodeThread {
    * on every event, and previews weigh tens of kilobytes each.
    */
   images: ReadonlyMap<string, { images: readonly CodeImage[]; more: number }>;
+  /** The conversation itself, for the result a workflow ends it with (MIN-1284). */
+  conversation: {
+    sessionId: string;
+    projectId: string | null;
+    /** The routine whose run it is. */
+    routineId: string | null;
+    /** What the person asked of the workflow, in their words. */
+    request: string;
+    /** Opens a new conversation with a workflow attached on this surface; null where it has none. */
+    startWorkflow: ((use: WorkflowUse, projectId: string | null) => void) | null;
+  };
   /** The names of the minddy records the calls met, by id. */
   minddyNames: MinddyNames;
 }

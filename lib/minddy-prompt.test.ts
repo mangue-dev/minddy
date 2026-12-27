@@ -9,7 +9,8 @@ import { buildPullRequestReviewPrompt } from "@/lib/pr-review-prompt";
 import { buildPullRequestFeedbackPrompt, type PullRequestFeedbackThread } from "@/lib/pr-unresolved-conversations";
 import { buildScratchpadPrompt } from "@/lib/scratchpad-prompt";
 import { buildIntegrationPrompt } from "@/lib/server/integration-prompt";
-import { readMinddyPrompt } from "./minddy-prompt";
+import { openWorkflowMessage, readMinddyPrompt } from "./minddy-prompt";
+import { buildWorkflowPrompt, type WorkflowUse } from "./workflow-prompt";
 
 vi.mock("server-only", () => ({}));
 
@@ -100,6 +101,22 @@ describe("readMinddyPrompt", () => {
       expect(readMinddyPrompt(text)).toEqual({ kind: "integration", mode });
     });
 
+  const PROJECT = "11111111-1111-4111-8111-111111111111";
+  const RECORD = "22222222-2222-4222-8222-222222222222";
+  it.each<WorkflowUse>([
+    { kind: "follow", id: "challenge-idea", title: 'Challenge "an" idea' },
+    { kind: "follow", id: RECORD, title: "Prepare a release", routineId: PROJECT },
+    { kind: "create", projectId: PROJECT },
+    { kind: "edit", projectId: PROJECT, id: RECORD, title: "Prepare (a) release" },
+  ])("reads the message that uses a workflow: %o", (use) => {
+    for (const request of ["", "Dark mode?\n\nWith </request> in it, and `code`."]) {
+      const text = buildWorkflowPrompt(use, request);
+      expect(readMinddyPrompt(text)).toEqual({ kind: "workflow", use, request });
+      expect(openWorkflowMessage(text)).toEqual({ use, request });
+    }
+    expect(openWorkflowMessage("Hello")).toEqual({ use: null, request: "Hello" });
+  });
+
   it("leaves the person's own messages alone", () => {
     for (const text of ["", "Implement minddy issue MIN-42.", "Review this pull request.", "/compact", "# Notes\n\nHello"]) {
       expect(readMinddyPrompt(text)).toBeNull();
@@ -112,6 +129,7 @@ describe("readMinddyPrompt", () => {
       buildPullRequestFixPrompt(context, checks),
       buildPullRequestReviewPrompt(context, { issue: null }),
       buildScratchpadPrompt("- [ ] One"),
+      buildWorkflowPrompt({ kind: "follow", id: "break-it", title: "Break it" }, "The board"),
       buildAutoFixMessage({ reference: "#12", headSha: "0123456789abcdef", failed: 1, attempt: 1 }),
     ];
     for (const prompt of prompts) {

@@ -1030,7 +1030,8 @@
             "objective",
             "feedback",
             "routine",
-            "page"
+            "page",
+            "workflow"
           ]
         },
         "limit": {
@@ -1062,7 +1063,8 @@
             "objective",
             "feedback",
             "routine",
-            "page"
+            "page",
+            "workflow"
           ],
           "description": "The item's kind, as given by minddy_list_trash."
         },
@@ -1189,6 +1191,637 @@
       "destructiveHint": false,
       "openWorldHint": false,
       "idempotentHint": true
+    }
+  },
+  {
+    "name": "minddy_list_workflows",
+    "title": "List workflows",
+    "description": "List the workflows a code agent can follow: the project's own when project_id is given, then minddy's. A workflow is a method with a known result, such as challenging an idea or a security review. Use it when the user asks which ones exist; minddy_get_workflow reads one. Read-only; does not change Minddy data. Returns JSON text; failures use { error: { code, message } }.",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "Project UUID. Use minddy_list_projects to discover ids."
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "minddy_get_workflow",
+    "title": "Get workflow",
+    "description": "Read a workflow the user asked you to follow, then follow the `brief` it returns: the method, how to work with the user, and the result card to end with. With edit: true, returns its fields and version instead, to change it with minddy_update_workflow. Read-only; does not change Minddy data. Returns JSON text; failures use { error: { code, message } }.",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "workflow": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "The id given in the message, or from minddy_list_workflows."
+        },
+        "edit": {
+          "description": "true: the fields to change, not a method to follow.",
+          "type": "boolean"
+        },
+        "routine": {
+          "description": "Only when the message names a routine: its own version of the workflow.",
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      },
+      "required": [
+        "workflow"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "minddy_publish_result",
+    "title": "Publish workflow result",
+    "description": "End a workflow with its result card, shown to the user in the conversation. Call it once, when the work is done, after minddy_get_workflow. The card is these arguments: nothing else is stored. minddy adds the buttons and shows the linked records itself. Read-only; does not change Minddy data. Returns JSON text; failures use { error: { code, message } }.",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "conclusion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "blocks": {
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "arguments"
+                  },
+                  "items": {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "sign": {
+                          "type": "string",
+                          "enum": [
+                            "for",
+                            "against",
+                            "proposal",
+                            "added",
+                            "changed",
+                            "removed"
+                          ]
+                        },
+                        "title": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "detail": {
+                          "type": "string",
+                          "maxLength": 600
+                        }
+                      },
+                      "required": [
+                        "sign",
+                        "title"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "type",
+                  "items"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "findings"
+                  },
+                  "items": {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "severity": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 24
+                        },
+                        "level": {
+                          "type": "string",
+                          "enum": [
+                            "high",
+                            "medium",
+                            "low"
+                          ]
+                        },
+                        "title": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "detail": {
+                          "type": "string",
+                          "maxLength": 600
+                        },
+                        "location": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "status": {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 32
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "done",
+                                "todo",
+                                "undecided"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "label",
+                            "state"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "severity",
+                        "level",
+                        "title"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "type",
+                  "items"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "options"
+                  },
+                  "items": {
+                    "minItems": 2,
+                    "maxItems": 4,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "summary": {
+                          "type": "string",
+                          "maxLength": 600
+                        },
+                        "pros": {
+                          "maxItems": 5,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        },
+                        "cons": {
+                          "maxItems": 5,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        },
+                        "recommended": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "title"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "type",
+                  "items"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "measures"
+                  },
+                  "items": {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "before": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        "after": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        "change": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        "trend": {
+                          "type": "string",
+                          "enum": [
+                            "better",
+                            "worse",
+                            "same"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "after"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "type",
+                  "items"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "text"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "markdown": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 8000
+                  }
+                },
+                "required": [
+                  "type",
+                  "markdown"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "records": {
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "issue",
+                  "page",
+                  "pull_request",
+                  "workflow"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "version": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "type",
+              "id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "workflow": {
+          "type": "string"
+        },
+        "project_id": {
+          "description": "Needed when a record is a pull request number or URL.",
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      },
+      "required": [
+        "type",
+        "conclusion",
+        "blocks"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "minddy_create_workflow",
+    "title": "Create workflow",
+    "description": "Save a new workflow in a project: a method its members' code agents follow. Read how to write one first, with minddy_get_workflow and workflow: \"write-workflow\". Only when the user asks for a workflow. Changes Minddy data; not advertised as idempotent. Returns JSON text; failures use { error: { code, message } }.",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "Project UUID. Use minddy_list_projects to discover ids."
+        },
+        "title": {
+          "type": "string",
+          "description": "Two to four words: the action."
+        },
+        "summary": {
+          "type": "string",
+          "description": "One sentence: what it does for the person."
+        },
+        "icon": {
+          "type": "string",
+          "enum": [
+            "chat",
+            "shield",
+            "palette",
+            "bug",
+            "compare",
+            "guide",
+            "tag",
+            "speed",
+            "test",
+            "text",
+            "database",
+            "feedback",
+            "rocket",
+            "search",
+            "idea",
+            "tools"
+          ]
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "think",
+            "check",
+            "improve",
+            "understand"
+          ]
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "detail": {
+                "type": "string",
+                "maxLength": 240
+              }
+            },
+            "required": [
+              "title",
+              "detail"
+            ],
+            "additionalProperties": false
+          },
+          "description": "What the person sees happen, two to five steps."
+        },
+        "instructions": {
+          "type": "string",
+          "description": "Markdown the agent follows."
+        },
+        "result": {
+          "type": "string",
+          "description": "What the person gets at the end, in a few words."
+        },
+        "changes_code": {
+          "type": "boolean",
+          "description": "The agent edits the repository."
+        },
+        "repeatable": {
+          "type": "boolean",
+          "description": "Doing it again every week or month makes sense."
+        }
+      },
+      "required": [
+        "project_id",
+        "title",
+        "summary",
+        "icon",
+        "category",
+        "steps",
+        "instructions",
+        "result",
+        "changes_code",
+        "repeatable"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "minddy_update_workflow",
+    "title": "Update workflow",
+    "description": "Change a project's workflow: only the fields you pass. Read it first with minddy_get_workflow and edit: true, and pass the version it returned; fails with workflow_stale when it changed since. The user can undo the last change. minddy's own workflows cannot be changed. Changes Minddy data; not advertised as idempotent. Returns JSON text; failures use { error: { code, message } }. Important errors: workflow_stale.",
+    "inputSchema": {
+      "type": "object",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "description": "Project UUID. Use minddy_list_projects to discover ids."
+        },
+        "workflow": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Workflow UUID, from minddy_list_workflows."
+        },
+        "version": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "description": "The version you read."
+        },
+        "title": {
+          "type": "string",
+          "description": "Two to four words: the action."
+        },
+        "summary": {
+          "type": "string",
+          "description": "One sentence: what it does for the person."
+        },
+        "icon": {
+          "type": "string",
+          "enum": [
+            "chat",
+            "shield",
+            "palette",
+            "bug",
+            "compare",
+            "guide",
+            "tag",
+            "speed",
+            "test",
+            "text",
+            "database",
+            "feedback",
+            "rocket",
+            "search",
+            "idea",
+            "tools"
+          ]
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "think",
+            "check",
+            "improve",
+            "understand"
+          ]
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "detail": {
+                "type": "string",
+                "maxLength": 240
+              }
+            },
+            "required": [
+              "title",
+              "detail"
+            ],
+            "additionalProperties": false
+          },
+          "description": "What the person sees happen, two to five steps."
+        },
+        "instructions": {
+          "type": "string",
+          "description": "Markdown the agent follows."
+        },
+        "result": {
+          "type": "string",
+          "description": "What the person gets at the end, in a few words."
+        },
+        "changes_code": {
+          "type": "boolean",
+          "description": "The agent edits the repository."
+        },
+        "repeatable": {
+          "type": "boolean",
+          "description": "Doing it again every week or month makes sense."
+        }
+      },
+      "required": [
+        "project_id",
+        "workflow",
+        "version"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
     }
   },
   {

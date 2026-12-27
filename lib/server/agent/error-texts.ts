@@ -46,6 +46,7 @@ export const ROUTINE_ERROR_TEXTS: Record<RoutineErrorKey, string> = {
   invalidCode: "The settings of the code agent are not valid. They are set in minddy's Routines page only.",
   codeScheduleOnly:
     "This routine runs a code agent on its owner's computer, which starts on a schedule only: it takes no event or database trigger.",
+  invalidWorkflow: "The workflow is not one of minddy's nor of this project, or only a code routine follows one.",
   codeInstructionLocked:
     "This routine runs a code agent with full access to its owner's computer: only the owner changes its instruction or its trigger, in minddy's Routines page. Give them the text to paste there. You can still pause it, resume it, move its cadence or delete it.",
   schedulerUnavailable:
@@ -75,6 +76,7 @@ export const TRASH_ERROR_TEXTS: Record<Extract<TrashResult, { ok: false }>["erro
   objectiveNotFound: "Objective not found, or not in a project you can access.",
   feedbackNotFound: "Feedback post not found, or not in a project you can access.",
   routineNotFound: "Routine not found, or not in a project you can access.",
+  workflowNotFound: "Workflow not found, or not in a project you can access.",
   projectNotFound: "Project not found, or not accessible.",
   ownerOnly: "Only the project's owner can trash or restore a project or a routine.",
   readOnlyProject: READ_ONLY_PROJECT_MESSAGE,

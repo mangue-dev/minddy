@@ -812,6 +812,20 @@
     "section": "runner-vps"
   },
   {
+    "workflow": "N15",
+    "article": "workflows",
+    "outcome": "Have the code agent follow a method up to a result card, write one, share it, import it or schedule it",
+    "audiences": [
+      "member"
+    ],
+    "type": "guide",
+    "source": "`lib/workflows/`; `components/workflows/`; `lib/server/project-workflows.ts`; `lib/server/workflow-import.ts`",
+    "gaps": "Walkthrough of an import from a public GitHub repository on a published build",
+    "illustration": "The collection and a result card",
+    "requiresFigures": true,
+    "section": "workflows"
+  },
+  {
     "workflow": "A01",
     "article": "accounts",
     "outcome": "Configure avatar language theme and send preferences",

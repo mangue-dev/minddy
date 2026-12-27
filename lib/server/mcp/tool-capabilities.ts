@@ -82,6 +82,12 @@ export const MCP_TOOL_CAPABILITIES = {
   minddy_search_pages: "read",
   minddy_get_page: "read",
   minddy_list_page_database_views: "read",
+  // minddy's own workflows need no project (MIN-1284); a project's, and the
+  // records of a result card, are checked against the caller's access.
+  minddy_list_workflows: "read",
+  minddy_get_workflow: "read",
+  // Stores nothing: the card is the call itself, in the conversation.
+  minddy_publish_result: "read",
 
   // Internal comments.
   minddy_add_comment: "comment",
@@ -124,6 +130,8 @@ export const MCP_TOOL_CAPABILITIES = {
   // Read-only, but integration summaries (webhook URLs, key prefixes) are
   // hidden from readers.
   minddy_list_integrations: "write",
+  minddy_create_workflow: "write",
+  minddy_update_workflow: "write",
   minddy_create_page: "write",
   minddy_update_page_database: "write",
   minddy_update_page_database_views: "write",

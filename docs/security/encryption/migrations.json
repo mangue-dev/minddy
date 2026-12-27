@@ -426,5 +426,6 @@
   "20270109200265_code_routines.sql": "968e5907ce3f2fa651a0d27809bb24767dceadf453901d7424c1e652eb92c6ae",
   "20270109200266_code_session_opened_pull_request.sql": "dd8d4b84b3b327c12dcde5039e935a8904a1b8cc8569ef3ff35bd83cbf5545ac",
   "20270109200267_code_session_issue_unlinks.sql": "9501bcb9e41ddff1a1d7a39e6b39b41ff48793d8297934b8ffd6b90b64c116c3",
-  "20270109200268_code_session_cli_deletion.sql": "bceceab2e51b02eb6ab8420f6ab1363ec3cebd12e756046a7c0fcf817a3aa3cb"
+  "20270109200268_code_session_cli_deletion.sql": "bceceab2e51b02eb6ab8420f6ab1363ec3cebd12e756046a7c0fcf817a3aa3cb",
+  "20270109200269_project_workflows.sql": "d4ae0dd9a12953b349c31f67311cfdeb38bfecad74af643a3742ed36fe8fa078"
 }

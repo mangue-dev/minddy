@@ -17,6 +17,7 @@ import {
   issuesKey,
   membersKey,
   objectivesKey,
+  projectWorkflowsKey,
   sameQueryKey,
   viewsKey,
 } from "./query-keys";
@@ -622,6 +623,10 @@ export function keysForProjectEvent(
     // list that feeds both the sidebar and the open routine detail.
     case "agent_routines":
       return [active(["routines"]), active(["app-tab-metadata"])];
+    // A workflow an agent, another tab or a teammate changed (MIN-1284). Ids
+    // only, like a routine: the project's collection is read again.
+    case "project_workflows":
+      return [active(projectWorkflowsKey(projectId))];
     // A code agent session (MIN-1132): its row moves when its owner saves
     // events or changes its status. The broadcast carries no content; an open
     // conversation reads the events after the last one it holds. The boards'
@@ -737,6 +742,7 @@ export const projectScopeKeys = (projectId: string): QueryKey[] => [
   // Routines can be edited while this tab is asleep. Their project broadcast
   // is ephemeral, so the persisted list needs the same resume catch-up.
   ["routines"],
+  projectWorkflowsKey(projectId),
   // The panel of a PR, its four surfaces (MIN-161). As a prefix, and the
   // four: messages in the `pull-request:{id}` topic are EPHEMERAL — one
   // sleeping tab doesn't replay them, it just didn't get them. It is therefore

@@ -24,6 +24,8 @@ export interface SlashOption {
   skill?: RepositorySkillSummary;
   /** A CLI command, written as `/name ` at the start of the message. */
   command?: string;
+  /** What choosing it does, when it writes nothing. */
+  onSelect?: () => void;
   /** What the command takes after its name. */
   hint?: string;
 }
@@ -34,10 +36,11 @@ export type SlashSkillOption = SlashOption & { skill: RepositorySkillSummary };
 export function composerCommandOptions(commands: readonly ComposerCommand[]): SlashOption[] {
   return commands.map((command) => ({
     id: `command:${command.name}`,
-    label: `/${command.name}`,
+    // An entry that writes nothing reads as a name, not as something to type.
+    label: command.onSelect ? command.name : `/${command.name}`,
     description: command.description,
-    icon: CommandLineIcon,
-    command: command.name,
+    icon: command.icon ?? CommandLineIcon,
+    ...(command.onSelect ? { onSelect: command.onSelect } : { command: command.name }),
     ...(command.argumentHint ? { hint: command.argumentHint } : {}),
   }));
 }

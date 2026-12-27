@@ -11,7 +11,9 @@ const SCOPE: EncryptionScope = { kind: "system",
   id: "00000000-0000-0000-0000-000000000000" };
 const PREFIX = "mdys3";
 const ENCODED = /^mdys3:([1-9][0-9]*):([A-Za-z0-9_-]+)$/;
-const context = (id: string) => ({ scope: SCOPE, table: "view_shares",
+/** The tables whose rows are public links: a token is bound to its own. */
+type ShareTable = "view_shares" | "project_workflow_shares";
+const context = (id: string, table: ShareTable) => ({ scope: SCOPE, table,
   column: "token", rowId: id });
 
 export function isEncryptedShareToken(value: string): boolean {
@@ -29,14 +31,16 @@ export async function shouldProtectShareTokens(
   return !!data;
 }
 
-export async function encodeShareToken(id: string, token: string): Promise<string> {
+export async function encodeShareToken(id: string, token: string,
+  table: ShareTable = "view_shares"): Promise<string> {
   if (isEncryptedShareToken(token)) throw new Error("Invalid share token");
   const store = getEncryptedStore();
-  const cipher = await store.encrypt(token, context(id));
+  const cipher = await store.encrypt(token, context(id, table));
   return `${PREFIX}:${store.versionOf(cipher)}:${Buffer.from(cipher).toString("base64url")}`;
 }
 
-export async function decodeShareToken(id: string, value: string): Promise<string> {
+export async function decodeShareToken(id: string, value: string,
+  table: ShareTable = "view_shares"): Promise<string> {
   if (!isEncryptedShareToken(value)) return value;
   const match = ENCODED.exec(value);
   if (!match) throw new Error("Invalid share token ciphertext");
@@ -49,9 +53,9 @@ export async function decodeShareToken(id: string, value: string): Promise<strin
   if (store.versionOf(cipher) !== Number(match[1])) {
     throw new Error("Share token key version mismatch");
   }
-  const clear = await store.decrypt(cipher, context(id));
+  const clear = await store.decrypt(cipher, context(id, table));
   if (typeof clear !== "string") throw new Error("Invalid share token content");
-  auditDecryption(context(id), { actorId: null, reason: "repository_read" });
+  auditDecryption(context(id, table), { actorId: null, reason: "repository_read" });
   return clear;
 }
 

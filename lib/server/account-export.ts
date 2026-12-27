@@ -25,6 +25,7 @@ import {
 } from "@/lib/account-transfer";
 import { downloadProjectIcon } from "@/lib/server/project-icon";
 import { decodeView } from "@/lib/server/view-content";
+import { projectWorkflowsOf } from "@/lib/server/project-workflows";
 import { decodeRoutine } from "@/lib/server/routine-content";
 import { decodeProject } from "@/lib/server/project-content";
 import { decodePageProjection } from "@/lib/server/page-content";
@@ -493,6 +494,8 @@ export async function buildAccountExport(userId: string): Promise<AccountExport>
       decodeView(row, userId))),
     agent_routines: await Promise.all(list("agent_routines", routines).map((row) =>
       decodeRoutine(row, userId))),
+    // Export only: the link of a workflow, or its file, adds it elsewhere.
+    project_workflows: (await Promise.all(ownedIds.map((id) => projectWorkflowsOf(id, userId)))).flat().map((workflow) => ({ ...workflow })),
     cycles: list("cycles", cycles),
     scratchpad: scratchpad ? { content: scratchpad.content, updated_at: scratchpad.updated_at } : null,
     assistant_conversations: await Promise.all(conversationRows.map(async (c) => ({

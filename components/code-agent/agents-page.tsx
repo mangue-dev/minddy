@@ -7,6 +7,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { BubbleChatAddIcon, ListFilterIcon } from "@hugeicons/core-free-icons";
 import { AgentsSessionList } from "@/components/code-agent/agents-session-list";
 import { AgentsComposerSkeleton } from "@/components/code-agent/agents-loading-skeleton";
+import { AgentsWorkflowsTab } from "@/components/code-agent/agents-workflows-tab";
 import { CodePullRequestSlotContext } from "@/components/code-agent/code-create-pull-request";
 import { useCodeSessionActions } from "@/components/code-agent/code-session-actions";
 import { CodeSessionHeader } from "@/components/code-agent/code-session-header";
@@ -14,18 +15,20 @@ import CodeSessionsPane, { filterCodeSessions } from "@/components/code-agent/co
 import { ShellComposerSlotContext, useShellComposers } from "@/components/assistant/shell-composer-slot";
 import { CollectionSidebar, type SidebarBrowseTarget } from "@/components/secondary-sidebar";
 import { useAccountPreference } from "@/components/settings/use-account-preference";
+import { WorkflowCollection } from "@/components/workflows/workflow-collection";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { AppTabRouteBoundary, useAppTabActive, useAppTabRoute } from "@/lib/app-tab-route-context";
-import { agentSessionHref, isUuid } from "@/lib/app-urls";
+import { agentSessionHref, isUuid, WORKFLOW_IMPORT_PARAM, WORKFLOWS_HREF } from "@/lib/app-urls";
 import { useAssistantContext } from "@/lib/assistant-panel-context";
 import {
   CODE_SESSION_ARRANGEMENT_META_KEY, CODE_SESSION_ARRANGEMENTS, resolveCodeSessionArrangement,
   type CodeSessionArrangement,
 } from "@/lib/code-agent/session-groups";
+import { withCodeProject } from "@/lib/code-agent/use-code-projects";
 import { usePublishCurrentView } from "@/lib/current-view-context";
 import { useTypeaheadTarget } from "@/lib/keyboard/typeahead";
 import { useMobileCollectionState } from "@/lib/mobile-collection-state";
@@ -38,13 +41,16 @@ import { useMyCodeSessions } from "@/lib/use-my-code-sessions";
 /** `/agents?session=new`: the start screen, asked for from another page's menu. */
 const NEW_SESSION = "new";
 
+/** What `linked` is on `/agents?view=workflows`. A conversation's code is hexadecimal. */
+const WORKFLOWS = "workflows";
+
 /** The page holds code composers alone. */
 const NO_NUMO_COMPOSER = { current: null };
 
 /**
  * The Agents page (MIN-1234): the person's code conversations in the sidebar,
  * by state, date or project, and beside them the one being read or the start
- * screen of a new one. It is the assistant's Code mode given a page of its
+ * screen of a new one, or the workflows (MIN-1284). It is the assistant's Code mode given a page of its
  * own, with its own open conversation and drafts.
  */
 export function AgentsPage({ browse }: { browse?: SidebarBrowseTarget } = {}) {
@@ -89,9 +95,11 @@ function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
   const tabActive = useAppTabActive();
   const { mobileHost } = useSecondarySidebar();
   const { searchParams } = useAppTabRoute();
-  const linked = searchParams.get("session");
+  const linked = searchParams.get("view") === WORKFLOWS ? WORKFLOWS : searchParams.get("session");
   const state = useMyCodeSessions({
-    open: true, initialSessionId: linked && linked !== NEW_SESSION ? expandParam(linked) : null,
+    open: true,
+    initialSessionId: linked && linked !== NEW_SESSION && linked !== WORKFLOWS ? expandParam(linked) : null,
+    initialView: linked === WORKFLOWS ? { kind: "workflows" } : null,
   });
   const { view, setView, sessions, canStart, failed } = state;
   const [query, setQuery] = useMobileCollectionState("/agents", "query", "");
@@ -113,6 +121,10 @@ function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
     if (followed.current === linked) return;
     followed.current = linked;
     if (!linked) return;
+    if (linked === WORKFLOWS) {
+      setView({ kind: "workflows" });
+      return;
+    }
     if (linked !== NEW_SESSION) {
       const sessionId = expandParam(linked) ?? linked;
       // The tab's address follows a link to a side chat to its main conversation, already shown with its panel.
@@ -142,6 +154,14 @@ function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
     }
     dropLink();
     setView({ kind: "chat", sessionId });
+  };
+  const openWorkflows = () => {
+    if (browse) {
+      browse.onSelect(WORKFLOWS_HREF);
+      return;
+    }
+    dropLink();
+    setView({ kind: "workflows" });
   };
   const newSession = () => {
     if (browse) {
@@ -173,7 +193,9 @@ function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
   useAssistantContext(!browse && open
     ? { projectId: open.projectId ?? undefined, codeSessionId: open.id, codeSessionTitle: open.title ?? undefined }
     : null);
-  usePublishCurrentView(browse ? null : { href: openId ? agentSessionHref(openId) : "/agents" });
+  usePublishCurrentView(browse ? null : {
+    href: openId ? agentSessionHref(openId) : view.kind === "workflows" ? WORKFLOWS_HREF : "/agents",
+  });
 
   // Letters typed in a burst go to the composer on screen, as on Home; a
   // single key stays a shortcut (lib/keyboard/typeahead.ts). The assistant
@@ -217,6 +239,7 @@ function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
         ) : null}
       </>}
     >
+      <AgentsWorkflowsTab active={!browse && view.kind === "workflows"} onOpen={openWorkflows} />
       <AgentsSessionList
         sessions={shown}
         arrangement={arrangement}
@@ -230,8 +253,24 @@ function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
   );
   if (browse) return <>{sidebar}{dialogs}</>;
 
+  // A project picked for a new conversation, even "none", still leaves its workflows to browse.
+  const workflowProject = state.projectForNew(null) ?? state.projects[0] ?? null;
   let pane;
-  if (view.kind === "chat" || canStart) {
+  if (view.kind === "workflows") {
+    pane = (
+      <WorkflowCollection
+        project={workflowProject}
+        projects={withCodeProject(state.projects, workflowProject)}
+        onProjectChange={state.setNewProjectId}
+        shareToken={linked === WORKFLOWS ? searchParams.get(WORKFLOW_IMPORT_PARAM) : null}
+        onImportClosed={dropLink}
+        onStart={(use) => {
+          dropLink();
+          state.startWorkflow(use, use.kind === "follow" ? workflowProject?.id ?? null : use.projectId);
+        }}
+      />
+    );
+  } else if (view.kind === "chat" || canStart) {
     pane = (
       <ShellComposerSlotContext.Provider value={register}>
         <CodePullRequestSlotContext.Provider value={pullRequestSlot}>
@@ -247,8 +286,11 @@ function AgentsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
     <div className="flex h-full min-h-0">
       {sidebar}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <CodeSessionHeader session={open} actions={open ? actionsFor(open) : []}
-          pullRequestSlotRef={setPullRequestSlot} />
+        {/* The collection of workflows brings its own bar. */}
+        {view.kind === "workflows" ? null : (
+          <CodeSessionHeader session={open} actions={open ? actionsFor(open) : []}
+            pullRequestSlotRef={setPullRequestSlot} />
+        )}
         {pane}
       </div>
       {dialogs}

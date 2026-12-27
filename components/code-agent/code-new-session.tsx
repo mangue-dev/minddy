@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
@@ -29,8 +29,14 @@ import { cn } from "@/lib/utils";
 import { CODE_COLUMN } from "./code-column";
 import { CodeComposerBar, CodePendingThread, useCodeAttachProps } from "./code-composer";
 import { useComposerFocusOnOpen, useShellComposerSlot } from "@/components/assistant/shell-composer-slot";
+import { workflowContextItems } from "@/components/workflows/workflow-pill";
+import { WorkflowStartIntro } from "@/components/workflows/workflow-start";
+import { trackEvent } from "@/lib/analytics";
+import { openWorkflowMessage } from "@/lib/minddy-prompt";
+import { buildWorkflowPrompt, type WorkflowUse } from "@/lib/workflow-prompt";
+import { isBuiltinWorkflowId } from "@/lib/workflows/schema";
 import {
-  useCodeComposerMemory, useIgnoredCodeContext, useKeptCodeDraft, useWithoutFolderChoice,
+  useAttachedWorkflow, useCodeComposerMemory, useIgnoredCodeContext, useKeptCodeDraft, useWithoutFolderChoice,
 } from "./code-composer-memory";
 import { AddMachineWizard } from "./add-machine-wizard";
 import { useCodeMachineName } from "./code-machine";
@@ -159,6 +165,7 @@ export function CodeNewSession({
   const tAgent = useTranslations("Agent");
   const tCommon = useTranslations("Common");
   const tAssistant = useTranslations("Assistant");
+  const tWorkflows = useTranslations("Workflows");
   const attachProps = useCodeAttachProps();
   const client = useQueryClient();
   const { projects: allProjects } = useProjects();
@@ -174,7 +181,10 @@ export function CodeNewSession({
   }
   // A start in flight survives the composer: switching to Chat and back shows it again.
   const memory = useCodeComposerMemory();
-  const kept = useKeptCodeDraft(memoryKey, initialMessage);
+  // A message prepared elsewhere with its workflow opens as the pill and the person's words (MIN-1284).
+  const [opened] = useState(() => openWorkflowMessage(initialMessage ?? ""));
+  const kept = useKeptCodeDraft(memoryKey, opened.request || undefined);
+  const [workflow, attachWorkflow] = useAttachedWorkflow(memoryKey, opened.use);
   const [pending, setShownPending] = useState<CodeStartingMemory | null>(
     () => (memoryKey === null ? null : memory?.starting.get(memoryKey) ?? null),
   );
@@ -214,8 +224,14 @@ export function CodeNewSession({
   // Typed anywhere in the assistant, a burst goes to this composer.
   useShellComposerSlot(inputRef);
   useComposerFocusOnOpen(inputRef, focusOnOpen);
+  // What belongs to a project does not follow the person to another.
+  const changeProject = onProjectChange && ((next: string | null) => {
+    if (workflow?.kind === "create") attachWorkflow(next === null ? null : { kind: "create", projectId: next });
+    else if (workflow && !(workflow.kind === "follow" && isBuiltinWorkflowId(workflow.id))) attachWorkflow(null);
+    onProjectChange(next);
+  });
   const settings = useCodeStartSettings({
-    projectId, projects, onProjectChange, origin, fromFork, folderLeft, leaveFolder, starting: pending,
+    projectId, projects, onProjectChange: changeProject, origin, fromFork, folderLeft, leaveFolder, starting: pending,
     onChange: () => setProblem(null), onAddMachine: () => setAdding(true),
   });
   const {
@@ -232,7 +248,11 @@ export function CodeNewSession({
   const sentContext = () => applyContextSelection(context, ignoredContext) ?? {};
   const clearSelection = useOptionalAssistantPanelActions()?.clearSelectionContext;
 
-  const commands = useComposerCommands(capabilities);
+  const pickWorkflow = useCallback((use: WorkflowUse) => {
+    attachWorkflow(use);
+    inputRef.current?.focus();
+  }, [attachWorkflow]);
+  const commands = useComposerCommands(capabilities, projectId, pickWorkflow);
   // The same "@" as Numo's composer: the CLI reads each mention's id (cli-message.ts).
   const mentions = useNumoMentionables(projectId);
 
@@ -249,10 +269,15 @@ export function CodeNewSession({
   } : undefined;
 
   const start = async (text: string, resources: ResourceInput[] = [], background = false) => {
-    if (!cli || !text.trim() || starting) return;
+    if (!cli || (!text.trim() && !workflow) || starting) return;
     const files = codeMessageFiles(resources);
     const attached = sentContext();
-    const sent = codePendingMessage(text, new Date(), files, attached);
+    const sent = codePendingMessage(workflow ? buildWorkflowPrompt(workflow, text) : text, new Date(), files, attached);
+    if (workflow?.kind === "follow") {
+      const builtin = isBuiltinWorkflowId(workflow.id);
+      // A project's own name is its team's, not ours to count.
+      trackEvent("workflow_used", { origin: builtin ? "minddy" : "project", name: builtin ? workflow.id : null });
+    }
     // Nothing chosen: the standard level, rather than the CLI's own default.
     const chosen = {
       model: choice.model, effort: choice.effort ?? codeDefaultEffort(codeModelOf(capabilities, choice.model)), fast,
@@ -262,6 +287,7 @@ export function CodeNewSession({
     const progress = background ? toast.loading(t("backgroundStarting")) : undefined;
     if (background) {
       firstTurnKind.current = null;
+      attachWorkflow(null);
       // A quoted passage goes once, and the next message may leave before this one has started.
       if (attached.selection) clearSelection?.();
     } else {
@@ -300,6 +326,7 @@ export function CodeNewSession({
       // The next conversation starts from the page's context again, and a quoted passage goes once.
       if (memoryKey !== null) memory?.ignoredContext.delete(memoryKey);
       leaveFolder(false);
+      attachWorkflow(null);
       if (attached.selection) clearSelection?.();
       seedCodeSession(client, result.session);
       onStarted(result.session, sent);
@@ -327,6 +354,7 @@ export function CodeNewSession({
       }
       toast.dismiss(progress);
       firstTurnKind.current = turnKind;
+      attachWorkflow(workflow);
     }
     setPending(null);
     setProblem(failure);
@@ -344,6 +372,12 @@ export function CodeNewSession({
     sayFailed();
   };
 
+  /** The surface that takes the message starts the conversation with it, workflow included. */
+  const handOff = (text: string, resources: ResourceInput[]) => {
+    onSend?.(workflow ? buildWorkflowPrompt(workflow, text) : text, resources, sentContext(), withoutFolder);
+    attachWorkflow(null);
+  };
+
   // Sent on its own (`autoSend`), once this composer could send it: the CLI
   // known, signed in, the project's folder there or done without. A blocked start keeps the
   // message written in, as without it.
@@ -354,8 +388,8 @@ export function CodeNewSession({
     if (!autoReady || autoSent.current || !initialMessage) return;
     autoSent.current = true;
     inputRef.current?.fill("");
-    void start(initialMessage, initialAttachments);
-  }, [autoReady, initialMessage, initialAttachments, start]);
+    void start(opened.request, initialAttachments);
+  }, [autoReady, initialMessage, opened, initialAttachments, start]);
 
   // No computer can run it (MIN-1214): what is missing, and how to add one, in place of the composer.
   if (!machine.chosenId && !bridge) {
@@ -399,9 +433,8 @@ export function CodeNewSession({
     const placePicker = settings.place;
     // Without the project's folder here, its empty state takes the place of the sentence.
     if (intro && project !== undefined && !repoMissing) {
-      startIntro = (
-        <CodeStartIntro agent={agentPicker} place={placePicker} />
-      );
+      startIntro = workflow ? <WorkflowStartIntro use={workflow} projectId={projectId} />
+        : <CodeStartIntro agent={agentPicker} place={placePicker} />;
     }
     dock = (
       <>
@@ -423,9 +456,11 @@ export function CodeNewSession({
         <ChatInput
           ref={inputRef}
           className="px-0 py-0 pb-0"
-          placeholder={t("composerPlaceholder", { cli: CODE_AGENT_CLI_LABELS[cli] })}
+          placeholder={workflow?.kind === "follow" ? tWorkflows("followPlaceholder") : t("composerPlaceholder", { cli: CODE_AGENT_CLI_LABELS[cli] })}
+          // Its steps say what to do: a review of the recent changes needs no words.
+          allowEmpty={workflow?.kind === "follow"}
           {...kept}
-          onSend={(text, resources) => (onSend ? onSend(text, resources, sentContext(), withoutFolder) : void start(text, resources))}
+          onSend={(text, resources) => (onSend ? handOff(text, resources) : void start(text, resources))}
           backgroundSend={{ label: t("backgroundSend"), onSend: (text, resources) => void start(text, resources, true) }}
           onEmptyChange={(empty) => {
             composerEmpty.current = empty;
@@ -434,6 +469,7 @@ export function CodeNewSession({
           contextSlot={(attachments: ChatInputContextAttachments) => (
             <AssistantContextBar
               // Once sent, they show on the message.
+              lead={starting ? [] : workflowContextItems(workflow, () => attachWorkflow(null))}
               chips={starting ? [] : chips}
               resources={attachments.resources}
               pending={attachments.pending}

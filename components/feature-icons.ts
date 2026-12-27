@@ -10,6 +10,7 @@ import {
   StickyNote02Icon,
 } from "@hugeicons/core-free-icons";
 import { AgentsIcon } from "@/components/agents-icon";
+import { WorkflowsIcon } from "@/components/workflows-icon";
 
 /**
  * One glyph per feature (MIN-690): the one its sidebar entry shows. Every
@@ -18,6 +19,8 @@ import { AgentsIcon } from "@/components/agents-icon";
  */
 export const BOARD_ICON = Layout3ColumnIcon;
 export const ROUTINE_ICON = BubbleChatDelayIcon;
+/** A method the code agent follows. */
+export const WORKFLOW_ICON = WorkflowsIcon;
 export const STATISTICS_ICON = Analytics01Icon;
 export const PULL_REQUEST_ICON = GitPullRequestIcon;
 /** The code agents: their page, the assistant's Code mode. */

@@ -1,6 +1,6 @@
 "use client";
 
-import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { CircleIcon, DatabaseIcon, Delete02Icon, File02Icon, MessageMultiple01Icon, MoreHorizontalIcon, Target01Icon, Undo02Icon } from "@hugeicons/core-free-icons";
 import { useMemo, useState, type SVGProps } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -38,17 +38,18 @@ import {
 } from "@/lib/use-trash-query";
 import { PageScroll } from "@/components/page-scroll";
 import { useTrackView } from "@/lib/use-track-view";
-import { ROUTINE_ICON } from "@/components/feature-icons";
+import { ROUTINE_ICON, WORKFLOW_ICON } from "@/components/feature-icons";
 import { TruncatedText } from "@/components/ui/truncated-text";
 
 type TrashFilter = "all" | TrashType;
 
-const TYPE_ICON: Record<TrashType, IconSvgElement> = {
+const TYPE_ICON: Record<TrashType, AppIcon> = {
   issue: CircleIcon,
   objective: Target01Icon,
   page: File02Icon,
   feedback: MessageMultiple01Icon,
   routine: ROUTINE_ICON,
+  workflow: WORKFLOW_ICON,
   project: Delete02Icon,
 };
 
@@ -58,18 +59,20 @@ const TYPE_ICON_STYLE: Record<TrashType, string> = {
   page: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
   feedback: "bg-pink-500/10 text-pink-600 dark:text-pink-400",
   routine: "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400",
+  workflow: "bg-surface-success text-success",
   project: "bg-orange-500/10 text-orange-700 dark:text-orange-400",
 };
 
 const TYPE_HEADING: Record<
   TrashType,
-  "issues" | "objectives" | "pages" | "feedback" | "routines" | "projects"
+  "issues" | "objectives" | "pages" | "feedback" | "routines" | "workflows" | "projects"
 > = {
   issue: "issues",
   objective: "objectives",
   page: "pages",
   feedback: "feedback",
   routine: "routines",
+  workflow: "workflows",
   project: "projects",
 };
 
@@ -221,6 +224,7 @@ export default function TrashPage() {
       page: 0,
       feedback: 0,
       routine: 0,
+      workflow: 0,
       project: 0,
     };
     for (const item of items) counts[item.type] += 1;
@@ -289,7 +293,7 @@ export default function TrashPage() {
       : t("emptyCategoryTitle");
   const EmptyIcon = filter === "all" ? Delete02Icon : TYPE_ICON[filter];
   const EmptySceneIcon = ({ className, style, ref }: SVGProps<SVGSVGElement>) => (
-    <HugeiconsIcon icon={EmptyIcon} ref={ref} className={className} style={style} />
+    <AppIcon icon={EmptyIcon} ref={ref} className={className} style={style} />
   );
 
   return (

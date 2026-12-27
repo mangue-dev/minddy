@@ -3,6 +3,7 @@ import {
 } from "@/lib/code-sessions-api";
 import type { AssistantPageContext } from "@/lib/assistant-types";
 import type { DesktopCodeBridge } from "@/lib/desktop/bridge";
+import { openWorkflowMessage } from "@/lib/minddy-prompt";
 import type { AttachmentInput } from "@/lib/types";
 import { writeCodeCliPreference, writeCodeModelPreference } from "./cli-preference";
 import type { CodeAgentCli } from "./capabilities";
@@ -25,6 +26,12 @@ function titleOf(text: string): string | null {
   const line = text.trim().split("\n")[0]?.trim() ?? "";
   if (!line) return null;
   return line.length > TITLE_MAX ? `${line.slice(0, TITLE_MAX - 1)}…` : line;
+}
+
+/** What a conversation is named from: with a workflow, what the person wrote, else the workflow's name (MIN-1284). */
+function titleSourceOf(message: string): string {
+  const { use, request } = openWorkflowMessage(message);
+  return request.trim() || (use && use.kind !== "create" ? use.title : "");
 }
 
 export interface CodeSessionStart {
@@ -83,6 +90,7 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
   const { projectId, withoutFolder = false, origin, issueId = null, pullRequestId = null, cli, model, effort, fastMode = false,
     permissionMode = null, turnKind = null } = start;
   const message = start.message.trim();
+  const named = titleSourceOf(message);
   let created: string | null = null;
   const fail = (reason: CodeStartFailure, detail?: string): CodeSessionStartResult => {
     if (created) {
@@ -101,8 +109,8 @@ export async function startCodeSession(bridge: DesktopCodeBridge,
     if (!deviceId) return fail("unsupported");
     const session = await createCodeSessionApi({
       projectId, withoutFolder, origin, issueId, pullRequestId, cli, deviceId,
-      cliVersion: start.cliVersion, title: titleOf(message),
-      firstMessage: message ? message.slice(0, CODE_TITLE_SOURCE_MAX_CHARS) : null, model, effort, fastMode, permissionMode,
+      cliVersion: start.cliVersion, title: titleOf(named),
+      firstMessage: named ? named.slice(0, CODE_TITLE_SOURCE_MAX_CHARS) : null, model, effort, fastMode, permissionMode,
       turnKind, ...(start.sideChatOf ? { sideChatOf: start.sideChatOf } : {}),
     });
     created = session.id;
@@ -142,6 +150,7 @@ export async function startCodeSessionOn(deviceId: string, start: CodeSessionSta
   const { projectId, withoutFolder = false, origin, issueId = null, pullRequestId = null, cli, model, effort, fastMode = false,
     permissionMode = null, turnKind = null } = start;
   const message = start.message.trim();
+  const named = titleSourceOf(message);
   let created: string | null = null;
   const fail = (reason: CodeStartFailure | CodeCommandFailure, detail?: string): CodeSessionStartResult => {
     if (created) {
@@ -153,8 +162,8 @@ export async function startCodeSessionOn(deviceId: string, start: CodeSessionSta
   try {
     const session = await createCodeSessionApi({
       projectId, withoutFolder, origin, issueId, pullRequestId, cli, deviceId,
-      cliVersion: start.cliVersion, title: titleOf(message),
-      firstMessage: message ? message.slice(0, CODE_TITLE_SOURCE_MAX_CHARS) : null, model, effort, fastMode, permissionMode,
+      cliVersion: start.cliVersion, title: titleOf(named),
+      firstMessage: named ? named.slice(0, CODE_TITLE_SOURCE_MAX_CHARS) : null, model, effort, fastMode, permissionMode,
       turnKind, ...(start.sideChatOf ? { sideChatOf: start.sideChatOf } : {}),
     });
     created = session.id;

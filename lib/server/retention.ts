@@ -424,6 +424,7 @@ const TRASH_TABLES: {
   { table: "objectives", type: "objective" },
   { table: "feedback_posts", type: "feedback" },
   { table: "agent_routines", type: "routine" },
+  { table: "project_workflows", type: "workflow" },
   { table: "pages", type: "page", scope: { column: "deleted_root_id", isNull: false } },
   { table: "pages", type: "page", scope: { column: "deleted_root_id", isNull: true } },
   { table: "projects", type: "project" },

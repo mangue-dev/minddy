@@ -58,6 +58,7 @@ describe("routeDisposition", () => {
     expect(routeDisposition("/f/abc123/roadmap")).toBe("external");
     expect(routeDisposition("/p/xyz")).toBe("external");
     expect(routeDisposition("/share/tok")).toBe("external");
+    expect(routeDisposition("/w/tok")).toBe("external");
   });
 
   it("does not confuse a prefix with a word boundary", () => {

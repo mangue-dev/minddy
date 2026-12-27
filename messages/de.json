@@ -273,6 +273,15 @@
     "cycleAssignmentChanged": "Die Zuweisung dieses Tickets hat sich geändert. Aktualisiere die Ansicht und versuche es erneut.",
     "feedbackNotFound": "Feedback nicht gefunden.",
     "routineNotFound": "Routine nicht gefunden.",
+    "workflowNotFound": "Workflow nicht gefunden.",
+    "workflowInvalid": "Dieser Workflow ist ungültig.",
+    "workflowStale": "Dieser Workflow wurde inzwischen geändert. Öffne ihn erneut, um die neueste Version zu sehen.",
+    "workflowNothingToUndo": "Es gibt keine Änderung zum Rückgängigmachen.",
+    "workflowLimitReached": "Dieses Projekt hat 100 Workflows erreicht. Lösche einen, bevor du einen weiteren hinzufügst.",
+    "workflowImportLink": "Dieser Link führt zu keinem Workflow. Füge einen minddy-Link oder die Adresse einer SKILL.md auf GitHub ein.",
+    "workflowImportUnreachable": "Die Datei konnte nicht gelesen werden. Prüfe den Link und ob das Repository öffentlich ist.",
+    "workflowImportTooLarge": "Diese Datei ist zu groß für einen Workflow.",
+    "workflowImportEmpty": "Diese Datei enthält keine Anweisungen oder mehr, als ein Workflow fassen kann.",
     "feedbackMergeFailed": "Die Zusammenführung ist fehlgeschlagen, weil sich das Feedback in der Zwischenzeit geändert hat. Lade neu und versuche es erneut.",
     "feedbackUndoFailed": "Diese Zusammenführung kann nicht rückgängig gemacht werden: Mache zuerst die letzte rückgängig.",
     "feedbackUserRequired": "Gib die E-Mail-Adresse der Person ein.",
@@ -2616,6 +2625,7 @@
     "pages": "Seiten",
     "feedback": "Feedback",
     "routines": "Routinen",
+    "workflows": "Workflows",
     "projects": "Projekte",
     "restore": "Wiederherstellen",
     "restored": "„{title}“ wurde wiederhergestellt.",
@@ -4976,6 +4986,21 @@
     "deletingRoutine": "Routine wird gelöscht…",
     "routineDeleted": "Routine gelöscht",
     "deleteRoutineFailed": "Routine konnte nicht gelöscht werden",
+    "loadingWorkflows": "Workflows werden geladen…",
+    "workflowsRead": "Workflows gelesen",
+    "readWorkflowsFailed": "Workflows konnten nicht gelesen werden",
+    "readingWorkflow": "Workflow wird gelesen…",
+    "workflowRead": "Workflow gelesen",
+    "readWorkflowFailed": "Workflow konnte nicht gelesen werden",
+    "publishingResult": "Ergebnis wird geschrieben…",
+    "resultPublished": "Ergebnis fertig",
+    "publishResultFailed": "Ergebnis konnte nicht angezeigt werden",
+    "creatingWorkflow": "Workflow wird erstellt…",
+    "workflowCreated": "Workflow erstellt",
+    "createWorkflowFailed": "Workflow konnte nicht erstellt werden",
+    "updatingWorkflow": "Workflow wird geändert…",
+    "workflowUpdated": "Workflow geändert",
+    "updateWorkflowFailed": "Workflow konnte nicht geändert werden",
     "objectiveRead": "Ziel gelesen",
     "projectsRead": "Projekte gelesen",
     "inboxRead": "Posteingang gelesen",
@@ -8275,6 +8300,7 @@
     "example_backlog_prompt": "Geh am ersten Tag jedes Monats um 9:00 Uhr den Backlog durch. Liste die Tickets auf, die veraltet, anderswo schon erledigt oder doppelt sind, und sag für jedes, ob es geschlossen oder zusammengeführt werden sollte. Ändere nichts.",
     "modeLabel": "Was diese Routine ausführt",
     "stepJobDescCode": "Dabei startet jedes Mal ein Coding-Agent auf deinem Computer. Beschreibe, was geprüft, geändert oder behoben werden soll.",
+    "stepJobDescWorkflow": "Der Code-Agent folgt diesem Workflow jedes Mal auf deinem Computer. Sag, was er sich ansehen soll.",
     "notifyHintCode": "Eine Ausführung stellt dir keine Fragen. Sie benachrichtigt dich nur, wenn sie fehlschlägt.",
     "stepAgentTitle": "Welcher Agent, auf welchem Computer?",
     "stepAgentDesc": "Jede Ausführung nutzt dein eigenes Abo des Agenten, nicht die KI von minddy.",
@@ -8305,6 +8331,7 @@
     "runStatusMissed": "Verpasst: Der Computer war aus",
     "runOriginCodeLate": "Verspätet ausgeführt: Der Computer war zur geplanten Zeit aus",
     "error_invalidCode": "Dieser Agent oder Computer kann nicht verwendet werden. Wähle einen anderen.",
+    "error_invalidWorkflow": "Dieser Workflow wurde geändert oder ist nicht mehr im Projekt. Lade die Seite neu und versuche es erneut.",
     "error_codeScheduleOnly": "Ein Coding-Agent läuft nur nach Zeitplan. Wähle den Auslöser „Geplant“."
   },
   "McpClients": {
@@ -9245,5 +9272,278 @@
     "subagentIntro": "Ich korrigiere das Formular, während ein Sub-Agent die Tests prüft.",
     "subagentFindTask": "Finden, wo die Karte abläuft",
     "subagentTestTask": "Zahlungstests prüfen"
+  },
+  "WorkflowCatalog": {
+    "challenge-idea": {
+      "title": "Eine Idee hinterfragen",
+      "summary": "Prüft deine Idee kritisch und sagt, ob sie sich lohnt, bevor Code entsteht.",
+      "result": "Eine begründete Einschätzung",
+      "steps": {
+        "1": {
+          "title": "Verstehen",
+          "detail": "Der Agent liest das Projekt sowie die Tickets und das Feedback zu deiner Idee."
+        },
+        "2": {
+          "title": "Nachfragen",
+          "detail": "Er stellt dir bis zu drei Fragen, eine nach der anderen."
+        },
+        "3": {
+          "title": "Widersprechen",
+          "detail": "Er sucht nach dem, was es schon gibt, und vertritt die Gegenposition."
+        },
+        "4": {
+          "title": "Entscheiden",
+          "detail": "Er kommt zum Schluss: umsetzen, verkleinern oder verwerfen."
+        }
+      }
+    },
+    "security-review": {
+      "title": "Sicherheitsprüfung",
+      "summary": "Sucht nach Schwachstellen und prüft jede, bevor sie behoben wird.",
+      "result": "Bericht und Pull Request",
+      "steps": {
+        "1": {
+          "title": "Eingrenzen",
+          "detail": "Der Agent nimmt den Bereich, den du nennst, oder wählt den am stärksten gefährdeten."
+        },
+        "2": {
+          "title": "Suchen",
+          "detail": "Er verfolgt die Daten von außen nach innen und notiert jeden Verdacht."
+        },
+        "3": {
+          "title": "Prüfen",
+          "detail": "Er versucht, sich selbst zu widerlegen, und verwirft, was nicht standhält."
+        },
+        "4": {
+          "title": "Beheben",
+          "detail": "Er behebt, was sicher ist, mit einem Test und überlässt dir die übrigen Entscheidungen."
+        }
+      }
+    },
+    "interface-pass": {
+      "title": "Oberfläche verbessern",
+      "summary": "Findet, was auf einem Bildschirm stört, und behebt es.",
+      "result": "Pull Request",
+      "steps": {
+        "1": {
+          "title": "Ansehen",
+          "detail": "Der Agent öffnet den genannten Bildschirm, leer, gefüllt und auf dem Smartphone."
+        },
+        "2": {
+          "title": "Notieren",
+          "detail": "Er notiert, was stört: Texte, Reihenfolge, Zustände, Barrierefreiheit."
+        },
+        "3": {
+          "title": "Beheben",
+          "detail": "Er behebt es mit den Komponenten des Projekts, ohne den Bildschirm neu zu gestalten."
+        }
+      }
+    },
+    "break-it": {
+      "title": "Belastungsprobe",
+      "summary": "Probiert die Fälle aus, an die niemand gedacht hat.",
+      "result": "Reproduzierbare Fehler",
+      "steps": {
+        "1": {
+          "title": "Regeln verstehen",
+          "detail": "Der Agent liest, was die Funktion sicherstellen muss."
+        },
+        "2": {
+          "title": "Fälle sammeln",
+          "detail": "Er sucht nach seltsamen Werten, Doppelklicks, Verbindungsabbrüchen und gelöschten Elementen."
+        },
+        "3": {
+          "title": "Reproduzieren",
+          "detail": "Er probiert jeden Fall und behält die Fehler, die er erneut auslösen kann."
+        }
+      }
+    },
+    "explore-redesign": {
+      "title": "Umbau erkunden",
+      "summary": "Vergleicht mehrere Ansätze, bevor der Code angefasst wird.",
+      "result": "Verglichene Optionen",
+      "steps": {
+        "1": {
+          "title": "Verstehen",
+          "detail": "Der Agent liest den Code, seine Geschichte und was davon abhängt."
+        },
+        "2": {
+          "title": "Nachfragen",
+          "detail": "Er fragt, was der Code nicht verrät: was als Nächstes kommt, wie viel Zeit du hast."
+        },
+        "3": {
+          "title": "Vergleichen",
+          "detail": "Er entwirft zwei bis vier Optionen und prüft jede am echten Code."
+        },
+        "4": {
+          "title": "Empfehlen",
+          "detail": "Er empfiehlt eine und sagt, worauf du verzichtest."
+        }
+      }
+    },
+    "explain-project": {
+      "title": "Das Projekt erklären",
+      "summary": "Erklärt Neuen, wie der Code aufgebaut ist.",
+      "result": "Projektleitfaden",
+      "steps": {
+        "1": {
+          "title": "Erkunden",
+          "detail": "Der Agent liest die Dokumentation und prüft sie am Code."
+        },
+        "2": {
+          "title": "Auswählen",
+          "detail": "Er behält, was Neue nicht erraten können: Namen, Grenzen, Fallen."
+        },
+        "3": {
+          "title": "Schreiben",
+          "detail": "Er schreibt einen Text für zehn Minuten, vom ersten Befehl bis zur ersten Änderung."
+        }
+      }
+    },
+    "find-slow-spots": {
+      "title": "Langsame Stellen finden",
+      "summary": "Misst zuerst und behebt dann, was am meisten kostet.",
+      "result": "Messwerte und Pull Request",
+      "steps": {
+        "1": {
+          "title": "Messen",
+          "detail": "Der Agent misst mehrmals die Zeit für den Bildschirm oder die Aktion, die du nennst, bevor er etwas ändert."
+        },
+        "2": {
+          "title": "Erklären",
+          "detail": "Er findet heraus, wohin die Zeit geht, und lässt beiseite, was kaum zählt."
+        },
+        "3": {
+          "title": "Beheben",
+          "detail": "Er behebt die teuersten Ursachen und misst unter denselben Bedingungen erneut."
+        }
+      }
+    },
+    "test-what-matters": {
+      "title": "Testen, was zählt",
+      "summary": "Ergänzt Tests für die riskantesten Teile.",
+      "result": "Pull Request",
+      "steps": {
+        "1": {
+          "title": "Auswählen",
+          "detail": "Der Agent sucht, was beim Ausfall am meisten schaden würde und keinen Test hat."
+        },
+        "2": {
+          "title": "Schreiben",
+          "detail": "Er schreibt einige Tests dafür, was Nutzer bekommen, im Stil des Projekts."
+        },
+        "3": {
+          "title": "Nachweisen",
+          "detail": "Er macht den Code absichtlich kaputt, um jeden Test scheitern zu sehen, und stellt ihn wieder her."
+        }
+      }
+    },
+    "review-copy": {
+      "title": "Texte überarbeiten",
+      "summary": "Macht die Texte der Oberfläche klarer und kürzer.",
+      "result": "Pull Request",
+      "steps": {
+        "1": {
+          "title": "Lesen",
+          "detail": "Der Agent liest die Texte des Bildschirms, den du nennst, dort, wo sie stehen."
+        },
+        "2": {
+          "title": "Notieren",
+          "detail": "Er notiert, was vage, zu lang, doppelt oder uneinheitlich ist."
+        },
+        "3": {
+          "title": "Umschreiben",
+          "detail": "Er schreibt sie um, ohne den Sinn zu ändern, in allen Sprachen des Projekts."
+        }
+      }
+    }
+  },
+  "Workflows": {
+    "title": "Workflows",
+    "new": "Neuer Workflow",
+    "import": "Importieren",
+    "categories": "Kategorien",
+    "category_all": "Alle",
+    "category_think": "Nachdenken",
+    "category_check": "Prüfen",
+    "category_improve": "Verbessern",
+    "category_understand": "Verstehen",
+    "ownSection": "Eigene von {project}",
+    "builtinSection": "Von minddy bereitgestellt",
+    "loadFailed": "Die Workflows des Projekts konnten nicht geladen werden.",
+    "noneInProject": "Dieses Projekt hat noch keinen eigenen Workflow.",
+    "noneInCategory": "Keine in dieser Kategorie.",
+    "youGet": "Du bekommst",
+    "changesCode": "Ändert den Code",
+    "changesCodeNo": "Nein",
+    "changesCodeYes": "Ja, in einem Pull Request",
+    "origin": "Herkunft",
+    "originMinddy": "Von minddy bereitgestellt",
+    "originAuthor": "Erstellt von {name}",
+    "originProject": "In diesem Projekt erstellt",
+    "use": "Verwenden",
+    "useOptions": "Weitere Möglichkeiten",
+    "makeRoutine": "Als Routine einrichten",
+    "routineLabel": "Verwendeter Workflow",
+    "routineOutdated": "Eine neue Version wartet auf deine Zustimmung",
+    "routineDeleted": "Aus dem Projekt gelöscht. Die Routine behält ihre Kopie.",
+    "routineReview": "Prüfen",
+    "routineView": "Ansehen",
+    "routineAccept": "Diese Version verwenden",
+    "routineDetach": "Nicht mehr verwenden",
+    "deleteTitle": "„{title}“ löschen?",
+    "deleteDescription": "Er kommt in den Papierkorb, wo du ihn wiederherstellen kannst. Sein Freigabelink funktioniert nicht mehr. Routinen, die ihm folgen, laufen mit ihrer Kopie weiter.",
+    "deleteFailed": "Der Workflow konnte nicht gelöscht werden.",
+    "detach": "Workflow entfernen",
+    "editNamed": "„{title}“ bearbeiten",
+    "createQuestion": "Welcher Methode soll der Agent folgen?",
+    "createHint": "Beschreibe sie mit deinen Worten. Der Agent fragt nach, was fehlt, und speichert den Workflow dann in {project}.",
+    "editQuestion": "Was soll sich an „{title}“ ändern?",
+    "editHint": "Der Agent ändert den Workflow in {project} und zeigt dir dann, was neu ist. Du kannst es rückgängig machen.",
+    "followPlaceholder": "Was soll sich der Agent ansehen?",
+    "shareTitle": "„{title}“ teilen",
+    "shareHint": "Wer den Link hat, kann diesen Workflow lesen und eine Kopie zu seinem Projekt hinzufügen.",
+    "createLink": "Link erstellen",
+    "disableLink": "Link deaktivieren",
+    "disableLinkTitle": "Diesen Link deaktivieren?",
+    "disableLinkDescription": "Er öffnet den Workflow endgültig nicht mehr. Kopien, die schon in anderen Projekten sind, bleiben dort.",
+    "shareFailed": "Der Link konnte nicht aktualisiert werden.",
+    "onlyMethod": "Nur die Methode wird geteilt",
+    "onlyMethodHint": "Deine Unterhaltungen, deine Ergebnisse und dein Projekt bleiben bei dir. Die Seite zeigt deinen Namen.",
+    "download": "Datei herunterladen",
+    "downloadHint": "Eine SKILL.md zum Ablegen in einem Repository oder zum Verschicken.",
+    "importTitle": "Workflow importieren",
+    "importHint": "Aus einem minddy-Link, einem öffentlichen GitHub-Repository oder einer SKILL.md-Datei.",
+    "importUrl": "Link",
+    "importUrlPlaceholder": "Wo liegt der Workflow?",
+    "dropFile": "Oder lege eine Datei hier ab",
+    "chooseFile": "Datei auswählen",
+    "viewWorkflow": "Workflow ansehen",
+    "importFailed": "Der Workflow konnte nicht gelesen werden. Versuche es noch einmal.",
+    "addFailed": "Der Workflow konnte nicht hinzugefügt werden. Versuche es noch einmal.",
+    "instructions": "Was der Agent befolgen wird",
+    "missingSkills": "Fehlende Skills",
+    "missingFrom": "{skills}: nicht in {project}",
+    "sharedBy": "Geteilt von {name}",
+    "addTo": "Zu {project} hinzufügen",
+    "addToMinddy": "Zu minddy hinzufügen",
+    "addedTo": "Workflow zu {project} hinzugefügt",
+    "createIssue": "Ticket erstellen",
+    "savePage": "Als Seite speichern",
+    "reviewPullRequest": "Pull Request prüfen",
+    "tryIt": "Ausprobieren",
+    "undoChanges": "Änderungen rückgängig machen",
+    "changesUndone": "Änderungen rückgängig gemacht",
+    "repeatMonthly": "Jeden Monat wiederholen",
+    "actionFailed": "Das hat nicht geklappt. Versuche es noch einmal.",
+    "recommended": "Empfohlen",
+    "argument_for": "Dafür",
+    "argument_against": "Dagegen",
+    "argument_proposal": "Vorschlag",
+    "argument_added": "Hinzugefügt",
+    "argument_changed": "Geändert",
+    "argument_removed": "Entfernt",
+    "measureFrom": "Vorher",
+    "measureTo": "Nachher"
   }
 }

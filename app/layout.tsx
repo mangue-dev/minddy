@@ -259,7 +259,7 @@ export default async function RootLayout({
                 (MIN-292). Here, and not in a shell: this is the only position of
                 repository from where it covers ALL configurations. An audit in
                 had found five without any catch — zen mode, legal pages,
-                public board `/f/`, published page `/p/`, shared view `/share/`,
+                public board `/f/`, published page `/p/`, workflow `/w/`, shared view `/share/`,
                 plus `not-found` — because the sockets lived in the header
                 and the sidebar, that is to say in the two pieces of furniture that these
                 screens do not have.

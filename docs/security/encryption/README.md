@@ -266,10 +266,10 @@ registrations; orphan cleanup then removes the object.
 The current source, copy, writer, reader, migration and proof status is tracked
 in [the closure matrix](closure-matrix.md).
 
-- `schema.json` records 174 application tables and 1,536 columns, their primary
+- `schema.json` records 213 application tables and 1,969 columns, their primary
   keys and foreign keys. It contains schema metadata, not application rows.
 - `../../../lib/server/encryption/data-policy.json` classifies every recorded
-  column exactly once. Its 144 encryption targets include the original content,
+  column exactly once. Its 178 encryption targets include the original content,
   derived copies, arbitrary user JSON, private identities, credentials and share
   tokens. The relay audit detail target was removed by an action-specific SQL
   guard and historical scrub; opaque attachment object paths replace two path
@@ -277,10 +277,10 @@ in [the closure matrix](closure-matrix.md).
   forge mention and provider-operation resource identities
   now use purpose-separated one-way equality digests. This is a target
   policy, not evidence that those columns are encrypted.
-- `consumers.json` records 1,558 TypeScript/JavaScript table, view, RPC and object-store
+- `consumers.json` records 1,998 TypeScript/JavaScript table, view, RPC and object-store
   access candidates. Dynamic table names remain explicit `null` entries requiring
   caller review. Array and Buffer constructors are excluded.
-- `sql-consumers.json` records 463 functions, six views and 371 application triggers. Function
+- `sql-consumers.json` records 529 functions, six views and 403 application triggers. Function
   and view hashes pin the observed definitions without copying their bodies.
   Relation references are conservative text matches, not a SQL data-flow proof.
 - `migrations.json` pins migration inputs. CI rejects added or changed migrations
@@ -3379,3 +3379,27 @@ receives the CLI's session id, which stays sealed at rest and is opened by
 runner alone. No function, trigger, policy or grant changes, and
 `broadcast_code_session` does not carry the column. The previous release
 neither reads nor writes it.
+
+## Project workflows
+
+Migration `20270109200269` adds three service-only tables.
+`lib/server/project-workflow-content.ts` holds their codecs, and only the files
+`consumers.json` records read them.
+
+- `project_workflows` holds a method the code agent follows (name, steps,
+  instructions, expected result) as one JSON document, in `content`, and the
+  document before the last change in `previous_content`. Both go into one
+  row-bound `encrypted_content` envelope under the project key once the
+  project's content encryption is active. The icon, category and flags are part
+  of the document; the version, the dates and the author stay clear.
+- `project_workflow_shares` holds a workflow's public link. The token is found
+  by its digest. It is stored clear until content encryption is active, then
+  sealed like the tokens of `view_shares`. The public page shows the method and
+  its author's name, never an email address or the project.
+- `routine_workflows` holds the copy a routine follows, sealed like
+  `project_workflows` and bound to the routine. A workflow that minddy provides
+  is named there by its id and copies nothing.
+
+There is no backfill worker: a workflow written before activation stays clear
+until its next change, and a routine's copy until its owner accepts another
+version. The previous release neither reads nor writes these tables.

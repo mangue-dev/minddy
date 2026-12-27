@@ -8,6 +8,7 @@ import { decodeIssue } from "@/lib/server/issue-store";
 import { decodeObjective } from "@/lib/server/objective-store";
 import { decodePageProjection } from "@/lib/server/page-content";
 import { decodeProjectName } from "@/lib/server/project-content";
+import { decodeProjectWorkflow } from "@/lib/server/project-workflow-content";
 import { feedbackPostStore } from "@/lib/server/feedback-post-store";
 import { getProjectAccess, writableProjectIds } from "@/lib/server/project-access";
 import { fetchAuthUsersById, toNamed } from "@/lib/server/auth-users";
@@ -58,7 +59,8 @@ export type TrashType =
   | "objective"
   | "feedback"
   | "routine"
-  | "page";
+  | "page"
+  | "workflow";
 
 export const TRASH_TYPES: TrashType[] = [
   "issue",
@@ -67,6 +69,7 @@ export const TRASH_TYPES: TrashType[] = [
   "feedback",
   "routine",
   "page",
+  "workflow",
 ];
 
 export function isTrashType(value: string): value is TrashType {
@@ -81,6 +84,7 @@ const TABLE: Record<TrashType, string> = {
   feedback: "feedback_posts",
   routine: "agent_routines",
   page: "pages",
+  workflow: "project_workflows",
 };
 
 export interface TrashActor {
@@ -146,6 +150,7 @@ type TrashErrorKey =
   | "feedbackNotFound"
   | "routineNotFound"
   | "pageNotFound"
+  | "workflowNotFound"
   | "pageDatabaseRestoreParent"
   | "pageStale"
   | "ownerOnly"
@@ -162,6 +167,7 @@ const NOT_FOUND: Record<TrashType, TrashErrorKey> = {
   feedback: "feedbackNotFound",
   routine: "routineNotFound",
   page: "pageNotFound",
+  workflow: "workflowNotFound",
 };
 
 /* ─── Access control ─────────────────────────── ──────────────────────────── */
@@ -448,7 +454,7 @@ async function listTrashInProjects(
     return (data ?? []) as unknown as TrashRow[];
   };
 
-  const [issueRows, objectiveRows, feedbackRows, routineRows, pageRows, projectRows] =
+  const [issueRows, objectiveRows, feedbackRows, routineRows, pageRows, workflowRows, projectRows] =
     await Promise.all([
       inProjects("issues", "id, project_id, deleted_at, deleted_by, number, title, description, plan, remote_url, automation_override, encrypted_content, encryption_version"),
       inProjects("objectives", "id, project_id, deleted_at, deleted_by, name, description, encrypted_content, encryption_version"),
@@ -466,6 +472,7 @@ async function listTrashInProjects(
         projectIds,
         "deleted_root_id"
       ),
+      inProjects("project_workflows", "id, project_id, deleted_at, deleted_by, content, previous_content, encrypted_content, encryption_version"),
       service
         .from("projects")
         .select("id, name, key, color, icon_url, orb_seed, deleted_at, deleted_by, encrypted_content, encryption_version")
@@ -503,7 +510,7 @@ async function listTrashInProjects(
     (row) => !isBlankTrashPage(row, pageRootsWithDescendants.has(row.id)),
   );
 
-  const [actors, readableRoutineRows, readableIssueRows, readableObjectiveRows, readableProjectRows] =
+  const [actors, readableRoutineRows, readableIssueRows, readableObjectiveRows, readableWorkflowRows, readableProjectRows] =
     await Promise.all([
       resolveActors(service, [
         ...issueRows,
@@ -511,6 +518,7 @@ async function listTrashInProjects(
         ...feedbackRows,
         ...routineRows,
         ...visiblePageRows,
+        ...workflowRows,
         ...projectRows,
       ]),
       Promise.all(routineRows.map(async (row) =>
@@ -520,6 +528,8 @@ async function listTrashInProjects(
         await decodeIssue(row as unknown as Record<string, unknown>, userId) as unknown as TrashRow)),
       Promise.all(objectiveRows.map(async (row) =>
         await decodeObjective(row as unknown as Record<string, unknown>, userId) as unknown as TrashRow)),
+      Promise.all(workflowRows.map(async (row) => ({ ...row,
+        title: (await decodeProjectWorkflow(row as unknown as Record<string, unknown>, userId)).content.title }))),
       Promise.all(projectRows.map(async (row) =>
         ({ ...row, name: await decodeProjectName(row as unknown as Record<string, unknown>, userId) }))),
     ]);
@@ -575,6 +585,12 @@ async function listTrashInProjects(
       type: "page" as const,
       is_database: row.database_schema != null,
       title: row.title ?? "",
+      identifier: null,
+    })),
+    ...readableWorkflowRows.map((row) => ({
+      ...base(row),
+      type: "workflow" as const,
+      title: row.title,
       identifier: null,
     })),
     ...readableProjectRows.map((row) => ({
@@ -820,7 +836,7 @@ export async function purgeItem(
  * `issue_id` / `objective_id` / `feedback_post_id` (20260731090000) — and door
  * in addition the `project_id`, which takes over the entire project at once.
  *
- * `null` for a ROUTINE: it has no surface on which to place a file —
+ * `null` for a WORKFLOW, which is text alone, and for a ROUTINE: it has no surface on which to place a file —
  * no comments, no resources —, and inventing a column for it would
  * Fail the purge on a column that does not exist. Also null for a PAGE,
  * but for an opposite reason: since MIN-280 it has indeed worn
@@ -835,6 +851,7 @@ const ATTACHMENT_PARENT: Record<TrashType, string | null> = {
   project: "project_id",
   routine: null,
   page: null,
+  workflow: null,
 };
 
 /**

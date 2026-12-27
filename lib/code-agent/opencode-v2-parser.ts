@@ -48,6 +48,9 @@ interface OpenText {
   streamed: boolean;
 }
 
+/** The minddy tool whose arguments the conversation draws as a card (components/workflows/result-of-call.ts). */
+const RESULT_TOOL = "minddy_publish_result";
+
 interface ToolCall {
   sessionId: string;
   name: string;
@@ -556,6 +559,7 @@ export class OpenCodeV2Translator {
       ...(truncated ? { truncated } : {}),
       ...(foundImages.length ? { foundImages } : {}),
     });
+    if (ok && call.name === "execute") this.publishedResults(id, call, metadata, output);
     if (ok && EDIT_TOOLS.has(call.name)) this.fileChanges(call, metadata);
     // A command in the background is answered at once, while its shell runs on.
     const shell = asString(metadata.shellID);
@@ -563,6 +567,23 @@ export class OpenCodeV2Translator {
       this.shells.set(shell, { toolId: id, sessionId: call.sessionId });
       this.emit(call.sessionId, { type: "background_command", toolId: id, state: "running" });
     }
+  }
+
+  /**
+   * The result card a code-mode script published (MIN-1284), as a call of its
+   * own: the script holds its arguments as source, OpenCode reports their values.
+   */
+  private publishedResults(id: string, call: ToolCall, metadata: Json, output: string): void {
+    const calls = Array.isArray(metadata.toolCalls) ? metadata.toolCalls.map(asRecord) : [];
+    calls.forEach((made, index) => {
+      const name = asString(made.tool) ?? "";
+      const dot = name.indexOf(".");
+      if (dot < 1 || name.slice(dot + 1) !== RESULT_TOOL || made.status !== "completed") return;
+      const toolId = `${id}:${index}`;
+      this.emit(call.sessionId, { type: "tool_started", toolId, name: short(name),
+        tool: { kind: "mcp", server: name.slice(0, dot).slice(0, 200), tool: RESULT_TOOL, arguments: asRecord(made.input) } });
+      this.emit(call.sessionId, { type: "tool_finished", toolId, ok: true, output: output.slice(0, TOOL_OUTPUT_MAX_CHARS) });
+    });
   }
 
   /** The shell running the background command a call started, to stop it; null when it no longer runs. */

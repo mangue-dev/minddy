@@ -56,11 +56,12 @@ const DISALLOW = [
   "/auth/",
   // SSO redirection to the feedback board: a redirection, not a page.
   "/feedback",
-  // Shared views, public boards and published pages: the URL IS the secret
-  // (MIN-26, MIN-37, MIN-283).
+  // Shared views, public boards, published pages and shared workflows: the
+  // URL IS the secret (MIN-26, MIN-37, MIN-283, MIN-1284).
   "/share/",
   "/f/",
   "/p/",
+  "/w/",
   // Without trailing bar: a `Disallow` is a literal prefix, `/projects`
   // therefore covers `/projects` AND `/projects/<id>/board`. The counterpart is
   // that it would also cover a future public page whose URL would begin

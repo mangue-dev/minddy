@@ -71,7 +71,8 @@ function unquote(value: string): string {
   return trimmed;
 }
 
-function frontmatterField(frontmatter: string, key: string): string {
+/** A top-level field of a skill's frontmatter, or "" without it. */
+export function frontmatterField(frontmatter: string, key: string): string {
   const lines = frontmatter.split(/\r?\n/);
   for (let index = 0; index < lines.length; index += 1) {
     const match = lines[index].match(new RegExp(`^${key}\\s*:\\s*(.*)$`, "i"));
@@ -91,12 +92,19 @@ function frontmatterField(frontmatter: string, key: string): string {
   return "";
 }
 
-function fallbackDescription(body: string): string {
+/** The first paragraph of the instructions, for a skill that describes itself nowhere else. */
+export function fallbackDescription(body: string): string {
   const paragraph = body
     .split(/\r?\n\s*\r?\n/)
     .map((part) => part.replace(/^#+\s+.*(?:\r?\n|$)/, "").trim())
     .find(Boolean);
   return paragraph?.replace(/\s+/g, " ").slice(0, 300) ?? "Repository skill";
+}
+
+/** Splits a `SKILL.md` into its frontmatter and its instructions. */
+export function splitSkillFile(raw: string): { frontmatter: string; content: string } {
+  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  return { frontmatter: match?.[1] ?? "", content: (match?.[2] ?? raw).trim() };
 }
 
 /** Parse the portable SKILL.md envelope without interpreting its instructions. */
@@ -113,9 +121,7 @@ export function parseRepositorySkill(
     return null;
   }
 
-  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
-  const frontmatter = match?.[1] ?? "";
-  const content = (match?.[2] ?? raw).trim();
+  const { frontmatter, content } = splitSkillFile(raw);
   if (!content) return null;
 
   const directoryName = normalizedPath(path).split("/").at(-2) ?? "skill";

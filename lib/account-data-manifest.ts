@@ -38,6 +38,7 @@ export const ACCOUNT_EXPORT_SECTIONS: Readonly<Record<string, readonly string[]>
   issue_categories: ["issue_categories"],
   views: ["views"],
   agent_routines: ["agent_routines"],
+  project_workflows: ["project_workflows"],
   cycles: ["cycles"],
   scratchpad: ["user_scratchpad"],
   assistant_conversations: ["conversations", "assistant_messages"],

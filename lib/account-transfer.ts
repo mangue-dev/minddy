@@ -206,6 +206,15 @@ export const ACCOUNT_TRANSFER_SECTIONS = {
       "The routines of your projects: their trigger, instructions and schedule. Restored " +
       "by import.",
   },
+  /** Workflows of the owned projects (MIN-1284). Export only: a share link or a file adds one elsewhere. */
+  project_workflows: {
+    kind: "rows",
+    presence: "optional",
+    inDocument: false,
+    readme:
+      "The workflows of your projects, with their steps and instructions. Export only: to " +
+      "use one elsewhere, import it there from its share link or its file.",
+  },
   cycles: {
     kind: "rows",
     presence: "required",

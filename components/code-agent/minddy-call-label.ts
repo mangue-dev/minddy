@@ -138,7 +138,7 @@ const IN_PROJECT = new Set([
   "list_issues", "list_members", "list_categories", "reorder_categories", "list_objectives", "create_objective",
   "list_feedback", "get_feedback_board", "configure_feedback_board", "list_integrations", "create_integration",
   "list_routines", "create_routine", "list_pages", "search_pages", "create_page", "list_trash",
-  "list_agent_conversations", "upload_image", "link_project_folder", "link_repository", "unlink_repository",
+  "list_agent_conversations", "list_workflows", "create_workflow", "upload_image", "link_project_folder", "link_repository", "unlink_repository",
 ]);
 
 /** What a list says it read when its answer was cut before it could be counted. */
@@ -173,6 +173,11 @@ const MCP_ONLY = {
   get_resource: ["readingResource", "resourceRead", "readResourceFailed"],
   upload_image: ["uploadingImage", "imageUploaded", "uploadImageFailed"],
   delete_routine: ["deletingRoutine", "routineDeleted", "deleteRoutineFailed"],
+  list_workflows: ["loadingWorkflows", "workflowsRead", "readWorkflowsFailed"],
+  get_workflow: ["readingWorkflow", "workflowRead", "readWorkflowFailed"],
+  publish_result: ["publishingResult", "resultPublished", "publishResultFailed"],
+  create_workflow: ["creatingWorkflow", "workflowCreated", "createWorkflowFailed"],
+  update_workflow: ["updatingWorkflow", "workflowUpdated", "updateWorkflowFailed"],
   regenerate_integration_key: ["regeneratingIntegrationKey", "integrationKeyRegenerated", "regenerateIntegrationKeyFailed"],
 } as const;
 
@@ -435,6 +440,13 @@ export function minddyCallLabel(item: ToolCallItem, names: MinddyNames, locale: 
     }
     case "get_objective":
       return compose(done ? t("objectiveRead") : base, subject());
+    case "get_workflow":
+    case "publish_result":
+    case "create_workflow":
+    case "update_workflow": {
+      const title = text(result.title) ?? text(args.title);
+      return compose(base, title && quoted(title));
+    }
     case "link_feedback_to_issue":
       return compose(base, joined([subject(), issue ?? text(result.issue)]));
     case "link_feedback_to_objective":

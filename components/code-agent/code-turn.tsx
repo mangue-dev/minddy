@@ -13,6 +13,8 @@ import { thinkingPlace, type WorkEvent } from "@/lib/work-event-groups";
 import { CodeBackgroundCommand } from "./code-background-command";
 import { CodeCloningStep } from "./code-cloning-step";
 import { CodeSubagent } from "./code-subagent";
+import { ResultCard } from "@/components/workflows/result-card";
+import { publishedResult } from "@/components/workflows/result-of-call";
 import { useCodeThread } from "./code-thread-context";
 
 const NONE: ReadonlySet<string> = new Set();
@@ -40,6 +42,8 @@ export function CodeTurn({ block, renderMessage, hiddenMessageIds = NONE, openQu
   const { results, subagents, commands } = useCodeThread();
   const work: WorkEvent<ReactNode>[] = [];
   const awaited: ReactNode[] = [];
+  // What a workflow ended with (MIN-1284) stands under the work, never folded in it.
+  const published: ReactNode[] = [];
 
   const addReasoning = (key: string, message: AssistantMessage | null) => {
     const reasoning = assistantMessageReasoning(message);
@@ -86,7 +90,9 @@ export function CodeTurn({ block, renderMessage, hiddenMessageIds = NONE, openQu
       const command = commands.get(call.id);
       const view = subagents.get(call.id);
       if (!command && !view) {
-        actions.push(call);
+        const result = publishedResult(toolCallItemsOf([call], results)[0]);
+        if (result) published.push(<ResultCard key={call.id} callId={call.id} result={result} />);
+        else actions.push(call);
         continue;
       }
       addActions(message, actions);
@@ -121,6 +127,7 @@ export function CodeTurn({ block, renderMessage, hiddenMessageIds = NONE, openQu
         </WorkAccordion>
       ) : null}
     >
+      {published}
       {awaited}
       {block.summary ? renderMessage(block.summary) : null}
       {thinking === "line" ? waiting : null}

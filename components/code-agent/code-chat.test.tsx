@@ -97,6 +97,10 @@ vi.mock("@/components/assistant/chat-message", async () => {
   };
 });
 
+vi.mock("@/components/workflows/result-card", () => ({
+  ResultCard: ({ callId, result }: { callId: string; result: { conclusion: string } }) => <section data-result={callId}>{result.conclusion}</section>,
+}));
+
 type Body = CodeEvent extends infer E ? E extends CodeEvent ? Omit<E, "seq" | "at"> : never : never;
 const events = (...bodies: Body[]): CodeEvent[] =>
   bodies.map((body, seq) => ({ ...body, seq, at: new Date(Date.UTC(2026, 11, 17, 10, 0, seq)).toISOString() }) as CodeEvent);
@@ -350,6 +354,30 @@ describe("CodeChat", () => {
     expect(text()).toContain("Edited lib/a.ts");
     await act(async () => button("npm test failed").click());
     expect(text()).toContain("1 failed");
+  });
+
+  it("puts the result a workflow published outside the folded work, and a refused or cut one on its ordinary line (MIN-1284)", async () => {
+    const publish = (id: string, args: unknown, ok: boolean, output: string): Body[] => [
+      { type: "tool_started", toolId: id, name: "minddy_publish_result",
+        tool: { kind: "mcp", server: "minddy", tool: "minddy_publish_result", arguments: args } } as Body,
+      { type: "tool_finished", toolId: id, ok, output },
+    ];
+    const card = { type: "Opinion", conclusion: "Worth doing", blocks: [] };
+    h.controller = controller(events(
+      { type: "user_message", text: "Challenge this idea" },
+      { type: "turn_started", turnId: "t1", model: "claude-opus-5-5", effort: "high" },
+      ...publish("refused", { ...card, conclusion: "Refused" }, false, "not_found"),
+      ...publish("cut", "{\"type\":\"Opi…", true, "{}"),
+      ...publish("shown", card, true, JSON.stringify({ published: true, records: [] })),
+      { type: "text", messageId: "m1", text: "The opinion is above." },
+      { type: "turn_finished", turnId: "t1", reason: "done" },
+    ));
+    await render();
+    expect([...host.querySelectorAll("[data-result]")].map((node) => node.textContent)).toEqual(["Worth doing"]);
+    expect(text().indexOf("Worth doing")).toBeLessThan(text().indexOf("The opinion is above."));
+    await act(async () => button("Worked for").click());
+    expect(text()).not.toContain("Refused");
+    expect(host.querySelectorAll("[data-result]")).toHaveLength(1);
   });
 
   it("shows the changed files under the last exchange alone", async () => {
@@ -1108,14 +1136,17 @@ describe("CodeChat", () => {
       { name: "notion-issue", description: "Work on a Notion issue from its link" },
     ] } });
     await render();
-    expect(h.commands).toEqual([
+    // The workflows follow them, and are picked rather than sent (MIN-1284).
+    const offered = h.commands as { name: string; onSelect?: unknown }[];
+    expect(offered.filter((command) => command.onSelect).map((command) => command.name)).toContain("Challenge an idea");
+    expect(offered.filter((command) => !command.onSelect)).toEqual([
       { name: "compact", description: "Summarize the conversation to free up context" },
       { name: "notion-issue", description: "Work on a Notion issue from its link" },
     ]);
 
     h.controller = controller(events({ type: "user_message", text: "Go" }));
     await render();
-    expect(h.commands).toBeUndefined();
+    expect((h.commands as { onSelect?: unknown }[]).every((command) => command.onSelect)).toBe(true);
   });
 
   describe("a message typed while the agent works", () => {

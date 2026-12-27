@@ -1,5 +1,6 @@
 import { INTEGRATION_PROMPT_TITLES } from "@/lib/integration-prompt-titles";
 import type { IssueBriefAction } from "@/lib/issue-prompt";
+import type { WorkflowUse } from "@/lib/workflow-prompt";
 
 /**
  * The messages minddy writes itself, told from their own text (MIN-1359), so a
@@ -48,6 +49,8 @@ export type MinddyPrompt =
     section: string | null;
     notes: string;
   }
+  /** A workflow to follow, write or change, and what the person wrote with it (lib/workflow-prompt.ts). */
+  | { kind: "workflow"; use: WorkflowUse; request: string }
   /** Wiring an app to minddy (lib/server/integration-prompt.ts). */
   | { kind: "integration"; mode: "board" | "api" | "issues" };
 
@@ -159,6 +162,24 @@ function notes(text: string): MinddyPrompt | null {
   };
 }
 
+const UUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
+const WORKFLOW = new RegExp(
+  `^(?:Follow the minddy workflow "([^\\n]*)"|Create a minddy workflow in the project (${UUID})|` +
+  `Change the minddy workflow "([^\\n]*)" \\((${UUID})\\) of the project (${UUID}))\\.\\n\\n` +
+  "(?:<request>\\n([\\s\\S]*)\\n</request>\\n\\n)?" +
+  'First call the minddy MCP tool `minddy_get_workflow` with workflow "([^"\\n]+)"(?: and routine "([^"\\n]+)")?, then follow the `brief` [^\\n]* instead of guessing\\.$',
+);
+
+function workflow(text: string): MinddyPrompt | null {
+  const match = WORKFLOW.exec(text);
+  if (!match) return null;
+  const [, followed, createdIn, changed, changedId, changedIn, request = "", id, routineId] = match;
+  const use: WorkflowUse = createdIn !== undefined ? { kind: "create", projectId: createdIn }
+    : changed !== undefined ? { kind: "edit", projectId: changedIn, id: changedId, title: changed }
+    : { kind: "follow", id, title: followed, ...(routineId ? { routineId } : {}) };
+  return { kind: "workflow", use, request: unescapeRequest(request) };
+}
+
 const INTEGRATION_MODES = new Map<string, "board" | "api" | "issues">(Object.values(INTEGRATION_PROMPT_TITLES).flatMap((titles) => (
   (Object.keys(titles) as (keyof typeof titles)[]).map((mode) => [`# ${titles[mode]}`, mode] as const)
 )));
@@ -168,7 +189,7 @@ function integration(text: string): MinddyPrompt | null {
   return mode && text.includes("\n\n## ") ? { kind: "integration", mode } : null;
 }
 
-const READERS = [autoFix, issue, pullRequest, notes, integration];
+const READERS = [autoFix, issue, workflow, pullRequest, notes, integration];
 
 /** What a message minddy wrote asks for, or null for any other message. */
 export function readMinddyPrompt(text: string): MinddyPrompt | null {
@@ -178,4 +199,13 @@ export function readMinddyPrompt(text: string): MinddyPrompt | null {
     if (prompt) return prompt;
   }
   return null;
+}
+
+/**
+ * A message with a workflow, taken apart as its composer holds it: the pill,
+ * and what the person wrote. Any other message is all theirs.
+ */
+export function openWorkflowMessage(text: string): { use: WorkflowUse | null; request: string } {
+  const prompt = workflow(text.trim());
+  return prompt?.kind === "workflow" ? { use: prompt.use, request: prompt.request } : { use: null, request: text };
 }

@@ -1,6 +1,6 @@
 ## conversation
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: dcea55c923263883fbd011c2d103ef6d8d9a026d04c3a069819d21303c7c31ad
+catalog sha256: 3dd07f99f41774a9c511ebd49816759257e622eddf23b8f83fb3e048419e7a9a
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -90,7 +90,7 @@ list_views | offered | Specify project_id, or null for the cross-project My issu
 list_watches | offered | Tool execution failed
 merge_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 move_issues | offered | Tool execution failed
-move_to_trash | offered | Pass both type (issue, project, objective, feedback, routine, page) and the item's id.
+move_to_trash | offered | Pass both type (issue, project, objective, feedback, routine, page, workflow) and the item's id.
 notify_me | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 post_pull_request_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 promote_feedback_to_issue | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -107,7 +107,7 @@ reorder_categories | offered | No explicit project target. Pass project_id (use 
 resolve_page_thread | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 resolve_pull_request_threads | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 respond_to_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-restore_from_trash | offered | Pass both type (issue, project, objective, feedback, routine, page) and the item's id.
+restore_from_trash | offered | Pass both type (issue, project, objective, feedback, routine, page, workflow) and the item's id.
 revoke_integration | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 search_conversations | offered | Tool execution failed
 search_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -142,7 +142,7 @@ also offered: search_tools
 
 ## conversation with an admin session
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: 7ea31bdec93bb73ee6d601bba2b0069f4efcff39245b7373fc420ce4a34763f3
+catalog sha256: bf3859e2ce81665d53c14aaec8b00abf24ffd7b933930181286f3a625e38acfa
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -232,7 +232,7 @@ list_views | offered | Specify project_id, or null for the cross-project My issu
 list_watches | offered | Tool execution failed
 merge_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 move_issues | offered | Tool execution failed
-move_to_trash | offered | Pass both type (issue, project, objective, feedback, routine, page) and the item's id.
+move_to_trash | offered | Pass both type (issue, project, objective, feedback, routine, page, workflow) and the item's id.
 notify_me | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 post_pull_request_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 promote_feedback_to_issue | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -249,7 +249,7 @@ reorder_categories | offered | No explicit project target. Pass project_id (use 
 resolve_page_thread | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 resolve_pull_request_threads | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 respond_to_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-restore_from_trash | offered | Pass both type (issue, project, objective, feedback, routine, page) and the item's id.
+restore_from_trash | offered | Pass both type (issue, project, objective, feedback, routine, page, workflow) and the item's id.
 revoke_integration | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 search_conversations | offered | Tool execution failed
 search_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -284,7 +284,7 @@ also offered: search_tools
 
 ## conversation with the memory switched off
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: 998fe04c9579621ae5521f60c2e72696c4ef2591beaf37ca5c956d5c542c2978
+catalog sha256: a5a4b6f3fa1245c307d6068181520b6b99eeac0dc7252dca73072ea3abf57e81
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -374,7 +374,7 @@ list_views | offered | Specify project_id, or null for the cross-project My issu
 list_watches | offered | Tool execution failed
 merge_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 move_issues | offered | Tool execution failed
-move_to_trash | offered | Pass both type (issue, project, objective, feedback, routine, page) and the item's id.
+move_to_trash | offered | Pass both type (issue, project, objective, feedback, routine, page, workflow) and the item's id.
 notify_me | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 post_pull_request_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 promote_feedback_to_issue | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -391,7 +391,7 @@ reorder_categories | offered | No explicit project target. Pass project_id (use 
 resolve_page_thread | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 resolve_pull_request_threads | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 respond_to_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-restore_from_trash | offered | Pass both type (issue, project, objective, feedback, routine, page) and the item's id.
+restore_from_trash | offered | Pass both type (issue, project, objective, feedback, routine, page, workflow) and the item's id.
 revoke_integration | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 search_conversations | hidden | The conversation history is not available here: Numo's memory is switched off, or this is a routine or a comment mention. Do not retry.
 search_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -426,7 +426,7 @@ also offered: search_tools
 
 ## conversation without web search
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: 7948363496f4d306f144686aaf1b0b1b0704ff64c420841e21d4c309c5bd6e9b
+catalog sha256: b4dbd3a5118aba02b3330ea40b4ff48b52a5ee53fc81b6861e59a605f4cc7656
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -516,7 +516,7 @@ list_views | offered | Specify project_id, or null for the cross-project My issu
 list_watches | offered | Tool execution failed
 merge_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 move_issues | offered | Tool execution failed
-move_to_trash | offered | Pass both type (issue, project, objective, feedback, routine, page) and the item's id.
+move_to_trash | offered | Pass both type (issue, project, objective, feedback, routine, page, workflow) and the item's id.
 notify_me | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 post_pull_request_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 promote_feedback_to_issue | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -533,7 +533,7 @@ reorder_categories | offered | No explicit project target. Pass project_id (use 
 resolve_page_thread | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 resolve_pull_request_threads | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 respond_to_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-restore_from_trash | offered | Pass both type (issue, project, objective, feedback, routine, page) and the item's id.
+restore_from_trash | offered | Pass both type (issue, project, objective, feedback, routine, page, workflow) and the item's id.
 revoke_integration | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 search_conversations | offered | Tool execution failed
 search_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -709,7 +709,7 @@ web_search | hidden | Only public documentation help is available in this conver
 
 ## mention by a member
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: 4c6012954a446ea89cd4098019268b72e55d1f07a601b29de0d352206fc8ed83
+catalog sha256: a6e57d4ee56749176cda526688219c1d4756fbd53d36b074f70d3bf3c9de37c9
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -799,7 +799,7 @@ list_views | offered | Specify project_id, or null for the cross-project My issu
 list_watches | hidden | list_watches is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
 merge_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 move_issues | offered | Tool execution failed
-move_to_trash | offered | Pass both type (issue, project, objective, feedback, routine, page) and the item's id.
+move_to_trash | offered | Pass both type (issue, project, objective, feedback, routine, page, workflow) and the item's id.
 notify_me | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 post_pull_request_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 promote_feedback_to_issue | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -816,7 +816,7 @@ reorder_categories | offered | No explicit project target. Pass project_id (use 
 resolve_page_thread | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 resolve_pull_request_threads | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 respond_to_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-restore_from_trash | offered | Pass both type (issue, project, objective, feedback, routine, page) and the item's id.
+restore_from_trash | offered | Pass both type (issue, project, objective, feedback, routine, page, workflow) and the item's id.
 revoke_integration | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 search_conversations | hidden | The conversation history is not available here: Numo's memory is switched off, or this is a routine or a comment mention. Do not retry.
 search_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -851,7 +851,7 @@ also offered: search_tools
 
 ## mention by a reader who may not comment
 sent: list_projects, list_mcp_tools, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, list_categories, list_pages, search_pages, get_page, journal_write, journal_close, notify_me, get_scratchpad, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: 9160e03fa92f57be4012ee5abb48769e93a9c8e0a05adfd8458119c999f4a596
+catalog sha256: 9357649112d263e943cf4e1859958ee10be412c38a3d6d43fd8a8792309ef84a
 add_comment | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | hidden | Tool execution failed
@@ -941,7 +941,7 @@ list_views | offered | Specify project_id, or null for the cross-project My issu
 list_watches | hidden | list_watches is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
 merge_pull_request | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 move_issues | hidden | Tool execution failed
-move_to_trash | hidden | Pass both type (issue, project, objective, feedback, routine, page) and the item's id.
+move_to_trash | hidden | Pass both type (issue, project, objective, feedback, routine, page, workflow) and the item's id.
 notify_me | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 post_pull_request_comment | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 promote_feedback_to_issue | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -958,7 +958,7 @@ reorder_categories | hidden | No explicit project target. Pass project_id (use l
 resolve_page_thread | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 resolve_pull_request_threads | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 respond_to_feedback | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-restore_from_trash | hidden | Pass both type (issue, project, objective, feedback, routine, page) and the item's id.
+restore_from_trash | hidden | Pass both type (issue, project, objective, feedback, routine, page, workflow) and the item's id.
 revoke_integration | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 search_conversations | hidden | The conversation history is not available here: Numo's memory is switched off, or this is a routine or a comment mention. Do not retry.
 search_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -993,7 +993,7 @@ also offered: search_tools
 
 ## mention by a reader who may comment
 sent: list_projects, list_mcp_tools, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, list_categories, list_pages, search_pages, get_page, add_comment, journal_write, journal_close, notify_me, get_scratchpad, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: d3db53922a7f13d11936f67ec69517daf58706f7d2a7564b2c605364be56c0c3
+catalog sha256: 6f7928fe07955e362a233d50f951e798bffe06199d2f0f5ac269398de99e6f18
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | hidden | Tool execution failed
@@ -1083,7 +1083,7 @@ list_views | offered | Specify project_id, or null for the cross-project My issu
 list_watches | hidden | list_watches is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
 merge_pull_request | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 move_issues | hidden | Tool execution failed
-move_to_trash | hidden | Pass both type (issue, project, objective, feedback, routine, page) and the item's id.
+move_to_trash | hidden | Pass both type (issue, project, objective, feedback, routine, page, workflow) and the item's id.
 notify_me | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 post_pull_request_comment | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 promote_feedback_to_issue | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1100,7 +1100,7 @@ reorder_categories | hidden | No explicit project target. Pass project_id (use l
 resolve_page_thread | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 resolve_pull_request_threads | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 respond_to_feedback | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-restore_from_trash | hidden | Pass both type (issue, project, objective, feedback, routine, page) and the item's id.
+restore_from_trash | hidden | Pass both type (issue, project, objective, feedback, routine, page, workflow) and the item's id.
 revoke_integration | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 search_conversations | hidden | The conversation history is not available here: Numo's memory is switched off, or this is a routine or a comment mention. Do not retry.
 search_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1135,7 +1135,7 @@ also offered: search_tools
 
 ## routine occurrence
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: 8b091cfbc5342b987a5555ca27c086e0f7a961866f1a922c3f981eb42cdc7f0f
+catalog sha256: 1f2c0c000a5168806c7a1f43eceb558807657b4ee20b0c76c775c34fda754ecb
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -1225,7 +1225,7 @@ list_views | offered | Specify project_id, or null for the cross-project My issu
 list_watches | hidden | list_watches is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
 merge_pull_request | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
 move_issues | offered | Tool execution failed
-move_to_trash | offered | Pass both type (issue, project, objective, feedback, routine, page) and the item's id.
+move_to_trash | offered | Pass both type (issue, project, objective, feedback, routine, page, workflow) and the item's id.
 notify_me | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 post_pull_request_comment | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
 promote_feedback_to_issue | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1242,7 +1242,7 @@ reorder_categories | offered | No explicit project target. Pass project_id (use 
 resolve_page_thread | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 resolve_pull_request_threads | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
 respond_to_feedback | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
-restore_from_trash | offered | Pass both type (issue, project, objective, feedback, routine, page) and the item's id.
+restore_from_trash | offered | Pass both type (issue, project, objective, feedback, routine, page, workflow) and the item's id.
 revoke_integration | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
 search_conversations | hidden | The conversation history is not available here: Numo's memory is switched off, or this is a routine or a comment mention. Do not retry.
 search_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1277,7 +1277,7 @@ also offered: search_tools
 
 ## routine occurrence triggered by an event
 sent: list_projects, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: 46694ee5d83aa41f97a2a52b0dad194ce76d445af12b3292e86da8d4c3c5876c
+catalog sha256: 860b0eda4deb3815a9078755194b9640f7997f5482db9fa3c9a64321c1c9ae25
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -1367,7 +1367,7 @@ list_views | offered | Specify project_id, or null for the cross-project My issu
 list_watches | hidden | list_watches is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
 merge_pull_request | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
 move_issues | offered | Tool execution failed
-move_to_trash | offered | Pass both type (issue, project, objective, feedback, routine, page) and the item's id.
+move_to_trash | offered | Pass both type (issue, project, objective, feedback, routine, page, workflow) and the item's id.
 notify_me | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 post_pull_request_comment | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
 promote_feedback_to_issue | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1384,7 +1384,7 @@ reorder_categories | offered | No explicit project target. Pass project_id (use 
 resolve_page_thread | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 resolve_pull_request_threads | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
 respond_to_feedback | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
-restore_from_trash | offered | Pass both type (issue, project, objective, feedback, routine, page) and the item's id.
+restore_from_trash | offered | Pass both type (issue, project, objective, feedback, routine, page, workflow) and the item's id.
 revoke_integration | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.
 search_conversations | hidden | The conversation history is not available here: Numo's memory is switched off, or this is a routine or a comment mention. Do not retry.
 search_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1419,7 +1419,7 @@ also offered: search_tools
 
 ## one-off reminder
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: 2dd9af4114a3e7fa4e6bef7d6299c840d3342b488406947b3aa7561bb25a7947
+catalog sha256: 9ebf1d4c612026cd47d55b1cd37135917c15a4bbbd6cd74808fcc2f02c20cf9f
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -1561,7 +1561,7 @@ also offered: search_tools
 
 ## recurring reminder with grants
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: 64436835c47d2ec55b8728fc7fb52652e3b920ca5dd0e100df81a2931f5daee8
+catalog sha256: d6bebd5c0582a560b966d053232359bf2d87b6651bd12953edbe77c828114140
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -1703,7 +1703,7 @@ also offered: search_tools
 
 ## background wake of an admin account
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: 3695a2a41461f4dac33677f746b09461f9ef5a70232cc69d86ab7bbad809c4f1
+catalog sha256: 7c96d644c65dc8c55cd583e0f162112525c412e020eafdd32d690f3769d2f965
 add_comment | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered +authorized_by | Tool execution failed
@@ -1845,7 +1845,7 @@ also offered: search_tools
 
 ## background wake
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: bd84632e1eef29bb10915ef84e9ae01afb09577b769f69ec1def9f710428f401
+catalog sha256: c1fd8079a947ba93abc712abcfd48dea1b8791d491da62821270cce4bb57e662
 add_comment | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered +authorized_by | Tool execution failed
@@ -1987,7 +1987,7 @@ also offered: search_tools
 
 ## mention on a pull request from the app
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: 2c75e49e132f9c3aa04fdf1db85f943cef4f54e522718c7345b81ad06ea22e37
+catalog sha256: 1d820975454134f533800c9032e4c37795759926953d802ead9b1990531c1623
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -2077,7 +2077,7 @@ list_views | offered | Specify project_id, or null for the cross-project My issu
 list_watches | hidden | list_watches is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
 merge_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 move_issues | offered | Tool execution failed
-move_to_trash | offered | Pass both type (issue, project, objective, feedback, routine, page) and the item's id.
+move_to_trash | offered | Pass both type (issue, project, objective, feedback, routine, page, workflow) and the item's id.
 notify_me | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 post_pull_request_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 promote_feedback_to_issue | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -2094,7 +2094,7 @@ reorder_categories | offered | No explicit project target. Pass project_id (use 
 resolve_page_thread | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 resolve_pull_request_threads | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 respond_to_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-restore_from_trash | offered | Pass both type (issue, project, objective, feedback, routine, page) and the item's id.
+restore_from_trash | offered | Pass both type (issue, project, objective, feedback, routine, page, workflow) and the item's id.
 revoke_integration | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 search_conversations | hidden | The conversation history is not available here: Numo's memory is switched off, or this is a routine or a comment mention. Do not retry.
 search_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -2271,7 +2271,7 @@ also offered: search_tools
 
 ## conversation held by a project Reader
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, list_agent_conversations, read_agent_conversation, search_tools
-catalog sha256: dcea55c923263883fbd011c2d103ef6d8d9a026d04c3a069819d21303c7c31ad
+catalog sha256: 3dd07f99f41774a9c511ebd49816759257e622eddf23b8f83fb3e048419e7a9a
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -2361,7 +2361,7 @@ list_views | offered | Specify project_id, or null for the cross-project My issu
 list_watches | offered | Tool execution failed
 merge_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 move_issues | offered | Tool execution failed
-move_to_trash | offered | Pass both type (issue, project, objective, feedback, routine, page) and the item's id.
+move_to_trash | offered | Pass both type (issue, project, objective, feedback, routine, page, workflow) and the item's id.
 notify_me | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 post_pull_request_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 promote_feedback_to_issue | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -2378,7 +2378,7 @@ reorder_categories | offered | No explicit project target. Pass project_id (use 
 resolve_page_thread | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 resolve_pull_request_threads | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 respond_to_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-restore_from_trash | offered | Pass both type (issue, project, objective, feedback, routine, page) and the item's id.
+restore_from_trash | offered | Pass both type (issue, project, objective, feedback, routine, page, workflow) and the item's id.
 revoke_integration | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 search_conversations | offered | Tool execution failed
 search_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.

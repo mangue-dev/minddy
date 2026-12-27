@@ -4,10 +4,10 @@ import { readConsent, type CookieConsent } from "./cookie-consent";
 
 /**
  * Routes whose second path segment is a capability: an invite link, a view
- * share, an invitation preview, a published page. The token grants access by
+ * share, an invitation preview, a published page, a workflow. The token grants access by
  * itself, so it never leaves for analytics (MIN-1106).
  */
-const CAPABILITY_PATH = /^\/(join|share|invitations|p)\/[^/]+/;
+const CAPABILITY_PATH = /^\/(join|share|invitations|p|w)\/[^/]+/;
 
 export function redactCapabilityPath(pathname: string): string {
   return pathname.replace(CAPABILITY_PATH, "/$1/[token]");

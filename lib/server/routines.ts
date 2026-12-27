@@ -28,6 +28,8 @@ import {
 import { generateShortTitle, SHORT_TITLE_MODEL_KEY } from "@/lib/server/short-title";
 import { hasInstancePlanBudget } from "@/lib/server/usage";
 import { surfaceForModelKey } from "@/lib/ai-surfaces";
+import { routineWorkflows, setRoutineWorkflow } from "@/lib/server/routine-workflows";
+import type { RoutineWorkflow } from "@/lib/workflows/routine";
 import {
   RoutineScheduleError,
   isRoutineFrequency,
@@ -68,6 +70,8 @@ export interface Routine {
   max_spend_percent: number;
   /** What its code agent runs with (MIN-1362); absent or null, it starts a Numo conversation. */
   code_settings?: CodeRoutineSettings | null;
+  /** The workflow its code agent follows (MIN-1284), attached to what a person reads. */
+  workflow?: RoutineWorkflow | null;
   trigger?: RoutineTrigger;
   trigger_type?: RoutineTrigger["type"];
   trigger_revision?: number;
@@ -104,6 +108,7 @@ export type RoutineErrorKey =
   | "invalidCode"
   | "codeScheduleOnly"
   | "codeInstructionLocked"
+  | "invalidWorkflow"
   | "invalidSchedule"
   | "unknownTimezone"
   | "noFieldsToUpdate"
@@ -169,6 +174,8 @@ export interface CreateRoutineInput {
   maxSpendPercent?: number | null;
   /** Runs a code agent with these settings rather than Numo (MIN-1362). */
   code?: unknown;
+  /** The workflow that code agent follows: one of minddy's, or the project's (MIN-1284). */
+  workflow?: string | null;
   trigger?: unknown;
   frequency?: string;
   hour?: number;
@@ -294,6 +301,8 @@ export async function createRoutine(
     code = await codeSettings(input.code, input.actorId);
     if (!code) return { ok: false, status: 400, errorKey: "invalidCode" };
   }
+  // Only the code agent follows one.
+  if (input.workflow && !code) return { ok: false, status: 400, errorKey: "invalidWorkflow" };
   const schedule = toSchedule(trigger.type === "schedule" ? { ...input, frequency: input.frequency ?? "weekly", hour: input.hour ?? 9 } : { frequency: "daily", hour: 0, timezone: input.timezone });
   let next: Date;
   try {
@@ -343,13 +352,46 @@ export async function createRoutine(
     console.error("[routines] create failed:", error?.message);
     return { ok: false, status: 500, errorKey: "databaseError" };
   }
-  return { ok: true, routine: await decodeRoutine(data, input.actorId) as unknown as Routine };
+  const created = await decodeRoutine(data, input.actorId) as unknown as Routine;
+  if (!input.workflow) return { ok: true, routine: created };
+  const refused = await followWorkflow(created, input.workflow, input.actorId);
+  if (refused) {
+    // Without its method it would do something else than what was asked.
+    await service.from("agent_routines").delete().eq("id", created.id);
+    return refused;
+  }
+  return { ok: true, routine: await withWorkflow(created, input.actorId) };
+}
+
+/** Gives the routine its workflow, or takes it off; the refusal when it cannot. */
+async function followWorkflow(routine: Pick<Routine, "id" | "project_id">, workflowId: string | null, actorId: string,
+  version?: number): Promise<Extract<RoutineResult<never>, { ok: false }> | null> {
+  try {
+    return await setRoutineWorkflow({ routineId: routine.id, projectId: routine.project_id, workflowId, actorId, version })
+      ? null : { ok: false, status: 409, errorKey: "invalidWorkflow" };
+  } catch (error) {
+    console.error("[routines] workflow failed:", (error as Error).message);
+    return { ok: false, status: 500, errorKey: "databaseError" };
+  }
+}
+
+/** The routine with the workflow its code agent follows. */
+async function withWorkflow(routine: Routine, actorId: string): Promise<Routine> {
+  if (!routine.code_settings) return routine;
+  return { ...routine, workflow: (await routineWorkflows([routine.id], actorId)).get(routine.id) ?? null };
 }
 
 export interface UpdateRoutineInput {
   trigger?: unknown;
   /** New settings of its code agent; null hands it back to Numo (MIN-1362). */
   code?: unknown;
+  /**
+   * The workflow its code agent follows from now on, null for none (MIN-1284).
+   * Naming the current one again accepts the project's latest version, which
+   * `workflowVersion` says the owner read.
+   */
+  workflow?: string | null;
+  workflowVersion?: number;
   /**
    * A model asks, not the owner themselves. It may not say what a code routine
    * does: that agent has full access to the owner's computer, and what the
@@ -418,7 +460,7 @@ export async function updateRoutine(
   }
   const routine = await decodeRoutine(current, input.actorId) as unknown as Routine;
 
-  if (input.byAgent && routine.code_settings && (input.prompt !== undefined || input.trigger !== undefined)) {
+  if (input.byAgent && routine.code_settings && (input.prompt !== undefined || input.trigger !== undefined || input.workflow !== undefined)) {
     return { ok: false, status: 403, errorKey: "codeInstructionLocked" };
   }
 
@@ -443,6 +485,16 @@ export async function updateRoutine(
   }
   if ((input.code === undefined ? routine.code_settings : updates.code_settings) && trigger.type !== "schedule") {
     return { ok: false, status: 400, errorKey: "codeScheduleOnly" };
+  }
+  const runsCode = !!(input.code === undefined ? routine.code_settings : updates.code_settings);
+  if (input.workflow && !runsCode) return { ok: false, status: 400, errorKey: "invalidWorkflow" };
+  // Handed back to Numo, it follows none.
+  const workflow = runsCode ? input.workflow : routine.code_settings ? null : undefined;
+  if (workflow !== undefined && attempt === 0) {
+    const refused = await followWorkflow(routine, workflow, input.actorId, input.workflowVersion);
+    if (refused) return refused;
+    // The other screens learn it from the routine's own row.
+    updates.updated_at = new Date().toISOString();
   }
   if (typeof input.prompt === "string") {
     const prompt = input.prompt.trim();
@@ -544,7 +596,7 @@ export async function updateRoutine(
       authorId: input.actorId,
     });
   }
-  return { ok: true, routine: updated };
+  return { ok: true, routine: await withWorkflow(updated, input.actorId) };
 }
 
 /**
@@ -633,7 +685,7 @@ export async function getRoutineForUser(
 ): Promise<{ routine: Routine; isOwner: boolean } | null> {
   const found = prefetched === undefined ? await readRoutineDetail(routineId, userId) : prefetched;
   if (!found) return null;
-  return { routine: await routineWaitingState(await decodeRoutine(found.row, userId) as unknown as Routine),
+  return { routine: await withWorkflow(await routineWaitingState(await decodeRoutine(found.row, userId) as unknown as Routine), userId),
     isOwner: found.isOwner };
 }
 
@@ -690,8 +742,13 @@ export async function listRoutinesForUser(
   prefetched?: RoutineListRead,
 ): Promise<Routine[]> {
   const rows = prefetched ?? await readRoutineList(userId);
-  return Promise.all(rows.map(async ({ projects: _joined, ...routine }) =>
-    await routineWaitingState(await decodeRoutine(routine, userId) as unknown as Routine)));
+  const [routines, workflows] = await Promise.all([
+    Promise.all(rows.map(async ({ projects: _joined, ...routine }) =>
+      await routineWaitingState(await decodeRoutine(routine, userId) as unknown as Routine))),
+    routineWorkflows(rows.filter((routine) => routine.code_settings).map((routine) => routine.id), userId),
+  ]);
+  return routines.map((routine) => (routine.code_settings
+    ? { ...routine, workflow: workflows.get(routine.id) ?? null } : routine));
 }
 
 /**

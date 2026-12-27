@@ -247,6 +247,11 @@ export interface AnalyticsEventProps {
   view_shared: { has_password: boolean };
   tab_reordered: NoProps;
 
+  // ── Workflows (MIN-1284) ──
+  workflow_used: { origin: "minddy" | "project"; name: string | null };
+  workflow_imported: NoProps;
+  workflow_shared: NoProps;
+
   // ── Group selection (MIN-75) ──
   bulk_selection_started: { surface: string };
   bulk_action_executed: { action: string; count: number };
@@ -658,6 +663,9 @@ const EVENT_NAMES = [
   "view_updated",
   "view_deleted",
   "view_shared",
+  "workflow_used",
+  "workflow_imported",
+  "workflow_shared",
   "tab_reordered",
   // Bulk selection
   "bulk_selection_started",
