@@ -398,7 +398,9 @@ the mode it had; a message sent with one starts no turn;
 session then holds. The kind last picked, in a composer or in a conversation,
 is kept like the CLI and the model
 (`minddy.code-agent.permission`): every new conversation, with whichever CLI,
-starts in that CLI's mode of the same kind, full access included. Until one is
+starts in that CLI's mode of the same kind, full access included. Picking full
+access asks for a confirmation that says so; a conversation that starts in it
+because it was picked before does not ask again. Until one is
 picked, a conversation starts in the person's own CLI settings.
 
 Pull requests are the agent's to open, when the person asks it to: minddy

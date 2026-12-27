@@ -759,12 +759,30 @@ describe("CodeChat", () => {
     const options = [...document.body.querySelectorAll<HTMLElement>("[role='option']")];
     expect(options.map((candidate) => candidate.querySelector(".font-medium")?.textContent))
       .toEqual(["Ask first", "Auto", "Full access"]);
-    const option = options[2];
-    await act(async () => {
-      option.focus();
-      option.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    const press = (element: HTMLElement, key: string) => act(async () => {
+      element.focus();
+      element.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
     });
-    expect(h.changePermissionMode).toHaveBeenCalledWith("bypassPermissions");
+    const confirmation = () => document.body.querySelector<HTMLElement>("[role='alertdialog'][data-state='open']");
+    const answer = (name: string) => act(async () =>
+      [...confirmation()!.querySelectorAll("button")].find((candidate) => candidate.textContent === name)!.click());
+    // Full access is confirmed first, and canceling keeps the mode.
+    await press(options[2], "Enter");
+    expect(confirmation()?.textContent).toContain("Turn on full access?");
+    expect(h.changePermissionMode).not.toHaveBeenCalled();
+    await answer("Cancel");
+    expect(confirmation()).toBeNull();
+    expect(h.changePermissionMode).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(document.activeElement).toBe(select));
+    await press(select, "ArrowDown");
+    await press(document.body.querySelectorAll<HTMLElement>("[role='option']")[2], "Enter");
+    await answer("Turn on full access");
+    expect(h.changePermissionMode).toHaveBeenCalledExactlyOnceWith("bypassPermissions");
+    // The other kinds apply as picked.
+    await press(select, "ArrowDown");
+    await press(document.body.querySelectorAll<HTMLElement>("[role='option']")[1], "Enter");
+    expect(confirmation()).toBeNull();
+    expect(h.changePermissionMode).toHaveBeenLastCalledWith("auto");
   });
 
   it("lets its owner change the permissions while a turn runs, and nothing else (MIN-1317)", async () => {

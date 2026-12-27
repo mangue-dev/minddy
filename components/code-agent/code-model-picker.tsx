@@ -1,12 +1,16 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowDown01Icon, BubbleChatIcon, CheckIcon, FlashIcon, Shield01Icon, SquareUnlock02Icon,
 } from "@hugeicons/core-free-icons";
 import { McpAgentLogo } from "@/components/mcp-agent-logo";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from "@/components/ui/responsive-popover";
@@ -246,7 +250,7 @@ export function CodeCliRow({ cli, clis, onCliChange, readOnly = false }: CodeAge
   );
 }
 
-/** What the agent may do without asking. */
+/** What the agent may do without asking. Full access is confirmed first; the other kinds apply as picked. */
 export function CodePermissionRows({ capabilities, permissionMode = null, onPermissionModeChange, permissionModeNote }: CodeAgentPickerProps) {
   const t = useTranslations("CodeAgent");
   // Whatever the CLI's own modes, the person sees and picks one of three kinds.
@@ -255,6 +259,12 @@ export function CodePermissionRows({ capabilities, permissionMode = null, onPerm
   // A mode the CLI did not file under a kind: its own settings apply.
   const modeText = currentKind ? t(PERMISSION_KINDS[currentKind].label) : permissionMode ? t("permissionModeCliDefault") : null;
   const canPickMode = Boolean(onPermissionModeChange) && kinds.length > 0;
+  const [confirming, setConfirming] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const pick = (kind: CodePermissionKind) => {
+    const mode = codePermissionModeForKind(capabilities, kind);
+    if (mode && kind !== currentKind) onPermissionModeChange?.(mode.id);
+  };
   return (
     <>
       {canPickMode ? (
@@ -262,11 +272,11 @@ export function CodePermissionRows({ capabilities, permissionMode = null, onPerm
           <Select
             value={currentKind ?? undefined}
             onValueChange={(next) => {
-              const mode = codePermissionModeForKind(capabilities, next as CodePermissionKind);
-              if (mode && next !== currentKind) onPermissionModeChange?.(mode.id);
+              if (next === "full_access" && next !== currentKind) setConfirming(true);
+              else pick(next as CodePermissionKind);
             }}
           >
-            <SelectTrigger size="sm" aria-label={t("permissionModeLabel")}
+            <SelectTrigger ref={trigger} size="sm" aria-label={t("permissionModeLabel")}
               // The chevron too: the whole pill says the agent runs without asking.
               className={cn(PICKER_SELECT_CLASS, currentKind === "full_access" && "text-warning-strong [&>svg]:text-warning-strong")}>
               {/* The kind alone: its description belongs to the list. */}
@@ -301,7 +311,37 @@ export function CodePermissionRows({ capabilities, permissionMode = null, onPerm
       {canPickMode && permissionModeNote ? (
         <p className="pl-1 text-xs text-muted-foreground">{permissionModeNote}</p>
       ) : null}
+      <FullAccessConfirmDialog open={confirming} onOpenChange={setConfirming} onConfirm={() => pick("full_access")}
+        returnFocus={() => trigger.current?.focus()} />
     </>
+  );
+}
+
+function FullAccessConfirmDialog({ open, onOpenChange, onConfirm, returnFocus }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onConfirm: () => void;
+  /** The option that opened it is gone by then, so the dialog cannot find its way back alone. */
+  returnFocus: () => void;
+}) {
+  const t = useTranslations("CodeAgent");
+  const tCommon = useTranslations("Common");
+  return (
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent overFloatingSurface onCloseAutoFocus={(event) => {
+        event.preventDefault();
+        returnFocus();
+      }}>
+        <AlertDialogHeader icon={SquareUnlock02Icon}>
+          <AlertDialogTitle>{t("fullAccessConfirmTitle")}</AlertDialogTitle>
+          <AlertDialogDescription>{t("fullAccessConfirmDescription")}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{tCommon("cancel")}</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm}>{t("fullAccessConfirmAction")}</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 
