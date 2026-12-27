@@ -18,6 +18,7 @@ import { parseDueDate } from "@/lib/due-date";
 import { calendarDayInTz, daysUntilDue } from "@/lib/due-soon";
 import { browserTimeZone } from "@/lib/global-board-api";
 import type { ResumeItem } from "@/lib/home-resume";
+import { useOpenPullRequest } from "@/lib/use-open-pull-request";
 import { prIdentifier } from "@/lib/repo-providers";
 import type { HomeSummaryIssue, Project } from "@/lib/types";
 import { useLiveNow, useTimeAgo } from "@/lib/use-live-now";
@@ -28,8 +29,10 @@ import { cn } from "@/lib/utils";
  * its title, and when it last moved. The whole card is the link. On a narrow
  * column the last line leaves and the cards stack.
  */
-export function HomeCard({ href, lead, reference, state, attention = false, title, foot }: {
+export function HomeCard({ href, onOpen, lead, reference, state, attention = false, title, foot }: {
   href: string;
+  /** Opens it in place on a plain click, instead of going to `href`. */
+  onOpen?: () => void;
   lead: ReactNode;
   reference: string | null;
   state?: string | null;
@@ -42,6 +45,10 @@ export function HomeCard({ href, lead, reference, state, attention = false, titl
     <Link
       {...GROUP_SURFACE}
       href={href}
+      onNavigate={onOpen && ((event) => {
+        event.preventDefault();
+        onOpen();
+      })}
       className="flex min-w-0 flex-col gap-2 rounded-lg bg-control px-3.5 py-3 outline-none transition-colors hover:bg-control-hover focus-visible:bg-control-hover active:bg-control-hover @md/home:min-h-31 @md/home:gap-2.5 @md/home:px-4 @md/home:py-3.5"
     >
       <span className="flex min-w-0 items-center gap-2 text-xs">
@@ -82,6 +89,7 @@ export function HomeResumeCard({ item, projectsById }: { item: ResumeItem; proje
   const tPullRequests = useTranslations("PullRequests");
   const timeAgo = useTimeAgo();
   const dueLabel = useDueLabel();
+  const openPullRequest = useOpenPullRequest();
 
   switch (item.kind) {
     case "session": {
@@ -112,6 +120,7 @@ export function HomeResumeCard({ item, projectsById }: { item: ResumeItem; proje
       return (
         <HomeCard
           href={pullRequestHref(pullRequest.prId)}
+          onOpen={() => openPullRequest(pullRequest.prId)}
           lead={<PullRequestGlyph open={open} />}
           reference={prIdentifier(pullRequest.provider, pullRequest.pr_number)}
           state={changes ? tPullRequests("readinessChangesRequested") : tPullRequests(open ? "stateOpen" : "stateDraft")}

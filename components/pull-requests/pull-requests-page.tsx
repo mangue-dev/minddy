@@ -16,7 +16,7 @@ import { prefetchPullRequestDetail } from "@/lib/prefetch-tab-destination";
 import { pullRequestStatesToReconcile } from "@/lib/pull-request-state-sync";
 import { AppTabRouteBoundary, useAppTabActivation, useAppTabActive, useAppTabRoute } from "@/lib/app-tab-route-context";
 import { useFormatter, useTranslations } from "next-intl";
-import { type InfiniteData, useIsFetching, useQueryClient } from "@tanstack/react-query";
+import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useRetainedWhileClosing } from "@/lib/use-retained-while-closing";
@@ -67,10 +67,9 @@ import type { MessageKey } from "@/lib/i18n-keys";
 import type {
   PullRequestDetailResponse,
   PullRequestListItem,
-  PullRequestListResponse,
 } from "@/lib/agent-api";
 import {
-  ALL_PULL_REQUESTS_QUERY_KEY,
+  patchCachedPullRequestState,
   updateCachedPullRequestState,
 } from "@/lib/pull-request-list-cache";
 import {
@@ -515,9 +514,12 @@ function PullRequestsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
     selectedRowRef.current = { ...row, pr_state: state };
     setHeldRowRevision((revision) => revision + 1);
   }, []);
+  // Picking another row ends the link's job too. Left in the address, the same
+  // link opened again (the side panel's Expand) would change nothing in it.
   const selectPr = useCallback((prId: string) => {
+    if (prId !== prParam) consumeDeepLink();
     setSelectedPrId(prId);
-  }, []);
+  }, [consumeDeepLink, prParam]);
   /** A section change is the reader redrawing the lens: the held PR yields. */
   const changeSections = useCallback((next: (previous: ReadonlySet<string>) => ReadonlySet<string>) => {
     setSections(next);
@@ -579,17 +581,10 @@ function PullRequestsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
   // ultimately refuses the action (branch protection, rights withdrawn, etc.).
   const applyOptimisticState = useCallback(
     (prId: string, state: PullRequestListItem["pr_state"]) => {
-      const previous = queryClient.getQueriesData<PullRequestListResponse | InfiniteData<PullRequestListResponse>>({
-        queryKey: ALL_PULL_REQUESTS_QUERY_KEY,
-      });
-      const previousDetail = queryClient.getQueryData<PullRequestDetailResponse>([
-        "pull-request",
-        prId,
-      ]);
       localWriteAtRef.current.set(prId, Date.now());
       const previousHeldRow = selectedRowRef.current;
       restateHeldRow(prId, state);
-      updateCachedPullRequestState(queryClient, prId, state);
+      const restore = patchCachedPullRequestState(queryClient, prId, state);
       // The held PR stays on screen as it leaves the lens: merging never
       // moves the focus to another PR.
       if (isTerminalPrState(state) && prId === selectedIdRef.current) {
@@ -600,8 +595,7 @@ function PullRequestsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
       return () => {
         setSettlingPrId((current) => (current === prId ? null : current));
         if (previousHeldRow?.prId === prId) selectedRowRef.current = previousHeldRow;
-        for (const [key, data] of previous) queryClient.setQueryData(key, data);
-        queryClient.setQueryData(["pull-request", prId], previousDetail);
+        restore();
       };
     },
     [queryClient, restateHeldRow],

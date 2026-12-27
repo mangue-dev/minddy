@@ -1,6 +1,6 @@
 "use client";
 
-import { useMobileLayout } from "@/lib/use-mobile-layout";
+import { usePrCompact, usePrInPanel } from "@/components/pull-requests/pr-compact";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
 import { ArrowDown01Icon, ArrowRight01Icon, TextWrapIcon as WrapText } from "@hugeicons/core-free-icons";
@@ -399,6 +399,7 @@ const PrDiffFile = memo(function PrDiffFile({
   onCommentPosted: () => unknown;
   onThreadResolved: () => unknown;
 }) {
+  const inPanel = usePrInPanel();
   const t = useTranslations("PullRequests");
 
   const setCardRef = useCallback(
@@ -818,7 +819,7 @@ const PrDiffFile = memo(function PrDiffFile({
               onCheckedChange={(value) => onReviewedChange(value === true)}
               aria-label={t("fileReviewed")}
             />
-            <span className="hidden sm:inline">{t("fileReviewed")}</span>
+            <span className={cn("hidden", !inPanel && "sm:inline")}>{t("fileReviewed")}</span>
           </label>
         ) : null}
       </div>
@@ -946,7 +947,7 @@ export function PrDiff({
   const tCommon = useTranslations("Common");
   const locale = useLocale();
   const resolvedTheme = useEffectiveColorScheme();
-  const isMobile = useMobileLayout() === true;
+  const compact = usePrCompact();
   const [viewType, setViewType] = useState<ViewType>("unified");
   /**
    * Folding long lines: `null` as long as no one has decided, and that's
@@ -963,7 +964,7 @@ export function PrDiff({
    * and it survives a screen rotation.
    */
   const [wrapChoice, setWrapChoice] = useState<boolean | null>(null);
-  const wrap = wrapChoice ?? isMobile;
+  const wrap = wrapChoice ?? compact;
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
   /** Mounted maps, by path — what the tree targets when you click on a line. */

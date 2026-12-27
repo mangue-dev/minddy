@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { notificationTargetPath } from "./notification-target";
+import { notificationPullRequestId, notificationTargetPath } from "./notification-target";
 
 const P = "11111111-1111-1111-1111-111111111111";
 
@@ -74,5 +74,16 @@ describe("a backfill line (MIN-903)", () => {
   it("opens the project that holds the assigned issues", () => {
     expect(notificationTargetPath({ type: "smart_assign_batch", project_id: P, issue_id: null }))
       .toBe(`/projects/${P.slice(0, 8)}`);
+  });
+});
+
+describe("the pull request a notification points at (MIN-1358)", () => {
+  it("names it only when the row opens that pull request", () => {
+    const row = { project_id: P, issue_id: "iss", pull_request_id: "pr" };
+    expect(notificationPullRequestId(row)).toBe("pr");
+    // A routine wins over the pull request it opened, as in the path.
+    expect(notificationTargetPath({ ...row, routine_id: "r" })).toContain("/routines");
+    expect(notificationPullRequestId({ ...row, routine_id: "r" })).toBeNull();
+    expect(notificationPullRequestId({ project_id: P, issue_id: "iss" })).toBeNull();
   });
 });

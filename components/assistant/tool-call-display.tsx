@@ -27,6 +27,7 @@ import {
 } from "@/lib/tool-call-view";
 import { useToolCallPresenter, type ToolCallPresenter } from "./tool-call-presenter";
 import { AGENTS_ICON, ROUTINE_ICON } from "@/components/feature-icons";
+import { useOptionalPullRequestPanelActions } from "@/lib/pull-request-panel-context";
 import { agentSessionHref, issueHref, objectiveHref, pagePath, projectHref, pullRequestHref, recordRef, routineHref, withQuery } from "@/lib/app-urls";
 import { McpServiceLogo } from "@/components/mcp-service-logo";
 import { useAuthOptional } from "@/lib/auth-context";
@@ -890,6 +891,12 @@ const OBJECTIVE_TOOLS = toolSet("create_objective", "get_objective", "update_obj
 const stringField = (record: Record<string, unknown> | undefined, key: string) =>
   typeof record?.[key] === "string" && record[key] ? (record[key] as string) : null;
 
+/** The pull request a finished read names: it opens in the side panel. */
+function toolCallPullRequestId(item: ToolCallItem): string | null {
+  if (item.name !== "read_pull_request" || item.status !== "complete" || item.success === false) return null;
+  return stringField(resultRecord(item.result), "id");
+}
+
 /**
  * Where the object a completed action touched lives, so its line opens it:
  * the ticket it created, read or promoted, the page it wrote, the objective
@@ -926,10 +933,8 @@ export function toolCallTarget(item: ToolCallItem): string | null {
     const routineId = stringField(resultObject(result, "routine"), "id");
     return routineId ? routineHref(routineId, argProject) : null;
   }
-  if (item.name === "read_pull_request") {
-    const pullRequestId = stringField(result, "id");
-    return pullRequestId ? pullRequestHref(pullRequestId) : null;
-  }
+  const pullRequestId = toolCallPullRequestId(item);
+  if (pullRequestId) return pullRequestHref(pullRequestId);
   if (item.name === "read_agent_conversation") {
     const conversationId = stringField(resultObject(result, "conversation"), "id");
     return conversationId ? agentSessionHref(conversationId) : null;
@@ -1158,6 +1163,8 @@ function ToolCallLine({
   const label = toolCallLabel(item, t, presenter);
   const isError = item.status === "complete" && item.success === false;
   const href = toolCallTarget(item);
+  const pullRequestId = toolCallPullRequestId(item);
+  const pullRequestPanel = useOptionalPullRequestPanelActions();
 
   return (
     <div
@@ -1172,6 +1179,10 @@ function ToolCallLine({
       {href ? (
         <Link
           href={href}
+          onNavigate={pullRequestId && pullRequestPanel ? (event) => {
+            event.preventDefault();
+            pullRequestPanel.openPullRequest(pullRequestId);
+          } : undefined}
           className="min-w-0 truncate underline-offset-4 transition-colors hover:text-foreground hover:underline"
         >
           {label}

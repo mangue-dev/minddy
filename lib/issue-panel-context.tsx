@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useOptionalPullRequestPanelActions } from "@/lib/pull-request-panel-context";
 
 export interface IssuePanelTarget {
   projectId: string;
@@ -32,11 +33,14 @@ const IssuePanelActionsContext = createContext<IssuePanelActions | undefined>(
 /** Owns the app-wide issue panel so callers can open an issue without routing. */
 export function IssuePanelProvider({ children }: { children: ReactNode }) {
   const [target, setTarget] = useState<IssuePanelTarget | null>(null);
+  // The pull request panel lies above this one: it would hide the issue.
+  const closePullRequest = useOptionalPullRequestPanelActions()?.closePullRequest;
 
   const openIssue = useCallback((projectId: string, issueId: string) => {
     if (!projectId || !issueId) return;
+    closePullRequest?.();
     setTarget({ projectId, issueId });
-  }, []);
+  }, [closePullRequest]);
   const closeIssue = useCallback(() => setTarget(null), []);
 
   const state = useMemo(() => ({ target }), [target]);

@@ -32,8 +32,8 @@ export interface NotificationTarget {
   /** A ROUTINE (MIN-185): its executions are read in the routine, and
  nowhere else — hence its own destination. */
   routine_id?: string | null;
-  /** A PULL REQUEST: it is read on the Pull requests page, which is global
- — and it does not necessarily have a ticket. */
+  /** A PULL REQUEST: its page is global, and it does not necessarily have a
+ ticket. Inside the app it opens in the side panel. */
   pull_request_id?: string | null;
   /** A PAGE from the wiki (MIN-278). */
   page_id?: string | null;
@@ -82,6 +82,16 @@ export function notificationTargetPath(n: NotificationTarget): string | null {
   // (MIN-1105): the project holds them.
   if (isProjectWideNotification(n.type)) return projectPath(n.project_id);
   return null;
+}
+
+/**
+ * The pull request a notification opens, or `null` when it opens something
+ * else: inside the app it is read in the side panel (MIN-1358). Same order as
+ * the path above, where the instance and the routine come first.
+ */
+export function notificationPullRequestId(n: NotificationTarget): string | null {
+  if (n.type === "instance_config_changed" || n.routine_id) return null;
+  return n.pull_request_id ?? null;
 }
 
 /**

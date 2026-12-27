@@ -5,7 +5,6 @@ import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Copy01Icon, Edit04Icon, LinkSquare01Icon, Mail01Icon, Unlink04Icon, Link04Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useId, useState } from "react";
-import { useRouter } from "next/navigation";
 import { getMarkRange, type Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
@@ -20,6 +19,8 @@ import { emailLinkAddress } from "@/lib/markdown-link";
 import { pageLinkTarget } from "@/lib/page-link";
 import { useOptionalPagePanelActions } from "@/lib/page-panel-context";
 import { pullRequestLinkRef } from "@/lib/pull-request-link";
+import { useRouter } from "next/navigation";
+import { useOpenPullRequestWithNavigation } from "@/lib/pull-request-panel-context";
 import { usePullRequestLink } from "@/lib/use-pull-request-link";
 import { haptic } from "@/lib/mobile/haptics";
 
@@ -79,9 +80,9 @@ function OpenLinkItem({
   onOpen: () => void;
   children: React.ReactNode;
 }) {
-  const router = useRouter();
+  const openPullRequest = useOpenPullRequestWithNavigation(useRouter().push);
   const pullRequest = usePullRequestLink(href);
-  return <MenuItem onClick={() => pullRequest ? router.push(pullRequest.href) : onOpen()}>{children}</MenuItem>;
+  return <MenuItem onClick={() => pullRequest ? openPullRequest(pullRequest.id) : onOpen()}>{children}</MenuItem>;
 }
 
 /** App-native dialog for changing or removing the selected TipTap link. */

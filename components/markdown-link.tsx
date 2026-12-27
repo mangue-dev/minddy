@@ -9,7 +9,6 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
-import { useRouter } from "next/navigation";
 import type { ExtraProps } from "react-markdown";
 import { cn } from "@/lib/utils";
 import { isPlainNavigationClick } from "@/components/editor-node-link";
@@ -18,6 +17,8 @@ import { MentionHover } from "@/components/mention-hover";
 import { pageLinkTarget } from "@/lib/page-link";
 import { useOptionalPagePanelActions } from "@/lib/page-panel-context";
 import { pullRequestLinkRef } from "@/lib/pull-request-link";
+import { useRouter } from "next/navigation";
+import { useOpenPullRequestWithNavigation } from "@/lib/pull-request-panel-context";
 import { usePullRequestLink, type PullRequestLinkTarget as LinkedPullRequest } from "@/lib/use-pull-request-link";
 import {
   emailLinkAddress,
@@ -87,11 +88,11 @@ function PullRequestLinkTarget({
   href: string | undefined;
   children: (open: OpenInApp | null, pullRequest: LinkedPullRequest | null) => ReactNode;
 }) {
-  const router = useRouter();
+  const openPullRequest = useOpenPullRequestWithNavigation(useRouter().push);
   const pullRequest = usePullRequestLink(href);
   if (!pullRequest) return children(null, null);
   return children(() => {
-    router.push(pullRequest.href);
+    openPullRequest(pullRequest.id);
     return true;
   }, pullRequest);
 }

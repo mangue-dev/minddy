@@ -1,5 +1,6 @@
 "use client";
 
+import { usePrInPanel } from "@/components/pull-requests/pr-compact";
 import { isTerminalPrState } from "@/lib/pull-request-contract";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
@@ -270,10 +271,12 @@ export function PrReadinessMenuItem({ readiness, unavailable = false, disabled, 
   onSelect: () => void;
 }) {
   const t = useTranslations("PullRequests");
+  // The header shows it on a desktop, except in the narrow side panel.
+  const inPanel = usePrInPanel();
   const failed = !readiness && unavailable;
   const tone = failed ? "blocked" : readinessTone(readiness?.state ?? null);
   return (
-    <DropdownMenuItem data-testid="pr-readiness-menu" className="app-desktop:hidden"
+    <DropdownMenuItem data-testid="pr-readiness-menu" className={inPanel ? undefined : "app-desktop:hidden"}
       disabled={disabled} onSelect={onSelect} aria-haspopup="dialog">
       <AppIcon icon={toneIcon(tone)} className={TONE_TEXT[tone]} />
       {t(readiness ? STATE_KEYS[readiness.state] : failed ? "readinessUnavailable" : "readinessLoading")}

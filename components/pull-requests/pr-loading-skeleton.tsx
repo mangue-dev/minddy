@@ -1,3 +1,4 @@
+import { usePrInPanel } from "@/components/pull-requests/pr-compact";
 import type { ComponentProps } from "react";
 import { Skeleton as BaseSkeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -132,12 +133,33 @@ export function PrStatusSkeleton() {
 }
 
 export function PrHeaderActionsSkeleton() {
+  const inPanel = usePrInPanel();
   return (
     <div aria-hidden className="ml-auto flex gap-2">
-      <Skeleton className="hidden h-8 w-16 rounded-full app-desktop:block" />
-      <Skeleton className="hidden h-8 w-28 rounded-full app-desktop:block" />
+      {inPanel ? null : (
+        <>
+          <Skeleton className="hidden h-8 w-16 rounded-full app-desktop:block" />
+          <Skeleton className="hidden h-8 w-28 rounded-full app-desktop:block" />
+        </>
+      )}
       <Skeleton className="size-8 rounded-full" />
     </div>
+  );
+}
+
+/** The detail under its header, which the side panel draws itself (MIN-1358). */
+export function PrDetailBodySkeleton() {
+  return (
+    <PageScroll className="h-full px-4 app-desktop:px-6">
+      <div className="mx-auto flex max-w-content flex-col gap-6 py-6">
+        <PrMetadataSkeleton />
+        <PrStatusSkeleton />
+        <div aria-hidden className="flex gap-5">
+          {[20, 16, 12].map((width) => <Skeleton key={width} className="h-7" style={{ width: width * 4 }} />)}
+        </div>
+        <PrActivitySkeleton />
+      </div>
+    </PageScroll>
   );
 }
 
@@ -150,16 +172,7 @@ export function PrDetailSkeleton() {
         <Skeleton aria-hidden className="h-4 w-24" />
         <PrHeaderActionsSkeleton />
       </AppContentHeader>
-      <PageScroll className="px-4 app-desktop:px-6">
-        <div className="mx-auto flex max-w-content flex-col gap-6 py-6">
-          <PrMetadataSkeleton />
-          <PrStatusSkeleton />
-          <div aria-hidden className="flex gap-5">
-            {[20, 16, 12].map((width) => <Skeleton key={width} className="h-7" style={{ width: width * 4 }} />)}
-          </div>
-          <PrActivitySkeleton />
-        </div>
-      </PageScroll>
+      <PrDetailBodySkeleton />
     </div>
   );
 }

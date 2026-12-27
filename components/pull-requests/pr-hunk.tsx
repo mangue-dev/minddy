@@ -1,6 +1,6 @@
 "use client";
 
-import { useMobileLayout } from "@/lib/use-mobile-layout";
+import { usePrCompact } from "@/components/pull-requests/pr-compact";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { useCallback, useMemo, useState } from "react";
@@ -82,7 +82,7 @@ export function PrHunk({
 }) {
   const t = useTranslations("PullRequests");
   const resolvedTheme = useEffectiveColorScheme();
-  const isMobile = useMobileLayout() === true;
+  const compact = usePrCompact();
   const [localCollapsed, setLocalCollapsed] = useState(false);
   const collapsed = controlledCollapsed ?? localCollapsed;
   const toggleCollapsed = () => {
@@ -129,7 +129,7 @@ export function PrHunk({
       diffStyle: "unified" as const,
       // Same rule as the Files tab: we scroll, except on a fairly small screen.
       // narrow so that scrolling never shows an entire line again.
-      overflow: isMobile ? ("wrap" as const) : ("scroll" as const),
+      overflow: compact ? ("wrap" as const) : ("scroll" as const),
       // The header is ours — it’s the one that folds.
       disableFileHeader: true,
       // `simple` only places a separator BETWEEN two hunks, and an extract does not have one
@@ -141,7 +141,7 @@ export function PrHunk({
       unsafeCSS: DIFF_UNSAFE_CSS,
       onPostRender,
     }),
-    [resolvedTheme, isMobile, onPostRender],
+    [resolvedTheme, compact, onPostRender],
   );
 
   // The folder is deleted, the file name is — the share of `pr-diff`.

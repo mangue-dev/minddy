@@ -1,6 +1,7 @@
 "use client";
 
-import { objectiveHref, pullRequestHref } from "@/lib/app-urls";
+import { objectiveHref } from "@/lib/app-urls";
+import { useOpenPullRequestWithNavigation } from "@/lib/pull-request-panel-context";
 import { prefetchDescriptionSnapshot } from "@/lib/description-collaboration";
 import { prefetchIssueTimeline } from "@/lib/issue-timeline-queries";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -747,9 +748,10 @@ const IssueCardContent = memo(function IssueCardContent({
   const openObjective = useCallback((id: string) => {
     onNavigate(objectiveHref(issue.project_id, id));
   }, [onNavigate, issue.project_id]);
+  const openPullRequest = useOpenPullRequestWithNavigation(onNavigate);
   const openPr = useMemo(
-    () => pr ? () => onNavigate(pullRequestHref(pr.prId)) : undefined,
-    [pr, onNavigate],
+    () => pr ? () => openPullRequest(pr.prId) : undefined,
+    [pr, openPullRequest],
   );
 
   // Drop files from the OS directly onto the card (MIN-24) — each file is

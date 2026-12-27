@@ -6,16 +6,17 @@ import { toast } from "sonner";
 import Link from "@/components/app-link";
 import { PullRequestGlyph } from "@/components/home/home-resume-card";
 import { NotificationAvatar } from "@/components/inbox-row";
+import { PullRequestLink } from "@/components/pull-requests/pull-request-link";
 import { GROUP_SURFACE } from "@/components/ui/card";
 import { TruncatedText } from "@/components/ui/truncated-text";
-import { pullRequestHref } from "@/lib/app-urls";
 import { compactAge } from "@/lib/compact-age";
 import { PANEL_ROWS, type ReviewRow } from "@/lib/home-resume";
 import { openInboxAtNotification, showInbox } from "@/lib/inbox-launcher";
 import { notificationActor, notificationSentence } from "@/lib/notification-line";
-import { notificationTargetPath } from "@/lib/notification-target";
+import { notificationPullRequestId, notificationTargetPath } from "@/lib/notification-target";
 import { prIdentifier } from "@/lib/repo-providers";
 import type { MyNotification } from "@/lib/types";
+import { useOpenPullRequest } from "@/lib/use-open-pull-request";
 import { useAppRouter } from "@/lib/use-app-router";
 import { useLiveNow } from "@/lib/use-live-now";
 import { useNotificationLabels, useNotificationPlainText } from "@/lib/use-notification-text";
@@ -67,14 +68,14 @@ export function HomeReviewPanel({ rows }: { rows: readonly ReviewRow[] }) {
         const reference = prIdentifier(pullRequest.provider, pullRequest.pr_number);
         return (
           <li key={pullRequest.prId}>
-            <Link href={pullRequestHref(pullRequest.prId)} className={ROW}>
+            <PullRequestLink prId={pullRequest.prId} className={ROW}>
               <PullRequestGlyph open />
               <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{reference}</span>
               <TruncatedText text={pullRequest.title ?? reference} className="flex-1 truncate" />
               <span className={cn("shrink-0 text-xs", state === "requested" ? "text-warning-strong" : "text-muted-foreground")}>
                 {tPullRequests(state === "requested" ? "cardReviewRequested" : "readinessReady")}
               </span>
-            </Link>
+            </PullRequestLink>
           </li>
         );
       })}
@@ -88,6 +89,7 @@ export function HomeInboxPanel({ unread }: { unread: readonly MyNotification[] }
   const tNav = useTranslations("Nav");
   const locale = useLocale();
   const router = useAppRouter();
+  const openPullRequest = useOpenPullRequest();
   const now = useLiveNow().getTime();
   const labels = useNotificationLabels();
   const plainText = useNotificationPlainText();
@@ -99,7 +101,9 @@ export function HomeInboxPanel({ unread }: { unread: readonly MyNotification[] }
     // A note without a target is read in the inbox itself.
     if (!path) return openInboxAtNotification(notification.id);
     void markRead([notification.id]).catch((error) => toast.error((error as Error).message));
-    router.push(path);
+    const prId = notificationPullRequestId(notification);
+    if (prId) openPullRequest(prId);
+    else router.push(path);
   };
 
   return (

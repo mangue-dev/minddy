@@ -1,7 +1,6 @@
 "use client";
 
-import { memo, useCallback, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { memo, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link02Icon, Unlink01Icon } from "@hugeicons/core-free-icons";
@@ -15,9 +14,9 @@ import { usePrUnlinkConfirmation } from "@/components/pull-requests/pr-unlink-co
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TruncatedText } from "@/components/ui/truncated-text";
-import { pullRequestHref } from "@/lib/app-urls";
 import type { LinkedIssuePr } from "@/lib/issue-pr";
 import { useLinkIssuesToPullRequest } from "@/lib/use-link-issues-to-pull-request";
+import { useOpenPullRequest } from "@/lib/use-open-pull-request";
 import { useProjectGitLinkQuery } from "@/lib/use-project-git-link-query";
 import { useIssuePullRequestsQuery } from "@/lib/use-pull-request-queries";
 import { cn } from "@/lib/utils";
@@ -55,7 +54,6 @@ export const IssuePullRequestsSection = memo(function IssuePullRequestsSection({
   const t = useTranslations("IssueUI");
   const tPr = useTranslations("PullRequests");
   const tCommon = useTranslations("Common");
-  const router = useRouter();
   const { link: repository } = useProjectGitLinkQuery(projectId);
   const pullRequests = useIssuePullRequestsQuery(issueId);
   const linkIssues = useLinkIssuesToPullRequest();
@@ -63,7 +61,7 @@ export const IssuePullRequestsSection = memo(function IssuePullRequestsSection({
   const [picking, setPicking] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const linkedIds = useMemo(() => pullRequests.map((pr) => pr.prId), [pullRequests]);
-  const open = useCallback((prId: string) => router.push(pullRequestHref(prId)), [router]);
+  const open = useOpenPullRequest();
 
   const canLink = !readOnly && !!repository;
   if (pullRequests.length === 0 && !canLink) return null;

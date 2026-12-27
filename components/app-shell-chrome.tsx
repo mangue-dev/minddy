@@ -123,9 +123,15 @@ import {
   usePagePanelTarget,
 } from "@/lib/page-panel-context";
 import {
+  usePullRequestPanelActions,
+  usePullRequestPanelTarget,
+} from "@/lib/pull-request-panel-context";
+import { useOpenPullRequest } from "@/lib/use-open-pull-request";
+import {
   loadCommandPalette,
   loadGlobalIssuePanel,
   loadGlobalPagePanel,
+  loadGlobalPullRequestPanel,
   loadIssueSidePanel,
   loadScratchpadModal,
   preloadSurface,
@@ -154,6 +160,11 @@ const GlobalIssuePanel = dynamic(
 
 const GlobalPagePanel = dynamic(
   () => loadGlobalPagePanel().then((module) => module.GlobalPagePanel),
+  { ssr: false },
+);
+
+const GlobalPullRequestPanel = dynamic(
+  () => loadGlobalPullRequestPanel().then((module) => module.GlobalPullRequestPanel),
   { ssr: false },
 );
 
@@ -188,6 +199,31 @@ const GlobalPagePanelHost = memo(function GlobalPagePanelHost() {
       pageId={target.pageId}
       open={liveTarget != null}
       onClose={closePage}
+    />
+  );
+});
+
+/** The pull request panel (MIN-1358), above the two others: a pull request
+ * opened from an issue or a page leaves it underneath. */
+const GlobalPullRequestPanelHost = memo(function GlobalPullRequestPanelHost() {
+  const liveTarget = usePullRequestPanelTarget();
+  const target = useRetainedWhileClosing(liveTarget);
+  const { closePullRequest } = usePullRequestPanelActions();
+  const { closePage } = usePagePanelActions();
+  const { openIssue } = useIssuePanelActions();
+  // The page panel lies between the two: it would hide the issue.
+  const openLinkedIssue = useCallback((projectId: string, issueId: string) => {
+    closePage();
+    openIssue(projectId, issueId);
+  }, [closePage, openIssue]);
+  if (!target) return null;
+  return (
+    <GlobalPullRequestPanel
+      key={target}
+      prId={target}
+      open={liveTarget != null}
+      onClose={closePullRequest}
+      onOpenIssue={openLinkedIssue}
     />
   );
 });
@@ -325,10 +361,13 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
     closeIssue: closeIssuePanel,
   } = useIssuePanelActions();
   const { closePage: closePagePanel } = usePagePanelActions();
+  const { closePullRequest: closePullRequestPanel } = usePullRequestPanelActions();
+  const openPullRequest = useOpenPullRequest();
   const closeTransientPanels = useCallback(() => {
     closeIssuePanel();
     closePagePanel();
-  }, [closeIssuePanel, closePagePanel]);
+    closePullRequestPanel();
+  }, [closeIssuePanel, closePagePanel, closePullRequestPanel]);
   useMainFocusOnNavigation(routePathname);
   const previousPathname = useRef(pathname);
   useEffect(() => {
@@ -817,9 +856,10 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
         },
       },
       navigate: (href) => router.push(href),
+      openPullRequest,
       openNotification: openInboxAtNotification,
     });
-  }, [paletteMounted, agentsAllowed, paletteRoutines, palettePullRequests, globalViews, projectViews, currentProjectId, notifications, paletteProjectById, router, t, notificationPlainText]);
+  }, [paletteMounted, agentsAllowed, paletteRoutines, palettePullRequests, globalViews, projectViews, currentProjectId, notifications, paletteProjectById, router, openPullRequest, t, notificationPlainText]);
 
   const inboxItem = useMemo<AppNavItem>(() => ({
     key: "inbox",
@@ -1240,6 +1280,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
       <UnreadCountAnnouncer count={inboxCount} label={t("inboxBadge", { count: inboxCount })} />
       <GlobalIssuePanelHost />
       <GlobalPagePanelHost />
+      <GlobalPullRequestPanelHost />
       {/* CSV export opened from the palette — mounted here for the same reason:
  it starts from any page, and takes the tickets from any
  any of my projects. The draft page is just a blemish. */}

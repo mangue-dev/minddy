@@ -31,6 +31,24 @@ export function cachedPullRequestListForPin(
   return cached.data?.pullRequests.some((item) => item.prId === pin.pr) ? cached.data : undefined;
 }
 
+/** The row of a pull request in any list already loaded, to name it at once. */
+export function cachedPullRequestItem(
+  client: Pick<QueryClient, "getQueriesData">,
+  prId: string,
+): PullRequestListItem | null {
+  for (const [, data] of client.getQueriesData<PullRequestListResponse | InfiniteData<PullRequestListResponse>>({
+    queryKey: ALL_PULL_REQUESTS_QUERY_KEY,
+  })) {
+    if (!data) continue;
+    const pages = "pages" in data ? data.pages : [data];
+    for (const page of pages) {
+      const found = page.pullRequests.find((pr) => pr.prId === prId);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
 /** `open` understands drafts, like the filter served by the API. */
 export function matchesStateFilter(
   state: PullRequestListItem["pr_state"],
@@ -101,4 +119,24 @@ export function updateCachedPullRequestState(
       },
     };
   });
+}
+
+/**
+ * The same write before the forge answers: returns what puts every list and
+ * the detail back exactly as they were, if the forge refuses the action.
+ */
+export function patchCachedPullRequestState(
+  queryClient: Pick<QueryClient, "getQueriesData" | "getQueryData" | "setQueryData">,
+  prId: string,
+  state: PullRequestListItem["pr_state"],
+): () => void {
+  const lists = queryClient.getQueriesData<PullRequestListResponse | InfiniteData<PullRequestListResponse>>({
+    queryKey: ALL_PULL_REQUESTS_QUERY_KEY,
+  });
+  const detail = queryClient.getQueryData<PullRequestDetailResponse>(["pull-request", prId]);
+  updateCachedPullRequestState(queryClient, prId, state);
+  return () => {
+    for (const [key, data] of lists) queryClient.setQueryData(key, data);
+    queryClient.setQueryData(["pull-request", prId], detail);
+  };
 }

@@ -10,7 +10,9 @@ import {
   ALL_PULL_REQUESTS_QUERY_KEY,
   matchesStateFilter,
   updateCachedPullRequestState,
+  cachedPullRequestItem,
   cachedPullRequestListForPin,
+  patchCachedPullRequestState,
 } from "./pull-request-list-cache";
 
 /**
@@ -190,4 +192,32 @@ it("updates completed infinite pages and moves a newly closed PR into a bounded 
   expect(client.getQueryData<PullRequestListResponse>(OPEN_KEY)?.pullRequests).toEqual([]);
   updateCachedPullRequestState(client, "old-10", "open");
   expect(client.getQueryData<{ pages: PullRequestListResponse[] }>(completedKey)?.pages[1].pullRequests).toEqual([]);
+});
+
+describe("one pull request in the side panel (MIN-1358)", () => {
+  const listKey = [...ALL_PULL_REQUESTS_QUERY_KEY, "open", 100, null];
+  const panelKey = [...ALL_PULL_REQUESTS_QUERY_KEY, "all", 1, "pr-1"];
+
+  it("finds its row in any loaded list, the paged completed ones included", () => {
+    const client = new QueryClient();
+    client.setQueryData(listKey, page([item({ prId: "pr-1" })]));
+    client.setQueryData([...ALL_PULL_REQUESTS_QUERY_KEY, "completed", 10], {
+      pages: [page([]), page([item({ prId: "old", pr_state: "merged" })])], pageParams: [0, 10],
+    });
+    expect(cachedPullRequestItem(client, "pr-1")?.prId).toBe("pr-1");
+    expect(cachedPullRequestItem(client, "old")?.pr_state).toBe("merged");
+    expect(cachedPullRequestItem(client, "unknown")).toBeNull();
+  });
+
+  it("keeps the panel's row through a merge that takes it out of the open list, and restores both", () => {
+    const client = new QueryClient();
+    client.setQueryData(listKey, page([item({})]));
+    client.setQueryData(panelKey, page([item({})]));
+    const restore = patchCachedPullRequestState(client, "pr-1", "merged");
+    expect(client.getQueryData<PullRequestListResponse>(listKey)?.pullRequests).toEqual([]);
+    expect(client.getQueryData<PullRequestListResponse>(panelKey)?.pullRequests[0].pr_state).toBe("merged");
+    restore();
+    expect(client.getQueryData<PullRequestListResponse>(listKey)?.pullRequests[0].pr_state).toBe("open");
+    expect(client.getQueryData<PullRequestListResponse>(panelKey)?.pullRequests[0].pr_state).toBe("open");
+  });
 });

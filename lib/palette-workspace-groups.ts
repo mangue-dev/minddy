@@ -43,6 +43,8 @@ export interface WorkspaceGroupInput {
   projectById: ReadonlyMap<string, PaletteProject>;
   labels: WorkspaceGroupLabels;
   navigate: (href: string) => void;
+  /** Reads a pull request in the side panel, as an issue row does. */
+  openPullRequest: (prId: string) => void;
   openNotification: (notificationId: string) => void;
 }
 
@@ -67,7 +69,7 @@ export function viewHref(view: Pick<View, "id" | "project_id">): string {
 }
 
 export function buildWorkspaceGroups(input: WorkspaceGroupInput): PaletteGroup[] {
-  const { projectById, labels, navigate } = input;
+  const { projectById, labels, navigate, openPullRequest } = input;
   const groups: PaletteGroup[] = [];
 
   const routineRows = input.routines.flatMap((routine): PaletteItem[] => {
@@ -114,7 +116,7 @@ export function buildWorkspaceGroups(input: WorkspaceGroupInput): PaletteGroup[]
       entityType: "navigation",
       searchOnly: true,
       href,
-      onSelect: () => navigate(href),
+      onSelect: () => openPullRequest(pr.prId),
     }];
   });
   if (pullRequestRows.length > 0) {

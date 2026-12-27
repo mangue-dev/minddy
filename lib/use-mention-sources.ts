@@ -44,6 +44,7 @@ import { useCollaboratorsQuery } from "@/lib/use-collaborators-query";
 import { useOfferedProject } from "@/lib/use-offered-projects";
 import { useFeatureMentions } from "@/lib/use-feature-mentions";
 import { useIssuePanelActions } from "@/lib/issue-panel-context";
+import { useOptionalPullRequestPanelActions } from "@/lib/pull-request-panel-context";
 import { useOptionalPagePanelActions } from "@/lib/page-panel-context";
 import { pagesHref, pushPagesHistory } from "@/lib/pages-navigation";
 import type { DocumentEditorMentions } from "@/components/editor/document-editor";
@@ -297,6 +298,7 @@ export function useMentionLinksFor(
   const pathname = usePathname();
   const { openIssue, closeIssue } = useIssuePanelActions();
   const pagePanel = useOptionalPagePanelActions();
+  const pullRequestPanel = useOptionalPullRequestPanelActions();
   const { issues, objectives, pages, references } = sources;
   const members = sources.members ?? NO_MEMBERS;
   const projects = sources.projects ?? NO_PROJECTS;
@@ -348,6 +350,8 @@ export function useMentionLinksFor(
           (onOpenIssue ?? openIssue)(target.projectId, target.issueId);
         } else if (target.kind === "page-panel" && pagePanel) {
           pagePanel.openPage(target.projectId, target.pageId);
+        } else if (target.kind === "pull-request-panel" && pullRequestPanel) {
+          pullRequestPanel.openPullRequest(target.prId);
         } else {
           closeIssue();
           const targetProjectId = projectOf(type, id);
@@ -364,7 +368,7 @@ export function useMentionLinksFor(
         }
       },
     };
-  }, [projectOf, issues, objectives, pages, members, projects, router, openDestination, pathname, onOpenIssue, openIssue, closeIssue, pagePanel]);
+  }, [projectOf, issues, objectives, pages, members, projects, router, openDestination, pathname, onOpenIssue, openIssue, closeIssue, pagePanel, pullRequestPanel]);
 }
 
 /**

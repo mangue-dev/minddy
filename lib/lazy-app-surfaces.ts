@@ -7,6 +7,9 @@ export const loadGlobalIssuePanel = () =>
 export const loadGlobalPagePanel = () =>
   import("@/components/global-page-panel");
 
+export const loadGlobalPullRequestPanel = () =>
+  import("@/components/global-pull-request-panel");
+
 export const loadIssueSidePanel = () => import("@/components/issue-side-panel");
 
 export const loadScratchpadModal = () =>
